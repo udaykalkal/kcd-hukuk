@@ -2,6 +2,7 @@ import { emekliNumaralar } from "../veri/oku";
 import { kayitAnahtari } from "../cekirdek/kayit";
 import type { Kurus } from "../cekirdek/para";
 import { anlasmaListesi, iptalAnlasmalar, gelirDefteri, type GelirVeri } from "../alan/gelir/sorgular";
+import { masrafRolleri } from "./masrafRolleri";
 import { masrafDefteri, muvekkilBakiyeleri, type MasrafVeri } from "../alan/masraf/defter";
 import { grupla, satirlar as maliSatirlari } from "../alan/mali/sorgular";
 import type { GrupSatiri, MaliGirdi, MaliSatir } from "../alan/mali/tip";
@@ -45,7 +46,7 @@ export function gelirVeriKur(m: Magaza): GelirVeri {
 
 /** The masraf ledger of the newest year that has one, with the client names of the müvekkil list. Null when there is none. */
 export function masrafVeriKur(m: Magaza): MasrafVeri | null {
-  const rol = Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")).sort().reverse().find((r) => m.dosyalar[r]?.tablolar.some((t) => t.sekme.tur === TUR.masraf && t.okuma && t.hata === null));
+  const rol = masrafRolleri(m).find((r) => m.dosyalar[r]?.tablolar.some((t) => t.sekme.tur === TUR.masraf && t.okuma && t.hata === null));
   const d = rol ? m.dosyalar[rol] : undefined;
   const t = d?.tablolar.find((x) => x.sekme.tur === TUR.masraf && x.okuma && x.hata === null);
   if (!d || !t?.okuma) return null;

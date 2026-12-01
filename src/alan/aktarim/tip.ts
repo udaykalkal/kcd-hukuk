@@ -12,7 +12,7 @@ export interface Kaynak {
 
 /** One tab of one workbook as the session read it. `tur` is the tab kind word of `sema/tur`. */
 export interface KaynakTablo {
-  /** The workbook's role (`dosya`, `muvekkil`, `masraf:2026` …). */
+  /** The workbook's role (`dosya`, `muvekkil`, `masraf:<year>` …). */
   dosya: string;
   /** The tab's title. */
   sekme: string;

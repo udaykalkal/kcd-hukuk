@@ -4,6 +4,7 @@ import { TUR } from "../sema/tur";
 import type { OfisIzgara } from "../alan/dosya/sorgular";
 import type { Magaza, TabloIcerik } from "./baglan";
 import { sureCanli } from "./sureDepo";
+import { masrafRolleri, masrafYili } from "./masrafRolleri";
 
 /**
  * The raw string grids the screens still read, taken from this session's store. Until each slice moves to the
@@ -23,6 +24,25 @@ function bul(m: Magaza, rol: string, tur: string): string[][] | undefined {
 /** Every kayıt no a SİLİNENLER tab has retired (and not brought back), in any bound file (docs/MIMARI.md §4). */
 function emekliler(m: Magaza): string[] {
   return [...new Set(Object.values(m.dosyalar).flatMap((d) => d.tablolar.flatMap((t) => (t.sekme.tur === TUR.silinen && t.okuma ? [...emekliNumaralar(t.okuma)] : []))))];
+}
+
+/**
+ * The expense grids of every year (`masraf:<year>`), newest first, under one heading row. Each row carries its year in a last
+ * column headed YIL. Undefined when no expense ledger was read.
+ */
+function masrafIzgarasi(m: Magaza): string[][] | undefined {
+  let baslik: string[] | undefined;
+  const govde: string[][] = [];
+  for (const rol of masrafRolleri(m)) {
+    const g = bul(m, rol, TUR.masraf);
+    if (!g || g.length === 0) continue;
+    baslik ??= [...(g[0] ?? []), "YIL"];
+    const yil = masrafYili(rol);
+    // a sheet trims trailing blanks, so a short row is padded to the heading's width before the year is added
+    const genislik = (g[0] ?? []).length;
+    for (const satir of g.slice(1)) govde.push([...satir.slice(0, genislik), ...Array<string>(Math.max(0, genislik - satir.length)).fill(""), yil]);
+  }
+  return baslik ? [baslik, ...govde] : undefined;
 }
 
 /** The süre grid as the screens see it: live rows only. The retired rows travel apart, under the same heading row. */
@@ -53,7 +73,7 @@ export function ofisIzgara(m: Magaza | null): OfisIzgara | null {
   const gorevler = bul(m, "uygulama", TUR.gorev);
   const notlar = bul(m, "uygulama", TUR.not);
   const emsaller = bul(m, "uygulama", TUR.emsal);
-  const masraf = bul(m, "masraf:2026", TUR.masraf);
+  const masraf = masrafIzgarasi(m);
   const sureler = sureIzgaralari(m);
   const ozetler = bul(m, "uygulama", TUR.ozet);
   if (sureler) Object.assign(cikti, sureler);

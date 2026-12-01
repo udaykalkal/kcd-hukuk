@@ -137,7 +137,7 @@ function tamsayi(v: string): number | null {
 
 const evet = (v: string) => baslikNorm(v).startsWith("E");
 
-/** `rolAnahtari("Duruşma")` → `durusma`; `masraf:2026` stays; anything else is unknown (null). */
+/** `rolAnahtari("Duruşma")` → `durusma`; `masraf:<year>` stays; anything else is unknown (null). */
 export function rolAnahtari(rol: string): string | null {
   const n = baslikNorm(rol);
   const m = /^MASRAF (\d{4})$/.exec(n);

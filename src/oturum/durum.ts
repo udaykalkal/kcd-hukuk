@@ -3,7 +3,7 @@ import { kayitAnahtari } from "../cekirdek/kayit";
 import { TUR } from "../sema/tur";
 import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";
 import { trKarsilastir } from "../cekirdek/sirala";
-
+import { masrafRolleri } from "./masrafRolleri";
 /**
  * The dry-connect report: which files bound, how many rows each tab has, and the
  * KINDS and COUNTS of problems. It carries tab names, field names and numbers, and never a cell value: the tabs hold
@@ -68,22 +68,28 @@ function tabloRaporu(d: DosyaIcerik, t: TabloIcerik): TabloRaporu {
 }
 
 function masraf(m: Magaza): Rapor["masrafRaporu"] {
-  const dosya = Object.values(m.dosyalar).find((d) => d.rol.startsWith("masraf:"));
-  const defter = dosya?.tablolar.find((t) => t.sekme.tur === TUR.masraf)?.okuma;
-  if (!dosya || !defter) return null;
-  const emekli = new Set<string>();
-  for (const t of dosya.tablolar) {
-    if (t.sekme.tur !== TUR.silinen) continue;
-    for (const k of t.okuma?.kayitlar ?? []) {
-      const no = k.alanlar.kayit?.ham ?? "";
-      if (no) emekli.add(kayitAnahtari(no));
+  let okunan = 0;
+  let emekliSay = 0;
+  let numarasiz = 0;
+  let bulundu = false;
+  for (const rol of masrafRolleri(m)) {
+    const dosya = m.dosyalar[rol];
+    const defter = dosya?.tablolar.find((t) => t.sekme.tur === TUR.masraf)?.okuma;
+    if (!dosya || !defter) continue;
+    bulundu = true;
+    const emekli = new Set<string>();
+    for (const t of dosya.tablolar) {
+      if (t.sekme.tur !== TUR.silinen) continue;
+      for (const k of t.okuma?.kayitlar ?? []) {
+        const no = k.alanlar.kayit?.ham ?? "";
+        if (no) emekli.add(kayitAnahtari(no));
+      }
     }
+    okunan += defter.kayitlar.length;
+    emekliSay += defter.kayitlar.filter((k) => emekli.has(kayitAnahtari(k.kayitNo))).length;
+    numarasiz += defter.sorunlar.filter((s) => s.tur === "numarasiz_satir").length;
   }
-  return {
-    okunan: defter.kayitlar.length,
-    emekli: defter.kayitlar.filter((k) => emekli.has(kayitAnahtari(k.kayitNo))).length,
-    numarasiz: defter.sorunlar.filter((s) => s.tur === "numarasiz_satir").length,
-  };
+  return bulundu ? { okunan, emekli: emekliSay, numarasiz } : null;
 }
 
 const BOS_ISIKLAR: Rapor["isiklar"] = { tablolar: "degil", drive: "degil", takvim: "degil", eposta: "degil", claude: "degil" };

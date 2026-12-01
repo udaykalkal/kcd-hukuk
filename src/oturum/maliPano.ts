@@ -8,6 +8,7 @@ import { birlestirildiMi } from "../sema/durumlar";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
+import { masrafRolleri } from "./masrafRolleri";
 import { otomatikMuvekkil } from "./eslesmemisVeri";
 import { muvekkilCozucu } from "./gecerliVeri";
 
@@ -85,9 +86,7 @@ export function maliGirdisi(m: Magaza): MaliGirdi {
   }));
   const anlasmalar = tablo(m, "gelir", TUR.anlasma).map((k) => ({ kayitNo: k.kayitNo, muvekkilNo: coz(bag(k, "muvekkilNo") || (oto("anlasma", k)?.muvekkilNo ?? "")), ...(oto("anlasma", k)?.eslesme ? { eslesme: oto("anlasma", k)?.eslesme } : {}), muvekkil: ham(k, "muvekkil"), dosyaNo: bag(k, "dosyaNo"), tur: ham(k, "tur"), tutar: kurus(k, "tutar"), paraBirimi: birim(k), durum: ham(k, "durum"), sorumlu: sorumlu(k) }));
   const taksitler = canliTaksit(m).map((k) => ({ anlasma: bag(k, "anlasma"), no: ham(k, "taksit").replace(/^t/i, ""), vade: gun(k, "vade"), tutar: kurus(k, "tutar"), durum: ham(k, "durum"), tahsilat: bag(k, "tahsilat") }));
-  const masraflar: MasrafGirdi[] = Object.keys(m.dosyalar)
-    .filter((r) => r.startsWith("masraf:"))
-    .sort()
+  const masraflar: MasrafGirdi[] = masrafRolleri(m)
     .flatMap((rol) => tablo(m, rol, TUR.masraf))
     .map((k) => ({ kayitNo: k.kayitNo, tarih: gun(k, "tarih"), muvekkilNo: coz(bag(k, "muvekkilNo") || (oto("masraf", k)?.muvekkilNo ?? "")), ...(oto("masraf", k)?.eslesme ? { eslesme: oto("masraf", k)?.eslesme } : {}), muvekkil: ham(k, "muvekkil"), dosyaNo: bag(k, "dosyaNo"), nevi: ham(k, "nevi"), aciklama: ham(k, "aciklama"), gelir: kurus(k, "gelir"), gider: kurus(k, "gider"), durum: ham(k, "durum"), tahsil: ham(k, "tahsil"), sorumlu: sorumlu(k), ...isaretli("kategori", ham(k, "kategori")), ...isaretli("belgeDurumu", ham(k, "belgeDurumu")) }));
   const muvekkiller: MuvekkilGirdi[] = tablo(m, "muvekkil", TUR.muvekkil).filter((k) => !birlestirildiMi(ham(k, "durum"))).map((k) => ({ no: k.kayitNo, ad: ham(k, "ad"), buro: liste(k, "buro"), sorumlu: sorumlu(k) }));
