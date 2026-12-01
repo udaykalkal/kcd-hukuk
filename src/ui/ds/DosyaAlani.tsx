@@ -60,7 +60,7 @@ export function DosyaAlani({ id, etiket, dosya, onDegis, kabul, yerTutucu = "Dos
         <button
           type="button"
           id={id}
-          className={`dosya-birak${uzerinde ? " uzerinde" : ""}`}
+          className={`btn dosya-birak${uzerinde ? " uzerinde" : ""}`}
           aria-label={`${etiket}: ${yerTutucu}`}
           disabled={devreDisi}
           onClick={() => girdi.current?.click()}

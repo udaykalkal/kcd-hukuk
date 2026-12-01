@@ -33,8 +33,6 @@ function ogeler(etiket: string): { ad: string; nitelik: string }[] {
 const DUGME_TURLERI = new Set([
   "btn", "chip", "mi", "tab", "ls-ana", "rk-kutu", "fab", "tab-daha", "profile", "rail-search", "sekme-ok", "th", "choice", "kalem",
   "grup", "set-item", "set-geri", "secili", "sinif", "c.uyari", "yildiz", "tarih-gun", "yn-kutu", "mm-yildiz",
-  // 19-DS: the new kit parts (Segment, DosyaAlani)
-  "segment-dugme", "dosya-birak",
   // screen parts whose look is written in their own css file
   "ag-belge-ac", "ag-link", "ag-tog", "as2-x", "as3-kart", "bs-klasor", "bw-ad-d", "bw-kt", "bw-menu-d", "dy-bel-ac", "dy-devam",
   "ke-takvim", "mpk-kontrol-d", "mpk-oto", "muv-kart", "muv-meta-oge", "tkv-ay-dugme", "tkv-ay-no-dugme", "tkv-bildirim",

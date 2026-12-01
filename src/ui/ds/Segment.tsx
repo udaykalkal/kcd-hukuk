@@ -75,7 +75,7 @@ export function Segment({ etiket, secenekler, deger, onDegis, tur = "sekme", pan
           <button
             key={s.id}
             type="button"
-            className="segment-dugme"
+            className="tab segment-dugme"
             role={sekme ? "tab" : "radio"}
             {...(sekme ? { "aria-selected": secili } : { "aria-checked": secili })}
             {...(sekme && panel ? { "aria-controls": panel(s.id) } : {})}

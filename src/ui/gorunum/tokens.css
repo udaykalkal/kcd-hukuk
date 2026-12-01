@@ -15,8 +15,8 @@
   --fs-13: clamp(0.75rem, calc(0.73rem + 0.04vw), 0.78rem);   /* footnote: capsules, meta */
   --fs-sub: var(--fs-13);  /* subheadline: a list row's second line */
   --fs-14: clamp(0.8125rem, calc(0.79rem + 0.04vw), 0.84rem);   /* body */
-  --fs-callout: var(--fs-14);
-  --fs-16: var(--fs-14);   /* headline: a card title, a list row's title */
+  --fs-callout: clamp(0.8125rem, calc(0.79rem + 0.04vw), 0.84rem);
+  --fs-16: clamp(0.8125rem, calc(0.79rem + 0.06vw), 0.875rem);   /* headline: a card title, a list row's title */
   --fs-title3: clamp(0.875rem, calc(0.79rem + 0.2vw), 1rem);
   --fs-20: clamp(1rem, calc(0.9rem + 0.24vw), 1.125rem);   /* a section title */
   --fs-28: clamp(1.25rem, calc(1.12rem + 0.36vw), 1.5rem);   /* a record's large title */
@@ -168,7 +168,7 @@
    title3 20, title2 22, title1 28, large title 34 bold; touch rows of 44 with 11 above and below; a 16 margin */
 @media (max-width: 599px) {
   :root {
-    --fs-11: var(--fs-12); --fs-12: clamp(0.6875rem, calc(0.66rem + 0.1vw), 0.75rem); --fs-13: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.8125rem); --fs-sub: var(--fs-13); --fs-14: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem); --fs-callout: var(--fs-14); --fs-16: var(--fs-14);
+    --fs-11: var(--fs-12); --fs-12: clamp(0.6875rem, calc(0.66rem + 0.1vw), 0.75rem); --fs-13: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.8125rem); --fs-sub: var(--fs-13); --fs-14: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem); --fs-callout: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem); --fs-16: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem);
     --fs-title3: clamp(1rem, calc(0.95rem + 0.15vw), 1.0625rem); --fs-20: clamp(1.0625rem, calc(1rem + 0.2vw), 1.1875rem); --fs-28: clamp(1.375rem, calc(1.3rem + 0.3vw), 1.5rem); --fs-large: clamp(1.5rem, calc(1.4rem + 0.4vw), 1.75rem); --fs-display: clamp(1.375rem, calc(1.3rem + 0.3vw), 1.625rem); --fs-figure: clamp(1.0625rem, calc(1rem + 0.2vw), 1.25rem);
     --pad-row-y: 11px; --pad-row-x: 16px; --pad-card: 16px; --page-x: 16px;
   }
