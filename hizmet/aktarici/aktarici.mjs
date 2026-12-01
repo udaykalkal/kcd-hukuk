@@ -376,7 +376,8 @@ function gizliKasa(gizliAd, getir) {
     async yaz(deger) {
       const y = await cagir(":addVersion", { method: "POST", body: JSON.stringify({ payload: { data: Buffer.from(deger).toString("base64") } }) });
       if (y.status !== 200) throw kasaHatasi();
-      const yeni = (await y.json().catch(() => ({}))).name ?? "";
+      const cevap = await y.json().catch(() => null);
+      const yeni = typeof cevap?.name === "string" ? cevap.name : "";
       // only an answer that names the new version lets anything older be destroyed: an empty or odd name destroys NOTHING
       // (otherwise every version, the one just written included, would be taken for "older")
       if (!ADLI_SURUM.test(yeni)) {
