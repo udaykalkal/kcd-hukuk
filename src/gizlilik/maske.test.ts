@@ -143,3 +143,17 @@ describe("privacy gate: long unbroken text", () => {
     expect(performance.now() - bas).toBeLessThan(1500);
   });
 });
+
+// publish 2.1/2.2: the samples shared with the relay's check (araclar/ornekler/numaralar.json) are the single truth
+import ornekler from "../../araclar/ornekler/numaralar.json";
+describe("shared number samples", () => {
+  it.each(ornekler.ornekler.map((o) => [o.ad, o] as const))("%s", (_ad, o) => {
+    const t = new MaskeTablosu();
+    const m = t.maskele(o.metin);
+    const turler = [...new Set([...m.matchAll(/\[([A-Z]+)-\d+\]/g)].map((x) => x[1]))].sort();
+    const beklenen = [...o.maske].sort();
+    if (!o.metin.includes("[")) expect(turler).toEqual(beklenen);
+    if (beklenen.length === 0) expect(m).toBe(o.metin);
+    expect(t.geri(m)).toBe(o.metin); // every placeholder can be restored
+  });
+});

@@ -13,8 +13,50 @@ function tcknGecerli(s) {
   return (((tek - cift) % 10) + 10) % 10 === d[9] && d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
 }
 
-/** "tckn" or "telefon" when one is still readable in the text, else null. */
+// publish 2.2: a phone with a foreign country code, a bare tax number with a right check digit, an IBAN of any country
+const TELEFON_YABANCI = /(?<![\p{L}\d_])\+(?!\s?90)[1-9]\d{0,2}(?:[\s\-()]*\d){6,12}(?!\d)(?![.,]\d)/u;
+const VKN = /(?<![\p{L}\d_])(?<!\d[.,/])\d{10}(?![\p{L}\d_])(?![.,/]\d)/gu;
+const IBAN_TR = /(?<![\p{L}\d])TR\s?\d{2}(?:[\s.-]?\d{4}){5}[\s.-]?\d{2}(?!\d)/iu;
+const IBAN_DIGER = /(?<![\p{L}\d])[A-Z]{2}\d{2}[ ]?[A-Z0-9]{4}[ A-Z0-9]{7,38}/gu;
+
+function vknGecerli(s) {
+  const d = [...s].map(Number);
+  let toplam = 0;
+  for (let i = 0; i < 9; i++) {
+    const x = (d[i] + (9 - i)) % 10;
+    let p = (x * 2 ** (9 - i)) % 9;
+    if (x !== 0 && p === 0) p = 9;
+    toplam += p;
+  }
+  return (10 - (toplam % 10)) % 10 === d[9];
+}
+
+function ibanGecerli(s) {
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false;
+  let kalan = 0;
+  for (const c of s.slice(4) + s.slice(0, 4)) kalan = Number(String(kalan) + (/\d/.test(c) ? c : String(c.charCodeAt(0) - 55))) % 97;
+  return kalan === 1;
+}
+
+// the same reading as the page's ibanBasi (src/gizlilik/maske.ts): the longest real IBAN at the start of the candidate
+function ibanVarMi(aday) {
+  const m = /^[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?/.exec(aday);
+  if (!m) return false;
+  let parca = m[0];
+  while (parca.length >= 15) {
+    if (ibanGecerli(parca.replace(/ /g, ""))) return true;
+    parca = parca.slice(0, Math.max(parca.lastIndexOf(" "), parca.length - 4));
+  }
+  return false;
+}
+
+/** "iban", "tckn", "telefon" or "vkn" when one is still readable in the text, else null. */
 export function acikNumara(metin) {
-  for (const m of String(metin).matchAll(TCKN)) if (tcknGecerli(m[0].replace(/\D/g, ""))) return "tckn";
-  return TELEFON.test(String(metin)) ? "telefon" : null;
+  const t = String(metin);
+  if (IBAN_TR.test(t)) return "iban";
+  for (const m of t.matchAll(IBAN_DIGER)) if (ibanVarMi(m[0])) return "iban";
+  for (const m of t.matchAll(TCKN)) if (tcknGecerli(m[0].replace(/\D/g, ""))) return "tckn";
+  if (TELEFON.test(t) || TELEFON_YABANCI.test(t)) return "telefon";
+  for (const m of t.matchAll(VKN)) if (vknGecerli(m[0])) return "vkn";
+  return null;
 }

@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { acikNumara } from "./numaraDenetimi.mjs";
+
+const ORNEKLER = JSON.parse(readFileSync(new URL("../../araclar/ornekler/numaralar.json", import.meta.url), "utf8")).ornekler;
+
+// the shared samples (also run by the page: src/gizlilik/maske.test.ts); the relay's verdict on the raw text
+test("the shared samples: the relay's verdict on the raw text", () => {
+  for (const o of ORNEKLER) assert.equal(acikNumara(o.metin), o.sunucu, o.ad);
+});
 
 // made-up numbers; 10000000146 passes the T.C. checksum
 test("an open phone or T.C. number is found, however it is written", () => {
