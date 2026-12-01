@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { bugun } from "../../../cekirdek/tarih";
-import { hataMetni } from "../../../cekirdek/hata";
+import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
+import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { Ikon, type IkonAd } from "../../app/Ikon";
@@ -113,6 +114,9 @@ export function AsistanKonusma({
   const mesaj = useSyncExternalStore(sohbetDinle, oku, oku);
   const [uygulanan, setUygulanan] = useState<number | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  // the one error card (ModelHataKarti): the true reason of the last refused request, until the next send
+  const [hataKarti, setHataKarti] = useState<{ kod: HataKodu; p?: Record<string, string> } | null>(null);
+  const sonSoru = useRef("");
   // the answer while it is being written, the seconds waited, and the handle that stops it
   const [akan, setAkan] = useState("");
   const [dusunuyor, setDusunuyor] = useState(false);
@@ -209,12 +213,14 @@ export function AsistanKonusma({
     if (yazi.trim() && !gonderiliyor) void gonder();
   }
 
-  async function gonder() {
-    const soru = yazi.trim() || (sablon ? sablon.ad : "");
+  async function gonder(yeniden?: string) {
+    const soru = yeniden ?? (yazi.trim() || (sablon ? sablon.ad : ""));
     if (!acik || gonderiliyor) return;
-    setYazi("");
+    if (yeniden === undefined) setYazi("");
+    setHataKarti(null);
+    sonSoru.current = soru;
     setGonderiliyor(true);
-    ekle("ben", soru, simdi.getTime());
+    if (yeniden === undefined) ekle("ben", soru, simdi.getTime());
     try {
       if (modelli) {
         const tur = sablon && sablonTuru(sablon.ad, sablon.mime ?? "");
@@ -259,7 +265,7 @@ export function AsistanKonusma({
         } else if (s.durum === "okunamadi") {
           yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
         } else {
-          yanitEkle(s.kod === "anahtar_red" || s.kod === "anahtar_yok" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p));
+          setHataKarti({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
         }
       }
     } finally {
@@ -352,6 +358,7 @@ export function AsistanKonusma({
       </div>
     ) : null;
 
+  const hataKutusu = hataKarti ? <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => void gonder(sonSoru.current)} onDuzelt={() => { setYazi(sonSoru.current); setHataKarti(null); }} /> : null;
   const akanKutu =
     modelli && gonderiliyor ? (
       <div className="as2-mesaj as2-model">
@@ -430,7 +437,7 @@ export function AsistanKonusma({
       <>
       <div className="ag-kok ag-sade" {...ek.birakma}>
         {ek.ortu}
-        {basladi && <div className="as-msgs ag-msgs"><div className="card-b">{mesajlar()}{akanKutu}</div></div>}
+        {basladi && <div className="as-msgs ag-msgs"><div className="card-b">{mesajlar()}{akanKutu}{hataKutusu}</div></div>}
         <div className="ag-yazim">
           {cipler}{secenekler}<EkListesi ek={ek}/>
           <div className="ag-soru">
@@ -531,6 +538,7 @@ export function AsistanKonusma({
           <div className="card-b">
             {mesajlar()}
             {akanKutu}
+            {hataKutusu}
           </div>
         )}
       </div>

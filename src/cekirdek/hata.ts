@@ -237,7 +237,7 @@ export const HATA_METNI = {
   para_birimi_farkli: "Taksit başka para biriminde; kalan borç olarak bölünemez.",
   anlasma_odemeli: "Bu anlaşmada tahsilat var; müvekkili değiştirilemez.",
   model_sec: "Önce bir model seçin.",
-  gizlenmemis_numara: "Metinde gizlenmemiş bir telefon ya da T.C. kimlik numarası kaldığı için yapay zekâya gönderilmedi.",
+  gizlenmemis_numara: "Metinde gizlenmemiş bir telefon, T.C. kimlik, vergi numarası ya da IBAN kaldığı için yapay zekâya gönderilmedi.",
   model_yok: "Bu model bu anahtarla kullanılamıyor. Başka bir model seçin.",
   model_politikasi: "Büro profili bu model ve görev için kullanıma izin vermiyor.",
   model_yarim: "Yanıt tamamlanmadı. Metin uygulanmadı. İsteği bölerek yeniden deneyin.",
