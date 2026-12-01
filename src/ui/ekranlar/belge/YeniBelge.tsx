@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { BELGE_GRUPLARI, sablondanTaslakIcerigi, SABLON_TURLERI, baslatmaEksigi, sablonlariSirala, turlerDosyaIcin, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
+import { redKodu, reddedildi } from "../../../oturum/kayitSonucu";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { NedenSatiri } from "../../ds";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
@@ -14,14 +15,15 @@ import { TARAF_SECENEKLERI, tarafSorulur, tarafiIsle } from "./taslakTarafi";
 const BOS_DOSYA: KagitDosya = { tur: "dava", kayitNo: "", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" };
 
 /** The kind (none chosen at first) and the optional short instruction of a new draft; `yaz` opens the draft, or does nothing while something is missing. */
-function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string, onAc: (id: string) => void, sablonBaslangic = "") {
+function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string, onAc: (id: string) => void, sablonBaslangic = "", turBaslangic = "") {
   const o = useOturumOpsiyonel();
   const ofis = useOfisSablonlari();
-  // a dava or icra record does not say which side our client is: the lawyer says it here, for this draft only
+  // a dava or icra record that does not say which side our client is: the lawyer says it here; it is kept on the file only when the box is ticked
   const [taraf, setTarafIc] = useState("");
+  const [kaydet, setKaydet] = useState(false);
   const taraflar = tarafSorulur(dosyaHam) ? TARAF_SECENEKLERI[dosyaHam.tur] : null;
   const dosya = dosyaHam && taraflar ? { ...dosyaHam, sifat: taraf } : dosyaHam;
-  const [turAd, setTurAd] = useState("");
+  const [turAd, setTurAd] = useState(turBaslangic);
   const [sablonId, setSablonId] = useState(sablonBaslangic);
   const [talimat, setTalimat] = useState("");
   const [serbest,setSerbest] = useState(false);
@@ -38,8 +40,25 @@ function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string
   // an office template needs no dosya: its open parts then stay marked
   const tarafEksik = taraflar && !taraf ? "Önce müvekkilin bu dosyadaki tarafını seçin." : "";
   const eksik = tarafEksik || (sablon ? "" : sablonId && ofis.durum === "yukleniyor" ? "Şablon okunuyor…" : sablonId ? "Seçtiğiniz şablon listede yok." : baslatmaEksigi(tur, dosya !== null));
+  /** The one write of the box "Dosyaya kaydet": the side goes on the file through the normal command; a refusal is said here and no draft opens. */
+  async function tarafiKaydet(): Promise<boolean> {
+    if (!o || !dosyaHam?.kayitNo) return true;
+    setMesgul(true);
+    try {
+      const y = await o.islem.komut("dosyaAlanDuzenle", { komutId: o.islem.komutNo(), dosya: dosyaHam.kayitNo, alan: "sifat", deger: taraf });
+      if (!reddedildi(y)) return true;
+      const r = redKodu(y);
+      setHata(`Müvekkilin sıfatı dosyaya kaydedilemedi${r ? `: ${hataMetni(r.kod, r.p)}` : "."} Kutunun işaretini kaldırarak taslağı yine de açabilirsiniz.`);
+      return false;
+    } finally {
+      setMesgul(false);
+    }
+  }
   async function yaz() {
     if (mesgul || tarafEksik) return;
+    if (!((sablon && o) || (tur && !eksik))) return;
+    // no write, no waiting: the draft opens in the same press
+    if (taraflar && kaydet && taraf && !(await tarafiKaydet())) return;
     // the side goes with the draft (its first history line), so reopening keeps it
     const isaretle = (t: Taslak): Taslak => { if (taraflar) taslakYaz(tarafiIsle(t, taraf)); return t; };
     if (sablon && o) {
@@ -65,7 +84,7 @@ function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string
     onAc(isaretle(taslak).id);
   }
   return {
-    taraflar, taraf, setTaraf: setTarafIc, tur, liste, talimat, setTalimat, serbest, setSerbest, eksik, yaz, mesgul, hata, sablon, sablonId,
+    taraflar, taraf, setTaraf: setTarafIc, kaydet, setKaydet, tur, liste, talimat, setTalimat, serbest, setSerbest, eksik, yaz, mesgul, hata, sablon, sablonId,
     ofisSablonlari: siraliSablonlar, klasorYok: ofis.kok === null,
     setTurAd: (ad: string) => { setSablonId(""); setHata(""); setTurAd(ad); },
     setSablonId: (id: string) => { setTurAd(""); setHata(""); setSerbest(false); setSablonId(id); },
@@ -88,7 +107,7 @@ function BelgeAlanlari({ t, dosyaVar }: { t: Taslagi; dosyaVar: boolean }) {
               <button key={x} type="button" className="choice" aria-pressed={t.taraf === x} onClick={() => t.setTaraf(x)}><span className="grow"><span className="t">{x}</span></span></button>
             ))}
           </div>
-          <p className="hint">Dosya kaydında bu bilgi yok; seçiminiz yalnız bu taslak için kullanılır, kayda yazılmaz.</p>
+          {t.taraf ? <label className="small"><input type="checkbox" checked={t.kaydet} onChange={(e) => t.setKaydet(e.target.checked)} /> Dosyaya kaydet</label> : <p className="hint">Dosyada henüz yazılı değil. Seçiminiz bu taslakta kullanılır.</p>}
         </div>
       ) : null}
       <div>
@@ -176,11 +195,11 @@ export function YeniBelge({
 }
 
 /** "Yeni belge" in the Yeni window: the same questions; the draft opens on the dosya page (or the Belgeler list when no dosya was chosen). */
-export function YeniBelgeFormu({ dosya, zaman, kim, sablon, onAc, onBitti, onKapat }: { dosya: KagitDosya | null; zaman: string; kim: string; /** The office template to start from, when "Bununla yaz" opened this. */ sablon?: string; onAc: (id: string, dosyaNo: string) => void } & Pick<YeniFormOz, "onBitti" | "onKapat">) {
+export function YeniBelgeFormu({ dosya, zaman, kim, sablon, tur: turAdi, onAc, onBitti, onKapat }: { dosya: KagitDosya | null; zaman: string; kim: string; /** The office template to start from, when "Bununla yaz" opened this. */ sablon?: string; /** The kind of paper chosen to begin with (the file's primary button named it). */ tur?: string; onAc: (id: string, dosyaNo: string) => void } & Pick<YeniFormOz, "onBitti" | "onKapat">) {
   const t = useBelgeTaslagi(dosya, zaman, kim, (id) => {
     onAc(id, dosya?.kayitNo ?? "");
     onBitti({ etkinlik: null, bekliyor: false });
-  }, sablon);
+  }, sablon, turAdi ?? "");
   function gonder(e: FormEvent) {
     e.preventDefault();
     void t.yaz();

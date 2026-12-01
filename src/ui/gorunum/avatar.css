@@ -5,7 +5,8 @@
 .avt[data-ton="kum"] { --avt-ton: var(--ton-kum); }
 .avt[data-ton="gok"] { --avt-ton: var(--ton-gok); }
 .avt[data-ton="gul"] { --avt-ton: var(--ton-gul); }
-.avt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; }
+.avt img.avt-yuklu { opacity: 1; }
 .avt-xs { width: 20px; height: 20px; font-size: 9px; }
 .avt-sm { width: 24px; height: 24px; font-size: 10px; }
 .avt-md { width: 32px; height: 32px; font-size: 13px; }

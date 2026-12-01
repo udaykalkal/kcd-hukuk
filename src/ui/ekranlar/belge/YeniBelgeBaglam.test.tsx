@@ -6,6 +6,8 @@ import type { BelgeKoku } from "../../../oturum/oturum";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { belgeAgaciSahte, DOCX_MIME } from "../../../oturum/sahteBelgeAgaci";
 import { sahteOturum } from "../../../oturum/sahteOturum";
+import { dosyaSifati } from "../../../alan/dosya/sorguSifat";
+import { ofisFotografi } from "../../../oturum/ortak";
 import { OturumSaglayici } from "../../kancalar";
 import { YeniBelgeFormu } from "./YeniBelge";
 import { taslakBul, taslaklariTemizle } from "./taslakDurum";
@@ -162,3 +164,53 @@ describe("16-U-09: the new-document window follows the file", () => {
   });
 });
 
+describe("17-U-06: a side the lawyer says here can be kept on the file", () => {
+  it("the box \"Dosyaya kaydet\" is not ticked; a draft started without ticking writes nothing to the file", async () => {
+    const a = await kur();
+    a.ciz({ ...DAVALI, kayitNo: "D-0001", sifat: "" });
+    fireEvent.click(await screen.findByRole("button", { name: "Davalı" }));
+    const kutu = screen.getByRole("checkbox", { name: "Dosyaya kaydet" }) as HTMLInputElement;
+    expect(kutu.checked).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /^Cevap dilekçesi/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Taslağı başlat" }));
+    await waitFor(() => expect(a.onAc).toHaveBeenCalled());
+    expect(dosyaSifati(ofisFotografi(a.t.oturum.al().magaza), "D-0001")).toBe("");
+  });
+
+  it("ticked: one write puts the side on the file, then the draft opens with it", async () => {
+    const a = await kur();
+    a.ciz({ ...DAVALI, kayitNo: "D-0001", sifat: "" });
+    fireEvent.click(await screen.findByRole("button", { name: "Davalı" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Dosyaya kaydet" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cevap dilekçesi/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Taslağı başlat" }));
+    await waitFor(() => expect(a.onAc).toHaveBeenCalled());
+    expect(dosyaSifati(ofisFotografi(a.t.oturum.al().magaza), "D-0001")).toBe("Davalı");
+    expect(taslakTarafi(taslakBul(a.onAc.mock.calls[0]?.[0] as string)!)).toBe("Davalı");
+  });
+
+  it("the box shows only while a side is asked, and the old line saying nothing is written is gone", async () => {
+    const a = await kur();
+    a.ciz(DAVALI);
+    await screen.findByText("Dava", { selector: ".belge-grup" });
+    expect(screen.queryByRole("checkbox", { name: "Dosyaya kaydet" })).toBeNull();
+    cleanup();
+    a.ciz({ ...DAVALI, sifat: "" });
+    await screen.findByRole("group", { name: "Müvekkil bu dosyada" });
+    expect(screen.queryByText(/kayda yazılmaz/)).toBeNull();
+  });
+  it("a refused write is said calmly and no draft opens until the box is cleared", async () => {
+    const a = await kur();
+    a.ciz({ ...DAVALI, kayitNo: "D-9999", sifat: "" });
+    fireEvent.click(await screen.findByRole("button", { name: "Davalı" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Dosyaya kaydet" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cevap dilekçesi/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Taslağı başlat" }));
+    const uyari = await screen.findByRole("alert");
+    expect(uyari.textContent).toContain("dosyaya kaydedilemedi");
+    expect(a.onAc).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Dosyaya kaydet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Taslağı başlat" }));
+    await waitFor(() => expect(a.onAc).toHaveBeenCalled());
+  });
+});

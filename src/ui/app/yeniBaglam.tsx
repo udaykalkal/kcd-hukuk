@@ -6,6 +6,8 @@ export interface YeniBaglami {
   muvekkil?: string;
   /** The Drive id of an office template to start from ("Bununla yaz"). */
   sablon?: string;
+  /** The kind of paper to start from, by its name ("Cevap dilekçesi"): the file's primary button names it. */
+  belgeTuru?: string;
   /** What a new file or client starts filled in with (from a draft, or from the file it follows on). */
   on?: YeniOn;
 }

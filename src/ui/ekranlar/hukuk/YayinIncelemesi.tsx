@@ -1,18 +1,24 @@
 import { useState } from "react";
 import type { IncelemeEylemi, YayinFarki } from "../../../servis/resmiOran";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
+import type { TabloGorunumu } from "../../../servis/resmiGirdi";
+import type { OranGetir } from "../../../servis/resmiOran";
 import { HESAP_GRUPLARI } from "./katalog";
+import { MetindenAdaylar } from "./MetindenAdaylar";
 
 export function YayinIncelemesi({
   yayin: y,
   baslik,
   onTablo,
   incele,
+  adaylar,
 }: {
   yayin: YayinFarki;
   baslik?: string | undefined;
   onTablo?: ((id: string) => void) | undefined;
   incele: (eylem?:IncelemeEylemi,not?:string) => Promise<void>;
+  /** Given by a place where the yönetici may ask the relay to read candidate rows out of a source document's text. */
+  adaylar?: { getir: OranGetir; gorunum: readonly TabloGorunumu[] } | undefined;
 }) {
   const [bekliyor, setBekliyor] = useState(false);
   const [not,setNot] = useState("");
@@ -70,6 +76,7 @@ export function YayinIncelemesi({
                 )}
               </details>
             ) : null}
+            {belge && adaylar ? <MetindenAdaylar yayin={y} getir={adaylar.getir} gorunum={adaylar.gorunum} /> : null}
             <div className="btn-row">
               {!gazete && !belge && onTablo ? (
                 <button className="btn" type="button" onClick={() => onTablo(y.tablo)}>

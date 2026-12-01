@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
@@ -313,5 +313,22 @@ describe("Mali › Özet: no card that repeats another or has no value (U26)", (
     expect(screen.queryByRole("button", { name: /Stopaj/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /e-SMM kesilmemiş/ })).toBeNull();
     expect(screen.queryByText("Taksitler")).toBeNull();
+  });
+});
+
+describe("Mali › Masraf: the ledger list follows the period like the figures above it (17-K-04 R7, question L3)", () => {
+  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("td")?.textContent);
+
+  it("with a period set the list keeps only the rows of that period; with the whole year both rows are there", async () => {
+    const t = await hazir([], true);
+    location.hash = "#mali?s=masraf&d=aralik&bas=2026-03-01&bit=2026-03-31";
+    ac(t);
+    await screen.findByRole("region", { name: "Masraf kartları" });
+    await waitFor(() => expect(tarihler()).toEqual(["12.03.2026"]));
+    cleanup();
+    location.hash = "#mali?s=masraf";
+    ac(t);
+    await screen.findByRole("region", { name: "Masraf kartları" });
+    await waitFor(() => expect(tarihler()).toEqual(expect.arrayContaining(["01.02.2026", "12.03.2026"])));
   });
 });

@@ -594,7 +594,8 @@ describe("Takvim › Liste: every chosen kind (2.18)", () => {
       if (d.getAttribute("aria-pressed") === "true") fireEvent.click(d);
     }
     expect(await screen.findByText("Ajanda listesi")).toBeTruthy();
-    const satir = (await screen.findByText(/İstinaf/)).closest("li") as HTMLElement;
+    // the row's title comes first; since 17-U-03 the row may also hold the small "İstinaf dilekçesi aç" button
+    const satir = (await screen.findAllByText(/İstinaf/))[0]?.closest("li") as HTMLElement;
     expect(within(satir).getByText("Süre", { selector: ".kapsul, .kps, span" })).toBeTruthy();
     expect(within(satir).queryByRole("button", { name: /Sonucu gir|Sonuç gir/ })).toBeNull();
     // a hearing never shows up when only Süre is chosen

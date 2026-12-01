@@ -1,4 +1,4 @@
-import { BOS_BELGE_SUZGEC, type BelgeGorunum, type BelgeSira, type BelgeSuzgec } from "../../../alan/belge/sorguListe";
+import { type BelgeGorunum, type BelgeSira, type BelgeSuzgec } from "../../../alan/belge/sorguListe";
 
 /**
  * The state of the Belgeler list as it lives in the address (`#belgeler?gor=drive&tur=Dilekçe`), so Back returns to the same
@@ -11,8 +11,6 @@ export interface BelgeListeDurumu {
 
 const GORUNUMLER: readonly BelgeGorunum[] = ["hepsi", "taslaklarim", "kaydedilmedi", "drive", "sunuldu", "hafta"];
 const SIRALAR: readonly BelgeSira[] = ["son", "ad"];
-
-export const bosBelgeDurumu = (): BelgeListeDurumu => ({ f: { ...BOS_BELGE_SUZGEC }, sira: "son" });
 
 export function belgeAdresiOku(hash: string): BelgeListeDurumu {
   const p = new URLSearchParams(hash.split("?")[1] ?? "");

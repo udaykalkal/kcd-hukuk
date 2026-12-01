@@ -8,7 +8,9 @@ import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Bolum, BolumBos, ListeSatiri, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
+import { Bolum, BolumBos, ListeSatiri, Pencere, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
+import { SonucFormu } from "../takvim/DurusmaFormlari";
+import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
@@ -78,6 +80,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [buroFormu, setBuroFormu] = useState(false);
   const [kaldirFormu, setKaldirFormu] = useState(false);
   const [durumFormu, setDurumFormu] = useState<{ asama?: string } | null>(null);
+  // "Duruşma sonucu gir" of the primary button: the result window of the hearing that waits
+  const [sonucKayit, setSonucKayit] = useState("");
   const o = useOturum();
   const komut = useKomut();
   const [yeni, setYeni] = useState(false);
@@ -134,6 +138,23 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   // the header already says these two; the Özet tab lists what comes after them
   const kalan = sira.filter((r) => r !== bekleyen && r !== ilk);
   const kagit = kagitDosyasi(tur, satir);
+  // the one filled button of the page, chosen by fixed rules from what the file holds
+  const acikSureler = sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit);
+  const akilli = akilliEylem({
+    tur,
+    durum: hucre(satir, "durum"),
+    asama: gercekAsama(tur, { durum: hucre(satir, "durum"), asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }),
+    sonTutanak: hucre(satir, "sonTutanak"),
+    bekleyen: bekleyen ? { kayit: bekleyen.kayit } : undefined,
+    sureler: acikSureler.map((s) => ({ baslik: s.baslik, kalanGun: s.kalanGun, karsi: s.karsi })),
+    durusmaGunu: ilk?.tur === "durusma" ? ilk.gun : null,
+  });
+  function akilliAc(e: AkilliEylem) {
+    if (e.tur === "sonuc") setSonucKayit(e.kayit);
+    else if (e.tur === "belge") yeniKayit.ac("Belge", { dosya: kayit, belgeTuru: e.belgeTuru });
+    else if (e.tur === "hazirlik") setSekme("hazirlik");
+    else if (e.tur === "devam") { const y = devamlar[0]; if (y) yeniKayit.ac("Dosya", { on: y.on }); }
+  }
   const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit) ?? taslaklarDosya(kayit)[0];
   const yazilanlar = taslaklarDosya(kayit);
   const drive = hucre(satir, "drive");
@@ -297,6 +318,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onDevam: (i: number) => { const y = devamlar[i]; if (y) yeniKayit.ac("Dosya", { on: y.on }); },
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
+                akilli,
+                onAkilli: akilliAc,
               }}
             />
           <div className="dy-sekmeler">
@@ -394,6 +417,11 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           </div>
         ) : null}
       </YanPanel>
+      ) : null}
+      {sonucKayit ? (
+        <Pencere baslik="Duruşma sonucu" onKapat={() => setSonucKayit("")} disKapatir={false}>
+          <SonucFormu kayitNo={sonucKayit} onKapat={() => setSonucKayit("")} />
+        </Pencere>
       ) : null}
       {yeni ? (
         <YeniBelge

@@ -25,7 +25,7 @@ const OKUMA_DURUMU = new Set([
 const BASKA_YERDE_SOYLENIR = new Set([
   "app/Giris.tsx", "ekranlar/ayarlar/Zeka.tsx", "ekranlar/mali/MaliSayfa.tsx", "ekranlar/belge/BelgeOnizleme.tsx",
   "ekranlar/ortak/OtomatikListe.tsx", "ekranlar/asistan/AsistanKonusma.tsx", "ekranlar/belge/BelgeParagraf.tsx",
-  "ekranlar/belge/KagitEditor.tsx",
+  "ekranlar/belge/KagitEditor.tsx", "ekranlar/belge/KagitAraclari.tsx", // the toolbar moved here from KagitEditor (17-U-02): its dimmed Geri al / Yinele buttons are visible state
 ]);
 
 describe("a dimmed button with a hover tip also has the reason as a visible line", () => {

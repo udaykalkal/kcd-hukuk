@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { red, tamam } from "../../../cekirdek/yanit";
 import { isaretciSec } from "../../../oturum/isaretci";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
 import { OturumSaglayici } from "../../kancalar";
@@ -87,7 +88,7 @@ async function ac(secenek: { anahtarsiz?: boolean } = {}) {
     await t.oturum.ac();
   });
   await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
-  const emsaller = () => (ofisIzgara(t.oturum.al().magaza)?.emsaller ?? []).slice(1).map((r) => r.join("|"));
+  const emsaller = () => (izgaraGorunumu(ofisFotografi(t.oturum.al().magaza))?.emsaller ?? []).slice(1).map((r) => r.join("|"));
   return { m, s, emsaller };
 }
 
