@@ -6,7 +6,9 @@ import { bugun } from "../../../cekirdek/tarih";
 import { asistanModelAdi } from "../../../oturum/asistanModeller";
 import { asistanIste, kesikBelgeler, type AsistanIstegi } from "../../../servis/asistanIste";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
-import { useOturum, useYonetici } from "../../kancalar";
+import { alindi } from "../../../oturum/kayitSonucu";
+import { useYeni } from "../../app/yeniBaglam";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { GIZLILIK, RAPORLAR, type AcikTaslak, type KonusmaDosyasi, type KonusmaYeri, type RaporTuru } from "./konusmaTipleri";
 import { grupAdresi } from "../ayarlar/gruplar";
 import { type SeciliBelge } from "../belge/BelgeSecici";
@@ -24,6 +26,7 @@ import { useKlasorOnerisi } from "./klasorAgaci";
 import { KlasorOnerisi } from "./KlasorOnerisi";
 import { belgeOlarakAcilabilir } from "./yanitYeri";
 import { YazSecimi, sablonAdi } from "./YazSecimi";
+import type { SureSatiri } from "./sureAyikla";
 import { turGirdisi } from "./turGirdisi";
 import { cipListesi } from "./cipler";
 import { korunanSablonuAc } from "./korunanAc";
@@ -107,6 +110,9 @@ export function AsistanKonusma({
   // the file the Asistan page's sources belong to, when a source says so (a picker that names the file fills `dosya`)
   const sohbetDosyasi = useRef<string | null>(null);
   const yonetici = useYonetici();
+  const yeni = useYeni();
+  const komutlari = useKomut();
+  const [notlanan, setNotlanan] = useState<ReadonlySet<number>>(new Set());
   const modelli = oturum.modelli;
   const belgeli = oturum.belgeli;
   const ictihatPlug = useMemo(() => ictihat ?? (oturum.kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, oturum.kimlikli]);
@@ -262,7 +268,7 @@ export function AsistanKonusma({
         yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
       } else if (s.durum === "yanit") {
         const imlecte = k.imlec && belge !== undefined;
-        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(asistanModelAdi(oturum.magaza, s.model) ? { rol: asistanModelAdi(oturum.magaza, s.model) as string } : {}), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(asistanModelAdi(oturum.magaza, s.model) ? { rol: asistanModelAdi(oturum.magaza, s.model) as string } : {}), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
       } else if (s.durum === "okunamadi") {
         geri();
         setHataKarti({ metin: `Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}` });
@@ -365,6 +371,8 @@ export function AsistanKonusma({
               kopyalandi: kopyalanan === i,
               onKopyala: () => void kopyala(i, burada?.acilabilir && burada.kontrol ? burada.kontrol.temizMetin : m.metin),
               ...(taslak && uygulanabilir ? { uygula: { etiket: m.ek?.karsilastirma ? "Taslağa uygula" : "İmlece ekle", uygulandi: uygulanan === i, onUygula: () => { if (taslak.uygula(m.metin, m.ek?.hedef)) setUygulanan(i); }, onGeriAl: () => { if (taslak.geriAl() !== false) setUygulanan(null); } } } : {}),
+              ...(m.ek?.takvim ? { onSure: (sr: SureSatiri) => { const b = { ...(dosya ? { dosya: dosya.kayitNo } : {}), sure: { tarih: sr.tarih, baslik: sr.satir } }; yeni.ac("Süre", b); } } : {}),
+              ...(dosya && m.kim === "model" && m.ek && !m.ek.kart ? { nota: { kaydedildi: notlanan.has(i), onKaydet: () => void komutlari.calistir("notEkle", { dosya: dosya.kayitNo, metin: m.metin }).then((y) => { if (alindi(y)) setNotlanan((n) => new Set(n).add(i)); }) } } : {}),
               ...(burada?.acilabilir ? { onAc: () => {
                 const id = uretilen.current.get(m);
                 if (id && taslakBul(id) && onTaslakAc) { onTaslakAc(id); return; }

@@ -30,6 +30,8 @@ export interface MesajEk {
   acilabilir: boolean;
   /** The answer is a paper: it is drawn as a document card (title, first lines, the lawyer's checks folded). */
   kart?: boolean;
+  /** The answer of "Tarih ve süreleri çıkar": each date gets "Süre olarak ekle". */
+  takvim?: boolean;
   /** Under the answer: the office role that answered ("Hızlı", "Ayrıntılı") and the seconds it took. */
   rol?: string;
   sn?: number;

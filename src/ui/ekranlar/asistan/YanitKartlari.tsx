@@ -4,6 +4,7 @@ import { KontrolBilgisi } from "./KontrolBilgisi";
 import { OkunanSatiri } from "./OkunanSatiri";
 import { YanitMetni } from "./YanitMetni";
 import { kartOzeti } from "./yanitYeri";
+import { sureSatirlari, type SureSatiri } from "./sureAyikla";
 
 /** What an answer offers under its text. The parent decides which of these apply and does the work; the card only draws. */
 export interface YanitEylemleri {
@@ -14,12 +15,16 @@ export interface YanitEylemleri {
   uygula?: { etiket: string; uygulandi: boolean; onUygula: () => void; onGeriAl: () => void };
   /** "Belge olarak aç". */
   onAc?: () => void;
+  /** "Süre olarak ekle" on a date of a takvim answer: opens the deadline form; nothing is written by the press. */
+  onSure?: (s: SureSatiri) => void;
+  /** "Nota kaydet": the lawyer's press writes the answer as a note of the file. */
+  nota?: { kaydedildi: boolean; onKaydet: () => void };
 }
 
 /** One message of the conversation: the lawyer's words, or an answer with what was read and its buttons. */
 export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
   const burada = m.ek ?? null;
-  const altVar = eylem.kopyala || eylem.uygula !== undefined || eylem.onAc !== undefined;
+  const altVar = eylem.kopyala || eylem.uygula !== undefined || eylem.onAc !== undefined || eylem.nota !== undefined;
   return (
     <div className={`as2-mesaj ${m.kim === "ben" ? "as2-ben" : "as2-model"}`}>
       {m.kim === "ben" ? <p>{m.metin}</p> : m.ek?.karsilastirma ? (
@@ -31,6 +36,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
           <YanitMetni metin={m.metin} />
         </div>
       ) : m.ek?.kart ? <BelgeKarti metin={burada?.kontrol?.temizMetin ?? m.metin} notlar={burada?.kontrol?.kontrolNotlari ?? []} /> : <YanitMetni metin={m.metin} />}
+      {m.ek?.takvim && eylem.onSure ? <SureListesi metin={m.metin} onSure={eylem.onSure} /> : null}
       {burada?.acilabilir && burada.kontrol ? <KontrolBilgisi bulgular={burada.kontrol.bulgular} /> : null}
       {altVar ? (
         <div className="as2-alt">
@@ -45,6 +51,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
             )
           ) : null}
           {eylem.onAc ? <button type="button" className="btn sm" onClick={eylem.onAc}>Belge olarak aç</button> : null}
+          {eylem.nota ? <button type="button" className="btn ghost sm" disabled={eylem.nota.kaydedildi} onClick={eylem.nota.onKaydet}>{eylem.nota.kaydedildi ? "Nota kaydedildi" : "Nota kaydet"}</button> : null}
           {eylem.kopyala ? <button type="button" className="btn ghost sm" onClick={eylem.onKopyala}>{eylem.kopyalandi ? "Kopyalandı" : "Kopyala"}</button> : null}
         </div>
       ) : null}
@@ -104,5 +111,18 @@ export function YanitSatiri({ okunan, kesik, sigmayan, rol, sn, bos }: { okunan:
       <OkunanSatiri adlar={okunan} {...(kesik ? { kesik } : {})} {...(sigmayan ? { sigmayan } : {})} />
       {metin ? <span className="as2-kapsam">{metin}</span> : null}
     </div>
+  );
+}
+
+/** The dates of a takvim answer, one line each, with the button that opens the deadline form. The legal last day is the form's own calculator's. */
+function SureListesi({ metin, onSure }: { metin: string; onSure: (s: SureSatiri) => void }) {
+  const satirlar = sureSatirlari(metin);
+  if (satirlar.length === 0) return null;
+  return (
+    <ul className="as-sureler" aria-label="Bulunan tarihler">
+      {satirlar.map((s, i) => (
+        <li key={i}><span>{s.satir}</span><button type="button" className="btn ghost sm" aria-label={`Süre olarak ekle: ${s.tarih}`} onClick={() => onSure(s)}>Süre olarak ekle</button></li>
+      ))}
+    </ul>
   );
 }
