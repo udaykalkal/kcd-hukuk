@@ -10,7 +10,7 @@ import { FormAlt, type YeniBitti, type YeniFormOz, formSonucu } from "../ortak/F
 import { alindi, reddedildi } from "../../../oturum/kayitSonucu";
 import { MakbuzOku } from "./MakbuzOku";
 import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
-import { SecimAlani } from "../ortak/SecimAlani";
+import { AramaliAlan } from "../ortak/AramaliAlan";
 
 export interface Secenek {
   kayit: string;
@@ -51,7 +51,8 @@ function Cerceve({ baslik, onKapat, onGonder, children, mesgul, dugme, hata, dev
 
 /** The client drop-down of a money form: it starts on the open client (or empty) and never on the first of the list. */
 function MuvekkilSecimi({ id, muvekkiller, deger, onDegis }: { id: string; muvekkiller: Secenek[]; deger: string; onDegis: (v: string) => void }) {
-  return <SecimAlani id={id} etiket="Müvekkil" bos="Müvekkil seçin" secenekler={muvekkiller.map((x) => ({ deger: x.kayit, ad: `${gorunenTaraf(x.ad)} · ${x.kayit}` }))} deger={deger} onDegis={onDegis} />;
+  const secenekler = useMemo(() => muvekkiller.map((x) => ({ id: x.kayit, ad: gorunenTaraf(x.ad), kod: x.kayit })), [muvekkiller]);
+  return <AramaliAlan id={id} etiket="Müvekkil" bos="Müvekkil seçin" secenekler={secenekler} deger={deger} onDegis={onDegis} />;
 }
 
 /** The typed amount as kuruş, or the words that say why not. */

@@ -42,7 +42,7 @@ describe("Mali forms start on the open client or on nothing", () => {
     const t = await hazir();
     goster(t, <TahsilatFormu muvekkiller={MUVEKKILLER} bugun="2026-11-23" onKapat={() => undefined} />);
     const f = screen.getByRole("dialog", { name: "Tahsilat ekle" });
-    expect((within(f).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("");
+    expect((within(f).getByRole("combobox", { name: "Müvekkil" }) as HTMLInputElement).value).toBe("");
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "100,00" } });
     expect(kaydet(f, "Tahsilatı kaydet").disabled).toBe(true);
     expect(f.textContent).toContain("Müvekkil seçin.");
@@ -54,7 +54,7 @@ describe("Mali forms start on the open client or on nothing", () => {
     const t = await hazir();
     goster(t, <TahsilatFormu muvekkiller={MUVEKKILLER} bugun="2026-11-23" on={{ muvekkil: "M-0042" }} onKapat={() => undefined} />);
     const f = screen.getByRole("dialog", { name: "Tahsilat ekle" });
-    expect((within(f).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0042");
+    expect((within(f).getByRole("combobox", { name: "Müvekkil" }) as HTMLInputElement).value).toBe("Ikinci A.Ş.");
     expect(kaydet(f, "Tahsilatı kaydet").disabled).toBe(false);
   });
 
@@ -62,7 +62,7 @@ describe("Mali forms start on the open client or on nothing", () => {
     const t = await hazir();
     goster(t, <MasrafFormu muvekkiller={MUVEKKILLER} bugun="2026-11-23" onKapat={() => undefined} />);
     let f = screen.getByRole("dialog", { name: "Masraf ekle" });
-    expect((within(f).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("");
+    expect((within(f).getByRole("combobox", { name: "Müvekkil" }) as HTMLInputElement).value).toBe("");
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "50,00" } });
     expect(kaydet(f, "Masrafı kaydet").disabled).toBe(true);
     expect(f.textContent).toContain("Müvekkil seçin.");
@@ -71,14 +71,14 @@ describe("Mali forms start on the open client or on nothing", () => {
     cleanup();
     goster(t, <MasrafFormu muvekkiller={MUVEKKILLER} bugun="2026-11-23" on={{ muvekkil: "M-0042" }} onKapat={() => undefined} />);
     f = screen.getByRole("dialog", { name: "Masraf ekle" });
-    expect((within(f).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0042");
+    expect((within(f).getByRole("combobox", { name: "Müvekkil" }) as HTMLInputElement).value).toBe("Ikinci A.Ş.");
   });
 
   it("Anlaşma ekle with nothing open is closed with the reason and writes nothing; from client M-0042 it starts there", async () => {
     const t = await hazir();
     goster(t, <AnlasmaFormu muvekkiller={MUVEKKILLER} bugun="2026-11-23" onKapat={() => undefined} />);
     let f = screen.getByRole("dialog", { name: "Anlaşma ekle" });
-    expect((within(f).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("");
+    expect((within(f).getByRole("combobox", { name: "Müvekkil" }) as HTMLInputElement).value).toBe("");
     fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
     expect(kaydet(f, "Anlaşmayı kaydet").disabled).toBe(true);
     expect(f.textContent).toContain("Müvekkil seçin.");
@@ -87,7 +87,7 @@ describe("Mali forms start on the open client or on nothing", () => {
     cleanup();
     goster(t, <AnlasmaFormu muvekkiller={MUVEKKILLER} bugun="2026-11-23" on={{ muvekkil: "M-0042" }} onKapat={() => undefined} />);
     f = screen.getByRole("dialog", { name: "Anlaşma ekle" });
-    expect((within(f).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0042");
+    expect((within(f).getByRole("combobox", { name: "Müvekkil" }) as HTMLInputElement).value).toBe("Ikinci A.Ş.");
   });
 });
 
@@ -96,7 +96,7 @@ describe("Yeni duruşma on Takvim starts on the open dosya or on nothing", () =>
     const t = await hazir();
     goster(t, <DurusmaEkleFormu onKapat={() => undefined} />);
     const f = screen.getByRole("form", { name: "Yeni duruşma" });
-    expect((within(f).getByLabelText("Dosya") as HTMLSelectElement).value).toBe("");
+    expect((within(f).getByRole("combobox", { name: "Dosya" }) as HTMLInputElement).value).toBe("");
     fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: "2026-11-26" } });
     expect(kaydet(f, "Duruşmayı kaydet").disabled).toBe(true);
     expect(f.textContent).toContain("Dosya seçin.");
@@ -108,7 +108,7 @@ describe("Yeni duruşma on Takvim starts on the open dosya or on nothing", () =>
     const t = await hazir();
     goster(t, <DurusmaEkleFormu dosya="D-0001" onKapat={() => undefined} />);
     const f = screen.getByRole("form", { name: "Yeni duruşma" });
-    expect((within(f).getByLabelText("Dosya") as HTMLSelectElement).value).toBe("D-0001");
+    expect((within(f).getByRole("combobox", { name: "Dosya" }) as HTMLInputElement).value).toBe("D-0001 · Kurgu Ltd");
   });
 });
 
@@ -131,7 +131,6 @@ describe("Yeni dosya starts on the open client or on nothing", () => {
     goster(t, <Kabuk simdi={SIMDI} />);
     fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
     const pencere = await screen.findByRole("dialog", { name: "Yeni" });
-    fireEvent.click(within(pencere).getByRole("tab", { name: "Kayıt" }));
     fireEvent.click(within(pencere).getByRole("button", { name: "Dosya" }));
     const f = await screen.findByRole("form", { name: "Yeni dosya" });
     await waitFor(() => expect((within(f).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0001"));

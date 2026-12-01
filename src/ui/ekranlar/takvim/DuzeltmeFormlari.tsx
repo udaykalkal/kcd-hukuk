@@ -3,6 +3,7 @@ import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
+import { AramaliAlan } from "../ortak/AramaliAlan";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { useKomut, useSorgu } from "../../kancalar";
 
@@ -14,23 +15,15 @@ export function DosyayaBaglaFormu({ kayitNo, simdiki, onKapat }: { kayitNo: stri
   const komut = useKomut();
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const dosyalar = okuma ? (["dava", "icra", "sorusturma", "arabuluculuk"] as const).flatMap((t) => dosyaSatirlari(okuma, t)) : [];
-  const [ara, setAra] = useState("");
   const [dosya, setDosya] = useState(simdiki);
-  const kucuk = (x: string) => x.toLocaleLowerCase("tr");
-  const yazi = (d: Record<string, string>) => [d.kayit, d.muvekkil, d.esas, d.merci ? gorunenMahkeme(d.merci) : ""].filter(Boolean).join(" · ");
-  const bulunan = dosyalar.filter((d) => ara.trim() === "" || kucuk(yazi(d)).includes(kucuk(ara.trim()))).slice(0, 100);
+  const secenekler = dosyalar.map((d) => ({ id: d.kayit ?? "", ad: d.merci ? gorunenMahkeme(d.merci) : (d.muvekkil || d.kayit || ""), kod: d.kayit ?? "", ek: [d.muvekkil, d.esas].filter(Boolean).join(" · ") }));
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (alindi(await komut.calistir("durusmaDosyaBagla", { kayitNo, dosya }))) onKapat();
   }
   return (
     <form onSubmit={(e) => void gonder(e)} aria-label="Dosyaya bağla">
-      <label className="small" htmlFor="db-ara">Dosya ara</label>
-      <input id="db-ara" className="input" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Müvekkil, mahkeme, esas ya da numara" />
-      <label className="small" htmlFor="db-dosya">Dosya</label>
-      <select id="db-dosya" className="select" size={6} value={dosya} onChange={(e) => setDosya(e.target.value)}>
-        {bulunan.map((d) => <option key={d.kayit} value={d.kayit}>{yazi(d)}</option>)}
-      </select>
+      <AramaliAlan id="db-dosya" etiket="Dosya" bos="Müvekkil, mahkeme, esas ya da numara yazın" secenekler={secenekler} deger={dosya} onDegis={setDosya} kodluYaz />
       <div className="btn-row">
         <button type="submit" className="btn primary" disabled={komut.calisiyor || !dosya || dosya === simdiki}>Bağla</button>
         <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
