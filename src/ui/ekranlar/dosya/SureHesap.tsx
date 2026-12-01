@@ -53,7 +53,7 @@ export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?:
   const [sonuc, setSonuc] = useState<SureSonucu | Reddet | null>(null);
   const gun = bugun(simdi);
   const secilen = kuralBul(kuralId);
-  const kendi = useTebligTuru(secilen, "fiziki");
+  const kendi = useTebligTuru(secilen);
   const baslangic = secilen?.baslar === "baska" ? baslangicK : (dis?.baslangic ?? baslangicK);
   const tebligat = etkinTeblig(secilen, dis?.tebligat ?? kendi.tur);
   const eski = <T,>(koy: (v: T) => void) => (v: T) => {

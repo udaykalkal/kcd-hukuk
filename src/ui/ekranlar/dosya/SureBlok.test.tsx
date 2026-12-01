@@ -72,6 +72,7 @@ describe("süre block on the case page", () => {
       </OturumSaglayici>,
     );
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-07-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
 
@@ -102,6 +103,7 @@ describe("süre block on the case page", () => {
     expect(screen.getByText(/olduğu gibi bırakıldı/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-07-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
     expect(screen.getByText("17.07.2026")).toBeTruthy();
@@ -123,6 +125,7 @@ describe("süre block on the case page", () => {
       </OturumSaglayici>,
     );
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-20" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
     const satir = screen.queryByText(/Süreli iş” alanı/)?.textContent ?? "";
@@ -138,6 +141,7 @@ describe("süre block on the case page", () => {
     );
     const cumle = () => screen.queryByText(/Süreli iş” alanı/)?.textContent ?? "";
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
     expect(cumle()).toBe("Dosyanın “Süreli iş” alanı: 16.11.2026 HMK istinaf. Yazılmadı.");
@@ -170,6 +174,7 @@ describe("süre block on the case page", () => {
       expect(screen.getByRole("button", { name: ad }).hasAttribute("disabled")).toBe(true);
     }
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-07-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
     expect(screen.getByText(/Yazılmadı/)).toBeTruthy();
@@ -183,7 +188,7 @@ describe("süre block on the case page", () => {
         <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
       </OturumSaglayici>,
     );
-    for (const ad of ["Kural", "Tebliğ türü", "Tebliğ günü", "Adli tatilde görülen iş", "Tutuklu"]) {
+    for (const ad of ["Kural", "Tebliğ türü", "Ulaşma günü", "Adli tatilde görülen iş", "Tutuklu"]) {
       const kutu = screen.getByLabelText(ad);
       expect(kutu.id, ad).not.toBe("");
       const etiket = document.querySelector(`label[for="${kutu.id}"]`);
@@ -201,6 +206,7 @@ describe("süre block on the case page", () => {
       </OturumSaglayici>,
     );
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-07-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
     const metin = document.querySelector("dl.kv")?.textContent ?? "";
@@ -220,6 +226,7 @@ describe("süre block on the case page", () => {
     const takvim = screen.getByRole("switch", { name: "Takvime ekle" }) as HTMLInputElement;
     // a süre starts with the calendar on, but only once the day is known
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
     expect(takvim.checked).toBe(true);
@@ -242,6 +249,7 @@ describe("süre block on the case page", () => {
       </OturumSaglayici>,
     );
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
     fireEvent.click(screen.getByRole("switch", { name: "Takvime ekle" }));

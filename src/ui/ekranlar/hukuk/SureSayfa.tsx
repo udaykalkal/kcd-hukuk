@@ -57,7 +57,7 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
   // a rule the search filtered out is not the one calculated
   const kuralId = gruplar.some((g) => g.kurallar.some((k) => k.id === secili)) ? secili : (gruplar[0]?.kurallar[0]?.id ?? "");
   const kural = kuralBul(kuralId);
-  const { tur: teblig, sec: setTeblig } = useTebligTuru(kural, senaryo.ilk?.teblig ?? "uets", senaryo.ilk?.teblig);
+  const { tur: teblig, sec: setTeblig } = useTebligTuru(kural, senaryo.ilk?.teblig);
   const h = sureHesabi({ kuralId, tebligat: teblig, gun, n, birim, ivedi, tutuklu }, bugunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
   const kuralNotu = useKuralNotu("Usul ve genel");
