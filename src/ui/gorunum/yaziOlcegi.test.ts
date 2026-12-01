@@ -15,7 +15,8 @@ describe("fluid type scale", () => {
   for (const [ad, metin] of Object.entries(bolumler)) {
     it(`${ad}: every --fs token is a rem clamp() (follows the window and the browser's own text size)`, () => {
       const t = tokenlar(metin);
-      expect(t.length).toBeGreaterThan(10);
+      // 19-DS-11: the near-equal sizes (11/12, sub/13, callout/14, 16/14) are aliases now, so fewer own sizes remain
+      expect(t.length).toBeGreaterThanOrEqual(8);
       for (const [n, v] of t) {
         expect(v, `--fs-${n}`).toMatch(/^clamp\([0-9.]+rem, calc\([0-9.]+rem \+ [0-9.]+vw\), [0-9.]+rem\)/);
         expect(v, `--fs-${n}`).not.toMatch(/[0-9]px/);

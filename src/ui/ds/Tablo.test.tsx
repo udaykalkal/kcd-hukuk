@@ -85,6 +85,6 @@ describe("Tablo: readable and touchable (19-DS-09)", () => {
     const css = readFileSync("src/ui/gorunum/boyut.css", "utf8");
     expect(css).toMatch(/\.tablo-altta \{ display: none; \}/);
     expect(css).toMatch(/\.tablo-dar \.tablo-alta \{ display: none; \}/);
-    expect(css).toMatch(/@media \(max-width: 768px\) \{ \.ayar-tablo tbody :is\(td, th\) \{ height: var\(--h-touch\)/);
+    expect(css).toMatch(/@media \(max-width: 899px\) \{ \.ayar-tablo tbody :is\(td, th\) \{ height: var\(--h-touch\)/);
   });
 });

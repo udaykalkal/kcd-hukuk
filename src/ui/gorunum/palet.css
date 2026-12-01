@@ -2,20 +2,20 @@
 .palet-sec { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 @media (max-width: 599px) { .palet-sec { grid-template-columns: 1fr; } }
 .palet-sec button {
-  display: grid; gap: 10px; padding: 12px; text-align: left; border: 0; border-radius: 14px;
+  display: grid; gap: 10px; padding: 12px; text-align: left; border: 0; border-radius: var(--r-menu);
   background: var(--surface); box-shadow: var(--shadow-paper);
   transition: box-shadow var(--t-mid) var(--ease);
 }
 .palet-sec button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--accent-solid); }
-.palet-onizle { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: stretch; height: 64px; padding: 8px; border-radius: 10px; background: light-dark(var(--canvas), var(--fill)); }
+.palet-onizle { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: stretch; height: 64px; padding: 8px; border-radius: var(--r-tile); background: light-dark(var(--canvas), var(--fill)); }
 /* the look's own column: the rail tokens are resolved at the page root, so the preview names its accent itself */
-.palet-onizle .rayi { border-radius: 4px; background-color: light-dark(var(--accent-solid), var(--canvas)); background-image: linear-gradient(transparent, var(--press)); }
+.palet-onizle .rayi { border-radius: var(--r-xs); background-color: light-dark(var(--accent-solid), var(--canvas)); background-image: linear-gradient(transparent, var(--press)); }
 .palet-onizle .cizgiler { display: grid; align-content: center; gap: 6px; }
-.palet-onizle .cizgiler span { height: 6px; border-radius: 3px; background: var(--accent-solid); }
+.palet-onizle .cizgiler span { height: 6px; border-radius: var(--r-xs); background: var(--accent-solid); }
 .palet-onizle .cizgiler span:nth-child(2) { width: 72%; background: var(--ton-kiremit-fill); }
 .palet-onizle .cizgiler span:nth-child(3) { width: 56%; background: var(--ton-kum-fill); }
 .palet-ad { display: flex; align-items: center; gap: 8px; }
 .palet-ad .ad { font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
 .palet-sec .noktalar { display: flex; gap: 6px; }
 .palet-sec .nokta { width: 12px; height: 12px; border-radius: 50%; }
-@media (max-width: 599px) { .palet-ad .ad { font-size: 17px; } }
+@media (max-width: 599px) { .palet-ad .ad { font-size: var(--fs-title3); } }

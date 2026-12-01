@@ -1,6 +1,4 @@
 /* ---- Yeni window: three rows of kinds, the context card, the notice after saving, the sticky footer; the shared money and date fields ---- */
-.yn-sekmeler { display: flex; margin: var(--s-4) var(--s-5) var(--s-3); }
-.yn-sekmeler button { height: calc(var(--h-btn) - 4px); }
 .yn-kutular { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--s-2); }
 /* the grid of Yeni: eleven kinds under three small headings, all at once (19-DS-07) */
 .yn-izgara { display: grid; gap: var(--s-4); padding: var(--s-4) var(--s-5) var(--s-5); }
@@ -72,8 +70,8 @@
 .as-ek { margin-left: var(--s-2); color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); }
 .as-kod { flex: none; color: var(--ink-3); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
 .as-bos { padding: var(--s-3); color: var(--ink-3); font-size: var(--fs-13); }
-@media (max-width: 768px) { .as-secenek { min-height: var(--h-touch); } .as-temizle { width: var(--h-touch); height: var(--h-touch); right: 0; } }
-@media (max-width: 768px) { .tarih-takvim, .tarih-kisayol, .tarih-baslik .btn { min-width: var(--h-touch); height: var(--h-touch); } .tarih-pencere { width: min(320px, 100%); } .tarih-gun { height: var(--h-touch); } }
+@media (max-width: 899px) { .as-secenek { min-height: var(--h-touch); } .as-temizle { width: var(--h-touch); height: var(--h-touch); right: 0; } }
+@media (max-width: 899px) { .tarih-takvim, .tarih-kisayol, .tarih-baslik .btn { min-width: var(--h-touch); height: var(--h-touch); } .tarih-pencere { width: min(320px, 100%); } .tarih-gun { height: var(--h-touch); } }
 
 /* DosyaAlani: the program's own drop area for a file (19-DS-08) */
 .dosya-alani { display: grid; gap: var(--s-1); min-width: 0; }
@@ -83,4 +81,4 @@
 .dosya-secili { display: flex; align-items: center; gap: var(--s-2); min-height: var(--h-field); padding: 0 var(--s-2) 0 var(--s-3); border-radius: var(--r-field); background: var(--fill); font-size: var(--fs-14); }
 .dosya-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dosya-uyari { margin: 0; }
-@media (max-width: 768px) { .dosya-secili .btn { min-height: var(--h-touch); } }
+@media (max-width: 899px) { .dosya-secili .btn { min-height: var(--h-touch); } }

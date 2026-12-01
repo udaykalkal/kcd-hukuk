@@ -75,6 +75,6 @@ describe("Segment", () => {
     const css = readFileSync("src/ui/gorunum/components.css", "utf8");
     expect(css).toMatch(/\.segment \{[^}]*width: fit-content/);
     expect(css).toMatch(/\.segment\.tasma-sag \{[^}]*mask-image/);
-    expect(css).toMatch(/@media \(max-width: 768px\) \{ \.segment \{ min-height: var\(--h-touch\)/);
+    expect(css).toMatch(/@media \(max-width: 899px\) \{ \.segment \{ min-height: var\(--h-touch\)/);
   });
 });

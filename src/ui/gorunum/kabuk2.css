@@ -34,6 +34,6 @@
   .dl2-perde { display: block; position: fixed; inset: 0; z-index: 60; background: var(--scrim); }
   .dl2-panel { position: fixed; z-index: 61; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: calc(100dvh - 48px - env(safe-area-inset-top)); border-radius: var(--r-menu) var(--r-menu) 0 0; background: var(--canvas); animation: kcd-yukari var(--t-mid) var(--ease); }
   .dl2-panel-alt { flex: none; padding-bottom: max(var(--s-3), env(safe-area-inset-bottom)); }
-  .dl2-panel-alt .btn { min-height: 44px; flex: 1; }
+  .dl2-panel-alt .btn { min-height: var(--h-touch); flex: 1; }
 }
 

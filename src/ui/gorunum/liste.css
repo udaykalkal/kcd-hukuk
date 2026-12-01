@@ -51,7 +51,7 @@
 }
 .ls-ana[aria-current="true"], .ls-ana[aria-pressed="true"] { background: var(--select); margin-left: calc(-1 * var(--pad-row-x)); padding-left: var(--pad-row-x); }
 .ls-ana:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--r-ctl); }
-.ls-cubuk { flex: none; align-self: stretch; width: 4px; min-height: 28px; border-radius: 2px; background: var(--ton-f); }
+.ls-cubuk { flex: none; align-self: stretch; width: 4px; min-height: var(--h-sm); border-radius: var(--r-xs); background: var(--ton-f); }
 .ls-orta { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .ls-t { font-size: var(--fs-16); font-weight: var(--w-600); line-height: 1.3; letter-spacing: var(--ls-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ls-a { font-size: var(--fs-sub); color: var(--ink-3); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
