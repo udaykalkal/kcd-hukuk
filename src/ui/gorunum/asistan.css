@@ -1,25 +1,9 @@
 /* asistan: moved unchanged from screens.css (2.16 P2). */
-.composer { border-top: var(--hair) solid var(--line); padding: var(--s-3); background: var(--surface); display: flex; flex-direction: column; gap: var(--s-2); }
-
-.composer .textarea { min-height: 56px; resize: none; }
-
-.composer-b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-
 /* ---------- ASİSTAN ---------- */
 
 .as-main { display: flex; flex-direction: column; min-width: 0; overflow: hidden !important; width: 100%; max-width: 860px; margin: 0 auto; }
 
 .as-msgs { flex: 1; overflow: auto; min-height: 0; }
-
-.as-comp { padding: 0 var(--s-4) var(--s-3); }
-
-.composer.big { max-width: none; margin: 0 auto; border: 0; border-radius: 22px; box-shadow: var(--shadow-paper); background: var(--glass); backdrop-filter: saturate(180%) blur(20px); }
-
-.composer .btn.send { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--accent-solid); color: var(--on-accent); }
-
-.composer .btn.send:disabled { background: var(--fill); color: var(--ink-3); }
-
-.composer.big .textarea { border: 0; background: transparent; box-shadow: none; padding: 4px; min-height: 48px; }
 
 /* ---------- ASİSTAN SAYFASI (as3-) ---------- */
 
@@ -43,40 +27,11 @@
 
 .as3-hello h2 { font-size: var(--fs-26); font-weight: 700; letter-spacing: -.02em; margin-bottom: var(--s-4); }
 
-.as3-kartlar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
-
-.as3-kart { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); text-align: left; }
-
-@media (hover: hover) and (pointer: fine) {
-  .as3-kart:hover:not(:disabled) { background: var(--raised); }
-}
-
-.as3-kart .t { font-weight: var(--w-500); }
-
-.as3-kart .s { font-size: var(--fs-13); color: var(--ink-2); }
-
-.as3-ozel { margin: var(--s-2) auto 0; text-align: center; font-size: var(--fs-13); color: var(--ink-3); max-width: 720px; }
-
-.as3-ust-bos { flex: 1; }
-
-.as3-yeni { flex: none; white-space: nowrap; }
-
-.ag-arac { display: flex; align-items: center; gap: var(--s-2); flex-wrap: nowrap; }
-
-.ag-arac .select, .ag-arac .input { min-width: 0; max-width: 100%; }
-
-@media (max-width: 1199px) { .as3-kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
 @media (max-width: 599px) {
-  /* two short cards per row on a phone: all six stay above the composer */
-  .as3-kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .as3-kart { padding: 10px 12px; }
   .as3-hello { padding-top: var(--s-6); }
   .as3-sayfa > .splitter { display: none; }
   .as3-belge { position: fixed; inset: 0; z-index: 55; width: auto !important; min-width: 0; border-left: 0; }
 }
-
-.composer-b .chip { height: 26px; }
 
 /* the model choice beside an AI button: it wraps on a narrow screen instead of pushing the page */
 
@@ -95,19 +50,15 @@
 
 /* the Agent panel: the choice and "Yeni sohbet" share one line */
 
-.ag-arac .mm-ekran { flex: 0 1 auto; }
+@media (max-width: 599px) {
+  /* a phone gives the choice its own line (the header of the other screens that carry it) */
+  .as-ctx .mm-ekran { order: 3; flex-basis: 100%; flex-wrap: wrap; }
+  .as-ctx .mm-ekran .select { flex: 1 1 140px; max-width: 100%; }
+}
 
 /* under a card's text: a quiet line that says what the list is */
 
 .mm-alt { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); min-width: 0; }
-
-.as-ctx { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
-
-@media (max-width: 599px) {
-  /* a phone gives the choice its own line under the context and "Yeni sohbet" */
-  .as-ctx .mm-ekran { order: 3; flex-basis: 100%; flex-wrap: wrap; }
-  .as-ctx .mm-ekran .select { flex: 1 1 140px; max-width: 100%; }
-}
 
 /* Asistan eklemeleri (as2-) */
 
@@ -192,10 +143,6 @@
 
 .ag-model { margin: 0; min-width: 0; }
 
-.ag-hizli { display: flex; gap: var(--s-2); overflow-x: auto; padding-bottom: var(--s-2); }
-
-.ag-hizli .btn { flex: none; }
-
 .ag-belgeler { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 
 .ag-belge-arac { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -232,10 +179,6 @@
 
 .ek-ortu { position: absolute; inset: 8px; z-index: 20; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: var(--r-card); background: var(--accent-wash); color: var(--accent); font-weight: var(--w-600); }
 
-.as3-gitmedi { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin: 0 0 var(--s-2); }
-
-.as3-kilit { color: var(--warn); margin: var(--s-2) 0; }
-
 /* Emsal opens beside the conversation (a strip under it in the narrow Agent panel and on a phone), which stays on screen */
 
 .ag-emsal-ikili { overflow: hidden; }
@@ -244,3 +187,78 @@
 
 .ag-emsal-serit { flex: 1 1 62%; min-height: 0; overflow: auto; }
 
+
+/* ---------- the one composer (bst-): context line, chips, box, three controls ---------- */
+.as-comp { padding: 0 var(--s-4) var(--s-3); }
+
+.bst-kok { position: relative; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+
+.bst-baglam { padding: 0 var(--s-1); color: var(--ink-3); font-size: var(--fs-13); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bst-kutu { position: relative; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; padding: var(--s-3); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); }
+
+.bst-kutu .bst-yazi { min-height: 48px; padding: var(--s-1); border: 0; border-radius: 0; background: transparent; box-shadow: none; resize: none; }
+
+.bst-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
+
+.bst-cipler .chip { max-width: 100%; height: auto; min-height: 24px; white-space: normal; overflow-wrap: anywhere; }
+
+.bst-denetim { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+
+.bst-dugme { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+
+.bst-slash { font-size: var(--fs-14); font-weight: var(--w-500); }
+
+.bst-denetim .btn.send { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--accent-solid); color: var(--on-accent); }
+
+.bst-denetim .btn.send:disabled { background: var(--fill); color: var(--ink-3); }
+
+.bst-ihtiyac { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); color: var(--ink-3); font-size: var(--fs-13); text-align: right; }
+
+.bst-not { color: var(--ink-3); overflow-wrap: anywhere; }
+
+.bst-eylem { flex: none; color: var(--accent); }
+
+.bst-menu, .bst-komutlar { position: absolute; left: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + 32px + var(--s-2)); z-index: 30; margin: 0; padding: var(--s-1); max-height: 288px; overflow: auto; list-style: none; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); border: var(--hair) solid var(--line); }
+
+.bst-menu { right: auto; min-width: 260px; max-width: calc(100% - 2 * var(--s-3)); }
+
+.bst-oge { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; height: auto; min-height: 32px; padding: var(--s-2) var(--s-3); text-align: left; justify-content: flex-start; }
+
+.bst-oge-alt { color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); }
+
+.bst-komut { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); cursor: pointer; }
+
+.bst-komut.on { background: var(--tint); }
+
+.bst-komut-ad { font-weight: var(--w-500); }
+
+.bst-komut-yaz { color: var(--ink-3); font-size: var(--fs-13); }
+
+.bst-komut-alt { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-13); }
+
+.bst-panel { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-3); min-width: 0; padding-bottom: var(--s-2); border-bottom: var(--hair) solid var(--line); }
+
+.bst-panel > :first-child { flex: 1 1 220px; min-width: 0; }
+
+.bst-panel-kapat { margin-left: auto; }
+
+.bst-model { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+
+.bst-model-ad { color: var(--ink-2); font-size: var(--fs-13); }
+
+.bst-gizlilik { margin: 0; padding: 0 var(--s-1); text-align: center; color: var(--ink-3); font-size: var(--fs-13); }
+
+.bst-bos { margin: 0; padding: var(--s-4); color: var(--ink-3); }
+
+@media (max-width: 899px) {
+  .bst-dugme, .bst-denetim .btn.send { width: 44px; height: 44px; }
+  .bst-oge, .bst-komut { min-height: 44px; }
+}
+
+@media (max-width: 599px) {
+  .as-comp { padding: 0 var(--s-3) var(--s-3); }
+  /* on a phone the command list is a sheet from the bottom edge */
+  .bst-komutlar { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); z-index: 60; }
+  .bst-menu { right: var(--s-3); }
+}

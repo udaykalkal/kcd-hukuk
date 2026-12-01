@@ -1,0 +1,59 @@
+import type { ReactNode } from "react";
+import type { BilgisayardanEk } from "./BilgisayardanEk";
+
+/**
+ * Where the pieces of the Asistan sit. In a file (side panel, document window) the conversation fills the height and the composer
+ * is at the bottom; on the Asistan page the first screen is a greeting with the composer under it, and the composer drops to the
+ * bottom once there are messages. Files dragged over any of it are taken by `ek`.
+ */
+export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secimler, emsal }: {
+  dosyali: boolean;
+  basladi: boolean;
+  ek: BilgisayardanEk;
+  besteci: ReactNode;
+  konusma: ReactNode;
+  secimler: ReactNode;
+  /** The precedent steps, drawn beside the conversation (a strip under it in a narrow panel). */
+  emsal: ReactNode;
+}) {
+  if (dosyali) {
+    const govde = (
+      <>
+        <div className="ag-kok ag-sade" {...ek.birakma}>
+          {ek.ortu}
+          <div className="as-msgs ag-msgs">
+            {basladi ? <div className="card-b">{konusma}</div> : <p className="bst-bos">Dosya hakkında sorun ya da görev için / yazın.</p>}
+          </div>
+          <div className="ag-yazim">{besteci}</div>
+        </div>
+        {secimler}
+      </>
+    );
+    return emsal ? (
+      <div className="ag-kok ag-emsal-ikili">
+        <div className="ag-emsal-konusma">{govde}</div>
+        <div className="ag-emsal-serit" role="region" aria-label="Emsal araması">{emsal}</div>
+      </div>
+    ) : govde;
+  }
+  return (
+    <>
+      <div className="pane grow as-main" {...ek.birakma}>
+        {ek.ortu}
+        <div className="as-msgs">
+          {!basladi ? (
+            <div className="as3-hello as-start">
+              <h2>Nasıl yardımcı olabilirim?</h2>
+              <p className="as-sub">Doğrudan sorabilir, görevler için / yazabilirsiniz.</p>
+              <div className="as-comp">{besteci}</div>
+            </div>
+          ) : (
+            <div className="card-b">{konusma}</div>
+          )}
+        </div>
+        {basladi ? <div className="as-comp">{besteci}</div> : null}
+      </div>
+      {secimler}
+    </>
+  );
+}
