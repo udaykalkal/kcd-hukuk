@@ -148,6 +148,23 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
       const l = listesi(await hepsi(), kim);
       return (id ? l.find((x) => x.id === id) : l[0]) ?? null;
     },
+    /** Every whole key of one owner, for the relay's own use only (a role looks for the key of a provider). Never sent to a browser. */
+    async tamListe(kim) {
+      return listesi(await hepsi(), kim);
+    },
+    /**
+     * "Anahtarı yenile" (19-S-01): the secret of the key with this id is swapped for a new one; the id, the name, the provider and the
+     * model stay, so every role that names the provider keeps working. `{ ok: true }` or `{ kod }`.
+     */
+    yenile: (kim, id, yeniAnahtar) => tek(async () => {
+      const h = await kesinOku();
+      const l = listesi(h, kim);
+      const hedef = l.find((x) => x.id === id);
+      if (!hedef) return { kod: "anahtar_yok" };
+      if (l.some((x) => x !== hedef && x.anahtar === yeniAnahtar)) return { kod: "anahtar_var" };
+      await yaz(h, kim, l.map((x) => (x === hedef ? { ...x, anahtar: yeniAnahtar, tarih: new Date().toISOString().slice(0, 10) } : x)));
+      return { ok: true };
+    }),
     /** What a browser may know of the first key: never the key itself. */
     async ozet(kim) {
       const l = listesi(await hepsi(), kim);

@@ -6,13 +6,16 @@ import { acikNumara } from "./numaraDenetimi.mjs";
 import { tabanDogrula } from "./koruma.mjs";
 import { ANAHTAR_AZAMI } from "./kasa.mjs";
 import { olay } from "./oturum.mjs";
-import { EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelListesi, saglayiciTani, tabanGecerli, tabani, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
+import { ANTHROPIC_MODEL_ADI, EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelListesi, saglayiciTani, tabanGecerli, tabani, ucretsizDene, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
 import { modelProfili } from "./modelProfili.mjs";
+import { denemeler, rolleriCoz } from "./roller.mjs";
+import { rolCalistir } from "./rolCalistir.mjs";
+import { saglikKur } from "./anahtarSaglik.mjs";
 
 const KOK = "/aktarici";
 
 /** What the model routes need from the relay: the way out, the model caller, the name resolver, the limits, the key vault and the answer helpers. */
-export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi }) {
+export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi, rolAyari = async () => null, simdi = () => Date.now() }) {
   /** One question with one stored key: Anthropic through its SDK, every other provider through the common shape. */
   /** A record saved before providers existed has no provider: it is told from the key itself. */
   const tam = (kayit) => (kayit.saglayici ? kayit : { ...kayit, saglayici: saglayiciTani(kayit.anahtar) ?? "anthropic" });
@@ -20,9 +23,10 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
   const sorKayitla = (ham, istem, istenenModel, efor, akis = null) => {
     const kayit = tam(ham);
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
-    if (kayit.saglayici === "anthropic" && secilen && !MODELLER.includes(secilen)) throw { kod: "model_yok" };
+    // a name of the shape of Anthropic's own (the provider lists its models, 19-S-03); anything else is no Claude model
+    if (kayit.saglayici === "anthropic" && secilen && !MODELLER.includes(secilen) && !ANTHROPIC_MODEL_ADI.test(secilen)) throw { kod: "model_yok" };
     const profil = modelProfili(kayit.saglayici,secilen || MODELLER[0],istem);
-    if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+    if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
     if (!secilen) return Promise.reject({ kod: "model_sec" });
     return (async () => {
       // audit R-12: an address an owner typed is checked again before EVERY call (a name can be moved into the private network later)
@@ -32,11 +36,39 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
   };
   /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
   const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getir));
+  /** The try of a key (19-S-03): ONLY the provider's free list call; never a question to a model. An address someone typed is checked first. */
+  const anahtariDene = async (ham) => {
+    const k = tam(ham);
+    if (k.saglayici === "diger" && !(await tabanDogrula(tabani(k), cozucu)).ok) throw { kod: "ulasilamadi" };
+    await ucretsizDene(k, getir);
+  };
+  const saglik = saglikKur({ dene: anahtariDene, simdi });
+  const yarisla = async (is, ms) => {
+    let t;
+    try {
+      return await Promise.race([is, new Promise((r) => { t = setTimeout(r, ms); })]);
+    } finally {
+      clearTimeout(t);
+    }
+  };
+  /** The key list of an owner with each office key's verdict (never the key). */
+  const listele = async (kim) => (await anahtarlar.ozetler(kim)).map((o) => (kim === "ofis" ? { ...o, saglik: saglik.oku("ofis", o.id) } : o));
+  /** The office's roles (C-rol), read from the office's own settings each time (the table store holds them in memory). */
+  const rolleriYukle = async () => {
+    const metin = await rolAyari().catch(() => null);
+    if (!metin) return [];
+    const ofisKeys = await anahtarlar.tamListe("ofis");
+    return rolleriCoz(metin, (ref) => {
+      const m = /^ofis:([A-Za-z0-9]{1,16})$/.exec(ref);
+      const k = m ? ofisKeys.find((x) => x.id === m[1]) : null;
+      return k ? tam(k).saglayici : null;
+    });
+  };
   const kullanim = new Map(); // "gün|e-posta" → { cagri, girdi, cikti }: counts only, never a word of the text
   /** One call: answers the key and model routes, or `false` when the path is not theirs. */
   async function modelIstegi({ req, res, u, yol, kisi }) {
     // ---- model keys and the model itself: signed-in members only ----
-    if (yol === `${KOK}/anahtar` || yol === `${KOK}/anahtar/modeller` || yol === `${KOK}/anahtar/dene` || yol === `${KOK}/model` || yol === `${KOK}/kullanim`) {
+    if (yol === `${KOK}/anahtar` || yol === `${KOK}/anahtar/modeller` || yol === `${KOK}/anahtar/dene` || yol === `${KOK}/model` || yol === `${KOK}/kullanim` || yol === `${KOK}/roller`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       const yontem = req.method ?? "GET";
       const govdeJson = async () => {
@@ -46,6 +78,12 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           return null;
         }
       };
+      if (yol === `${KOK}/roller`) {
+        if (yontem !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
+        const ofisKeys = await anahtarlar.tamListe("ofis");
+        // what a screen may know: the role, its candidates and whether a usable key stands behind each; never a key
+        return yanit(res, 200, { roller: (await rolleriYukle()).map((r) => ({ ...r, adaylar: r.adaylar.map((a) => ({ ...a, kullanilabilir: denemeler({ adaylar: [a] }, ofisKeys, (id) => saglik.oku("ofis", id)?.durum).length > 0 })) })) });
+      }
       if (yol === `${KOK}/kullanim`) {
         if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         return yanit(res, 200, { kullanim: [...kullanim].map(([k, v]) => ({ gun: k.split("|")[0], kisi: k.split("|")[1], ...v })) });
@@ -57,30 +95,49 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         if (yontem === "GET") {
           // an unreadable store is said, not refused: the screens also learn from this answer who is a yönetici
           const okunamadi = await anahtarlar.denetle().then(() => false, () => true);
-          return yanit(res, 200, { ...(okunamadi ? { kasaOkunamadi: true } : {}), kendi: await anahtarlar.ozet(kisi), ofis: await anahtarlar.ozet("ofis"), kendiListe: await anahtarlar.ozetler(kisi), ofisListe: await anahtarlar.ozetler("ofis"), azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
+          // 19-S-03: the first administrator visit of the day tries every office key (the answer waits for it only a few seconds)
+          if (!okunamadi && yoneticiMi(kisi) && saglik.gunlukGerekli()) await yarisla(saglik.hepsiniDene("ofis", await anahtarlar.tamListe("ofis")), 3000);
+          const ofisListe = await listele("ofis");
+          return yanit(res, 200, { ...(okunamadi ? { kasaOkunamadi: true } : {}), kendi: await anahtarlar.ozet(kisi), ofis: ofisListe[0] ?? null, kendiListe: await anahtarlar.ozetler(kisi), ofisListe, azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
         }
         if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         const kimlik = (x) => (typeof x === "string" && /^[A-Za-z0-9]{1,16}$/.test(x) ? x : undefined);
-        if (yontem === "DELETE" || yontem === "PUT") olay("anahtar_degisti", kisi, { kapsam, islem: yontem === "DELETE" ? "sil" : "koy" });
+        const g = yontem === "PUT" ? await govdeJson() : null;
+        if (yontem === "DELETE" || yontem === "PUT") olay("anahtar_degisti", kisi, { kapsam, islem: yontem === "DELETE" ? "sil" : g?.yenile === true ? "yenile" : "koy" });
         if (yontem === "DELETE") {
           // ?id= removes that one key; without it, every key of this owner
           const id = u.searchParams.get("id");
           if (id !== null && !kimlik(id)) return yanit(res, 400, { kod: "anahtar_yok" });
+          const onceki = kim === "ofis" ? await anahtarlar.ozetler("ofis") : [];
           const silindi = await anahtarlar.sil(kim, id ?? undefined);
-          return id !== null && !silindi ? yanit(res, 404, { kod: "anahtar_yok" }) : yanit(res, 200, { silindi: true, liste: await anahtarlar.ozetler(kim) });
+          if (silindi) for (const o of onceki) if (id === null || o.id === id) saglik.unut("ofis", o.id);
+          return id !== null && !silindi ? yanit(res, 404, { kod: "anahtar_yok" }) : yanit(res, 200, { silindi: true, liste: await listele(kim) });
         }
         if (yontem !== "PUT") return yanit(res, 405, { kod: "yontem_yok" });
-        const g = await govdeJson();
         // only the model changes: the key stays where it is
         if (g && g.anahtar === undefined && typeof g.model === "string") {
           const m = g.model.trim();
           if (!m || m.length > 200) return yanit(res, 400, { kod: "model_yok" });
-          return (await anahtarlar.modelSec(kim, m, kimlik(g.id))) ? yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim), liste: await anahtarlar.ozetler(kim) }) : yanit(res, 409, { kod: "anahtar_yok" });
+          return (await anahtarlar.modelSec(kim, m, kimlik(g.id))) ? yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim), liste: await listele(kim) }) : yanit(res, 409, { kod: "anahtar_yok" });
         }
         const a2 = typeof g?.anahtar === "string" ? g.anahtar.trim() : "";
         if (a2.length < 20 || a2.length > 400 || /\s/.test(a2)) return yanit(res, 400, { kod: "anahtar_bicimi" });
         const saglayici = typeof g.saglayici === "string" && g.saglayici in SAGLAYICILAR ? g.saglayici : saglayiciTani(a2);
         if (!saglayici) return yanit(res, 400, { kod: "saglayici_sec" });
+        // "Anahtarı yenile" (19-S-01): only the secret of one key changes; the name, the model and every role stay
+        if (g.yenile === true) {
+          const hedef = kimlik(g.id) ? await anahtarlar.al(kim, g.id) : null;
+          if (!hedef) return yanit(res, 409, { kod: "anahtar_yok" });
+          // a key of another provider is no renewal of this one (a role names the provider)
+          if (saglayiciTani(a2) !== null && saglayiciTani(a2) !== tam(hedef).saglayici) return yanit(res, 400, { kod: "saglayici_uyumsuz" });
+          const y = await anahtarlar.yenile(kim, hedef.id, a2);
+          if (y.kod) return yanit(res, 409, { kod: y.kod });
+          if (kim === "ofis") {
+            saglik.unut("ofis", hedef.id);
+            await yarisla(saglik.dene("ofis", await anahtarlar.al("ofis", hedef.id)), 3000);
+          }
+          return yanit(res, 200, { kaydedildi: true, id: hedef.id, ozet: await anahtarlar.ozet(kim), liste: await listele(kim) });
+        }
         const kayit = { saglayici, anahtar: a2, ad: typeof g.ad === "string" ? g.ad.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40) : "", model: typeof g.model === "string" ? g.model.trim().slice(0, 200) : (SAGLAYICILAR[saglayici].model ?? ""), tarih: new Date().toISOString().slice(0, 10) };
         if (saglayici === "diger") {
           // another address means the relay calls a place nobody vetted: owners only, and never a private one
@@ -92,10 +149,16 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         if (g.ekle === true) {
           const e = await anahtarlar.ekle(kim, kayit);
           if (e.kod) return yanit(res, 409, { kod: e.kod });
-          return yanit(res, 200, { kaydedildi: true, id: e.id, ozet: await anahtarlar.ozet(kim), liste: await anahtarlar.ozetler(kim) });
+          // 19-S-03: an office key is tried when it is added
+          if (kim === "ofis") await yarisla(saglik.dene("ofis", await anahtarlar.al("ofis", e.id)), 3000);
+          return yanit(res, 200, { kaydedildi: true, id: e.id, ozet: await anahtarlar.ozet(kim), liste: await listele(kim) });
         }
         await anahtarlar.koy(kim, kayit);
-        return yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim), liste: await anahtarlar.ozetler(kim) });
+        if (kim === "ofis") {
+          for (const o of await anahtarlar.ozetler("ofis")) saglik.unut("ofis", o.id);
+          await yarisla(saglik.dene("ofis", await anahtarlar.al("ofis")), 3000);
+        }
+        return yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim), liste: await listele(kim) });
       }
       /**
        * The key a request names: "kendi:<id>" is one of this person's own, "ofis:<id>" one of the office's. Nobody can
@@ -153,15 +216,44 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         olay("numara_red", kisi, { kod: acik });
         return yanit(res, 400, { kod: "gizlenmemis_numara" });
       }
-      const kayit = await anahtarBul(g.anahtar);
-      if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
+      // 19-S-01/02: a request may name a ROLE instead of a key and a model; the relay then finds the office keys itself and may hand over
+      // to the next model of that role only. The request's own `model` and `anahtar` are not looked at.
+      let rol = null;
+      let kayit = null;
+      let sira = null;
+      if (g.rol !== undefined && g.rol !== null && g.rol !== "") {
+        rol = typeof g.rol === "string" ? (await rolleriYukle()).find((r) => r.id === g.rol) : null;
+        if (!rol) return yanit(res, 404, { kod: "rol_yok" });
+        sira = denemeler(rol, await anahtarlar.tamListe("ofis"), (id) => saglik.oku("ofis", id)?.durum);
+        if (!sira.length) return yanit(res, 409, { kod: "anahtar_yok" });
+      } else {
+        kayit = await anahtarBul(g.anahtar);
+        if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
+      }
       // audit R-05: per-person limits (calls a minute and a day, size of the question, at the same time) and the effort a member may use
       const izin = kota.modelIzni({ kisi, istemBayt: Buffer.byteLength(g.istem) });
       if (!izin.ok) {
         olay("kota_red", kisi, { kod: izin.kod });
         return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
       }
-      g.efor = kota.eforSinirla(g.efor, yoneticiMi(kisi), g.is);
+      // the role's own default effort stands in for the job's when the person chose none ("ise_gore" leaves it to the job)
+      g.efor = kota.eforSinirla(g.efor ?? (rol && rol.varsayilanEfor !== "ise_gore" ? rol.varsayilanEfor : undefined), yoneticiMi(kisi), g.is);
+      /** One question: with the named key and model, or through the role's list. `ek` goes onto the last line of the answer. */
+      // a refused real request marks an office key "reddedildi" (a provider with no free call is judged only this way)
+      const ofisAnahtari = rol !== null || /^ofis:/.test(String(g.anahtar ?? ""));
+      const kullan = async (k, ...a) => {
+        try {
+          return await sorKayitla(k, ...a);
+        } catch (e) {
+          if (e?.kod === "anahtar_red" && ofisAnahtari && k?.id) saglik.isaretle("ofis", k.id, "reddedildi");
+          throw e;
+        }
+      };
+      const calistir = async (akisEk) => {
+        if (!rol) return { y: await kullan(kayit, g.istem, g.model, g.efor, akisEk), ek: {} };
+        const r = await rolCalistir({ denemeler: sira, akis: akisEk !== null, yaz: akisEk?.yaz, dusun: akisEk?.dusun, sinyal: akisEk?.sinyal, cagir: (d, e) => kullan(d.kayit, g.istem, d.aday.model, g.efor, akisEk ? { yaz: e.yaz, dusun: e.dusun, sinyal: e.sinyal } : null) });
+        return { y: r.sonuc, ek: { rolAdi: rol.ad, yedek: r.yedek } };
+      };
       const say = (y) => {
         const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
         const o = kullanim.get(k) ?? { cagri: 0, girdi: 0, cikti: 0 };
@@ -180,9 +272,9 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         try {
           let sonDusun = 0;
           const dusun = () => { if (Date.now() - sonDusun > 2000) { sonDusun = Date.now(); satir({ d: 1 }); } };
-          const y = await sorKayitla(kayit, g.istem, g.model, g.efor, { yaz: (p) => { yazildi = true; satir({ p }); }, dusun, sinyal: kes.signal });
+          const { y, ek } = await calistir({ yaz: (p) => { yazildi = true; satir({ p }); }, dusun, sinyal: kes.signal });
           say(y);
-          satir({ bitti: true, model: y.model });
+          satir({ bitti: true, model: y.model, ...ek });
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
           if (!yazildi && SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
@@ -195,9 +287,9 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         return;
       }
       try {
-        const y = await sorKayitla(kayit, g.istem, g.model, g.efor);
+        const { y, ek } = await calistir(null);
         say(y);
-        return yanit(res, 200, { text: y.text, model: y.model });
+        return yanit(res, 200, { text: y.text, model: y.model, ...ek });
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
         if (SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();

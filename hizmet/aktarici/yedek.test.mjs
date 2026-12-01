@@ -429,7 +429,24 @@ test("a restore that writes nothing leaves the office open; one that stops half-
   assert.equal((await o.depo.bakimOku("deneme")).acik, false);
   duzelt();
   o.ilerle(60_000);
+  // 19-S-04 (replaces "stops half-way keeps writing frozen"): a restore that stops before its LAST commit has written only unpointed versions,
+  // which no reader sees: nothing changed, the office stays open, and the same restore can simply be run again
   duzelt = kirik(3);
+  r = await o.hizmet.geriYukle("deneme", "a", yedek.dosyaId, yedek.ad);
+  assert.deepEqual([r.ok, r.kod, r.yarim], [false, "baglanti_yok", undefined], JSON.stringify(r));
+  assert.equal((await oku(o, VERI, "'DAVALAR'!B2"))[0][0], "SONRADAN");
+  assert.equal((await o.depo.bakimOku("deneme")).acik, false);
+  duzelt();
+  o.ilerle(60_000);
+  // the last commit goes through but its answer is lost: what is there is not known, so writing stays frozen and it is said (the old test's case)
+  duzelt = (() => {
+    const asil = o.kapi.yazdir.bind(o.kapi);
+    o.kapi.yazdir = async (yap) => {
+      const y = await asil(yap);
+      return y.ok && yap("k").some((w) => w.update?.name.includes("/tabloDurum/surum") && w.update.fields.parcaSurumu) ? { ok: false, kod: "baglanti_yok" } : y;
+    };
+    return () => { o.kapi.yazdir = asil; };
+  })();
   r = await o.hizmet.geriYukle("deneme", "a", yedek.dosyaId, yedek.ad);
   assert.deepEqual([r.ok, r.yarim], [false, true], JSON.stringify(r));
   assert.match(r.once, /geri yükleme öncesi/);
