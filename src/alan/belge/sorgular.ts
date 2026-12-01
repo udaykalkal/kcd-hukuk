@@ -15,7 +15,7 @@ export { BELGE_GRUPLARI, BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, turlerDosy
 export type { BelgeGrubu, BelgeTuru } from "./belgeTurleri";
 export { sablonaDuzelt, sablonaGeriDon, sablonaUygunMu } from "./sablonUyum";
 export type { Sapma, SablonSonucu } from "./sablonUyum";
-export { cevapIstemi, ekEtiketleriniAc, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, guvenilirKaynaklar, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, YETERSIZ, yanitiCoz } from "./agentIstem";
+export { ekEtiketleriniAc, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, guvenilirKaynaklar, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, YETERSIZ, yanitiCoz } from "./agentIstem";
 export type { Gozlem, Istem, KararParca } from "./agentIstem";
 export { ilgiliParca, pasajSiniri, PASAJ_AZAMI, PASAJ_TOPLAM_AZAMI } from "./kararParca";
 export type { PasajSonucu } from "./kararParca";

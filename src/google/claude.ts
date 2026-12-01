@@ -34,7 +34,7 @@ export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: Cl
   } catch (e) {
     if (sinyal?.aborted) return red("claude_durduruldu");
     const ad = e instanceof Error ? e.message : "";
-    // the relay and the provider speak in the dictionary's own codes: the true reason is shown, not "model unreachable"
+    // the relay and the provider speak in the dictionary's own codes (for example gizlenmemis_numara): the true reason is shown, not "model unreachable"
     const duz = ad.trim();
     if (hataKoduMu(duz)) return red(duz);
     if (/anahtar_red/.test(ad)) return red("anahtar_red");

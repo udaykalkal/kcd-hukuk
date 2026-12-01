@@ -69,23 +69,6 @@ export function guclendirIstemi(g: { secili: string; kararlar: readonly KararPar
   return { soru, ekKaynaklar: kararlar.map((k, i) => ({ ad: `Karar ${i + 1}: ${k.kunye}`, metin: k.pasaj ? tek(k.pasaj).slice(0, PASAJ_ESIK) : tek(k.ementa).slice(0, EMENTA_AZAMI) })) };
 }
 
-/** "Karşı tarafa cevap": the other side's paragraph, answered in the draft's own style. */
-export function cevapIstemi(g: { karsi: string; taslak: string; sablonlu?: boolean | undefined; kapi?: string }): Istem {
-  const kapi = g.kapi ?? yeniKapi();
-  const soru = [
-    "Aşağıdaki, karşı tarafın metnindeki paragrafa cevap veren yeni bir paragraf yaz (1 ile 3 farklı sürüm). Taslağın kendi üslubunu, hitabını ve dilini kullan; taslakta geçmeyen bir olguyu ya da rakamı ekleme.",
-    GUVENCE,
-    g.sablonlu ? SABLON_KURALI : "",
-    VERI_KURALI,
-    ASAMA_CIKTI,
-    `Karşı tarafın paragrafı:\n${veriBlok("Karşı tarafın paragrafı", g.karsi, kapi)}`,
-    `Taslak (üslup ve olgular için):\n${veriBlok("Taslak", g.taslak, kapi)}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-  return { soru, ekKaynaklar: [] };
-}
-
 const GOZLEM_CIKTI =
   'Yanıtı yalnız şu JSON olarak ver: {"gozlemler":[{"tur":"eksik|tutarsiz|dayanaksiz","metin":"tek kısa cümle","paragraf":3}]}. ' +
   '"paragraf" 1\'den başlayan paragraf sırasıdır; bir paragrafa bağlanmıyorsa 0 yaz. En çok 10 gözlem. Metni değiştirme, yeniden yazma.';

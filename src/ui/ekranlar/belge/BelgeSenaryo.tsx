@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { atifListeMetni, cevapIstemi, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
+import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -7,10 +7,9 @@ import type { IctihatPlug } from "../../../servis/ictihat";
 import { kunyeGirdisi } from "./EmsalBul";
 
 /** The actions of the Agent bar beyond rewriting one paragraph. */
-type Is = "guclendir" | "cevap" | "gozden";
+type Is = "guclendir" | "gozden";
 const ISLER: readonly { id: Is; ad: string }[] = [
   { id: "guclendir", ad: "İddiayı güçlendir" },
-  { id: "cevap", ad: "Karşı tarafa cevap" },
   { id: "gozden", ad: "Taslağı gözden geçir" },
 ];
 
@@ -86,18 +85,14 @@ const kisalt = (t: string, n: number): string => (t.length > n ? `${t.slice(0, n
 
 /**
  * The extra actions of the Agent bar under the paper: strengthen the selected claim with the emsal the İçtihat search finds,
- * answer a paragraph of the other side, review the whole draft. It works on the draft in this page's memory (saved to
+ * review the whole draft. It works on the draft in this page's memory (saved to
  * Drive or not) and writes nothing to a sheet or to Drive. Each answer is a proposal: Uygula puts it in, Geri al takes it out.
  */
-/** The "Karşı tarafa cevap" action is built but hidden (owner 26.11: the free Agent box already writes a reply on request). Set to true to show it again; its UI tests are skipped meanwhile. */
-export const CEVAP_ACIK = false;
-
 export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   const [is, setIs] = useState<Is | null>(null);
   const [durum, setDurum] = useState<Durum>("bos");
   const [secili, setSecili] = useState("");
   const [paragrafId, setParagrafId] = useState<string | null>(null);
-  const [karsi, setKarsi] = useState("");
   const [ifade, setIfade] = useState("");
   const [onerilenTerimler, setOnerilenTerimler] = useState<string[]>([]);
   const [daire, setDaire] = useState<string | null>(null);
@@ -134,8 +129,6 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     const s = b.secilen().trim();
     setSecili(s);
     setParagrafId(b.odakParagraf());
-    // the other side's paragraph starts from what is selected; the lawyer may paste another over it
-    setKarsi(yeni === "cevap" ? s : "");
     if (yeni === "guclendir") oner(s, b.odakParagraf());
   }
 
@@ -173,12 +166,12 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   const hedefMetin = (): string => secili || b.taslak().paragraflar.find((p) => p.id === paragrafId)?.metin || "";
 
   /** Sends one prompt through the model the selection Agent uses. Returns the answer text, or sets the error line. */
-  async function sor(istem: Istem, bu: number): Promise<{ metin: string; model: string } | null> {
+  async function sor(istem: Istem, bu: number, taslagiEkle = true): Promise<{ metin: string; model: string } | null> {
     const kes = new AbortController();
     durdurucu.current = kes;
     setDurum("soruyor");
     try {
-      const s = await asistanIste(b.oturum, { is: "emsal", soru: istem.soru, belgeler: [], dosya:b.taslak().dosyaNo, acikBelge:{ad:b.taslak().ad,metin:b.taslak().paragraflar.map(p=>p.metin).join("\n")}, ekKaynaklar: istem.ekKaynaklar }, b.simdi, { sinyal: kes.signal });
+      const s = await asistanIste(b.oturum, { is: "emsal", soru: istem.soru, belgeler: [], dosya:b.taslak().dosyaNo, ...(taslagiEkle ? { acikBelge: { ad: b.taslak().ad, metin: b.taslak().paragraflar.map((p) => p.metin).join("\n") } } : {}), ekKaynaklar: istem.ekKaynaklar }, b.simdi, { sinyal: kes.signal });
       if (bu !== sira.current) return null;
       if (s.durum === "yanit") return { metin: s.metin, model: s.model };
       setHata(s.durum === "okunamadi" ? "Belge okunamadı; istek gönderilmedi." : hataSatiri(s.kod, s.p));
@@ -265,7 +258,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     const hedef = paragrafId ? t.paragraflar.find((p) => p.id === paragrafId) : undefined;
     const suzulen = surumleriSuz(okunan, kaynaklar(ek));
     // a version that would take the draft out of its şablon is never shown
-    const sablonsuz = suzulen.kalan.filter((s) => !(hedef && is !== "cevap" && sablonaAykiri(t.kalip, t.paragraflar, hedef.id, secili || hedef.metin, s)));
+    const sablonsuz = suzulen.kalan.filter((s) => !(hedef && sablonaAykiri(t.kalip, t.paragraflar, hedef.id, secili || hedef.metin, s)));
     const sablonRed = suzulen.kalan.length - sablonsuz.length;
     setSurumler(sablonsuz.map((metin) => ({ metin, uygulandi: false })));
     setDurum("hazir");
@@ -331,23 +324,13 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     await sonuclandir(istem, [...okunan.map(({ k }) => k.parca.kunye), hedef], bu, not);
   }
 
-  async function cevapla() {
-    const bu = (sira.current += 1);
-    setHata("");
-    setIleti("");
-    setYetersiz(null);
-    const t = b.taslak();
-    if (!karsi.trim()) return;
-    const istem = cevapIstemi({ karsi: karsi.trim(), taslak: t.paragraflar.map((p) => p.metin).join("\n\n"), sablonlu: Boolean(t.kalip) });
-    await sonuclandir(istem, [], bu);
-  }
-
   async function gozdenGecir() {
     const bu = (sira.current += 1);
     setHata("");
     setIleti("");
     const t = b.taslak();
-    const y = await sor(gozdenGecirIstemi({ taslak: t.paragraflar.map((p) => p.metin), tur: t.sablon }), bu);
+    // the numbered draft is already in the question: it is not sent a second time as an open document (2.22)
+    const y = await sor(gozdenGecirIstemi({ taslak: t.paragraflar.map((p) => p.metin), tur: t.sablon }), bu, false);
     if (!y) {
       if (bu === sira.current) setDurum("bos");
       return;
@@ -363,8 +346,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     const s = surumler[i];
     if (!s || is === null || is === "gozden") return;
     if (oneriTabani.current!==b.taslak().paragraflar) { setHata("Belge değişti. Güncel metin için yeni öneri isteyin.");return; }
-    const tur = is === "cevap" ? "ekle" : "degistir";
-    const tamam = b.uygula({ tur, yeni: s.metin, secili: is === "guclendir" ? secili : "", paragrafId, ne: is === "cevap" ? "Agent: karşı tarafa cevap eklendi" : "Agent: iddia güçlendirildi" });
+    const tamam = b.uygula({ tur: "degistir", yeni: s.metin, secili: is === "guclendir" ? secili : "", paragrafId, ne: "Agent: iddia güçlendirildi" });
     if (!tamam) {
       setHata("Seçim değişti; metni yeniden seçip tekrar deneyin.");
       return;
@@ -382,11 +364,9 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       ? durum === "karar" || durum === "okuyor" || durum === "soruyor" || durum === "hazir"
         ? `Seçili metin ve ${gonderilecek.length} kararın ilgili kısımları gönderilir (yaklaşık ${yaklasik} karakter).`
         : "Önce kararlar aranır; modele hiçbir şey gönderilmez. Bir karara tıklayarak onu çıkarabilirsiniz."
-      : is === "cevap"
-        ? "Karşı tarafın paragrafı ve taslağın metni gönderilir."
-        : is === "gozden"
-          ? "Taslağın tamamı gönderilir."
-          : "";
+      : is === "gozden"
+        ? "Taslağın tamamı gönderilir."
+        : "";
   const mesgul = durum === "araniyor" || durum === "okuyor" || durum === "soruyor";
   const bekliyor = durum === "soruyor";
   useEffect(() => {
@@ -399,7 +379,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   return (
     <div className="bw-agent bw-sen" aria-label="Agent işleri">
       <div className="seg bw-sen-sec" role="group" aria-label="Agent işi">
-        {ISLER.filter((x) => x.id !== "cevap" || CEVAP_ACIK).map((x) => (
+        {ISLER.map((x) => (
           <button key={x.id} type="button" aria-pressed={is === x.id} disabled={mesgul} onMouseDown={(e) => e.preventDefault()} onClick={() => sifirla(is === x.id ? null : x.id)}>{x.ad}</button>
         ))}
       </div>
@@ -461,15 +441,6 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
           ) : null}
         </div>
       ) : null}
-      {is === "cevap" ? (
-        <div className="bw-sen-g">
-          <label className="small faint" htmlFor="bw-sen-karsi">Karşı tarafın paragrafı</label>
-          <textarea id="bw-sen-karsi" className="textarea" rows={3} placeholder="Kağıtta seçin ya da buraya yapıştırın" value={karsi} disabled={mesgul} onChange={(e) => setKarsi(e.target.value)} />
-          <div className="btn-row">
-            <button type="button" className="btn sm" disabled={mesgul || !karsi.trim()} onClick={() => void cevapla()}>Cevap paragrafı yaz</button>
-          </div>
-        </div>
-      ) : null}
       {is === "gozden" ? (
         <div className="btn-row">
           <button type="button" className="btn sm" disabled={mesgul} onClick={() => void gozdenGecir()}>{durum === "soruyor" ? "Gözden geçiriliyor…" : "Gözden geçir"}</button>
@@ -498,7 +469,6 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
           </div>
         </div>
       ) : null}
-      {yetersiz !== null && is === "cevap" ? <p className="small faint" role="status">{`Model bu paragrafa cevap üretemedi: ${yetersiz}`}</p> : null}
       {ileti ? <p className="small faint" role="status">{ileti}</p> : null}
       {hata ? <p className="err small" role="alert">{hata}</p> : null}
       {is !== "gozden" && surumler.length ? (
