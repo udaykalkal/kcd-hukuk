@@ -26,6 +26,8 @@ export interface MesajEk {
   kesik?: string[];
   sigmayan?: string[];
   acilabilir: boolean;
+  /** The answer is a paper: it is drawn as a document card (title, first lines, the lawyer's checks folded). */
+  kart?: boolean;
   baslik: string;
   /** The program's own check of the answer (`belgeKontrolu`, run with the lawyer's question as a source): the paper without the lawyer's checks, those checks, and the findings. */
   kontrol?: { temizMetin: string; kontrolNotlari: string[]; bulgular: KontrolBulgusu[] };

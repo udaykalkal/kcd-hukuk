@@ -262,3 +262,9 @@
   .bst-komutlar { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); z-index: 60; }
   .bst-menu { right: var(--s-3); }
 }
+
+/* a paper the assistant wrote, drawn as a card (title, first lines, the lawyer's checks folded) */
+.as-belgekart { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; min-width: 0; padding: var(--s-3); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); }
+.as-belgekart-baslik { font-weight: var(--w-600); overflow-wrap: anywhere; }
+.as-belgekart-kontrol { color: var(--ink-2); font-size: var(--fs-13); }
+.as-belgekart-kontrol summary { cursor: pointer; }

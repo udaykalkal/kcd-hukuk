@@ -307,15 +307,37 @@ describe("Dosya page: Dava özeti", () => {
   });
 });
 
-describe("Dosya page: the draft open in the side panel and the Agent", () => {
-  it("the Asistan view can write into the dosya's draft (its handle is passed), with the paper kept open behind it", async () => {
+describe("Dosya page: the draft open in the side panel and the Asistan", () => {
+  const sor = async (metin: string) => {
+    fireEvent.change(screen.getByLabelText("Asistana yazın"), { target: { value: metin } });
+    fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
+  };
+
+  it("E03: an old draft of the file with the editor closed is no target: a question gets a plain answer with Kopyala and no Taslağa uygula", async () => {
     taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
     await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
-    // the paper is open behind the Agent view, not thrown away
+    await sor("Bir paragraf öner.");
+    expect(await screen.findByText("Önerilen paragraf.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kopyala" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Taslağa uygula" })).toBeNull();
+    expect(document.querySelector(".ag-sar[hidden] .docwin")).toBeNull();
+  });
+
+  it("a draft the lawyer opened is the target (its handle is passed), with the paper kept open behind the conversation", async () => {
+    taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
+    fireEvent.click(screen.getByRole("tab", { name: "Belgeler" }));
+    fireEvent.click(await screen.findByText("Cevap dilekçesi"));
+    fireEvent.click(await screen.findByRole("button", { name: /Sohbete dön/ }));
     expect(document.querySelector(".ag-sar[hidden] .docwin")).not.toBeNull();
-    fireEvent.change(screen.getByLabelText("Asistana yazın"), { target: { value: "Bir paragraf öner." } });
-    fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
-    // "Taslağa uygula" exists only when the Agent holds the open draft's handle
-    expect(await screen.findByRole("button", { name: "Taslağa uygula" })).toBeTruthy();
+    // a plain question is still only an answer; a paper job's answer can go in at the caret
+    await sor("Bir paragraf öner.");
+    expect(await screen.findByText("Önerilen paragraf.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Taslağa uygula|İmlece ekle/ })).toBeNull();
+    const kutu = screen.getByLabelText("Asistana yazın");
+    fireEvent.change(kutu, { target: { value: "/dilekçe" } });
+    fireEvent.keyDown(kutu, { key: "Enter" });
+    await sor("Cevap paragrafı yaz.");
+    expect(await screen.findByRole("button", { name: "İmlece ekle" })).toBeTruthy();
   });
 });

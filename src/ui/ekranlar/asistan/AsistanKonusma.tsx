@@ -26,6 +26,7 @@ import { Besteci, type BestecideCip, type BestecideEksik } from "./Besteci";
 import { useBilgisayardanEk } from "./BilgisayardanEk";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
 import { type KomutKimligi } from "./komutlar";
+import { belgeOlarakAcilabilir } from "./yanitYeri";
 import { turGirdisi } from "./turGirdisi";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
 import { ModelPaneli } from "./ModelPaneli";
@@ -230,7 +231,8 @@ export function AsistanKonusma({
         // what was written before Durdur is kept as it is, marked unfinished
         yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
       } else if (s.durum === "yanit") {
-        yanitEkle(s.metin, { ...(belge ? { hedef: belge.hedef, karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, acilabilir: k.hedef === "belgeKarti", baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        const imlecte = k.imlec && belge !== undefined;
+        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
       } else if (s.durum === "okunamadi") {
         yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
       } else {
@@ -339,7 +341,7 @@ export function AsistanKonusma({
     <>
       {mesaj.map((m, i) => {
         const burada = m.ek ?? null;
-        const kopyalanabilir = dosya !== undefined && m.kim === "model";
+        const kopyalanabilir = m.kim === "model";
         const uygulanabilir = taslak !== undefined && m.kim === "model" && Boolean(m.ek?.hedef) && m.metin.trim() !== "";
         return (
           <MesajKarti
@@ -349,8 +351,8 @@ export function AsistanKonusma({
               kopyala: kopyalanabilir,
               kopyalandi: kopyalanan === i,
               onKopyala: () => void kopyala(i, burada?.acilabilir && burada.kontrol ? burada.kontrol.temizMetin : m.metin),
-              ...(taslak && uygulanabilir ? { uygula: { uygulandi: uygulanan === i, onUygula: () => { if (taslak.uygula(m.metin, m.ek?.hedef)) setUygulanan(i); }, onGeriAl: () => { if (taslak.geriAl() !== false) setUygulanan(null); } } } : {}),
-              ...(burada?.acilabilir && !m.ek?.hedef ? { onAc: () => {
+              ...(taslak && uygulanabilir ? { uygula: { etiket: m.ek?.karsilastirma ? "Taslağa uygula" : "İmlece ekle", uygulandi: uygulanan === i, onUygula: () => { if (taslak.uygula(m.metin, m.ek?.hedef)) setUygulanan(i); }, onGeriAl: () => { if (taslak.geriAl() !== false) setUygulanan(null); } } } : {}),
+              ...(burada?.acilabilir ? { onAc: () => {
                 const id = uretilen.current.get(m);
                 if (id && taslakBul(id) && onTaslakAc) { onTaslakAc(id); return; }
                 const hazir = belgeAcHazirla(m.metin, burada);

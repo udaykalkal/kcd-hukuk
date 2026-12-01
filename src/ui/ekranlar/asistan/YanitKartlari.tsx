@@ -1,7 +1,9 @@
+import { useState } from "react";
 import type { Mesaj } from "../belge/sohbetDurum";
 import { KontrolBilgisi } from "./KontrolBilgisi";
 import { OkunanSatiri } from "./OkunanSatiri";
 import { YanitMetni } from "./YanitMetni";
+import { kartOzeti } from "./yanitYeri";
 
 /** What an answer offers under its text. The parent decides which of these apply and does the work; the card only draws. */
 export interface YanitEylemleri {
@@ -9,7 +11,7 @@ export interface YanitEylemleri {
   kopyalandi: boolean;
   onKopyala: () => void;
   /** "Taslağa uygula" / "Geri al": only when a draft is open beside the conversation and the answer is meant for it. */
-  uygula?: { uygulandi: boolean; onUygula: () => void; onGeriAl: () => void };
+  uygula?: { etiket: string; uygulandi: boolean; onUygula: () => void; onGeriAl: () => void };
   /** "Belge olarak aç". */
   onAc?: () => void;
 }
@@ -28,7 +30,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
           <p className="small muted">Önerilen metin</p>
           <YanitMetni metin={m.metin} />
         </div>
-      ) : <YanitMetni metin={m.metin} />}
+      ) : m.ek?.kart ? <BelgeKarti metin={burada?.kontrol?.temizMetin ?? m.metin} notlar={burada?.kontrol?.kontrolNotlari ?? []} /> : <YanitMetni metin={m.metin} />}
       {burada?.acilabilir && burada.kontrol ? <KontrolBilgisi bulgular={burada.kontrol.bulgular} /> : null}
       {altVar ? (
         <div className="as2-alt">
@@ -40,7 +42,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
                 <button type="button" className="btn sm" onClick={eylem.uygula.onGeriAl}>Geri al</button>
               </>
             ) : (
-              <button type="button" className="btn sm primary" onClick={eylem.uygula.onUygula}>Taslağa uygula</button>
+              <button type="button" className="btn sm primary" onClick={eylem.uygula.onUygula}>{eylem.uygula.etiket}</button>
             )
           ) : null}
           {eylem.onAc ? <button type="button" className="btn sm" onClick={eylem.onAc}>Belge olarak aç</button> : null}
@@ -60,6 +62,25 @@ export function BekleyenYanit({ akan, dusunuyor, gecen, onDurdur }: { akan: stri
         <span className="as2-kapsam"><span role="status">{akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : "Yanıt bekleniyor…"}</span> {gecen} sn</span>
         <button type="button" className="btn sm" onClick={onDurdur}>Durdur</button>
       </div>
+    </div>
+  );
+}
+
+/** A paper the assistant wrote: its title, its first lines, the rest on demand, and the lawyer's checks as a folded list. */
+function BelgeKarti({ metin, notlar }: { metin: string; notlar: readonly string[] }) {
+  const [tam, setTam] = useState(false);
+  const k = kartOzeti(metin);
+  return (
+    <div className="as-belgekart">
+      <strong className="as-belgekart-baslik">{k.baslik}</strong>
+      {tam ? <YanitMetni metin={metin.split("\n").slice(1).join("\n")} /> : <YanitMetni metin={k.satirlar.join("\n")} />}
+      {k.kalan > 0 ? <button type="button" className="btn ghost sm" aria-expanded={tam} onClick={() => setTam(!tam)}>{tam ? "Daha az göster" : "Tümünü göster"}</button> : null}
+      {notlar.length > 0 ? (
+        <details className="as-belgekart-kontrol">
+          <summary>Kontrol edilecekler · {notlar.length}</summary>
+          <ul>{notlar.map((n, i) => <li key={i}>{n}</li>)}</ul>
+        </details>
+      ) : null}
     </div>
   );
 }

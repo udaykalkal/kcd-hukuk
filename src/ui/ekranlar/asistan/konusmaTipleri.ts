@@ -4,7 +4,8 @@ import type { OneriHedefi } from "../belge/sohbetDurum";
 
 /** An open draft the Asistan may write into: "Taslağa uygula" puts an answer into the paper, "Geri al" takes the last one back. */
 export interface AcikTaslak {
-  baglam?(): { ad: string; metin: string; secilen: string; kayitliSurum?: number; hedef: OneriHedefi } | undefined;
+  /** `gorunur`: the paper is on screen (absent = yes); `sunuldu`: it is filed (absent = no). */
+  baglam?(): { ad: string; metin: string; secilen: string; kayitliSurum?: number; hedef: OneriHedefi; gorunur?: boolean; sunuldu?: boolean } | undefined;
   uygula(metin: string, hedef?: OneriHedefi): boolean;
   geriAl(): boolean | void;
   /** "Taslağa ekle" on an emsal candidate: the künye goes in at the caret. */

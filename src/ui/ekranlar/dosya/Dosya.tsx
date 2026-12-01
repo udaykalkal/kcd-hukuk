@@ -155,7 +155,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     else if (e.tur === "hazirlik") setSekme("hazirlik");
     else if (e.tur === "devam") { const y = devamlar[0]; if (y) yeniKayit.ac("Dosya", { on: y.on }); }
   }
-  const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit) ?? taslaklarDosya(kayit)[0];
+  const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit);
   const yazilanlar = taslaklarDosya(kayit);
   const drive = hucre(satir, "drive");
   const durum = hucre(satir, "durum");

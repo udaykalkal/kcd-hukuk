@@ -273,3 +273,38 @@ describe("18-A-01 the Asistan page: commands, nothing filled in, nothing locked"
     expect(within(screen.getByRole("status")).getByRole("button", { name: "Seç" })).toBeTruthy();
   });
 });
+
+describe("18-A-03 the answer's place follows the job", () => {
+  const uzun = "Birinci paragraf. ".repeat(20);
+  const komutYaz = (ad: string) => { const k = screen.getByLabelText("Asistana yazın"); fireEvent.change(k, { target: { value: `/${ad}` } }); fireEvent.keyDown(k, { key: "Enter" }); };
+
+  it("F9: a letter written under Sor (long answer) has Belge olarak aç and Kopyala on the Asistan page", async () => {
+    await kur({ sample: async () => ({ text: uzun, model: "sahte" }) }, kaynak());
+    await gonder("Müvekkile durumu anlat.");
+    expect(await screen.findByRole("button", { name: "Belge olarak aç" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kopyala" })).toBeTruthy();
+  });
+
+  it("a short plain answer has Kopyala but no Belge olarak aç", async () => {
+    await kur({ sample: async () => ({ text: "Beş yıl.", model: "sahte" }) }, kaynak());
+    await gonder("Zamanaşımı?");
+    await screen.findByText("Beş yıl.");
+    expect(screen.getByRole("button", { name: "Kopyala" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Belge olarak aç" })).toBeNull();
+  });
+
+  it("a paper job's answer is a document card: title, first lines, the lawyer's checks folded", async () => {
+    const cevap = "Kira Alacağı İhtarnamesi\n\nBirinci satır.\nİkinci satır.\nÜçüncü.\nDördüncü.\nBeşinci.\nAltıncı.\nYedinci.\nSekizinci.\n\n---\nKontrol edilecekler:\n- Tutarı doğrulayın";
+    await kur({ sample: async () => ({ text: cevap, model: "sahte" }) }, kaynak());
+    komutYaz("dilekçe");
+    await gonder("Kira ihtarnamesi yaz.");
+    const kart = (await screen.findByText("Kira Alacağı İhtarnamesi")).closest(".as-belgekart") as HTMLElement;
+    expect(kart).toBeTruthy();
+    expect(kart.textContent).not.toContain("Sekizinci");
+    expect(kart.textContent).toContain("Kontrol edilecekler · 1");
+    fireEvent.click(within(kart).getByRole("button", { name: "Tümünü göster" }));
+    expect(kart.textContent).toContain("Sekizinci");
+    expect(kart.querySelector("details")?.hasAttribute("open")).toBe(false);
+    expect(screen.queryByRole("button", { name: /İmlece ekle|Taslağa uygula/ })).toBeNull();
+  });
+});
