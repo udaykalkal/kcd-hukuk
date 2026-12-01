@@ -50,7 +50,7 @@ After publishing: open the address, sign in, and walk Bugün, one dosya, Takvim,
 `/aktarici/durum` must answer with `"aktarici": true`.
 
 **A new relay file must be copied by the `Dockerfile`.** The image copies the relay's files one by one (`hizmet/aktarici/*.mjs`,
-about thirty lines); a module that is not listed is missing in production. `hizmet/aktarici/dockerfile.test.mjs` fails when a module
+one line each); a module that is not listed is missing in production. `hizmet/aktarici/dockerfile.test.mjs` fails when a module
 the relay imports is not copied. The modules and what each holds: `docs/MIMARI.md` §1.
 
 `npm run tam` has a 10-minute limit and needs both browsers (`npx playwright install chromium webkit`). It also runs the
