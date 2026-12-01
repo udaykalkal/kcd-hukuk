@@ -1,5 +1,6 @@
 // KCD aktarıcı: what is known of each office key's health (19-S-03). A key is tried when it is added and once a day (the first
-// time an administrator opens the key list that day); the verdict is one of çalışıyor / reddedildi / limit dolu, with the time, and
+// time an administrator opens the key list that day) ONLY with a call that costs nothing (the provider's list of models); the server never
+// sends a question to a model on its own. A refused real request also marks the key. The verdict is one of çalışıyor / reddedildi / limit dolu, with the time, and
 // goes out with the key list. Kept in memory only: it is an observation, never a setting, and a restart simply asks again.
 // A key is never shown, only its verdict.
 
@@ -33,6 +34,8 @@ export function saglikKur({ dene, simdi = () => Date.now() }) {
         await dene(kayit);
         sonuc = "calisiyor";
       } catch (e) {
+        // a provider with no free call: no verdict (the card says "henüz denenmedi"); real use sets it
+        if (e?.kod === "deneme_yok") return durum.get(k) ?? null;
         sonuc = saglikSozu(e && typeof e.kod === "string" ? e.kod : "ulasilamadi");
       }
       const girdi = { durum: sonuc, zaman: new Date(simdi()).toISOString() };
@@ -56,6 +59,10 @@ export function saglikKur({ dene, simdi = () => Date.now() }) {
       if (g === sonGun) return false;
       sonGun = g;
       return true;
+    },
+    /** A real request that a provider refused marks the key (the only way a verdict is made for a provider with no free call). */
+    isaretle(kim, id, sonuc) {
+      durum.set(anahtar(kim, id), { durum: sonuc, zaman: new Date(simdi()).toISOString() });
     },
     /** A removed key keeps no verdict. */
     unut: (kim, id) => void durum.delete(anahtar(kim, id)),

@@ -177,41 +177,69 @@ test("19-S-02: the role's default effort is used when the request names none; 'i
 
 // ---------- 19-S-03 ----------
 
-test("19-S-03: an office key is tried when it is added; the verdict (reddedildi, limit_dolu, çalışıyor) and its time come back with the key list", async () => {
-  const sonuc = { "sk-ant-ofis-anahtari-0001-AAAA": null, "sk-ant-yeni-anahtar-red-0000-RRRR": "anahtar_red", "sk-ant-yeni-anahtar-limit-000-LLLL": "limit" };
-  const m = await kur({ anahtarlar: [], model: async (g, c) => { c.push(g); if (sonuc[g.anahtar]) throw { kod: sonuc[g.anahtar] }; return { text: "tamam", model: g.model }; } });
+/** Providers' free list call for the health tests; answers by the key; records every address that is called. */
+function listeGetir(durumlar, kayit) {
+  return async (adres, init = {}) => {
+    kayit.push(String(adres));
+    const anahtar = init.headers?.["x-api-key"] ?? String(init.headers?.authorization ?? "").replace("Bearer ", "");
+    const d = durumlar[anahtar] ?? 200;
+    return new Response(d === 200 ? JSON.stringify({ data: [{ id: "claude-sonnet-5-5" }] }) : "{}", { status: d });
+  };
+}
+const URETIM = /chat\/completions|\/v1\/messages/;
+
+test("19-S-03: an office key is tried when it is added with the provider's FREE list call only; the verdict (reddedildi, limit_dolu, çalışıyor) and its time come back with the key list", async () => {
+  const adresler = [];
+  const m = await kur({ anahtarlar: [], getir: listeGetir({ "sk-ant-yeni-anahtar-red-0000-RRRR": 401, "sk-ant-yeni-anahtar-limit-000-LLLL": 429 }, adresler), model: async (g, c) => { c.push(g); return { text: "x", model: g.model }; } });
   const ekle = async (anahtar) => (await (await m.iste(YONETICI, "/anahtar?kapsam=ofis", "PUT", { ekle: true, anahtar })).json()).liste.find((k) => k.son4 === anahtar.slice(-4));
   assert.equal((await ekle("sk-ant-ofis-anahtari-0001-AAAA")).saglik.durum, "calisiyor");
   assert.equal((await ekle("sk-ant-yeni-anahtar-red-0000-RRRR")).saglik.durum, "reddedildi");
   const l = await ekle("sk-ant-yeni-anahtar-limit-000-LLLL");
   assert.equal(l.saglik.durum, "limit_dolu");
   assert.match(l.saglik.zaman, /^\d{4}-\d\d-\d\dT/);
-  // the key itself never comes out
   assert.equal(JSON.stringify(l).includes("sk-ant"), false);
-  // a rejected key is not used by a role
+  // no question to any model was sent: the model function never ran, and no generation address was called
+  assert.equal(m.cagrilar.length, 0);
+  assert.equal(adresler.some((a) => URETIM.test(a)), false);
+  assert.ok(adresler.length >= 3 && adresler.every((a) => /\/models/.test(a)));
+  // a rejected key is not used by a role; the working one is
   const y = await m.sor("a@example.test", { rol: "tek", istem: "x" });
   assert.equal(y.status, 200);
-  // the working key is chosen before the one that is out of quota, and the rejected one is never used
-  const kullanilan = m.cagrilar.filter((c) => c.istem === "x").map((c) => c.anahtar);
-  assert.deepEqual(kullanilan, ["sk-ant-ofis-anahtari-0001-AAAA"]);
+  assert.deepEqual(m.cagrilar.map((c) => c.anahtar), ["sk-ant-ofis-anahtari-0001-AAAA"]);
 });
 
-test("19-S-03: once a day, on the first administrator visit, every office key is tried again; a member's visit tries nothing", async () => {
+test("19-S-03: once a day, on the first administrator visit, every office key is tried again with the free call only; a member's visit tries nothing; the daily check never reaches a generation address", async () => {
   let an = Date.parse("2026-12-01T09:00:00Z");
-  let denemeSayisi = 0;
-  const m = await kur({ anahtarlar: [ANT_A], simdi: () => an, model: async (g) => { if (g.istem.includes("tamam")) denemeSayisi++; return { text: "tamam", model: g.model }; } });
+  const adresler = [];
+  const m = await kur({ anahtarlar: [ANT_A, NV], simdi: () => an, getir: listeGetir({}, adresler), model: async (g, c) => { c.push(g); return { text: "x", model: g.model }; } });
   await m.iste("uye@example.test", "/anahtar");
-  assert.equal(denemeSayisi, 0);
+  assert.equal(adresler.length, 0);
   let l = (await (await m.iste(YONETICI, "/anahtar")).json()).ofisListe;
   assert.equal(l.every((k) => k.saglik?.durum === "calisiyor"), true);
-  const ilk = denemeSayisi;
-  assert.ok(ilk >= 1);
+  const ilk = adresler.length;
+  assert.equal(ilk, 2);
   await m.iste(YONETICI, "/anahtar");
-  assert.equal(denemeSayisi, ilk, "the same day: no second try");
+  assert.equal(adresler.length, ilk, "the same day: no second try");
   an += 24 * 3600 * 1000;
   l = (await (await m.iste(YONETICI, "/anahtar")).json()).ofisListe;
-  assert.equal(denemeSayisi, ilk * 2);
+  assert.equal(adresler.length, ilk * 2);
   assert.equal(l[0].saglik.zaman.slice(0, 10), "2026-12-02");
+  assert.equal(adresler.some((a) => URETIM.test(a)), false, "no chat or generation address was called");
+  assert.equal(m.cagrilar.length, 0, "no question was put to any model");
+});
+
+test("19-S-03: a provider with no free call gets no verdict from a check (henüz denenmedi); a REFUSED real request marks the key reddedildi", async () => {
+  const m = await kur({
+    anahtarlar: [ANT_A],
+    getir: async (a) => new Response("{}", { status: String(a).includes("api.anthropic.com") ? 404 : 200 }),
+    model: async (g, c) => { c.push(g); if (c.length === 1) throw { kod: "anahtar_red" }; return { text: "Yanıt", model: g.model }; },
+  });
+  let l = (await (await m.iste(YONETICI, "/anahtar")).json()).ofisListe;
+  assert.equal(l[0].saglik, null, "no free call: no verdict");
+  const y = await m.sor("a@example.test", { rol: "tek", istem: "x" });
+  assert.equal(y.status, 401, "the only key was refused: no other key to hand over to");
+  l = (await (await m.iste(YONETICI, "/anahtar")).json()).ofisListe;
+  assert.equal(l[0].saglik.durum, "reddedildi");
 });
 
 test("19-S-03: an Anthropic key lists its models from the provider, with the built-in list as the fallback", async () => {

@@ -231,6 +231,26 @@ export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS
 }
 
 /**
+ * The free try of a key (19-S-03): the provider's own list of models, which costs nothing. It never sends a question to any model.
+ * Throws `{ kod }`: anahtar_red (401/403), limit (429), ulasilamadi (the line or the provider failed), deneme_yok (this provider has no
+ * such call: nothing can be said of the key without using it, so no verdict is made).
+ */
+export async function ucretsizDene(kayit, getir = fetch, sure = MODEL_LISTESI_MS) {
+  const adres = kayit.saglayici === "anthropic" ? "https://api.anthropic.com/v1/models?limit=1" : `${tabani(kayit).replace(/\/$/, "")}/models`;
+  const basliklar = kayit.saglayici === "anthropic" ? { "x-api-key": kayit.anahtar, "anthropic-version": "2023-06-01" } : { authorization: `Bearer ${kayit.anahtar}` }; // yil-izinli: the date that names the provider's interface version, not a period
+  let y;
+  try {
+    y = await getir(adres, { headers: basliklar, redirect: "error", signal: AbortSignal.timeout(sure) });
+  } catch {
+    throw { kod: "ulasilamadi" };
+  }
+  if (y.status === 200) return true;
+  if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
+  if (y.status === 429) throw { kod: "limit" };
+  throw { kod: y.status === 404 || y.status === 405 ? "deneme_yok" : "ulasilamadi" };
+}
+
+/**
  * One question to the model with one person's (or the office's) key, through the official SDK. Streams so a long
  * answer cannot hit an HTTP timeout, and lets the API fall back to another model when a safety classifier declines.
  * Throws `{ kod }` with one of: anahtar_red, limit, model_reddetti, ulasilamadi.

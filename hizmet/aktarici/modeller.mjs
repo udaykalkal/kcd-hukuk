@@ -6,7 +6,7 @@ import { acikNumara } from "./numaraDenetimi.mjs";
 import { tabanDogrula } from "./koruma.mjs";
 import { ANAHTAR_AZAMI } from "./kasa.mjs";
 import { olay } from "./oturum.mjs";
-import { ANTHROPIC_MODEL_ADI, EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelListesi, saglayiciTani, tabanGecerli, tabani, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
+import { ANTHROPIC_MODEL_ADI, EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelListesi, saglayiciTani, tabanGecerli, tabani, ucretsizDene, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
 import { modelProfili } from "./modelProfili.mjs";
 import { denemeler, rolleriCoz } from "./roller.mjs";
 import { rolCalistir } from "./rolCalistir.mjs";
@@ -36,11 +36,11 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
   };
   /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
   const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getir));
-  /** The one cheap try of a key (19-S-03): a few words to its own model; a key with no model is tried by asking the provider for its list. */
+  /** The try of a key (19-S-03): ONLY the provider's free list call; never a question to a model. An address someone typed is checked first. */
   const anahtariDene = async (ham) => {
     const k = tam(ham);
-    if (k.model || k.saglayici === "anthropic") await sorKayitla(k, "Yalnız şu kelimeyi yaz: tamam", k.model || undefined, "low");
-    else await modelListesiGuvenli(k);
+    if (k.saglayici === "diger" && !(await tabanDogrula(tabani(k), cozucu)).ok) throw { kod: "ulasilamadi" };
+    await ucretsizDene(k, getir);
   };
   const saglik = saglikKur({ dene: anahtariDene, simdi });
   const yarisla = async (is, ms) => {
@@ -239,9 +239,19 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       // the role's own default effort stands in for the job's when the person chose none ("ise_gore" leaves it to the job)
       g.efor = kota.eforSinirla(g.efor ?? (rol && rol.varsayilanEfor !== "ise_gore" ? rol.varsayilanEfor : undefined), yoneticiMi(kisi), g.is);
       /** One question: with the named key and model, or through the role's list. `ek` goes onto the last line of the answer. */
+      // a refused real request marks an office key "reddedildi" (a provider with no free call is judged only this way)
+      const ofisAnahtari = rol !== null || /^ofis:/.test(String(g.anahtar ?? ""));
+      const kullan = async (k, ...a) => {
+        try {
+          return await sorKayitla(k, ...a);
+        } catch (e) {
+          if (e?.kod === "anahtar_red" && ofisAnahtari && k?.id) saglik.isaretle("ofis", k.id, "reddedildi");
+          throw e;
+        }
+      };
       const calistir = async (akisEk) => {
-        if (!rol) return { y: await sorKayitla(kayit, g.istem, g.model, g.efor, akisEk), ek: {} };
-        const r = await rolCalistir({ denemeler: sira, akis: akisEk !== null, yaz: akisEk?.yaz, dusun: akisEk?.dusun, sinyal: akisEk?.sinyal, cagir: (d, e) => sorKayitla(d.kayit, g.istem, d.aday.model, g.efor, akisEk ? { yaz: e.yaz, dusun: e.dusun, sinyal: e.sinyal } : null) });
+        if (!rol) return { y: await kullan(kayit, g.istem, g.model, g.efor, akisEk), ek: {} };
+        const r = await rolCalistir({ denemeler: sira, akis: akisEk !== null, yaz: akisEk?.yaz, dusun: akisEk?.dusun, sinyal: akisEk?.sinyal, cagir: (d, e) => kullan(d.kayit, g.istem, d.aday.model, g.efor, akisEk ? { yaz: e.yaz, dusun: e.dusun, sinyal: e.sinyal } : null) });
         return { y: r.sonuc, ek: { rolAdi: rol.ad, yedek: r.yedek } };
       };
       const say = (y) => {
