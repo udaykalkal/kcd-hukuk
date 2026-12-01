@@ -1,7 +1,7 @@
 import { BELGE_NOTLARI } from "../hukuk/belgeNotlari";
 import { KONTROL_KURALLARI, ONAY_BEKLIYOR, onayBekliyorMu, type KanunSatiri, type KapaliDaireSatiri, type KontrolKurali, type SureSatiri } from "../hukuk/kontrolKurallari";
 import { tutumDegisiklikleri } from "./hukukiTutum";
-import { alintiVarMi, kanonikTarihler, kanonikTutarlar, katlaBosluk, kontrolAyraciAyir } from "./kontrolYardim";
+import { alintiVarMi, kanonikMiktarlar, kanonikTarihler, kanonikTutarlar, katlaBosluk, kontrolAyraciAyir } from "./kontrolYardim";
 
 export { kanonikTarihler, kanonikTutarlar, kontrolAyraciAyir };
 
@@ -132,6 +132,7 @@ export function belgeKontrolu(hamMetin: string, girdi: KontrolGirdisi): KontrolS
   const kaynakVar = girdi.kaynaklar.length > 0 || Boolean(girdi.dosya);
   const kaynakTarih = new Set(kanonikTarihler(tumKaynak).map((x) => x.iso));
   const kaynakTutar = new Set(kanonikTutarlar(tumKaynak).map((x) => x.kurus));
+  const kaynakMiktar = new Set(kanonikMiktarlar(tumKaynak).map((x) => x.anahtar));
   const kaynakNo = new Set(tumKaynak.match(/\d{4}\/\d+/g) ?? []);
 
   // ── 1. the party's side, and the counsel line under our own client
@@ -235,6 +236,10 @@ export function belgeKontrolu(hamMetin: string, girdi: KontrolGirdisi): KontrolS
     for (const a of kanonikTutarlar(p)) {
       if (eskiTutar.has(a.kurus)) ekle({ paragraf: pNo, seviye: "hata", tur: "eski_sablon_sizintisi", metin: a.ham, aciklama: "Örnek olarak kullanılan eski belgeden kalmış bir tutar; bu dosyaya ait değil." });
       else if (kaynakVar && !kaynakTutar.has(a.kurus)) ekle({ paragraf: pNo, seviye: "uyari", tur: "olgu", metin: a.ham, aciklama: "Bu tutar dosya bilgilerinde ve okunan belgelerde görülmedi." });
+    }
+    // a duration, a count, an area or a percentage (`45 gün`, `%20`, `150 m²`): a warning when no source holds the same quantity
+    for (const q of kanonikMiktarlar(p)) {
+      if (kaynakVar && !kaynakMiktar.has(q.anahtar)) ekle({ paragraf: pNo, seviye: "uyari", tur: "olgu", metin: q.ham, aciklama: "Bu süre ya da miktar dosya bilgilerinde ve okunan belgelerde görülmedi." });
     }
     for (const n of p.match(/\d{4}\/\d+/g) ?? []) if (eskiNo.has(n)) ekle({ paragraf: pNo, seviye: "hata", tur: "eski_sablon_sizintisi", metin: n, aciklama: "Örnek olarak kullanılan eski belgeden kalmış bir dosya numarası." });
     for (const a of eskiAd) if (pk.includes(katlaBosluk(a))) ekle({ paragraf: pNo, seviye: "hata", tur: "eski_sablon_sizintisi", metin: a, aciklama: "Örnek olarak kullanılan eski belgeden kalmış bir ad; bu dosyaya ait değil." });

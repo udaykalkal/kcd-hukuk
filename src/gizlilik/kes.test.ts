@@ -105,3 +105,31 @@ describe("belgeButcesiAdil: no ticked document is dropped, the share is fair", (
     expect(belgeButcesiAdil([])).toEqual({ alinan: [], atlanan: [] });
   });
 });
+
+describe("akilliKes leaves no stray fragments (16-K1-07b)", () => {
+  const filler = Array.from({ length: 60 }, (_, i) => satir(380, ` ${i}`)).join("\n\n");
+
+  it("a cut that falls just before a full stop does not leave a paragraph holding only a dot", () => {
+    const hukum = "HÜKÜM: davanın kabulüne karar verildi ve hüküm kesinleşinceye kadar bekletilmesine oy birliğiyle hükmedildi.".padEnd(797, " ");
+    const kuyruk = `.\n\n${hukum}`;
+    expect(kuyruk.length).toBe(800); // pay 2000 keeps the last 800 characters: the tail starts exactly on the dot
+    const k = akilliKes(`${filler}bitti${kuyruk}`, 2_000);
+    expect(k.split(/\n{2,}/).map((p) => p.trim())).not.toContain(".");
+    expect(k).toContain("HÜKÜM: davanın kabulüne");
+    expect(k.length).toBeLessThanOrEqual(2_000);
+  });
+
+  it("a kept middle paragraph has at least 20 non-space characters unless it holds what was asked for", () => {
+    const orta = [filler, "KARAR.", filler, "1. ", filler].join("\n\n");
+    const k = akilliKes(`${orta}\n\n${"Kapanış paragrafı. ".repeat(60)}`, 6_000);
+    const parcalar = k.split(/\n{2,}/).map((p) => p.trim());
+    expect(parcalar).not.toContain("KARAR.");
+    expect(parcalar).not.toContain("1.");
+  });
+
+  it("a short paragraph that holds a date still survives when the dates are asked for", () => {
+    const orta = [filler, "Süre: 15.12.2026", filler].join("\n\n");
+    const k = akilliKes(`${orta}\n\n${"Kapanış paragrafı. ".repeat(60)}`, 6_000, "", { tarihleriKoru: true });
+    expect(k).toContain("Süre: 15.12.2026");
+  });
+});

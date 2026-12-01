@@ -20,6 +20,22 @@ export interface KesSecenek {
   kelimeleriKoru?: boolean;
 }
 
+const BOS_DEGIL_AZ = 20;
+const harfSayisi = (t: string): number => t.replace(/\s/g, "").length;
+
+/**
+ * The beginning or the end of a text is cut at a character, not at a paragraph. When the cut falls inside a paragraph and the
+ * piece left on this side is a fragment (under 20 characters that are not blank, a lone full stop after the cut), it is dropped.
+ */
+function kesikUcuTemizle(parca: string, ortadanKesildi: boolean, taraf: "bas" | "son"): string {
+  if (!ortadanKesildi) return parca;
+  const ayir = parca.split(/\n{2,}/);
+  if (ayir.length < 2) return parca;
+  const parcacik = taraf === "bas" ? ayir[0]! : ayir[ayir.length - 1]!;
+  if (harfSayisi(parcacik) >= BOS_DEGIL_AZ) return parca;
+  return (taraf === "bas" ? ayir.slice(1) : ayir.slice(0, -1)).join("\n\n");
+}
+
 /** A middle part cut into pieces no longer than `PARCA_AZAMI`: blank-line paragraphs, then lines, then sentences, then plain windows. */
 function parcala(orta: string): string[] {
   const cikti: string[] = [];
@@ -55,8 +71,8 @@ export function akilliKes(metin: string, pay: number, soru = "", secenek: KesSec
   if (pay < 1_200) return metin.slice(0, pay);
   const basPay = Math.max(Math.min(3_000, Math.floor(pay * 0.35)), Math.floor(pay * 0.3));
   const sonPay = Math.max(pay >= 15_000 ? 6_000 : Math.floor(pay * 0.4), Math.floor(pay * 0.4));
-  const bas = metin.slice(0, basPay);
-  const son = metin.slice(metin.length - sonPay);
+  const bas = kesikUcuTemizle(metin.slice(0, basPay), metin[basPay] !== "\n", "son");
+  const son = kesikUcuTemizle(metin.slice(metin.length - sonPay), metin[metin.length - sonPay - 1] !== "\n", "bas");
   const ortaButce = pay - basPay - sonPay - 90;
   const parcalar = parcala(metin.slice(basPay, metin.length - sonPay));
   const kokler = [...new Set((katla(soru).match(/[a-z0-9]{4,}/g) ?? []).filter((w) => !DURAK.has(w)).map((w) => w.slice(0, 5)))];
@@ -71,7 +87,8 @@ export function akilliKes(metin: string, pay: number, soru = "", secenek: KesSec
     for (const k of kokler) if (kat.includes(k)) puan += secenek.kelimeleriKoru ? 12 : 3;
     return { i, p, puan };
   });
-  const adaylar = puanli.filter((x) => x.puan > 0).sort((a, b) => b.puan - a.puan || a.i - b.i);
+  // a kept middle paragraph has at least 20 non-space characters, unless it holds what was asked for (a date, a word of the question)
+  const adaylar = puanli.filter((x) => x.puan > 0 && (harfSayisi(x.p) >= BOS_DEGIL_AZ || x.puan >= 12)).sort((a, b) => b.puan - a.puan || a.i - b.i);
   const secilen: number[] = [];
   let kullanilan = 0;
   for (const a of adaylar) {

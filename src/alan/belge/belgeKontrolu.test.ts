@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kanonikTarihler, kanonikTutarlar, kontrolAyraciAyir } from "./kontrolYardim";
+import { kanonikMiktarlar, kanonikTarihler, kanonikTutarlar, kontrolAyraciAyir } from "./kontrolYardim";
 import { belgeKontrolu, type KontrolBulgusu, type KontrolTuru } from "./belgeKontrolu";
 import { uydurmaBul } from "./agentIstem";
 import { KONTROL_KURALLARI, type KontrolKurali } from "../hukuk/kontrolKurallari";
@@ -258,3 +258,44 @@ function require_(id: string): KontrolKurali {
   if (!r) throw new Error(id);
   return r;
 }
+
+describe("a number with a unit word is a fact too (16-K1-07b)", () => {
+  const KAYNAK = "Sözleşmede kira bedeli 50.000,00 TL olarak belirlenmiştir.";
+  const olgu = (metin: string, kaynak = KAYNAK) => tur(k(metin, kaynak).bulgular, "olgu");
+
+  it("a duration absent from the sources is one olgu warning; present, none", () => {
+    const o = olgu("Davalı 45 gün içinde ödeme yapmalıdır.");
+    expect(o).toHaveLength(1);
+    expect(o[0]?.seviye).toBe("uyari");
+    expect(o[0]?.metin).toBe("45 gün");
+    expect(olgu("Davalı 45 gün içinde ödeme yapmalıdır.", `${KAYNAK} İhtarda 45 gün süre verilmiştir.`)).toEqual([]);
+  });
+  it("months, years, working days, instalments, percentages and areas", () => {
+    const metin = ["Kira 3 ay gecikti.", "Sözleşme 2 yıl sürdü.", "Süre 10 iş günüdür.", "Faiz %20 uygulanır.", "Oran yüzde 30 olarak belirlendi.", "Taşınmaz 150 m² büyüklüktedir.", "Bedel 3 taksitte ödenecektir."].join("\n");
+    expect(olgu(metin).map((x) => x.metin)).toEqual(["3 ay", "2 yıl", "10 iş günü", "%20", "yüzde 30", "150 m²", "3 taksit"]);
+  });
+  it("the same quantity written another way in the sources counts as seen", () => {
+    expect(olgu("Faiz %20 uygulanır.", `${KAYNAK} Yıllık yüzde 20 faiz.`)).toEqual([]);
+    expect(olgu("Faiz yüzde 20 uygulanır.", `${KAYNAK} Faiz oranı 20% idi.`)).toEqual([]);
+    expect(olgu("Alan 150 m² idir.", `${KAYNAK} Alan 150 metrekare.`)).toEqual([]);
+    expect(olgu("Süre 10 iş günüdür.", `${KAYNAK} 10 iş günü içinde.`)).toEqual([]);
+    expect(olgu("Süre 45 günlük olup", `${KAYNAK} 45 gün`)).toEqual([]);
+  });
+  it("paragraph numbers, list numbers, statute citations and years are not quantities", () => {
+    const r = k(["10. Davalı sözleşmeyi feshetmiştir.", "11. Bu durumda TBK m. 117 uygulanır.", "12) 2026 yılında dava açılmıştır.", "Madde 5 gereği, 3. kişi, 1. Hukuk Dairesi"].join("\n"), KAYNAK);
+    expect(tur(r.bulgular, "olgu")).toEqual([]);
+    expect(tur(r.bulgular, "mevzuat")).toHaveLength(1);
+    expect(tur(r.bulgular, "mevzuat")[0]?.seviye).toBe("bilgi");
+  });
+  it("the lawyer's own question counts as a source, and nothing is flagged without any source", () => {
+    expect(olgu("45 gün içinde öde.", "Soru: 45 gün içinde ödeme isteyen bir ihtar yaz")).toEqual([]);
+    expect(tur(k("45 gün içinde öde.").bulgular, "olgu")).toEqual([]);
+  });
+  it("the helper reads a quantity once, in one canonical form", () => {
+    expect(kanonikMiktarlar("45 gün, %20, yüzde 20, 20 %, 150 m², 150 metrekare, 10 iş günü").map((x) => x.anahtar)).toEqual(["45|gun", "%|20", "%|20", "%|20", "150|m2", "150|m2", "10|isgunu"]);
+  });
+  it("uydurmaBul, the thin caller, flags such a quantity again", () => {
+    expect(uydurmaBul("Davalı 45 gün içinde ödemelidir.", [KAYNAK])).toContain("45 gün");
+    expect(uydurmaBul("Davalı 45 gün içinde ödemelidir.", [`${KAYNAK} 45 gün`])).toEqual([]);
+  });
+});

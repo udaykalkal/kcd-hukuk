@@ -36,6 +36,59 @@ export function kanonikTutarlar(metin: string): { kurus: number; ham: string }[]
   return sonuc;
 }
 
+const SAYI = "\\d{1,6}(?:[.,]\\d{1,2})?";
+// on folded text (Turkish letters flattened, same length): the stem of a unit word, its suffix is free except for "ay", which needs its own list
+const BIRIM = "(is\\s*gun[u]?|gun|yil|hafta|saat|dakika|taksit|adet|metre\\s*kare|metrekare)[a-z]*(?![a-z\\d])|(ay)(?:lik|in|da|de|dan|den|[aei])?(?![a-z\\d])|(kez|defa)(?![a-z\\d])|(m2|m\u00b2)(?![a-z\\d])";
+
+function birimAnahtari(katlanmis: string): string {
+  const k = katlanmis.replace(/\u00b2/g, "2").replace(/\s+/g, " ");
+  if (k.startsWith("is gun")) return "isgunu";
+  if (k.startsWith("gun")) return "gun";
+  if (k.startsWith("yil")) return "yil";
+  if (k.startsWith("m2") || k.startsWith("metre")) return "m2";
+  if (k === "kez" || k === "defa") return "kez";
+  return k;
+}
+
+const sayiAnahtari = (ham: string): string => String(Number(ham.replace(",", ".")));
+
+/**
+ * Quantities written as a number and a unit word: durations (`45 gün`, `3 ay`, `2 yıl`, `10 iş günü`), counts (`3 taksit`), areas
+ * (`150 m²`) and percentages (`%20`, `% 20`, `20%`, `yüzde 20`). `anahtar` is one canonical form (`45|gun`, `%|20`, `150|m2`), so
+ * the same quantity written another way in a source counts as seen. Paragraph numbers, article numbers and years never match:
+ * a number counts only when a unit word follows it.
+ */
+export function kanonikMiktarlar(metin: string): { anahtar: string; ham: string }[] {
+  const k = katla(metin);
+  const bulunan: { bas: number; son: number; anahtar: string; ham: string }[] = [];
+  const ekle = (m: RegExpMatchArray, anahtar: string, ham: string): void => {
+    const bas = m.index ?? 0;
+    bulunan.push({ bas, son: bas + m[0].length, anahtar, ham });
+  };
+  for (const m of k.matchAll(new RegExp(`%\\s*(${SAYI})(?![\\d])`, "g"))) ekle(m, `%|${sayiAnahtari(m[1] ?? "")}`, metin.slice(m.index, (m.index ?? 0) + m[0].length));
+  for (const m of k.matchAll(new RegExp(`(?<![\\d.,/%])(${SAYI})\\s*%`, "g"))) ekle(m, `%|${sayiAnahtari(m[1] ?? "")}`, metin.slice(m.index, (m.index ?? 0) + m[0].length));
+  for (const m of k.matchAll(new RegExp(`(?<![a-z])yuzde\\s*(${SAYI})(?![\\d])`, "g"))) ekle(m, `%|${sayiAnahtari(m[1] ?? "")}`, metin.slice(m.index, (m.index ?? 0) + m[0].length));
+  for (const m of k.matchAll(new RegExp(`(?<![\\d.,/%:-])(${SAYI})\\s*(?:${BIRIM})`, "g"))) {
+    const sayi = m[1] ?? "";
+    const kok = m[2] ?? m[3] ?? m[4] ?? m[5] ?? "";
+    const birim = birimAnahtari(kok);
+    if (birim === "yil" && /^(?:19|20)\d{2}$/.test(sayi)) continue; // a year ("2026 yılında") is part of a date
+    const bas = m.index ?? 0;
+    const kokBas = bas + m[0].indexOf(kok, sayi.length);
+    ekle(m, `${sayiAnahtari(sayi)}|${birim}`, `${metin.slice(bas, bas + sayi.length)} ${metin.slice(kokBas, kokBas + kok.length)}`);
+  }
+  // a match inside another (a "%20" read twice) is kept once; the order is the order of the text
+  bulunan.sort((a, b) => a.bas - b.bas || b.son - a.son);
+  const sonuc: { anahtar: string; ham: string }[] = [];
+  let enSon = -1;
+  for (const b of bulunan) {
+    if (b.bas < enSon) continue;
+    enSon = b.son;
+    sonuc.push({ anahtar: b.anahtar, ham: b.ham });
+  }
+  return sonuc;
+}
+
 const BASLIK = /^kontrol\s+edilecekler\s*:?\s*$/iu;
 const MADDE = /^\s*(?:[-*•]|\d+[.)])\s+/;
 
