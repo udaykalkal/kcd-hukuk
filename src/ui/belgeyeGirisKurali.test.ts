@@ -27,7 +27,7 @@ describe("no model text enters a draft except by Uygula or Belge olarak aç", ()
   it("a draft is made from text by taslakMetinden only in the known places (the programs' own reports, the empty new paper, the bridge of Belge olarak aç)", () => {
     expect(kim(/\btaslakMetinden\s*\(/)).toEqual([
       "src/ui/ekranlar/asistan/AsistanSayfa.tsx", // bridge of Belge olarak aç
-      "src/ui/ekranlar/belge/BelgePencere.tsx", // bridge of Belge olarak aç
+      "src/ui/ekranlar/belge/BelgeYanIcerik.tsx", // bridge of Belge olarak aç (moved out of BelgePencere.tsx by the 2.18 split)
       "src/ui/ekranlar/belge/DosyaIncelemesi.tsx", // the program's own comparison report, no model
       "src/ui/ekranlar/belge/taslakDurum.ts", // its definition
       "src/ui/ekranlar/dosya/Dosya.tsx", // bridge of Belge olarak aç, and the empty new paper
