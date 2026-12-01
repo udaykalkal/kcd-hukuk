@@ -6,6 +6,7 @@ import { isaretciSec } from "../../../oturum/isaretci";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
+import type { AcikTaslak } from "../asistan/AsistanKonusma";
 import { icerikSurumu, dosyaMesajiEkle, sohbetDeposu } from "./sohbetDurum";
 import { BelgePencere } from "./BelgePencere";
 import { acikBelgeBolumu } from "./istemTest";
@@ -14,7 +15,7 @@ import { taslakBul, taslakMetinden, taslakSil, taslakYaz, taslaklariDinle, tasla
 
 const AN = new Date("2026-11-23T07:00:00Z");
 
-let sonKol: { baglam(): object | undefined } | null = null;
+let sonKol: AcikTaslak | null = null;
 function Bagli({ id }: { id: string }) {
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const taslak = liste.find((t) => t.id === id);
@@ -108,10 +109,10 @@ describe("18-B-03: the review of the draft is the /gözden job of the composer",
 describe("the handle the composer gets of the open draft (lane A's message 2)", () => {
   it("its context says whether the document is on screen and whether it was filed", async () => {
     const id = await ac();
-    expect(sonKol?.baglam()).toMatchObject({ gorunur: true, sunuldu: false });
+    expect(sonKol?.baglam?.()).toMatchObject({ gorunur: true, sunuldu: false });
     const t = taslakBul(id)!;
     act(() => taslakYaz({ ...t, gonderim: { kanal: "UYAP", tarih: "2026-11-22", kim: "oturum" } as never }));
-    expect(sonKol?.baglam()).toMatchObject({ gorunur: true, sunuldu: true });
+    expect(sonKol?.baglam?.()).toMatchObject({ gorunur: true, sunuldu: true });
   });
 });
 
