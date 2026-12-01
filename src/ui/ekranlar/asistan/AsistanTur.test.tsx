@@ -128,3 +128,68 @@ describe("18-A-02 the job belongs to one turn; needs are shown before sending", 
     expect(screen.getByRole("status").textContent).toBe("");
   });
 });
+
+describe("18-A-09 templates inside Yaz", () => {
+  it("/dilekçe offers a kind and 'Boş başla' / 'Şablondan başla'; the office templates show under friendly names, the kind's first", async () => {
+    await kur();
+    komut("dilekçe");
+    const grup = screen.getByRole("group", { name: "Nasıl başlansın" });
+    expect(within(grup).getByLabelText("Belge türü")).toBeTruthy();
+    expect(within(grup).getByRole("button", { name: "Boş başla" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(grup).getByRole("button", { name: "Şablondan başla" }));
+    expect(screen.queryByRole("list", { name: "Şablonlar" })).toBeNull();
+    expect(await screen.findByText(/Ofis şablonu bulunamadı|Şablonlar okunuyor/)).toBeTruthy();
+  });
+
+  it("the kind goes into the request as a word, not into the box", async () => {
+    const istemler = await kur();
+    komut("dilekçe");
+    fireEvent.change(screen.getByLabelText("Belge türü"), { target: { value: "cevap-dilekcesi" } });
+    fireEvent.change(kutu(), { target: { value: "Kira alacağı davasına" } });
+    await gonder();
+    await screen.findByText("Yanıt metni");
+    expect(istemler[0]).toContain("Cevap dilekçesi yaz: Kira alacağı davasına");
+    expect(kutu().value).toBe("");
+  });
+});
+
+/** A made-up UYAP paper (.udf): a zip with one stored entry, content.xml, its text in CDATA. No real names. */
+function udfYap(metin: string): Uint8Array {
+  const xml = Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><template format_id="1.8"><content><![CDATA[${metin}]]></content><properties/></template>`, "utf8");
+  const ad = Buffer.from("content.xml", "utf8");
+  const yerel = Buffer.alloc(30);
+  yerel.writeUInt32LE(0x04034b50, 0); yerel.writeUInt32LE(xml.length, 18); yerel.writeUInt32LE(xml.length, 22); yerel.writeUInt16LE(ad.length, 26);
+  const merkez = Buffer.alloc(46);
+  merkez.writeUInt32LE(0x02014b50, 0); merkez.writeUInt32LE(xml.length, 20); merkez.writeUInt32LE(xml.length, 24); merkez.writeUInt16LE(ad.length, 28);
+  const son = Buffer.alloc(22);
+  son.writeUInt32LE(0x06054b50, 0); son.writeUInt16LE(1, 8); son.writeUInt16LE(1, 10); son.writeUInt32LE(46 + ad.length, 12); son.writeUInt32LE(30 + ad.length + xml.length, 16);
+  return new Uint8Array(Buffer.concat([yerel, ad, xml, merkez, ad, son]));
+}
+
+describe("18-A-09 a protected template", () => {
+  it("E02: with an empty box no message with the file name is posted; the editor opens and one line is left in the conversation", async () => {
+    const SABLON: BelgeKoku = { id: "kok2", ad: "Şablonlar", rol: "uygulama şablonları", buro: "KCD", yazma: false };
+    const belgeler: Belgeler = {
+      kokler: async () => ({ ok: true, deger: [KOK, SABLON] }),
+      liste: async (id) => ({ ok: true, deger: { klasor: { id, ad: "x", ust: null, kok: id === "kok2" ? SABLON : KOK }, ogeler: id === "kok2" ? [pdf("s1", "Vekalet_sablonu.udf")] : [] } }),
+      ara: async () => ({ ok: true, deger: [] }),
+      metin: async (id) => ({ ok: true, deger: { id, ad: id, metin: "", kisaltildi: false } }),
+    };
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler, drive: { oku: async () => ({ ok: true, deger: udfYap("Sayın {{Mahkeme}} Müvekkil {{Muvekkil}}") }) } as never });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", AN);
+    location.hash = "#asistan";
+    render(<OturumSaglayici oturum={t.oturum}><Kabuk simdi={AN} /></OturumSaglayici>);
+    await act(async () => { await t.oturum.ac(); });
+    await waitFor(() => expect(t.oturum.al().profil?.kisa).toBe("AY"));
+    await screen.findByLabelText("Asistana yazın");
+    komut("dilekçe");
+    fireEvent.click(screen.getByRole("button", { name: "Şablondan başla" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Vekalet sablonu" }));
+    expect(screen.getByText("Şablon: Vekalet sablonu")).toBeTruthy();
+    await gonder();
+    await waitFor(() => expect(document.body.textContent).toContain("Vekalet sablonu şablonu açıldı."));
+    expect(document.querySelectorAll(".as2-ben").length).toBe(0);
+    // the file name is in no message of the thread (the draft in the editor beside it is named after the template)
+    expect(document.querySelector(".as3-konusma")?.textContent).not.toContain("Vekalet_sablonu");
+  });
+});

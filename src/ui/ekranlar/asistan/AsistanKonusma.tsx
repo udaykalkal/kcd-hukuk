@@ -1,36 +1,33 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { niyetOner, oneriler, turKur, type Oneri, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
-import { sablonTuru } from "../../../alan/belge/sorgular";
-import { dosyaBul } from "../../../alan/dosya/sorgular";
-import { dosyaSifati } from "../../../alan/dosya/sorguSifat";
+import { BELGE_TURLERI, sablonTuru } from "../../../alan/belge/sorgular";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
 import { asistanModelAdi } from "../../../oturum/asistanModeller";
-import { ofisFotografi } from "../../../oturum/ortak";
 import { asistanIste, kesikBelgeler, type AsistanIstegi } from "../../../servis/asistanIste";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { useOturum, useYonetici } from "../../kancalar";
 import { GIZLILIK, RAPORLAR, type AcikTaslak, type KonusmaDosyasi, type KonusmaYeri, type RaporTuru } from "./konusmaTipleri";
-import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { grupAdresi } from "../ayarlar/gruplar";
-import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
-import { kagitDosyasi } from "../belge/kagitDosya";
-import { korunanTaslakAc } from "../belge/korunanTaslak";
+import { type SeciliBelge } from "../belge/BelgeSecici";
 import { dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDinle, sohbetiSil, sohbetKisiKoy, sohbetOku, sonMesajiKaldir, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
-import { taslakBul, taslakYaz } from "../belge/taslakDurum";
-import { IctihatPenceresi } from "../hukuk/IctihatArama";
+import { taslakBul } from "../belge/taslakDurum";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { AgentEmsal } from "./AgentEmsal";
 import { aktarilanBelge } from "./belgeAktar";
 import { belgeAcHazirla } from "./belgeAcHazirla";
-import { Besteci, type BestecideCip, type BestecideEksik } from "./Besteci";
+import { Besteci, type BestecideEksik } from "./Besteci";
 import { useBilgisayardanEk } from "./BilgisayardanEk";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
 import { type KomutKimligi } from "./komutlar";
 import { useKlasorOnerisi } from "./klasorAgaci";
 import { KlasorOnerisi } from "./KlasorOnerisi";
 import { belgeOlarakAcilabilir } from "./yanitYeri";
+import { YazSecimi, sablonAdi } from "./YazSecimi";
 import { turGirdisi } from "./turGirdisi";
+import { cipListesi } from "./cipler";
+import { korunanSablonuAc } from "./korunanAc";
+import { Secimler } from "./Secimler";
 import { KaynakDegisti, kaynakDosyalari } from "./KaynakDegisti";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
 import { ModelPaneli } from "./ModelPaneli";
@@ -75,7 +72,9 @@ export function AsistanKonusma({
   const [adlariGizle, setAdlariGizle] = useState(false);
   const [belgeler, setBelgeler] = useState<readonly SeciliBelge[]>([]);
   const [sablon, setSablon] = useState<SeciliBelge | null>(null);
-  const [secici, setSecici] = useState<"belge" | "sablon" | null>(null);
+  const [secici, setSecici] = useState<"belge" | null>(null);
+  // "Dilekçe ya da belge yaz": the kind of paper asked for (a word in the request, never in the box)
+  const [yazTuru, setYazTuru] = useState("");
   // court decisions added to the request as sources (named by their künye), and the side window that finds them
   const [kararlar, setKararlar] = useState<readonly { ad: string; metin: string }[]>([]);
   const [ictihatAcik, setIctihatAcik] = useState(false);
@@ -205,29 +204,29 @@ export function AsistanKonusma({
     // a suggestion is sent as given: the box and the chip are not touched. What the lawyer typed comes back if the turn fails.
     const yazilan = verilen ? (k.motorIs === "cevap" ? soru : "") : yazi.trim();
     const isDegeri = verilen ? "sor" : is;
+    const turDegeri = yazTuru;
     if (!verilen) {
       setYazi("");
       setIs("sor");
+      setYazTuru("");
     }
     setHataKarti(null);
     setGonderiliyor(true);
     sohbetDosyasi.current ??= kaynakDosyalari(belgeler)[0] ?? null;
-    ekle("ben", soru, simdi.getTime());
+    // a protected template opened with an empty box has no words of the lawyer: its name is never posted as his message
+    const sablonAcilir = k.korunanSablonAc === true;
+    const benEklendi = !(sablonAcilir && !yazilan);
+    if (benEklendi) ekle("ben", soru, simdi.getTime());
     // an error is a card, never a message: the thread is as it was, the question and the job return
-    const geri = () => { sonMesajiKaldir(dosya?.kayitNo); setYazi(yazilan); setIs(isDegeri); setOdak((n) => n + 1); };
+    const geri = () => { if (benEklendi) sonMesajiKaldir(dosya?.kayitNo); setYazi(yazilan); setIs(isDegeri); setYazTuru(turDegeri); setOdak((n) => n + 1); };
     try {
       const sablonTur = sablon && sablonTuru(sablon.ad, sablon.mime ?? "");
       if (k.korunanSablonAc && sablon && (sablonTur === "docx" || sablonTur === "udf")) {
         try {
-          const foto = ofisFotografi(oturum.magaza);
-          const bulunan = dosya ? dosyaBul(izgaraGorunumu(foto), dosya.kayitNo) : null;
-          const d0 = bulunan ? kagitDosyasi(bulunan.tur, bulunan.satir) : kagitDosyasi("dava", { kayit: dosya?.kayitNo ?? "" });
-          // the client's side as the file stores it (C-sifat), never an empty guess
-          const d = dosya ? { ...d0, sifat: dosyaSifati(foto, dosya.kayitNo) } : d0;
-          const t = await korunanTaslakAc(oturum.islem, sablon, sablonTur, d, bugun(simdi), oturum.profil?.kisa ?? "oturum", soru);
-          taslakYaz({ ...t, okunacaklar: [...belgeler], ekler: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
-          if (onTaslakAc) onTaslakAc(t.id);
-          else location.hash = dosya ? "#dosyalar?k=" + encodeURIComponent(dosya.kayitNo) + "&b=" + encodeURIComponent(t.id) : "#belgeler?b=" + encodeURIComponent(t.id);
+          const id = await korunanSablonuAc({ islem: oturum.islem, magaza: oturum.magaza, sablon, tur: sablonTur, dosyaNo: dosya?.kayitNo, simdi: bugun(simdi), kim: oturum.profil?.kisa ?? "oturum", soru, okunacaklar: belgeler, ekler: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
+          yanitEkle(`${sablonAdi(sablon.ad)} şablonu açıldı.`);
+          if (onTaslakAc) onTaslakAc(id);
+          else location.hash = dosya ? "#dosyalar?k=" + encodeURIComponent(dosya.kayitNo) + "&b=" + encodeURIComponent(id) : "#belgeler?b=" + encodeURIComponent(id);
         } catch (e) { geri(); setHataKarti({ metin: e instanceof Error ? e.message : "Şablon açılamadı." }); }
         return;
       }
@@ -236,9 +235,10 @@ export function AsistanKonusma({
       const gecmis = mesaj.slice(-6).map((m) => `${m.kim === "ben" ? "Avukat" : "Asistan"}: ${m.metin}`).join("\n");
       const okunacak: readonly SeciliBelge[] = k.klasordenOner ? [...belgeler, ...oneriListesi.filter((b) => secili.has(b.id)).map((b) => ({ id: b.id, ad: b.ad }))] : belgeler;
       const kaynaklar = [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar];
+      const turAdi = k.motorIs === "yaz" ? BELGE_TURLERI.find((t) => t.id === yazTuru)?.ad : undefined;
       const istek: AsistanIstegi = {
         is: k.motorIs,
-        soru,
+        soru: turAdi ? `${turAdi} yaz: ${soru}` : soru,
         adlariGizle,
         ...(gecmis ? { konusma: gecmis } : {}),
         ...(belge?.secilen ? { secim: belge.secilen } : {}),
@@ -302,12 +302,7 @@ export function AsistanKonusma({
   const komutlar: KomutKimligi[] = ["ozetle", "karsilastir", "takvim", "eksik", "arastir", "gozden", "dilekce", "eposta", "rapor", "model", "maskele", "yeni"];
   if (dosya && ictihatPlug) komutlar.splice(6, 0, "emsal");
 
-  const cipler: BestecideCip[] = [
-    ...(belgeli ? belgeler.map((b) => ({ anahtar: "b" + b.id, ad: b.ad, kaldirEtiketi: `Kaldır: ${b.ad}`, kaldir: () => setBelgeler(belgeler.filter((x) => x.id !== b.id)) })) : []),
-    ...(belgeli && is === "dilekce" && sablon ? [{ anahtar: "sablon", ad: `Şablon: ${sablon.ad}`, kaldirEtiketi: `Şablonu kaldır: ${sablon.ad}`, kaldir: () => setSablon(null) }] : []),
-    ...kararlar.map((k) => ({ anahtar: "k" + k.ad, ad: `⚖ ${k.ad}`, kaldirEtiketi: `Kararı kaldır: ${k.ad}`, kaldir: () => setKararlar(kararlar.filter((x) => x.ad !== k.ad)) })),
-    ...(adlariGizle ? [{ anahtar: "maske", ad: "Taraf adları maskeli", kaldirEtiketi: "Maskelemeyi kapat", kaldir: () => setAdlariGizle(false) }] : []),
-  ];
+  const cipler = cipListesi({ belgeli, belgeler, onBelgeler: setBelgeler, sablon: is === "dilekce" ? sablon : null, onSablon: setSablon, kararlar, onKararlar: setKararlar, adlariGizle, onAdlariGizle: setAdlariGizle });
 
   const baglamSatiri = dosya ? (
     <span className="bst-ad">Dosya: {dosya.baslik && dosya.baslik !== dosya.kayitNo ? `${dosya.baslik} · ${dosya.kayitNo}` : dosya.kayitNo}{baglam ? ` · Belge: ${baglam.ad}` : ""}</span>
@@ -333,7 +328,6 @@ export function AsistanKonusma({
         bilgisayardanEkle: modelli,
         ...(ictihatPlug ? { ictihatEkle: () => setIctihatAcik(true) } : {}),
       }}
-      jobEylemi={belgeli && is === "dilekce" ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("sablon")}>{sablon ? "Şablonu değiştir" : "Şablon seç"}</button> : undefined}
       panel={panel === "model" ? <ModelPaneli /> : panel === "klasor" && dosya ? <DosyaBelgeleri klasor={dosya.klasor} dosya={dosya.kayitNo} secili={belgeler} onDegis={setBelgeler} onBaska={() => setSecici("belge")} kapali={gonderiliyor} /> : null}
       onPanelKapat={() => setPanel(null)}
       eksik={eksik}
@@ -344,7 +338,7 @@ export function AsistanKonusma({
       gonder={() => void gonder()}
       baglam={baglamSatiri}
       niyet={niyet ? { etiket: niyet.etiket, sec: () => isSec(niyet.is) } : undefined}
-      oneri={<>{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}{oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : null}</>}
+      oneri={<>{is === "dilekce" && modelli ? <YazSecimi tur={yazTuru} onTur={setYazTuru} sablon={sablon} onSablon={(x) => { setSablon(x); setOdak((n) => n + 1); }} kapali={gonderiliyor} /> : null}{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}{oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : null}</>}
       gizlilik={modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
       odak={odak}
       kutuId="as-in"
@@ -352,22 +346,7 @@ export function AsistanKonusma({
     />
   );
 
-  const secimler = (
-    <>
-      {secici === "belge" ? <BelgeSecici baslik="Okunacak belgeler" secili={belgeler} onDegis={(y) => setBelgeler(y)} onKapat={() => setSecici(null)} /> : null}
-      {secici === "sablon" && !belgeli ? <p role="alert">Şablon klasörüne erişilemiyor. Ayarlar → Ofis → Şablon klasörü bağlantısını kontrol edin. <button type="button" className="btn sm" onClick={() => setSecici(null)}>Kapat</button></p> : null}
-      {secici === "sablon" && belgeli ? <BelgeSecici baslik="Şablon seç" tekli kokRolu="uygulama şablonları" secili={sablon ? [sablon] : []} onDegis={(y) => { const secilen = y[0]; setSablon(secilen ?? null); if (secilen) { setIs("dilekce"); setOdak((n) => n + 1); } }} onKapat={() => setSecici(null)} /> : null}
-      {ictihatAcik && ictihatPlug ? (
-        <IctihatPenceresi
-          plug={ictihatPlug}
-          onKapat={() => setIctihatAcik(false)}
-          eylemler={(k) => (
-            <button type="button" className="btn sm primary" onClick={() => { setKararlar((l) => (l.some((x) => x.ad === k.ad) ? l : [...l, { ad: k.ad, metin: k.metin }])); setIctihatAcik(false); }}>Sohbete ekle</button>
-          )}
-        />
-      ) : null}
-    </>
-  );
+  const secimler = <Secimler belgeSecici={secici === "belge"} belgeler={belgeler} onBelgeler={setBelgeler} onBelgeKapat={() => setSecici(null)} ictihat={ictihatAcik ? ictihatPlug : null} onIctihatKapat={() => setIctihatAcik(false)} onKarar={(k) => setKararlar((l) => (l.some((x) => x.ad === k.ad) ? l : [...l, k]))} />;
 
   const hataKutusu = hataKarti === null ? null : "metin" in hataKarti ? <HataKarti metin={hataKarti.metin} /> : <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => void gonder()} onDuzelt={() => { setOdak((n) => n + 1); setHataKarti(null); }} />;
 

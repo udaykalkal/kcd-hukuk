@@ -92,9 +92,9 @@ describe("Asistan with documents", () => {
     komut("dilekçe");
     await belgeSec();
     expect(screen.getByText("Bilirkişi raporu.pdf")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Şablon seç" }));
-    fireEvent.click(await screen.findByLabelText("Cevap şablonu.txt"));
-    expect(await screen.findByText(/Şablon: Cevap şablonu\.txt/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Şablondan başla" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cevap şablonu" }));
+    expect(await screen.findByText("Şablon: Cevap şablonu")).toBeTruthy();
     await gonder("Cevap dilekçesi yaz.");
     expect(await screen.findByText("Cevap dilekçesi metni")).toBeTruthy();
     expect(istemler).toHaveLength(1);

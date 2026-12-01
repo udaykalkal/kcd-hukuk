@@ -284,3 +284,8 @@
 .as2-sessiz { margin: 0 0 var(--s-2); color: var(--ink-3); }
 
 .bst-kaynak-degisti { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; color: var(--ink-2); font-size: var(--fs-13); }
+
+/* "Dilekçe ya da belge yaz": the kind, then an empty start or an office template */
+.bst-yaz { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
+.bst-sablonlar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s-1); margin: 0; padding: 0; list-style: none; max-height: 120px; overflow: auto; }
+.bst-sablonlar .btn[aria-pressed="true"] { background: var(--tint); color: var(--accent); }

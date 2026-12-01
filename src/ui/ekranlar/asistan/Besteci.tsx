@@ -36,8 +36,6 @@ export interface BesteciProps {
   ek: BilgisayardanEk;
   /** The lines of the ＋ menu; a line that is absent is not drawn. */
   kaynakMenusu: { dosyadanSec?: () => void; dosyadanSecAd?: string; bilgisayardanEkle: boolean; ictihatEkle?: () => void };
-  /** A job-specific small action beside the chips (choose a template). */
-  jobEylemi?: ReactNode;
   /** The panel the `/model` command opens, drawn above the text box. */
   panel?: ReactNode;
   onPanelKapat?: () => void;
@@ -189,7 +187,6 @@ export function Besteci(p: BesteciProps) {
                 {p.raporlar.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             ) : null}
-            {p.jobEylemi}
             {p.cipler.map((c) => (
               <span key={c.anahtar} className="chip">{c.ad}<button type="button" className="as2-x" aria-label={c.kaldirEtiketi} onClick={c.kaldir}>×</button></span>
             ))}
