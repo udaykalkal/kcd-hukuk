@@ -13,6 +13,9 @@ export type BelgeTuruNo =
   | "beyan-dilekcesi"
   | "itiraz-dilekcesi"
   | "sorusturma-dilekcesi"
+  | "istinaf-dilekcesi"
+  | "temyiz-dilekcesi"
+  | "bilirkisi-itiraz"
   | "ihtarname"
   | "sozlesme"
   | "bos-sayfa" | "rapor" | "karsilastirma" | "delil" | "ek" | "yazisma";
@@ -61,9 +64,34 @@ export interface BelgeTuru {
   iskelet: (b: IskeletBaglam) => Paragraf[];
 }
 
+/** The words that put our client on the other side of the court (defendant, debtor, suspect, accused, "karşı taraf", "aleyhine", "ihbar olunan"). */
+export function karsiTarafta(sifat: string): boolean {
+  return /(?<![\p{L}])(?:daval[ıi]|karşı\s*taraf|borçlu|şüpheli|san[ıi]k|aleyhine|ihbar\s*olunan|müdafi)/u.test(sifat.toLocaleLowerCase("tr"));
+}
+
+/** Headings only the three appeal-side kinds use. */
+const ISTINAF_NEDENLERI = "İSTİNAF NEDENLERİ"; // katman: baslik-degil
+const TEMYIZ_NEDENLERI = "TEMYİZ NEDENLERİ"; // katman: baslik-degil
+const BILIRKISI_ITIRAZ = "BİLİRKİŞİ RAPORUNA İTİRAZLARIMIZ"; // katman: baslik-degil
+
 const TUM: readonly DosyaTuru[] = ["dava", "icra", "sorusturma", "arabuluculuk"];
 
 const p = (id: string, rol: Paragraf["rol"], metin: string): Paragraf => ({ id, rol, metin });
+
+/**
+ * The party rows with the counsel line directly under OUR client, whichever side that is: "VEKİLİ" for a lawyer, "MÜDAFİİ" when
+ * our client is the suspect or accused. The two parties keep their order (`ilk`: which one is printed first), the line follows ours.
+ */
+export function tarafParagraflari(b: IskeletBaglam, ilk: "bir" | "iki" = "bir"): Paragraf[] {
+  const biz: "bir" | "iki" = karsiTarafta(b.dosya.sifat) ? "iki" : "bir";
+  const mudafi = b.dosya.tur === "sorusturma" && biz === "iki";
+  const etiket = mudafi ? "MÜDAFİİ" : "VEKİLİ"; // katman: baslik-degil
+  const vekil = p("vekil", "taraf", `${etiket}: ${b.dolu(b.dosya.sorumlu, mudafi ? "müdafi" : "vekil")}`);
+  const taraf = { bir: b.taraf.bir, iki: b.taraf.iki };
+  const ad = { bir: b.taraf.adBir, iki: b.taraf.adIki };
+  const sira: ("bir" | "iki")[] = ilk === "bir" ? ["bir", "iki"] : ["iki", "bir"];
+  return sira.flatMap((k, i) => [p(`taraf${i + 1}`, "taraf", `${taraf[k]}: ${ad[k]}`), ...(k === biz ? [vekil] : [])]);
+}
 
 function maddeler(b: IskeletBaglam, adet: number, etiketler: readonly string[]): Paragraf[] {
   return Array.from({ length: adet }, (_, i) => p(`a${i + 1}`, "madde", `${i + 1}. ${b.bos(etiketler[i] ?? "açıklama")}`));
@@ -92,9 +120,7 @@ export const BELGE_TURLERI: readonly BelgeTuru[] = [
     iskelet: (b) => [
       p("mahkeme", "baslik", b.mahkeme),
       p("dosya", "taraf", `DOSYA NO: ${b.esas}`),
-      p("taraf1", "taraf", `${b.taraf.bir}: ${b.taraf.adBir}`),
-      p("vekil", "taraf", `VEKİLİ: ${b.dolu(b.dosya.sorumlu, "vekil")}`),
-      p("taraf2", "taraf", `${b.taraf.iki}: ${b.taraf.adIki}`),
+      ...tarafParagraflari(b),
       p("konu", "taraf", `KONU: ${b.dolu(b.dosya.konu, "konu")}`),
       p("acik", "bolum", BELGE_BASLIK.aciklamalar),
       ...maddeler(b, 3, ["açıklama", "açıklama", "ilgili tarih"]),
@@ -119,9 +145,7 @@ export const BELGE_TURLERI: readonly BelgeTuru[] = [
     iskelet: (b) => [
       p("mahkeme", "baslik", b.mahkeme),
       p("dosya", "taraf", `DOSYA NO: ${b.esas}`),
-      p("taraf1", "taraf", `${b.taraf.iki}: ${b.taraf.adIki}`),
-      p("vekil", "taraf", `VEKİLİ: ${b.dolu(b.dosya.sorumlu, "vekil")}`),
-      p("taraf2", "taraf", `${b.taraf.bir}: ${b.taraf.adBir}`),
+      ...tarafParagraflari(b, "iki"),
       p("konu", "taraf", `KONU: ${b.bos("konu")}`),
       p("acik", "bolum", BELGE_BASLIK.cevaplar),
       ...maddeler(b, 3, ["cevap", "cevap", "cevap"]),
@@ -167,9 +191,7 @@ export const BELGE_TURLERI: readonly BelgeTuru[] = [
     iskelet: (b) => [
       p("mahkeme", "baslik", b.mahkeme),
       p("dosya", "taraf", `DOSYA NO: ${b.esas}`),
-      p("taraf1", "taraf", `${b.taraf.bir}: ${b.taraf.adBir}`),
-      p("taraf2", "taraf", `${b.taraf.iki}: ${b.taraf.adIki}`),
-      p("vekil", "taraf", `VEKİLİ: ${b.dolu(b.dosya.sorumlu, "vekil")}`),
+      ...tarafParagraflari(b),
       p("konu", "taraf", `KONU: ${b.bos("itiraz konusu")}`),
       p("acik", "bolum", BELGE_BASLIK.itiraz),
       ...maddeler(b, 3, ["itiraz nedeni", "itiraz nedeni", "itiraz nedeni"]),
@@ -190,9 +212,7 @@ export const BELGE_TURLERI: readonly BelgeTuru[] = [
     iskelet: (b) => [
       p("mahkeme", "baslik", b.mahkeme),
       p("dosya", "taraf", `SORUŞTURMA NO: ${b.esas}`),
-      p("taraf1", "taraf", `${b.taraf.bir}: ${b.taraf.adBir}`),
-      p("taraf2", "taraf", `${b.taraf.iki}: ${b.taraf.adIki}`),
-      p("vekil", "taraf", `VEKİLİ: ${b.dolu(b.dosya.sorumlu, "vekil")}`),
+      ...tarafParagraflari(b),
       p("konu", "taraf", `KONU: ${b.dolu(b.dosya.konu, "konu")}`),
       p("acik", "bolum", BELGE_BASLIK.olay),
       ...maddeler(b, 2, ["olay", "olay"]),
@@ -267,6 +287,82 @@ export const BELGE_TURLERI: readonly BelgeTuru[] = [
   },
 ];
 
+/**
+ * The three appeal-side skeletons of release 2.16 (istinaf, temyiz, bilirkişi raporuna itiraz). The "new document" dialog lists
+ * `BELGE_TURLERI` only, so they are kept beside it until the screen lane adds them (request in the evidence file); `belgeTuruBul`
+ * and `kagitKur` know them already.
+ */
+export const YENI_BELGE_TURLERI: readonly BelgeTuru[] = [
+  {
+    id: "istinaf-dilekcesi",
+    ad: "İstinaf dilekçesi",
+    kisa: "İstinaf mahkemesine: karar, taraflar, istinaf nedenleri, sonuç ve istem.",
+    grup: "Dava",
+    dosyaTurleri: ["dava", "icra", "sorusturma"],
+    dosyaGerekli: true,
+    kalipVar: true,
+    iskelet: (b) => [
+      p("mahkeme", "baslik", b.bos("istinaf mahkemesi dairesi")),
+      p("karar", "taraf", `KARARI VEREN MAHKEME: ${b.dolu(b.dosya.merci, "karar veren mahkeme")}`),
+      p("dosya", "taraf", `DOSYA NO: ${b.esas}`),
+      p("kararno", "taraf", `KARAR TARİHİ VE NO: ${b.bos("karar tarihi ve numarası")}`),
+      ...tarafParagraflari(b),
+      p("konu", "taraf", `KONU: ${b.bos("istinaf konusu")}`),
+      p("acik", "bolum", ISTINAF_NEDENLERI),
+      ...maddeler(b, 3, ["istinaf nedeni", "istinaf nedeni", "istinaf nedeni"]),
+      p("sonuc-b", "bolum", BELGE_BASLIK.sonucIstem),
+      p("sonuc", "govde", b.bos("sonuç ve istem")),
+      imza(b),
+    ],
+  },
+  {
+    id: "temyiz-dilekcesi",
+    ad: "Temyiz dilekçesi",
+    kisa: "Yargıtay’a: karar, taraflar, temyiz nedenleri, sonuç ve istem.",
+    grup: "Dava",
+    dosyaTurleri: ["dava", "icra", "sorusturma"],
+    dosyaGerekli: true,
+    kalipVar: true,
+    iskelet: (b) => [
+      p("mahkeme", "baslik", b.bos("yargıtay dairesi")),
+      p("karar", "taraf", `KARARI VEREN MAHKEME: ${b.dolu(b.dosya.merci, "karar veren mahkeme")}`),
+      p("dosya", "taraf", `DOSYA NO: ${b.esas}`),
+      p("kararno", "taraf", `KARAR TARİHİ VE NO: ${b.bos("karar tarihi ve numarası")}`),
+      ...tarafParagraflari(b),
+      p("konu", "taraf", `KONU: ${b.bos("temyiz konusu")}`),
+      p("acik", "bolum", TEMYIZ_NEDENLERI),
+      ...maddeler(b, 3, ["temyiz nedeni", "temyiz nedeni", "temyiz nedeni"]),
+      p("sonuc-b", "bolum", BELGE_BASLIK.sonucIstem),
+      p("sonuc", "govde", b.bos("sonuç ve istem")),
+      imza(b),
+    ],
+  },
+  {
+    id: "bilirkisi-itiraz",
+    ad: "Bilirkişi raporuna itiraz",
+    kisa: "Mahkemeye: rapor, taraflar, itirazlarımız, sonuç ve istem.",
+    grup: "Dava",
+    dosyaTurleri: ["dava", "icra", "sorusturma"],
+    dosyaGerekli: true,
+    kalipVar: true,
+    iskelet: (b) => [
+      p("mahkeme", "baslik", b.mahkeme),
+      p("dosya", "taraf", `DOSYA NO: ${b.esas}`),
+      p("rapor", "taraf", `BİLİRKİŞİ RAPORU: ${b.bos("rapor tarihi ve bilirkişi")}`),
+      ...tarafParagraflari(b),
+      p("konu", "taraf", `KONU: ${b.bos("bilirkişi raporuna itiraz")}`),
+      p("acik", "bolum", BILIRKISI_ITIRAZ),
+      ...maddeler(b, 3, ["itiraz", "itiraz", "itiraz"]),
+      p("sonuc-b", "bolum", BELGE_BASLIK.sonucIstem),
+      p("sonuc", "govde", b.bos("sonuç ve istem")),
+      imza(b),
+    ],
+  },
+];
+
+/** Every kind, the three new ones right after "Soruşturma dilekçesi": the order the dialog will show. */
+export const BELGE_TURLERI_TUMU: readonly BelgeTuru[] = [...BELGE_TURLERI.slice(0, BELGE_TURLERI.findIndex((t) => t.id === "sorusturma-dilekcesi") + 1), ...YENI_BELGE_TURLERI, ...BELGE_TURLERI.slice(BELGE_TURLERI.findIndex((t) => t.id === "sorusturma-dilekcesi") + 1)];
+
 /** The names saved drafts used before the kinds were separated. */
 const ESKI_ADLAR: Readonly<Record<string, BelgeTuruNo>> = {
   "Dilekçe": "dava-dilekcesi",
@@ -281,7 +377,7 @@ export const ESKI_SABLON_ADLARI = Object.keys(ESKI_ADLAR);
 /** The kind for a name, new or old; undefined for a name nobody knows. */
 export function belgeTuruBul(ad: string): BelgeTuru | undefined {
   const no = ESKI_ADLAR[ad];
-  return BELGE_TURLERI.find((t) => t.ad === ad || t.id === ad || (no !== undefined && t.id === no));
+  return BELGE_TURLERI_TUMU.find((t) => t.ad === ad || t.id === ad || (no !== undefined && t.id === no));
 }
 
 /** The kinds that apply to a dosya türü (all of them when the dosya is not chosen yet). */

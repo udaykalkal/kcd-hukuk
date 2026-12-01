@@ -5,12 +5,12 @@ import { gorunenEsas, gorunenTaraf } from "../yazim";
 import type { Atif } from "./emsal";
 import { metinDegistirDuz, metinDegistirKoru, type BicimAlanlari } from "./bicim";
 import { sablonKalibi } from "./sablonUyum";
-import { BELGE_TURLERI, belgeTuruBul } from "./belgeTurleri";
+import { BELGE_TURLERI, belgeTuruBul, karsiTarafta, type Taraflar } from "./belgeTurleri";
 
 /** The names of the kinds of paper (see belgeTurleri.ts). */
 export const SABLONLAR = BELGE_TURLERI.map((t) => t.ad);
 /** A kind's name; a draft saved before the kinds were separated may still carry one of the five old names. */
-export type Sablon = "Dava dilekçesi" | "Cevap dilekçesi" | "Beyan dilekçesi" | "İtiraz dilekçesi" | "Soruşturma dilekçesi" | "İhtarname" | "Sözleşme" | "Boş sayfa" | "Dilekçe" | "Talep" | "Şablonsuz" | "Ofis şablonu" | "Rapor / görüş" | "Karşılaştırma" | "Delil incelemesi" | "Ek dosyası" | "Yazışma";
+export type Sablon = "Dava dilekçesi" | "Cevap dilekçesi" | "Beyan dilekçesi" | "İtiraz dilekçesi" | "Soruşturma dilekçesi" | "İstinaf dilekçesi" | "Temyiz dilekçesi" | "Bilirkişi raporuna itiraz" | "İhtarname" | "Sözleşme" | "Boş sayfa" | "Dilekçe" | "Talep" | "Şablonsuz" | "Ofis şablonu" | "Rapor / görüş" | "Karşılaştırma" | "Delil incelemesi" | "Ek dosyası" | "Yazışma";
 
 export { KANALLAR };
 export type Kanal = (typeof KANALLAR)[number];
@@ -100,13 +100,10 @@ function dolu(deger: string, etiket: string): string {
   return t || bosluk(etiket);
 }
 
-function karsiTarafta(sifat: string): boolean {
-  const s = sifat.toLocaleLowerCase("tr");
-  return s.includes("davalı") || s.includes("borçlu") || s.includes("şüpheli");
-}
-
-function taraflar(d: KagitDosya): { bir: string; iki: string; unvan: string; adBir: string; adIki: string } {
+/** The parties as the skeletons print them: `bir` is the party printed first by the court's own order, `iki` the second; our client is `iki` when we are on the other side of the court. */
+export function taraflar(d: KagitDosya): Taraflar {
   const ters = karsiTarafta(d.sifat);
+  const sanik = /san[ıi]k/iu.test(d.sifat);
   const biz = dolu(gorunenTaraf(d.muvekkil), "müvekkil");
   const karsi = dolu(gorunenTaraf(d.karsi), "karşı taraf");
   if (d.tur === "icra") {
@@ -115,13 +112,14 @@ function taraflar(d: KagitDosya): { bir: string; iki: string; unvan: string; adB
       : { bir: TARAF.alacakli, iki: TARAF.borclu, unvan: "Alacaklı vekili", adBir: biz, adIki: karsi };
   }
   if (d.tur === "sorusturma") {
+    const supheli = sanik ? "SANIK" : TARAF.supheli; // katman: baslik-degil
     return ters
-      ? { bir: TARAF.musteki, iki: TARAF.supheli, unvan: "Şüpheli vekili", adBir: karsi, adIki: biz }
-      : { bir: TARAF.musteki, iki: TARAF.supheli, unvan: "Müşteki vekili", adBir: biz, adIki: karsi };
+      ? { bir: TARAF.musteki, iki: supheli, unvan: sanik ? "Sanık müdafii" : "Şüpheli müdafii", adBir: karsi, adIki: biz }
+      : { bir: TARAF.musteki, iki: supheli, unvan: "Müşteki vekili", adBir: biz, adIki: karsi };
   }
   if (d.tur === "arabuluculuk") {
     return ters
-      ? { bir: TARAF.karsi, iki: TARAF.basvuran, unvan: "Karşı taraf vekili", adBir: karsi, adIki: biz }
+      ? { bir: TARAF.basvuran, iki: TARAF.karsi, unvan: "Karşı taraf vekili", adBir: karsi, adIki: biz }
       : { bir: TARAF.basvuran, iki: TARAF.karsi, unvan: "Başvuran vekili", adBir: biz, adIki: karsi };
   }
   return ters
@@ -129,7 +127,8 @@ function taraflar(d: KagitDosya): { bir: string; iki: string; unvan: string; adB
     : { bir: TARAF.davaci, iki: TARAF.davali, unvan: "Davacı vekili", adBir: biz, adIki: karsi };
 }
 
-function mahkeme(d: KagitDosya): string {
+/** The addressee line: the name in capitals with the dative suffix, which follows the last vowel ("MAHKEMESİ’NE", "BÜROSU’NA"). The apostrophe stays as the office writes it. */
+export function mahkemeBasligi(d: KagitDosya): string {
   const merci = d.merci.trim();
   if (!merci) {
     const etiket = d.tur === "icra" ? "icra dairesi" : d.tur === "sorusturma" ? "savcılık" : d.tur === "arabuluculuk" ? "arabuluculuk bürosu" : "mahkeme";
@@ -137,7 +136,8 @@ function mahkeme(d: KagitDosya): string {
   }
   const buyuk = merci.toLocaleUpperCase("tr");
   if (/['’]N[EA]$/.test(buyuk)) return buyuk;
-  return buyuk + (d.tur === "sorusturma" ? "’NA" : "’NE");
+  const sonUnlu = [...buyuk].reverse().find((c) => /[AEIİOÖUÜÂÎÛ]/.test(c)) ?? "E";
+  return `${buyuk}’N${/[AIOUÂÛ]/.test(sonUnlu) ? "A" : "E"}`;
 }
 
 function baslik(talimat: string, turAdi: string): string {
@@ -150,7 +150,7 @@ function baslik(talimat: string, turAdi: string): string {
 export function kagitKur(id: string, dosya: KagitDosya, sablon: Sablon, talimat: string, zaman: string, kim: string): Taslak {
   const tur = belgeTuruBul(sablon) ?? BELGE_TURLERI[BELGE_TURLERI.length - 1]!;
   const d: KagitDosya = tur.zorlaTur ? { ...dosya, tur: tur.zorlaTur } : dosya;
-  const paragraflar = tur.iskelet({ dosya: d, taraf: taraflar(d), mahkeme: mahkeme(d), bos: bosluk, dolu, esas: dolu(gorunenEsas(d.esas), "dosya no") });
+  const paragraflar = tur.iskelet({ dosya: d, taraf: taraflar(d), mahkeme: mahkemeBasligi(d), bos: bosluk, dolu, esas: dolu(gorunenEsas(d.esas), "dosya no") });
   const taslak: Taslak = {
     id,
     dosyaNo: dosya.kayitNo,

@@ -11,8 +11,10 @@ export {
   KANALLAR,
   SABLONLAR,
 } from "./kagit";
-export { BELGE_GRUPLARI, BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, turlerDosyaIcin } from "./belgeTurleri";
+export { BELGE_GRUPLARI, BELGE_TURLERI, BELGE_TURLERI_TUMU, YENI_BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, turlerDosyaIcin } from "./belgeTurleri";
 export type { BelgeGrubu, BelgeTuru } from "./belgeTurleri";
+export { belgeKontrolu } from "./belgeKontrolu";
+export type { KontrolBulgusu, KontrolDosyasi, KontrolGirdisi, KontrolSonucu, KontrolTuru } from "./belgeKontrolu";
 export { sablonaDuzelt, sablonaGeriDon, sablonaUygunMu } from "./sablonUyum";
 export type { Sapma, SablonSonucu } from "./sablonUyum";
 export { ekEtiketleriniAc, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, guvenilirKaynaklar, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, YETERSIZ, yanitiCoz } from "./agentIstem";
