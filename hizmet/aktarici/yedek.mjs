@@ -328,7 +328,7 @@ export function yedekDrive({ iste, bekle = uyku, sinir = ZIP_SINIRI }) {
  * `depo` is the tab store, `drive` from `yedekDrive`, `klasor()` the bound, writable "yedekler" folder or null,
  * `baglanti()` the settings workbook, `surum` the running program's version, `saat` the clock.
  */
-export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => undefined, surum = "yerel", saat = () => new Date() }) {
+export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => undefined, surum = "yerel", saat = () => new Date(), ikinci = null }) {
   let sira = Promise.resolve();
   const kilitli = (is) => {
     const s = sira.then(is, is);
@@ -383,7 +383,9 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
       if (fark) return { ...kayit, hata: "yedek_dogrulanamadi", fark };
       // the photo records are proved the same way: what was read back is what the database held
       if (okunan.fotolar.size !== fotolar.size || [...fotolar].some(([id, foto]) => okunan.fotolar.get(id) !== foto)) return { ...kayit, hata: "yedek_dogrulanamadi", fark: { fotolar: fotolar.size, bulunan: okunan.fotolar.size } };
-      return { ...kayit, durum: "tamam" };
+      // 19-S-06: only a copy that has been proved in Drive is copied on, and what comes of it never changes the Drive copy's result
+      const ik = ikinci ? await ikinci.yaz(ad, paket.zip).catch(() => ({ durum: "alinamadi", ad, zaman: saat().toISOString(), ileti: "ikinci kopya alınamadı", neden: "baglanti" })) : null;
+      return { ...kayit, durum: "tamam", ...(ik ? { ikinciKopya: ik } : {}) };
     } catch (e) {
       const kod = e?.tablo?.kod ?? e?.kod;
       if (typeof kod !== "string") throw e;

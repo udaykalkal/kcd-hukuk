@@ -14,6 +14,7 @@ import { OFIS_ORTAMI, ORTAMLAR, veritabaniKapisi } from "./veritabani.mjs";
 import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
 import { klasorBagla } from "./klasorBagla.mjs";
+import { ikinciKopyaKur } from "./ikinciKopya.mjs";
 
 export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
@@ -76,7 +77,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
   const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true, saat: () => new Date(simdi()) });
   const { DRIVE, ust, driveIste, koklerAl, koklerUnut, takvimlerAl, takvimleriUnut, yedekKlasorleri, bilgiAl, kokuBul, ogeYap, tirnak, yuklemedenMetin, metinOku } = driveKur({ getir, ayar: () => ayar(), tabloDepo, erisimAl: () => erisimAl() });
-  const yedekler = yedekHizmeti({ depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: (ortam) => tabloDepo.izinliListe(ortam, ayar().tablolar), surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
+  const ikinciKopya = ikinciKopyaKur({ getir, kova: () => ayar().yedekKovasi, saat: () => new Date(simdi()) });
+  const yedekler = yedekHizmeti({ ikinci: ikinciKopya, depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: (ortam) => tabloDepo.izinliListe(ortam, ayar().tablolar), surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
   /** While maintenance is on nothing is written for the office, Drive and Calendar included. An unreachable database does not block. */
   /** "acik", "kapali" or "bilinmiyor": a state that cannot be read is NOT "off" (a write must not slip through a restore). */
   const bakimDurumu = async () => {
@@ -137,6 +139,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_DB_ORTAM) a.dbOrtam = e.KCD_DB_ORTAM;
     if (e.KCD_DB_CANLI === "1") a.dbCanli = true; // the real environment opens only by this variable (the data folder of a Cloud Run instance does not persist)
     if (e.KCD_YEDEK_KLASORU) a.yedekKlasoru = e.KCD_YEDEK_KLASORU;
+    // 19-S-06: the bucket of the second backup copy; empty or missing = the feature is off (nothing leaves)
+    if (e.KCD_YEDEK_KOVASI) a.yedekKovasi = e.KCD_YEDEK_KOVASI.trim();
     if (!a.oturumSirri) {
       a.oturumSirri = randomBytes(32).toString("base64url");
       try {
