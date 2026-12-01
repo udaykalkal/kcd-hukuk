@@ -267,3 +267,5 @@ export function muvekkilListesi(okuma: OfisIzgara | null, zaman: string, bakiyel
     };
   });
 }
+
+export { dosyaGecmisi, sonOlaylar, type GecmisSatiri } from "./gecmis";
