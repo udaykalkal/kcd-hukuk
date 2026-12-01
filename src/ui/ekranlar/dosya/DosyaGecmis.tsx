@@ -33,7 +33,7 @@ export function GecmisListesi({ satirlar }: { satirlar: readonly GecmisSatiri[] 
     <div className="dy-gecmis">
       <div className="btn-row" role="group" aria-label="Hareket türü">
         {SUZGECLER.map((s) => (
-          <button key={s.id} type="button" className={suzgec === s.id ? "chip lg accent" : "chip lg"} aria-pressed={suzgec === s.id} onClick={() => setSuzgec(s.id)}>
+          <button key={s.id} type="button" className={suzgec === s.id ? "chip accent" : "chip"} aria-pressed={suzgec === s.id} onClick={() => setSuzgec(s.id)}>
             {s.ad}
           </button>
         ))}
