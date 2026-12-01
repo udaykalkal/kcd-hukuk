@@ -66,23 +66,10 @@ describe("Asistan through the session (Y-50)", () => {
     await ilk.ac();
     await ilk.modelSecimiYaz({ model: "meta/llama-x", efor: "medium" });
     await ilk.asistanSor("Soru");
-    // 16-K1-12: the job name goes with the request (C-3.7); replaces toEqual({ modelTier, model, effort })
-    expect(secenekler.at(-1)).toEqual({ modelTier: "default", is: "cevap", model: "meta/llama-x", effort: "medium" });
+    expect(secenekler.at(-1)).toEqual({ modelTier: "default", model: "meta/llama-x", effort: "medium" });
     const sonra = oturumKur(kaynak);
     await sonra.ac();
     expect(sonra.al().modelSecimi).toEqual({ model: "meta/llama-x", efor: "medium" });
-  });
-
-  it("with no effort chosen none is sent, and the job name always is (C-3.7)", async () => {
-    const secenekler: unknown[] = [];
-    const sheets = sheetsSahte();
-    sahteOfisKur(sheets, []);
-    const depo = depoSahte();
-    await isaretciSec(depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
-    const o = oturumKur({ depo, sheets: async () => sheets, simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => "u1", cihaz: "test", kimlik: async () => "ayse@example.test", otomatikBaglan: true, model: () => ({ sample: async (_i: string, se: unknown) => (secenekler.push(se), { text: "ok" }) }) });
-    await o.ac();
-    await o.modelSor({ is: "eksik", soru: "Eksikleri bul", belgeler: [] });
-    expect(secenekler.at(-1)).toEqual({ modelTier: "default", is: "eksik" });
   });
 
   it("the question carries the built-in directions for the job", async () => {
@@ -127,8 +114,7 @@ describe("Asistan through the session (Y-50)", () => {
     await ilk.ac();
     await ilk.modelSecimiYaz({ anahtar: "ofis:k2", model: "m1" });
     await ilk.asistanSor("Soru");
-    // 16-K1-12: the job name goes with the request (C-3.7); replaces toEqual({ modelTier, model, anahtar })
-    expect(secenekler.at(-1)).toEqual({ modelTier: "default", is: "cevap", model: "m1", anahtar: "ofis:k2" });
+    expect(secenekler.at(-1)).toEqual({ modelTier: "default", model: "m1", anahtar: "ofis:k2" });
     const sonra = oturumKur(kaynak);
     await sonra.ac();
     expect(sonra.al().modelSecimi).toEqual({ model: "m1", efor: "", anahtar: "ofis:k2" });

@@ -132,7 +132,8 @@ function kaynakMetin(metinler: Record<string, string>, kisaltilan: string[] = []
 async function kurSecenekli(k: BelgeKaynagi) {
   const istemler: string[] = [];
   const secenekler: Record<string, unknown>[] = [];
-  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (istem: string, se: unknown) => (istemler.push(istem), secenekler.push(se as Record<string, unknown>), { text: "Yanıt metni", model: "sahte" }) }, belgeler: k });
+  // the job name is the fourth argument of the host call (C-3.7); it is kept beside the options here
+  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (istem: string, se: unknown, _sinyal?: AbortSignal, is?: string) => (istemler.push(istem), secenekler.push({ ...(se as Record<string, unknown>), ...(is ? { is } : {}) }), { text: "Yanıt metni", model: "sahte" }) }, belgeler: k });
   await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
   await t.oturum.ac();
   return { oturum: t.oturum, istemler, secenekler };
