@@ -51,7 +51,8 @@
     "2.16": {
       "S": {
         "izinli": [
-          "hizmet/**"
+          "hizmet/**",
+          "araclar/ornekler/numaralar.json"
         ],
         "haric": []
       },
@@ -75,7 +76,9 @@
           "src/oturum/modelButcesi.ts",
           "src/google/claude.ts",
           "src/denetim/**",
-          "araclar/ornekler/asistan-degerlendirme.json"
+          "araclar/ornekler/asistan-degerlendirme.json",
+          "src/servis/asistanKapsam.test.ts",
+          "src/servis/belgeIstegi.ts"
         ],
         "haric": []
       },
@@ -86,7 +89,9 @@
           "src/alan/hukuk/**",
           "src/servis/resmiOran.ts",
           "src/veri/**",
-          "src/oturum/komutKos.ts"
+          "src/oturum/komutKos.ts",
+          "src/alan/hesap/**",
+          "src/servis/resmiGirdi.ts"
         ],
         "haric": [
           "src/alan/hukuk/kontrolKurallari.ts",

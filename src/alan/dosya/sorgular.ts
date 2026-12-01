@@ -26,6 +26,23 @@ export interface OfisIzgara {
   ozetler?: string[][];
 }
 
+/**
+ * The one cached picture of the office (C-3.1): everything `OfisIzgara` holds, plus every expense year, the finished
+ * hearings, the tebligat and belge grids, and the retired set built once as a Set.
+ */
+export interface OfisFotografi extends Omit<OfisIzgara, "emekli"> {
+  /** Kayıt numbers retired by a SİLİNENLER log (and not brought back), built once. */
+  emekli: ReadonlySet<string>;
+  /** The years of the expense ledgers that were read, newest first. */
+  masrafYillari: number[];
+  /** The hearings of the BİTEN tabs (finished), under one heading row; the live `durusmalar` never holds them. */
+  bitenDurusmalar: string[][];
+  /** TEBLİGAT rows when that grid was in the read. */
+  tebligatlar?: string[][];
+  /** BELGE KAYITLARI rows when that grid was in the read. */
+  belgeKayitlari?: string[][];
+}
+
 export type ListeTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk" | "muvekkil" | "durusma";
 
 export type ListeDurumu =
@@ -250,3 +267,5 @@ export function muvekkilListesi(okuma: OfisIzgara | null, zaman: string, bakiyel
     };
   });
 }
+
+export { dosyaGecmisi, sonOlaylar, type GecmisSatiri } from "./gecmis";

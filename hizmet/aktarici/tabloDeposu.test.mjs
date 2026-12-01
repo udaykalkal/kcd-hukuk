@@ -469,3 +469,63 @@ test("bir kopya yazarken yarıda kalırsa depo yine okunur ve kopya yeniden yap�
   assert.equal((await d.dosyaYaz("deneme", DOSYA, "a", kitap([["no"], ["kısa"]]))).ok, true);
   assert.deepEqual((await tabloDeposu({ kapi }).oku("deneme", DOSYA, "'liste'!A1:A800")).degerler[0], [["no"], ["kısa"]]);
 });
+
+test("16-S-05: a reload that overlaps another writer's commit never serves parts of two versions; it reads again and gets one whole version", async () => {
+  const f = firestoreSahte();
+  const { d: yazar } = await kur({ f, sekmeler: { liste: Array.from({ length: 250 }, (_, i) => [`r${i + 1}`]) } });
+  // a cold reader whose reads of the part collection finish just before the other writer's commit (the tab grows into a second part)
+  let tetik = false;
+  const getir = async (adres, init) => {
+    const y = await f.getir(adres, init);
+    if (!tetik && /\/ortam\/deneme\/tablo\?pageSize/.test(adres)) {
+      tetik = true;
+      assert.equal((await yazar.yaz("deneme", DOSYA, "b", "'liste'!A251", [["YENİ"]])).ok, true);
+    }
+    return y;
+  };
+  const okuyucu = tabloDeposu({ kapi: veritabaniKapisi({ getir, saat: () => GUN }), saat: () => GUN });
+  const o = await okuyucu.oku("deneme", DOSYA, "'liste'!A250:A251");
+  assert.equal(tetik, true);
+  assert.equal(o.ok, true, JSON.stringify(o)); // before: tablo_bozuk, the old parts met the new workbook document
+  assert.deepEqual(o.degerler[0], [["r250"], ["YENİ"]]); // the new version, whole
+  // the next read finds the counter unchanged and reads nothing again
+  const once = f.istekler.length;
+  assert.equal((await okuyucu.oku("deneme", DOSYA, "'liste'!A1")).ok, true);
+  assert.equal(f.istekler.length - once, 1);
+});
+
+test("16-S-05: a reload that keeps overlapping commits ends in yeniden_dene, never in a mixed answer", async () => {
+  const f = firestoreSahte();
+  const { d: yazar } = await kur({ f, sekmeler: { liste: [["a"], ["b"]] } });
+  let n = 0;
+  const getir = async (adres, init) => {
+    const y = await f.getir(adres, init);
+    if (/\/ortam\/deneme\/tablo\?pageSize/.test(adres)) await yazar.yaz("deneme", DOSYA, "b", "'liste'!B1", [[`k${++n}`]]);
+    return y;
+  };
+  const okuyucu = tabloDeposu({ kapi: veritabaniKapisi({ getir, saat: () => GUN }), saat: () => GUN });
+  const o = await okuyucu.oku("deneme", DOSYA, "'liste'!A1:B1");
+  assert.deepEqual([o.ok, o.kod], [false, "yeniden_dene"]);
+  assert.equal(n, 3);
+});
+
+test("16-S-05: a whole-workbook rewrite that fits is ONE commit with the counter last, so a reader sees the old version whole or the new one whole", async () => {
+  const f = firestoreSahte();
+  const eski = Array.from({ length: 600 }, (_, i) => [`eski${i}`]);
+  const { d } = await kur({ f, sekmeler: { liste: eski } });
+  const gecerli = () => f.commitler().length;
+  const once = gecerli();
+  const g = googleSahte({ sekmeler: { liste: Array.from({ length: 40 }, (_, i) => [`yeni${i}`]) } });
+  assert.equal((await tohumla(d, g)).ok, true);
+  assert.equal(gecerli() - once, 1);
+  const yazmalar = f.commitler().at(-1).govde.writes;
+  const sira = (ek) => yazmalar.findIndex((w) => (w.update?.name ?? w.transform?.document ?? "").includes(ek));
+  const sayac = sira("/tabloDurum/surum");
+  assert.ok(sayac > sira("/tabloDosya/") && sayac > yazmalar.map((w) => w.update?.name ?? "").lastIndexOf(yazmalar.map((w) => w.update?.name ?? "").filter((n) => n.includes("/tablo/")).at(-1)), "the counter moves after every part and the workbook document");
+  const adlar = yazmalar.filter((w) => w.update).map((w) => w.update.name.split("/documents/")[1]);
+  assert.ok(adlar.some((n) => n.startsWith("ortam/deneme/tablo/")) && adlar.some((n) => n.startsWith("ortam/deneme/tabloDosya/")));
+  // a cold reader afterwards sees the new version whole (the parts no longer needed are marked empty and not read)
+  const taze = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir, saat: () => GUN }), saat: () => GUN });
+  const o = await taze.oku("deneme", DOSYA, "'liste'!A1:A41");
+  assert.deepEqual([o.degerler[0].length, o.degerler[0][0], o.degerler[0][39]], [40, ["yeni0"], ["yeni39"]]);
+});

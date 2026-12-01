@@ -593,20 +593,16 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil =
   const metni = (g) => (typeof g?.choices?.[0]?.message?.content === "string" && g.choices[0].message.content.trim() ? g.choices[0].message.content : null);
   let y, g = null, text = null;
   try {
-    y = await gonder(profil.eforDestegi === false ? {} : { reasoning_effort: eforu });
+    let ek = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
+    y = await gonder(ek);
     await baglamSiniriniKontrolEt(y);
-    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder({});
-    // one stumble of the provider is tried again, plainly
-    if (y.status >= 500) y = await gonder({});
+    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder((ek = {}));
+    // one stumble of the provider is tried again with what the first try was sent with (the effort is kept)
+    if (y.status >= 500) y = await gonder(ek);
     if (y.status === 200) {
       g = await y.json().catch(() => null);
+      // an empty answer is reported as it is: there is no hidden second call (16-S-02)
       text = metni(g);
-      // a thinking model can spend its whole answer on thinking: ask once more without the effort setting
-      if (text === null && !g?.choices?.[0]?.message?.refusal && g?.choices?.[0]?.finish_reason !== "content_filter") {
-        y = await gonder({ [profil.tokenAlani ?? "max_tokens"]: profil.ciktiToken ?? 16000 });
-        g = y.status === 200 ? await y.json().catch(() => null) : null;
-        text = metni(g);
-      }
     }
   } catch (e) {
     const kod = e?.kod === "istem_buyuk" ? e.kod : e?.name === "TimeoutError" || e?.name === "AbortError" ? "zaman_asimi" : "ulasilamadi";
@@ -662,10 +658,11 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
   let terminal = null;
   let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0;
   try {
-    let y = await gonder(profil.eforDestegi === false ? {} : { reasoning_effort: eforu });
+    let ek = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
+    let y = await gonder(ek);
     await baglamSiniriniKontrolEt(y);
-    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder({});
-    if (y.status >= 500) y = await gonder({});
+    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder((ek = {}));
+    if (y.status >= 500) y = await gonder(ek);
     durum = y.status;
     if (y.status === 200 && y.body) {
       const coz = new TextDecoder();
@@ -716,10 +713,13 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
 }
 
 /** The model names a key may use, asked from the provider itself, so nobody has to guess a name. */
-export async function modelListesi(kayit, getir = fetch) {
+/** One provider may not stall the list of every key (16-S-04). */
+export const MODEL_LISTESI_MS = 8_000;
+
+export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS) {
   if (kayit.saglayici === "anthropic") return MODELLER;
   try {
-    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error" });
+    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error", signal: AbortSignal.timeout(sure) });
     if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
     if (y.status !== 200) return [];
     const g = await y.json();
@@ -739,8 +739,11 @@ export async function modelListesi(kayit, getir = fetch) {
  */
 export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 
-/** Legal work: the highest effort unless the person lowers it in the dropdown (owner, 24.11.2026). */
-export const VARSAYILAN_EFOR = "max";
+/** The provider failed before it answered: the person's per-minute and per-day counts are given back (16-S-03). */
+const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "saglayici_hata", "ulasilamadi"]);
+
+/** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
+export const VARSAYILAN_EFOR = "high";
 
 export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
@@ -1000,7 +1003,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const s = await (alt === "yedek" ? yedekler.al(ortam, { kim: kisi, otomatik: g.otomatik === true })
       : alt === "yedek-durum" ? yedekler.durum(ortam)
       : alt === "yedek-liste" ? yedekler.liste(ortam)
-      : alt === "geri-yukle" ? yedekler.geriYukle(ortam, kisi, dosyaId, g.onay)
+      : alt === "geri-yukle" ? yedekler.geriYukle(ortam, kisi, dosyaId, g.onay, { onceYedeksiz: g.onceYedeksiz === true })
       : yedekler.bakim(ortam, kisi, g.acik));
     if (alt === "geri-yukle" || alt === "bakim") olay(alt === "bakim" ? "bakim" : "geri_yukleme", kisi, { sonuc: s.ok ? "tamam" : s.kod });
     const { ok, ...gerisi } = s;
@@ -1134,7 +1137,49 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const iptalKayit = jsonOku(iptalYolu) ?? {};
   const iptalAni = new Map(Object.entries(iptalKayit.iptal ?? {}).filter(([, v]) => typeof v === "number"));
   const kapaliOturumlar = new Map(Object.entries(iptalKayit.kapali ?? {}).filter(([, v]) => typeof v === "number"));
-  const iptalKaydet = () => {
+  // 16-S-06: the same lists are also kept in the office database (one small record beside the tables), so a restart on a host
+  // whose disk is wiped, or another running copy, still refuses every ended session. The database is merged in, never trusted
+  // alone: if it cannot be reached the memory and the disk copy keep working and nobody is signed out because of it.
+  const OTURUM_DURUMU = "oturumiptal";
+  const iptalDbOrtami = () => ayar().dbOrtam ?? OFIS_ORTAMI;
+  let iptalYuklendi = 0;
+  let iptalYukleniyor = null;
+  let iptalYazim = Promise.resolve();
+  const iptalBirlestir = (veriDb) => {
+    const t = simdi();
+    for (const [k, v] of Object.entries(veriDb?.iptal ?? {})) if (typeof v === "number" && v > (iptalAni.get(k) ?? 0)) iptalAni.set(k, v);
+    for (const [k, v] of Object.entries(veriDb?.kapali ?? {})) if (typeof v === "number" && v > t && v > (kapaliOturumlar.get(k) ?? 0)) kapaliOturumlar.set(k, v);
+  };
+  /** Reads the record at most every 30 seconds (and at once on the first signed-in request); an unreachable database is tried again in 10. */
+  const iptalYukle = async () => {
+    if (iptalYuklendi && simdi() - iptalYuklendi < 30_000) return;
+    iptalYukleniyor ??= (async () => {
+      let tamam = false;
+      try {
+        const r = await tabloDepo.durumOku(iptalDbOrtami(), OTURUM_DURUMU);
+        if (r.ok) { iptalBirlestir(r.veri); tamam = true; }
+      } catch { /* the memory and the disk copy keep working */ }
+      iptalYuklendi = tamam ? simdi() : simdi() - 20_000;
+    })().finally(() => { iptalYukleniyor = null; });
+    await iptalYukleniyor;
+  };
+  /** Merges what other copies wrote, then writes the lists; the write is refused and read again if somebody wrote in between. */
+  const iptalDbYaz = async () => {
+    if (!ayar().baglanti) return false;
+    for (let deneme = 0; deneme < 3; deneme++) {
+      const r = await tabloDepo.durumOku(iptalDbOrtami(), OTURUM_DURUMU);
+      if (!r.ok) return false;
+      iptalBirlestir(r.veri);
+      const t = simdi();
+      for (const [k, b] of kapaliOturumlar) if (b < t) kapaliOturumlar.delete(k);
+      while (kapaliOturumlar.size > 5000) kapaliOturumlar.delete(kapaliOturumlar.keys().next().value);
+      const y = await tabloDepo.durumYaz(iptalDbOrtami(), OTURUM_DURUMU, { iptal: Object.fromEntries(iptalAni), kapali: Object.fromEntries(kapaliOturumlar) }, r.zaman);
+      if (y.ok) return true;
+      if (y.kod !== "cakisma") return false;
+    }
+    return false;
+  };
+  const iptalKaydet = async () => {
     const t = simdi();
     for (const [k, b] of kapaliOturumlar) if (b < t) kapaliOturumlar.delete(k);
     while (kapaliOturumlar.size > 5000) kapaliOturumlar.delete(kapaliOturumlar.keys().next().value);
@@ -1143,11 +1188,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     } catch {
       /* a read-only disk: the list lives as long as this process */
     }
+    // the sign-out is answered only after it is in the database (writes are one at a time); a database that cannot be reached is not an error here
+    iptalYazim = iptalYazim.then(iptalDbYaz).catch(() => false);
+    await iptalYazim;
   };
   /** Every session of this person issued before now is over. */
-  const oturumlariIptalEt = (eposta) => {
+  const oturumlariIptalEt = async (eposta) => {
     iptalAni.set(kucuk(eposta), simdi());
-    iptalKaydet();
+    await iptalKaydet();
   };
   const oturumGecerliMi = (o) => {
     if (o.s && kapaliOturumlar.has(o.s)) return false;
@@ -1257,13 +1305,15 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const a = ayar();
     const simdiMs = simdi();
     const oturum = oturumAyrinti(a.oturumSirri, cerezOku(req.headers.cookie, "kcd_o"), simdiMs);
+    // only a relay that is connected to the office database keeps the ended sessions there (`baglanti` is set on every real host)
+    if (oturum && a.baglanti) await iptalYukle();
     let kisi = oturum && oturumGecerliMi(oturum) ? oturum.e : null;
     const cerez = (deger, omur) => `kcd_o=${deger}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${omur}${kendi.startsWith("https:") ? "; Secure" : ""}`;
     const durumCerezi = (deger, omur) => `kcd_s=${deger}; Path=${KOK}; HttpOnly; SameSite=Lax; Max-Age=${omur}${kendi.startsWith("https:") ? "; Secure" : ""}`;
     // removed from the team since signing in: the session ends now, not when the cookie expires, and every cookie the person
     // held stays dead even if they are added again later (audit R-07)
     if (kisi && (await ekiptenCikmis(kisi))) {
-      oturumlariIptalEt(kisi);
+      await oturumlariIptalEt(kisi);
       kisi = null;
       res.setHeader("set-cookie", cerez("", 0));
     }
@@ -1343,7 +1393,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
       if (oturum?.s) {
         kapaliOturumlar.set(oturum.s, oturum.b);
-        iptalKaydet();
+        await iptalKaydet();
       }
       if (kisi) olay("cikis", kisi, {});
       res.writeHead(303, { location: "/", "set-cookie": cerez("", 0) });
@@ -1365,7 +1415,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         hedefKisi = typeof g?.eposta === "string" && /^[^\s@]+@[^\s@]+$/.test(g.eposta.trim()) && g.eposta.length <= 200 ? kucuk(g.eposta) : "";
         if (!hedefKisi) return yanit(res, 400, { kod: "eposta_gecersiz" });
       }
-      oturumlariIptalEt(hedefKisi);
+      await oturumlariIptalEt(hedefKisi);
       olay("oturum_iptal", kisi, { hedef: hedefKisi });
       return yanit(res, 200, { iptal: true }, hedefKisi === kucuk(kisi) ? { "set-cookie": cerez("", 0) } : {});
     }
@@ -1438,9 +1488,16 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // ---- official rates: the yönetici adds the key and may ask now; proposals are never written into a table here ----
     if (yol === `${KOK}/oran/yayin-incele` || yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
-      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       const yontem = req.method ?? "GET";
+      // Contract C-3.6: a member may read a summary of the pending figures (table names and counts, last check), nothing else.
+      const sadeceOzet = !yoneticiMi(kisi) && yol === `${KOK}/oran/durum` && yontem === "GET";
+      if (!sadeceOzet && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       try { if (!oran.calisiyor) await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
+      if (sadeceOzet) {
+        const sayac = new Map();
+        for (const x of oran.oneriler) sayac.set(x.tablo, (sayac.get(x.tablo) ?? 0) + 1);
+        return yanit(res, 200, { ozet: { tablolar: [...sayac].map(([ad, bekleyen]) => ({ ad, bekleyen })), sonKontrol: oran.sonKontrol ?? "" } });
+      }
       const durum = async () => {
         const o = await anahtarlar.ozet(ORAN_ANAHTARI);
         const okunan = [...new Set(oran.oneriler.map(x => x.tablo))];
@@ -1590,8 +1647,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
               try { modeller = await modelListesiGuvenli(t); } catch { /* shown as a key without models */ }
               return { anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || SAGLAYICILAR[t.saglayici]?.ad || t.saglayici, saglayici: t.saglayici, son4: String(k.anahtar).slice(-4), varsayilan: t.model || SAGLAYICILAR[t.saglayici]?.model || "", modeller };
             };
-            const hepsiK = [...(await Promise.all((await anahtarlar.ozetler(kisi)).map(async (o) => grup("kendi", await anahtarlar.al(kisi, o.id))))), ...(await Promise.all((await anahtarlar.ozetler("ofis")).map(async (o) => grup("ofis", await anahtarlar.al("ofis", o.id)))))];
-            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesiGuvenli(kayit), gruplar: hepsiK });
+            // every list is asked at the same moment, so the whole answer waits at most one limit (16-S-04)
+            const [kendiG, ofisG, anaModeller] = await Promise.all([
+              (async () => Promise.all((await anahtarlar.ozetler(kisi)).map(async (o) => grup("kendi", await anahtarlar.al(kisi, o.id)))))(),
+              (async () => Promise.all((await anahtarlar.ozetler("ofis")).map(async (o) => grup("ofis", await anahtarlar.al("ofis", o.id)))))(),
+              modelListesiGuvenli(kayit),
+            ]);
+            const hepsiK = [...kendiG, ...ofisG];
+            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: anaModeller, gruplar: hepsiK });
           }
           if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
           // a key test is a model call too: it counts against the same limits
@@ -1624,7 +1687,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         olay("kota_red", kisi, { kod: izin.kod });
         return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
       }
-      g.efor = kota.eforSinirla(g.efor, yoneticiMi(kisi));
+      g.efor = kota.eforSinirla(g.efor, yoneticiMi(kisi), g.is);
       const say = (y) => {
         const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
         const o = kullanim.get(k) ?? { cagri: 0, girdi: 0, cikti: 0 };
@@ -1637,16 +1700,19 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         const satir = (o) => { if (!res.writableEnded) res.write(`${JSON.stringify(o)}\n`); };
         const kes = new AbortController();
         res.on("close", () => { if (!res.writableEnded) kes.abort(); });
+        let yazildi = false;
         const nabiz = setInterval(() => satir({ c: 1 }), 10_000);
         satir({ c: 1 });
         try {
           let sonDusun = 0;
           const dusun = () => { if (Date.now() - sonDusun > 2000) { sonDusun = Date.now(); satir({ d: 1 }); } };
-          const y = await sorKayitla(kayit, g.istem, g.model, g.efor, { yaz: (p) => satir({ p }), dusun, sinyal: kes.signal });
+          const y = await sorKayitla(kayit, g.istem, g.model, g.efor, { yaz: (p) => { yazildi = true; satir({ p }); }, dusun, sinyal: kes.signal });
           say(y);
           satir({ bitti: true, model: y.model });
         } catch (e) {
-          satir({ kod: e && typeof e.kod === "string" ? e.kod : "ulasilamadi" });
+          const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
+          if (!yazildi && SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
+          satir({ kod });
         } finally {
           clearInterval(nabiz);
           izin.birak();
@@ -1660,6 +1726,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         return yanit(res, 200, { text: y.text, model: y.model });
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
+        if (SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
         return yanit(res, hataDurumu(kod), { kod });
       } finally {
         izin.birak();
