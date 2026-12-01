@@ -79,17 +79,17 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
         const kontrol = await oneriDogrula(getir, s);
         if (kontrol.durum) setDurum(kontrol.durum);
         if (kontrol.uyari) {
-          setIleti(`${yazilan} satır onaylandı; durdu: ${kontrol.uyari}`);
+          setIleti(`${yazilan} değer onaylandı; durdu: ${kontrol.uyari}`);
           return;
         }
         const y = await komut.calistir(s.komut, s.girdi);
         if (!y || !alindi(y)) {
-          setIleti(`${yazilan} satır onaylandı; bir satır yazılamadı, kalanlar bekliyor.`);
+          setIleti(`${yazilan} değer onaylandı; biri yazılamadı, kalanlar bekliyor.`);
           return;
         }
         yazilan += 1;
       }
-      setIleti(`${g.baslik}: ${yazilan} satır onaylandı.`);
+      setIleti(`${g.baslik}: ${yazilan} değer onaylandı.`);
     } finally {
       setToplu(false);
       setOnaySor(null);
@@ -138,11 +138,11 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
             <ListeSatiri
               key={`g-${g.tablo}`}
               ton="kum"
-              baslik={`${g.baslik} · ${g.satirlar.length} yeni satır`}
+              baslik={`${g.baslik} · ${g.satirlar.length} yeni değer`}
               alt={g.kaynak}
               eylemler={
                 <>
-                  <button type="button" className="btn sm ghost" aria-expanded={acik} aria-label={`${g.baslik} satırlarını ${acik ? "gizle" : "göster"}`} onClick={() => setAcikGrup((a) => { const y = new Set(a); if (y.has(g.tablo)) y.delete(g.tablo); else y.add(g.tablo); return y; })}>{acik ? "Gizle" : "Göster"}</button>
+                  <button type="button" className="btn sm ghost" aria-expanded={acik} aria-label={`${g.baslik} değerlerini ${acik ? "gizle" : "göster"}`} onClick={() => setAcikGrup((a) => { const y = new Set(a); if (y.has(g.tablo)) y.delete(g.tablo); else y.add(g.tablo); return y; })}>{acik ? "Gizle" : "Göster"}</button>
                   <button type="button" className="btn sm" disabled={bekliyor || toplu || komut.calisiyor} aria-label={`${g.baslik} hepsini onayla`} onClick={() => setOnaySor(g)}>Hepsini onayla</button>
                 </>
               }
@@ -160,9 +160,9 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
       )}
       {ileti ? <p className="small hk-uyari" role="status">{ileti}</p> : null}
       {onaySor ? (
-        <Pencere baslik={`${onaySor.baslik}: hepsini onayla`} boyut="S" onKapat={() => setOnaySor(null)} disKapatir={false} alt={<PencereAlt onVazgec={() => setOnaySor(null)} eylem={`${onaySor.satirlar.length} satırı onayla`} onEylem={() => void hepsiniOnayla(onaySor)} calisiyor={toplu} />}>
-          <p>{onaySor.satirlar.length} yeni satır {onaySor.baslik} tablosuna yazılacak. Kaynak: {onaySor.kaynak}.</p>
-          <p className="small muted">İlk satır: {onaySor.satirlar[0]?.fark}. Son satır: {onaySor.satirlar[onaySor.satirlar.length - 1]?.fark}. Her satır yazılmadan önce kaynakla yeniden denetlenir; biri tutmazsa işlem durur. Yazılmış hiçbir satır silinmez.</p>
+        <Pencere baslik={`${onaySor.baslik}: hepsini onayla`} boyut="S" onKapat={() => setOnaySor(null)} disKapatir={false} alt={<PencereAlt onVazgec={() => setOnaySor(null)} eylem={`${onaySor.satirlar.length} değeri onayla`} onEylem={() => void hepsiniOnayla(onaySor)} calisiyor={toplu} />}>
+          <p>{onaySor.satirlar.length} yeni değer {onaySor.baslik} tablosuna yazılacak. Kaynak: {onaySor.kaynak}.</p>
+          <p className="small muted">İlk değer: {onaySor.satirlar[0]?.fark}. Son değer: {onaySor.satirlar[onaySor.satirlar.length - 1]?.fark}. Her değer yazılmadan önce kaynakla yeniden denetlenir; biri tutmazsa işlem durur. Yazılmış hiçbir değer silinmez.</p>
         </Pencere>
       ) : null}
       {anahtarAcik ? (
