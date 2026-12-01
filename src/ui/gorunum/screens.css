@@ -359,7 +359,7 @@
 .tp-liste label { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-2) 0; }
 .tp-liste label > span { min-width: 0; overflow-wrap: anywhere; }
 .dl2-daha { align-self: center; }
-.lc { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.lc { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); min-width: 0; }
 .lc-q { flex: 1 1 260px; min-width: 0; }
 .lc-q .input { border-radius: var(--r-field); background: var(--fill); height: 36px; }
 .lc-gor { flex: none; }
