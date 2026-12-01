@@ -1,4 +1,4 @@
-import { hataMetni } from "../../cekirdek/hata";
+import { hataMetni, reddedilenMetni } from "../../cekirdek/hata";
 import { bekleyenYaniti, kismenYaniti, reddedildiYaniti, yazildiYaniti } from "../../oturum/kayitSonucu";
 import type { Bildirim } from "../kancalar/Bildirim";
 
@@ -15,10 +15,6 @@ export interface YanitGorunumu {
 }
 
 const AZAMI_SATIR = 5;
-
-/** A field's name as the lawyer reads it on the form; an unknown one is shown with a capital. */
-const ALAN_ADI: Record<string, string> = { sorumlu: "Sorumlu", son: "Son gün", saat: "Saat", is: "Ne yapılacak", dosya: "Dosya", tur: "Tür", bitis: "Bitiş", not: "Not", neden: "Neden", tarih: "Tarih" };
-const alanAdi = (a: string): string => ALAN_ADI[a] ?? a.charAt(0).toLocaleUpperCase("tr") + a.slice(1);
 
 const deger = (v: unknown): string => (v === "" || v === null || v === undefined ? "boş" : `"${String(v)}"`);
 
@@ -40,10 +36,8 @@ export function yanitGorunumu(b: Bildirim, bekleSn?: number | null): YanitGorunu
     };
   }
   if (reddedildiYaniti(yanit)) {
-    const ham = hataMetni(yanit.kod, yanit.p);
-    const alanlar = yanit.alanlar ?? [];
-    if (ham.includes("{alan}") && alanlar.length) return { tur: "hata", baslik: ham.replace("{alan}", alanlar.map(alanAdi).join(", ")), satirlar: [], ...bos };
-    return { tur: "hata", baslik: ham, satirlar: alanlar.length ? [`Alan: ${alanlar.join(", ")}`] : [], ...bos };
+    // the words come from the one place that knows the form's labels ("Neden yazın"); an internal field name is never shown
+    return { tur: "hata", baslik: reddedilenMetni(yanit.kod, yanit.alanlar, yanit.p), satirlar: [], ...bos };
   }
   if (bekleyenYaniti(yanit)) {
     const bekliyor = !kismenYaniti(yanit);

@@ -44,7 +44,12 @@ export async function aktariciDurumu(getir: Getir, kok = ""): Promise<AktariciDu
  * alive, `{"bitti":true,"model":…}` ends it well, `{"kod":…}` ends it with the reason. A stream that just stops is a
  * lost connection, never a finished answer.
  */
-async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: string) => void): Promise<{ text: string; model?: string }> {
+/** The model that answered and, for a role request, the role's name and whether a later candidate answered: the relay's own last words. */
+function rolBilgisi(o: { model?: unknown; rolAdi?: unknown; yedek?: unknown }): { model?: string; rolAdi?: string; yedek?: boolean } {
+  return { ...(typeof o.model === "string" ? { model: o.model } : {}), ...(typeof o.rolAdi === "string" && o.rolAdi ? { rolAdi: o.rolAdi } : {}), ...(typeof o.yedek === "boolean" ? { yedek: o.yedek } : {}) };
+}
+
+async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: string) => void): Promise<{ text: string; model?: string; rolAdi?: string; yedek?: boolean }> {
   const okur = govde.getReader();
   const coz = new TextDecoder();
   let artan = "";
@@ -57,7 +62,7 @@ async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: st
       const satir = artan.slice(0, i).trim();
       artan = artan.slice(i + 1);
       if (!satir) continue;
-      let o: { p?: unknown; kod?: unknown; bitti?: unknown; model?: unknown; anahtarSahibi?: unknown };
+      let o: { p?: unknown; kod?: unknown; bitti?: unknown; model?: unknown; rolAdi?: unknown; yedek?: unknown; anahtarSahibi?: unknown };
       try {
         o = JSON.parse(satir) as typeof o;
       } catch {
@@ -68,7 +73,7 @@ async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: st
         parcaGeldi(o.p);
       } else if ("d" in o) parcaGeldi("");
       else if (typeof o.kod === "string") throw new Error(o.kod === "anahtar_red" && (o.anahtarSahibi === "ofis" || o.anahtarSahibi === "kendi") ? `anahtar_red:${o.anahtarSahibi}` : o.kod);
-      else if (o.bitti === true) return { text, ...(typeof o.model === "string" ? { model: o.model } : {}) };
+      else if (o.bitti === true) return { text, ...rolBilgisi(o) };
     }
     if (done) throw new Error("ulasilamadi");
   }
@@ -80,7 +85,8 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
       const y = await getir(`${kok}${AKTARICI_YOLU}/model`, {
         method: "post",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}) }),
+        // a role names itself and nothing else: the relay finds the key and the model (a stray model or key is never sent with it)
+        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.rol ? { rol: secenek.rol } : secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.rol ? {} : secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}) }),
         ...(sinyal ? { signal: sinyal } : {}),
       });
       if (y.status === 401 || y.status === 409) {
@@ -93,8 +99,8 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
       // the relay names why (zaman_asimi, bos_yanit, saglayici_hata): the lawyer is told that, not a bare "unreachable"
       if (y.status !== 200) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "ulasilamadi"));
       if (secenek.akis && y.body) return akisOku(y.body, secenek.akis);
-      const g = (await y.json()) as { text?: unknown; model?: unknown };
-      return { text: typeof g.text === "string" ? g.text : "", ...(typeof g.model === "string" ? { model: g.model } : {}) };
+      const g = (await y.json()) as { text?: unknown; model?: unknown; rolAdi?: unknown; yedek?: unknown };
+      return { text: typeof g.text === "string" ? g.text : "", ...rolBilgisi(g) };
     },
   };
 }

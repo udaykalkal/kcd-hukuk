@@ -430,7 +430,8 @@ test("model hataları sayfaya düz kodla döner", async () => {
     await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
     const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/model`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" }, body: JSON.stringify({ istem: "x" }) });
     assert.equal(y.status, durum);
-    assert.deepEqual(await y.json(), { kod });
+    // 19-S-08: a refused key also says whose it was (here the person's own, the only key there is); no other answer changes
+    assert.deepEqual(await y.json(), kod === "anahtar_red" ? { kod, anahtarSahibi: "kendi" } : { kod });
     await new Promise((r) => sunucu.close(r));
   }
 });

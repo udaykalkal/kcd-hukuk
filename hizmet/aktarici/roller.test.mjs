@@ -259,3 +259,38 @@ test("19-S-03: the roles module keeps to its own lane: it names no key and write
   const dn = denemeler(r, [{ id: "a", saglayici: "anthropic" }, { id: "b", saglayici: "anthropic" }, { id: "c", saglayici: "nvidia" }], (id) => (id === "a" ? "reddedildi" : "bilinmiyor"));
   assert.deepEqual(dn.map((x) => [x.adayNo, x.kayit.id]), [[0, "b"], [1, "c"]]);
 });
+
+// ---------- 19-S-08 ----------
+
+const reddeden = () => kur({ model: async (g, c) => { c.push(g); throw { kod: "anahtar_red" }; }, getir: async () => new Response("{}", { status: 401 }) });
+
+test("19-S-08: a refused office key says whose it was, in the 401 answer and in the stream's last line; no key material in it", async () => {
+  // a role uses office keys only (each try on a fresh relay: a refused key is marked and is not tried again)
+  let y = await (await reddeden()).sor("a@example.test", { rol: "tek", istem: "x" });
+  assert.equal(y.status, 401);
+  assert.deepEqual(await y.json(), { kod: "anahtar_red", anahtarSahibi: "ofis" });
+  y = await (await reddeden()).sor("a@example.test", { rol: "tek", istem: "x", akis: true });
+  assert.deepEqual((await satirlar(y)).at(-1), { kod: "anahtar_red", anahtarSahibi: "ofis" });
+  // a named office key
+  y = await (await reddeden()).sor("a@example.test", { anahtar: "ofis:o1", istem: "x" });
+  assert.equal(y.status, 401);
+  const govde = await y.text();
+  assert.deepEqual(JSON.parse(govde), { kod: "anahtar_red", anahtarSahibi: "ofis" });
+  assert.equal(govde.includes("sk-ant") || govde.includes("o1") || govde.includes("Ofis Claude"), false);
+  y = await (await reddeden()).sor("a@example.test", { anahtar: "ofis:o1", istem: "x", akis: true });
+  assert.deepEqual((await satirlar(y)).at(-1), { kod: "anahtar_red", anahtarSahibi: "ofis" });
+});
+
+test("19-S-08: other failures and a missing key keep their old answers; a role with no usable office key says whose key is missing", async () => {
+  const m = await kur({ model: async (g, c) => { c.push(g); throw { kod: "limit" }; }, getir: async () => new Response("{}", { status: 429 }) });
+  const y = await m.sor("a@example.test", { anahtar: "ofis:o1", istem: "x" });
+  assert.equal(y.status, 429);
+  assert.deepEqual(await y.json(), { kod: "limit" });
+  const yok = await kur({ anahtarlar: [] });
+  const z = await yok.sor("a@example.test", { rol: "tek", istem: "x" });
+  assert.equal(z.status, 409);
+  assert.deepEqual(await z.json(), { kod: "anahtar_yok", anahtarSahibi: "ofis" });
+  const bos = await yok.sor("a@example.test", { istem: "x" });
+  assert.equal(bos.status, 409);
+  assert.deepEqual(await bos.json(), { kod: "anahtar_yok", anahtarSahibi: "ofis" });
+});
