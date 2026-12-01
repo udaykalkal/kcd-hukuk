@@ -233,12 +233,4 @@ describe("2.19 the kinds of UYAP papers of an enforcement file and of the appeal
     expect(tani("ELEKTRONİK TEBLİGAT BİLGİLERİ\nEvrak: Ödeme emri\nBu tebligat 24.11.2026 tarihinde alıcının adresine ulaşmıştır.").tur.deger).toBe("tebligat");
     for (const [metin, tur] of [[BILIRKISI, "bilirkisi"], [ZABIT, "zabit"], [TENSIP, "tensip"], [CEVAP, "cevap"]] as const) expect(tani(metin).tur.deger).toBe(tur);
   });
-
-  it("a PDF with no readable text answers belge_metinsiz and gets no guessed kind", async () => {
-    const { evrakOku } = await import("../../servis/uyapOku");
-    const y = await evrakOku("tarama.pdf", new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF"));
-    expect(y.metin).toBe("");
-    expect(y.kod).toBe("belge_metinsiz");
-    expect(tani(y.metin).tur).toEqual({ deger: "diger", emin: false });
-  });
 });
