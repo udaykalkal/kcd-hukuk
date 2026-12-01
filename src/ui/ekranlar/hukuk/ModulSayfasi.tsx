@@ -13,6 +13,7 @@ import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { paragraf } from "./paragraf";
 import { OnayIsareti } from "./OnayIsareti";
+import { BekleyenOranUyarisi } from "./oranOzeti";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 
 type Hucre = { ad: string; etiket: string; tur: AlanTanimi["tur"]; secenekler?: AlanTanimi["secenekler"] };
@@ -134,6 +135,7 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
           {sonuc.metin} <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button>
         </p>
       ) : null}
+      <BekleyenOranUyarisi tablolar={modul.tablolar} />
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
       <div className="hk-iki">
         <div className="hk-yigin">

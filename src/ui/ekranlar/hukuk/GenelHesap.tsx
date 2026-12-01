@@ -18,6 +18,7 @@ import { YazdirDugmesi } from "./YazdirDugmesi";
 import { OnayIsareti } from "./OnayIsareti";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { donemSatiri, sonDonemMetni } from "./tabloDonemi";
+import { BekleyenOranUyarisi } from "./oranOzeti";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
 function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, girilen: (ad: string) => string): string | undefined {
@@ -215,6 +216,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
           {kidemDonem?.sonrasi ? <p className="hk-tablo hk-tablo-eksik small" role="status">{sonDonemMetni(kidemDonem)}</p> : null}
         </div>
       ) : null}
+      <BekleyenOranUyarisi tablolar={[...new Set(tanim.alanlar.flatMap((a) => (a.tablo ? [a.tablo.ad] : [])))]} />
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
       <div className="hk-iki">
         <FormKarti baslik="Bilgiler" etiket="Bilgiler">
