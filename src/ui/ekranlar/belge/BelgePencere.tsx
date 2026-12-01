@@ -482,19 +482,21 @@ function SerbestBelge({
    * shown; when there is something the lawyer is told and may go on. Nothing is blocked.
    */
   async function atifOnce(ad: string, devam: () => void) {
-    const kirmizi = canliBulgular(guncel(), dogrulanacakOku(taslak.id)).filter((b) => b.seviye === "hata");
-    const kirmiziMetni = kirmizi.length ? `${kirmizi.length} kırmızı bulgu var (${bulguSatiri(kirmizi[0] as (typeof kirmizi)[number])}${kirmizi.length > 1 ? " …" : ""})` : "";
+    const kirmiziTum = canliBulgular(guncel(), dogrulanacakOku(taslak.id)).filter((b) => b.seviye === "hata");
+    const kirmiziYaz = (l: typeof kirmiziTum) => (l.length ? `${l.length} kırmızı bulgu var (${bulguSatiri(l[0] as (typeof l)[number])}${l.length > 1 ? " …" : ""})` : "");
     // nothing cited: the file leaves at once
     const once=guncel();
     if (!once.atiflar?.length && !atifKontrolu([],once.paragraflar,new Map()).length) {
-      if (!kirmizi.length) devam();
-      else setIleti({ hata: true, metin: `${kirmiziMetni}; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: devam } });
+      if (!kirmiziTum.length) devam();
+      else setIleti({ hata: true, metin: `${kirmiziYaz(kirmiziTum)}; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: devam } });
       return;
     }
     const kotu = (await atifKontroluYap()).filter((s) => !s.tamam).length;
     if (once !== guncel()) {setIleti({hata:true,metin:"Belge değişti. Güncel sürümde kontrolü yeniden çalıştırın."});return;}
+    // one notice for a decision that is not among the supplied ones: the citation check already says it, so the checker's `atif` findings are not said again
+    const kirmizi = kotu ? kirmiziTum.filter((b) => b.tur !== "atif") : kirmiziTum;
     if (!kotu && !kirmizi.length) devam();
-    else setIleti({ hata: true, metin: `${[kotu ? `${kotu} atıf kontrolden geçmedi` : "", kirmiziMetni].filter(Boolean).join("; ")}; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: () => {if(once===guncel()) devam();else setIleti({hata:true,metin:"Belge değişti. Kontrolü yenileyin."});} } });
+    else setIleti({ hata: true, metin: `${[kotu ? `${kotu} atıf kontrolden geçmedi` : "", kirmiziYaz(kirmizi)].filter(Boolean).join("; ")}; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: () => {if(once===guncel()) devam();else setIleti({hata:true,metin:"Belge değişti. Kontrolü yenileyin."});} } });
   }
   const atifEkle = (k: SecilenKarar, nokta?: { x: number; y: number }) => karariYaz(k, [{ metin: atifMetni(k) }], "İçtihat atfı eklendi", { bosluk: true, ...(nokta ? { nokta } : {}) });
   const alintiEkle = (k: SecilenKarar, secilen: string) => {
@@ -688,7 +690,7 @@ function SerbestBelge({
               bos.length || yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
                 <>
                 <ul className="lk lk-l bw-kontrol">
-                  {bulgular.map((b, i) => (
+                  {bulgular.filter((b) => !(atifHatalari.length && b.tur === "atif" && b.seviye === "hata")).map((b, i) => (
                     <li key={`k${i}`}>
                       <button type="button" className="bw-kt" onClick={() => (b.paragrafId ? git(b.paragrafId) : undefined)}><span className={`kt-ic ${b.seviye === "hata" ? "bad" : b.seviye === "uyari" ? "warn" : "plain"}`} aria-hidden="true" /><span>{bulguSatiri(b)}</span></button>
                     </li>

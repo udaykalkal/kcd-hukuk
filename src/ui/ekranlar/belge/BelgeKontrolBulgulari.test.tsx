@@ -100,4 +100,27 @@ describe("16-U-08: the findings of the program's checker in the document window"
     yaz(odakla(`${KARAR} uyarınca talep kabul edilmelidir. Dava 25.03.2025 tarihinde açılmıştır. TBK m. 117 uygulanır.`), "Talep kabul edilmelidir.");
     await waitFor(() => expect(screen.queryByRole("button", { name: /^Doğrulanacak/ })).toBeNull());
   });
+
+  it("16-U-08b: a decision that is not among the supplied ones gets ONE notice, not the old atıf notice and a red finding saying the same", async () => {
+    const t = sahteOturum();
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    await t.oturum.komut("ayarYaz", { komutId: "a1", anahtar: "driveYerleri", deger: JSON.stringify({ dosyasiz: "klasor-1" }) });
+    const metin = "Sayın Mahkemeye\n\nYargıtay 9. HD, E. 2021/4567 K. 2022/890 sayılı kararı uyarınca talep reddedilmelidir.\n\nSaygılarımla";
+    const tk = taslakMetinden("Cevap dilekçesi", metin, "2026-11-22T10:00:00Z", "oturum", "D-0001");
+    dogrulanacakKur(tk, { kontrolNotlari: [], bulgular: [bulgu({ metin: "E. 2021/4567 K. 2022/890" })] }, metin);
+    render(<OturumSaglayici oturum={{ ...t.oturum, drive: async () => ({ yukle: async () => ({ ok: false as const, kod: "baglanti_yok" as const }), oku: async () => ({ ok: false, kod: "baglanti_yok" }), listele: async () => ({ ok: false, kod: "baglanti_yok" }), kopyala: async () => ({ ok: false, kod: "baglanti_yok" }), copeAt: async () => ({ ok: false, kod: "baglanti_yok" }) }) }}><Bagli id={tk.id} /></OturumSaglayici>);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Drive’a kaydet" }).hasAttribute("disabled")).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Drive’a kaydet" }));
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Drive’a kaydet" })).getByRole("button", { name: "Kaydet" }));
+    });
+    const uyari = await screen.findByText(/atıf kontrolden geçmedi/);
+    expect(uyari.textContent).not.toContain("kırmızı bulgu");
+    fireEvent.click(screen.getByRole("button", { name: /^Doğrulanacak 1$/ }));
+    // the Kontrol list names the decision once
+    expect(screen.getAllByText(/E\. 2021\/4567 K\. 2022\/890/).filter((e) => e.closest(".bw-kontrol"))).toHaveLength(1);
+  });
 });
+
