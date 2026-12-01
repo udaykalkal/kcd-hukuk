@@ -164,11 +164,19 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
        * The key a request names: "kendi:<id>" is one of this person's own, "ofis:<id>" one of the office's. Nobody can
        * name another person's key. No name = the person's first key, else the office's first.
        */
+      // 19-S-08: whose key a request used ("ofis" | "kendi"), so a refusal can say whose key to look at; never the key or its name
+      let anahtarSahibi = null;
+      const redGovdesi = (kod) => ({ kod, ...(kod === "anahtar_red" && anahtarSahibi ? { anahtarSahibi } : {}) });
       const anahtarBul = async (ref) => {
         const m = typeof ref === "string" ? /^(kendi|ofis):([A-Za-z0-9]{1,16})$/.exec(ref) : null;
         if (ref !== undefined && ref !== null && ref !== "" && !m) return null;
-        if (m) return anahtarlar.al(m[1] === "ofis" ? "ofis" : kisi, m[2]);
-        return (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
+        if (m) {
+          anahtarSahibi = m[1];
+          return anahtarlar.al(m[1] === "ofis" ? "ofis" : kisi, m[2]);
+        }
+        const kendi = await anahtarlar.al(kisi);
+        anahtarSahibi = kendi ? "kendi" : "ofis";
+        return kendi ?? (await anahtarlar.al("ofis"));
       };
       if (yol === `${KOK}/anahtar/modeller` || yol === `${KOK}/anahtar/dene`) {
         const d = yontem === "POST" ? ((await govdeJson()) ?? {}) : {};
@@ -205,7 +213,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           }
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
-          return yanit(res, hataDurumu(kod), { kod });
+          return yanit(res, hataDurumu(kod), redGovdesi(kod));
         }
       }
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
@@ -225,10 +233,11 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         rol = typeof g.rol === "string" ? (await rolleriYukle()).find((r) => r.id === g.rol) : null;
         if (!rol) return yanit(res, 404, { kod: "rol_yok" });
         sira = denemeler(rol, await anahtarlar.tamListe("ofis"), (id) => saglik.oku("ofis", id)?.durum);
-        if (!sira.length) return yanit(res, 409, { kod: "anahtar_yok" });
+        anahtarSahibi = "ofis"; // a role uses the office's keys only
+        if (!sira.length) return yanit(res, 409, { kod: "anahtar_yok", anahtarSahibi });
       } else {
         kayit = await anahtarBul(g.anahtar);
-        if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
+        if (!kayit) return yanit(res, 409, { kod: "anahtar_yok", ...(anahtarSahibi ? { anahtarSahibi } : {}) });
       }
       // audit R-05: per-person limits (calls a minute and a day, size of the question, at the same time) and the effort a member may use
       const izin = kota.modelIzni({ kisi, istemBayt: Buffer.byteLength(g.istem) });
@@ -278,7 +287,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
           if (!yazildi && SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
-          satir({ kod });
+          satir(redGovdesi(kod));
         } finally {
           clearInterval(nabiz);
           izin.birak();
@@ -293,7 +302,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
         if (SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
-        return yanit(res, hataDurumu(kod), { kod });
+        return yanit(res, hataDurumu(kod), redGovdesi(kod));
       } finally {
         izin.birak();
       }
