@@ -4,7 +4,7 @@ import { ofisFotografi } from "../../../oturum/ortak";
 import { BolumBos, Kapsul, ListeKarti, ListeSatiri, tarihMetni, type ListeTon } from "../../ds";
 import { useSorgu } from "../../kancalar";
 
-type Suzgec = "tumu" | GecmisSatiri["tur"];
+type Suzgec = "tumu" | "durusma" | "sure" | "gorev" | "belge" | "not";
 const SUZGECLER: readonly { id: Suzgec; ad: string; nesne: string }[] = [
   { id: "tumu", ad: "Tümü", nesne: "hareket" },
   { id: "durusma", ad: "Duruşma", nesne: "duruşma" },
