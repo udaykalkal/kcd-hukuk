@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BELGE_TURLERI, BELGE_TURLERI_TUMU, YENI_BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, tarafParagraflari, turlerDosyaIcin } from "./belgeTurleri";
+import { BELGE_TURLERI, BELGE_TURLERI_TUMU, YENI_BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, sablonlariSirala, tarafParagraflari, turlerDosyaIcin } from "./belgeTurleri";
 import { alanlar, kagitKur, mahkemeBasligi, taraflar, type KagitDosya } from "./kagit";
 import { sablonaUygunMu } from "./sablonUyum";
 
@@ -264,5 +264,37 @@ describe("the three new skeletons", () => {
       expect(y, ad).toContain("[DOLDURULACAK:");
       expect(y, ad).not.toMatch(/undefined|null/);
     }
+  });
+});
+
+describe("turlerDosyaIcin with a context (16-K1-09): first = best fit", () => {
+  const ad = (l: readonly { ad: string }[]) => l.map((t) => t.ad);
+  it("without the second argument it answers exactly as before (the 13)", () => {
+    expect(turlerDosyaIcin("dava")).toHaveLength(11);
+    expect(turlerDosyaIcin(null)).toHaveLength(13);
+  });
+  it("a Davalı client in a dava sees the cevap dilekçesi first, a Davacı client the dava dilekçesi", () => {
+    expect(ad(turlerDosyaIcin("dava", { taraf: "Davalı" }))[0]).toBe("Cevap dilekçesi");
+    expect(ad(turlerDosyaIcin("dava", { taraf: "Davacı" }))[0]).toBe("Dava dilekçesi");
+    const davali = ad(turlerDosyaIcin("dava", { taraf: "Davalı" }));
+    expect(davali.indexOf("Dava dilekçesi")).toBeGreaterThan(davali.indexOf("Cevap dilekçesi"));
+  });
+  it("an icra file: the debtor sees the itiraz dilekçesi first", () => {
+    expect(ad(turlerDosyaIcin("icra", { taraf: "Borçlu" }))[0]).toBe("İtiraz dilekçesi");
+    expect(ad(turlerDosyaIcin("icra", { taraf: "Alacaklı" }))[0]).toBe("Beyan dilekçesi");
+  });
+  it("an open deadline outranks the side, and the three appeal kinds can come first", () => {
+    expect(ad(turlerDosyaIcin("dava", { taraf: "Davacı", acikSure: "İstinaf süresi" }))[0]).toBe("İstinaf dilekçesi");
+    expect(ad(turlerDosyaIcin("dava", { taraf: "Davalı", acikSure: "Temyiz süresi" }))[0]).toBe("Temyiz dilekçesi");
+    expect(ad(turlerDosyaIcin("dava", { acikSure: "Bilirkişi raporuna itiraz" }))[0]).toBe("Bilirkişi raporuna itiraz");
+  });
+  it("only the kinds that fit the file kind are listed, in a stable order for the rest", () => {
+    const l = ad(turlerDosyaIcin("arabuluculuk", { taraf: "Başvuran" }));
+    expect(l).toEqual(["İhtarname", "Sözleşme", "Rapor / görüş", "Karşılaştırma", "Delil incelemesi", "Ek dosyası", "Yazışma", "Boş sayfa"]);
+  });
+  it("office templates are ranked by the same words in their names", () => {
+    const sablonlar = [{ ad: "Dava dilekçesi 2024" }, { ad: "Genel mektup" }, { ad: "Cevap örneği" }];
+    expect(sablonlariSirala(sablonlar, "dava", { taraf: "Davalı" }).map((s) => s.ad)).toEqual(["Cevap örneği", "Genel mektup", "Dava dilekçesi 2024"]);
+    expect(sablonlariSirala(sablonlar, "dava").map((s) => s.ad)).toEqual(["Dava dilekçesi 2024", "Genel mektup", "Cevap örneği"]);
   });
 });

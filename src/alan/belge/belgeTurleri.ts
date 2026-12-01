@@ -1,3 +1,4 @@
+import { katla } from "../../cekirdek/katla";
 import { BELGE_BASLIK } from "../../sema/yazi";
 import type { DosyaTuru, KagitDosya, Paragraf } from "./kagit";
 
@@ -380,9 +381,47 @@ export function belgeTuruBul(ad: string): BelgeTuru | undefined {
   return BELGE_TURLERI_TUMU.find((t) => t.ad === ad || t.id === ad || (no !== undefined && t.id === no));
 }
 
-/** The kinds that apply to a dosya türü (all of them when the dosya is not chosen yet). */
-export function turlerDosyaIcin(tur: DosyaTuru | null): BelgeTuru[] {
-  return BELGE_TURLERI.filter((t) => tur === null || t.dosyaTurleri.includes(tur));
+/** What the lawyer's file says that decides which paper fits: the client's procedural side and the open deadline's name. */
+export interface TurBaglami {
+  taraf?: string;
+  acikSure?: string;
+}
+
+/** The words that put a name first (or last), by what the context says. Folded, so the Turkish letters are optional. */
+function siraSozleri(tur: DosyaTuru | null, baglam: TurBaglami): { sozcuk: string; puan: number }[] {
+  const sozler: { sozcuk: string; puan: number }[] = [];
+  const sure = katla(baglam.acikSure ?? "");
+  for (const [anahtar, sozcuk] of [["bilirkisi", "bilirkisi"], ["istinaf", "istinaf"], ["temyiz", "temyiz"], ["cevap", "cevap"], ["itiraz", "itiraz"], ["ihtar", "ihtar"], ["beyan", "beyan"]] as const) {
+    if (sure.includes(anahtar)) sozler.push({ sozcuk, puan: 100 });
+  }
+  const taraf = (baglam.taraf ?? "").trim();
+  if (taraf !== "") {
+    const ters = karsiTarafta(taraf);
+    if (tur === "dava") sozler.push(ters ? { sozcuk: "cevap", puan: 50 } : { sozcuk: "dava dilekcesi", puan: 50 }, ters ? { sozcuk: "dava dilekcesi", puan: -10 } : { sozcuk: "cevap", puan: -10 });
+    if (tur === "icra") sozler.push(ters ? { sozcuk: "itiraz dilekcesi", puan: 50 } : { sozcuk: "beyan dilekcesi", puan: 50 });
+  }
+  return sozler;
+}
+
+/** Office templates (anything with a name), best fit first by the same words; without a context the order is kept. */
+export function sablonlariSirala<T extends { ad: string }>(sablonlar: readonly T[], tur: DosyaTuru | null, baglam?: TurBaglami): T[] {
+  if (!baglam) return [...sablonlar];
+  const sozler = siraSozleri(tur, baglam);
+  const puan = (ad: string) => sozler.reduce((t, s) => (katla(ad).includes(s.sozcuk) ? t + s.puan : t), 0);
+  return sablonlar.map((s, i) => ({ s, i, p: puan(s.ad) })).sort((a, b) => b.p - a.p || a.i - b.i).map((x) => x.s);
+}
+
+/**
+ * The kinds that apply to a dosya türü (all of them when the dosya is not chosen yet). With a context (the client's side, the open
+ * deadline) the list also holds the three appeal kinds and the best fit comes first; without it the answer is the 13 as before.
+ */
+export function turlerDosyaIcin(tur: DosyaTuru | null, baglam?: TurBaglami): BelgeTuru[] {
+  if (!baglam) return BELGE_TURLERI.filter((t) => tur === null || t.dosyaTurleri.includes(tur));
+  return sablonlariSirala(
+    BELGE_TURLERI_TUMU.filter((t) => tur === null || t.dosyaTurleri.includes(tur)).map((t) => ({ ...t })),
+    tur,
+    baglam,
+  ).map((t) => BELGE_TURLERI_TUMU.find((x) => x.id === t.id)!);
 }
 
 /** Why a kind cannot be started yet, in plain Turkish; "" when it can. */
