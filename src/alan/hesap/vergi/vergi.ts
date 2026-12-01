@@ -114,22 +114,41 @@ function isGunuSon(iso: string): string {
   return g;
 }
 
+/** The last working day on or before `iso`: the cautious day when the nominal last day is a day off (2.15). */
+function guvenliGun(iso: string): string {
+  let g = iso;
+  for (let i = 0; i < 10 && kapali(g, TATIL_VERISI); i++) g = gunEkle(g, -1);
+  return g;
+}
+
+/**
+ * VUK m.18 covers every period written in a tax law: a last day that is a day off moves to the next working day. The
+ * nominal day and the cautious day (the last working day before it) are shown too, so the lawyer can act on the safe side.
+ */
+function sonGunSatirlari(ne: string, nominal: string, kural: string): { ne: string; kural: string }[] {
+  const tasinan = isGunuSon(nominal);
+  if (tasinan === nominal) return [{ ne: `${ne} → son gün ${trTarih(nominal)}`, kural }];
+  return [
+    { ne: `${ne} → son gün ${trTarih(tasinan)} (süre sonu ${trTarih(nominal)} tatile denk geldi; VUK m.18 ile ilk iş gününe kayar)`, kural: `${kural} · VUK m.18` },
+    { ne: `Güvenli gün: ${trTarih(guvenliGun(nominal))}. Cumartesi resmî tatil sayılmayabilir; işlemi güvenli güne kadar yapın.`, kural: "VUK m.18" },
+  ];
+}
+
 /** VUK m.376: when the tax and the other half of the penalty are paid in time, half of the penalty is cancelled. */
 export function vergiCezasiIndirimi(g: VergiCezasiGirdi): Hesap {
   if (g.vergi < 0 || g.ceza <= 0) return red("Ceza tutarı sıfırdan büyük olmalıdır.");
   const indirim = (Math.floor(g.ceza / 2)) as Kurus;
   const odenecekCeza = (g.ceza - indirim) as Kurus;
   const toplam = (g.vergi + odenecekCeza) as Kurus;
-  const bildirimSon = isGunuSon(gunEkle(g.tebligat, 30));
   const satirlar: Satir[] = [
-    { ne: `İhbarname tebliği ${trTarih(g.tebligat)}; ödeme isteği tebliğden itibaren otuz gün içinde vergi dairesine bildirilir → son gün ${trTarih(bildirimSon)}`, kural: "VUK m.376/1 · son gün tatile denk gelirse VUK m.18: ilk iş günü" },
+    ...sonGunSatirlari(`İhbarname tebliği ${trTarih(g.tebligat)}; ödeme isteği tebliğden itibaren otuz gün içinde vergi dairesine bildirilir`, gunEkle(g.tebligat, 30), "VUK m.376/1"),
     { ne: `Kesilen ceza ${tlMetni(g.ceza)}; yarısı ${tlMetni(indirim)} indirilir → ödenecek ceza ${tlMetni(odenecekCeza)}`, kural: "VUK m.376/1" },
     { ne: `Ödenecek: vergi ${tlMetni(g.vergi)} + ceza ${tlMetni(odenecekCeza)} = ${tlMetni(toplam)} (gecikme faizi hariç)`, kural: "VUK m.376" },
   ];
   const kalemler = [{ ad: "Kesilen ceza", deger: tlMetni(g.ceza) }, { ad: "İndirim", deger: tlMetni(indirim) }, { ad: "Ödenecek ceza", deger: tlMetni(odenecekCeza) }, { ad: "Vergi ve ceza toplamı", deger: tlMetni(toplam) }];
   if (g.vade) {
     const teminatSon = isGunuSon(ayEkle(g.vade, 3));
-    satirlar.push({ ne: `Vade ${trTarih(g.vade)}; ödeme vadesinde ya da teminat gösterilmişse vade bitiminden üç ay içinde yapılır → ${trTarih(teminatSon)}`, kural: "VUK m.376/1" });
+    satirlar.push(...sonGunSatirlari(`Vade ${trTarih(g.vade)}; ödeme vadesinde ya da teminat gösterilmişse vade bitiminden üç ay içinde yapılır`, ayEkle(g.vade, 3), "VUK m.376/1"));
     kalemler.push({ ad: "Teminatlı ödeme için son gün", deger: trTarih(teminatSon) });
   }
   return cikti({

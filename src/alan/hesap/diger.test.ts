@@ -428,6 +428,22 @@ describe("vergi ve idare", () => {
     expect(ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: "2026-11-07" })).satirlar[0]?.ne).toContain("son gün 07.12.2026");
     expect(ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: "2026-11-07", vade: "2026-09-05" })).sonuc.kalemler?.at(-1)?.deger).toBe("07.12.2026");
   });
+  it("2.21b VUK m.18 move kept, and the cautious day is shown when the nominal last day is a day off", () => {
+    const metin = (t: string, vade?: string) => ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: t, ...(vade ? { vade } : {}) })).satirlar.map((s) => s.ne).join("\n");
+    // 5 Nov 2026 + 30 days = Saturday 05.12.2026: nominal, moved Monday 07.12 (VUK m.18) and the safe Friday 04.12
+    const cumartesi = metin("2026-11-05");
+    expect(cumartesi).toContain("05.12.2026");
+    expect(cumartesi).toContain("son gün 07.12.2026");
+    expect(cumartesi).toContain("VUK m.18");
+    expect(cumartesi).toContain("Güvenli gün: 04.12.2026");
+    expect(cumartesi).toContain("Cumartesi resmî tatil sayılmayabilir; işlemi güvenli güne kadar yapın.");
+    // the three-month day moves and shows the cautious day the same way: 05.09.2026 + 3 months = Saturday 05.12.2026
+    expect(metin("2026-11-07", "2026-09-05")).toContain("Güvenli gün: 04.12.2026");
+    // a working day shows nothing extra
+    const isGunu = metin("2026-11-02");
+    expect(isGunu).not.toContain("Güvenli gün");
+    expect(isGunu).not.toContain("VUK m.18");
+  });
   it("2.23 the sale-side Yİ-ÜFE label is one wording in both calculators, and the result names the rule (GVK mük. m.81)", () => {
     const SATIS = "Satıştan önceki ayın Yİ-ÜFE endeksi";
     expect(degerArtisKazanciTanim.alanlar.find((a) => a.ad === "endeksSatis")?.etiket).toBe(SATIS);
