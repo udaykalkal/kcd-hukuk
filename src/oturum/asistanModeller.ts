@@ -80,3 +80,18 @@ export const rolIstegi = (deger: string): { rol: string } | null => {
   return id === null ? null : { rol: id };
 };
 
+
+/**
+ * The role a model request names, or null when it names none (the person's own key, an old `key|model` setting, or no roles
+ * at all: then the request is exactly the old one). A choice of `rol:<id>` the office no longer has is never sent: the
+ * office's first role stands in. With nothing chosen and the new `{ roller }` setting in force, the first role answers.
+ */
+export function istekRolu(secim: { model: string; anahtar?: string | undefined }, m: Magaza | null): string | null {
+  const d = m?.baglanti?.ayarlar[ASISTAN_MODELLERI_AYARI];
+  const yeni = nesne(d) && Array.isArray(d.roller);
+  const liste = yeni ? roller(m) : [];
+  const id = rolKimligi(secim.model);
+  if (id !== null) return liste.some((r) => r.id === id) ? id : (liste[0]?.id ?? null);
+  if (secim.model === "" && !secim.anahtar && yeni) return liste[0]?.id ?? null;
+  return null;
+}

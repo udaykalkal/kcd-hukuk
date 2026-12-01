@@ -73,6 +73,25 @@ describe("model and keys through the relay", () => {
     expect("is" in (govdeler[1] ?? {})).toBe(false);
   });
 
+  it("19-KS-01: a role request names the role and no key or model; without a role the body is exactly today's", async () => {
+    const govdeler: string[] = [];
+    const getir: Getir = async (_u, init) => (govdeler.push(init.body ?? ""), yanit(200, { text: "ok", model: "m-9", rolAdi: "Hızlı", yedek: true }));
+    const s = await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", model: "x", anahtar: "ofis:k1", effort: "low" }, modelAktarici(getir), undefined, "cevap");
+    expect(JSON.parse(govdeler[0] ?? "{}")).toEqual({ istem: "Soru", is: "cevap", rol: "hizli", efor: "low" });
+    expect(s).toEqual({ ok: true, deger: { metin: "ok", model: "m-9", rolAdi: "Hızlı", yedek: true } });
+    // the lawyer's own key / an old key|model setting: byte for byte today's body
+    await sor(temizYap("Soru"), { modelTier: "default", model: "meta/llama-x", effort: "low", anahtar: "kendi:a1" }, modelAktarici(getir));
+    expect(govdeler[1]).toBe('{"istem":"Soru","model":"meta/llama-x","efor":"low","anahtar":"kendi:a1"}');
+  });
+
+  it("19-KS-01: the stream's last line hands the role's name and the spare flag on", async () => {
+    const akis = (...parcalar: string[]): Getir => async () => ({ status: 200, json: async () => ({}), body: new ReadableStream<Uint8Array>({ start(c) { for (const p of parcalar) c.enqueue(new TextEncoder().encode(p)); c.close(); } }) });
+    const s = await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", akis: () => undefined }, modelAktarici(akis('{"p":"Ya"}\n{"bitti":true,"model":"m-2","rolAdi":"Hızlı","yedek":false}\n')));
+    expect(s).toEqual({ ok: true, deger: { metin: "Ya", model: "m-2", rolAdi: "Hızlı" } });
+    const y = await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", akis: () => undefined }, modelAktarici(akis('{"p":"Ya"}\n{"bitti":true,"model":"m-3","rolAdi":"Hızlı","yedek":true}\n')));
+    expect(y).toEqual({ ok: true, deger: { metin: "Ya", model: "m-3", rolAdi: "Hızlı", yedek: true } });
+  });
+
   it("an unclean body never reaches the relay", async () => {
     let cagri = 0;
     const s = await sor("ham metin", { modelTier: "default" }, modelAktarici(async () => (cagri++, yanit(200, {}))));
