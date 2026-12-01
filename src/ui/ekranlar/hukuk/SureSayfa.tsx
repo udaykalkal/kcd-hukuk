@@ -3,9 +3,9 @@ import { HesapGecisi } from "./HesapGecisi";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { useMemo, useState } from "react";
 import { type Birim, gunEtiketi, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
-import { gunEkle } from "../../../cekirdek/sure";
+import { hataMetni } from "../../../cekirdek/hata";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
-import { Anahtar, Bolum, FormKarti, FormSatiri } from "../../ds";
+import { Anahtar, Bolum, FormKarti, FormSatiri, TarihAlani, tarihCoz } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { useTebligTuru } from "../ortak/useTebligTuru";
@@ -60,6 +60,10 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
   const { tur: teblig, secim: tebligSecim, eksik: tebligEksik, sec: setTeblig } = useTebligTuru(kural, senaryo.ilk?.teblig);
   // 2.15: no way of service is chosen for the lawyer; until one is picked the day is not calculated
   const h = sureHesabi({ kuralId, tebligat: teblig, gun: tebligEksik ? "" : gun, n, birim, ivedi, tutuklu }, bugunIso);
+  // the rule is not yet confirmed by a lawyer: said in amber above the date, not in small grey under it
+  const onayMetni = hataMetni("onay_bekliyor", {});
+  const onaysiz = h.uyarilar.includes(onayMetni) ? onayMetni : "";
+  const digerUyarilar = h.uyarilar.filter((u) => u !== onayMetni);
   const yazabilir = o.magaza !== null && o.profil !== null;
   const kuralNotu = useKuralNotu("Usul ve genel");
   const paragraf = h.durum === "tamam" && kural ? [`${kural.ad} süresi`, `Ofis içi güvenli gün: ${h.son}`, `Kanuni son gün: ${h.kanuni}`, ...h.adimlar, `Dayanak: ${kural.dayanak}` , ...(kuralNotu ? [kuralNotu] : [])].join("\n") : "";
@@ -114,17 +118,7 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
           )}
           <FormSatiri etiket={gunEtiketi(kural, teblig)} htmlFor="sh-gun">
             <div className="hk-gun">
-              <input
-                className="input num"
-                id="sh-gun"
-                placeholder="GG.AA.YYYY" // katman: baslik-degil
-                inputMode="numeric"
-                autoComplete="off"
-                value={gun}
-                onChange={(e) => degis(() => setGun(e.target.value))}
-              />
-              <button type="button" className="btn sm" onClick={() => degis(() => setGun(gunMetni(bugunIso)))}>Bugün</button>
-              <button type="button" className="btn sm" onClick={() => degis(() => setGun(gunMetni(gunEkle(bugunIso, -1))))}>Dün</button>
+              <TarihAlani id="sh-gun" deger={tarihCoz(gun)} onDegis={(iso) => degis(() => setGun(iso ? gunMetni(iso) : ""))} simdi={simdi} kisayol="dun" />
             </div>
           </FormSatiri>
           {kural?.n === null ? (
@@ -146,6 +140,7 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
           <div className="hk-son" aria-live="polite">
             {h.durum === "tamam" && kural ? (
               <>
+                {onaysiz ? <p className="hk-onay-uyari" role="status">{onaysiz}</p> : null}
                 <span className="eyebrow">{h.kanuni === h.son ? "Kanuni son gün" : "Ofis içi güvenli gün"}</span>
                 <p className="hk-buyuk num">{h.son}</p>
                 <p className="small muted">{h.kanuni === h.son ? "Kanuni son gün aynı" : `Kanuni son gün ${h.kanuni}`}{h.tartismali ? ` · tartışmalı okuma ${h.tartismali}` : ""}</p>
@@ -153,7 +148,7 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
                   {h.adimlar.map((a, i) => <li key={`${i}-${a}`}>{a}</li>)}
                 </ol>
                 {kural.uyari ? <p className="small">{kural.uyari}</p> : null}
-                {h.uyarilar.map((u) => <p key={u} className="small">{u}</p>)}
+                {digerUyarilar.map((u) => <p key={u} className="small">{u}</p>)}
                 <p className="small muted">Dayanak: {kural.dayanak}</p>
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
@@ -166,7 +161,7 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
             ) : tebligEksik ? (
               <p className="hk-bos muted">Tebliğ türünü seçin.</p>
             ) : (
-              <p className="hk-bos muted">Günü yazın ya da Bugün'e basın; son gün ve hesabı burada görünür.</p>
+              <p className="hk-bos muted">Günü yazın ya da takvimden seçin; son gün ve hesabı burada görünür.</p>
             )}
           </div>
           <HesapGecisi/>

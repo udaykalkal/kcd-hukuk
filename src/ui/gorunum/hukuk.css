@@ -65,3 +65,6 @@
 /* 17-U-04: the rows read out of a source's own text, each beside the words they came from */
 .mn-kutu { display: grid; gap: var(--s-2); margin-block: var(--s-3); }
 .mn-alinti { display: block; color: var(--ink-3); overflow-wrap: anywhere; }
+
+/* 19-UB-10: a rule no lawyer has confirmed yet: one amber line above the date */
+.hk-onay-uyari { margin: 0 0 var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--warn-wash); color: var(--warn); font-size: var(--fs-13); }
