@@ -103,4 +103,4 @@ export function emsalListesi(satirlar: readonly EmsalSatir[], p: { arama?: strin
     return katla(s.kunye).includes(arama) || katla(s.dosyaEtiketi).includes(arama) || katla(s.not ?? "").includes(arama);
   });
 }
-export { RESMI_TABLOLAR } from "./tablolar";
+export { RESMI_TABLOLAR, tabloDegeri, type TabloDegeri } from "./tablolar";

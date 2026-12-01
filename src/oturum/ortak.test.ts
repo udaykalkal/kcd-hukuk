@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "./sahteOfis";
 import { sahteOturum } from "./sahteOturum";
-import { ofisIzgara } from "./ortak";
+import { ofisFotografi, ofisIzgara, fotografKurulumSayisi } from "./ortak";
 import { baglantiDurumu } from "./durum";
 import type { Magaza } from "./baglan";
 
@@ -45,5 +45,54 @@ describe("ofisIzgara · masraf from every year", () => {
     const m = yilEkle(await bagla(), "2027", "Z");
     const bir = baglantiDurumu(await bagla()).masrafRaporu?.okunan ?? 0;
     expect(baglantiDurumu(m).masrafRaporu?.okunan).toBeGreaterThan(bir);
+  });
+});
+
+describe("ofisFotografi · one cached office picture (C-3.1)", () => {
+  it("gives the very same picture object for the same store object", async () => {
+    const m = await bagla();
+    const a = ofisFotografi(m);
+    expect(a).not.toBeNull();
+    expect(ofisFotografi(m)).toBe(a);
+  });
+
+  it("builds the picture once for a 50-row list", async () => {
+    const m = await bagla();
+    const once = fotografKurulumSayisi();
+    for (let i = 0; i < 50; i++) ofisFotografi(m);
+    expect(fotografKurulumSayisi() - once).toBe(1);
+  });
+
+  it("does not go stale: a new store object gives a new picture built from the new store", async () => {
+    const m = await bagla();
+    const a = ofisFotografi(m);
+    const yeni = yilEkle(m, "2027", "Z");
+    const b = ofisFotografi(yeni);
+    expect(b).not.toBe(a);
+    expect(a?.masrafYillari).toEqual([2026]);
+    expect(b?.masrafYillari).toEqual([2027, 2026]);
+    expect(ofisFotografi(m)).toBe(a);
+  });
+
+  it("is null before a connection", () => {
+    expect(ofisFotografi(null)).toBeNull();
+  });
+
+  it("holds the retired set as a Set and the finished hearings apart from the live ones", async () => {
+    const f = ofisFotografi(await bagla());
+    expect(f?.emekli).toBeInstanceOf(Set);
+    expect(Array.isArray(f?.bitenDurusmalar)).toBe(true);
+  });
+
+  it("keeps ofisIzgara as an alias: same field names, retired numbers still an array, same object per store", async () => {
+    const m = await bagla();
+    const g = ofisIzgara(m);
+    const f = ofisFotografi(m);
+    expect(ofisIzgara(m)).toBe(g);
+    expect(g?.davalar).toBe(f?.davalar);
+    expect(g?.masraf).toBe(f?.masraf);
+    expect(Array.isArray(g?.emekli)).toBe(true);
+    expect([...(g?.emekli ?? [])].sort()).toEqual([...(f?.emekli ?? [])].sort());
+    expect(ofisIzgara(null)).toBeNull();
   });
 });
