@@ -3,7 +3,7 @@ import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, sorusturmaSatirlar
 import { gundemIlgili, gundemSirala, type GundemDosya } from "../../../alan/hukuk/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { Bolum, Kapsul, ListeSatiri } from "../../ds";
-import { gazeteGetir, maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
+import { gazeteGetir, maddeBaglantisi, sayiBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { Ikon } from "../../app/Ikon";
 
 function gunYaz(iso: string): string {
@@ -29,6 +29,7 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
   const [faz, setFaz] = useState<"okunuyor" | "hazir" | "hata">("okunuyor");
   const [maddeler, setMaddeler] = useState<GazeteMadde[]>([]);
   const [tarih, setTarih] = useState("");
+  const [kesilen, setKesilen] = useState(0);
   const [hata, setHata] = useState("");
   const dosyalar = acikDosyalar(okuma);
 
@@ -49,6 +50,7 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
       }
       setTarih(sonuc.tarih);
       setMaddeler(sonuc.maddeler);
+      setKesilen(sonuc.kesilen ?? 0);
       setFaz("hazir");
     });
     return () => {
@@ -80,6 +82,11 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
               );
             })}
           </ul>
+        ) : null}
+        {faz === "hazir" && kesilen > 0 ? (
+          <p className="small muted" role="status">
+            +{kesilen} başlık daha{sayiBaglantisi(tarih) ? <> · <a href={sayiBaglantisi(tarih) as string} target="_blank" rel="noopener noreferrer">{gunYaz(tarih)} sayısının tamamı (yeni sekmede açılır)</a></> : null}
+          </p>
         ) : null}
       </>
     </Bolum>

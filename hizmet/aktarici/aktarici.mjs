@@ -819,6 +819,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const ofis = ofisDeposu({ jetonYolu, gizliAd, getir });
   /** The gazette pages already fetched, by the day that was asked for. */
   const gazeteler = new Map();
+  const gazeteYok = new Map();
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
   // the office database (docs/VERITABANI.md): only the trial environment may be written until the configuration opens the real one
   const uyku = ictihatUyku({ getir });
@@ -1670,22 +1671,27 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       const istenen = u.searchParams.get("gun") ?? "";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(istenen)) return yanit(res, 400, { kod: "gazete_okunamadi" });
-      if (gazeteler.has(istenen)) return yanit(res, 200, gazeteler.get(istenen));
-      // no issue on a weekend or holiday: the last one before it, at most six days back
+      // an issue is kept under ITS OWN date. A day with no issue (not out yet, or a holiday) is remembered for ten minutes, so the
+      // page asks again later instead of showing yesterday's issue as today's until the service restarts
       let gun = istenen;
       for (let i = 0; i < 6; i++) {
+        if (gazeteler.has(gun)) return yanit(res, 200, gazeteler.get(gun));
         const [yil, ay, no] = gun.split("-");
-        try {
-          const y = await getir(`https://www.resmigazete.gov.tr/eskiler/${yil}/${ay}/${yil}${ay}${no}.htm`, { signal: AbortSignal.timeout(20_000) });
-          if (y.status === 200) {
-            const bayt = Buffer.from(await y.arrayBuffer()).subarray(0, 2_000_000);
-            const sonuc = { tarih: gun, govde: bayt.toString("base64") };
-            gazeteler.set(istenen, sonuc);
-            if (gazeteler.size > 12) gazeteler.delete(gazeteler.keys().next().value);
-            return yanit(res, 200, sonuc);
+        if (!((gazeteYok.get(gun) ?? 0) > simdi() - 600_000)) {
+          try {
+            const y = await getir(`https://www.resmigazete.gov.tr/eskiler/${yil}/${ay}/${yil}${ay}${no}.htm`, { signal: AbortSignal.timeout(20_000) });
+            if (y.status === 200) {
+              const bayt = Buffer.from(await y.arrayBuffer()).subarray(0, 2_000_000);
+              const sonuc = { tarih: gun, govde: bayt.toString("base64") };
+              gazeteler.set(gun, sonuc);
+              gazeteYok.delete(gun);
+              if (gazeteler.size > 12) gazeteler.delete(gazeteler.keys().next().value);
+              return yanit(res, 200, sonuc);
+            }
+            gazeteYok.set(gun, simdi());
+          } catch {
+            return yanit(res, 502, { kod: "gazete_okunamadi" });
           }
-        } catch {
-          return yanit(res, 502, { kod: "gazete_okunamadi" });
         }
         gun = new Date(new Date(`${gun}T12:00:00Z`).getTime() - 86_400_000).toISOString().slice(0, 10);
       }

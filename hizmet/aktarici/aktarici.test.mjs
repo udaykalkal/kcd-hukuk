@@ -1346,3 +1346,35 @@ test("only the manual check fetches sources; status, heartbeat and publication r
   assert.equal(calls.length,afterCheck);
   assert.ok(!calls.some(url=>url.includes("sheets.googleapis")));
 });
+
+test("Resmî Gazete (2.20): a sayı kendi tarihi altında saklanır; bugünün sayısı çıkmadıysa önceki gösterilir ve bugün sonra yeniden denenir", async () => {
+  const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: [] }));
+  writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  const istenen = [];
+  let bugunCikti = false;
+  const getir = async (adres) => {
+    istenen.push(adres.slice(-12, -4));
+    if (adres.endsWith("/20261125.htm") && bugunCikti) return new Response("<html>bugun</html>");
+    return adres.endsWith("/20261124.htm") ? new Response("<html>dun</html>") : new Response("yok", { status: 404 });
+  };
+  let an = Date.now();
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, simdi: () => an });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const cookie = `kcd_o=${oturumImzala(SIR, "uye@example.test", Date.now() + 3_600_000)}`;
+  const al = async (gun) => { const y = await (await fetch(`${taban}/aktarici/gazete?gun=${gun}`, { headers: { cookie } })).json(); return [y.tarih, Buffer.from(y.govde, "base64").toString()]; };
+  assert.deepEqual(await al("2026-11-25"), ["2026-11-24", "<html>dun</html>"]);
+  assert.deepEqual(istenen, ["20261125", "20261124"]);
+  // asked again at once: nothing is fetched, and yesterday's issue is not stored under today's date
+  assert.deepEqual(await al("2026-11-25"), ["2026-11-24", "<html>dun</html>"]);
+  assert.deepEqual(istenen, ["20261125", "20261124"]);
+  // yesterday's own date is a cache hit: it was stored under its own date
+  assert.deepEqual(await al("2026-11-24"), ["2026-11-24", "<html>dun</html>"]);
+  assert.equal(istenen.length, 2);
+  // today's issue comes out; ten minutes later the page tries today again
+  bugunCikti = true;
+  an += 11 * 60_000;
+  assert.deepEqual(await al("2026-11-25"), ["2026-11-25", "<html>bugun</html>"]);
+  await new Promise((r) => sunucu.close(r));
+});
