@@ -293,6 +293,57 @@ export function baglantiDuzenlemesiDenetle({ istekler, yonetici, sekmeler }) {
   return { ok: true };
 }
 
+// ---------- M3: settings that decide who is trusted are the administrator's ----------
+
+/** AYARLAR keys only an administrator writes: the office approvals, the assistant's models, the Drive places, the clean start and the official tables. */
+const YONETICI_AYAR_ANAHTARLARI = new Set(["ofisonay", "ofisonaygecmis", "asistanmodelleri", "driveyerleri", "temizbaslangic"]);
+const YONETICI_AYAR_ONEKI = "resmitablo.";
+const AYAR_OKUMA_EN_COK_SATIR = 5000;
+
+/** A settings key as compared: trimmed, lower case (a key typed another way is the same key). */
+const ayarAnahtari = (v) => String(v ?? "").trim().toLowerCase();
+const yoneticiAnahtariMi = (v) => {
+  const k = ayarAnahtari(v);
+  return YONETICI_AYAR_ANAHTARLARI.has(k) || k.startsWith(YONETICI_AYAR_ONEKI);
+};
+
+/**
+ * A member's write into AYARLAR: allowed unless a row of the range already holds an administrator-only key (writing any cell of
+ * that row changes it) or the range writes such a key into the key column. The key column is read from the tab's own heading
+ * (ANAHTAR), else it is the first column. A tab that cannot be read, or a range that is not plain cells, is refused.
+ */
+async function ayarYazimiMi({ yazimlar, oku }) {
+  const araliklar = [];
+  for (const y of yazimlar) {
+    const { sekme, hucre } = aralikAyir(y?.aralik);
+    if (sekme === null || buyukKatla(sekme) !== "AYARLAR") continue;
+    const h = hucreAyir(hucre);
+    if (!h || h.r2 > AYAR_OKUMA_EN_COK_SATIR || !Array.isArray(y.degerler)) return false;
+    araliklar.push({ h, degerler: y.degerler });
+  }
+  if (araliklar.length === 0) return true;
+  let satirlar;
+  try {
+    satirlar = await oku(`'AYARLAR'!A1:B${Math.max(...araliklar.map((x) => x.h.r2))}`);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(satirlar)) return false;
+  const baslik = Array.isArray(satirlar[0]) ? satirlar[0].map(buyukKatla) : [];
+  const anahtarSutunu = Math.max(0, baslik.findIndex((x) => x === "ANAHTAR" || x === "KEY"));
+  for (const { h, degerler } of araliklar) {
+    for (let r = h.r1; r <= h.r2; r++) {
+      const var_ = Array.isArray(satirlar[r - 1]) ? satirlar[r - 1][anahtarSutunu] : "";
+      if (yoneticiAnahtariMi(var_)) return false;
+      if (anahtarSutunu >= h.c1 && anahtarSutunu <= h.c2) {
+        const yeni = Array.isArray(degerler[r - h.r1]) ? degerler[r - h.r1][anahtarSutunu - h.c1] : "";
+        if (yoneticiAnahtariMi(yeni)) return false;
+      }
+    }
+  }
+  return true;
+}
+
 /**
  * Who may write which tab of the connection file. The program itself writes AYARLAR (everybody, the office settings) and, as
  * yönetici, EKİP (team management), the template-folder row of KLASÖRLER and, in the shape above, the calendar cells of
@@ -308,7 +359,11 @@ export async function baglantiYazimlariDenetle({ yazimlar, yonetici, oku, kisi =
     const { sekme, hucre } = aralikAyir(y?.aralik);
     if (sekme === null) return BAGLANTI_RET;
     const ad = buyukKatla(sekme);
-    if (ad === "AYARLAR") continue;
+    if (ad === "AYARLAR") {
+      // the office settings are written by everybody, except the keys that decide who is trusted (those are the yönetici's)
+      if (yonetici || (await ayarYazimiMi({ yazimlar: [y], oku }))) continue;
+      return BAGLANTI_RET;
+    }
     if (ad === "EKIP" && yonetici) continue;
     // a member saves their own photo: the one cell of their own EKİP row, in a request of its own
     if (ad === "EKIP" && (await ekipFotoYazimiMi({ yazimlar, kisi, oku }))) continue;

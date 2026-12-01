@@ -344,3 +344,47 @@ test("FOTO: yönetici EKİP'e eskisi gibi yazar; üyenin fotoğraf izni yönetic
   const y = await K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "'EKİP'!E3", degerler: [[""]] }], yonetici: true, kisi: "sahip@example.test", oku: ekipOku(EKIP_SATIRLARI) });
   assert.equal(y.ok, true);
 });
+
+// ---------- M3: the settings that decide who is trusted are the administrator's ----------
+
+const AYAR_BASLIK = ["ANAHTAR", "DEĞER"];
+const AYAR_SATIRLARI = [
+  AYAR_BASLIK,
+  ["tema", '"acik"'],
+  ["ofisOnay", "{}"],
+  ["  OfisOnayGecmis ", "[]"],
+  ["asistanModelleri", "{}"],
+  ["driveYerleri", "{}"],
+  ["temizBaslangic", '"2026-01-01"'],
+  ["resmiTablo.kidem-tavani", "{}"],
+  ["kilit", "15"],
+];
+const ayarOku = (satirlar) => async (aralik) => satirlar.slice(0, Number(/(\d+)$/.exec(aralik)?.[1] ?? 0));
+const ayarDenetle = (yazimlar, { yonetici = false, satirlar = AYAR_SATIRLARI } = {}) => K.baglantiYazimlariDenetle({ yazimlar, yonetici, kisi: "ayse@example.test", oku: ayarOku(satirlar) });
+
+test("M3: üye yönetici ayarlarının anahtarını adıyla da, satırının üzerine yazarak da yazamaz; sıradan anahtarlar açık kalır", async () => {
+  // naming the key in a new or full row
+  for (const anahtar of ["ofisOnay", "ofisOnayGecmis", "asistanModelleri", "driveYerleri", "temizBaslangic", "resmiTablo.aaut", "  OFISONAY  ", "RESMITABLO.kidem-tavani"]) {
+    const s = await ayarDenetle([{ aralik: "'AYARLAR'!A20:B20", degerler: [[anahtar, "{}"]] }]);
+    assert.deepEqual([s.ok, s.durum, s.kod], [false, 403, "baglanti_yazma_yasak"], anahtar);
+  }
+  // writing the value cell (or any cell) of the row that holds the key, without naming it
+  for (const aralik of ["'AYARLAR'!B3", "AYARLAR!B4", "'AYARLAR'!A5:B5", "'AYARLAR'!B6", "'AYARLAR'!B7", "'AYARLAR'!B8"]) {
+    const s = await ayarDenetle([{ aralik, degerler: [aralik.includes("A") ? ["x", "{}"] : ["{}"]] }]);
+    assert.deepEqual([s.ok, s.kod], [false, "baglanti_yazma_yasak"], aralik);
+  }
+  // a block that only touches a protected row somewhere inside it
+  assert.equal((await ayarDenetle([{ aralik: "'AYARLAR'!A2:B4", degerler: [["tema", "1"], ["ofisOnay", "1"], ["x", "1"]] }])).ok, false);
+  // a request with one good range and one bad range is refused whole
+  assert.equal((await ayarDenetle([{ aralik: "'AYARLAR'!B2", degerler: [["x"]] }, { aralik: "'AYARLAR'!B3", degerler: [["x"]] }])).ok, false);
+  // ordinary keys stay open: a new row, the value of an existing ordinary row
+  assert.equal((await ayarDenetle([{ aralik: "'AYARLAR'!A20:B20", degerler: [["kilit", "30"]] }])).ok, true);
+  assert.equal((await ayarDenetle([{ aralik: "AYARLAR!B2", degerler: [["x"]] }])).ok, true);
+  assert.equal((await ayarDenetle([{ aralik: "AYARLAR!B9", degerler: [["20"]] }])).ok, true);
+  // the administrator writes all of them
+  for (const aralik of ["'AYARLAR'!B3", "'AYARLAR'!A20:B20"]) assert.equal((await ayarDenetle([{ aralik, degerler: [aralik.includes("A") ? ["ofisOnay", "{}"] : ["{}"]] }], { yonetici: true })).ok, true, aralik);
+  // when the tab cannot be read a member's settings write is refused (it fails closed), the administrator's is not
+  const okunamaz = async () => { throw new Error("okunamadi"); };
+  assert.equal((await K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "AYARLAR!B2", degerler: [["x"]] }], yonetici: false, kisi: "a@b.test", oku: okunamaz })).ok, false);
+  assert.equal((await K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "AYARLAR!B2", degerler: [["x"]] }], yonetici: true, kisi: "a@b.test", oku: okunamaz })).ok, true);
+});
