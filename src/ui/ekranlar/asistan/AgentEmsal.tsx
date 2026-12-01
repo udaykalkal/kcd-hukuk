@@ -41,11 +41,13 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // the words selected in the open paper start the search; with nothing selected the file's own text does. Said before anything runs.
+  const [secili] = useState(() => (taslak?.baglam?.()?.secilen ?? "").trim());
   const taslakId = `dosya:${dosya.kayitNo}`;
   const baglam: EmsalBaglami = useMemo(
     () => ({
       taslakId,
-      taslak: () => ({ ad: dosya.baslik || dosya.kayitNo, metin: dosya.emsal?.metin ?? "" }),
+      taslak: () => ({ ad: secili ? "Seçili metin" : dosya.baslik || dosya.kayitNo, metin: secili || (dosya.emsal?.metin ?? "") }),
       dosyaNo: dosya.kayitNo,
       ozet: "",
       adlar: dosya.emsal?.adlar ?? [],
@@ -53,7 +55,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
       oturum: oturum.islem,
       soruIstemi: DOSYA_SORU_ISTEMI,
     }),
-    [taslakId, dosya.baslik, dosya.kayitNo, dosya.emsal, bugun, oturum.islem],
+    [taslakId, secili, dosya.baslik, dosya.kayitNo, dosya.emsal, bugun, oturum.islem],
   );
 
   function kararAc(a: EmsalAday, soru: HukukiSoru) {
@@ -80,6 +82,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
       <div className="ag-emsal-bas">
         <button type="button" className="btn ghost sm" onClick={onGeri}><Ikon ad="chevL" sm />Konuşmaya dön</button>
       </div>
+      {secili ? <p className="small muted" role="status">Arama seçtiğiniz sözlerden başlayacak: “{secili.length > 160 ? `${secili.slice(0, 157)}…` : secili}”</p> : null}
       {anahtarVar === null ? null : anahtarVar ? (
         <>
           <EmsalBul
