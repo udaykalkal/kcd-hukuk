@@ -21,6 +21,8 @@ export interface KonusmaDosyasi {
   klasor: string;
   /** What "Emsal bul" reads when no draft is open: the dosya's fields, saved Dava özeti and latest notes as one text, and the names that never go into a search. */
   emsal?: { metin: string; adlar: readonly string[] };
+  /** What the empty conversation suggests: days to the next hearing (0 = today) and the name of the nearest open deadline. */
+  oneri?: { durusmaGunSonra: number | null; acikSure: string | null };
 }
 
 /** Where the conversation is drawn: the Asistan page, a file's panel, or the document window's side panel. */

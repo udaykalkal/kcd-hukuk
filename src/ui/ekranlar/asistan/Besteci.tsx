@@ -52,6 +52,8 @@ export interface BesteciProps {
   baglam: ReactNode;
   /** What the job proposes to read from the file's folder, drawn under the context line. */
   oneri?: ReactNode;
+  /** The quiet suggestion of another job for what is typed; pressing sets the chip. */
+  niyet?: { etiket: string; sec: () => void } | undefined;
   /** The privacy line under the box. */
   gizlilik: string;
   /** Raised each time the box should take the caret at the end of the text. */
@@ -169,6 +171,7 @@ export function Besteci(p: BesteciProps) {
     <div className="bst-kok" ref={kok}>
       <div className="bst-baglam">{p.baglam}</div>
       {p.oneri}
+      {p.niyet ? <button type="button" className="btn ghost sm bst-niyet" onClick={p.niyet.sec}>Öneri: {p.niyet.etiket} olarak çalıştır</button> : null}
       <div className="bst-kutu">
         {p.panel ? (
           <div className="bst-panel">

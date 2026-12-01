@@ -169,6 +169,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     }),
     adlar: [hucre(satir, "muvekkil"), hucre(satir, "karsi")].filter(Boolean),
   };
+  // what the Asistan suggests in an empty conversation: a hearing within days, the nearest open deadline
+  const durusmaGun = sira.filter((r) => r.tur === "durusma" && !r.bekliyor).map((r) => r.gun).sort((a, b) => a - b)[0] ?? null;
+  const sureAdi = sira.find((r) => r.tur === "sure")?.ne ?? null;
   const acikSure = sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit).length;
   const kalanlar = [durusmalar.length ? `${durusmalar.length} gelecek duruşma` : "", acikSure ? `${acikSure} açık süre` : "", acikIs ? `${acikIs} açık görev` : ""].filter(Boolean);
   // the money is read only while the closing window is open
@@ -402,7 +405,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             {...(taslakKol ? { taslak: taslakKol } : {})}
             {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
             simdi={simdi}
-            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma }}
+            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma, oneri: { durusmaGunSonra: durusmaGun, acikSure: sureAdi } }}
             onTaslakAc={editoruAc}
             onBelgeAc={(baslik, metin) => {
               const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);

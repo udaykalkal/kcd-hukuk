@@ -360,3 +360,21 @@ describe("18-A-04 the folder's documents are said before anything is read", () =
     expect(screen.queryByRole("button", { name: /Dosya klasöründen/ })).toBeNull();
   });
 });
+
+describe("18-A-05 the empty file panel", () => {
+  it("shows three suggestions for the file; pressing 'Dosyayı özetle' sends a turn reading the folder's documents", async () => {
+    const istemler: string[] = [];
+    const k = kaynak();
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Özet yanıtı", model: "sahte" }) }, belgeler: k });
+    await agentAc();
+    const liste = await screen.findByRole("list", { name: "Öneriler" });
+    expect(within(liste).getAllByRole("button").map((b) => b.textContent)).toEqual(["Dosyayı özetle", "Eksikleri bul", "Tarih ve süreleri çıkar"]);
+    expect(k.okunan).toEqual([]);
+    await new Promise((r) => setTimeout(r, 50));
+    await act(async () => { fireEvent.click(within(liste).getByRole("button", { name: "Dosyayı özetle" })); });
+    expect(await screen.findByText("Özet yanıtı")).toBeTruthy();
+    expect(istemler[0]).toContain("GÖREV\nDosya ve belgeleri özetle");
+    expect(istemler[0]).toContain("metin f1");
+    expect(kutu().value).toBe("");
+  });
+});

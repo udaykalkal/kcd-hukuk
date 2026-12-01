@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { turKur, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
+import { niyetOner, oneriler, turKur, type Oneri, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
 import { sablonTuru } from "../../../alan/belge/sorgular";
 import { dosyaBul } from "../../../alan/dosya/sorgular";
 import { dosyaSifati } from "../../../alan/dosya/sorguSifat";
@@ -171,6 +171,15 @@ export function AsistanKonusma({
   const karar: TurKarari = turKur(girdi(is, yazi));
   // would the folder be proposed (whatever is ticked)? asked of the engine with every proposed document counted
   const oneriVar = (() => { const k = turKur(girdi(is, yazi, oneriListesi.length)); return k.izinli && k.klasordenOner; })();
+  const oneriListesiBos = oneriler({ dosyaVar: dosya !== undefined, durusmaGunSonra: dosya?.oneri?.durusmaGunSonra ?? null, acikSure: dosya?.oneri?.acikSure ?? null });
+  /** Pressing a suggestion sends a turn at once; when the engine says it lacks something, the job is chosen instead and the need is shown. */
+  function oneriGonder(o: Oneri) {
+    const k = turKur(girdi(o.is, o.soru));
+    if (k.izinli) void gonder({ karar: k, soru: o.soru }, false);
+    else isSec(o.is);
+  }
+  // a quiet line when the sentence clearly asks for another job; nothing changes by itself
+  const niyet = is === "sor" ? niyetOner(yazi, belgeler.length + ek.ekler.length) : null;
   const gonderilebilir = modelli && !gonderiliyor && karar.izinli;
 
   function belgeSecAc() {
@@ -182,11 +191,12 @@ export function AsistanKonusma({
       ? { metin: karar.eksik, ...(belgeli && (karar.eylem === "dosyaSec" || karar.eylem === "belgeSec" || karar.eylem === "ikiBelgeSec") ? { eylem: { ad: "Seç", calistir: belgeSecAc } } : {}) }
       : null;
 
-  async function gonder(yeniden?: { karar: Izinli; soru: string }) {
-    const tur = yeniden ?? (karar.izinli ? { karar, soru: karar.korunanSablonAc && sablon && !yazi.trim() ? sablon.ad : karar.soru } : null);
+  async function gonder(verilen?: { karar: Izinli; soru: string }, yeniden = verilen !== undefined) {
+    const tur = verilen ?? (karar.izinli ? { karar, soru: karar.korunanSablonAc && sablon && !yazi.trim() ? sablon.ad : karar.soru } : null);
     if (!tur || !modelli || gonderiliyor) return;
     const { karar: k, soru } = tur;
-    if (!yeniden) {
+    // a suggestion or a retry is sent as given: the box and the chip are not touched
+    if (!verilen) {
       setYazi("");
       setIs("sor");
     }
@@ -317,6 +327,7 @@ export function AsistanKonusma({
       kapali={!modelli || gonderiliyor}
       gonder={() => void gonder()}
       baglam={baglamSatiri}
+      niyet={niyet ? { etiket: niyet.etiket, sec: () => isSec(niyet.is) } : undefined}
       oneri={oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : undefined}
       gizlilik={modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
       odak={odak}
@@ -393,6 +404,7 @@ export function AsistanKonusma({
       ek={ek}
       besteci={besteci}
       konusma={konusma}
+      oneriler={modelli ? <ul className="bst-oneriler" aria-label="Öneriler">{oneriListesiBos.map((o) => <li key={o.etiket}><button type="button" className="btn ghost bst-oneriler-dugme" disabled={gonderiliyor} onClick={() => oneriGonder(o)}>{o.etiket}</button></li>)}</ul> : null}
       secimler={secimler}
       emsal={dosya && emsalAcik && ictihatPlug ? <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} /> : null}
     />

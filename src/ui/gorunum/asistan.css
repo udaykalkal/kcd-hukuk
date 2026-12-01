@@ -277,3 +277,9 @@
 .bst-oneri-liste label { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) 0; min-width: 0; overflow-wrap: anywhere; }
 .bst-oneri-tarih { margin-left: auto; color: var(--ink-3); font-size: var(--fs-13); flex: none; }
 .bst-oneri-alt { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* the three suggestions of an empty conversation, and the quiet hint of another job */
+.bst-oneriler { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.bst-oneriler-dugme { height: auto; min-height: 32px; padding: var(--s-1) var(--s-3); color: var(--accent); text-align: left; white-space: normal; }
+.bst-bos > p { margin: 0; }
+.bst-niyet { align-self: flex-start; height: auto; min-height: 28px; padding: 0 var(--s-1); color: var(--accent); white-space: normal; text-align: left; }

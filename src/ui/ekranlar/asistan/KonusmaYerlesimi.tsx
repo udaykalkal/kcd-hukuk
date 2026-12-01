@@ -6,7 +6,7 @@ import type { BilgisayardanEk } from "./BilgisayardanEk";
  * is at the bottom; on the Asistan page the first screen is a greeting with the composer under it, and the composer drops to the
  * bottom once there are messages. Files dragged over any of it are taken by `ek`.
  */
-export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secimler, emsal }: {
+export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secimler, emsal, oneriler }: {
   dosyali: boolean;
   basladi: boolean;
   ek: BilgisayardanEk;
@@ -15,6 +15,8 @@ export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secim
   secimler: ReactNode;
   /** The precedent steps, drawn beside the conversation (a strip under it in a narrow panel). */
   emsal: ReactNode;
+  /** The three suggestions of an empty conversation. */
+  oneriler?: ReactNode;
 }) {
   if (dosyali) {
     const govde = (
@@ -22,7 +24,7 @@ export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secim
         <div className="ag-kok ag-sade" {...ek.birakma}>
           {ek.ortu}
           <div className="as-msgs ag-msgs">
-            {basladi ? <div className="card-b">{konusma}</div> : <p className="bst-bos">Dosya hakkında sorun ya da görev için / yazın.</p>}
+            {basladi ? <div className="card-b">{konusma}</div> : <div className="bst-bos"><p>Dosya hakkında sorun ya da görev için / yazın.</p>{oneriler}</div>}
           </div>
           <div className="ag-yazim">{besteci}</div>
         </div>
@@ -46,6 +48,7 @@ export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secim
               <h2>Nasıl yardımcı olabilirim?</h2>
               <p className="as-sub">Doğrudan sorabilir, görevler için / yazabilirsiniz.</p>
               <div className="as-comp">{besteci}</div>
+              {oneriler}
             </div>
           ) : (
             <div className="card-b">{konusma}</div>
