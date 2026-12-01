@@ -30,11 +30,15 @@ export function avatarHarfleri(ad: string): string {
 
 export function Avatar({ ad, foto, boyut = "sm", sinif }: { ad: string; foto?: string | null | undefined; boyut?: AvatarBoyut; sinif?: string | undefined }) {
   const [bozuk, bozukKoy] = useState<string | null>(null);
+  // the picture that has arrived: until then (a reference answered by the route may take a moment) the initials stay in the same box
+  const [yuklu, yukluKoy] = useState<string | null>(null);
   const goster = foto && bozuk !== foto ? foto : null;
+  const geldi = goster !== null && yuklu === goster;
   const ton = avatarTonu(ad);
   return (
     <span className={`avt avt-${boyut}${sinif ? ` ${sinif}` : ""}`} data-ton={ton} title={ad} {...(goster ? {} : { role: "img" })}>
-      {goster ? <img src={goster} alt={ad} loading="lazy" decoding="async" draggable={false} onError={() => bozukKoy(goster)} /> : <span aria-hidden="true">{avatarHarfleri(ad)}</span>}
+      {goster ? <img key={goster} src={goster} alt={ad} className={geldi ? "avt-yuklu" : undefined} loading="lazy" decoding="async" draggable={false} ref={(el) => { if (el?.complete && el.naturalWidth > 0 && yuklu !== goster) yukluKoy(goster); }} onLoad={() => yukluKoy(goster)} onError={() => bozukKoy(goster)} /> : null}
+      {geldi ? null : <span aria-hidden="true">{avatarHarfleri(ad)}</span>}
     </span>
   );
 }

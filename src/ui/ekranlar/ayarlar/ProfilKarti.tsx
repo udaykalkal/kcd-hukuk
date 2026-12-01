@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fotoAdresi } from "../../../alan/kisi/sorgu";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { cikisYapVeGit } from "../../../oturum/cikisIstegi";
 import { anahtarDeposu } from "../../../cekirdek/sifreli";
@@ -39,7 +40,8 @@ export function ProfilKarti({ tercih, onTercih }: { tercih: Tercih; onTercih: (t
   const komut = useKomut();
   const [fotoAcik, fotoAcikKoy] = useState(false);
   const kisa = oturum.profil?.kisa ?? "";
-  const ownFoto = oturum.magaza?.baglanti?.ekip.find((e) => e.kisa === kisa)?.foto ?? "";
+  // the raw cell is an inline picture or a reference; only what can be shown counts as "their own photo"
+  const ownFoto = fotoAdresi(oturum.magaza?.baglanti?.ekip.find((e) => e.kisa === kisa)?.foto ?? "");
   return (
     <>
       <Kart

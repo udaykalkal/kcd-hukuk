@@ -44,6 +44,17 @@ describe("Ayarlar › Ben › Fotoğraf", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Varsayılana dön" })).toBeNull());
   });
 
+  it("17-U-05 (R5): a team cell holding a reference is a photo of their own: the avatar asks the route for it, and 'Varsayılana dön' is offered", async () => {
+    const t = await hazir();
+    const g = t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "EKİP") as string[][];
+    const sut = (g[0] ?? []).indexOf("FOTOĞRAF");
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "EKİP", g.findIndex((r) => r[0] === "AY") + 1, sut + 1, "foto:abc12345");
+    await t.oturum.baglan();
+    ac(t);
+    expect(await screen.findByRole("button", { name: "Varsayılana dön" })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector(".ben-foto img")?.getAttribute("src")).toBe("/aktarici/foto/abc12345"));
+  });
+
   it("refuses an SVG, a file that only claims to be a picture, and an oversize file, in plain Turkish; nothing is written", async () => {
     const t = await hazir();
     ac(t);
