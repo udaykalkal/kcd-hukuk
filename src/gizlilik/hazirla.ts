@@ -2,7 +2,7 @@ import type { Kurus } from "../cekirdek/para";
 import { temizYap, type Temiz } from "../cekirdek/temiz";
 import { VERI_HATIRLATMA, VERI_KURALI, veriBlok, veriTemizle, yeniKapi } from "../cekirdek/veriBlok";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
-import { akilliKes, belgeButcesiAdil } from "./kes";
+import { akilliKes, belgeButcesiAdil, kesSecenegi } from "./kes";
 import { adAdaylari, MaskeTablosu, maskeMetni, type MaskeSayilari } from "./maske";
 import { gorevAdi, varsayilanKip, yonerge, type YonergeKipi } from "./yonerge";
 
@@ -255,7 +255,7 @@ export function hazirla(istek: Istek): Sonuc<Hazir> {
   if (secilmeyen) return red("belge_secilmedi", { ad: secilmeyen.ad });
 
   const kip = istek.kip ?? varsayilanKip(istek.is);
-  const kesSecenek = { tarihleriKoru: istek.is === "takvim", kelimeleriKoru: istek.is === "arastir" };
+  const kesSecenek = kesSecenegi(istek.is);
   const butce = belgeButcesiAdil(istek.belgeler, istek.butce?.toplam ?? VARSAYILAN_BUTCE.toplam, istek.butce?.her ?? VARSAYILAN_BUTCE.her, istek.soru, kesSecenek);
   const tutarlar = istek.gizlenecekTutarlar;
   const tablo = new MaskeTablosu();

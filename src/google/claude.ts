@@ -5,6 +5,8 @@ import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 export interface ModelSecenek {
   model?: string;
   modelTier: string;
+  /** The engine's job name (`cevap`, `yaz`, `eksik` …): the relay chooses the reasoning effort by it when the person chose none. */
+  is?: string;
   effort?: string;
   /** The key to use: "kendi:<id>" or "ofis:<id>". Absent = the person's first key, else the office's. */
   anahtar?: string;

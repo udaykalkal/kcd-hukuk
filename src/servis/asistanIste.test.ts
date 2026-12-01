@@ -73,7 +73,14 @@ describe("one Asistan request, from the lawyer's picks to the answer", () => {
     expect(k.okunan).toEqual([]);
   });
 
-  it("refuses incomplete comparison sources before sending anything",async()=>{const {oturum,istemler}=await kur(kaynak());const r=await asistanIste(oturum,{is:"rapor",rapor:"Karşılaştır",soru:"İki sürümü incele",belgeler:[{id:"b1",ad:"Eski"},{id:"b2",ad:"Yeni"}]},BUGUN); expect(r).toMatchObject({durum:"red",kod:"kapsam_eksik"});expect(istemler).toHaveLength(0);});
+  // 16-K1-12: replaces "refuses incomplete comparison sources before sending anything" (a shortened source no longer blocks a review job)
+  it("a shortened source no longer blocks a comparison: it is sent with a notice, and the answer says what was cut", async () => {
+    const { oturum, istemler } = await kur(kaynak());
+    const r = await asistanIste(oturum, { is: "rapor", rapor: "Karşılaştır", soru: "İki sürümü incele", belgeler: [{ id: "b1", ad: "Eski" }, { id: "b2", ad: "Yeni" }] }, BUGUN);
+    expect(r.durum).toBe("yanit");
+    expect(istemler).toHaveLength(1);
+    if (r.durum === "yanit") expect(r.kapsam).toContain("Kısaltıldı: Yeni");
+  });
   it("no model on the host is said plainly", async () => {
     const t = sahteOturum({ kimlik: "ayse@example.test", belgeler: kaynak() });
     await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
@@ -106,5 +113,157 @@ describe("one Asistan request, from the lawyer's picks to the answer", () => {
     expect(s.durum).toBe("yanit");
     expect(istemler[0]).toContain("Karar metni burada.");
     if (s.durum === "yanit") expect(s.kapsam).toContain("Okunan: 0 belge, 1 karar (siz seçtiniz)");
+  });
+});
+
+// ── 16-K1-12: the request service ────────────────────────────────────────────────────────────────────────────────────────
+
+const para = (n: number, ek = ""): string => `${"Usul işlemleri tutanağa geçirildi ve taraflara bildirildi. ".repeat(Math.ceil(n / 55)).slice(0, n)}${ek}`;
+
+function kaynakMetin(metinler: Record<string, string>, kisaltilan: string[] = []): BelgeKaynagi {
+  return {
+    kokler: async () => ({ ok: true, deger: [] }),
+    liste: async () => ({ ok: false, kod: "klasor_yok" }),
+    ara: async () => ({ ok: true, deger: [] }),
+    metin: async (id) => ({ ok: true, deger: { id, ad: id, metin: metinler[id] ?? "", kisaltildi: kisaltilan.includes(id) } }),
+  };
+}
+
+async function kurSecenekli(k: BelgeKaynagi) {
+  const istemler: string[] = [];
+  const secenekler: Record<string, unknown>[] = [];
+  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (istem: string, se: unknown) => (istemler.push(istem), secenekler.push(se as Record<string, unknown>), { text: "Yanıt metni", model: "sahte" }) }, belgeler: k });
+  await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+  await t.oturum.ac();
+  return { oturum: t.oturum, istemler, secenekler };
+}
+
+describe("a long file is not lost (E06, E12, G4, G5)", () => {
+  it("E06: a search word in the middle of a 300,000-character file reaches the model (arastir)", async () => {
+    const orta = `${para(150_000)}\n\nARANAN-SOZCUK geçen tek paragraf burada.\n\n${para(149_000)}`;
+    const { oturum, istemler } = await kurSecenekli(kaynakMetin({ buyuk: orta }));
+    const s = await asistanIste(oturum, { is: "arastir", soru: "ARANAN-SOZCUK nerede geçiyor?", belgeler: [{ id: "buyuk", ad: "Gerekçeli karar.pdf" }] }, BUGUN);
+    expect(s.durum).toBe("yanit");
+    expect(istemler[0]).toContain("ARANAN-SOZCUK geçen tek paragraf burada.");
+    expect(istemler[0]).toContain("Gerekçeli karar.pdf");
+  });
+
+  it("every date of a long file reaches the model (takvim)", async () => {
+    const tarihler = Array.from({ length: 30 }, (_, i) => `${String(i + 1).padStart(2, "0")}.${String((i % 12) + 1).padStart(2, "0")}.2025`);
+    const parcalar = tarihler.flatMap((t) => [para(9_000), `Duruşma ${t} tarihinde yapılmıştır.`]);
+    const { oturum, istemler } = await kurSecenekli(kaynakMetin({ buyuk: parcalar.join("\n\n") }));
+    const s = await asistanIste(oturum, { is: "takvim", soru: "Tarihleri çıkar", belgeler: [{ id: "buyuk", ad: "Tutanaklar.pdf" }] }, BUGUN);
+    expect(s.durum).toBe("yanit");
+    for (const t of tarihler) expect(istemler[0], t).toContain(t);
+  });
+
+  it("a shortened document no longer blocks eksik, rapor or arastir: it goes with a notice in the request and in the answer's line", async () => {
+    for (const is of ["eksik", "rapor", "arastir"] as const) {
+      const { oturum, istemler } = await kurSecenekli(kaynakMetin({ b: para(1_000) }, ["b"]));
+      const s = await asistanIste(oturum, { is, soru: "Dosyayı incele", belgeler: [{ id: "b", ad: "Okunan.pdf" }] }, BUGUN);
+      expect(s.durum, is).toBe("yanit");
+      expect(istemler, is).toHaveLength(1);
+      if (s.durum === "yanit") expect(s.kapsam, is).toContain("Kısaltıldı: Okunan.pdf");
+    }
+  });
+
+  it("three long documents are all read, and the answer's line names exactly what was shortened (built from what was sent)", async () => {
+    const { oturum, istemler } = await kurSecenekli(kaynakMetin({ a: para(150_000), b: para(150_000), c: para(150_000), kucuk: para(500) }));
+    const s = await asistanIste(oturum, { is: "cevap", soru: "Özetle", belgeler: [{ id: "a", ad: "A.pdf" }, { id: "b", ad: "B.pdf" }, { id: "c", ad: "C.pdf" }, { id: "kucuk", ad: "Küçük.pdf" }] }, BUGUN);
+    if (s.durum !== "yanit") throw new Error(s.durum);
+    expect(s.okunan.map((o) => [o.ad, o.kisaltildi])).toEqual([["A.pdf", true], ["B.pdf", true], ["C.pdf", true], ["Küçük.pdf", false]]);
+    expect(s.sigmayan).toEqual([]);
+    expect(s.kapsam).toContain("Kısaltıldı: A.pdf, B.pdf, C.pdf");
+    for (const ad of ["A.pdf", "B.pdf", "C.pdf", "Küçük.pdf"]) expect(istemler[0]).toContain(ad);
+  });
+
+  it("E12: a one-word change deep in two long versions reaches the model through the program's own clause comparison", async () => {
+    const madde = (n: number, ek = "") => `${n}. ${para(470)}${ek}`;
+    const surum = (kefil: string) => Array.from({ length: 400 }, (_, i) => (i === 389 ? `${i + 1}. Kefil ${kefil} sorumludur.` : madde(i + 1))).join("\n");
+    const eski = surum("müteselsilen kefildir");
+    const yeni = surum("adi kefildir");
+    expect(eski.length).toBeGreaterThan(180_000);
+    const { oturum, istemler } = await kurSecenekli(kaynakMetin({ eski, yeni }));
+    const s = await asistanIste(oturum, { is: "rapor", rapor: "Karşılaştır", soru: "İki sürüm arasındaki farkları bul", belgeler: [{ id: "eski", ad: "Sözleşme_v1.docx" }, { id: "yeni", ad: "Sözleşme_v2.docx" }] }, BUGUN);
+    if (s.durum !== "yanit") throw new Error(s.durum);
+    expect(istemler[0]).toContain("Program karşılaştırması");
+    expect(istemler[0]).toContain("390. Kefil müteselsilen kefildir sorumludur.");
+    expect(istemler[0]).toContain("390. Kefil adi kefildir sorumludur.");
+    // the program's own attachment is not one of the lawyer's documents
+    expect(s.okunan.map((o) => o.ad)).toEqual(["Sözleşme_v1.docx", "Sözleşme_v2.docx"]);
+  });
+
+  it("only the identical clauses are left out of the attached comparison", async () => {
+    const { oturum, istemler } = await kurSecenekli(kaynakMetin({ a: "1. Aynı madde.\n2. Eski süre 30 gün.\n3. Çıkan madde.", b: "1. Aynı madde.\n2. Yeni süre 7 gün.\n4. Eklenen madde." }));
+    await asistanIste(oturum, { is: "rapor", rapor: "Karşılaştır", soru: "Karşılaştır", belgeler: [{ id: "a", ad: "A" }, { id: "b", ad: "B" }] }, BUGUN);
+    const istem = istemler[0] ?? "";
+    expect(istem).toContain("Değişti");
+    expect(istem).toContain("Eski süre 30 gün.");
+    expect(istem).toContain("Yeni süre 7 gün.");
+    expect(istem).toContain("Çıkarıldı");
+    expect(istem).toContain("Eklendi");
+  });
+});
+
+describe("the new fields reach the gate and the relay (C-3.7, C-3.8)", () => {
+  it("kip, tekAtim, secim, belgeNotlari, sablonKilidi and butce are passed through", async () => {
+    const { oturum, istemler } = await kurSecenekli(kaynakMetin({ s1: "ASLİYE HUKUK MAHKEMESİ'NE\nMADDE 1 – Bedel: {{bedel}}\nArz ve istirham ederiz." }));
+    const s = await asistanIste(oturum, {
+      is: "yaz",
+      soru: "Kefalet metni yaz",
+      belgeler: [],
+      sablon: { id: "s1", ad: "Kira" },
+      kip: "yapili",
+      tekAtim: true,
+      secim: "[SEÇİLİ METİN]\nSeçili paragraf burada.",
+      belgeNotlari: ["Kefalet: TBK m. 583 el yazısı (doğrulanacak)"],
+    }, BUGUN);
+    expect(s.durum).toBe("yanit");
+    const istem = istemler[0] ?? "";
+    expect(istem).toContain("Seçili paragraf burada.");
+    expect(istem).toContain("DÜZENLENECEK SEÇİM");
+    expect(istem).toContain("TBK m. 583 el yazısı");
+    expect(istem).toContain("Şablon üslup kilidi");
+    expect(istem).toContain("istirham");
+    expect(istem).toContain("Yanıtı yalnız istenen veri biçiminde başlat ve bitir");
+  });
+
+  it("the job name goes to the relay and no effort is sent when the lawyer chose none", async () => {
+    const { oturum, secenekler } = await kurSecenekli(kaynakMetin({}));
+    await asistanIste(oturum, { is: "eksik", soru: "Eksikleri bul", belgeler: [] }, BUGUN);
+    expect(secenekler.at(-1)).toEqual({ modelTier: "default", is: "eksik" });
+    await oturum.modelSecimiYaz({ model: "m1", efor: "low" });
+    await asistanIste(oturum, { is: "gozden", soru: "Gözden geçir", belgeler: [], acikBelge: { ad: "Taslak", metin: "[1] Birinci" } }, BUGUN);
+    expect(secenekler.at(-1)).toMatchObject({ is: "gozden", model: "m1", effort: "low" });
+  });
+
+  it("the budget comes from the model's profile, not from a constant", async () => {
+    const { oturum, istemler } = await kurSecenekli(kaynakMetin({ a: para(10_000) }));
+    await asistanIste(oturum, { is: "cevap", soru: "Özetle", belgeler: [{ id: "a", ad: "A.pdf" }], butce: { toplam: 3_000, her: 3_000 } }, BUGUN);
+    expect(istemler[0]).toContain("Orta bölümü kısaltılan belgeler: A.pdf");
+  });
+});
+
+describe("the program's own check of the answer (contract note for the screens)", () => {
+  it("a date or amount the lawyer typed in the question is not reported as unseen; a figure nobody gave is", async () => {
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "Davalı 15.12.2026 tarihinde 50.000 TL ve 99.999 TL ödemelidir.", model: "sahte" }) }, belgeler: kaynakMetin({}) });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+    await t.oturum.ac();
+    const s = await asistanIste(t.oturum, { is: "yaz", soru: "15.12.2026 tarihli ve 50.000 TL bedelli ihtarname yaz", belgeler: [] }, BUGUN);
+    if (s.durum !== "yanit") throw new Error(s.durum);
+    expect(s.kontrol).toBeDefined();
+    const olgu = (s.kontrol?.bulgular ?? []).filter((b) => b.tur === "olgu").map((b) => b.metin);
+    expect(olgu.some((m) => m.includes("99.999"))).toBe(true);
+    expect(olgu.some((m) => m.includes("15.12.2026") || m.includes("50.000"))).toBe(false);
+  });
+
+  it("the lawyer's checks after a line holding only --- are split off in `kontrol`", async () => {
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "Sayın Muhatap,\nİhtar metni.\n---\nKontrol edilecekler\n- TBK m. 583 el yazısı", model: "sahte" }) }, belgeler: kaynakMetin({}) });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+    await t.oturum.ac();
+    const s = await asistanIste(t.oturum, { is: "yaz", soru: "İhtar yaz", belgeler: [] }, BUGUN);
+    if (s.durum !== "yanit") throw new Error(s.durum);
+    expect(s.kontrol?.temizMetin).toBe("Sayın Muhatap,\nİhtar metni.");
+    expect(s.kontrol?.kontrolNotlari).toEqual(["TBK m. 583 el yazısı"]);
   });
 });

@@ -13,6 +13,11 @@ const YAPI_BASLIGI = /^(?:GEREKÇE|HÜKÜM|SONUÇ|DELİLLER|DEĞERLENDİRME|TESP
 /** Words of a question that say nothing about what to look for. */
 const DURAK = new Set(["nedir", "midir", "hangi", "nasil", "neden", "icin", "olan", "olarak", "gibi", "kadar", "sonra", "onceki", "hakkinda", "ilgili", "bana", "bunu", "soyle", "yazin", "bulun", "nerede", "gecer", "geciyor", "varmi", "belge", "belgede", "belgeler", "dosya", "dosyada"]);
 
+/** What the job needs the cut to protect: every date for "Tarih ve süreleri çıkar", the paragraphs with the question's words for "Belgelerde ara". */
+export function kesSecenegi(is: string): KesSecenek {
+  return { tarihleriKoru: is === "takvim", kelimeleriKoru: is === "arastir" };
+}
+
 export interface KesSecenek {
   /** Paragraphs that carry a date are kept first ("Tarih ve süreleri çıkar"). */
   tarihleriKoru?: boolean;
@@ -120,7 +125,7 @@ export function akilliKes(metin: string, pay: number, soru = "", secenek: KesSec
 }
 
 /** How much a kind of paper weighs when documents share a short budget. */
-function belgeAgirligi(ad: string): number {
+export function belgeAgirligi(ad: string): number {
   const k = katla(ad);
   if (/karar|ilam|hukum|tutanak/.test(k)) return 1.4;
   if (/dilekce|bilirkisi|rapor|sozlesme|ihtar|odeme emri|iddianame/.test(k)) return 1.2;
