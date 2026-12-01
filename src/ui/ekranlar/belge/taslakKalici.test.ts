@@ -35,6 +35,12 @@ describe("taslakKalici (pure)", () => {
     expect((await taslakOku(d, "b@k.com", SIMDI)).kayitlar).toEqual([]);
     expect((await taslakOku(d, "", SIMDI)).kayitlar).toEqual([]);
   });
+  it("19-K-04: a draft that was saved to Drive and is unchanged is still kept (nothing typed may be lost)", async () => {
+    const d = depo();
+    const surum = { no: 2, kim: "A", ne: "Drive'a kaydedildi", zaman: "" };
+    await taslakSakla(d, "a@k.com", [kayit("b1", 1, { drive: { no: 1, url: "https://drive.example/b1", ad: "b1" }, surumler: [surum] })], SIMDI);
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar.map((k) => k.taslak.id)).toEqual(["b1"]);
+  });
   it("drops drafts older than 30 days on load", async () => {
     const d = depo();
     await taslakSakla(d, "a@k.com", [kayit("yeni", 3), kayit("eski", 31)], new Date(SIMDI.getTime() - 40 * GUN));

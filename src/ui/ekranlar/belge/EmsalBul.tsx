@@ -58,7 +58,7 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: Ic
       return;
     }
     const sorular = sorulariOku(y.metin).map((s) => ({ ...s, sozler: aramaSozuTemizle(s.sozler, baglam.adlar) })).filter((s) => s.sozler);
-    yaz((x) => ({ ...x, asama: "sorular", sorular: sorular.length ? sorular : [{ soru: "", sozler: "" }], hata: sorular.length ? "" : "Agent taslakta bir hukuki soru bulamadı. Soruyu kendiniz yazın." }));
+    yaz((x) => ({ ...x, asama: "sorular", sorular: sorular.length ? sorular : [{ soru: "", sozler: "" }], hata: sorular.length ? "" : "Asistan taslakta bir hukuki soru bulamadı. Soruyu kendiniz yazın." }));
   }
 
   async function birSoru(soru: HukukiSoru, i: number) {
@@ -95,7 +95,7 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: Ic
         const p = puanlar.get(etiket(n));
         return p ? { ...a, puan: p } : a;
       }),
-      ...(puanlar.size ? {} : { hata: "Agent puan vermedi; adaylar puansız gösteriliyor." }),
+      ...(puanlar.size ? {} : { hata: "Asistan puan vermedi; adaylar puansız gösteriliyor." }),
     }));
   }
 
@@ -114,7 +114,7 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: Ic
       <div className="em-bas">
         <button type="button" className={c.asama === "bos" || c.asama === "okunuyor" ? "btn primary" : "btn"} disabled={calisiyor} onClick={() => void sorulariBul()}>{c.asama === "okunuyor" ? "Taslak okunuyor…" : "Emsal bul"}</button>
         {c.asama === "sonuc" ? <button type="button" className="btn" disabled={calisiyor} onClick={() => yaz((x) => ({ ...x, asama: "sorular" }))}>Soruları düzenle</button> : null}
-        {c.asama === "bos" || c.asama === "okunuyor" ? <span className="small muted">Agent taslaktaki hukuki soruları çıkarır; siz düzeltirsiniz.</span> : null}
+        {c.asama === "bos" || c.asama === "okunuyor" ? <span className="small muted">Asistan taslaktaki hukuki soruları çıkarır; siz düzeltirsiniz.</span> : null}
       </div>
       {c.hata ? <p className="err" role="alert">{c.hata}</p> : null}
       {c.asama === "sorular" ? (
@@ -137,7 +137,7 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: Ic
         </FormKarti>
       ) : null}
       {c.sonuclar.map((s, i) => <SoruSonucu key={`${i}-${s.soru.soru}`} s={s} taslakId={baglam.taslakId} onAc={(a) => onAc(a, s.soru)} {...(eylem ? { eylem: (a: EmsalAday) => eylem(a, s.soru) } : {})} />)}
-      {c.sonuclar.length ? <p className="small muted em-not">Puan Agent’ın tahminidir. Arama ofisin karar setinde yapılır, her kararı kapsamaz; sonraki bir içtihadı birleştirme kararı ya da yasa değişikliği sonucu değiştirebilir. Kararı okumadan dayanmayın.</p> : null}
+      {c.sonuclar.length ? <p className="small muted em-not">Puan Asistan’ın tahminidir. Arama ofisin karar setinde yapılır, her kararı kapsamaz; sonraki bir içtihadı birleştirme kararı ya da yasa değişikliği sonucu değiştirebilir. Kararı okumadan dayanmayın.</p> : null}
     </div>
   );
 }
@@ -166,7 +166,7 @@ function SoruSonucu({ s, taslakId, onAc, eylem }: { s: EmsalSonucu; taslakId: st
             sag={
               a.puan ? (
                 <>
-                  <Kapsul ton="gok" baslik="Uygunluk: Agent’ın tahmini">{a.puan.toplam}</Kapsul>
+                  <Kapsul ton="gok" baslik="Uygunluk: Asistan’ın tahmini">{a.puan.toplam}</Kapsul>
                   <Kapsul ton={YON_TON[a.puan.yon]}>{YON_AD[a.puan.yon]}</Kapsul>
                 </>
               ) : undefined

@@ -123,13 +123,13 @@ describe("the İçtihat tab of the document window", () => {
     expect(p[3]?.girinti).toBe(1);
   });
 
-  it("Agent'a ver opens the Agent tab with the decision and the sentence in the box", async () => {
+  it("Asistan’a ver opens the Asistan tab with the decision and the sentence in the box", async () => {
     await ac();
     sec(0, 0, 0, 11);
     const liste = await sekmeAc();
-    fireEvent.click(within(liste).getByRole("button", { name: "Agent'a ver" }));
+    fireEvent.click(within(liste).getByRole("button", { name: "Asistan’a ver" }));
     // this window has no Agent (no dosya conversation given): the tab list does not offer it
-    expect(screen.queryByRole("tab", { name: "Agent" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Asistan" })).toBeNull();
   });
 });
 

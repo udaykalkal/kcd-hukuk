@@ -74,7 +74,7 @@ describe("the Agent in the document window", () => {
     expect(metinler(id)).toEqual(["Yeni birinci paragraf", "İkinci paragraf"]);
     expect(bloklar()[0]?.textContent).toBe("Yeni birinci paragraf");
     fireEvent.click(screen.getByRole("tab", { name: "Belge" }));
-    expect(screen.getByText(/Agent yanıtı taslağa uygulandı/)).toBeTruthy();
+    expect(screen.getByText(/Asistan yanıtı taslağa uygulandı/)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Asistan" }));
     fireEvent.click(within(screen.getByText("Taslağa uygulandı").parentElement as HTMLElement).getByRole("button", { name: "Geri al" }));
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci paragraf"]);

@@ -152,7 +152,7 @@ export function BelgeIctihat({
                     <div className="bic-eylem">
                       <button type="button" className="btn sm" onClick={() => onAtif(g)}>Atıf ekle</button>
                       <button type="button" className="btn sm" onClick={() => setAlinti(g)}>Alıntıyla ekle</button>
-                      <button type="button" className="btn sm ghost" onClick={() => void agenteVer(g)}>Agent'a ver</button>
+                      <button type="button" className="btn sm ghost" onClick={() => void agenteVer(g)}>Asistan’a ver</button>
                     </div>
                   </>
                 }

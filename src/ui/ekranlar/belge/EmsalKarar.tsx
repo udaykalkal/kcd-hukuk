@@ -104,7 +104,7 @@ export function EmsalKarar({
     setOzetDurum({ yukleniyor: true, cumle: "", hata: "" });
     const y = await emsalSor(ozet.oturum, { soru: ozetIstemi(soru?.soru ?? ""), acikBelge: { ad: kunye, metin: metin.slice(0, OZET_SINIRI) } }, ozet.bugun);
     const cumle = y.ok ? ozetiOku(y.metin) : "";
-    setOzetDurum({ yukleniyor: false, cumle, hata: y.ok ? (cumle ? "" : "Agent bir özet yazmadı. Yeniden deneyin.") : y.metin });
+    setOzetDurum({ yukleniyor: false, cumle, hata: y.ok ? (cumle ? "" : "Asistan bir özet yazmadı. Yeniden deneyin.") : y.metin });
   }
 
   let govdeIcerik: ReactNode = metin;
