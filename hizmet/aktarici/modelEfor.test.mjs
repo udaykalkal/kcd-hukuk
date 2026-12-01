@@ -95,3 +95,23 @@ test("16-S-02: a retry after a provider 5xx keeps the reasoning effort it was se
   assert.equal((await uyumluAkis({ ...ortak, getir: sirayla([503, {}], [200, "akis"]) })).text, "taslak");
   assert.deepEqual(govdeler.map((g) => g.reasoning_effort), ["medium", "medium"]);
 });
+
+test("16-S-03: a 401 from the provider leaves both counters where they were; an answered call counts", async () => {
+  let kod = 401;
+  const getir = async (adres) => String(adres).endsWith("/chat/completions")
+    ? (kod === 401 ? new Response("{}", { status: 401 }) : new Response(JSON.stringify({ model: "a-model", choices: [{ message: { content: "Yanıt" }, finish_reason: "stop" }], usage: {} })))
+    : new Response("{}");
+  const m = await kur({ anahtar: NVIDIA, getir });
+  // the minute limit is 8: ten refused calls in a row never use it up
+  for (let i = 0; i < 10; i++) assert.equal((await m.sor("uye@example.test", { istem: "x" })).status, 401, `refused call ${i}`);
+  // ... and a streamed one that fails before the first word gives it back too
+  for (let i = 0; i < 10; i++) {
+    const y = await m.sor("uye@example.test", { istem: "x", akis: true });
+    assert.match(await y.text(), /anahtar_red/);
+  }
+  // answered calls do count
+  kod = 200;
+  const durumlar = [];
+  for (let i = 0; i < 10; i++) durumlar.push((await m.sor("uye@example.test", { istem: "x" })).status);
+  assert.deepEqual(durumlar, [200, 200, 200, 200, 200, 200, 200, 200, 429, 429]);
+});

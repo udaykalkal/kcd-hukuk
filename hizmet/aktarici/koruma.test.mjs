@@ -388,3 +388,45 @@ test("M3: üye yönetici ayarlarının anahtarını adıyla da, satırının üz
   assert.equal((await K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "AYARLAR!B2", degerler: [["x"]] }], yonetici: false, kisi: "a@b.test", oku: okunamaz })).ok, false);
   assert.equal((await K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "AYARLAR!B2", degerler: [["x"]] }], yonetici: true, kisi: "a@b.test", oku: okunamaz })).ok, true);
 });
+
+// ---------- 16-S-03: limits that are fair ----------
+
+test("16-S-03: the daily limit turns over at Istanbul midnight, not UTC", () => {
+  let t = Date.UTC(2026, 10, 26, 20, 59, 0); // 23:59 in Istanbul on 26 Nov
+  const k = K.kotaKur({ simdi: () => t, sinirlar: { ...K.KOTA, gunAzami: 1, dakikaAzami: 50 } });
+  const bir = k.modelIzni({ kisi: "a@x" });
+  assert.equal(bir.ok, true);
+  bir.birak();
+  // 00:01 in Istanbul on 27 Nov (still 26 Nov in UTC): a new day has begun, the call is allowed
+  t = Date.UTC(2026, 10, 26, 21, 1, 0);
+  const iki = k.modelIzni({ kisi: "a@x" });
+  assert.equal(iki.ok, true);
+  iki.birak();
+  // 03:30 in Istanbul on 27 Nov (00:30 UTC on 27 Nov): the same Istanbul day, the limit holds; the wait runs to Istanbul midnight
+  t = Date.UTC(2026, 10, 26, 23, 30, 0);
+  const uc = k.modelIzni({ kisi: "a@x" });
+  assert.deepEqual([uc.ok, uc.kod], [false, "kota_gun"]);
+  assert.equal(uc.bekle, (Date.UTC(2026, 10, 27, 21, 0, 0) - t) / 1000);
+  // a call at 23:30 UTC on day D counts on Istanbul day D+1: still counted at 02:00 Istanbul, forgotten at midnight after
+  t = Date.UTC(2026, 10, 27, 20, 0, 0); // 23:00 Istanbul on 27 Nov: same day as the call at 23:30 UTC on 26 Nov
+  assert.equal(k.modelIzni({ kisi: "a@x" }).kod, "kota_gun");
+  t = Date.UTC(2026, 10, 27, 21, 0, 1); // 00:00:01 Istanbul on 28 Nov
+  assert.equal(k.modelIzni({ kisi: "a@x" }).ok, true);
+});
+
+test("16-S-03: a failure before any text gives the counts back; a call that was answered keeps them", () => {
+  const t = Date.UTC(2026, 10, 26, 10, 0, 0);
+  const k = K.kotaKur({ simdi: () => t, sinirlar: { ...K.KOTA, gunAzami: 3, dakikaAzami: 2 } });
+  for (let i = 0; i < 6; i++) {
+    const izin = k.modelIzni({ kisi: "a@x" });
+    assert.equal(izin.ok, true, `call ${i}`);
+    izin.geriVer();
+    izin.birak();
+    izin.geriVer(); // asking twice never gives back twice
+  }
+  const a = k.modelIzni({ kisi: "a@x" }), b = k.modelIzni({ kisi: "a@x" });
+  assert.deepEqual([a.ok, b.ok], [true, true]);
+  a.birak();
+  b.birak();
+  assert.equal(k.modelIzni({ kisi: "a@x" }).kod, "kota_dakika");
+});

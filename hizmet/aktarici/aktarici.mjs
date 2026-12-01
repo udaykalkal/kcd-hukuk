@@ -736,6 +736,9 @@ export async function modelListesi(kayit, getir = fetch) {
  */
 export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 
+/** The provider failed before it answered: the person's per-minute and per-day counts are given back (16-S-03). */
+const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "saglayici_hata", "ulasilamadi"]);
+
 /** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
 export const VARSAYILAN_EFOR = "high";
 
@@ -1641,16 +1644,19 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         const satir = (o) => { if (!res.writableEnded) res.write(`${JSON.stringify(o)}\n`); };
         const kes = new AbortController();
         res.on("close", () => { if (!res.writableEnded) kes.abort(); });
+        let yazildi = false;
         const nabiz = setInterval(() => satir({ c: 1 }), 10_000);
         satir({ c: 1 });
         try {
           let sonDusun = 0;
           const dusun = () => { if (Date.now() - sonDusun > 2000) { sonDusun = Date.now(); satir({ d: 1 }); } };
-          const y = await sorKayitla(kayit, g.istem, g.model, g.efor, { yaz: (p) => satir({ p }), dusun, sinyal: kes.signal });
+          const y = await sorKayitla(kayit, g.istem, g.model, g.efor, { yaz: (p) => { yazildi = true; satir({ p }); }, dusun, sinyal: kes.signal });
           say(y);
           satir({ bitti: true, model: y.model });
         } catch (e) {
-          satir({ kod: e && typeof e.kod === "string" ? e.kod : "ulasilamadi" });
+          const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
+          if (!yazildi && SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
+          satir({ kod });
         } finally {
           clearInterval(nabiz);
           izin.birak();
@@ -1664,6 +1670,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         return yanit(res, 200, { text: y.text, model: y.model });
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
+        if (SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
         return yanit(res, hataDurumu(kod), { kod });
       } finally {
         izin.birak();

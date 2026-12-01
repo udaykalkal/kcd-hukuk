@@ -473,9 +473,11 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
   const kisiAktif = new Map();
   let genel = 0;
   const makine = new Map(); // person → times of "Aç"
-  const gunuYaz = (t) => new Date(t).toISOString().slice(0, 10);
+  // the day of the limit is the office's day: it turns over at Istanbul midnight (UTC+3 all year), not at UTC midnight
+  const istanbulGunu = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
+  const gunuYaz = (t) => istanbulGunu.format(t);
   return {
-    /** Asks to start one model call. { ok: true, birak } (call `birak` when it ends) or { ok: false, durum, kod, bekle? }. */
+    /** Asks to start one model call. { ok: true, birak, geriVer } (call `birak` when it ends; `geriVer` gives the minute and day counts back when the provider failed before any text) or { ok: false, durum, kod, bekle? }. */
     modelIzni({ kisi, istemBayt = 0 }) {
       const t = simdi();
       const ret = (durum, kod, bekle) => ({ ok: false, durum, kod, ...(bekle ? { bekle } : {}) });
@@ -483,7 +485,7 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
       const bugun = gunuYaz(t);
       for (const [k, v] of gun) if (v.gun !== bugun) gun.delete(k);
       const g = gun.get(kisi) ?? { gun: bugun, n: 0 };
-      if (g.n >= sinirlar.gunAzami) return ret(429, "kota_gun", Math.max(1, Math.ceil((Date.parse(`${bugun}T00:00:00Z`) + 86_400_000 - t) / 1000)));
+      if (g.n >= sinirlar.gunAzami) return ret(429, "kota_gun", Math.max(1, Math.ceil((Date.parse(`${bugun}T00:00:00+03:00`) + 86_400_000 - t) / 1000)));
       const son = (dakika.get(kisi) ?? []).filter((x) => t - x < 60_000);
       if (son.length >= sinirlar.dakikaAzami) return ret(429, "kota_dakika", Math.max(1, Math.ceil((son[0] + 60_000 - t) / 1000)));
       if ((kisiAktif.get(kisi) ?? 0) >= sinirlar.kisiEszamanli) return ret(429, "mesgul", 5);
@@ -494,8 +496,19 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
       kisiAktif.set(kisi, (kisiAktif.get(kisi) ?? 0) + 1);
       genel += 1;
       let birakildi = false;
+      let verildi = false;
       return {
         ok: true,
+        /** The provider failed before any text was sent: this call is not counted against the person. Safe to call twice. */
+        geriVer() {
+          if (verildi) return;
+          verildi = true;
+          const liste = dakika.get(kisi);
+          const i = liste ? liste.indexOf(t) : -1;
+          if (i >= 0) liste.splice(i, 1);
+          const gg = gun.get(kisi);
+          if (gg && gg.gun === bugun && gg.n > 0) gg.n -= 1;
+        },
         birak() {
           if (birakildi) return;
           birakildi = true;
