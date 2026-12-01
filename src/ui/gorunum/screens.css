@@ -1084,3 +1084,7 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .ag-emsal-ikili { overflow: hidden; }
 .ag-emsal-konusma { flex: 0 1 38%; min-height: 8rem; display: flex; flex-direction: column; overflow: auto; border-bottom: 1px solid var(--line); }
 .ag-emsal-serit { flex: 1 1 62%; min-height: 0; overflow: auto; }
+
+/* the notices of Bugün as one strip of chips (2.15) */
+.bg-serit { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-3); }
+.bg-serit .chip { cursor: pointer; text-decoration: none; }

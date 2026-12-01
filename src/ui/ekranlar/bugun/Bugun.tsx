@@ -200,6 +200,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   }
 
   const kartlar = bugunKartlari(h);
+  const gozdenVar = h.gozdenGecir.length > 0 || Object.values(yapilan).some((y) => y.bolum === "gozden");
 
   return (
     <div className="page bugun">
@@ -214,7 +215,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
           <button type="button" aria-pressed={filtre === "herkes"} onClick={() => secimDegis("herkes")}>Herkes</button>
         </div>
       </div>
-      <VekaletUyarisi bugun={simdi.toISOString().slice(0, 10)} />
+      <VekaletUyarisi bugun={gunIso} />
       {yonetici && o.magaza ? <OranBildirimi /> : null}
       <MakineKarti yonetici={yonetici} />
       {kartlar.length > 0 ? (
@@ -243,29 +244,17 @@ export function Bugun({ simdi }: { simdi: Date }) {
               </ListeKarti>
             </div>
           ) : null}
-          {h.gozdenGecir.length > 0 || Object.values(yapilan).some((y) => y.bolum === "gozden") ? (
-            <div className="bg-not" id="bg-gozden">
-              <span><strong>Gözden geçir</strong> · duruşması geçmiş gecikmiş işler</span>
-              <button type="button" className="btn ghost sm" aria-expanded={gozdenAcik} onClick={() => setGozdenAcik((a) => !a)}>{gozdenAcik ? "Gizle" : "Göster"}</button>
+          {gozdenVar || h.eskiDurusma > 0 || (yonetici && h.veriBulgu > 0) ? (
+            <div className="bg-serit" role="group" aria-label="Dikkat">
+              {gozdenVar ? <button type="button" id="bg-gozden" className="chip warn" aria-expanded={gozdenAcik} onClick={() => setGozdenAcik((a) => !a)}><strong>Gözden geçir</strong> · duruşması geçmiş gecikmiş işler</button> : null}
+              {h.eskiDurusma > 0 ? <button type="button" className="chip" aria-expanded={eskiAcik} onClick={() => setEskiAcik((a) => !a)}>{h.eskiDurusma} eski duruşmanın sonucu girilmemiş</button> : null}
+              {yonetici && h.veriBulgu > 0 ? <a className="chip" href="#ayarlar?g=veri">{h.veriBulgu} veri bulgusu · Ayarlar › Veri ve bakım</a> : null}
             </div>
           ) : null}
           {gozdenAcik ? (
             <ListeKarti etiket="Gözden geçir">{yapilanlarla("gozden", h.gozdenGecir).map((y, i) => satirGor(y.satir, "gozden", y.yapildi, i))}</ListeKarti>
           ) : null}
-          <section className="bg-ajanda" aria-label="Ajanda">
-            {dolu.length === 0 ? <p className="bg-bos-tum">Önümüzdeki iki haftada iş yok.</p> : null}
-            {dolu.length > 0
-              ? bloklar.map((b) =>
-                  b.tur === "bos" ? <p key={b.metin} className="bg-bos">{b.metin}</p> : gunKarti(b.gun),
-                )
-              : null}
-          </section>
-          {h.eskiDurusma > 0 ? (
-            <div className="bg-not">
-              <span>{h.eskiDurusma} eski duruşmanın sonucu girilmemiş</span>
-              <button type="button" className="btn ghost sm" aria-expanded={eskiAcik} onClick={() => setEskiAcik((a) => !a)}>{eskiAcik ? "Gizle" : "Göster"}</button>
-            </div>
-          ) : null}
+          {/* the hearings that still wait for a result sit beside the overdue items, not at the foot of the page */}
           {eskiAcik && eskiler.length > 0 ? (
             <>
             <ListeKarti etiket="Eski duruşmalar">
@@ -288,11 +277,14 @@ export function Bugun({ simdi }: { simdi: Date }) {
             {eskiler.length > eskiSayi ? <button type="button" className="btn link" onClick={() => setEskiSayi((n) => n + SAYFA_ESIK)}>Daha fazla</button> : null}
             </>
           ) : null}
-          {yonetici && h.veriBulgu > 0 ? (
-            <div className="bg-not">
-              <a href="#ayarlar?g=veri">{h.veriBulgu} veri bulgusu · Ayarlar › Veri ve bakım</a>
-            </div>
-          ) : null}
+          <section className="bg-ajanda" aria-label="Ajanda">
+            {dolu.length === 0 ? <p className="bg-bos-tum">Önümüzdeki iki haftada iş yok.</p> : null}
+            {dolu.length > 0
+              ? bloklar.map((b) =>
+                  b.tur === "bos" ? <p key={b.metin} className="bg-bos">{b.metin}</p> : gunKarti(b.gun),
+                )
+              : null}
+          </section>
         </div>
         <aside className="card bg-gundem" aria-label="Hukuki gündem">
           <div className="card-h">
