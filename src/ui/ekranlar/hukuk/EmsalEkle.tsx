@@ -6,6 +6,7 @@ import { useKomut } from "../../kancalar";
 import { KayitSecici, type Secim } from "../ortak/KayitSecici";
 import { kaynakAdi } from "../../../servis/kaynakAdi";
 import { kunye } from "./IctihatArama";
+import { kayitSonucu } from "../../../oturum/kayitSonucu";
 
 /**
  * "Emsal ekle" of Hukuk › Emsal: the lawyer searches the case law, picks one decision, picks the dosya, and the decision
@@ -36,7 +37,7 @@ export function EmsalEkle({ plug, bugun, onKapat }: { plug: IctihatPlug; bugun: 
   async function ekle() {
     if (!secili || !dosya) return;
     const y = await komut.calistir("emsalEkle", { dosya: dosya.no, kunye: kunye(secili) });
-    if (y?.yanit.durum === "yazildi") onKapat();
+    if (kayitSonucu(y)?.kapanabilir) onKapat();
   }
 
   return (

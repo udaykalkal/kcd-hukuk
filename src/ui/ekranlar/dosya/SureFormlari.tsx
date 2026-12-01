@@ -5,7 +5,7 @@ import { useKomut, useOturum } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
-import { alindi } from "../../../oturum/kayitSonucu";
+import { alindi, reddedildi } from "../../../oturum/kayitSonucu";
 import { KisiSecimi } from "../ortak/KisiSecimi";
 
 /** What the edit form of a süre starts from. */
@@ -74,7 +74,7 @@ function SureYeniFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: {
     e.preventDefault();
     if (!girdi) return;
     const y = await komut.calistir("sureBelirle", { ...girdi, ...(sorumlu ? { sorumlu } : {}), takvim: takvimIstegi("sure", takvim, true) as string });
-    if (!y || y.yanit.durum === "reddedildi") return;
+    if (!y || reddedildi(y)) return;
     if (ardisik) h.sifirla();
     onBitti(formSonucu(y));
   }
@@ -125,7 +125,7 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
   async function gonder(e: FormEvent) {
     e.preventDefault();
     const y = await komut.calistir("tebligatKaydet", { dosya, tebligTarihi: tarih, konu, kanal, evrakKontrol: evrak, ...(sure ? { sure: { ...sure, takvim: takvimIstegi("sure", takvim, true) as string } } : {}) });
-    if (!y || y.yanit.durum === "reddedildi") return;
+    if (!y || reddedildi(y)) return;
     if (ardisik) {
       setKonu("");
       setEvrak(false);

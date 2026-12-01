@@ -81,6 +81,8 @@ export function denetle(dosyalar) {
 
     satirlar.forEach((s, i) => {
       if (PENCERE_YAZMA.test(s)) hatalar.push(`${yol}:${i + 1} window / globalThis üzerine yazılmaz`);
+      // the result contract (R 8-B): the status word of a command answer is read in one place, src/oturum/kayitSonucu.ts
+      if (kaynak === "ui" && !test && /\byanit\??\.durum\b/.test(s)) hatalar.push(`${yol}:${i + 1} yanit.durum yalnız src/oturum/kayitSonucu.ts içinde okunur (kayitSonucu kullanın)`);
       if (kaynak !== "google" && BAGLAYICI_ADI.test(s))
         hatalar.push(`${yol}:${i + 1} bağlayıcı aracı adı yalnız google/ içinde geçer`);
       if (/\btemizYap\b/.test(s) && !yol.endsWith("src/cekirdek/temiz.ts") && !yol.startsWith("src/gizlilik/") && !test)

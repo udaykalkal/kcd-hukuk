@@ -7,7 +7,7 @@ import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { Anahtar, ParaAlani, Pencere, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniBitti, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
-import { alindi } from "../../../oturum/kayitSonucu";
+import { alindi, reddedildi } from "../../../oturum/kayitSonucu";
 import { MakbuzOku } from "./MakbuzOku";
 import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
 import { SecimAlani } from "../ortak/SecimAlani";
@@ -131,7 +131,7 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
     const dosyaNo = on?.dosya ?? dosya;
     const y = await komut.calistir("tahsilatKaydet", { muvekkil, tarih, net: t.kurus, ...(yontem ? { yontem } : {}), ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(makbuz.trim() ? { makbuz: makbuz.trim() } : {}), ...(on?.anlasma ? { anlasma: on.anlasma } : {}), ...(on?.taksit ? { taksit: on.taksit } : {}), ...(secilenTaksit ? { anlasma: secilenTaksit.anlasma, taksit: secilenTaksit.no } : {}), ...(kalanBorc ? { kismi: "kalan" } : {}) });
     setHata("");
-    if (!y || y.yanit.durum === "reddedildi") return null;
+    if (!y || reddedildi(y)) return null;
     if (ardisik) {
       setTutar("");
       setYontem("");
@@ -268,7 +268,7 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
     const masrafMi = nevi === "Masraf";
     const y = await komut.calistir("masrafEkle", { muvekkil, tarih, nevi, tutar: t.kurus, ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosya ? { dosya } : {}), ...(odeyen ? { odeyen } : {}), ...(masrafMi ? { tahsil: yansit ? "Müvekkil" : "Büro üstlenir" } : {}), ...(belge ? { belgeDurumu: belge } : {}) });
     setHata("");
-    if (!y || y.yanit.durum === "reddedildi") return null;
+    if (!y || reddedildi(y)) return null;
     if (ardisik) {
       setTutar("");
       setAciklama("");

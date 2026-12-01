@@ -7,7 +7,7 @@ import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { YazimNotu } from "../ortak/YazimNotu";
-import { alindi } from "../../../oturum/kayitSonucu";
+import { alindi, redKodu } from "../../../oturum/kayitSonucu";
 import { KisilerSecimi } from "../ortak/KisilerSecimi";
 import { useYeni } from "../../app/yeniBaglam";
 import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
@@ -67,13 +67,13 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
         ? await komut.calistir("durusmaTasi", { kayitNo: duzenle.kayitNo, tarih, saat, ...(onayla ? { kuskuOnay: true } : {}) })
         : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, ...(katilan && katilan !== (ilk?.katilan ?? "") ? { katilan: katilan.split(", ") } : {}), takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string } });
       if (!y) return;
-      if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
+      if (redKodu(y)?.kod === OLAGAN_DISI) setSor(true);
       else if (alindi(y)) onBitti(formSonucu(y));
       return;
     }
     const y = await komut.calistir("durusmaEkle", { dosya, tarih, gecmisSor: true, ...(saat ? { saat } : {}), sekil, takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string, ...(onayla ? { kuskuOnay: true } : {}) });
     if (!y) return;
-    if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
+    if (redKodu(y)?.kod === OLAGAN_DISI) setSor(true);
     else if (alindi(y)) {
       // "bir tane daha": the day stays, the hour is asked again
       if (ardisik) {
@@ -179,7 +179,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
     if (alindi(y)) {
       if (tur === "Karar" || tur === "Ara karar") setSonrasi(true);
       else onKapat();
-    } else if (y?.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
+    } else if (redKodu(y)?.kod === OLAGAN_DISI) setSor(true);
   }
 
   if (sonrasi) {

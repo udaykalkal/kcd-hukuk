@@ -13,7 +13,7 @@ import { KayitSecici } from "../ortak/KayitSecici";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { sureHesabi } from "./sureHesabi";
 import { evrakBasligi, evrakDegistir, type UyapEvraki } from "./uyapDepo";
-import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
+import { alindi, kaydedildi, bekleyenKomutNo } from "../../../oturum/kayitSonucu";
 
 /** The ways a paper is served, as the tebligat command reads them. */
 const UETS = "uets".toLocaleUpperCase("en");
@@ -181,7 +181,7 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
       });
       if (!alindi(y)) return;
       // approved only when it is written; until then the paper waits with its command (audit F02)
-      evrakDegistir(o.islem, evrak.id, { ...(kaydedildi(y) ? { onaylandi: true } : { bekleyen: y.yanit.durum === "reddedildi" ? "" : y.yanit.komutId }), ...(sure ? { sonuc: { teblig: sure.baslangic, tebligSayilir: tebligSayilir(uets, sure.baslangic), sonGun: sure.sonGun } } : {}) });
+      evrakDegistir(o.islem, evrak.id, { ...(kaydedildi(y) ? { onaylandi: true } : { bekleyen: bekleyenKomutNo(y) }), ...(sure ? { sonuc: { teblig: sure.baslangic, tebligSayilir: tebligSayilir(uets, sure.baslangic), sonGun: sure.sonGun } } : {}) });
       onKapat();
     } finally {
       setMesgul(false);

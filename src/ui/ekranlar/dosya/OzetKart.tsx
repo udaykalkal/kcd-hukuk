@@ -6,6 +6,7 @@ import { bugun } from "../../../cekirdek/tarih";
 import { dosyaOzetiIste, ozetSinirla, OZET_SINIRI } from "../../../servis/dosyaOzeti";
 import { ModelSecici } from "../ayarlar/ModelSecici";
 import { useKomut, useOturum } from "../../kancalar";
+import { kayitSonucu, redKodu } from "../../../oturum/kayitSonucu";
 import { Bolum, BolumBos } from "../../ds";
 
 interface Red {
@@ -31,6 +32,8 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
   const [onceki, setOnceki] = useState<string | null>(null);
   const [notlar, setNotlar] = useState<string[]>([]);
   const [red, setRed] = useState<Red | null>(null);
+  // the sentence of a save that is only waiting or in conflict: the text is then shown, but not as a saved summary
+  const [bekleyenCumle, setBekleyenCumle] = useState<string | null>(null);
   const [yaziyor, setYaziyor] = useState(false);
   const [akan, setAkan] = useState("");
   const [dusunuyor, setDusunuyor] = useState(false);
@@ -44,6 +47,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
   }, [yaziyor]);
 
   function ac() {
+    setBekleyenCumle(null);
     setMetin(mevcut?.metin ?? "");
     setNotlar([]);
     setRed(null);
@@ -59,13 +63,17 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
 
   async function kaydet() {
     const y = await komut.calistir("ozetKaydet", { dosya: dosyaNo, metin });
-    if (y === null) return;
-    if (y.yanit.durum === "reddedildi") {
-      setRed({ kod: y.yanit.kod, ...(y.yanit.p ? { p: y.yanit.p } : {}) });
+    const sonuc = kayitSonucu(y);
+    if (sonuc === null) return;
+    const red = redKodu(y);
+    if (red) {
+      setRed({ kod: red.kod, ...(red.p ? { p: red.p } : {}) });
       return;
     }
     setYerel({ metin: metin.trim(), duzenleyen: o.profil?.kisa ?? "", tarih: gunYaz(bugun(simdi)) });
     vazgec();
+    // only a saved summary counts as saved; one that waits or clashes says so under the text
+    setBekleyenCumle(sonuc.durum === "yazildi" ? null : sonuc.cumle);
   }
 
   async function agentYaz() {
@@ -145,7 +153,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
         ) : mevcut ? (
           <>
             <p className="dy-ozet-metin">{mevcut.metin}</p>
-            {mevcut.duzenleyen || mevcut.tarih ? <p className="small muted dy-imza">{[mevcut.duzenleyen, mevcut.tarih].filter(Boolean).join(" · ")}</p> : null}
+            {bekleyenCumle ? <p role="status" className="small dy-not">{bekleyenCumle}</p> : mevcut.duzenleyen || mevcut.tarih ? <p className="small muted dy-imza">{[mevcut.duzenleyen, mevcut.tarih].filter(Boolean).join(" · ")}</p> : null}
           </>
         ) : (
           <BolumBos>Bu dosya için özet yazılmadı.</BolumBos>

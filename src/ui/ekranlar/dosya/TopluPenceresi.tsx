@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { muvekkilAdi, type Satir } from "../../../alan/dosya/sorguListe";
 import { acikMi, SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
-import { alindi } from "../../../oturum/kayitSonucu";
+import { alindi, redKodu } from "../../../oturum/kayitSonucu";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { KisiSecimi } from "../ortak/KisiSecimi";
@@ -45,7 +45,7 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
     let hata = false;
     for (let parti = partiler.shift(); parti; parti = partiler.shift()) {
       const y = await komut.calistir("topluDosyaDegistir", { dosyalar: parti, ...(sorumlu ? { sorumlu, acikIsler } : {}), ...(durum ? { durum } : {}) });
-      const kod = y?.yanit.durum === "reddedildi" ? y.yanit.kod : "";
+      const kod = redKodu(y)?.kod ?? "";
       if (kod === "toplu_cok" && parti.length > 1) {
         partiler.unshift(parti.slice(0, Math.ceil(parti.length / 2)), parti.slice(Math.ceil(parti.length / 2)));
       } else if (alindi(y) || kod === "degisiklik_yok") {

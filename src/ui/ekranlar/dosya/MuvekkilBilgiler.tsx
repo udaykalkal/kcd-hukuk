@@ -5,6 +5,7 @@ import { YazimNotu } from "../ortak/YazimNotu";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
 import { klasorAdresi } from "./DriveListesi";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
+import { redKodu } from "../../../oturum/kayitSonucu";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -43,8 +44,9 @@ function BilgiDuzenle({ m, no, onKapat }: { m: Record<string, string>; no: strin
     for (const [alan, v] of degisenler) {
       const y = await komut.calistir("muvekkilAlanDuzenle", { m: no, alan, deger: v, ...(onayli ? { kuskuOnay: true } : {}) });
       if (!y) return;
-      if (y.yanit.durum === "reddedildi") {
-        if (y.yanit.kod === "mukerrer_onay_gerekli") setOnay(true);
+      const red = redKodu(y);
+      if (red) {
+        if (red.kod === "mukerrer_onay_gerekli") setOnay(true);
         return;
       }
     }

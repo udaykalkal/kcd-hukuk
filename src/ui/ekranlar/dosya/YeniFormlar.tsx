@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { YeniOn } from "../../app/yeniBaglam";
+import type { KomutYaniti } from "../../../oturum/komutKos";import type { YeniOn } from "../../app/yeniBaglam";
 import { muvekkilBul, muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Sonuc } from "../../../cekirdek/yanit";
@@ -11,6 +11,7 @@ import { YazimNotu } from "../ortak/YazimNotu";
 import { KisiSecimi } from "../ortak/KisiSecimi";
 import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
 import { SecimAlani } from "../ortak/SecimAlani";
+import { redKodu, reddedildi } from "../../../oturum/kayitSonucu";
 
 const TURLER = [
   ["dava", "Dava", "Mahkeme"],
@@ -25,9 +26,10 @@ type Onay = { kod: string; metin: string } | null;
 const ONAYLANIR = ["mukerrer_onay_gerekli", "catisma_onay_gerekli"];
 
 /** What a form needs to send again with its confirmation: the refusal that asked for it, in the form's own words. */
-function onayIste(yanit: { durum: string; kod?: string }): Onay {
-  return yanit.durum === "reddedildi" && yanit.kod && ONAYLANIR.includes(yanit.kod)
-    ? { kod: yanit.kod, metin: yanit.kod === "mukerrer_onay_gerekli" ? "Bunun aynısı zaten var. Yine de aç" : "Çatışma uyarısı var. Yine de aç" }
+function onayIste(y: KomutYaniti): Onay {
+  const kod = redKodu(y)?.kod;
+  return kod && ONAYLANIR.includes(kod)
+    ? { kod, metin: kod === "mukerrer_onay_gerekli" ? "Bunun aynısı zaten var. Yine de aç" : "Çatışma uyarısı var. Yine de aç" }
     : null;
 }
 
@@ -71,9 +73,9 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
     const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m, mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
     const y = await komut.calistir("dosyaAc", girdi);
     if (!y) return;
-    setOnay(onayIste(y.yanit));
+    setOnay(onayIste(y));
     setOnayli(false);
-    if (y.yanit.durum === "reddedildi") return;
+    if (reddedildi(y)) return;
     const no = yeniNo(y.etkinlik);
     // a follow-on file (publish 1.33): each of the two says where the other is
     if (no && on?.devam) {
@@ -148,9 +150,9 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
     const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(aday ? { aday: true } : {}), ad, tur, ...(secili(tel) ? { tel: tel.trim() } : {}), ...(secili(eposta) ? { eposta: eposta.trim() } : {}), ...(tur === "Tüzel kişi" && secili(vkn) ? { vkn: vkn.trim() } : {}), ...(onayli ? { kuskuOnay: true } : {}) };
     const y = await komut.calistir("muvekkilEkle", girdi);
     if (!y) return;
-    setOnay(onayIste(y.yanit));
+    setOnay(onayIste(y));
     setOnayli(false);
-    if (y.yanit.durum === "reddedildi") return;
+    if (reddedildi(y)) return;
     const no = yeniNo(y.etkinlik);
     if (o.belgeli && no) {
       setKlasorde(true);

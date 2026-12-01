@@ -53,6 +53,15 @@ describe("katman", () => {
     expect(tek("src/veri/x.ts", "// callTool is only in google/\nconst a = 1;").hatalar).toEqual([]);
   });
 
+  it("keeps the raw answer status inside the result helper: a screen never reads yanit.durum", () => {
+    expect(tek("src/ui/ekranlar/dosya/OzetKart.tsx", 'if (y.yanit.durum === "reddedildi") return;').hatalar[0]).toMatch(/yanit\.durum/);
+    expect(tek("src/ui/ekranlar/x.tsx", 'if (y?.yanit.durum === "yazildi") onKapat();').hatalar).toHaveLength(1);
+    expect(tek("src/ui/ekranlar/x.test.tsx", 'expect(y.yanit.durum).toBe("yazildi");').hatalar).toEqual([]);
+    expect(tek("src/ui/ekranlar/x.tsx", "// y.yanit.durum is only read in the helper\nconst a = 1;").hatalar).toEqual([]);
+    expect(tek("src/oturum/kayitSonucu.ts", 'return y?.yanit.durum === "yazildi";').hatalar).toEqual([]);
+    expect(tek("src/servis/x.ts", 'return y.yanit.durum === "yazildi";').hatalar).toEqual([]);
+  });
+
   it("warns above 400 lines", () => {
     expect(tek("src/veri/uzun.ts", "const a = 1;\n".repeat(401)).uyarilar).toHaveLength(1);
   });

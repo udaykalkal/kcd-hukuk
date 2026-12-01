@@ -3,6 +3,7 @@ import type { KomutAdi, KomutGirdi } from "../../oturum/komutlar";
 import type { KomutYaniti } from "../../oturum/komutKos";
 import { useBildirim } from "./Bildirim";
 import { useOturum } from "./OturumBaglami";
+import { reddedildiYaniti } from "../../oturum/kayitSonucu";
 
 /**
  * The one way a screen writes (docs/MIMARI.md §2): a command by name with its input, one command id per press, and the
@@ -42,7 +43,7 @@ export function useKomut() {
       setCalisiyor(true);
       try {
         const yanit = await islem.geriAl(komutId);
-        koy({ komutId: yanit.durum === "reddedildi" ? komutId : `${komutId}~geri`, ad: "geriAl", yaniti: { yanit, uyarilar: [], etkinlik: null, geriAlinabilir: false }, geri: true });
+        koy({ komutId: reddedildiYaniti(yanit) ? komutId : `${komutId}~geri`, ad: "geriAl", yaniti: { yanit, uyarilar: [], etkinlik: null, geriAlinabilir: false }, geri: true });
       } finally {
         mesgul.current = false;
         setCalisiyor(false);

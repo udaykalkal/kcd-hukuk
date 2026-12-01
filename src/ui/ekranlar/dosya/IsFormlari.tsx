@@ -4,7 +4,7 @@ import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { YazimNotu } from "../ortak/YazimNotu";
-import { alindi } from "../../../oturum/kayitSonucu";
+import { alindi, reddedildi } from "../../../oturum/kayitSonucu";
 
 /** The values a form starts from when an existing record is edited, and which record that is. */
 export interface DuzenOz<T> {
@@ -35,7 +35,7 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
       return;
     }
     const y = await komut.calistir("gorevEkle", { is, ...(dosya ? { dosya } : {}), ...(son ? { son } : {}), ...(saat && son ? { saat } : {}), ...(sorumlu ? { sorumlu } : {}), ...(takvimIstegi("gorev", takvim, son !== "") !== undefined ? { takvim: takvimIstegi("gorev", takvim, son !== "") as string } : {}) });
-    if (!y || y.yanit.durum === "reddedildi") return;
+    if (!y || reddedildi(y)) return;
     // "bir tane daha": the day stays, the words are asked again
     if (ardisik) setIs("");
     onBitti(formSonucu(y));
@@ -94,7 +94,7 @@ export function ToplantiFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ar
       return;
     }
     const y = await komut.calistir("toplantiEkle", { baslik, tarih, saat, takvim: istek, ...(dosya ? { dosya } : {}), ...(yer.trim() || not.trim() ? { not: [yer.trim() ? `Yer: ${yer.trim()}` : "", not.trim()].filter(Boolean).join(" — ") } : {}) });
-    if (!y || y.yanit.durum === "reddedildi") return;
+    if (!y || reddedildi(y)) return;
     if (ardisik) {
       setBaslik("");
       setSaat("");
@@ -147,7 +147,7 @@ export function NotFormu({ dosya, muvekkil, ilk, duzenle, onBitti, onKapat, ardi
       return;
     }
     const y = await komut.calistir("notEkle", dosya ? { dosya, metin } : { m: muvekkil, metin });
-    if (!y || y.yanit.durum === "reddedildi") return;
+    if (!y || reddedildi(y)) return;
     if (ardisik) setMetin("");
     onBitti(formSonucu(y));
   }

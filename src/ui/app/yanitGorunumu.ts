@@ -1,4 +1,5 @@
 import { hataMetni } from "../../cekirdek/hata";
+import { bekleyenYaniti, kismenYaniti, reddedildiYaniti, yazildiYaniti } from "../../oturum/kayitSonucu";
 import type { Bildirim } from "../kancalar/Bildirim";
 
 export type GorunumTuru = "tamam" | "hata" | "bekliyor" | "cakisma" | "kismen";
@@ -29,7 +30,7 @@ const deger = (v: unknown): string => (v === "" || v === null || v === undefined
 export function yanitGorunumu(b: Bildirim, bekleSn?: number | null): YanitGorunumu {
   const { yanit, uyarilar, etkinlik } = b.yaniti;
   const bos = { geriAl: false, bekleyenId: null };
-  if (yanit.durum === "yazildi") {
+  if (yazildiYaniti(yanit)) {
     return {
       tur: "tamam",
       baslik: b.geri ? "Geri alındı" : "Kaydedildi",
@@ -38,14 +39,14 @@ export function yanitGorunumu(b: Bildirim, bekleSn?: number | null): YanitGorunu
       bekleyenId: null,
     };
   }
-  if (yanit.durum === "reddedildi") {
+  if (reddedildiYaniti(yanit)) {
     const ham = hataMetni(yanit.kod, yanit.p);
     const alanlar = yanit.alanlar ?? [];
     if (ham.includes("{alan}") && alanlar.length) return { tur: "hata", baslik: ham.replace("{alan}", alanlar.map(alanAdi).join(", ")), satirlar: [], ...bos };
     return { tur: "hata", baslik: ham, satirlar: alanlar.length ? [`Alan: ${alanlar.join(", ")}`] : [], ...bos };
   }
-  if (!("cakismalar" in yanit)) {
-    const bekliyor = yanit.durum === "bekliyor";
+  if (bekleyenYaniti(yanit)) {
+    const bekliyor = !kismenYaniti(yanit);
     return { tur: bekliyor ? "bekliyor" : "kismen", baslik: bekliyor ? "Yazılamadı, listeye alındı" : "Kısmen yazıldı", satirlar: [hataMetni(yanit.kod), bekliyor && bekleSn !== undefined && bekleSn !== null ? (bekleSn > 0 ? `Yaklaşık ${bekleSn} sn sonra kendiliğinden yazılacak.` : "Birazdan kendiliğinden yazılacak.") : "Yazılmayı bekleyenler listesinden yeniden denenir."], ...bos };
   }
   const satirlar = yanit.cakismalar.slice(0, AZAMI_SATIR).map((c) => `${c.ref.kayitNo} · ${c.alan}: kayıtta ${deger(c.tablodaki)}, sizin ${deger(c.benimki)}`);

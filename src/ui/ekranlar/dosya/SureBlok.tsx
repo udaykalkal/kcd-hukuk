@@ -9,6 +9,7 @@ import { useKomut, useOturum } from "../../kancalar";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
+import { reddedildi } from "../../../oturum/kayitSonucu";
 
 const YAZMA = "Süreyi kaydetmek için önce büroyu açın ve adınızı seçin.";
 
@@ -113,7 +114,7 @@ export function SureBlok({
               const girdi = h.girdi(dosyaNo);
               if (!girdi) return;
               void komut.calistir("sureBelirle", { ...girdi, takvim: takvimIstegi("sure", takvim, true) as string }).then((y) => {
-                if (!y || y.yanit.durum === "reddedildi") return;
+                if (!y || reddedildi(y)) return;
                 // saved: the calculator is cleared and, on the dosya page, folded again
                 h.sifirla();
                 if (kapaliBasla) setFormAcik(false);
