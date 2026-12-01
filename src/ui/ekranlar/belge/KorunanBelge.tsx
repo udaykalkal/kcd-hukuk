@@ -4,7 +4,9 @@ import { useState } from "react";
 import { ALAN_ONERISI_CIKTI, alanOnerisiOku, type Taslak } from "../../../alan/belge/sorgular";
 import { kurusOku } from "../../../cekirdek/para";
 import { tutarYazi } from "../../../cekirdek/sayiYazi";
-import { hataMetni } from "../../../cekirdek/hata";
+import { turKur } from "../../../alan/asistan/sorgular";
+import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
+import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { asistanIste } from "../../../servis/asistanIste";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
 import { wordMetni } from "../../../servis/asilKopya";
@@ -37,6 +39,7 @@ export function KorunanBelge({
   const [onizleme, setOnizleme] = useState("");
   const [mesaj, setMesaj] = useState("");
   const [mesgul, setMesgul] = useState(false);
+  const [red, setRed] = useState<{ kod: HataKodu; p?: Record<string, string> | undefined } | null>(null);
   const [oneri, setOneri] = useState<{
     i: number;
     taslak: Taslak;
@@ -69,6 +72,7 @@ export function KorunanBelge({
     if (!once) return;
     setMesgul(true);
     setMesaj("");
+    setRed(null);
     setOneri(null);
     try {
       const { bayt, drive } = await kaynak();
@@ -78,13 +82,27 @@ export function KorunanBelge({
       }
       if (is === "oner") {
         const metin = asil.tur === "udf" ? await udfMetni(bayt) : await wordMetni(bayt);
+        // what kind of turn this is (the job, the mode, one shot) is `turKur`'s decision for a protected template's fields
+        const soru = `Şablonda yalnız seçilen alan için, çevresindeki ifadelerle aynı dilde ve üslupta tek paragraf öner. Kaynak yeterliyse durum oner olsun ve gerekçede dayanağı belirt. Eksik bilgi varsa durum eksik olsun, metin boş kalsın ve gerekçede gereken bilgiyi sor. ${ALAN_ONERISI_CIKTI} Talimat: ${talimat}`;
+        const karar = turKur({
+          yer: "korunanSablon",
+          dosya: t.dosyaNo ? { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 } : null,
+          belge: { gorunur: true, sunuldu: Boolean(t.gonderim), korunan: true, sablonlu: true },
+          secimVar: false,
+          is: "dilekce",
+          kaynak: { secilen: kaynaklar.length, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] },
+          sablon: "korunan",
+          sabitEfor: "",
+          yazi: soru,
+        });
+        if (!karar.izinli) throw new Error(karar.eksik);
         const s = await asistanIste(
           o.islem,
           {
-            is: "cevap",
-            kip: "yapili",
-            tekAtim: true,
-            soru: `Şablonda yalnız seçilen alan için, çevresindeki ifadelerle aynı dilde ve üslupta tek paragraf öner. Kaynak yeterliyse durum oner olsun ve gerekçede dayanağı belirt. Eksik bilgi varsa durum eksik olsun, metin boş kalsın ve gerekçede gereken bilgiyi sor. ${ALAN_ONERISI_CIKTI} Talimat: ${talimat}`,
+            is: karar.motorIs,
+            kip: karar.kip,
+            tekAtim: karar.tekAtim,
+            soru: karar.soru,
             belgeler: kaynaklar,
             dosya: t.dosyaNo,
             acikBelge: { ad: t.ad, metin },
@@ -101,8 +119,11 @@ export function KorunanBelge({
           },
           zaman,
         );
-        if (s.durum !== "yanit")
-          throw new Error(s.durum === "red" ? hataMetni(s.kod, s.p) : "Seçilen kaynak okunamadı.");
+        if (s.durum === "red") {
+          setRed({ kod: s.kod, p: s.p });
+          return;
+        }
+        if (s.durum !== "yanit") throw new Error("Seçilen kaynak okunamadı.");
         const sonuc = alanOnerisiOku(s.metin);
         setOneri({ i: alan, taslak: once, yeni: sonuc.metin, gerekce: sonuc.gerekce, model: s.model });
         return;
@@ -292,6 +313,7 @@ export function KorunanBelge({
         </label>
       </details>
       <p role="status">{mesgul ? "İşlem sürüyor…" : mesaj}</p>
+      {red ? <ModelHataKarti kod={red.kod} p={red.p} /> : null}
       {secici && (
         <BelgeSecici
           baslik="Okunacak belgeler"
