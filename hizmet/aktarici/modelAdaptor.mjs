@@ -1,0 +1,263 @@
+// KCD aktarıcı: the model adapters. Which provider a key belongs to, one question or a streamed answer to Anthropic (its SDK) or to
+// any service of the common chat-completions shape, and the list of a key's models. Moved out of aktarici.mjs unchanged (17-S-01).
+
+/** The Claude models a key of Anthropic may use. The first is the default. */
+export const MODELLER = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"];
+
+/**
+ * The providers a key may belong to (owner, 24.11.2026: "any key, not only Anthropic"). Anthropic is called through its
+ * own SDK. Every other one here speaks the common chat-completions shape at its own address; `onek` lets the relay
+ * recognise a key by how it begins. `diger` is any other service of that shape, at an address an owner types.
+ */
+export const SAGLAYICILAR = {
+  anthropic: { ad: "Anthropic (Claude)", onek: ["sk-ant-"], model: MODELLER[0] },
+  openai: { ad: "OpenAI", taban: "https://api.openai.com/v1", onek: ["sk-proj-", "sk-"] },
+  nvidia: { ad: "NVIDIA", taban: "https://integrate.api.nvidia.com/v1", onek: ["nvapi-"] },
+  google: { ad: "Google (Gemini)", taban: "https://generativelanguage.googleapis.com/v1beta/openai", onek: ["AIza"] },
+  openrouter: { ad: "OpenRouter", taban: "https://openrouter.ai/api/v1", onek: ["sk-or-"] },
+  groq: { ad: "Groq", taban: "https://api.groq.com/openai/v1", onek: ["gsk_"] },
+  mistral: { ad: "Mistral", taban: "https://api.mistral.ai/v1", onek: [] },
+  deepseek: { ad: "DeepSeek", taban: "https://api.deepseek.com/v1", onek: [] },
+  diger: { ad: "Başka (adresini yazın)", onek: [] },
+};
+
+/** Which provider a key looks like, by its beginning: the longest matching prefix wins. Null when it cannot be told. */
+export function saglayiciTani(anahtar) {
+  let en = null;
+  for (const [id, s] of Object.entries(SAGLAYICILAR)) for (const o of s.onek) if (anahtar.startsWith(o) && (!en || o.length > en.o.length)) en = { id, o };
+  return en?.id ?? null;
+}
+
+/** An address an owner typed for "diger": https only, a real host name, never this machine or a private network. */
+export function tabanGecerli(adres) {
+  let u;
+  try {
+    u = new URL(adres);
+  } catch {
+    return false;
+  }
+  const h = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || u.username || u.password) return false;
+  if (!h.includes(".") || /^[\d.]+$/.test(h) || h.includes(":") || h.startsWith("[")) return false;
+  return !/(^|\.)(localhost|internal|local|lan|home|corp)$/.test(h);
+}
+
+export const tabani = (kayit) => (kayit.saglayici === "diger" ? kayit.taban : SAGLAYICILAR[kayit.saglayici]?.taban) ?? "";
+
+/** One question to a service of the common chat-completions shape. Throws `{ kod }` like `modelCagir`. */
+/** How long one answer may take before the lawyer is told the model did not answer (a few large models stay silent). */
+export const MODEL_SURESI_MS = 180_000;
+
+function bitisHatasi(neden, ret) {
+  if (ret || neden === "content_filter" || neden === "refusal") return "model_reddetti";
+  if (neden && !["stop", "end_turn", "stop_sequence"].includes(neden)) return "model_yarim";
+  return null;
+}
+
+async function baglamSiniriniKontrolEt(yanit) {
+  if (yanit.status !== 400 && yanit.status !== 413 && yanit.status !== 422) return;
+  const sorun = await yanit.clone().json().catch(() => null);
+  if (yanit.status === 413 || ["context_length_exceeded","prompt_too_long","input_too_long","request_too_large"].includes(sorun?.error?.code)) throw {kod:"istem_buyuk"};
+}
+
+export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil = {}, getir = fetch, sure = MODEL_SURESI_MS }) {
+  // effort exists only on some models of some providers: it is offered, and dropped when the service refuses it
+  // unset means the highest this shape knows
+  const eforu = efor === "low" || efor === "medium" ? efor : "high";
+  const bitis = Date.now() + sure;
+  const gonder = (ek) =>
+    getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], [profil.tokenAlani ?? "max_tokens"]: profil.ciktiToken ?? 8000, ...ek }),
+      // a redirect is never followed (audit R-12): the answer of a provider cannot send the key somewhere else
+      redirect: "error",
+      // every attempt shares one deadline: a retry never makes the lawyer wait longer than the limit
+      signal: AbortSignal.timeout(Math.max(1, bitis - Date.now())),
+    });
+  const metni = (g) => (typeof g?.choices?.[0]?.message?.content === "string" && g.choices[0].message.content.trim() ? g.choices[0].message.content : null);
+  let y, g = null, text = null;
+  try {
+    let ek = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
+    y = await gonder(ek);
+    await baglamSiniriniKontrolEt(y);
+    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder((ek = {}));
+    // one stumble of the provider is tried again with what the first try was sent with (the effort is kept)
+    if (y.status >= 500) y = await gonder(ek);
+    if (y.status === 200) {
+      g = await y.json().catch(() => null);
+      // an empty answer is reported as it is: there is no hidden second call (16-S-02)
+      text = metni(g);
+    }
+  } catch (e) {
+    const kod = e?.kod === "istem_buyuk" ? e.kod : e?.name === "TimeoutError" || e?.name === "AbortError" ? "zaman_asimi" : "ulasilamadi";
+    console.log(`model: ${kod} · ${model}`);
+    throw { kod };
+  }
+  const secim = g?.choices?.[0];
+  const terminal = bitisHatasi(secim?.finish_reason, secim?.message?.refusal) ?? (text && !secim?.finish_reason ? "model_yarim" : null);
+  if (terminal && (text || terminal === "model_reddetti")) throw { kod: terminal };
+  const kod = y.status === 401 || y.status === 403 ? "anahtar_red" : y.status === 429 ? "limit" : y.status === 400 || y.status === 404 || y.status === 422 ? "model_yok" : y.status >= 500 ? "saglayici_hata" : y.status !== 200 ? "ulasilamadi" : text === null ? "bos_yanit" : null;
+  if (kod) {
+    // the reason is kept for whoever looks after the service; never the key, never the text
+    console.log(`model: ${kod} · ${model} · durum ${y.status}${g?.choices?.[0]?.finish_reason ? ` · ${g.choices[0].finish_reason}` : ""}`);
+    throw { kod };
+  }
+  return { text, model: typeof g.model === "string" ? g.model : model, kullanim: { girdi: g.usage?.prompt_tokens ?? 0, cikti: g.usage?.completion_tokens ?? 0 } };
+}
+
+/** How long a streamed answer may stay silent before it is given up, and how long it may run in all. */
+export const AKIS_BOSLUK_MS = 60_000;
+export const AKIS_TOPLAM_MS = 900_000;
+/** How long a model may think without writing a single word of the answer. */
+export const AKIS_ILK_METIN_MS = 240_000;
+
+/**
+ * The same question, answered piece by piece: `yaz(parca)` gets every piece of text as the provider sends it, so a
+ * long draft is seen while it is written. The limit is silence (`bosluk`), not the length of the answer. `sinyal`
+ * stops it from outside (the lawyer pressed Durdur or closed the page). Throws `{ kod }` like `uyumluCagir`.
+ */
+export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = {}, yaz, dusun, sinyal, getir = fetch, bosluk = AKIS_BOSLUK_MS, toplam = AKIS_TOPLAM_MS, ilkMetin = AKIS_ILK_METIN_MS }) {
+  const eforu = efor === "low" || efor === "medium" ? efor : "high";
+  const kes = new AbortController();
+  let neden = "";
+  const durdur = (n) => { if (!neden) neden = n; kes.abort(); };
+  const disaridan = () => durdur("durduruldu");
+  if (sinyal?.aborted) throw { kod: "durduruldu" };
+  sinyal?.addEventListener("abort", disaridan, { once: true });
+  const hepsi = setTimeout(() => durdur("zaman_asimi"), toplam);
+  // the silence limit starts with the model's first sign of life; until then `ilkMetin` is the limit
+  let sessiz = null;
+  const canli = () => { clearTimeout(sessiz); sessiz = setTimeout(() => durdur("zaman_asimi"), bosluk); };
+  // thinking keeps the line alive, but an answer that never starts is given up
+  const ilk = setTimeout(() => durdur("zaman_asimi"), ilkMetin);
+  const gonder = (ek) =>
+    getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json", accept: "text/event-stream" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], [profil.tokenAlani ?? "max_tokens"]: profil.ciktiToken ?? 16000, stream: true, ...ek }),
+      redirect: "error",
+      signal: kes.signal,
+    });
+  let tamamlandi = false;
+  let terminal = null;
+  let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0;
+  try {
+    let ek = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
+    let y = await gonder(ek);
+    await baglamSiniriniKontrolEt(y);
+    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder((ek = {}));
+    if (y.status >= 500) y = await gonder(ek);
+    durum = y.status;
+    if (y.status === 200 && y.body) {
+      const coz = new TextDecoder();
+      let artan = "";
+      for await (const parca of y.body) {
+        artan += coz.decode(parca, { stream: true });
+        let i;
+        while ((i = artan.indexOf("\n")) >= 0) {
+          const satir = artan.slice(0, i).trim();
+          artan = artan.slice(i + 1);
+          if (!satir.startsWith("data:")) continue;
+          const veri = satir.slice(5).trim();
+          if (veri === "[DONE]") { tamamlandi = true; continue; }
+          if (!veri) continue;
+          let g = null;
+          try { g = JSON.parse(veri); } catch { terminal = "model_yarim"; continue; }
+          if (g?.error) terminal = "saglayici_hata";
+          const secim = g?.choices?.[0];
+          terminal ??= bitisHatasi(secim?.finish_reason, secim?.delta?.refusal);
+          if (secim?.finish_reason === "stop") tamamlandi = true;
+          if (typeof g?.model === "string") gercekModel = g.model;
+          if (g?.usage) kullanim = { girdi: g.usage.prompt_tokens ?? 0, cikti: g.usage.completion_tokens ?? 0 };
+          const delta = g?.choices?.[0]?.delta;
+          const d = delta?.content;
+          // only what the model itself sends counts as life: a provider's empty keep-alive lines do not
+          if (typeof d === "string" && d) { canli(); clearTimeout(ilk); text += d; yaz?.(d); }
+          else if (delta && (delta.reasoning_content || delta.reasoning)) { canli(); dusun?.(); }
+        }
+      }
+    }
+  } catch (e) {
+    const kod = e?.kod === "istem_buyuk" ? e.kod : neden || "ulasilamadi";
+    console.log(`model akış: ${kod} · ${model} · ${text.length} karakter`);
+    throw { kod };
+  } finally {
+    clearTimeout(hepsi);
+    clearTimeout(sessiz);
+    clearTimeout(ilk);
+    sinyal?.removeEventListener("abort", disaridan);
+  }
+  if (durum === 200 && (terminal || !tamamlandi)) throw { kod: terminal ?? "model_yarim" };
+  const kod = durum === 401 || durum === 403 ? "anahtar_red" : durum === 429 ? "limit" : durum === 400 || durum === 404 || durum === 422 ? "model_yok" : durum >= 500 ? "saglayici_hata" : durum !== 200 ? "ulasilamadi" : !text.trim() ? "bos_yanit" : null;
+  if (kod) {
+    console.log(`model akış: ${kod} · ${model} · durum ${durum}`);
+    throw { kod };
+  }
+  return { text, model: gercekModel, kullanim };
+}
+
+/** The model names a key may use, asked from the provider itself, so nobody has to guess a name. */
+/** One provider may not stall the list of every key (16-S-04). */
+export const MODEL_LISTESI_MS = 8_000;
+
+export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS) {
+  if (kayit.saglayici === "anthropic") return MODELLER;
+  try {
+    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error", signal: AbortSignal.timeout(sure) });
+    if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
+    if (y.status !== 200) return [];
+    const g = await y.json();
+    // only models that write text: search, speech, image and filter models cannot answer a lawyer
+    const yazmaz = /embed|rerank|retriev|detector|guard|safety|pii|whisper|tts|speech|audio|asr|ocr|parse|clip|vision-encoder|video|image|diffusion|starcoder|codegen|translate|moderation|dall-e|sora/i;
+    return (Array.isArray(g?.data) ? g.data : []).map((m) => m?.id).filter((x) => typeof x === "string" && !yazmaz.test(x)).sort().slice(0, 400);
+  } catch (e) {
+    if (e?.kod) throw e;
+    return [];
+  }
+}
+
+/**
+ * One question to the model with one person's (or the office's) key, through the official SDK. Streams so a long
+ * answer cannot hit an HTTP timeout, and lets the API fall back to another model when a safety classifier declines.
+ * Throws `{ kod }` with one of: anahtar_red, limit, model_reddetti, ulasilamadi.
+ */
+export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
+
+/** The provider failed before it answered: the person's per-minute and per-day counts are given back (16-S-03). */
+export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "saglayici_hata", "ulasilamadi"]);
+
+/** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
+export const VARSAYILAN_EFOR = "high";
+
+export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal }) {
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  const istemci = new Anthropic({ apiKey: anahtar });
+  let ileti;
+  try {
+    const akis = istemci.beta.messages.stream(
+      {
+        model,
+        max_tokens: profil.ciktiToken ?? 32000,
+        output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR },
+
+        messages: [{ role: "user", content: istem }],
+      },
+      sinyal ? { signal: sinyal } : undefined,
+    );
+    if (yaz) akis.on("text", (parca) => yaz(parca));
+    if (dusun) akis.on("thinking", () => dusun());
+    ileti = await akis.finalMessage();
+  } catch (e) {
+    if (sinyal?.aborted) throw { kod: "durduruldu" };
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw { kod: "anahtar_red" };
+    if (e instanceof Anthropic.RateLimitError) throw { kod: "limit" };
+    if (e instanceof Anthropic.APIError && e.status === 529) throw { kod: "limit" };
+    throw { kod: "ulasilamadi" };
+  }
+  const bitis = bitisHatasi(ileti.stop_reason) ?? (!ileti.stop_reason ? "model_yarim" : null);
+  if (bitis) throw { kod: bitis };
+  const text = ileti.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  if (!text.trim()) throw { kod: "bos_yanit" };
+  return { text, model: ileti.model, kullanim: { girdi: ileti.usage?.input_tokens ?? 0, cikti: ileti.usage?.output_tokens ?? 0 } };
+}
