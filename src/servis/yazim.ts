@@ -1,4 +1,4 @@
-import { alanYaz, onerilenAdlar, tara, type TaramaSonucu, type YazimTuru } from "../alan/yazim";
+import { alanYaz, tara, type TaramaSonucu, type YazimTuru } from "../alan/yazim";
 import type { Magaza } from "../oturum/baglan";
 import type { Oturum } from "../oturum/oturum";
 import type { YazimKosuOturumu } from "./yazimKos";
@@ -29,9 +29,6 @@ export function yazimOnizle(m: Magaza | null, tur: YazimTuru, alan: string, dege
   if (t === "") return null;
   return alanYaz(tur, alan, t, { ekip }, dosyaTuru);
 }
-
-/** The separate names proposed for a name that looks like several people. */
-export const yazimAdlari = onerilenAdlar;
 
 /** The kinds of "kept as typed" in the lawyer's words. */
 export { BIRAKILDI_ADI } from "../alan/aktarim/toplayici";

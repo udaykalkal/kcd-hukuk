@@ -27,8 +27,6 @@ export type Yazar = "ofis" | "program" | "ikisi";
 
 export type Gizlilik = "gelirPara" | "kimlik" | "ad" | "iletisim" | "serbest" | "-";
 
-export type SekmeTuru = "liste" | "defter" | "ayIzgarasi" | "arsiv" | "ayar";
-
 export interface Sutun {
   alan: string;
   baslik: string;

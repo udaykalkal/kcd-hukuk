@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kur } from "../oturum/sahteKur";
-import { resmiGirdiKur } from "./resmiGirdi";
+import { donemUcreti, resmiGirdiKur, resmiTabloGorunumu } from "./resmiGirdi";
 
 describe("resmiGirdiKur", () => {
   it("the calculators read what the office saved, in the typed forms they already take", async () => {
@@ -40,5 +40,27 @@ describe("resmiGirdiKur", () => {
     expect(ic.donemler?.kidemTavan).toMatchObject({ deger: 5000050, sonrasi: false });
     expect(typeof ic.donemler?.kidemTavan?.kaynak).toBe("string");
     expect(resmiGirdiKur(m).donemler).toBeUndefined();
+  });
+
+  /**
+   * 17-K-06, the question left by 16-K2-06: does `asgariBrut` miss dated wage rows? It does, and no figure depends on it: the only
+   * calculator that needs the wage ("asgari") takes it from `donemUcreti` over the table's rows for the chosen day (Hesapla.tsx),
+   * which prefers a dated row and falls back to the plain row only when no dated row exists. This pins both reads.
+   */
+  it("asgariBrut is the plain row only; the calculator's own day read (donemUcreti) is what picks dated rows", async () => {
+    const { o } = await kur();
+    const m = (): never => o.al().magaza as never;
+    expect(resmiGirdiKur(m()).asgariBrut).toBeUndefined();
+    await o.komut("resmiTabloSatirEkle", { komutId: "w0", tablo: "asgari-ucret", a: "Brüt asgari ücret", b: "20.000,00" });
+    expect(resmiGirdiKur(m()).asgariBrut).toBe("20.000,00");
+    const satirlar = () => resmiTabloGorunumu(m())?.find((t) => t.tanim.ad === "asgari-ucret")?.satirlar ?? [];
+    expect(donemUcreti(satirlar(), "2026-03-01")).toBe("20.000,00");
+    await o.komut("resmiTabloSatirEkle", { komutId: "w1", tablo: "asgari-ucret", a: "2026-01-01 – 2026-06-30", b: "28.075,50" });
+    await o.komut("resmiTabloSatirEkle", { komutId: "w2", tablo: "asgari-ucret", a: "2026-07-01 – 2026-12-31", b: "30.000,00" });
+    // the plain read still answers the plain row, the day read answers the dated rows and ignores the plain one
+    expect(resmiGirdiKur(m()).asgariBrut).toBe("20.000,00");
+    expect(donemUcreti(satirlar(), "2026-03-01")).toBe("28.075,50");
+    expect(donemUcreti(satirlar(), "2026-07-01")).toBe("30.000,00");
+    expect(donemUcreti(satirlar(), "2027-01-01")).toBeUndefined();
   });
 });

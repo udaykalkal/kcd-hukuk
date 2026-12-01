@@ -1,7 +1,7 @@
 import { takvimBaglamasi, takvimRolu } from "../alan/takvim/sorguBaglama";
 import type { Deger } from "../cekirdek/kayit";
 import { baslikNorm, hucreBos } from "../cekirdek/metin";
-import { fotoDegeriGecerli } from "../alan/kisi/foto";
+import { fotoOkunabilir } from "../alan/kisi/foto";
 import type { HataKodu } from "../cekirdek/hata";
 import type { Red } from "../cekirdek/yanit";
 import { BAGLANTI_SEKME, BAGLANTI_SEKME_AD as AD, TABLO_ROLLERI } from "../sema/baglanti";
@@ -276,7 +276,7 @@ export function baglantiCoz(sekmeler: Sekmeler, kurulumNo = ""): BaglantiSonuc {
       return;
     }
     const pin = /^[^$]+\$[^$]+$/.test(r.pin ?? "") ? (r.pin ?? "") : null;
-    ekip.push({ kisa, gelir: r.gelir ?? "", ad: r.ad || kisa, rol: r.rol ?? "", buro: r.buro ?? "", eposta: r.eposta ?? "", aktif: !baslikNorm(r.aktif ?? "").startsWith("H"), pin, foto: fotoDegeriGecerli(r.foto ?? "") ? (r.foto ?? "") : "" });
+    ekip.push({ kisa, gelir: r.gelir ?? "", ad: r.ad || kisa, rol: r.rol ?? "", buro: r.buro ?? "", eposta: r.eposta ?? "", aktif: !baslikNorm(r.aktif ?? "").startsWith("H"), pin, foto: fotoOkunabilir(r.foto ?? "") ? (r.foto ?? "") : "" });
   });
 
   const eposta: Record<string, string> = {};

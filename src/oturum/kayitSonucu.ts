@@ -59,6 +59,5 @@ export const bekleyenKomutNo = (y: KomutYaniti): string => (y.yanit.durum === "r
 /** The raw answer narrowed by its kind, for the one screen that words every answer (`yanitGorunumu`). */
 export const yazildiYaniti = (a: Yanit): a is Extract<Yanit, { durum: "yazildi" }> => a.durum === "yazildi";
 export const reddedildiYaniti = (a: Yanit): a is Extract<Yanit, { durum: "reddedildi" }> => a.durum === "reddedildi";
-export const cakismaYaniti = (a: Yanit): a is Extract<Yanit, { durum: "cakisma" }> => a.durum === "cakisma";
 export const bekleyenYaniti = (a: Yanit): a is Extract<Yanit, { durum: "bekliyor" | "kismen" }> => a.durum === "bekliyor" || a.durum === "kismen";
 export const kismenYaniti = (a: Yanit): a is Extract<Yanit, { durum: "kismen" }> => a.durum === "kismen";

@@ -1,5 +1,5 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
-import type { Deger, KayitNo } from "../../cekirdek/kayit";
+import type { Deger } from "../../cekirdek/kayit";
 import type { OkunanKayit } from "../../veri/oku";
 import type { Adim } from "../../veri/plan";
 import { baglantilar, metin, yazAdimi, type Baglam, type DosyaDeposu, type Tablo } from "../dosya/depo";
@@ -95,4 +95,3 @@ export function yansiAdimi(ctx: Baglam, dosyaNo: string, sonra: readonly Gorunum
 }
 
 export type Hucreler = Record<string, Deger>;
-export const kayitNoDeger = (s: string): KayitNo => s as KayitNo;

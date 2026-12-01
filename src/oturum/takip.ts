@@ -58,9 +58,6 @@ export function kirliKayitlar(m: Magaza, kirli: readonly RowRef[]): string[] {
   return [...cikti];
 }
 
-/** The hearing kayıt nos a plan marked dirty. */
-export const kirliDurusmalar = (m: Magaza, kirli: readonly RowRef[]): string[] => kirliKayitlar(m, kirli).filter((k) => k.startsWith("durusma:")).map((k) => k.slice(8));
-
 /** The test records the screens leave out (none while the setting shows them), by key. */
 function gizliAnahtarlar(m: Magaza): Set<string> {
   const cikti = new Set<string>();

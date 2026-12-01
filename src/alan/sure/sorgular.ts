@@ -1,6 +1,5 @@
 import { hataMetni, type HataKodu } from "../../cekirdek/hata";
-import { baslikNorm } from "../../cekirdek/metin";
-import { KANUNI_GECTI, KELIME } from "../../sema/yazi";
+import { KANUNI_GECTI } from "../../sema/yazi";
 import { tarihOku } from "../../cekirdek/tarih";
 import {
   gunFark,
@@ -42,10 +41,6 @@ export interface Kutu {
 }
 
 
-function kelimeler(metin: string): Set<string> {
-  return new Set(baslikNorm(metin).split(" ").filter(Boolean));
-}
-
 function iso(s: string): string | null {
   const o = tarihOku(s);
   return o.ok ? o.deger : null;
@@ -55,17 +50,6 @@ export function sureKurallari(depo: SureDeposu): Kural[] {
   return SURE_KURALLARI.map((k) =>
     depo.ayarlar.some((a) => a.anahtar === `sureKuralOnayi.${k.id}` || (a.anahtar === OFIS_ONAY_ANAHTARI && ofisOnayliMi(a.deger, sureAilesi(k.id).id))) ? { ...k, avukatOnayi: "evet" as const } : { ...k },
   );
-}
-
-/** Pre-tick "Adli tatilde görülen iş" for a labour claim by the worker, nafaka, velayet, or çekişmesiz iş. */
-export function ivediOnerisi(depo: SureDeposu, dosyaNo: string): boolean {
-  const d = depo.dosyalar.find((x) => x.kayitNo === dosyaNo);
-  if (!d) return false;
-  const tur = kelimeler(`${d.davaTuru} ${d.konu}`);
-  const sifat = kelimeler(d.sifat);
-  if (tur.has("IS") && sifat.has(KELIME.isci) && sifat.has(KELIME.davaci)) return true;
-  if (tur.has(KELIME.nafaka) || tur.has(KELIME.velayet) || tur.has(KELIME.cekismesiz)) return true;
-  return false;
 }
 
 export function acikSureler(depo: SureDeposu, p: { dosya?: string; kim?: string }, bugunGun: string): AcikSure[] {

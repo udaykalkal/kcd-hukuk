@@ -93,12 +93,22 @@ export const TATIL_VERISI: TatilVerisi = {
   arifeler: [...ARIFE_2025, ...gunler(2026, ARIFE_2026), ...gunler(2027, ARIFE_2027), ...ARIFE_2028, ...ARIFE_2029, ...ARIFE_2030],
 };
 
-export function tatilMi(iso: string, veri: TatilVerisi): boolean {
-  return veri.tatiller.includes(iso);
+/**
+ * A year after the last complete one: only the fixed national days are known (law 2429; the bayram days move every year and are
+ * NOT guessed: the calculator warns `tatil_yili_eksik`). Years before the first complete year are left as they were.
+ */
+function sabitGunMu(iso: string, veri: TatilVerisi, gunler: readonly string[]): boolean {
+  const yil = Number(iso.slice(0, 4));
+  return yil > Math.max(...veri.tamYillar) && gunler.includes(iso.slice(5));
 }
 
+export function tatilMi(iso: string, veri: TatilVerisi): boolean {
+  return veri.tatiller.includes(iso) || sabitGunMu(iso, veri, SABIT);
+}
+
+/** 28 October, the half day before Cumhuriyet Bayramı, is fixed too. */
 export function arifeMi(iso: string, veri: TatilVerisi): boolean {
-  return veri.arifeler.includes(iso);
+  return veri.arifeler.includes(iso) || sabitGunMu(iso, veri, ["10-28"]);
 }
 
 /** Saturday, Sunday, or a full holiday. An arife stays a working day (it ends at 13:00). */

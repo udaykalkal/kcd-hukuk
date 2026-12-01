@@ -34,7 +34,8 @@ export const DAVA_ALAN: readonly AlanBaslik[] = [
   { alan: "bildirim", basliklar: ["BİLDİRİM GEREKMİYOR"], tur: "tarih", yazar: "ikisi", gizlilik: "-" },
   { alan: "davaDegeri", basliklar: ["DAVA DEĞERİ"], tur: "para", yazar: "ikisi", gizlilik: "-" },
 
-  { alan: "baglantiliIcraDosyasi", basliklar: ["BAĞLANTILI İCRA DOSYASI"], tur: "metin", yazar: "ikisi", gizlilik: "serbest" },];
+  { alan: "baglantiliIcraDosyasi", basliklar: ["BAĞLANTILI İCRA DOSYASI"], tur: "metin", yazar: "ikisi", gizlilik: "serbest" },
+  { alan: "sifat", basliklar: ["MÜVEKKİLİN SIFATI"], tur: "secim", yazar: "ikisi", gizlilik: "-", takma: ["SIFAT"] },];
 
 export const ICRA_ALAN: readonly AlanBaslik[] = [
   { alan: "kayit", basliklar: ["KCD NO"], tur: "kayitNo", yazar: "program", gizlilik: "-", takma: ["KAYIT NO"] },
@@ -74,7 +75,8 @@ export const ICRA_ALAN: readonly AlanBaslik[] = [
   { alan: "baglantiliDosyaMahkemeEsas", basliklar: ["BAĞLANTILI DOSYA (MAHKEME / ESAS)"], tur: "metin", yazar: "ikisi", gizlilik: "serbest", takma: ["BAĞLANTILI DOSYA"] },
   { alan: "teminatBilgisi", basliklar: ["TEMİNAT BİLGİSİ"], tur: "metin", yazar: "ikisi", gizlilik: "serbest" },
   { alan: "teminatSonDurumu", basliklar: ["TEMİNAT SON DURUMU"], tur: "metin", yazar: "ikisi", gizlilik: "serbest" },
-  { alan: "muvekkileGonderilenTarihi", basliklar: ["MÜVEKKİLE GÖNDERİLEN / TARİHİ"], tur: "metin", yazar: "ikisi", gizlilik: "serbest", takma: ["MÜVEKKİLE GÖNDERİLEN"] },];
+  { alan: "muvekkileGonderilenTarihi", basliklar: ["MÜVEKKİLE GÖNDERİLEN / TARİHİ"], tur: "metin", yazar: "ikisi", gizlilik: "serbest", takma: ["MÜVEKKİLE GÖNDERİLEN"] },
+  { alan: "sifat", basliklar: ["MÜVEKKİLİN SIFATI"], tur: "secim", yazar: "ikisi", gizlilik: "-", takma: ["SIFAT"] },];
 
 export const MUVEKKIL_ALAN: readonly AlanBaslik[] = [
   { alan: "kayit", basliklar: ["KCD NO"], tur: "kayitNo", yazar: "program", gizlilik: "-", takma: ["MÜVEKKİL NO", "KAYIT NO"] },
