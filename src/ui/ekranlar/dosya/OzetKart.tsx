@@ -11,7 +11,7 @@ import { useKomut, useOturum } from "../../kancalar";
 import { kayitSonucu, redKodu } from "../../../oturum/kayitSonucu";
 import { Bolum, BolumBos } from "../../ds";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
-import { OkunanSatiri } from "../asistan/OkunanSatiri";
+import { YanitSatiri } from "../asistan/YanitKartlari";
 import { BekleyenYanit } from "../asistan/YanitKartlari";
 
 /** The line under a draft: what was read, which office role answered, how long it took (the same line as under every answer). */
@@ -158,7 +158,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
               </div>
             ) : null}
             {notlar.map((n) => <p key={n} className="small dy-not">{n}</p>)}
-            {bilgi ? <div className="as2-alt"><OkunanSatiri adlar={bilgi.okunan} kesik={bilgi.kesik} sigmayan={bilgi.sigmayan} /><span className="as2-kapsam">{[...(bilgi.okunan.length === 0 ? ["Yalnız dosya bilgilerine bakıldı"] : []), bilgi.rol, `${bilgi.sn} sn`].filter(Boolean).join(" · ")}</span></div> : null}
+            {bilgi ? <YanitSatiri okunan={bilgi.okunan} kesik={bilgi.kesik} sigmayan={bilgi.sigmayan} rol={bilgi.rol ?? ""} sn={bilgi.sn} bos="Yalnız dosya bilgilerine bakıldı" /> : null}
             <label className="sr-only" htmlFor="dy-ozet-giris">{baslik}</label>
             <textarea autoFocus id="dy-ozet-giris" className="textarea" rows={10} maxLength={OZET_SINIRI} value={metin} onChange={(e) => setMetin(e.target.value)} />
             <div className="dy-duzen-alt">
