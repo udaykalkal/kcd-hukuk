@@ -1,8 +1,15 @@
 {
   "aciklama": "Lanes of docs/denetim/plan/00-OKU.md 5.2 and the frozen engine of 5.3. Globs: ** any depth, * inside one path segment. A test file follows its subject (same path without .test).",
   "donmus": {
-    "surumler": ["2.16", "2.17", "2.18", "2.19"],
-    "istisna": ["2.16 K1"],
+    "surumler": [
+      "2.16",
+      "2.17",
+      "2.18",
+      "2.19"
+    ],
+    "istisna": [
+      "2.16 K1"
+    ],
     "dosyalar": [
       "src/cekirdek/veriBlok.ts",
       "src/cekirdek/yapiliYanit.ts",
@@ -26,13 +33,28 @@
   "surumler": {
     "prep": {
       "P1": {
-        "izinli": ["araclar/seritKontrol.mjs", "araclar/seritKontrol.test.mjs", "araclar/seritler.json", "package.json"],
+        "izinli": [
+          "araclar/seritKontrol.mjs",
+          "araclar/seritKontrol.test.mjs",
+          "araclar/seritler.json",
+          "package.json"
+        ],
         "haric": []
       },
-      "P2": { "izinli": ["src/ui/gorunum/**"], "haric": [] }
+      "P2": {
+        "izinli": [
+          "src/ui/gorunum/**"
+        ],
+        "haric": []
+      }
     },
     "2.16": {
-      "S": { "izinli": ["hizmet/**"], "haric": [] },
+      "S": {
+        "izinli": [
+          "hizmet/**"
+        ],
+        "haric": []
+      },
       "K1": {
         "izinli": [
           "src/gizlilik/**",
@@ -66,14 +88,41 @@
           "src/veri/**",
           "src/oturum/komutKos.ts"
         ],
-        "haric": ["src/alan/hukuk/kontrolKurallari.ts", "src/alan/hukuk/belgeNotlari.ts"]
+        "haric": [
+          "src/alan/hukuk/kontrolKurallari.ts",
+          "src/alan/hukuk/belgeNotlari.ts"
+        ]
       },
-      "U": { "izinli": ["src/ui/**", "araclar/yolculuk.mjs"], "haric": [] }
+      "U": {
+        "izinli": [
+          "src/ui/**",
+          "araclar/yolculuk.mjs"
+        ],
+        "haric": []
+      }
     },
     "2.17": {
-      "S": { "izinli": ["hizmet/**"], "haric": [] },
-      "K": { "izinli": ["src/**"], "haric": ["src/ui/**"] },
-      "U": { "izinli": ["src/ui/**", "araclar/yolculuk.mjs"], "haric": [] }
+      "S": {
+        "izinli": [
+          "hizmet/**"
+        ],
+        "haric": []
+      },
+      "K": {
+        "izinli": [
+          "src/**"
+        ],
+        "haric": [
+          "src/ui/**"
+        ]
+      },
+      "U": {
+        "izinli": [
+          "src/ui/**",
+          "araclar/yolculuk.mjs"
+        ],
+        "haric": []
+      }
     },
     "2.18": {
       "A": {
@@ -81,64 +130,161 @@
           "src/ui/ekranlar/asistan/**",
           "src/ui/ekranlar/dosya/Dosya.tsx",
           "src/ui/ekranlar/belge/sohbetDurum.ts",
-          "src/ui/gorunum/asistan.css"
+          "src/ui/gorunum/asistan.css",
+          "src/ui/gorunum/belge-asistan.css"
         ],
         "haric": []
       },
       "B": {
-        "izinli": ["src/ui/ekranlar/belge/**", "src/ui/gorunum/belge.css"],
-        "haric": ["src/ui/ekranlar/belge/sohbetDurum.ts", "src/ui/ekranlar/belge/sohbetDurum.test.ts"]
+        "izinli": [
+          "src/ui/ekranlar/belge/**",
+          "src/ui/gorunum/belge.css",
+          "src/ui/gorunum/belge2.css",
+          "src/ui/gorunum/emsal.css",
+          "src/ui/gorunum/ictihatKarar.css"
+        ],
+        "haric": [
+          "src/ui/ekranlar/belge/sohbetDurum.ts",
+          "src/ui/ekranlar/belge/sohbetDurum.test.ts"
+        ]
       },
       "C": {
-        "izinli": ["src/ui/ekranlar/dosya/**", "src/ui/gorunum/dosya.css"],
-        "haric": ["src/ui/ekranlar/dosya/Dosya.tsx", "src/ui/ekranlar/dosya/Dosya.test.tsx", "src/ui/ekranlar/dosya/Dosya.test.ts"]
+        "izinli": [
+          "src/ui/ekranlar/dosya/**",
+          "src/ui/gorunum/dosya.css",
+          "src/ui/gorunum/dosya.ekran.css",
+          "src/ui/gorunum/dosya.ekran2.css"
+        ],
+        "haric": [
+          "src/ui/ekranlar/dosya/Dosya.tsx",
+          "src/ui/ekranlar/dosya/Dosya.test.tsx",
+          "src/ui/ekranlar/dosya/Dosya.test.ts"
+        ]
       },
       "DS": {
         "izinli": [
           "src/ui/ds/**",
           "src/ui/app/**",
+          "araclar/stilKontrol.mjs",
           "src/ui/gorunum/tokens.css",
           "src/ui/gorunum/components.css",
-          "araclar/stilKontrol.mjs"
+          "src/ui/gorunum/form.css",
+          "src/ui/gorunum/liste.css",
+          "src/ui/gorunum/ikon.css",
+          "src/ui/gorunum/avatar.css",
+          "src/ui/gorunum/etkilesim.css",
+          "src/ui/gorunum/boyut.css",
+          "src/ui/gorunum/palet.css",
+          "src/ui/gorunum/fontlar.css",
+          "src/ui/gorunum/shell.css",
+          "src/ui/gorunum/kabuk.css",
+          "src/ui/gorunum/kabuk2.css",
+          "src/ui/gorunum/yeni.css",
+          "src/ui/gorunum/ara.css",
+          "src/ui/gorunum/yerTutucu.css",
+          "src/ui/gorunum/screens.css"
         ],
         "haric": []
       }
     },
     "2.19": {
-      "S": { "izinli": ["hizmet/**"], "haric": [] },
-      "K": { "izinli": ["src/**"], "haric": ["src/ui/**"] },
+      "S": {
+        "izinli": [
+          "hizmet/**"
+        ],
+        "haric": []
+      },
+      "K": {
+        "izinli": [
+          "src/**"
+        ],
+        "haric": [
+          "src/ui/**"
+        ]
+      },
       "UA": {
         "izinli": [
           "src/ui/ekranlar/asistan/**",
           "src/ui/ekranlar/belge/**",
           "src/ui/ekranlar/dosya/**",
           "src/ui/gorunum/asistan.css",
+          "src/ui/gorunum/belge-asistan.css",
           "src/ui/gorunum/belge.css",
-          "src/ui/gorunum/dosya.css"
+          "src/ui/gorunum/belge2.css",
+          "src/ui/gorunum/emsal.css",
+          "src/ui/gorunum/ictihatKarar.css",
+          "src/ui/gorunum/dosya.css",
+          "src/ui/gorunum/dosya.ekran.css",
+          "src/ui/gorunum/dosya.ekran2.css"
         ],
         "haric": []
       },
       "UB": {
-        "izinli": ["src/ui/ekranlar/**", "src/ui/gorunum/**"],
+        "izinli": [
+          "src/ui/ekranlar/**",
+          "src/ui/gorunum/**"
+        ],
         "haric": [
           "src/ui/ekranlar/asistan/**",
           "src/ui/ekranlar/belge/**",
           "src/ui/ekranlar/dosya/**",
           "src/ui/gorunum/asistan.css",
+          "src/ui/gorunum/belge-asistan.css",
           "src/ui/gorunum/belge.css",
+          "src/ui/gorunum/belge2.css",
+          "src/ui/gorunum/emsal.css",
+          "src/ui/gorunum/ictihatKarar.css",
           "src/ui/gorunum/dosya.css",
+          "src/ui/gorunum/dosya.ekran.css",
+          "src/ui/gorunum/dosya.ekran2.css",
           "src/ui/gorunum/tokens.css",
-          "src/ui/gorunum/components.css"
+          "src/ui/gorunum/components.css",
+          "src/ui/gorunum/form.css",
+          "src/ui/gorunum/liste.css",
+          "src/ui/gorunum/ikon.css",
+          "src/ui/gorunum/avatar.css",
+          "src/ui/gorunum/etkilesim.css",
+          "src/ui/gorunum/boyut.css",
+          "src/ui/gorunum/palet.css",
+          "src/ui/gorunum/fontlar.css",
+          "src/ui/gorunum/shell.css",
+          "src/ui/gorunum/kabuk.css",
+          "src/ui/gorunum/kabuk2.css",
+          "src/ui/gorunum/yeni.css",
+          "src/ui/gorunum/ara.css",
+          "src/ui/gorunum/yerTutucu.css",
+          "src/ui/gorunum/screens.css"
         ]
       },
-      "SON": { "izinli": ["src/ui/**", "araclar/yolculuk.mjs"], "haric": [] },
+      "SON": {
+        "izinli": [
+          "src/ui/**",
+          "araclar/yolculuk.mjs"
+        ],
+        "haric": []
+      },
       "DS": {
         "izinli": [
           "src/ui/ds/**",
           "src/ui/app/**",
+          "araclar/stilKontrol.mjs",
           "src/ui/gorunum/tokens.css",
           "src/ui/gorunum/components.css",
-          "araclar/stilKontrol.mjs"
+          "src/ui/gorunum/form.css",
+          "src/ui/gorunum/liste.css",
+          "src/ui/gorunum/ikon.css",
+          "src/ui/gorunum/avatar.css",
+          "src/ui/gorunum/etkilesim.css",
+          "src/ui/gorunum/boyut.css",
+          "src/ui/gorunum/palet.css",
+          "src/ui/gorunum/fontlar.css",
+          "src/ui/gorunum/shell.css",
+          "src/ui/gorunum/kabuk.css",
+          "src/ui/gorunum/kabuk2.css",
+          "src/ui/gorunum/yeni.css",
+          "src/ui/gorunum/ara.css",
+          "src/ui/gorunum/yerTutucu.css",
+          "src/ui/gorunum/screens.css"
         ],
         "haric": []
       }
