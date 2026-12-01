@@ -74,7 +74,7 @@ export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = [], mali
   const baglantiSekmeleri = baglanti as unknown as Record<string, Deger[][]>;
   // the show layer also stores a made-up severance-ceiling table (the settings tab holds ANAHTAR / DEĞER rows)
   const ayarlar = baglantiSekmeleri["AYARLAR"]; // katman: baslik-degil
-  f.dosyaKur(SAHTE_BAGLANTI_DOSYASI, "Bağlantı", vitrin && ayarlar ? { ...baglantiSekmeleri, AYARLAR: [...ayarlar, ...VITRIN_AYARLAR.map(([k, v]) => [k, v])], ...(baglantiSekmeleri["KLASÖRLER"] ? { "KLASÖRLER": [...(baglantiSekmeleri["KLASÖRLER"] ?? []), ["uygulama şablonları", "KCD", SAHTE_SABLON_KLASOR, "Şablonlar", "VAR"]] } : {}) } : baglantiSekmeleri);
+  f.dosyaKur(SAHTE_BAGLANTI_DOSYASI, "Bağlantı", vitrin && ayarlar ? { ...baglantiSekmeleri, AYARLAR: [...ayarlar, ...VITRIN_AYARLAR.map(([k, v]) => [k, v])], ...(baglantiSekmeleri["KLASÖRLER"] ? { "KLASÖRLER": [...(baglantiSekmeleri["KLASÖRLER"] ?? []), ["uygulama şablonları", "KCD", SAHTE_SABLON_KLASOR, "Şablonlar", "VAR"]] } : {}) } : baglantiSekmeleri); // katman: baslik-degil
   for (const [id, d] of Object.entries(veri as Record<string, SahteDosyaTanimi>)) {
     if (haric.includes(id)) continue;
     const sekmeler = mali ? maliKatmaniUygula(id, d.sekmeler) : d.sekmeler;

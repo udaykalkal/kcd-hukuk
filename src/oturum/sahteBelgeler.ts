@@ -73,8 +73,8 @@ export function sahteBelgeler(): BelgeKaynagi {
     dosya("sahteD7Bilirkisi", "Bilirkişi raporu.pdf", SAHTE_D7_KLASOR, BILIRKISI),
     { id: ALT, ad: "Tebligatlar", ust: SAHTE_D7_KLASOR },
     dosya("sahteD7Tebligat", "Tebligat.pdf", ALT, TEBLIGAT),
-    { id: "sahteSablonCevap", ad: "Cevap dilekçesi şablonu.docx", ust: SAHTE_SABLON_KLASOR, mime: DOCX_MIME, boyut: 18_400, degisti: TARIH, metin: "CEVAP DİLEKÇESİ ŞABLONU" },
-    { id: "sahteSablonVekalet", ad: "Vekalet_sablonu.udf", ust: SAHTE_SABLON_KLASOR, mime: UDF, boyut: 6_200, degisti: TARIH, metin: "VEKALET ŞABLONU" },
+    { id: "sahteSablonCevap", ad: "Cevap dilekçesi şablonu.docx", ust: SAHTE_SABLON_KLASOR, mime: DOCX_MIME, boyut: 18_400, degisti: TARIH, metin: "Cevap dilekçesi şablonu." },
+    { id: "sahteSablonVekalet", ad: "Vekalet_sablonu.udf", ust: SAHTE_SABLON_KLASOR, mime: UDF, boyut: 6_200, degisti: TARIH, metin: "Vekalet şablonu." },
   ];
   return belgeAgaciSahte(kokler, dugumler);
 }
