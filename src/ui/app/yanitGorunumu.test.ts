@@ -27,9 +27,16 @@ describe("yanitGorunumu", () => {
   it("a refusal says why and names the fields", () => {
     const g = yanitGorunumu(b(ky({ durum: "reddedildi", kod: "zorunlu_alan", alanlar: ["neden"] })));
     expect(g.tur).toBe("hata");
-    expect(g.baslik).toBe("Bu alan boş bırakılamaz.");
-    expect(g.satirlar).toEqual(["Alan: neden"]);
+    expect(g.baslik).toBe("Neden yazın");
+    expect(g.satirlar).toEqual([]);
     expect(g.geriAl).toBe(false);
+  });
+
+  it("19-KS-02: a field without a label on the form never shows its internal name", () => {
+    const g = yanitGorunumu(b(ky({ durum: "reddedildi", kod: "zorunlu_alan", alanlar: ["icAlanAdi"] })));
+    expect(g.baslik).toBe("Bu alan boş bırakılamaz.");
+    expect(JSON.stringify(g)).not.toContain("icAlanAdi");
+    expect(yanitGorunumu(b(ky({ durum: "reddedildi", kod: "zorunlu_alan", alanlar: ["sorumlu", "neden"] }))).baslik).toBe("Sorumlu seçin, Neden yazın");
   });
 
   it("a wait and a partial write say the change is on the waiting list", () => {
