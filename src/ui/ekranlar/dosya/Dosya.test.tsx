@@ -9,7 +9,7 @@ import type { BelgeKlasoru, BelgeKoku, BelgeOgesi } from "../../../oturum/oturum
 import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
-import { taslakMetinden, taslaklariTemizle } from "../belge/taslakDurum";
+import { taslakMetinden, taslaklarOku, taslaklariTemizle } from "../belge/taslakDurum";
 import { DosyaSayfa } from "./Dosya";
 
 type Secenek = NonNullable<Parameters<typeof sahteOturum>[0]>;
@@ -356,5 +356,20 @@ describe("18-A-11 the client report goes through the same engine", () => {
     // the call is the engine's decision for this door: a plain answer in one shot, for the client, with no documents
     expect(istek).toContain("GÖREV\nSoruyu yanıtla");
     expect(istek).toContain("SON HATIRLATMA");
+  });
+});
+
+describe("18-A-12 opening the editor creates nothing", () => {
+  it("F7: 'Düzenleyiciyi aç' and leaving stores nothing: the file's 'Bu dosyada yazılanlar' stays empty", async () => {
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "x", model: "sahte" }) } });
+    expect(taslaklarOku()).toHaveLength(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Belge düzenleyicisini aç" })[0]!);
+    await waitFor(() => expect(document.querySelector(".docwin, [contenteditable]")).not.toBeNull());
+    expect(taslaklarOku()).toHaveLength(0);
+    // leave: back to the file, then the Belgeler tab
+    const geri = screen.queryAllByRole("button", { name: /Sohbete dön|Dosyaya dön|‹/ })[0];
+    if (geri) fireEvent.click(geri);
+    cleanup();
+    expect(taslaklarOku()).toHaveLength(0);
   });
 });
