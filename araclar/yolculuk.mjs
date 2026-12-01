@@ -408,6 +408,7 @@ const YOLCULUKLAR = [
         const form = sayfa.getByRole("form",{name:"Yeni belge",exact:true});
         const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
         await dosya.fill("D-0001"); await dosya.press("Enter");
+        await form.getByRole("button",{name:"Davacı",exact:true}).click(); // 16-U-09b: a dava record does not say our side
         await form.getByRole("button",{name:/Sözleşme Taraflar/}).click();
         await form.getByRole("button",{name:"Taslağı başlat"}).click();
         await sayfa.setViewportSize({width:390,height:844});
@@ -449,6 +450,7 @@ const YOLCULUKLAR = [
       await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
       await sayfa.keyboard.press("ArrowDown");
       await sayfa.keyboard.press("Enter");
+      await yeni.getByRole("button", { name: "Davalı", exact: true }).click(); // 16-U-09b: a dava record does not say our side
       await yeni.getByRole("button", { name: /^Cevap dilekçesi/ }).click();
       await yeni.getByLabel("Kısa talimat").fill("Kira bedelinin tespiti davasında kiracının itirazına cevap");
       await yeni.getByRole("button", { name: "Taslağı başlat" }).click();
