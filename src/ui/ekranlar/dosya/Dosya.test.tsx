@@ -357,6 +357,7 @@ describe("18-A-11 the client report goes through the same engine", () => {
     let istek = "";
     await kur(sayfa(ofis()), { model: { sample: async (i) => { istek = i; throw new Error("401 invalid x-api-key"); } } });
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Yazdır" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Müvekkil raporu" }));
     const pencere = await screen.findByRole("dialog");
     await act(async () => { fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" })); });

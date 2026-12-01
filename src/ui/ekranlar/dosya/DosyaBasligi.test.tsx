@@ -65,15 +65,36 @@ describe("Dosya page: header and tabs", () => {
     expect(screen.getByText("C3 YAPILACAK")).toBeTruthy();
   });
 
-  it("İşlemler offers Kapat on an open file, with the other real actions, and no Yeniden aç", async () => {
+  it("19-UA-01: İşlemler has seven lines (edit sheet, Yazdır, Hesapla, Devam dosyası, birleştir, then after a divider Dosyayı kapat and the removal), and no Yeniden aç", async () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
     const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Sorumluyu değiştir", "Büroyu değiştir", "Durumu değiştir", "Dosyayı birleştir", "Türünü değiştir", "Devam dosyası · İlamlı icra takibi", "Devam dosyası · İstinaf / temyiz takibi", "Hesapla", "Müvekkil raporu", "Özeti yazdır", "Kapat", "Yanlış açılan dosyayı kaldır"]);
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosyayı düzenle…", "Yazdır", "Hesapla", "Devam dosyası aç", "Dosyayı birleştir", "Dosyayı kapat", "Yanlış açılan dosyayı kaldır"]);
+    // the divider sits before the two that close or remove
+    const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => x.getAttribute("role") === "separator" ? "|" : x.textContent);
+    expect(sira.slice(-3)).toEqual(["|", "Dosyayı kapat", "Yanlış açılan dosyayı kaldır"]);
     // the Geçmiş tab is on the page; the menu no longer repeats it (2.9)
     fireEvent.click(screen.getByRole("tab", { name: "Geçmiş" }));
     expect(screen.getByRole("tab", { name: "Geçmiş" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("Bu dosyada henüz kayıtlı bir hareket yok.")).toBeTruthy();
+  });
+
+  it("19-UA-01: Yazdır opens a second list with Müvekkil raporu and Özeti yazdır; Devam dosyası aç lists the ways; the first line goes back", async () => {
+    await kur();
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Yazdır" }));
+    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Yazdır", "Müvekkil raporu", "Özeti yazdır"]);
+    fireEvent.click(within(screen.getByRole("menu")).getAllByRole("menuitem")[0] as HTMLElement);
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Devam dosyası aç" }));
+    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Devam dosyası aç", "İlamlı icra takibi", "İstinaf / temyiz takibi"]);
+  });
+
+  it("19-UA-01: the icon-only buttons are named for a screen reader and show their name on hover", async () => {
+    await kur();
+    for (const b of screen.getAllByRole("button").filter((x) => x.classList.contains("icon"))) {
+      expect(b.getAttribute("aria-label") ?? b.textContent).toBeTruthy();
+      expect(b.getAttribute("title")).toBeTruthy();
+    }
   });
 
   it("16-U-13b: the menu has exactly one line named Hesapla; pressing it shows the calculators that fit the file as a second list; the first line goes back; Esc closes", async () => {
@@ -93,13 +114,13 @@ describe("Dosya page: header and tabs", () => {
     expect(document.activeElement?.textContent).toBe("Faiz");
     // the first line goes back to the menu
     fireEvent.click(within(menu()).getAllByRole("menuitem")[0] as HTMLElement);
-    expect(within(menu()).getByRole("menuitem", { name: "Müvekkili değiştir" })).toBeTruthy();
+    expect(within(menu()).getByRole("menuitem", { name: "Dosyayı düzenle…" })).toBeTruthy();
     // Esc closes it, and the next opening starts on the menu again
     fireEvent.click(within(menu()).getByRole("menuitem", { name: "Hesapla" }));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
-    expect(within(menu()).getByRole("menuitem", { name: "Müvekkili değiştir" })).toBeTruthy();
+    expect(within(menu()).getByRole("menuitem", { name: "Dosyayı düzenle…" })).toBeTruthy();
   });
 
   it("Dosyayı birleştir opens a window; with no other dosya of the same kind and client it says so and offers nothing to merge", async () => {
@@ -113,7 +134,7 @@ describe("Dosya page: header and tabs", () => {
   it("19-UA-07: the closing window's action is red and reads Dosyayı kapat; nothing changes by the default press; Vazgeç leaves", async () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
-    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /^(Dosyayı )?[Kk]apat$/ }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Dosyayı kapat" }));
     const p = screen.getByRole("dialog", { name: "Dosyayı kapat" });
     const eylem = within(p).getByRole("button", { name: "Dosyayı kapat" });
     expect(eylem.className).toContain("danger");
@@ -125,7 +146,8 @@ describe("Dosya page: header and tabs", () => {
   it("19-UA-07: the type window starts on Seçin and its button is dead until a type is chosen", async () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
-    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Türünü değiştir" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Dosyayı düzenle…" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Dosyayı düzenle" })).getByRole("button", { name: "Türünü değiştir…" }));
     const p = screen.getByRole("dialog", { name: "Dosyanın türünü değiştir" });
     const secim = within(p).getByLabelText("Yeni tür") as HTMLSelectElement;
     expect(secim.value).toBe("");
@@ -141,7 +163,7 @@ describe("Dosya page: header and tabs", () => {
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
     const adlar = within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent);
     expect(adlar).toContain("Yeniden aç");
-    expect(adlar).not.toContain("Kapat");
+    expect(adlar).not.toContain("Dosyayı kapat");
   });
 
   it("Mali with no money says so and offers Tahsilat ekle and Masraf ekle", async () => {

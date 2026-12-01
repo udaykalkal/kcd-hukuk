@@ -202,7 +202,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                 {(kapat) => <>{YENI_KALEMLER.map((k) => yeniKalem(k, kapat))}</>}
               </AcilirMenu>
               {m.drive ? <a className="btn dyh-drive" href={klasorAdresi(m.drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
-              <AcilirMenu etiket="Diğer işlemler" ikon="more" sinif="btn icon dyh-daha">
+              <AcilirMenu etiket="Diğer işlemler" ikon="more" sinif="btn icon dyh-daha" baslik="Diğer işlemler">
                 {(kapat) => (
                   <>
                     {m.drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(m.drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi> : null}

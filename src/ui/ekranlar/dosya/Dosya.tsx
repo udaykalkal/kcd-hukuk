@@ -23,15 +23,13 @@ import { bilgiBolumleri } from "./bilgiBolumleri";
 import { DosyaBasligi } from "./DosyaBasligi";
 import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DosyaDuzenle } from "./DosyaDuzenle";
+import { DosyaDuzenleSayfasi } from "./DosyaDuzenleSayfasi";
 import { DurumPenceresi } from "./DurumPenceresi";
-import { SorumluPenceresi } from "./SorumluPenceresi";
-import { BuroPenceresi } from "./BuroPenceresi";
 import { DosyaGecmis } from "./DosyaGecmis";
 import { DosyaMali } from "./DosyaMali";
 import { DriveListesi } from "./DriveListesi";
 import { IsBlok, KAPALI_DURUM } from "./IsBlok";
 import { DosyaBirlestir } from "./DosyaBirlestir";
-import { MuvekkilDegistir } from "./MuvekkilDegistir";
 import { NedenFormu } from "./NedenFormu";
 import { OzetSekmesi } from "./OzetSekmesi";
 import { DOSYA_SEKMELERI, sekmeOku, sekmeYaz } from "../../app/sekmeAdresi";
@@ -44,7 +42,6 @@ import { kurusMetni } from "../mali/maliDurum";
 import { DosyaCikti } from "./DosyaCikti";
 import { devamYollari } from "./devam";
 import { hesapAdresi, hesapSecenekleri } from "./hesapSecenekleri";
-import { TurPenceresi } from "./TurPenceresi";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
 import { turKur } from "../../../alan/asistan/sorgular";
@@ -74,13 +71,10 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [cikti, setCikti] = useState(false);
   const [rapor, setRapor] = useState(false);
-  const [turFormu, setTurFormu] = useState(false);
   const yeniKayit = useYeni();
-  const [muvekkilFormu, setMuvekkilFormu] = useState(false);
   const [birlestirFormu, setBirlestirFormu] = useState(false);
   const [duzenleFormu, setDuzenleFormu] = useState(false);
-  const [sorumluFormu, setSorumluFormu] = useState(false);
-  const [buroFormu, setBuroFormu] = useState(false);
+  const [sayfaFormu, setSayfaFormu] = useState(false);
   const [kaldirFormu, setKaldirFormu] = useState(false);
   const [durumFormu, setDurumFormu] = useState<{ asama?: string } | null>(null);
   // "Duruşma sonucu gir" of the primary button: the result window of the hearing that waits
@@ -264,7 +258,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           />
         );
       })() : null}
-      {turFormu ? <TurPenceresi no={kayit} tur={tur} onKapat={() => setTurFormu(false)} /> : null}
       {cikti ? (
         <DosyaCikti
           tur={tur}
@@ -281,7 +274,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
       ) : null}
       {duzenleFormu ? <DosyaDuzenle tur={tur} no={kayit} satir={satir} onKapat={() => setDuzenleFormu(false)} /> : null}
       {durumFormu ? <DurumPenceresi tur={tur} no={kayit} simdiki={hucre(satir, "durum")} {...(durumFormu.asama ? { asama: durumFormu.asama } : {})} onKapat={() => setDurumFormu(null)} /> : null}
-      {sorumluFormu ? <SorumluPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "sorumlu")} onKapat={() => setSorumluFormu(false)} /> : null}
       {kaldirFormu ? (
         <NedenFormu
           baslik="Yanlış açılan dosyayı kaldır"
@@ -298,8 +290,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           onKapat={() => setKaldirFormu(false)}
         />
       ) : null}
-      {buroFormu ? <BuroPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "buro")} onKapat={() => setBuroFormu(false)} /> : null}
-      {muvekkilFormu ? <MuvekkilDegistir dosya={kayit} simdikiNo={muvekkil?.kayit ?? hucre(satir, "muvekkilNo")} okuma={okuma} onKapat={() => setMuvekkilFormu(false)} /> : null}
+      {sayfaFormu ? <DosyaDuzenleSayfasi tur={tur} no={kayit} okuma={okuma} kapali={kapali} simdiki={{ muvekkil: muvekkil?.kayit ?? hucre(satir, "muvekkilNo"), sorumlu: hucre(satir, "sorumlu"), buro: hucre(satir, "buro"), durum: hucre(satir, "durum") }} onKapat={() => setSayfaFormu(false)} /> : null}
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
       <div className="pane grow dosya-main">
         <div className="dosya-in">
@@ -316,16 +307,12 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 yazabilir,
                 simdi,
                 onKapatAc: () => setForm(kapali ? "ac" : "kapat"),
-                onMuvekkilDegistir: () => setMuvekkilFormu(true),
+                onDuzenle: () => setSayfaFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
-                onSorumlu: () => setSorumluFormu(true),
-                onBuro: () => setBuroFormu(true),
                 onKaldir: () => setKaldirFormu(true),
-                onDurum: () => setDurumFormu({}),
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
                 onYazdir: () => setCikti(true),
                 onRapor: () => setRapor(true),
-                onTur: () => setTurFormu(true),
                 hesaplar: hesapSecenekleri(tur, { konu: hucre(satir, "konu") }).map((h) => ({ ...h, adres: hesapAdresi(h.id, kayit) })),
                 devamYollari: devamlar.map((y) => y.etiket),
                 onDevam: (i: number) => { const y = devamlar[i]; if (y) yeniKayit.ac("Dosya", { on: y.on }); },
