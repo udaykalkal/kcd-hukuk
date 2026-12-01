@@ -520,7 +520,9 @@
 
 .bw-sc-sira { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 
-.bw-sc-sira .input { flex: 1 1 180px; min-width: 0; }
+.bw-sc-sira .input { flex: 1 1 120px; min-width: 0; }
+
+.bw-sc-tum { white-space: nowrap; }
 
 .bw-sc-anahtar { justify-content: space-between; }
 
