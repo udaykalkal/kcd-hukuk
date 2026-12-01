@@ -286,3 +286,5 @@
 
 /* the one quiet line under an answer: what was read, which role answered, seconds */
 .as2-sessiz { margin: 0 0 var(--s-2); color: var(--ink-3); }
+
+.bst-kaynak-degisti { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; color: var(--ink-2); font-size: var(--fs-13); }

@@ -16,7 +16,7 @@ import { grupAdresi } from "../ayarlar/gruplar";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
 import { kagitDosyasi } from "../belge/kagitDosya";
 import { korunanTaslakAc } from "../belge/korunanTaslak";
-import { dosyaMesajiEkle, dosyaSohbetiniTemizle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sonMesajiKaldir, sohbetDinle, sohbetOku, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
+import { dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDinle, sohbetiSil, sohbetKisiKoy, sohbetOku, sonMesajiKaldir, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
 import { taslakBul, taslakYaz } from "../belge/taslakDurum";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
@@ -31,6 +31,7 @@ import { useKlasorOnerisi } from "./klasorAgaci";
 import { KlasorOnerisi } from "./KlasorOnerisi";
 import { belgeOlarakAcilabilir } from "./yanitYeri";
 import { turGirdisi } from "./turGirdisi";
+import { KaynakDegisti, kaynakDosyalari } from "./KaynakDegisti";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
 import { ModelPaneli } from "./ModelPaneli";
 import { BekleyenYanit, HataKarti, MesajKarti } from "./YanitKartlari";
@@ -101,6 +102,11 @@ export function AsistanKonusma({
   const [bekleme, setBekleme] = useState("");
   const durdurucu = useRef<AbortController | null>(null);
   const oturum = useOturum();
+  // the person at the keyboard gets their conversations back from this device
+  const eposta = oturum.profil?.eposta ?? "";
+  useEffect(() => { sohbetKisiKoy(eposta); }, [eposta]);
+  // the file the Asistan page's sources belong to, when a source says so (a picker that names the file fills `dosya`)
+  const sohbetDosyasi = useRef<string | null>(null);
   const yonetici = useYonetici();
   const modelli = oturum.modelli;
   const belgeli = oturum.belgeli;
@@ -148,13 +154,12 @@ export function AsistanKonusma({
   const yanitEkle = (metin: string, ekBilgi?: MesajEk) => ekle("model", metin, Date.now(), ekBilgi);
 
   /** "Yeni sohbet": the messages, the ticked documents and the added decisions go. Nothing was saved anywhere, so nothing is lost but the screen. */
-  function yeniSohbet() {
-    if (dosya) dosyaSohbetiniTemizle(dosya.kayitNo);
-    else sohbetDeposu.temizle();
+  function yeniSohbet(kaynakKalsin = false) {
+    sohbetiSil(dosya?.kayitNo);
+    sohbetDosyasi.current = null;
     setUygulanan(null);
     setKararlar([]);
-    setBelgeler([]);
-    ek.temizle();
+    if (!kaynakKalsin) { setBelgeler([]); ek.temizle(); }
     setSablon(null);
     setIs("sor");
     setYazi("");
@@ -206,6 +211,7 @@ export function AsistanKonusma({
     }
     setHataKarti(null);
     setGonderiliyor(true);
+    sohbetDosyasi.current ??= kaynakDosyalari(belgeler)[0] ?? null;
     ekle("ben", soru, simdi.getTime());
     // an error is a card, never a message: the thread is as it was, the question and the job return
     const geri = () => { sonMesajiKaldir(dosya?.kayitNo); setYazi(yazilan); setIs(isDegeri); setOdak((n) => n + 1); };
@@ -226,7 +232,8 @@ export function AsistanKonusma({
         return;
       }
       const belge = taslak?.baglam?.();
-      const gecmis = mesaj.filter((m) => m.belge === belge?.hedef.belge).slice(-8).map((m) => `${m.kim === "ben" ? "Avukat" : "Asistan"}: ${m.metin.slice(0, 1600)}`).join("\n");
+      // the last six turns of this file's conversation, whatever document is open (the engine keeps each one's beginning and end)
+      const gecmis = mesaj.slice(-6).map((m) => `${m.kim === "ben" ? "Avukat" : "Asistan"}: ${m.metin}`).join("\n");
       const okunacak: readonly SeciliBelge[] = k.klasordenOner ? [...belgeler, ...oneriListesi.filter((b) => secili.has(b.id)).map((b) => ({ id: b.id, ad: b.ad }))] : belgeler;
       const kaynaklar = [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar];
       const istek: AsistanIstegi = {
@@ -337,7 +344,7 @@ export function AsistanKonusma({
       gonder={() => void gonder()}
       baglam={baglamSatiri}
       niyet={niyet ? { etiket: niyet.etiket, sec: () => isSec(niyet.is) } : undefined}
-      oneri={oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : undefined}
+      oneri={<>{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}{oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : null}</>}
       gizlilik={modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
       odak={odak}
       kutuId="as-in"

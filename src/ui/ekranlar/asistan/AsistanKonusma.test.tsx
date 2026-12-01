@@ -7,7 +7,7 @@ import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
-import { sohbetDeposu } from "../belge/sohbetDurum";
+import { dosyaMesajiEkle, sohbetDeposu } from "../belge/sohbetDurum";
 import { taslaklariTemizle, taslaklarOku } from "../belge/taslakDurum";
 import { DosyaSayfa } from "../dosya/Dosya";
 
@@ -463,5 +463,36 @@ describe("18-A-07 errors are cards; the question comes back", () => {
     expect(screen.queryByText("Cevap dilekçesi yaz.", { selector: ".as2-ben p" })).toBeNull();
     expect(kutu().value).toBe("Cevap dilekçesi yaz.");
     expect(screen.getByRole("button", { name: "İşi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
+  });
+});
+
+describe("18-A-08 one memory per file", () => {
+  it("F8: the history sent is the last six turns of the file's conversation, whatever document each was said about", async () => {
+    const istemler: string[] = [];
+    const t = Date.now();
+    dosyaMesajiEkle("D-0001", { kim: "ben", metin: "Birinci taslak sorusu", at: t - 9, belge: "b1" });
+    dosyaMesajiEkle("D-0001", { kim: "model", metin: "Birinci taslak yanıtı", at: t - 8, belge: "b1" });
+    dosyaMesajiEkle("D-0001", { kim: "ben", metin: "İkinci taslak sorusu", at: t - 7, belge: "b2" });
+    dosyaMesajiEkle("D-0001", { kim: "model", metin: "İkinci taslak yanıtı", at: t - 6 });
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yeni yanıt", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Yeni soru" } });
+    await gonder();
+    await screen.findByText("Yeni yanıt");
+    for (const parca of ["Birinci taslak sorusu", "Birinci taslak yanıtı", "İkinci taslak sorusu", "İkinci taslak yanıtı"]) expect(istemler[0]).toContain(parca);
+  });
+
+  it("only the last six turns are sent", async () => {
+    const istemler: string[] = [];
+    const t = Date.now();
+    for (let i = 0; i < 10; i++) dosyaMesajiEkle("D-0001", { kim: i % 2 ? "model" : "ben", metin: `satir-${i}`, at: t - 100 + i });
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yeni yanıt", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Yeni soru" } });
+    await gonder();
+    await screen.findByText("Yeni yanıt");
+    expect(istemler[0]).not.toContain("satir-3");
+    expect(istemler[0]).toContain("satir-4");
+    expect(istemler[0]).toContain("satir-9");
   });
 });
