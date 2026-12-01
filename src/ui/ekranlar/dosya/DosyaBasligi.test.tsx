@@ -69,7 +69,7 @@ describe("Dosya page: header and tabs", () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
     const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Sorumluyu değiştir", "Büroyu değiştir", "Durumu değiştir", "Dosyayı birleştir", "Türünü değiştir", "Devam dosyası aç", "Müvekkil raporu", "Özeti yazdır", "Kapat", "Yanlış açılan dosyayı kaldır"]);
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Sorumluyu değiştir", "Büroyu değiştir", "Durumu değiştir", "Dosyayı birleştir", "Türünü değiştir", "Devam dosyası · İlamlı icra takibi", "Devam dosyası · İstinaf / temyiz takibi", "Müvekkil raporu", "Özeti yazdır", "Kapat", "Yanlış açılan dosyayı kaldır"]);
     // the Geçmiş tab is on the page; the menu no longer repeats it (2.9)
     fireEvent.click(screen.getByRole("tab", { name: "Geçmiş" }));
     expect(screen.getByRole("tab", { name: "Geçmiş" }).getAttribute("aria-selected")).toBe("true");

@@ -2,7 +2,7 @@
  * More made-up records for the show layer (`?sahte=vitrin` only; the base office the tests and journeys use is not touched).
  * Fictional names only. Dates are written like `sahteVitrin.json`: "@+N" is N days from today (GG.AA.YYYY), "@@+N" the same as YYYY-AA-GG.
  * Together they give D-0001 and D-0003 one record of every kind (so the Geçmiş tab has all its filters to show) and add D-0007,
- * a file whose client is the defendant (the new-document window then puts the defence petition first).
+ * a second file with an open Cevap dilekçesi deadline. (A dava or icra row has no client-side column, so the side cannot be made up there.)
  */
 type Katman = Record<string, Record<string, Record<string, string>[]>>;
 
@@ -12,7 +12,7 @@ export const VITRIN_EK: Katman = {
   },
   dosyaListesiId0000001: {
     DAVALAR: [
-      { "KCD NO": "D-0007", "MÜVEKKİL": "Nehir Lojistik Ltd", "MÜVEKKİL NO": "M-0009", "MÜVEKKİLİN SIFATI": "Davalı", "DURUM": "Derdest", "MAHKEME": "İstanbul 5. Asliye Ticaret Mahkemesi", "ESAS NO": "2026/733", "KARŞI TARAF": "Kurgu Ltd", "DURUŞMA TARİHİ": "@+12 10:00", "SÜRELİ İŞ": "@+8" }, // katman: baslik-degil
+      { "KCD NO": "D-0007", "MÜVEKKİL": "Nehir Lojistik Ltd", "MÜVEKKİL NO": "M-0009", "DURUM": "Derdest", "MAHKEME": "İstanbul 5. Asliye Ticaret Mahkemesi", "ESAS NO": "2026/733", "KARŞI TARAF": "Kurgu Ltd", "DURUŞMA TARİHİ": "@+12 10:00", "SÜRELİ İŞ": "@+8" }, // katman: baslik-degil
     ],
   },
   durusmaListesiId000001: {

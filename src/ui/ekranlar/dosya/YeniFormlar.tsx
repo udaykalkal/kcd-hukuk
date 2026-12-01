@@ -71,8 +71,14 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (secimEksik("muvekkil", m)) return;
-    const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m, mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
-    const y = await komut.calistir("dosyaAc", girdi);
+    const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m, mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(on?.konu ? { konu: on.konu } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
+    let y = await komut.calistir("dosyaAc", girdi);
+    // an office sheet without the subject column must not stop a follow-on file: it starts without the subject (the linking note still names it)
+    if (y && girdi.konu !== undefined && redKodu(y)?.kod === "sutun_yok" && redKodu(y)?.p?.sutun === "konu") {
+      const { konu: _konu, ...konusuz } = girdi;
+      void _konu;
+      y = await komut.calistir("dosyaAc", konusuz);
+    }
     if (!y) return;
     setOnay(onayIste(y));
     setOnayli(false);
@@ -80,7 +86,9 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
     const no = yeniNo(y.etkinlik);
     // a follow-on file (publish 1.33): each of the two says where the other is
     if (no && on?.devam) {
-      await komut.calistir("notEkle", { dosya: no, metin: `Önceki dosya: ${on.devam}` });
+      // what the earlier file was: its court, number and subject, and the side the client holds now (the new court is a new one)
+      const onceki = [on.devam, on.oncekiMerci, on.oncekiEsas, on.oncekiKonu, on.taraf ? `müvekkil artık ${on.taraf}` : ""].filter(Boolean).join(" · ");
+      await komut.calistir("notEkle", { dosya: no, metin: `Önceki dosya: ${onceki}` });
       await komut.calistir("notEkle", { dosya: on.devam, metin: `Devam dosyası: ${no}` });
     }
     const kisi = muvekkiller.find((x) => x.kayit === girdi.m);
@@ -105,6 +113,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
 
   return (
     <form onSubmit={(e) => void gonder(e)} aria-label="Yeni dosya">
+      {on?.devam ? <p className="small muted" role="note">Önceki dosya: {[on.devam, on.oncekiMerci, on.oncekiEsas, on.oncekiKonu].filter(Boolean).join(" · ")}{on.taraf ? ` · Müvekkil: ${on.taraf}` : ""}</p> : null}
       <label className="small" htmlFor="yd-tur">Tür</label>
       <select id="yd-tur" className="select" value={tur} onChange={(e) => setTur(e.target.value as typeof tur)}>
         {TURLER.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}

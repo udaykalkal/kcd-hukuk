@@ -39,7 +39,7 @@ import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { kapanisParasi } from "./kapanisParasi";
 import { kurusMetni } from "../mali/maliDurum";
 import { DosyaCikti } from "./DosyaCikti";
-import { devamBilgisi } from "./devam";
+import { devamYollari } from "./devam";
 import { TurPenceresi } from "./TurPenceresi";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
@@ -125,6 +125,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const tumDurusmalar = durusmaDosya(durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), kayit);
   const durusmalar = durusmaSonra(tumDurusmalar, gun);
   const sureler = sureTablosu(okuma);
+  const devamlar = devamYollari(tur, satir, muvekkil?.kayit ?? hucre(satir, "muvekkilNo"));
   const sira = siradakiler(durusmalar, tur === "icra" ? "" : hucre(satir, "sonraki"), sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit), zamanIso(simdi));
   // a hearing whose hour has passed waits for its result; the next thing is the first one that is still ahead
   const bekleyen = sira.find((r) => r.bekliyor);
@@ -290,7 +291,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onYazdir: () => setCikti(true),
                 onRapor: () => setRapor(true),
                 onTur: () => setTurFormu(true),
-                onDevam: () => yeniKayit.ac("Dosya", { on: devamBilgisi(tur, satir, muvekkil?.kayit ?? hucre(satir, "muvekkilNo")) }),
+                devamYollari: devamlar.map((y) => y.etiket),
+                onDevam: (i: number) => { const y = devamlar[i]; if (y) yeniKayit.ac("Dosya", { on: y.on }); },
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
               }}

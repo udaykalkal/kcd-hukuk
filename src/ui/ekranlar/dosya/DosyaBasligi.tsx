@@ -53,7 +53,9 @@ export interface DosyaBasligiGirdi {
   onDurum: () => void;
   onAsama: (adim: string) => void;
   onYazdir?: () => void;
-  onDevam?: () => void;
+  /** The paths the file can go on by (one line each in İşlemler); `onDevam(i)` opens the new file's form for path `i`. */
+  devamYollari?: readonly string[];
+  onDevam?: (yol: number) => void;
   onTur?: () => void;
   onRapor?: () => void;
   onYeniBelge: () => void;
@@ -130,7 +132,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                 ) : null}
                 <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>
                 {g.onTur ? <MenuOgesi ikon={EYLEM_IKONU.yenile} devre={!g.yazabilir || g.kapali} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onTur?.(); }}>Türünü değiştir</MenuOgesi> : null}
-                {g.onDevam ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(); }}>Devam dosyası aç</MenuOgesi> : null}
+                {g.onDevam ? ((g.devamYollari?.length ?? 0) > 1 ? g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(i); }}>{`Devam dosyası · ${etiket}`}</MenuOgesi>) : <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(0); }}>Devam dosyası aç</MenuOgesi>) : null}
                 {g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}
                 {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
                 <MenuAyirac />

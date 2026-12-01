@@ -25,7 +25,7 @@ describe("the made-up office with its show layer", () => {
     expect(JSON.stringify(await f.okuCok(SAHTE_DOSYA.dosya ?? "", ["'DAVALAR'!A1:Z50"]))).not.toContain("D-0003");
   });
 
-  it("2.16: gives D-0001 one record of every kind, a defendant client D-0007 and a dated severance-ceiling table", async () => {
+  it("2.16: gives D-0001 one record of every kind, a second file D-0007 and a dated severance-ceiling table", async () => {
     const f = sheetsSahte();
     sahteOfisKur(f, [], true, new Date(2026, 10, 25));
     const oku = async (dosya: string, aralik: string) => JSON.stringify(await f.okuCok(SAHTE_DOSYA[dosya] ?? "", [aralik]));
@@ -37,7 +37,7 @@ describe("the made-up office with its show layer", () => {
     expect(await oku("uygulama", "'NOTLAR'!A1:Z50")).toContain("Müvekkil bilirkişi raporuna itiraz");
     expect(await oku("uygulama", "'BELGE KAYITLARI'!A1:Z50")).toContain("Cevap dilekçesi taslağı");
     expect(await oku("uygulama", "'TEBLİGAT'!A1:Z50")).toContain("Cevap dilekçesi tebliği");
-    expect(await oku("dosya", "'DAVALAR'!A1:Z50")).toContain("Davalı");
+    expect(await oku("dosya", "'DAVALAR'!A1:Z50")).toContain("D-0007");
     // the notice line of the notes tab stays above its headings
     expect(await oku("uygulama", "'NOTLAR'!A1:A2")).toContain("KVKK uyarısı");
   });

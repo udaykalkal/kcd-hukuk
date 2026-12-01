@@ -21,6 +21,14 @@ export interface YeniOn {
   ad?: string;
   /** The file the new one follows on: both get a note that links them. */
   devam?: string;
+  /** What the new file is about (a follow-on file starts with the earlier subject or the name of the next stage). */
+  konu?: string;
+  /** The earlier file's court and number: shown to the lawyer and written in the linking note; the new court is a new one. */
+  oncekiMerci?: string;
+  oncekiEsas?: string;
+  oncekiKonu?: string;
+  /** The side the client holds in the new file (Alacaklı, Davacı, Sanık…), carried only when the earlier file recorded one. */
+  taraf?: string;
 }
 
 export interface YeniErisimi {
