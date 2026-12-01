@@ -15,7 +15,7 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
       "Asistan tek kutudur: ＋ ile belge eklenir, / ile görev seçilir (Özetle, Karşılaştır, Tarih ve süreleri çıkar, Dilekçe yaz…), komutsuz düz yazı da çalışır. Uzun menü kalktı.",
       "Okunacak belgeler göndermeden önce söylenir; yanıtın altında neyin okunduğu ve süre yazar; hata olursa sorunuz kutuya geri gelir.",
       "Belge penceresinde Asistan sekmesi aynı kutudur. Seçili metnin ya da paragrafın üstünde tek bir balon vardır; hiçbir öneri “Uygula” demeden belgeye girmez.",
-      "Senaryo çubuğu kalktı: “Emsalle güçlendir” İçtihat sekmesinde, taslağı gözden geçirme /gözden komutundadır; her gözlemin yanında “Git” vardır.",
+      "Senaryo çubuğu kalktı: “Emsalle güçlendir” İçtihat sekmesinde, taslak denetimi /gözden komutundadır; her gözlemin yanında “Git” vardır.",
       "Düzenleyiciyi açmak boş taslak bırakmaz: taslak ilk yazdığınız harfle oluşur. Dosya özeti ve müvekkil raporu da aynı Asistan’la yazılır.",
     ],
   },
