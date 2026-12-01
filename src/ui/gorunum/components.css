@@ -490,3 +490,10 @@ p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-o
 .bos-alan { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); padding: var(--s-8) var(--s-4); text-align: center; }
 .bos-alan p { margin: 0; max-width: 360px; color: var(--ink-3); font-size: var(--fs-14); }
 .bos-alan.satir { padding: var(--s-4); }
+
+/* the toast of ds/Bildirim: at the top, so it never sits on the command notice at the bottom (19-DS-06) */
+.toast.toast-yeni { top: calc(var(--s-3) + env(safe-area-inset-top)); bottom: auto; animation-name: toast-yeni-in; }
+.toast-yeni .btn.icon { min-width: var(--h-ctl); }
+@keyframes toast-yeni-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 768px) { .toast-yeni .btn.icon, .toast-yeni .btn.link { min-height: var(--h-touch); min-width: var(--h-touch); } }
+.alan-hata { margin: var(--s-1) 0 0; }
