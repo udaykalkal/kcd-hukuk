@@ -2,6 +2,7 @@ import type { HataKodu } from "../cekirdek/hata";
 import { belgeAgirligi } from "../gizlilik/kes";
 import type { BelgeOgesi } from "../google/aktarici";
 import type { ModelAkisi, Oturum } from "../oturum/oturum";
+import type { TurKarari } from "../alan/asistan/turKur";
 import { asistanIste, type AsistanSonucu } from "./asistanIste";
 
 /** How many of the newest files of the dosya's folder the summary reads. */
@@ -24,6 +25,27 @@ export function ozetSorusu(onceki?: string): string {
 const ALT_KLASOR_AZAMI = 10;
 
 type Oge = BelgeOgesi;
+
+/** What a screen hands over from `turKur`'s decision (the exact types it returns), plus the folder read it already made. */
+export type OzetKarari = {
+  efor?: Extract<TurKarari, { izinli: true }>["efor"];
+  kip?: Extract<TurKarari, { izinli: true }>["kip"];
+  /** The result of `dosyaKlasoruBelgeleri`: the summary then does not list the folder a second time. */
+  klasorListesi?: KlasorListesi;
+};
+
+export type KlasorListesi = { ok: true; klasor: string; dosyalar: BelgeOgesi[] } | { ok: false; klasor: string; hata: { kod: HataKodu; p?: Record<string, string> } };
+
+/**
+ * The files of the dosya's folder (and sub-folders, two levels), read once. `dosyalar.length` is the document count for
+ * `turKur`'s `klasorBelgeSayisi`; hand the whole result to `dosyaOzetiIste` as `klasorListesi` to avoid a second Drive read.
+ * No folder, or a host that cannot read Drive: an empty list, nothing is read.
+ */
+export async function dosyaKlasoruBelgeleri(oturum: Pick<Oturum, "al" | "belgeListesi">, klasor: string): Promise<KlasorListesi> {
+  if (!klasor.trim() || !oturum.al().belgeli) return { ok: true, klasor, dosyalar: [] };
+  const l = await klasorDosyalari(oturum, klasor);
+  return l.ok ? { ok: true, klasor, dosyalar: l.dosyalar } : { ok: false, klasor, hata: l.hata };
+}
 
 /** The files of the folder and of its sub-folders, two levels deep; a sub-folder that cannot be listed is skipped. */
 async function klasorDosyalari(oturum: Pick<Oturum, "belgeListesi">, klasor: string): Promise<{ ok: true; dosyalar: Oge[] } | { ok: false; hata: { kod: HataKodu; p?: Record<string, string> } }> {
@@ -48,19 +70,24 @@ export async function dosyaOzetiIste(
   g: { dosyaNo: string; klasor: string; onceki?: string },
   bugun: string,
   akis?: ModelAkisi,
+  karar?: OzetKarari,
 ): Promise<AsistanSonucu> {
   // no folder, or a host that cannot read Drive: the question still goes, from the dosya's own fields alone
-  const liste = g.klasor.trim() && oturum.al().belgeli ? await klasorDosyalari(oturum, g.klasor) : null;
+  const verilen = karar?.klasorListesi && karar.klasorListesi.klasor === g.klasor ? karar.klasorListesi : null;
+  const liste = verilen ?? (g.klasor.trim() && oturum.al().belgeli ? await klasorDosyalari(oturum, g.klasor) : null);
   if (liste && !liste.ok) return { durum: "red", ...liste.hata };
   const tum = liste?.dosyalar ?? [];
+  // the turn's effort reaches the relay as the call's own effort (the person's fixed choice still wins, as in `modelSor`)
+  const efor = karar?.efor;
+  const hedef = efor ? { ...oturum, modelSor: (i: Parameters<Oturum["modelSor"]>[0], a?: ModelAkisi) => oturum.modelSor({ efor, ...i }, a) } : oturum;
   const belgeler = [...tum]
     .sort((a, b) => belgeAgirligi(b.ad) - belgeAgirligi(a.ad) || (a.degisti < b.degisti ? 1 : a.degisti > b.degisti ? -1 : 0))
     .slice(0, OZET_BELGE_SAYISI)
     .map((o) => ({ id: o.id, ad: o.ad }));
   const klasor = tum.map((o) => ({ ad: o.ad, ...(o.degisti ? { tarih: o.degisti.slice(0, 10) } : {}) }));
   return asistanIste(
-    oturum,
-    { is: "ozet", soru: ozetSorusu(g.onceki), dosya: g.dosyaNo, belgeler, klasor, tekAtim: true, ...(g.onceki?.trim() ? { acikBelge: { ad: "Önceki özet", metin: g.onceki.trim() } } : {}) },
+    hedef,
+    { is: "ozet", soru: ozetSorusu(g.onceki), dosya: g.dosyaNo, belgeler, klasor, tekAtim: true, ...(karar?.kip ? { kip: karar.kip } : {}), ...(g.onceki?.trim() ? { acikBelge: { ad: "Önceki özet", metin: g.onceki.trim() } } : {}) },
     bugun,
     akis,
   );
