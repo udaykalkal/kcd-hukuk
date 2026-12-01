@@ -7,6 +7,9 @@ const GENEL =
 const KONTROLLU =
   "Sayın Mahkemeye\n\nDavalı vekili olarak sunduğumuz cevaplar aşağıdadır.\n\nYargıtay 9. HD, E. 2021/4567 K. 2022/890 sayılı kararı uyarınca talep reddedilmelidir. TBK m. 117 uyarınca temerrüt koşulları oluşmamıştır.\n\nSaygılarımla,\n\n---\nKontrol edilecekler:\n- Karar numarasını UYAP'tan doğrulayın.\n- Tebliğ tarihini evrakla karşılaştırın.";
 
+/** The made-up answer of the dates job ("Tarih ve süreleri çıkar"): two dated lines, so "Süre olarak ekle" can be looked at. */
+const TARIHLER = "Belgelerde geçen tarihler:\n- 20.11.2026: Dava dilekçesi ve duruşma davetiyesi tebliğ edildi.\n- 04.12.2026: Cevap dilekçesi süresi sona erer.\n- 21.12.2026: Duruşma günü.";
+
 /** The made-up answer of the emsal work: two questions, a score for every candidate of a batch, or one summary sentence. */
 function emsalYaniti(istem: string): string {
   if (istem.includes("dayandığı hukuki soruları belirle")) {
@@ -26,5 +29,5 @@ function emsalYaniti(istem: string): string {
  * page never contains this file (docs/MIMARI.md §11).
  */
 export const sahteModel: ClaudeHost = {
-  sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : GENEL, model: "sahte" }),
+  sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : /tebliğ günlerini ve süre ifadelerini/.test(istem) ? TARIHLER : GENEL, model: "sahte" }),
 };

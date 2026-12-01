@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sheetsSahte } from "../google/sheets.sahte";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
+import { sahteModel } from "./sahteModel";
 import { sahteBelgeler, SAHTE_D7_KLASOR, SAHTE_SABLON_KLASOR } from "./sahteBelgeler";
 
 describe("18-SON-01: the made-up office's Drive records (show layer only)", () => {
@@ -33,5 +34,9 @@ describe("18-SON-01: the made-up office's Drive records (show layer only)", () =
   it("the template folder holds the Word and the UDF template", async () => {
     const s = await sahteBelgeler().liste(SAHTE_SABLON_KLASOR);
     expect(s.ok && s.deger.ogeler.map((o) => o.ad).sort()).toEqual(["Cevap dilekçesi şablonu.docx", "Vekalet_sablonu.udf"]);
+  });
+  it("the made-up model lists dated lines for the dates job, so 'Süre olarak ekle' can be looked at", async () => {
+    const y = await sahteModel.sample("Okunan belgelerdeki tüm tarihleri, tebliğ günlerini ve süre ifadelerini çıkar.", { modelTier: "x" });
+    expect(y.text.match(/\d{2}\.\d{2}\.\d{4}/g)).toHaveLength(3);
   });
 });
