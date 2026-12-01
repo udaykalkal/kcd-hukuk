@@ -8,6 +8,8 @@ export interface ModelSecenek {
   effort?: string;
   /** The key to use: "kendi:<id>" or "ofis:<id>". Absent = the person's first key, else the office's. */
   anahtar?: string;
+  /** An office role (`rol:<id>` of the picker, as its id): the relay then picks the key and the model; `model` and `anahtar` are never sent with it. */
+  rol?: string;
   /** Called with each piece of the answer as it is written, where the host can stream. An empty piece = thinking. */
   akis?: (parca: string) => void;
 }
@@ -16,12 +18,16 @@ export interface ModelYanit {
   metin: string;
   model: string;
   kullanim?: { girdi: number; cikti: number };
+  /** Only for a role request: the office's name of the role that answered ("Hızlı"), never a model id. */
+  rolAdi?: string;
+  /** Only for a role request: true when the answer came from a later candidate than the role's first ("yedek model"). */
+  yedek?: boolean;
 }
 
 /** What both the page host and the fake implement. The screen never calls this. */
 export interface ClaudeHost {
   /** `is` is the engine's job name (`cevap`, `yaz`, `eksik` …, contract C-3.7): the relay picks the reasoning effort by it when the person chose none. */
-  sample(istem: string, secenek: ModelSecenek, sinyal?: AbortSignal, is?: string): Promise<{ text: string; model?: string }>;
+  sample(istem: string, secenek: ModelSecenek, sinyal?: AbortSignal, is?: string): Promise<{ text: string; model?: string; rolAdi?: string; yedek?: boolean }>;
 }
 
 export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: ClaudeHost, sinyal?: AbortSignal, is?: string): Promise<Sonuc<ModelYanit>> {
@@ -31,7 +37,7 @@ export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: Cl
     const yanit = await host.sample(temizMetin(govde), secenek, sinyal, is);
     if (sinyal?.aborted) return red("claude_durduruldu");
     if (!yanit.text?.trim()) return red("model_bos_yanit");
-    return tamam({ metin: yanit.text, model: yanit.model ?? secenek.model ?? "claude" });
+    return tamam({ metin: yanit.text, model: yanit.model ?? secenek.model ?? "claude", ...(typeof yanit.rolAdi === "string" && yanit.rolAdi ? { rolAdi: yanit.rolAdi } : {}), ...(yanit.yedek === true ? { yedek: true } : {}) });
   } catch (e) {
     if (sinyal?.aborted) return red("claude_durduruldu");
     const ad = e instanceof Error ? e.message : "";

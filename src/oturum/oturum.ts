@@ -1,4 +1,4 @@
-import { varsayilanModel } from "./asistanModeller";
+import { istekRolu, rolKimligi, varsayilanModel } from "./asistanModeller";
 import { modelButcesi } from "./modelButcesi";
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
@@ -195,6 +195,11 @@ export interface Oturum {
    */
   /** `akis.parca` gets the answer piece by piece where the host can stream; `akis.sinyal` stops the request. */
   modelSor(istek: ModelIstegi, akis?: ModelAkisi): Promise<Sonuc<ModelYanit & { iz: string }>>;
+  /**
+   * For the shared answer line: what the relay said about the answer with this `iz` (the trace the answer carries): the model that
+   * answered, the office's role name and whether it was a later candidate ("yedek model"). Null for an answer not from a role request.
+   */
+  yanitRolu(iz: string): { model: string; rolAdi: string; yedek: boolean } | null;
   belgeKokleri(): Promise<Sonuc<BelgeKoku[]>>;
   belgeListesi(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
   belgeAra(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
@@ -265,6 +270,8 @@ const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
 
 export function oturumKur(k: OturumKaynagi): Oturum {
+  /** The last answers of role requests, by trace: what the answer line says about the role (see `yanitRolu`). */
+  const rolKaydi = new Map<string, { model: string; rolAdi: string; yedek: boolean }>();
   let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel", kimlikli: k.kimlik !== undefined, modelli: k.model !== undefined, cikisAdresi: k.cikisAdresi ?? null, belgeli: k.belgeler !== undefined };
   const cihazMetni = cihazMetniKur();
   const aboneler = new Set<() => void>();
@@ -622,10 +629,18 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (!h.ok) return h;
       // what the gate masked comes back into the answer before any screen sees it (audit M-04), whole or piece by piece
       const parcaGeri = akis?.parca ? h.deger.geriAkis(akis.parca) : null;
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(vm.model ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : {}), ...(vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal, istek.is);
+      // a role is named alone: never a key or a model with it, and a "rol:..." value is never taken for a model name
+      const rol = istekRolu(s, d.magaza ?? null);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(rol ? { rol } : vm.model && rolKimligi(vm.model) === null ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : {}), ...(rol || rolKimligi(vm.model) !== null ? {} : vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal, istek.is);
       parcaGeri?.bitir();
+      if (y.ok && y.deger.rolAdi) {
+        rolKaydi.set(h.deger.iz, { model: y.deger.model, rolAdi: y.deger.rolAdi, yedek: y.deger.yedek === true });
+        for (const eski of rolKaydi.keys()) if (rolKaydi.size > 50) rolKaydi.delete(eski);
+        else break;
+      }
       return y.ok ? tamam({ ...y.deger, metin: h.deger.geri(y.deger.metin), iz: h.deger.iz }) : y;
     },
+    yanitRolu: (iz) => rolKaydi.get(iz) ?? null,
     belgeKokleri: async () => (k.belgeler ? k.belgeler.kokler() : red("giris_yok")),
     belgeListesi: async (klasor) => (k.belgeler ? k.belgeler.liste(klasor) : red("giris_yok")),
     belgeAra: async (sorgu) => (k.belgeler ? k.belgeler.ara(sorgu) : red("giris_yok")),
