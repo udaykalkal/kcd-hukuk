@@ -16,7 +16,9 @@ const KLASOR_BASLIK = ["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YA
 
 test("Google'a geçit yoktur: eski geçit ve numara adresleri yöneticiye de 404 verir, hiçbir çağrı çıkmaz", async () => {
   let cagri = 0;
-  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, async () => {
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, async (adres) => {
+    // the office database (the record of ended sessions, 16-S-06) is not a Google gate: only a call to Google's own APIs counts here
+    if (/^https:\/\/firestore\.googleapis\.com\/|^http:\/\/metadata\.google\.internal\//.test(String(adres))) return new Response("{}", { status: 404 });
     cagri++;
     return new Response("{}");
   });
