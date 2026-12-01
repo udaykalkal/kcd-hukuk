@@ -284,7 +284,9 @@ describe("Dosya page: Dava özeti", () => {
     });
     const kutu = (await within(kart).findByRole("textbox")) as HTMLTextAreaElement;
     expect(kutu.value).toBe("Taslak özet.");
-    expect(within(kart).getByText("Agent yazdı · 2 belge okundu. Okuyup düzeltin, sonra Kaydet.")).toBeTruthy();
+    // the shared answer line: the draft is only for review, and what was read can be opened
+    expect(within(kart).getByText("Okuyup düzeltin, sonra Kaydet.")).toBeTruthy();
+    expect(within(kart).getByRole("button", { name: "2 belge okundu" })).toBeTruthy();
     expect(k.okunan.sort()).toEqual(["f1", "f2"]);
     expect(JSON.stringify(t.sheets.hucreler(SAHTE_DOSYA.uygulama as string, "ÖZET"))).not.toContain("Taslak özet.");
   });

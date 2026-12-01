@@ -66,7 +66,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     setSekmeIc(s);
     sekmeYaz(DOSYA_SEKMELERI, s);
   };
-  // the right panel is the Agent's; a draft opened from it takes the panel until it is closed
+  // the right panel is the Asistan's; a draft opened from it takes the panel until it is closed
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [cikti, setCikti] = useState(false);
@@ -160,7 +160,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const drive = hucre(satir, "drive");
   const durum = hucre(satir, "durum");
   const acikIs = dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((g) => !KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"))).length;
-  // what "Emsal bul" of the Agent reads when no draft is open: the dosya's fields, its saved Dava özeti and its latest notes
+  // what "Emsal bul" of the Asistan reads when no draft is open: the dosya's fields, its saved Dava özeti and its latest notes
   const emsalOkuma = {
     metin: dosyaEmsalMetni({
       alanlar: [["Dosya türü", tur], ["Konu", hucre(satir, "konu")], ["Mahkeme", hucre(satir, "merci")], ["Aşama", asama], ["Durum", durum]],
@@ -415,7 +415,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           />
         </div>
         {taslak && !editorAcik ? (
-          // kept open behind the Agent view, so "Taslağa ekle" of "Emsal bul" can still write into the paper
+          // kept open behind the Asistan view, so "Taslağa ekle" of "Emsal bul" can still write into the paper
           <div className="ag-sar" hidden={panel !== "belge"}>
             <BelgePencere taslak={taslak} mode="dock" simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} onKol={setTaslakKol} />
           </div>

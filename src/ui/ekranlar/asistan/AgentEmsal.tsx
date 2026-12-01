@@ -10,14 +10,14 @@ import { EmsalKarar } from "../belge/EmsalKarar";
 import { IctihatArama, useKaynaklar } from "../hukuk/IctihatArama";
 import type { AcikTaslak, KonusmaDosyasi } from "./AsistanKonusma";
 
-/** The plain search of the Agent panel: the words of the dosya's subject are searched at once. */
+/** The plain search of the Asistan panel: the words of the dosya's subject are searched at once. */
 function SozlePanel({ plug, ilkSoz }: { plug: IctihatPlug; ilkSoz: string }) {
   const { kaynaklar, hata } = useKaynaklar(plug);
   return <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} ilkSoz={ilkSoz} />;
 }
 
 /**
- * "Emsal bul" inside the Agent panel of a dosya (§4i A 1): the same flow as the document window's (`EmsalBul`), with the
+ * "Emsal bul" inside the Asistan panel of a dosya (§4i A 1): the same flow as the document window's (`EmsalBul`), with the
  * questions taken from the dosya itself (its fields, its saved Dava özeti, its latest notes) when no draft is open. A
  * candidate is kept in the dosya's Emsal list with the question as its note; with a draft of this dosya open it can also go
  * into the draft. With no model key it is the plain İçtihat search, the dosya's subject already written in.

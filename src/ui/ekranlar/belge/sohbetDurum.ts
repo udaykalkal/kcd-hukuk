@@ -51,7 +51,7 @@ export interface Mesaj {
 }
 
 let liste: readonly Mesaj[] = [];
-/** The conversations of the dosyas' Agent, by kayıt no: the dosya page and the document window of that dosya show the same one. */
+/** The conversations of the dosyas' Asistan, by kayıt no: the dosya page and the document window of that dosya show the same one. */
 let dosyalar: ReadonlyMap<string, readonly Mesaj[]> = new Map();
 const BOS: readonly Mesaj[] = [];
 const dinleyici = new Set<() => void>();

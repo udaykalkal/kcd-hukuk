@@ -56,10 +56,6 @@
   .as-ctx .mm-ekran .select { flex: 1 1 140px; max-width: 100%; }
 }
 
-/* under a card's text: a quiet line that says what the list is */
-
-.mm-alt { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); min-width: 0; }
-
 /* Asistan eklemeleri (as2-) */
 
 .as2-mesaj { min-width: 0; overflow-wrap: anywhere; }

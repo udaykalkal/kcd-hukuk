@@ -49,17 +49,14 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
         </div>
       ) : null}
       {burada ? (
-        <div className="as2-alt as2-sessiz">
-          <OkunanSatiri adlar={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} />
-          {burada.rol || burada.sn !== undefined ? <span className="as2-kapsam">{[burada.rol, burada.sn !== undefined ? `${burada.sn} sn` : ""].filter(Boolean).join(" · ")}</span> : null}
-        </div>
+        <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
       ) : null}
     </div>
   );
 }
 
 /** The answer while it is being written, with the seconds waited and Durdur. */
-export function BekleyenYanit({ akan, dusunuyor, bekleme, gecen, onDurdur }: { akan: string; dusunuyor: boolean; bekleme: string; gecen: number; onDurdur: () => void }) {
+export function BekleyenYanit({ akan, dusunuyor, bekleme = "", gecen, onDurdur }: { akan: string; dusunuyor: boolean; bekleme?: string; gecen: number; onDurdur: () => void }) {
   return (
     <div className="as2-mesaj as2-model">
       {akan ? <YanitMetni metin={akan} /> : null}
@@ -93,4 +90,19 @@ function BelgeKarti({ metin, notlar }: { metin: string; notlar: readonly string[
 /** The same card as the model errors, for a refusal that is no model cause (a document that could not be read): the reason in words. */
 export function HataKarti({ metin }: { metin: string }) {
   return <div role="alert" className="model-hata small dy-hata"><span>{metin}</span></div>;
+}
+
+/**
+ * The one quiet line under every answer, on every door: what was read (a tap lists the names; documents that were cut or left
+ * out are always in sight), the office role that answered, the seconds. `bos` is said when nothing was read ("Yalnız dosya
+ * bilgilerine bakıldı"). Never a provider or a model id.
+ */
+export function YanitSatiri({ okunan, kesik, sigmayan, rol, sn, bos }: { okunan: readonly string[]; kesik?: readonly string[]; sigmayan?: readonly string[]; rol?: string; sn?: number; bos?: string }) {
+  const metin = [...(okunan.length === 0 && bos ? [bos] : []), rol, sn !== undefined ? `${sn} sn` : ""].filter(Boolean).join(" · ");
+  return (
+    <div className="as2-alt as2-sessiz">
+      <OkunanSatiri adlar={okunan} {...(kesik ? { kesik } : {})} {...(sigmayan ? { sigmayan } : {})} />
+      {metin ? <span className="as2-kapsam">{metin}</span> : null}
+    </div>
+  );
 }
