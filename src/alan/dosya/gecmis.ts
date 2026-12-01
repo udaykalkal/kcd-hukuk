@@ -33,6 +33,8 @@ function gun(ham: string | undefined): string {
 }
 
 const dolu = (s: string | undefined): string => (s ?? "").trim();
+/** "Süre açıldı: Cevap"; with no name just "Süre açıldı" (no colon, no dangling dot). */
+const baslikla = (on: string, ad: string | undefined): string => (dolu(ad) ? `${on}: ${dolu(ad)}` : on);
 const parcala = (...p: (string | undefined)[]): string => p.map(dolu).filter(Boolean).join(" · ");
 
 /** Everything the office recorded on one file, newest first (a line without a day goes last). */
@@ -59,19 +61,19 @@ export function dosyaGecmisi(f: OfisFotografi | null, kayitNo: string): GecmisSa
     const ad = dolu(s.tur);
     const son = gun(s.son);
     const iptal = /iptal/i.test(s.durum ?? "");
-    ekle({ tarih: gun(s.baslangic) || gun(s.neZaman) || son, tur: "sure", baslik: parcala("Süre açıldı:", ad), ayrinti: son ? `Son gün ${s.son}` : "", durum: s.durum });
-    if (dolu(s.tamamlanma)) ekle({ tarih: gun(s.tamamlanma), tur: "sure", baslik: parcala("Süre tamamlandı:", ad), ayrinti: s.tamamlayan, durum: "Tamamlandı" });
-    if (iptal) ekle({ tarih: gun(s.neZaman) || son, tur: "sure", baslik: parcala("Süre iptal edildi:", ad), ayrinti: s.neden, durum: "İptal" });
+    ekle({ tarih: gun(s.baslangic) || gun(s.neZaman) || son, tur: "sure", baslik: baslikla("Süre açıldı", ad), ayrinti: son ? `Son gün ${s.son}` : "", durum: s.durum });
+    if (dolu(s.tamamlanma)) ekle({ tarih: gun(s.tamamlanma), tur: "sure", baslik: baslikla("Süre tamamlandı", ad), ayrinti: s.tamamlayan, durum: "Tamamlandı" });
+    if (iptal) ekle({ tarih: gun(s.neZaman) || son, tur: "sure", baslik: baslikla("Süre iptal edildi", ad), ayrinti: s.neden, durum: "İptal" });
   }
   // undone (retired) deadlines travel apart; they are the "cancelled" lines
   for (const s of satirlar(f.geriAlinanSureler, SURE_ALAN)) {
     if (!bu(s.dosyaNo)) continue;
-    ekle({ tarih: gun(s.neZaman) || gun(s.baslangic) || gun(s.son), tur: "sure", baslik: parcala("Süre iptal edildi:", s.tur), ayrinti: s.neden, durum: "İptal" });
+    ekle({ tarih: gun(s.neZaman) || gun(s.baslangic) || gun(s.son), tur: "sure", baslik: baslikla("Süre iptal edildi", s.tur), ayrinti: s.neden, durum: "İptal" });
   }
 
   for (const s of satirlar(f.tebligatlar, TEBLIGAT_ALAN)) {
     if (!bu(s.dosyaNo) || !canli(s.kayit)) continue;
-    ekle({ tarih: gun(s.teblig), tur: "teblig", baslik: parcala("Tebliğ:", s.konu), ayrinti: s.kaynak, durum: s.durum });
+    ekle({ tarih: gun(s.teblig), tur: "teblig", baslik: baslikla("Tebliğ", s.konu), ayrinti: s.kaynak, durum: s.durum });
   }
 
   for (const s of satirlar(f.gorevler, GOREV_ALAN)) {

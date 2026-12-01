@@ -69,3 +69,21 @@ describe("dosyaGecmisi", () => {
     expect(sonOlaylar(F, "D-0001", 3)).toHaveLength(3);
   });
 });
+
+describe("16-K2-02b: a line whose name is missing has no colon and no dangling dot", () => {
+  it("an unnamed deadline, completion, cancellation, service and hearing read plainly", () => {
+    const f: OfisFotografi = {
+      ...F,
+      durusmalar: izgara(DURUSMA_ALAN, [{ kayit: "H-7", dosya: "D-0007", tarih: "10.12.2026" }]),
+      bitenDurusmalar: [],
+      sureler: izgara(SURE_ALAN, [{ kayit: "S-7", dosyaNo: "D-0007", baslangic: "01.11.2026", son: "15.11.2026", durum: "Açık", tamamlanma: "10.11.2026" }]),
+      geriAlinanSureler: izgara(SURE_ALAN, [{ kayit: "S-8", dosyaNo: "D-0007", baslangic: "03.11.2026", durum: "Açık", neZaman: "04.11.2026 09:00" }]),
+      tebligatlar: izgara(TEBLIGAT_ALAN, [{ kayit: "T-7", dosyaNo: "D-0007", teblig: "30.10.2026" }]),
+      gorevler: [], notlar: [], belgeKayitlari: [], masraf: [],
+    };
+    const basliklar = dosyaGecmisi(f, "D-0007").map((g) => g.baslik);
+    expect(basliklar).toEqual(expect.arrayContaining(["Süre açıldı", "Süre tamamlandı", "Süre iptal edildi", "Tebliğ", "Duruşma"]));
+    for (const b of basliklar) expect(b).not.toMatch(/:\s*$|:\s·|·\s*$/);
+  });
+});
+
