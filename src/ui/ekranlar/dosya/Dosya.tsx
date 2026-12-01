@@ -45,7 +45,7 @@ import { hesapAdresi, hesapSecenekleri } from "./hesapSecenekleri";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
 import { turKur } from "../../../alan/asistan/sorgular";
-import { asistanModelAdi } from "../../../oturum/asistanModeller";
+import { yanitRolu } from "../asistan/yanitRolu";
 import { asistanIste } from "../../../servis/asistanIste";
 import { hataMetni } from "../../../cekirdek/hata";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
@@ -252,8 +252,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
               const k = turKur({ yer: "muvekkilRaporu", dosya: { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "sor", kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, sabitEfor: "", yazi: soru });
               if (!k.izinli) return { hata: k.eksik };
               const s = await asistanIste(o.islem, { is: k.motorIs, soru: k.soru, kip: k.kip, tekAtim: k.tekAtim, disMetin: k.disMetin, belgeler: [] }, gun, akis);
-              const rol = s.durum === "yanit" ? asistanModelAdi(o.magaza, s.model) : null;
-              return s.durum === "yanit" ? { metin: s.metin, ...(rol ? { rol } : {}), okunan: [] } : s.durum === "red" ? { hata: hataMetni(s.kod, s.p), kod: s.kod, ...(s.p ? { p: s.p } : {}) } : { hata: "Belge okunamadı." };
+              const kim = s.durum === "yanit" ? yanitRolu(o.islem, o.magaza, s) : {};
+              return s.durum === "yanit" ? { metin: s.metin, ...kim, okunan: [] } : s.durum === "red" ? { hata: hataMetni(s.kod, s.p), kod: s.kod, ...(s.p ? { p: s.p } : {}) } : { hata: "Belge okunamadı." };
             } } : {})}
           />
         );

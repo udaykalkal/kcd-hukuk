@@ -5,7 +5,7 @@ import { type HataKodu } from "../../../cekirdek/hata";
 import { gunYaz } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { turKur } from "../../../alan/asistan/sorgular";
-import { asistanModelAdi } from "../../../oturum/asistanModeller";
+import { yanitRolu } from "../asistan/yanitRolu";
 import { dosyaKlasoruBelgeleri, dosyaOzetiIste, ozetSinirla, OZET_SINIRI } from "../../../servis/dosyaOzeti";
 import { useKomut, useOturum } from "../../kancalar";
 import { kayitSonucu, redKodu } from "../../../oturum/kayitSonucu";
@@ -15,7 +15,7 @@ import { YanitSatiri } from "../asistan/YanitKartlari";
 import { BekleyenYanit } from "../asistan/YanitKartlari";
 
 /** The line under a draft: what was read, which office role answered, how long it took (the same line as under every answer). */
-interface YanitBilgisi { okunan: string[]; kesik: string[]; sigmayan: string[]; rol: string | null; sn: number }
+interface YanitBilgisi { okunan: string[]; kesik: string[]; sigmayan: string[]; rol?: string; yedek?: true; sn: number }
 
 interface Red {
   kod: HataKodu;
@@ -115,7 +115,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
         const k = ozetSinirla(s.metin);
         setMetin(k.metin);
         setOnceki(eski || null);
-        setBilgi({ okunan: s.okunan.map((b) => b.ad), kesik: s.okunan.filter((b) => b.kisaltildi).map((b) => b.ad), sigmayan: s.sigmayan, rol: asistanModelAdi(o.magaza, s.model), sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
+        setBilgi({ okunan: s.okunan.map((b) => b.ad), kesik: s.okunan.filter((b) => b.kisaltildi).map((b) => b.ad), sigmayan: s.sigmayan, ...yanitRolu(o.islem, o.magaza, s), sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
         setNotlar(["Okuyup düzeltin, sonra Kaydet.", ...(k.kisaltildi ? ["Özet 2.000 karaktere kısaltıldı."] : [])]);
         setDuzen(true);
       } else if (s.durum === "okunamadi") {
@@ -158,7 +158,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
               </div>
             ) : null}
             {notlar.map((n) => <p key={n} className="small dy-not">{n}</p>)}
-            {bilgi ? <YanitSatiri okunan={bilgi.okunan} kesik={bilgi.kesik} sigmayan={bilgi.sigmayan} rol={bilgi.rol ?? ""} sn={bilgi.sn} bos="Yalnız dosya bilgilerine bakıldı" /> : null}
+            {bilgi ? <YanitSatiri okunan={bilgi.okunan} kesik={bilgi.kesik} sigmayan={bilgi.sigmayan} rol={bilgi.rol ?? ""} yedek={bilgi.yedek === true} sn={bilgi.sn} bos="Yalnız dosya bilgilerine bakıldı" /> : null}
             <label className="sr-only" htmlFor="dy-ozet-giris">{baslik}</label>
             <textarea autoFocus id="dy-ozet-giris" className="textarea" rows={10} maxLength={OZET_SINIRI} value={metin} onChange={(e) => setMetin(e.target.value)} />
             <div className="dy-duzen-alt">

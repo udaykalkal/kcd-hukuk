@@ -387,6 +387,23 @@ describe("18-A-05 the empty file panel", () => {
   });
 });
 
+describe("19-UA-14 who answered, in the line under the answer", () => {
+  it("a backup model's answer carries the role and 'yedek model'; an answer the relay did not describe says no role", async () => {
+    const t = await kur({ model: { sample: async () => ({ text: "Yanıt bir", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    t.oturum.yanitRolu = () => ({ model: "m2", rolAdi: "Uzun belge", yedek: true });
+    fireEvent.change(kutu(), { target: { value: "Selam" } });
+    await gonder();
+    await screen.findByText("Yanıt bir");
+    await waitFor(() => expect(document.querySelector(".as2-kapsam")?.textContent).toMatch(/Uzun belge · yedek model/));
+    t.oturum.yanitRolu = () => null;
+    fireEvent.change(kutu(), { target: { value: "Bir daha" } });
+    await gonder();
+    await waitFor(() => expect(document.querySelectorAll(".as2-kapsam").length).toBe(2));
+    expect([...document.querySelectorAll(".as2-kapsam")].pop()?.textContent).not.toMatch(/yedek|Uzun belge/);
+  });
+});
+
 describe("18-A-06 waiting, and the line under the answer", () => {
   const PLAN = "@@PLAN\n@@BELGE_TURU: Cevap dilekçesi\n@@BOLUMLER: Açıklamalar";
 
