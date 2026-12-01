@@ -159,8 +159,8 @@ test("R-05: kota: dakikada ve günde en fazla, istem boyu, eş zamanlı çağrı
 
 test("R-05: efor sınırı: üye en çok xhigh, yönetici max; bilinmeyen değer varsayılana düşer", () => {
   const k = K.kotaKur({});
-  assert.deepEqual(["max", "xhigh", "high", "low", undefined, "xx"].map((e) => k.eforSinirla(e, false)), ["xhigh", "xhigh", "high", "low", "xhigh", "xhigh"]);
-  assert.deepEqual(["max", "xhigh", "low", undefined].map((e) => k.eforSinirla(e, true)), ["max", "xhigh", "low", "max"]);
+  assert.deepEqual(["max", "xhigh", "high", "low", undefined, "xx"].map((e) => k.eforSinirla(e, false)), ["xhigh", "xhigh", "high", "low", "high", "high"]);
+  assert.deepEqual(["max", "xhigh", "low", undefined].map((e) => k.eforSinirla(e, true)), ["max", "xhigh", "low", "high"]);
 });
 
 test("R-05: makine/ac kişi başına on dakikada en çok üç kez", () => {

@@ -593,20 +593,16 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil =
   const metni = (g) => (typeof g?.choices?.[0]?.message?.content === "string" && g.choices[0].message.content.trim() ? g.choices[0].message.content : null);
   let y, g = null, text = null;
   try {
-    y = await gonder(profil.eforDestegi === false ? {} : { reasoning_effort: eforu });
+    let ek = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
+    y = await gonder(ek);
     await baglamSiniriniKontrolEt(y);
-    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder({});
-    // one stumble of the provider is tried again, plainly
-    if (y.status >= 500) y = await gonder({});
+    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder((ek = {}));
+    // one stumble of the provider is tried again with what the first try was sent with (the effort is kept)
+    if (y.status >= 500) y = await gonder(ek);
     if (y.status === 200) {
       g = await y.json().catch(() => null);
+      // an empty answer is reported as it is: there is no hidden second call (16-S-02)
       text = metni(g);
-      // a thinking model can spend its whole answer on thinking: ask once more without the effort setting
-      if (text === null && !g?.choices?.[0]?.message?.refusal && g?.choices?.[0]?.finish_reason !== "content_filter") {
-        y = await gonder({ [profil.tokenAlani ?? "max_tokens"]: profil.ciktiToken ?? 16000 });
-        g = y.status === 200 ? await y.json().catch(() => null) : null;
-        text = metni(g);
-      }
     }
   } catch (e) {
     const kod = e?.kod === "istem_buyuk" ? e.kod : e?.name === "TimeoutError" || e?.name === "AbortError" ? "zaman_asimi" : "ulasilamadi";
@@ -662,10 +658,11 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
   let terminal = null;
   let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0;
   try {
-    let y = await gonder(profil.eforDestegi === false ? {} : { reasoning_effort: eforu });
+    let ek = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
+    let y = await gonder(ek);
     await baglamSiniriniKontrolEt(y);
-    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder({});
-    if (y.status >= 500) y = await gonder({});
+    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder((ek = {}));
+    if (y.status >= 500) y = await gonder(ek);
     durum = y.status;
     if (y.status === 200 && y.body) {
       const coz = new TextDecoder();
@@ -739,8 +736,8 @@ export async function modelListesi(kayit, getir = fetch) {
  */
 export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 
-/** Legal work: the highest effort unless the person lowers it in the dropdown (owner, 24.11.2026). */
-export const VARSAYILAN_EFOR = "max";
+/** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
+export const VARSAYILAN_EFOR = "high";
 
 export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
@@ -1631,7 +1628,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         olay("kota_red", kisi, { kod: izin.kod });
         return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
       }
-      g.efor = kota.eforSinirla(g.efor, yoneticiMi(kisi));
+      g.efor = kota.eforSinirla(g.efor, yoneticiMi(kisi), g.is);
       const say = (y) => {
         const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
         const o = kullanim.get(k) ?? { cagri: 0, girdi: 0, cikti: 0 };

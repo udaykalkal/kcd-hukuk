@@ -463,6 +463,9 @@ export const KOTA = {
 };
 
 const EFOR_SIRASI = ["low", "medium", "high", "xhigh", "max"];
+/** Jobs of the assistant's engine that are short edits or questions: medium unless the person chose an effort. Everything else is high. */
+const ORTA_ISLER = new Set(["duzenle", "emsal", "takvim", "cevap", "eposta", "arastir"]);
+const isEforu = (is) => (typeof is === "string" && ORTA_ISLER.has(is) ? "medium" : "high");
 
 export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
   const dakika = new Map(); // person → times (ms) of the calls of the last minute
@@ -503,10 +506,11 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
         },
       };
     },
-    /** The effort a person's call may run at: a member never above the cap; nothing or an unknown name means the highest allowed. */
-    eforSinirla(efor, yonetici) {
+    /** The effort a person's call may run at: a member never above the cap; nothing or an unknown name means the job's default. */
+    eforSinirla(efor, yonetici, is) {
       const tavan = yonetici ? "max" : sinirlar.uyeEforTavani;
-      const istenen = EFOR_SIRASI.includes(efor) ? efor : "max";
+      // a chosen effort always wins; otherwise the job decides (never "max" by itself, 16-S-02)
+      const istenen = EFOR_SIRASI.includes(efor) ? efor : isEforu(is);
       return EFOR_SIRASI.indexOf(istenen) > EFOR_SIRASI.indexOf(tavan) ? tavan : istenen;
     },
     /** A press on "Aç" of the case-law machine. */

@@ -369,12 +369,12 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   const y = await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model", efor: "xhigh" });
   assert.deepEqual(await y.json(), { text: "Uyumlu yanıt", model: "a-model" });
   assert.deepEqual(disari.at(-1), { adres: "https://integrate.api.nvidia.com/v1/chat/completions", yetki: `Bearer ${N}`, govde: { model: "a-model", messages: [{ role: "user", content: "Soru" }], max_tokens: 8000, reasoning_effort: "high" } });
-  // nothing chosen in the dropdown: the highest effort, on both kinds of provider
+  // nothing chosen in the dropdown: the job's default (high without a job), on both kinds of provider
   await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model" });
   assert.equal(disari.at(-1).govde.reasoning_effort, "high");
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba" });
-  // audit R-05: the highest a member may use is xhigh; a yönetici's stays max (guvenlik.test.mjs)
-  assert.equal(cagrilar.at(-1).efor, "xhigh");
+  // 16-S-02: nothing chosen and no job: high (the cap of audit R-05 still holds for what a member chooses)
+  assert.equal(cagrilar.at(-1).efor, "high");
 
   // a model that refuses the effort field is asked again without it
   assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "efor-sevmez", efor: "low" })).status, 200);
@@ -747,7 +747,7 @@ test("yanıt vermeyen model süre dolunca kesilir ve bunu söyler", async () => 
   await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: async () => { throw new Error("ağ"); }, sure: 30 }), (e) => e.kod === "ulasilamadi");
 });
 
-test("düşünen model boş yanıt verirse efor olmadan bir kez daha sorulur; sağlayıcı hatası ve boş yanıt adıyla söylenir", async () => {
+test("düşünen model boş yanıt verirse tek çağrıyla bos_yanit döner (16-S-02: gizli ikinci çağrı yok); sağlayıcı hatası ve boş yanıt adıyla söylenir", async () => {
   const govdeler = [];
   const bos = { choices: [{ message: { content: null, reasoning_content: "…" }, finish_reason: "length" }] };
   const dolu = { choices: [{ message: { content: "taslak" }, finish_reason: "stop" }], model: "m" };
@@ -757,10 +757,8 @@ test("düşünen model boş yanıt verirse efor olmadan bir kez daha sorulur; sa
     return new Response(JSON.stringify(g), { status: durum });
   };
   const ortak = { taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", sure: 1000 };
-  const r = await uyumluCagir({ ...ortak, getir: sirayla([200, bos], [200, dolu]) });
-  assert.equal(r.text, "taslak");
-  assert.equal("reasoning_effort" in govdeler[1], false);
-  await assert.rejects(() => uyumluCagir({ ...ortak, getir: sirayla([200, bos], [200, bos]) }), (e) => e.kod === "bos_yanit");
+  await assert.rejects(() => uyumluCagir({ ...ortak, getir: sirayla([200, bos], [200, dolu]) }), (e) => e.kod === "bos_yanit");
+  assert.equal(govdeler.length, 1);
   await assert.rejects(() => uyumluCagir({ ...ortak, getir: sirayla([500, {}], [503, {}]) }), (e) => e.kod === "saglayici_hata");
   // one stumble of the provider is tried again
   assert.equal((await uyumluCagir({ ...ortak, getir: sirayla([502, {}], [200, dolu]) })).text, "taslak");
