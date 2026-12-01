@@ -104,7 +104,8 @@
       "U": {
         "izinli": [
           "src/ui/**",
-          "araclar/yolculuk.mjs"
+          "araclar/yolculuk.mjs",
+          "src/cekirdek/hata.ts"
         ],
         "haric": []
       }
