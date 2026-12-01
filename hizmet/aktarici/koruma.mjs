@@ -164,6 +164,25 @@ export function fotoCoz(adres) {
   return { tur, bayt: Buffer.from(adres.slice(adres.indexOf(",") + 1), "base64") };
 }
 const EKIP_OKUMA_SATIRI = 1000;
+/**
+ * The size of one cell of the team table once no inline photo is left in it (19-S-05). Until then a row may carry its picture itself
+ * (up to `FOTO_EN_COK`); afterwards a cell is a name, a mail address or the short reference `foto:<id>`, and anything longer is refused.
+ * A picture that arrives (a data URL) is not refused here: the relay stores it as its own record and writes the reference instead.
+ */
+export const EKIP_HUCRE_EN_COK = 400;
+async function ekipHucreSiniriAsildi({ yazimlar, oku }) {
+  const uzun = (h) => typeof h === "string" && h.length > EKIP_HUCRE_EN_COK && !(h.length <= FOTO_EN_COK && FOTO_ADRESI.test(h));
+  const budur = yazimlar.some((y) => buyukKatla(aralikAyir(y?.aralik).sekme) === "EKIP" && Array.isArray(y.degerler) && y.degerler.some((r) => Array.isArray(r) && r.some(uzun)));
+  if (!budur) return false;
+  let satirlar;
+  try {
+    satirlar = await oku(`'EKİP'!A1:Z${EKIP_OKUMA_SATIRI}`);
+  } catch {
+    return false; // what the table holds is not known: the old rule (no new limit) stands
+  }
+  const resimVar = Array.isArray(satirlar) && satirlar.some((r) => Array.isArray(r) && r.some((h) => typeof h === "string" && FOTO_ADRESI.test(h)));
+  return !resimVar;
+}
 
 /**
  * A member's one allowed write into EKİP: the FOTOĞRAF cell of THEIR OWN row, nothing else. The row is the one whose E-POSTA
@@ -180,7 +199,7 @@ async function ekipFotoYazimiMi({ yazimlar, kisi, oku }) {
   const d = y.degerler;
   if (!Array.isArray(d) || d.length !== 1 || !Array.isArray(d[0]) || d[0].length !== 1 || typeof d[0][0] !== "string") return false;
   const v = d[0][0];
-  if (v !== "" && (v.length > FOTO_EN_COK || !FOTO_ADRESI.test(v))) return false;
+  if (v !== "" && !(v.length <= FOTO_EN_COK && FOTO_ADRESI.test(v)) && !/^foto:[A-Za-z0-9_-]{8,40}$/.test(v)) return false;
   let satirlar;
   try {
     satirlar = await oku(`'EKİP'!A1:Z${EKIP_OKUMA_SATIRI}`);
@@ -372,6 +391,8 @@ export async function baglantiYazimlariDenetle({ yazimlar, yonetici, oku, kisi =
       if (yonetici || (await ayarYazimiMi({ yazimlar: [y], oku }))) continue;
       return BAGLANTI_RET;
     }
+    // 19-S-05: once no inline picture is left in the team table, a cell is small (the relay turns a new picture into its own record)
+    if (ad === "EKIP" && (await ekipHucreSiniriAsildi({ yazimlar: [y], oku }))) return BAGLANTI_RET;
     if (ad === "EKIP" && yonetici) continue;
     // a member saves their own photo: the one cell of their own EKİP row, in a request of its own
     if (ad === "EKIP" && (await ekipFotoYazimiMi({ yazimlar, kisi, oku }))) continue;

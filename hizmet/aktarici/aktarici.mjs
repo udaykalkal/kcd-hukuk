@@ -231,7 +231,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
   const { belgeIstegi } = belgeKur({ getir, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku } });
 
-  const { fotoIstegi } = fotoKur({ tabloDepo, yanit });
+  const { fotoIstegi, fotoDonustur } = fotoKur({ tabloDepo, yanit, govdeOku, yoneticiMi });
 
   async function isle(req, res) {
     const u = new URL(req.url ?? "/", kendi);
@@ -470,7 +470,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (YEDEK_ISLERI.has(alt)) return yedekIstegi(res, { alt, yontem, kisi, govde });
       // record numbers come only from the connection file this relay is set up for: the page cannot point the counter elsewhere
       if (alt === "numara" && (!a.baglanti || govde?.dosya !== a.baglanti)) return yanit(res, 400, { kod: "numara_istegi_gecersiz" });
-      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle, baglanti: a.baglanti ?? null });
+      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle, baglanti: a.baglanti ?? null, yazimDonustur: a.baglanti ? (g) => fotoDonustur({ ...g, baglanti: a.baglanti }) : null });
       if (alt === "masraf-defteri-ac") olay("masraf_defteri_ac", kisi, { yil: Number.isInteger(govde?.yil) ? govde.yil : null, sonuc: s.durum === 200 ? (s.govde?.acildi ? "acildi" : "zaten_var") : (s.govde?.kod ?? s.durum) });
       if (takvimYazimi) {
         // whatever came of it: the next calendar request reads the list again instead of waiting out the five minutes

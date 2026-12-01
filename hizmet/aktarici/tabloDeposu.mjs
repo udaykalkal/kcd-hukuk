@@ -1082,6 +1082,23 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     });
   }
 
+  /**
+   * Stores one team photo as its own record (19-S-05): the record is CREATED, never written over; an id that is already there must hold
+   * this very picture (the same picture always has the same id, so a repeated move finds it). It is read back and compared before it is
+   * reported stored: a record that cannot be read back is `foto_okunamadi`, and nothing refers to it yet.
+   */
+  function fotoYaz(ortam, id, foto) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      if (typeof id !== "string" || !FOTO_KIMLIGI.test(id) || !fotoCoz(foto)) throw at("foto_bozuk");
+      const y = await kapi.yazdir((kk) => [{ update: { name: `${kk}/ortam/${ortam}/ekipFoto/${id}`, fields: alanlarYaz({ foto }) }, currentDocument: { exists: false } }]);
+      if (!y.ok && y.kod !== "cakisma") throw at(y.kod, y.durum ? { durum: y.durum } : {});
+      const o = await fotoOku(ortam, id);
+      if (!o.ok || o.foto !== foto) throw at(y.ok ? "foto_okunamadi" : "foto_cakisma");
+      return { ok: true, id, yeni: y.ok };
+    });
+  }
+
   /** Every team photo record of the environment (a Map id → data URL), for a backup. A record that is not a small picture is left out. Throws `.tablo` like `anlik`. */
   async function fotolariOku(ortam) {
     ortamDenetle(ortam);
@@ -1163,6 +1180,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     durumOku,
     durumYaz,
     fotoOku,
+    fotoYaz,
     fotolariOku,
     fotolariYaz,
   };
@@ -1206,6 +1224,9 @@ const DURUM = {
   db_yetki_yok: 502,
   baglanti_yok: 502,
   tablo_bozuk: 502,
+  foto_bozuk: 400,
+  foto_okunamadi: 502,
+  foto_cakisma: 409,
 };
 
 /** The answer status of a refusal code. */
@@ -1215,7 +1236,7 @@ export const yanitDurumu = (kod) => DURUM[kod] ?? 400;
  * One request of the page → { durum, govde }. `alt` is the path after `/aktarici/db/tablo/`. Any signed-in team member
  * reads and writes; the backup routes are the relay's (yönetici only, aktarici.mjs).
  */
-export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu = new URLSearchParams(), govde = {}, baglantiDenetle = null, baglanti = null }) {
+export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu = new URLSearchParams(), govde = {}, baglantiDenetle = null, baglanti = null, yazimDonustur = null }) {
   if (!kisi) return { durum: 401, govde: { kod: "giris_yok" } };
   const bicim = (s) => {
     const { ok, ...gerisi } = s;
@@ -1240,7 +1261,14 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
       // the relay's own rule for the connection file's control tabs (audit R-01), asked before anything is stored
       const d = baglantiDenetle && Array.isArray(g.yazimlar) ? await baglantiDenetle({ tur: "yaz", ortam, dosya, yazimlar: g.yazimlar, yonetici }) : { ok: true };
       if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };
-      return bicim(await deposu.yazCok(ortam, dosya, kisi, g.yazimlar, g.beklenen));
+      // 19-S-05: what the relay itself changes in an allowed write (a team picture becomes its own record) happens after the rule has judged it
+      let yazimlar = g.yazimlar;
+      if (yazimDonustur && Array.isArray(yazimlar)) {
+        const t = await yazimDonustur({ ortam, dosya, yazimlar });
+        if (!t.ok) return { durum: yanitDurumu(t.kod), govde: { kod: t.kod } };
+        yazimlar = t.yazimlar;
+      }
+      return bicim(await deposu.yazCok(ortam, dosya, kisi, yazimlar, g.beklenen));
     }
     case "numara":
       // members take numbers (a new record needs one); the relay has already checked that the file is the connection file

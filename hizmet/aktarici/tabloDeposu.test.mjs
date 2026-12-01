@@ -384,7 +384,7 @@ test("GÜVENLİK: tablo deposunda silme yoktur", async () => {
   await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [["x"]]);
   await d.duzenle("deneme", DOSYA, "a", [{ addSheet: { properties: { title: "z" } } }]);
   assert.equal(f.istekler.some((i) => i.yontem === "DELETE" || JSON.stringify(i.govde ?? {}).includes('"delete"')), false);
-  assert.deepEqual(Object.keys(d).sort(), ["anlik", "bakimAyarla", "bakimOku", "bilgi", "dosyaYaz", "durumOku", "durumYaz", "duzenle", "fotoOku", "fotolariOku", "fotolariYaz", "geriYaz", "izinliListe", "masrafDefteriAc", "numaraAl", "ofis", "oku", "okuCok", "ozet", "yapi", "yaz", "yazCok", "yerVarMi"]);
+  assert.deepEqual(Object.keys(d).sort(), ["anlik", "bakimAyarla", "bakimOku", "bilgi", "dosyaYaz", "durumOku", "durumYaz", "duzenle", "fotoOku", "fotoYaz", "fotolariOku", "fotolariYaz", "geriYaz", "izinliListe", "masrafDefteriAc", "numaraAl", "ofis", "oku", "okuCok", "ozet", "yapi", "yaz", "yazCok", "yerVarMi"]);
 });
 
 // ---------- the write guard and the numbers (the database is the only route: two lawyers must not overwrite each other) ----------
