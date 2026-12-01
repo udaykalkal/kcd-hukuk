@@ -3,9 +3,10 @@
 /* the record's facts as the kit's key/value list: the label grey at the left, the value at the right */
 .ba-bilgi { grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); margin: 0; }
 .ba-bilgi > dt { padding: 10px 0; font-size: var(--fs-14); color: var(--ink-3); }
-.ba-bilgi > dd { justify-content: flex-end; text-align: right; padding: 10px 0; overflow-wrap: anywhere; }
+.ba-bilgi > dd { justify-content: flex-start; text-align: left; padding: 10px 0; overflow-wrap: anywhere; }
 .ba-bilgi > :first-child, .ba-bilgi > :first-child + dd { border-top: 0; }
 .ba-sayfa { min-height: 0; }
+.ba-not { margin: 0; padding: var(--s-3); background: var(--raised); border-radius: var(--r-ctl); font-size: var(--fs-13); color: var(--ink-2); }
 .ba-kagit { margin: 0; padding: var(--s-3); max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-paper); font-size: var(--fs-13); line-height: 1.55; background: var(--raised); border: var(--hair, 1px) solid var(--line); border-radius: var(--r-ctl); }
 
 /* ---------- ASİSTAN: model seçimi (mm-) ve iş çipi ---------- */
