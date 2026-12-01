@@ -207,7 +207,7 @@ export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS
   if (kayit.saglayici === "anthropic") {
     // 19-S-03: Anthropic lists its own models; the built-in list is the fallback for anything that goes wrong or comes back empty
     try {
-      const y = await getir("https://api.anthropic.com/v1/models?limit=100", { headers: { "x-api-key": kayit.anahtar, "anthropic-version": "2023-06-01" }, redirect: "error", signal: AbortSignal.timeout(sure) });
+      const y = await getir("https://api.anthropic.com/v1/models?limit=100", { headers: { "x-api-key": kayit.anahtar, "anthropic-version": "2023-06-01" }, redirect: "error", signal: AbortSignal.timeout(sure) }); // yil-izinli: the date that names the provider's interface version, not a period
       if (y.status !== 200) return MODELLER;
       const g = await y.json();
       const liste = (Array.isArray(g?.data) ? g.data : []).map((m) => m?.id).filter((x) => typeof x === "string" && ANTHROPIC_MODEL_ADI.test(x));
