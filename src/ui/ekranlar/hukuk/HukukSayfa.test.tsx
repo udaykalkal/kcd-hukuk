@@ -205,3 +205,23 @@ describe("Hukuk › Gündem", () => {
     await waitFor(() => expect(screen.queryByText("Resmî Gazete okunuyor.")).toBeNull());
   });
 });
+
+describe("Hukuk › every tab has an address (2.7)", () => {
+  const ADRESLER: [string, string][] = [["Süre hesabı", ""], ["UYAP", "s=uyap"], ["Hesapla", "s=hesap"], ["İçtihat", "s=ictihat"], ["Emsal", "s=emsal"], ["Resmî tablolar", "s=resmi"], ["Gündem", "s=gundem"]];
+
+  it.each(ADRESLER)("#hukuk?%s: the address opens the tab", async (ad, sorgu) => {
+    location.hash = sorgu ? `#hukuk?${sorgu}` : "#hukuk";
+    ac(sahteOturum());
+    expect((await screen.findByRole("tab", { name: ad })).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("clicking a tab writes it into the address, and the first tab is the plain address", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    expect(location.hash).toBe("#hukuk?s=uyap");
+    fireEvent.click(screen.getByRole("tab", { name: "Gündem" }));
+    expect(location.hash).toBe("#hukuk?s=gundem");
+    fireEvent.click(screen.getByRole("tab", { name: "Süre hesabı" }));
+    expect(location.hash).toBe("#hukuk");
+  });
+});

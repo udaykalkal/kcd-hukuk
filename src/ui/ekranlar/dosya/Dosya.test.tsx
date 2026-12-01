@@ -59,6 +59,7 @@ function kaynak(icerik: Record<string, BelgeOgesi[]>, hata = false, bekle = fals
 }
 
 beforeEach(() => {
+  location.hash = ""; // a tab chosen in one test is part of the address (2.7)
   localStorage.clear();
   taslaklariTemizle();
 });

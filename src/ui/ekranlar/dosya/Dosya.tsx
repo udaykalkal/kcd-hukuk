@@ -30,6 +30,7 @@ import { DosyaBirlestir } from "./DosyaBirlestir";
 import { MuvekkilDegistir } from "./MuvekkilDegistir";
 import { NedenFormu } from "./NedenFormu";
 import { OzetSekmesi } from "./OzetSekmesi";
+import { DOSYA_SEKMELERI, sekmeOku, sekmeYaz } from "../../app/sekmeAdresi";
 import { siradakiler } from "./siradaki";
 import { sureTablosu } from "./SureBlok";
 import { alindi } from "../../../oturum/kayitSonucu";
@@ -55,7 +56,12 @@ function hucre(satir: Record<string, string>, alan: string): string {
 
 export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara | null; simdi: Date }) {
   const bulunan = dosyaBul(okuma, no);
-  const [sekme, setSekme] = useState<Sekme>("ozet");
+  const [sekme, setSekmeIc] = useState<Sekme>(() => (sekmeOku(location.hash, DOSYA_SEKMELERI) as Sekme | null) ?? "ozet");
+  // the open tab is part of the address (`#dosyalar?k=D-0001&s=is`)
+  const setSekme = (s: Sekme) => {
+    setSekmeIc(s);
+    sekmeYaz(DOSYA_SEKMELERI, s);
+  };
   // the right panel is the Agent's; a draft opened from it takes the panel until it is closed
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
