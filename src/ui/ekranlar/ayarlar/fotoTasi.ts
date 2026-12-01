@@ -18,7 +18,7 @@ const sayi = (x: unknown): number => (typeof x === "number" && Number.isFinite(x
 
 async function sor(getir: Getir, govde: Record<string, unknown>): Promise<Record<string, unknown> | null> {
   try {
-    const y = await getir(YOL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(govde) });
+    const y = await getir(YOL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(govde) }); // katman: baslik-degil
     if (!y.ok) return null;
     const j: unknown = await y.json();
     return typeof j === "object" && j !== null && (j as { ok?: unknown }).ok === true ? (j as Record<string, unknown>) : null;
