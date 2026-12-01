@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
+import { goruntuAdi } from "./goruntuAdi";
 
 afterEach(cleanup);
 const B = [{ id: "durum" as const, baslik: "Dosyanın Güncel Durumu", metin: "Derdest.", acik: true }];
@@ -18,9 +19,61 @@ describe("the client report window", () => {
     };
     render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={B} muvekkil="Ada" yetkili="Can" avukatlar={["Av. A"]} avukat="" bugunMetni="29.11.2026" onKapat={() => undefined} yazdirt={yazdirt} /></OturumSaglayici>);
     expect(document.querySelectorAll(".btn-row")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Yapay zekâ ile yaz" }));
+    fireEvent.click(screen.getByRole("button", { name: "Asistanla yaz" }));
     expect(await screen.findByText(/Yazılan ilk cümle/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Durdur" }));
     expect(kes?.aborted).toBe(true);
+  });
+});
+
+type Yazdirt = NonNullable<Parameters<typeof MuvekkilRaporu>[0]["yazdirt"]>;
+function ac(yazdirt: Yazdirt, muvekkil = "Ada") {
+  render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={B} muvekkil={muvekkil} avukatlar={[]} avukat="" bugunMetni="29.11.2026" onKapat={() => undefined} yazdirt={yazdirt} /></OturumSaglayici>);
+}
+
+describe("the client report uses the assistant's shared cards (18-C-02)", () => {
+  it("has no model picker of its own and no 'Yapay zekâ' wording", () => {
+    ac(async () => ({ metin: "" }));
+    expect(screen.queryByLabelText("Model")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Yapay zekâ|Agent/);
+    expect(screen.getByRole("button", { name: "Asistanla yaz" })).toBeTruthy();
+  });
+
+  it("while it writes: the shared waiting line with seconds and Durdur", async () => {
+    ac(() => new Promise<{ metin: string }>(() => undefined));
+    fireEvent.click(screen.getByRole("button", { name: "Asistanla yaz" }));
+    expect((await screen.findByRole("status")).textContent).toMatch(/Yanıt bekleniyor/);
+    expect(document.body.textContent).toMatch(/\d+ sn/);
+    expect(screen.getByRole("button", { name: "Durdur" })).toBeTruthy();
+  });
+
+  it("a refused key shows the shared error card with its button and leaves the sections as they were", async () => {
+    ac(async () => ({ hata: "x", kod: "anahtar_red" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Asistanla yaz" })); });
+    const kart = await screen.findByRole("alert");
+    expect(kart.textContent).toMatch(/Anahtar|model/i);
+    expect((screen.getByRole("textbox", { name: "Dosyanın Güncel Durumu" }) as HTMLTextAreaElement).value).toBe("Derdest.");
+  });
+
+  it("an answer carries the answer line (seconds, and the role when it is told) and fills the sections only for review", async () => {
+    ac(async () => ({ metin: "@@DURUM: Dosya derdesttir.", rol: "Hızlı" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Asistanla yaz" })); });
+    expect((screen.getByRole("textbox", { name: "Dosyanın Güncel Durumu" }) as HTMLTextAreaElement).value).toBe("Dosya derdesttir.");
+    expect(screen.getByText(/Hızlı · \d+ sn/)).toBeTruthy();
+  });
+});
+
+describe("the address line uses the name as a person writes it, not the stored capitals", () => {
+  it("goruntuAdi: capitals become a name; mixed case and abbreviations stay", () => {
+    expect(goruntuAdi("AHMET YILMAZ")).toBe("Ahmet Yılmaz");
+    expect(goruntuAdi("IŞIK İPEKÇİ")).toBe("Işık İpekçi");
+    expect(goruntuAdi("Ada Kaya")).toBe("Ada Kaya");
+    expect(goruntuAdi("DOĞAN İNŞAAT A.Ş.")).toBe("Doğan İnşaat A.Ş.");
+    expect(goruntuAdi("ÖZKAN VE ORTAKLARI LTD. ŞTİ.")).toBe("Özkan ve Ortakları Ltd. Şti.");
+  });
+
+  it("the greeting offers the display name", () => {
+    ac(async () => ({ metin: "" }), "AHMET YILMAZ");
+    expect((screen.getByLabelText("Kime (hitap)") as HTMLInputElement).value).toBe("Sayın Ahmet Yılmaz,");
   });
 });

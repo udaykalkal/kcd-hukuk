@@ -1,11 +1,14 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { turKur } from "../../../alan/asistan/sorgular";
 import { type HataKodu } from "../../../cekirdek/hata";
 import { Pencere } from "../../ds";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { KagitYazdir } from "../ortak/KagitYazdir";
 import type { RaporBolumu } from "./raporTaslagi";
 import { raporSorusu, raporYanitiCoz } from "./raporYazim";
-import { ModelSecici } from "../ayarlar/ModelSecici";
+import { OkunanSatiri } from "../asistan/OkunanSatiri";
+import { BekleyenYanit } from "../asistan/YanitKartlari";
+import { goruntuAdi } from "./goruntuAdi";
 /** The office's name on the letterhead and under the signature. */
 const BURO_ADI = "Kolan Coşkuner Doğan Hukuk";
 /** The foot of the letterhead (owner, 28.11.2026). */
@@ -21,13 +24,14 @@ export interface Antet {
  * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
   // the name under "Saygılarımızla": the file's lawyer to start with, any other, or whatever is typed (empty leaves it out)
   const [imza, setImza] = useState(avukat);
   // a company is addressed through a person: the contact of the record first, and the line can always be rewritten
-  const secenekler = [...(yetkili?.trim() ? [`Sayın ${yetkili.trim()},`] : []), `Sayın ${muvekkil},`, "Sayın Yetkili,"];
+  const ad = goruntuAdi(muvekkil);
+  const secenekler = [...(yetkili?.trim() ? [`Sayın ${yetkili.trim()},`] : []), `Sayın ${ad},`, "Sayın Yetkili,"];
   const [hitap, setHitap] = useState(secenekler[0] as string);
   const [antetTuru, setAntetTuru] = useState<"buro" | "profil">("buro");
   const [yaziyor, setYaziyor] = useState(false);
@@ -35,10 +39,24 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   const [not, setNot] = useState("");
   const [hataKodu, setHataKodu] = useState<{ kod: HataKodu; p?: Record<string, string> } | null>(null);
   const [akan, setAkan] = useState("");
+  const [gecen, setGecen] = useState(0);
+  const [satir, setSatir] = useState<{ rol: string | null; okunan: readonly string[]; sn: number } | null>(null);
   const durdurucu = useRef<AbortController | null>(null);
 
-  async function yapayZekaIleYaz() {
+  useEffect(() => {
+    if (!yaziyor) return;
+    setGecen(0);
+    const t = setInterval(() => setGecen((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [yaziyor]);
+
+  async function asistanlaYaz() {
     if (!yazdirt) return;
+    // the one function that decides every turn: the client report is answered into the report's own fields, in one shot
+    const karar = turKur({ yer: "muvekkilRaporu", dosya: { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "sor", kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, sabitEfor: "", yazi: "" });
+    if (!karar.izinli) return setNot(karar.eksik);
+    const basladi = Date.now();
+    setSatir(null);
     setYaziyor(true);
     setNot("");
     setHataKodu(null);
@@ -58,7 +76,8 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
     if (Object.keys(yeni).length === 0) return setNot("Yanıt bölümlere ayrılamadı. Yeniden deneyin.");
     setOnceki(liste);
     setListe(liste.map((b) => (yeni[b.id] ? { ...b, metin: yeni[b.id] as string, acik: true } : b)));
-    setNot("Yapay zekâ yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.");
+    setSatir({ rol: y.rol ?? null, okunan: y.okunan ?? [], sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
+    setNot("Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.");
   }
   const bitti = useCallback(() => setYazdir(false), []);
   const degis = (id: string, y: Partial<RaporBolumu>) => setListe((l) => l.map((b) => (b.id === id ? { ...b, ...y } : b)));
@@ -84,15 +103,14 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         <p className="small muted">Göndermeden önce her bölümü okuyun. Kapalı ya da boş bölüm kâğıda yazılmaz. İç notlar, görevler ve dava özeti rapora girmez.</p>
         {yazdirt ? (
           <div className="mr-sira">
-            <ModelSecici satir />
-            <button type="button" className="btn" disabled={yaziyor} onClick={() => void yapayZekaIleYaz()}>{yaziyor ? "Yazılıyor…" : "Yapay zekâ ile yaz"}</button>
-            {yaziyor ? <button type="button" className="btn ghost" onClick={() => durdurucu.current?.abort()}>Durdur</button> : null}
-            {onceki ? <button type="button" className="btn ghost" onClick={() => { setListe(onceki); setOnceki(null); setNot(""); }}>Önceki metne dön</button> : null}
+            <button type="button" className="btn" disabled={yaziyor} onClick={() => void asistanlaYaz()}>Asistanla yaz</button>
+            {onceki && !yaziyor ? <button type="button" className="btn ghost" onClick={() => { setListe(onceki); setOnceki(null); setNot(""); setSatir(null); }}>Önceki metne dön</button> : null}
           </div>
         ) : null}
-        {akan ? <p className="small mr-akan" role="status">{akan}</p> : null}
-        {hataKodu ? <ModelHataKarti kod={hataKodu.kod} p={hataKodu.p} onYeniden={() => void yapayZekaIleYaz()} /> : null}
+        {yaziyor ? <BekleyenYanit akan={akan} dusunuyor={false} gecen={gecen} onDurdur={() => durdurucu.current?.abort()} /> : null}
+        {hataKodu ? <ModelHataKarti kod={hataKodu.kod} p={hataKodu.p} onYeniden={() => void asistanlaYaz()} /> : null}
         {not ? <p className="small" role="status">{not}</p> : null}
+        {satir && !yaziyor ? <div className="as2-alt"><OkunanSatiri adlar={satir.okunan} /><span className="as2-kapsam">{[satir.rol, `${satir.sn} sn`].filter(Boolean).join(" · ")}</span></div> : null}
         {liste.map((b) => (
           <div key={b.id}>
             <label className="small">
@@ -133,12 +151,12 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
             <p>İstanbul, {bugunMetni}{referans ? <><br />Referansımız: {referans}</> : null}</p>
           </div>
           <div className="hk-r-alici">
-            <p><strong>{muvekkil}</strong></p>
+            <p><strong>{ad}</strong></p>
           </div>
           <h1 className="hk-r-baslik">Dosya Durum Raporu</h1>
           {konuSatiri ? <p className="hk-r-konu">Konu: {konuSatiri} hakkında bilgilendirme</p> : null}
           <dl className="hk-r-kunye">
-            {konu.map(([ad, d]) => <div key={ad}><dt>{ad}</dt><dd>{d}</dd></div>)}
+            {konu.map(([k, d]) => <div key={k}><dt>{k}</dt><dd>{k === "Müvekkil" ? goruntuAdi(d) : d}</dd></div>)}
           </dl>
           {hitap.trim() ? <p>{hitap.trim()}</p> : null}
           <p className="hk-r-metin">Büromuz tarafından takip edilen yukarıda bilgileri yazılı dosyanızın bugün itibarıyla ulaştığı aşamayı bilgilerinize sunarız.</p>
