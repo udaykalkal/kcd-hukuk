@@ -47,6 +47,12 @@ describe("Bugün: İçtihat makinesi durum kartı", () => {
     await waitFor(() => expect(screen.getByText("İçtihat makinesi: Açılıyor · ücretlendirilir")).toBeTruthy());
   });
 
+  it("19-UB-01: off: Aç is tinted, not filled (Bugün keeps no filled button of its own besides the page's)", async () => {
+    uykuYaz("kapali");
+    render(<MakineKarti yonetici={false} getir={durumlu("kapali", "kapali", "kapali") as never} />);
+    expect(screen.getByRole("button", { name: "Aç" }).className).not.toContain("primary");
+  });
+
   it("open: green dot, 'Açık · ücretlendirilir'; a member has no Kapat and no Aç", async () => {
     uykuYaz("hazir");
     render(<MakineKarti yonetici={false} getir={kur("hazir") as never} />);

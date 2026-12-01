@@ -56,6 +56,11 @@ describe("Ayarlar › Yedekleme: the state is said plainly", () => {
     expect(yedekUyarisiOku()).toBe("");
   });
 
+  it("19-UB-01: 'Şimdi yedekle' is tinted: the card has no filled button", async () => {
+    const t = await ac(yedekSahte({ saat }));
+    expect(t.kart.getByRole("button", { name: "Şimdi yedekle" }).className).not.toContain("primary");
+  });
+
   it("a failed attempt is an alert with its reason, and the last good backup stays named", async () => {
     const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "basarisiz", hata: "yedek_yazilamadi" }, sonBasarili: { gun: "2026-11-22", zaman: "2026-11-22T06:00:00Z", kim: "a", durum: "tamam" } } });
     const t = await ac(kapi);

@@ -97,7 +97,7 @@ export function MakineKarti({ yonetici, getir = SAYFA_GETIR, saat = Date.now }: 
       <span className="mkk-yazi">İçtihat makinesi: {m.yazi}</span>
       {saatSayisi > 0 ? <span className="mkk-sure">Açık kalma süresi: yaklaşık {saatSayisi} sa</span> : null}
       {durum === "kapali" ? (
-        <button type="button" className="btn primary sm" disabled={isliyor} onClick={() => void bas(makineAc)}>Aç</button>
+        <button type="button" className="btn sm" disabled={isliyor} onClick={() => void bas(makineAc)}>Aç</button>
       ) : durum === "hazir" && yonetici ? (
         <button type="button" className="btn ghost sm" disabled={isliyor} onClick={() => setSoruyor(true)}>Kapat</button>
       ) : null}

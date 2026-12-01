@@ -66,7 +66,7 @@ export function YedekKarti({ d }: { d: YedekHali }) {
       aciklama="Her gün, ilk giren yönetici ile bütün kayıtların yedeği Drive’daki yedek klasörüne yazılır ve geri okunarak doğrulanır."
       dugmeler={
         <>
-          <button type="button" className="btn primary" disabled={mesgul} onClick={() => void yedekle()}>Şimdi yedekle</button>
+          <button type="button" className="btn" disabled={mesgul} onClick={() => void yedekle()}>Şimdi yedekle</button>
           <button type="button" className="btn" disabled={mesgul} onClick={() => setListe(true)}>Yedekler</button>
         </>
       }
