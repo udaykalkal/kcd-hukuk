@@ -109,7 +109,7 @@ export function SureBlok({
             type="button"
             className="btn sm primary"
             disabled={!yazabilir || !sonuc || !hesapMi(sonuc) || !secilen || komut.calisiyor}
-            title={yazabilir ? "Hesaplanan süreyi dosyaya yazar" : YAZMA}
+            title={yazabilir ? (h.tebligEksik ? "Tebliğ türünü seçin." : "Hesaplanan süreyi dosyaya yazar") : YAZMA}
             onClick={() => {
               const girdi = h.girdi(dosyaNo);
               if (!girdi) return;

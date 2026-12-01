@@ -30,9 +30,10 @@ describe("Hukuk › Süre hesabı and the starting event", () => {
     expect(sonGun()).toBe("16.11.2026");
   });
 
-  it("a service period keeps UETS as its default, also after other rules were chosen", () => {
+  it("a service period starts empty (Seçin), and keeps the lawyer's choice after other rules were chosen", () => {
     ac();
-    expect(turu()?.value).toBe("uets");
+    expect(turu()?.value).toBe("");
+    turSec("uets");
     sec("ise_iade_dava");
     sec("cmk_itiraz");
     sec("hmk_istinaf");

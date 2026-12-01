@@ -64,7 +64,14 @@ export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?:
   // a form around the calculator that owns the day or the way of service: changing either drops the answer too
   useEffect(() => setSonuc(null), [dis?.baslangic, dis?.tebligat]);
 
+  // 2.15: for a period that starts with service the way of service is the lawyer's to pick; no last day before that
+  const tebligEksik = kendi.eksik && !dis?.tebligat;
+
   function hesapla() {
+    if (tebligEksik) {
+      setSonuc(null);
+      return;
+    }
     const istek = { kuralId, baslangic, tebligat, bugun: gun, ivedi, tutuklu };
     const sayi = Number(n);
     if (secilen?.n === null && Number.isInteger(sayi) && sayi > 0) {
@@ -105,7 +112,7 @@ export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?:
   return {
     sifirla,
     kuralId, setKuralId: eski(kuralKoy),
-    tebligat, setTebligat: eski(kendi.sec),
+    tebligat, tebligSecim: kendi.secim, tebligEksik, setTebligat: eski(kendi.sec),
     baslangic, setBaslangic: eski(baslangicKoy),
     ivedi, setIvedi: eski(ivediKoy),
     tutuklu, setTutuklu: eski(tutukluKoy),
@@ -135,7 +142,8 @@ export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; teblig
       {tebligGizle || baska ? null : (
         <div className="dy-alan">
           <label htmlFor={`${k}-turu`}>Tebliğ türü</label>
-          <select id={`${k}-turu`} className="select" value={h.tebligat} onChange={(e) => h.setTebligat(e.target.value as TebligTuru)}>
+          <select id={`${k}-turu`} className="select" value={h.tebligSecim} onChange={(e) => e.target.value && h.setTebligat(e.target.value as TebligTuru)}>
+            {h.tebligSecim === "" ? <option value="">Seçin</option> : null}
             {TEBLIG.map((t) => (
               <option key={t.id} value={t.id}>{t.ad}</option>
             ))}
@@ -178,6 +186,7 @@ export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; teblig
 /** The last day the calculator found, with every step of the arithmetic (shown before anything is saved). */
 export function SureSonucu({ h }: { h: SureHesabi }) {
   const { sonuc, secilen } = h;
+  if (h.tebligEksik) return <p role="status">Tebliğ türünü seçin.</p>;
   if (!sonuc) return null;
   if (!hesapMi(sonuc)) return <p>{hataMetni(sonuc.kod, sonuc.p ?? {})}</p>;
   return (

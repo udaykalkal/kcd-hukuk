@@ -188,6 +188,7 @@ describe("süre block on the case page", () => {
         <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
       </OturumSaglayici>,
     );
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "uets" } }); // 2.15: nothing is chosen for the lawyer
     for (const ad of ["Kural", "Tebliğ türü", "Ulaşma günü", "Adli tatilde görülen iş", "Tutuklu"]) {
       const kutu = screen.getByLabelText(ad);
       expect(kutu.id, ad).not.toBe("");

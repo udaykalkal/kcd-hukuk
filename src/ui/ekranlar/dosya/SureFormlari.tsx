@@ -88,7 +88,7 @@ function SureYeniFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: {
       </div>
       <SureSonucu h={h} />
       <TakvimSecimi tur="sure" dosya={dosya} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
-      <FormAlt dugme="Süreyi kaydet" mesgul={komut.calisiyor} devre={!dosya || !girdi} ipucu={dosya ? "Önce son günü hesaplayın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme="Süreyi kaydet" mesgul={komut.calisiyor} devre={!dosya || !girdi} ipucu={dosya ? (h.tebligEksik ? "Tebliğ türünü seçin." : "Önce son günü hesaplayın.") : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
     </form>
   );
 }

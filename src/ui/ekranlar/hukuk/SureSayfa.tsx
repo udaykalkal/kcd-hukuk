@@ -29,7 +29,7 @@ const BIRIM: { id: Birim; ad: string }[] = [
 ];
 
 /** Hukuk › Süre hesabı: the rule picked from a list grouped by law, the day typed, the last day and its arithmetic. */
-type SenaryoGirdisi = { ara: string; secili: string; gun: string; n: string; birim: Birim; ivedi: boolean; tutuklu: boolean; teblig: TebligTuru };
+type SenaryoGirdisi = { ara: string; secili: string; gun: string; n: string; birim: Birim; ivedi: boolean; tutuklu: boolean; teblig: TebligTuru | "" };
 type SayfaOzellikleri = { simdi: Date };
 
 export function SureSayfa(props: SayfaOzellikleri) {
@@ -57,8 +57,9 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
   // a rule the search filtered out is not the one calculated
   const kuralId = gruplar.some((g) => g.kurallar.some((k) => k.id === secili)) ? secili : (gruplar[0]?.kurallar[0]?.id ?? "");
   const kural = kuralBul(kuralId);
-  const { tur: teblig, sec: setTeblig } = useTebligTuru(kural, senaryo.ilk?.teblig);
-  const h = sureHesabi({ kuralId, tebligat: teblig, gun, n, birim, ivedi, tutuklu }, bugunIso);
+  const { tur: teblig, secim: tebligSecim, eksik: tebligEksik, sec: setTeblig } = useTebligTuru(kural, senaryo.ilk?.teblig);
+  // 2.15: no way of service is chosen for the lawyer; until one is picked the day is not calculated
+  const h = sureHesabi({ kuralId, tebligat: teblig, gun: tebligEksik ? "" : gun, n, birim, ivedi, tutuklu }, bugunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
   const kuralNotu = useKuralNotu("Usul ve genel");
   const paragraf = h.durum === "tamam" && kural ? [`${kural.ad} süresi`, `Ofis içi güvenli gün: ${h.son}`, `Kanuni son gün: ${h.kanuni}`, ...h.adimlar, `Dayanak: ${kural.dayanak}` , ...(kuralNotu ? [kuralNotu] : [])].join("\n") : "";
@@ -80,12 +81,12 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
 
   return (
     <>
-    {senaryo.acik && <SenaryoOzeti alanlar={{Kural:kural?.ad ?? "", Tebligat:teblig, Gün:gun, Miktar:n, Birim:birim, "Adli tatilde görülen iş":ivedi ? "Evet" : "Hayır", Tutuklu:tutuklu ? "Evet" : "Hayır"}} ad={senaryo.ad} sonuc={h.durum === "tamam" ? "Güvenli gün " + h.son + " · Kanuni gün " + h.kanuni : (h.durum === "hata" ? h.metin : "Günü girin")} dokum={paragraf} />}
+    {senaryo.acik && <SenaryoOzeti alanlar={{Kural:kural?.ad ?? "", Tebligat:tebligSecim, Gün:gun, Miktar:n, Birim:birim, "Adli tatilde görülen iş":ivedi ? "Evet" : "Hayır", Tutuklu:tutuklu ? "Evet" : "Hayır"}} ad={senaryo.ad} sonuc={h.durum === "tamam" ? "Güvenli gün " + h.son + " · Kanuni gün " + h.kanuni : (h.durum === "hata" ? h.metin : (tebligEksik ? "Tebliğ türünü seçin." : "Günü girin"))} dokum={paragraf} />}
     {senaryo.etkin && (    <section className="hk-sayfa" aria-label="Süre hesabı">
       <div className="hk-ust">
         <h3 className="hk-baslik">Süre hesabı</h3>
         <span className="small muted">Usul ve genel</span>
-      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ ara,secili,gun,n,birim,ivedi,tutuklu,teblig })}>İki senaryoyu karşılaştır</button>}
+      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ ara,secili,gun,n,birim,ivedi,tutuklu,teblig:tebligSecim })}>İki senaryoyu karşılaştır</button>}
       <HesapGecisi sonuca/>
       </div>
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
@@ -105,7 +106,8 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
           </FormSatiri>
           {kural?.baslar === "baska" ? null : (
             <FormSatiri etiket="Tebliğ türü" htmlFor="sh-tur">
-              <select className="select" id="sh-tur" value={teblig} onChange={(e) => degis(() => setTeblig(e.target.value as TebligTuru))}>
+              <select className="select" id="sh-tur" value={tebligSecim} onChange={(e) => e.target.value && degis(() => setTeblig(e.target.value as TebligTuru))}>
+                {tebligSecim === "" ? <option value="">Seçin</option> : null}
                 {TEBLIG.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}
               </select>
             </FormSatiri>
@@ -161,6 +163,8 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
               </>
             ) : h.durum === "hata" ? (
               <p className="err" role="status">{h.metin}</p>
+            ) : tebligEksik ? (
+              <p className="hk-bos muted">Tebliğ türünü seçin.</p>
             ) : (
               <p className="hk-bos muted">Günü yazın ya da Bugün'e basın; son gün ve hesabı burada görünür.</p>
             )}
