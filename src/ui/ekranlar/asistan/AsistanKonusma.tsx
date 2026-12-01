@@ -184,11 +184,22 @@ export function AsistanKonusma({
   // would the folder be proposed (whatever is ticked)? asked of the engine with every proposed document counted
   const oneriVar = (() => { const k = turKur(girdi(is, yazi, oneriListesi.length)); return k.izinli && k.klasordenOner; })();
   const oneriListesiBos = oneriler({ dosyaVar: dosya !== undefined, durusmaGunSonra: dosya?.oneri?.durusmaGunSonra ?? null, acikSure: dosya?.oneri?.acikSure ?? null });
-  /** Pressing a suggestion sends a turn at once; when the engine says it lacks something, the job is chosen instead and the need is shown. */
+  /**
+   * Pressing a suggestion sets the job and writes its sentence in the box; it sends nothing. The lawyer first sees the chip, the
+   * sentence and the "N belge okunacak" line, then presses Gönder (19-UA-13). When the engine lacks something the job's picker opens.
+   * (In the general chat the example questions read nothing and go at once.)
+   */
   function oneriGonder(o: Oneri) {
-    const k = turKur(girdi(o.is, o.soru));
-    if (k.izinli) void gonder({ karar: k, soru: o.soru });
-    else isSec(o.is);
+    // a general question reads no documents: nothing to show first, it goes at once
+    if (!dosya) {
+      const k = turKur(girdi(o.is, o.soru));
+      if (k.izinli) void gonder({ karar: k, soru: o.soru });
+      else isSec(o.is);
+      return;
+    }
+    isSec(o.is);
+    setYazi(o.soru);
+    setOdak((n) => n + 1);
   }
   // a quiet line when the sentence clearly asks for another job; nothing changes by itself
   const niyet = is === "sor" ? niyetOner(yazi, belgeler.length + ek.ekler.length) : null;

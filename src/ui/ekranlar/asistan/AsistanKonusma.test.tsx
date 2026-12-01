@@ -362,7 +362,7 @@ describe("18-A-04 the folder's documents are said before anything is read", () =
 });
 
 describe("18-A-05 the empty file panel", () => {
-  it("shows three suggestions for the file; pressing 'Dosyayı özetle' sends a turn reading the folder's documents", async () => {
+  it("19-UA-13: pressing 'Dosyayı özetle' shows what will be read first (chip, sentence, the folder line); the turn goes only when Gönder is pressed", async () => {
     const istemler: string[] = [];
     const k = kaynak();
     await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Özet yanıtı", model: "sahte" }) }, belgeler: k });
@@ -372,6 +372,14 @@ describe("18-A-05 the empty file panel", () => {
     expect(k.okunan).toEqual([]);
     await new Promise((r) => setTimeout(r, 50));
     await act(async () => { fireEvent.click(within(liste).getByRole("button", { name: "Dosyayı özetle" })); });
+    // nothing was sent and nothing was read: the lawyer sees the job, the sentence and the documents that would be read
+    expect(istemler).toEqual([]);
+    expect(k.okunan).toEqual([]);
+    expect(screen.getByRole("button", { name: "İşi kaldır: Özetle" })).toBeTruthy();
+    expect(kutu().value).toContain("özetle");
+    fireEvent.click(await screen.findByRole("button", { name: /Dosya klasöründen \d+ belge okunacak/ }));
+    // only now, on Gönder, is the folder read
+    await gonder();
     expect(await screen.findByText("Özet yanıtı")).toBeTruthy();
     expect(istemler[0]).toContain("GÖREV\nDosya ve belgeleri özetle");
     expect(istemler[0]).toContain("metin f1");
