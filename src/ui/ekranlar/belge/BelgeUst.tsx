@@ -1,0 +1,166 @@
+import { useState } from "react";
+import type { Taslak } from "../../../alan/belge/sorgular";
+import { BekleSatiri, NedenSatiri, YanDugme, type useYanKontrol } from "../../ds";
+import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
+import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
+import type { Bicim } from "../../../servis/disaAktar";
+import { BICIMLER } from "./belgeYardim";
+import { BelgeDurum } from "./BelgeDurum";
+import { SEKME, SEKME_AD, type Ileti, type Pencere, type Sekme } from "./belgeSekmeler";
+import { taslakSil } from "./taslakDurum";
+
+/** The top of the document window: the way back, the name, the buttons, the notices and (docked) the view tabs. */
+export function BelgeUst({
+  mode, taslak, dosyaAdi, dosyadayiz, baglandi, kaydediyor, yan, panelVar, ictihatVar, dogrulanacak, ileti, gorunum,
+  setIleti, setGorunum, setPencere, setIctihatAcik, setIsaretHata, onAd, onBulgulara, onKapat, onIndir, onYazdir, atifOnce,
+}: {
+  mode: "dock" | "page";
+  taslak: Taslak;
+  /** The name of the place the back link goes to. */
+  dosyaAdi: string;
+  dosyadayiz: boolean;
+  baglandi: boolean;
+  kaydediyor: boolean;
+  yan: ReturnType<typeof useYanKontrol>;
+  /** True where the window has the Asistan panel (a page of a dosya). */
+  panelVar: boolean;
+  ictihatVar: boolean;
+  dogrulanacak: number;
+  ileti: Ileti;
+  gorunum: Sekme;
+  setIleti: (i: Ileti) => void;
+  setGorunum: (s: Sekme) => void;
+  setPencere: (p: Pencere) => void;
+  setIctihatAcik: (a: boolean) => void;
+  setIsaretHata: (h: string) => void;
+  onAd: (yeni: string) => void;
+  onBulgulara: () => void;
+  onKapat: (() => void) | undefined;
+  onIndir: (b: Bicim) => void;
+  onYazdir: () => void;
+  atifOnce: (ad: string, devam: () => void) => Promise<void>;
+}) {
+  const [adDuzeni, setAdDuzeni] = useState(false);
+  const [adYazi, setAdYazi] = useState("");
+  const [silSor, setSilSor] = useState(false);
+  function adKaydet(yeni: string | null) {
+    setAdDuzeni(false);
+    if (yeni !== null) onAd(yeni);
+  }
+  const bicimMenu = (oncul: string, kapat: () => void) =>
+    BICIMLER.map(([b, ad]) => (
+      <MenuOgesi key={b} ikon={EYLEM_IKONU.indir} onClick={() => { kapat(); void atifOnce("Yine de indir", () => onIndir(b)); }}>{oncul}{ad}</MenuOgesi>
+    ));
+  const dosyaAdresi = `#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}`;
+
+  const durumChip = (
+    <BelgeDurum
+      kisaltilir
+      d={
+        taslak.gonderim
+          ? { tur: "sunuldu", kanal: taslak.gonderim.kanal, tarih: taslak.gonderim.tarih }
+          : taslak.degisti
+            ? { tur: "kaydedilmedi", degisti: taslak.degisti }
+            : taslak.drive
+              ? { tur: "drive", no: taslak.drive.no, url: taslak.drive.url }
+              : { tur: "kaydedilmedi" }
+      }
+    />
+  );
+
+  return (
+    <>
+      <div className="dw-h bw-h">
+        {mode === "page" ? (
+          <a className="btn ghost icon bw-geri" href={taslak.dosyaNo ? dosyaAdresi : "#dosyalar"} aria-label={`Dosyaya dön: ${dosyaAdi}`} title={`Dosyaya dön: ${dosyaAdi}`}>‹<span className="bw-geri-ad"> {dosyaAdi}</span></a>
+        ) : taslak.dosyaNo && !dosyadayiz ? (
+          // the docked view has the same way back as the page (2.11)
+          <a className="btn ghost sm bw-geri-yazili" href={dosyaAdresi}>‹ {dosyaAdi}</a>
+        ) : null}
+        <div className="dw-name">
+          {adDuzeni ? (
+            <input
+              className="input bw-ad-in"
+              aria-label="Belge adı"
+              value={adYazi}
+              autoFocus
+              onChange={(e) => setAdYazi(e.target.value)}
+              onBlur={() => adKaydet(adYazi)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") adKaydet(adYazi);
+                else if (e.key === "Escape") {
+                  e.stopPropagation();
+                  adKaydet(null);
+                }
+              }}
+            />
+          ) : (
+            <h2 className="bw-ad">
+              <button type="button" className="bw-ad-d" title="Adı değiştirmek için tıklayın" onClick={() => { setAdYazi(taslak.ad); setAdDuzeni(true); }}>{taslak.ad}</button>
+            </h2>
+          )}
+          <div className="dw-meta">
+            {taslak.dosyaNo ? (dosyadayiz ? <span className="chip bw-dosyachip">{taslak.dosyaNo}</span> : <a className="chip bw-dosyachip" href={dosyaAdresi}>{taslak.dosyaNo}</a>) : null}
+            {durumChip}
+          </div>
+        </div>
+        <div className="dw-acts bw-acts">
+          <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce büro kayıtlarına bağlanın"} onClick={() => setPencere("drive")}>
+            {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
+          </button>
+          {baglandi ? null : <NedenSatiri neden="Önce büro kayıtlarına bağlanın." />}
+          {mode === "page" ? <span className="bw-yandugme"><YanDugme kontrol={yan} ad="Belge paneli" belirtili="Belge panelini" /></span> : null}
+          <AcilirMenu etiket="⋯" sinif="btn icon bw-diger" baslik="Diğer işlemler">
+            {(kapat) => (
+              <>
+                {bicimMenu("İndir · ", kapat)}
+                <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); void atifOnce("Yine de yazdır", onYazdir); }}>Yazdır</MenuOgesi>
+                <MenuAyirac />
+                {ictihatVar ? <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</MenuOgesi> : null}
+                {mode === "page" && panelVar ? <MenuOgesi ikon="sidebarR" onClick={() => { kapat(); yan.degistir(); }}>{yan.acik ? "Belge panelini gizle" : "Belge panelini göster"}</MenuOgesi> : null}
+                <MenuOgesi ikon={KAYIT_IKONU.klasor} onClick={() => { kapat(); setPencere("dosyala"); }}>{taslak.dosyaNo ? "Başka dosyaya taşı" : "Dosyaya ekle"}</MenuOgesi>
+                <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</MenuOgesi>
+                {mode === "dock" ? (
+                  <MenuOgesi ikon={EYLEM_IKONU.genislet} href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi>
+                ) : taslak.dosyaNo ? (
+                  <MenuOgesi ikon={KAYIT_IKONU.klasor} href={dosyaAdresi}>Dosyaya dön</MenuOgesi>
+                ) : null}
+                <MenuAyirac />
+                <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setSilSor(true); }}>Taslağı sil</MenuOgesi>
+              </>
+            )}
+          </AcilirMenu>
+        </div>
+      </div>
+      {dogrulanacak ? (
+        // its own row: the header's meta line has no room for it on a phone
+        <div className="bw-bulgu"><button type="button" className="chip warn" title="Programın kontrolünün işaretlediği yerler" onClick={onBulgulara}>Doğrulanacak {dogrulanacak}</button></div>
+      ) : null}
+      {silSor ? (
+        <div className="dw-ask bw-sor">
+          <p>Bu taslak silinecek. Drive’a kaydedilmiş dosyalar silinmez.</p>
+          <div className="btn-row">
+            <button type="button" className="btn sm danger" onClick={() => { taslakSil(taslak.id); setSilSor(false); onKapat?.(); }}>Sil</button>
+            <button type="button" className="btn ghost sm" onClick={() => setSilSor(false)}>Vazgeç</button>
+          </div>
+        </div>
+      ) : null}
+      {kaydediyor ? <BekleSatiri metin="Drive’a kaydediliyor…" sinif="bw-ileti" /> : null}
+      {ileti ? (
+        <div className={ileti.hata ? "bw-ileti bad" : "bw-ileti"} role="status">
+          <span>{ileti.metin}</span>
+          {ileti.eylem ? <button type="button" className="btn sm" onClick={() => { const y = ileti.eylem?.yap; setIleti(null); y?.(); }}>{ileti.eylem.ad}</button> : null}
+          <button type="button" className="btn ghost sm" aria-label="İletiyi kapat" onClick={() => setIleti(null)}>×</button>
+        </div>
+      ) : null}
+      {mode === "dock" ? (
+        <div className="tabs dw-dtabs" role="tablist" aria-label="Belge görünümü">
+          <button type="button" className="tab" role="tab" aria-selected={gorunum === "paper"} onClick={() => setGorunum("paper")}>Belge</button>
+          {SEKME.map((id) => (
+            <button key={id} type="button" className="tab" role="tab" aria-selected={gorunum === id} onClick={() => setGorunum(id)}>{SEKME_AD[id]}</button>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}

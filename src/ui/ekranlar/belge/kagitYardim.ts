@@ -1,6 +1,5 @@
-import type { MutableRefObject, ReactNode } from "react";
-import type { BicimliParagraf, Oneri, Paragraf, Secim } from "../../../alan/belge/sorgular";
-import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
+import type { MutableRefObject } from "react";
+import type { BicimliParagraf, Paragraf, Secim } from "../../../alan/belge/sorgular";
 import type { SecimDurum, SecimIslemleri } from "./SecimAgent";
 
 export type Sonuc = { par: Paragraf[]; secim: Secim };
@@ -59,14 +58,8 @@ export const ayniSecim = (a: Secim | null, b: Secim | null): boolean => a === b 
 export interface KagitOzellikleri {
   taslakId: string;
   paragraflar: readonly Paragraf[];
-  oneri: Oneri | undefined;
   duzenlenebilir: boolean;
   modelli: boolean;
-  /** The paragraph the Agent is rewriting now, and how far it is. */
-  akisId: string | null;
-  akis: AgentAkisi | null;
-  hata: { id: string; metin: string } | null;
-  islem: AgentIslemleri;
   /** The paragraphs after an edit made here. */
   onDegis(par: Paragraf[]): void;
   /** The paragraph that holds the caret (null when the paper lost focus). */
@@ -77,12 +70,8 @@ export interface KagitOzellikleri {
   islemRef?: MutableRefObject<KagitIslemleri | null>;
   /** A decision dragged from the İçtihat tab was dropped on the paper at this point. */
   onKararBirak?: ((veri: string, nokta: { x: number; y: number }) => void) | undefined;
-  /** The person's last Agent instructions, newest first. */
-  talimatGecmisi?: readonly string[];
   /** For a draft that came from a şablon: how far it has left it; null when the check is not shown. */
   sablon?: { sapma: number; donuldu: boolean; notlar: { yer: string; mevcut: string }[]; onDuzelt(): void; onGeriAl(): void } | null;
-  /** More of the Agent bar, drawn under the paragraph's own Agent card. */
-  ek?: ReactNode;
   asistanAlani?: HTMLElement | null | undefined;
   onAsistan?(): void;
   /** The Agent over selected words: its state and commands (absent without a model). */

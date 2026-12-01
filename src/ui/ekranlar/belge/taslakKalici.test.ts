@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import { anahtarDeposuKoy, bellekAnahtarDeposu } from "../../../cekirdek/sifreli";
 import { SAKLAMA_ENFAZLA, taslakAnahtar, taslakDepodanSil, taslakOku, taslakSakla, type TaslakKaydi } from "./taslakKalici";
-import { OTOMATIK_SAKLAMA_MS, taslakAc, taslakDeposu, taslakKisiKoy, taslakNotu, taslakSaklamayiSil, taslakYazmaBekle, taslakYuklemeBekle, taslaklarOku, taslaklariTemizle, taslakSil, taslakYaz } from "./taslakDurum";
+import { OTOMATIK_SAKLAMA_MS, agentTaslagiMi, bosTaslakAc, taslakBul, taslaklarDosya, taslakAc, taslakDeposu, taslakKisiKoy, taslakNotu, taslakSaklamayiSil, taslakYazmaBekle, taslakYuklemeBekle, taslaklarOku, taslaklariTemizle, taslakSil, taslakYaz } from "./taslakDurum";
 
 const GUN = 86_400_000;
 const SIMDI = new Date("2026-11-26T10:00:00Z");
@@ -318,3 +318,103 @@ describe("drafts are kept on the device while they are written (N-07)", () => {
   });
 });
 
+
+describe("a draft exists from the first typed character (18-B-01, contract C-A5)", () => {
+  let d: Storage;
+  const kisi = async (e: string) => {
+    taslakKisiKoy(e, SIMDI, d);
+    await taslakYuklemeBekle();
+  };
+  const cikis = async () => {
+    const n = taslakDeposu.temizle();
+    await taslakYazmaBekle();
+    return n;
+  };
+  const yazilmis = (t: Taslak, metin: string): Taslak => ({ ...t, paragraflar: [{ id: "p1", rol: "govde", metin }] });
+  beforeEach(async () => {
+    d = depo();
+    taslaklariTemizle();
+    await kisi("");
+    await kisi("a@k.com");
+  });
+  afterEach(async () => {
+    taslaklariTemizle();
+    await kisi("");
+    vi.useRealTimers();
+  });
+
+  it("opening the editor alone stores nothing: not listed, not in the store after Çıkış", async () => {
+    const t = bosTaslakAc("D-0001");
+    expect(t.dosyaNo).toBe("D-0001");
+    expect(taslaklarOku()).toEqual([]);
+    expect(taslaklarDosya("D-0001")).toEqual([]);
+    expect(taslakBul(t.id)?.id).toBe(t.id); // the window can still find it
+    expect(await cikis()).toBe(0);
+    expect(d.getItem(taslakAnahtar("a@k.com"))).toBeNull();
+  });
+
+  it("a change that leaves the page empty (a role, an empty paragraph) still stores nothing", async () => {
+    const t = bosTaslakAc("D-0001");
+    taslakYaz({ ...t, paragraflar: [{ id: "p1", rol: "baslik", metin: "" }, { id: "p2", rol: "govde", metin: "  " }] });
+    expect(taslaklarOku()).toEqual([]);
+    expect(await cikis()).toBe(0);
+  });
+
+  it("the first typed character makes exactly one entry, which is stored and comes back", async () => {
+    const t = bosTaslakAc("D-0001");
+    taslakYaz(yazilmis(t, "S"));
+    expect(taslaklarOku().map((x) => x.id)).toEqual([t.id]);
+    taslakYaz(yazilmis(t, "Sa"));
+    expect(taslaklarOku()).toHaveLength(1);
+    expect(await cikis()).toBe(1);
+    await kisi("");
+    await kisi("a@k.com");
+    expect(taslaklarOku().map((x) => x.paragraflar[0]?.metin)).toEqual(["Sa"]);
+  });
+
+  it("text inserted into a blank page (the Asistan's Uygula) stores it the same way", async () => {
+    const t = bosTaslakAc("D-0001");
+    taslakYaz(yazilmis(t, "Sayın Mahkeme,\n\nÖzet."));
+    expect(await cikis()).toBe(1);
+  });
+
+  it("an unnamed draft is listed as 'Adsız taslak · GG.AA SS:DD' and starts in body style", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T10:05:00Z")); // 13:05 in Istanbul
+    const t = bosTaslakAc("D-0001");
+    expect(t.ad).toBe("Adsız taslak · 01.12 13:05");
+    expect(t.paragraflar).toHaveLength(1);
+    expect(t.paragraflar[0]).toMatchObject({ rol: "govde", metin: "" });
+  });
+
+  it("the first version is labelled by what made it: an empty page, never the Asistan's answer", () => {
+    const t = bosTaslakAc("D-0001");
+    expect(t.surumler).toHaveLength(1);
+    expect(t.surumler[0]?.ne).toBe("Boş sayfadan başlandı");
+    expect(agentTaslagiMi(t)).toBe(false);
+    taslakYaz(yazilmis(t, "x"));
+    expect(taslaklarOku()[0]?.surumler[0]?.ne).toBe("Boş sayfadan başlandı");
+  });
+
+  it("an existing draft is never overwritten or dropped, and a new blank page is a new draft", async () => {
+    const eski = taslakAc(KAGIT, "Şablonsuz", "", "", "A");
+    taslakYaz({ ...eski, paragraflar: [{ id: "a", rol: "govde", metin: "Eski yazı" }] });
+    const once = taslaklarOku().map((x) => x.id);
+    const t1 = bosTaslakAc("D-0001");
+    const t2 = bosTaslakAc("D-0001");
+    expect(t1.id).not.toBe(t2.id);
+    expect(once).not.toContain(t1.id);
+    expect(taslaklarOku().map((x) => x.id)).toEqual(once);
+    taslakYaz(yazilmis(t1, "Yeni"));
+    expect(taslaklarOku().map((x) => x.id).sort()).toEqual([...once, t1.id].sort());
+    expect(taslaklarOku().find((x) => x.id === eski.id)?.paragraflar[0]?.metin).toBe("Eski yazı");
+    expect(await cikis()).toBe(2);
+  });
+
+  it("a blank page that is deleted before anything was typed is simply gone", () => {
+    const t = bosTaslakAc("D-0001");
+    expect(taslakSil(t.id)).toBe(true);
+    expect(taslakBul(t.id)).toBeUndefined();
+    expect(taslaklarOku()).toEqual([]);
+  });
+});
