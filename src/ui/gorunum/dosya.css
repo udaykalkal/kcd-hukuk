@@ -24,6 +24,7 @@
 @media (hover: hover) and (pointer: fine) {
   .dyh-baslik a:hover { color: var(--accent); text-decoration: underline; }
 }
+.dyh-sifat { font-weight: var(--w-400); color: var(--ink-3); }
 .dyh-alt { margin: 0; color: var(--ink-3); font-size: var(--fs-sub); overflow-wrap: anywhere; }
 .dyh-araclar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2); margin-left: auto; padding-top: var(--s-1); }
 .dyh-daha { border-radius: 50%; width: var(--h-ctl); background: var(--tint); color: var(--accent); }

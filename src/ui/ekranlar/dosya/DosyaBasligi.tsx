@@ -83,6 +83,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   const durum = h("durum");
   const muvekkil = tarafKisa(h("muvekkil"));
   const karsi = tarafKisa(h("karsi"));
+  // the client's side, when the file says it (dava, icra, soruşturma)
+  const sifat = g.tur === "arabuluculuk" ? "" : h("sifat").trim();
   const taraflar = [muvekkil, karsi].filter(Boolean);
   // the subject is not a title: only a dosya with no parties falls back to it
   const konu = h("konu");
@@ -109,6 +111,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
             ) : (
               <>
                 {g.muvekkilNo && muvekkil ? <a href={`#dosyalar?m=${encodeURIComponent(g.muvekkilNo)}`}>{muvekkil}</a> : muvekkil}
+                {muvekkil && sifat ? <span className="dyh-sifat">{` (${sifat})`}</span> : null}
                 {muvekkil && karsi ? " – " : ""}
                 {karsi}
               </>

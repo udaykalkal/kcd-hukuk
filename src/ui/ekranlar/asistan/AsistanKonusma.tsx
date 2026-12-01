@@ -15,6 +15,7 @@ import { korunanTaslakAc } from "../belge/korunanTaslak";
 import {taslakBul,taslakYaz} from "../belge/taslakDurum";
 import {kagitDosyasi} from "../belge/kagitDosya";
 import {dosyaBul} from "../../../alan/dosya/sorgular";
+import { dosyaSifati } from "../../../alan/dosya/sorguSifat";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
@@ -239,8 +240,11 @@ export function AsistanKonusma({
         const tur = sablon && sablonTuru(sablon.ad, sablon.mime ?? "");
         if (is==="yaz" && sablon && (tur === "docx" || tur === "udf")) {
           try {
-            const bulunan=dosya ? dosyaBul(izgaraGorunumu(ofisFotografi(oturum.magaza)),dosya.kayitNo) : null;
-            const d=bulunan ? kagitDosyasi(bulunan.tur,bulunan.satir) : kagitDosyasi("dava",{kayit:dosya?.kayitNo ?? ""});
+            const foto=ofisFotografi(oturum.magaza);
+            const bulunan=dosya ? dosyaBul(izgaraGorunumu(foto),dosya.kayitNo) : null;
+            const d0=bulunan ? kagitDosyasi(bulunan.tur,bulunan.satir) : kagitDosyasi("dava",{kayit:dosya?.kayitNo ?? ""});
+            // the client's side as the file stores it (C-sifat), never an empty guess
+            const d=dosya ? {...d0,sifat:dosyaSifati(foto,dosya.kayitNo)} : d0;
             const t=await korunanTaslakAc(oturum.islem,sablon,tur,d,bugun(simdi),oturum.profil?.kisa ?? "oturum",soru);
             taslakYaz({...t,okunacaklar:[...belgeler],ekler:[...ek.ekler.map(e=>({...e,belge:true as const})),...kararlar]});
             if (onTaslakAc) onTaslakAc(t.id);
