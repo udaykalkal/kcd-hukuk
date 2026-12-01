@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 async function hazir(): Promise<SahteOturum> {
-  const t = sahteOturum({ anahtarlar: { yonetici: false } });
+  const t = sahteOturum({ kimlik: "ayse@example.test", anahtarlar: { yonetici: false } });
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
@@ -40,6 +40,19 @@ const ac = (t: SahteOturum, hash = "#bugun") => {
 };
 
 describe("16-U-05 · pending official rates, read-only for a member", () => {
+  it("asks nothing where there is no relay (a copy that is not signed in at the host)", async () => {
+    const getir = sahteGetir(OZET);
+    vi.stubGlobal("fetch", getir);
+    const t = sahteOturum({ anahtarlar: { yonetici: false } });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(t);
+    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
+    expect(getir.mock.calls.filter((c) => String(c[0]).includes("/aktarici/oran/durum"))).toHaveLength(0);
+    expect(screen.queryByText(/Resmî oranlar yönetici onayı bekliyor/)).toBeNull();
+  });
+
   it("Bugün shows one quiet line naming the tables that wait for the administrator, with no button to approve", async () => {
     vi.stubGlobal("fetch", sahteGetir(OZET));
     ac(await hazir());

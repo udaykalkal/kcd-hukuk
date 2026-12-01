@@ -1,22 +1,26 @@
 import { useEffect, useState } from "react";
 import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
 import { oranOzetiOku } from "../../../servis/resmiOran";
+import { useOturum } from "../../kancalar";
 
 type Ozet = NonNullable<Awaited<ReturnType<typeof oranOzetiOku>>>;
 
 /**
  * The read-only summary of the official rates that wait for the administrator (C-3.6), asked once when the screen opens.
  * Null until it answers, and for the administrator's own answer (it has no summary): that person has the review button instead.
+ * Asked only where there is a relay to ask (a signed-in copy at the host): the fake build and a bare page ask nothing.
  */
 export function useOranOzeti(): Ozet | null {
+  const { kimlikli } = useOturum();
   const [ozet, setOzet] = useState<Ozet | null>(null);
   useEffect(() => {
+    if (!kimlikli) return;
     let canli = true;
     void oranOzetiOku(fetch).then((o) => canli && setOzet(o));
     return () => {
       canli = false;
     };
-  }, []);
+  }, [kimlikli]);
   return ozet;
 }
 
