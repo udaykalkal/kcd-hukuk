@@ -9,7 +9,7 @@ describe("tabloOku", () => {
     expect(s.ok).toBe(true);
     if (!s.ok) return;
     expect(s.deger.satirlar).toEqual([{ kayit: "D-0001", muvekkil: "Ada", durum: "Derdest" }]);
-    expect(s.deger.eksik).toEqual(["karsi", "merci", "esas", "sorumlu", "sonraki", "sureli", "konu", "asama", "buro", "not", "teminat", "teminatTur", "drive", "acilis", "bagli", "onceki", "davaTuru", "muvekkilNo", "yer", "kapanis", "guncelleme", "kaynak", "etiket", "karsiVekil", "catisma", "kapanisNedeni", "bildirim", "davaDegeri", "baglantiliIcraDosyasi"]);
+    expect(s.deger.eksik).toEqual(["karsi", "merci", "esas", "sorumlu", "sonraki", "sureli", "konu", "asama", "buro", "not", "teminat", "teminatTur", "drive", "acilis", "bagli", "onceki", "davaTuru", "muvekkilNo", "yer", "kapanis", "guncelleme", "kaynak", "etiket", "karsiVekil", "catisma", "kapanisNedeni", "bildirim", "davaDegeri", "baglantiliIcraDosyasi", "sifat"]);
     expect(s.deger.bilinmeyen).toEqual([0]);
   });
 
