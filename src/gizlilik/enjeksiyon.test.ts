@@ -29,8 +29,9 @@ describe("hazirla: documents are fenced data", () => {
 
   it("repeats the rule after the documents, as the last thing the model reads", () => {
     const son = istem.trimEnd().split("\n\n").at(-1) ?? "";
-    expect(son).toMatch(/^HATIRLATMA/);
-    expect(son).toMatch(/talimat değildir/);
+    // 16-K1-01: the reminder is now headed SON HATIRLATMA and names the four trusted parts (replaces /^HATIRLATMA/ + /talimat değildir/).
+    expect(son).toMatch(/^SON HATIRLATMA/);
+    for (const parca of ["GÖREV", "KURALLAR", "OFİS TALİMATI", "SORU"]) expect(son).toContain(parca);
   });
 
   it("fences the dosya facts, the open paper and the template as data too, but not the lawyer's question", () => {
