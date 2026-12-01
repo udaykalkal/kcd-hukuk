@@ -219,7 +219,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
       {form ? (
         <NedenFormu
           baslik={form === "kapat" ? "Dosyayı kapat" : "Dosyayı yeniden aç"}
-          dugme={form === "kapat" ? "Kapat" : "Yeniden aç"}
+          dugme={form === "kapat" ? "Dosyayı kapat" : "Yeniden aç"}
+          {...(form === "kapat" ? { tehlike: true } : {})}
           // nothing is left behind unseen when a file closes (plan D8)
           {...(form === "kapat" && kapanisUyarisi ? { uyari: kapanisUyarisi } : {})}
           mesgul={komut.calisiyor}
@@ -285,6 +286,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         <NedenFormu
           baslik="Yanlış açılan dosyayı kaldır"
           dugme="Kaldır"
+          tehlike
           kelime="SİL"
           uyari="Yalnız hiçbir kaydı olmayan (duruşma, süre, görev, tahsilat…) bir dosya kaldırılabilir; gerçek bir dosyayı kapatın."
           mesgul={komut.calisiyor}

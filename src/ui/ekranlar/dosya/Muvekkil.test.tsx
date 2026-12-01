@@ -111,6 +111,18 @@ describe("Müvekkil page: header and numbers", () => {
     expect(screen.getByRole("button", { name: "Diğer işlemler" })).toBeTruthy();
   });
 
+  it("19-UA-07: in the client's menu the removing line is the last one, after a divider, and drawn red", async () => {
+    const t = await hazir();
+    kabuk(t, "#dosyalar?m=M-0001");
+    fireEvent.click(await screen.findByRole("button", { name: "Diğer işlemler" }));
+    const menu = screen.getByRole("menu");
+    const satirlar = Array.from(menu.querySelectorAll(".mi, [role=separator]")) as HTMLElement[];
+    const son = satirlar[satirlar.length - 1] as HTMLElement;
+    expect(son.textContent).toBe("Yanlış açılan müvekkili kaldır");
+    expect(son.className).toContain("danger");
+    expect((satirlar[satirlar.length - 2] as HTMLElement).getAttribute("role")).toBe("separator");
+  });
+
   it("the phone and the e-mail are copyable text in the header, and \"Ara\" and \"E-posta yaz\" show them as words", async () => {
     const yaz = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", { value: { writeText: yaz }, configurable: true });

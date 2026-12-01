@@ -110,6 +110,32 @@ describe("Dosya page: header and tabs", () => {
     expect(screen.queryByRole("button", { name: "Birleştir…" })).toBeNull();
   });
 
+  it("19-UA-07: the closing window's action is red and reads Dosyayı kapat; nothing changes by the default press; Vazgeç leaves", async () => {
+    await kur();
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /^(Dosyayı )?[Kk]apat$/ }));
+    const p = screen.getByRole("dialog", { name: "Dosyayı kapat" });
+    const eylem = within(p).getByRole("button", { name: "Dosyayı kapat" });
+    expect(eylem.className).toContain("danger");
+    expect(within(p).queryByRole("button", { name: "Kapat" })).toBeNull();
+    fireEvent.click(within(p).getByRole("button", { name: "Vazgeç" }));
+    expect(screen.queryByRole("dialog", { name: "Dosyayı kapat" })).toBeNull();
+  });
+
+  it("19-UA-07: the type window starts on Seçin and its button is dead until a type is chosen", async () => {
+    await kur();
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Türünü değiştir" }));
+    const p = screen.getByRole("dialog", { name: "Dosyanın türünü değiştir" });
+    const secim = within(p).getByLabelText("Yeni tür") as HTMLSelectElement;
+    expect(secim.value).toBe("");
+    expect(within(p).getByRole("option", { name: "Seçin" })).toBeTruthy();
+    const dugme = within(p).getByRole("button", { name: "Türü değiştir" }) as HTMLButtonElement;
+    expect(dugme.disabled).toBe(true);
+    fireEvent.change(secim, { target: { value: (secim.options[1] as HTMLOptionElement).value } });
+    expect(dugme.disabled).toBe(false);
+  });
+
   it("İşlemler offers Yeniden aç, not Kapat, on a closed file", async () => {
     await kur("Kapandı");
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));

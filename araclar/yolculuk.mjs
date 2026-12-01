@@ -99,7 +99,7 @@ async function dosyayiKapat(sayfa, adres, neden) {
   await sayfa.getByRole("menuitem", { name: "Kapat", exact: true }).click();
   const form = sayfa.getByRole("dialog", { name: "Dosyayı kapat" });
   await form.getByLabel("Neden").fill(neden);
-  await form.getByRole("button", { name: "Kapat", exact: true }).click();
+  await form.getByRole("button", { name: "Dosyayı kapat", exact: true }).click();
 }
 
 /** A made-up UYAP paper (.udf): a zip with one stored entry, content.xml, its text in CDATA. No real names. */
