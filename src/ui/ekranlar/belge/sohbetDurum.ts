@@ -75,6 +75,13 @@ export function dosyaSohbetiniTemizle(kayitNo: string): void {
   yayin(liste, k);
 }
 
+/** An error is no message of the thread: the lawyer's last words come out again (they go back into the box). */
+export function sonMesajiKaldir(kayitNo?: string): void {
+  if (kayitNo === undefined) { if (liste.length) yayin(liste.slice(0, -1)); return; }
+  const l = dosyaSohbetiOku(kayitNo);
+  if (l.length) yayin(liste, new Map(dosyalar).set(kayitNo, l.slice(0, -1)));
+}
+
 export function sohbetDinle(fn: () => void) {
   dinleyici.add(fn);
   return () => void dinleyici.delete(fn);

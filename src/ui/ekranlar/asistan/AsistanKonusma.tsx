@@ -16,7 +16,7 @@ import { grupAdresi } from "../ayarlar/gruplar";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
 import { kagitDosyasi } from "../belge/kagitDosya";
 import { korunanTaslakAc } from "../belge/korunanTaslak";
-import { dosyaMesajiEkle, dosyaSohbetiniTemizle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sohbetDinle, sohbetOku, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
+import { dosyaMesajiEkle, dosyaSohbetiniTemizle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sonMesajiKaldir, sohbetDinle, sohbetOku, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
 import { taslakBul, taslakYaz } from "../belge/taslakDurum";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
@@ -33,7 +33,7 @@ import { belgeOlarakAcilabilir } from "./yanitYeri";
 import { turGirdisi } from "./turGirdisi";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
 import { ModelPaneli } from "./ModelPaneli";
-import { BekleyenYanit, MesajKarti } from "./YanitKartlari";
+import { BekleyenYanit, HataKarti, MesajKarti } from "./YanitKartlari";
 
 export type { AcikTaslak, KonusmaDosyasi, KonusmaYeri } from "./konusmaTipleri";
 
@@ -92,8 +92,7 @@ export function AsistanKonusma({
   const [kopyalanan, setKopyalanan] = useState<number | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
   // the one error card (ModelHataKarti): the true reason of the last refused request, until the next send
-  const [hataKarti, setHataKarti] = useState<{ kod: HataKodu; p?: Record<string, string> } | null>(null);
-  const sonTur = useRef<{ karar: Izinli; soru: string } | null>(null);
+  const [hataKarti, setHataKarti] = useState<{ kod: HataKodu; p?: Record<string, string> } | { metin: string } | null>(null);
   // the answer while it is being written, the seconds waited, and the handle that stops it
   const [akan, setAkan] = useState("");
   const [dusunuyor, setDusunuyor] = useState(false);
@@ -178,7 +177,7 @@ export function AsistanKonusma({
   /** Pressing a suggestion sends a turn at once; when the engine says it lacks something, the job is chosen instead and the need is shown. */
   function oneriGonder(o: Oneri) {
     const k = turKur(girdi(o.is, o.soru));
-    if (k.izinli) void gonder({ karar: k, soru: o.soru }, false);
+    if (k.izinli) void gonder({ karar: k, soru: o.soru });
     else isSec(o.is);
   }
   // a quiet line when the sentence clearly asks for another job; nothing changes by itself
@@ -194,19 +193,22 @@ export function AsistanKonusma({
       ? { metin: karar.eksik, ...(belgeli && (karar.eylem === "dosyaSec" || karar.eylem === "belgeSec" || karar.eylem === "ikiBelgeSec") ? { eylem: { ad: "Seç", calistir: belgeSecAc } } : {}) }
       : null;
 
-  async function gonder(verilen?: { karar: Izinli; soru: string }, yeniden = verilen !== undefined) {
+  async function gonder(verilen?: { karar: Izinli; soru: string }) {
     const tur = verilen ?? (karar.izinli ? { karar, soru: karar.korunanSablonAc && sablon && !yazi.trim() ? sablon.ad : karar.soru } : null);
     if (!tur || !modelli || gonderiliyor) return;
     const { karar: k, soru } = tur;
-    // a suggestion or a retry is sent as given: the box and the chip are not touched
+    // a suggestion is sent as given: the box and the chip are not touched. What the lawyer typed comes back if the turn fails.
+    const yazilan = verilen ? (k.motorIs === "cevap" ? soru : "") : yazi.trim();
+    const isDegeri = verilen ? "sor" : is;
     if (!verilen) {
       setYazi("");
       setIs("sor");
     }
     setHataKarti(null);
-    sonTur.current = tur;
     setGonderiliyor(true);
-    if (!yeniden) ekle("ben", soru, simdi.getTime());
+    ekle("ben", soru, simdi.getTime());
+    // an error is a card, never a message: the thread is as it was, the question and the job return
+    const geri = () => { sonMesajiKaldir(dosya?.kayitNo); setYazi(yazilan); setIs(isDegeri); setOdak((n) => n + 1); };
     try {
       const sablonTur = sablon && sablonTuru(sablon.ad, sablon.mime ?? "");
       if (k.korunanSablonAc && sablon && (sablonTur === "docx" || sablonTur === "udf")) {
@@ -220,7 +222,7 @@ export function AsistanKonusma({
           taslakYaz({ ...t, okunacaklar: [...belgeler], ekler: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
           if (onTaslakAc) onTaslakAc(t.id);
           else location.hash = dosya ? "#dosyalar?k=" + encodeURIComponent(dosya.kayitNo) + "&b=" + encodeURIComponent(t.id) : "#belgeler?b=" + encodeURIComponent(t.id);
-        } catch (e) { yanitEkle(e instanceof Error ? e.message : "Şablon açılamadı."); }
+        } catch (e) { geri(); setHataKarti({ metin: e instanceof Error ? e.message : "Şablon açılamadı." }); }
         return;
       }
       const belge = taslak?.baglam?.();
@@ -255,8 +257,10 @@ export function AsistanKonusma({
         const imlecte = k.imlec && belge !== undefined;
         yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(asistanModelAdi(oturum.magaza, s.model) ? { rol: asistanModelAdi(oturum.magaza, s.model) as string } : {}), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
       } else if (s.durum === "okunamadi") {
-        yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
+        geri();
+        setHataKarti({ metin: `Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}` });
       } else {
+        geri();
         setHataKarti({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
       }
     } finally {
@@ -358,7 +362,7 @@ export function AsistanKonusma({
     </>
   );
 
-  const hataKutusu = hataKarti ? <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => { if (sonTur.current) void gonder(sonTur.current); }} onDuzelt={() => { setYazi(sonTur.current?.soru ?? ""); setHataKarti(null); }} /> : null;
+  const hataKutusu = hataKarti === null ? null : "metin" in hataKarti ? <HataKarti metin={hataKarti.metin} /> : <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => void gonder()} onDuzelt={() => { setOdak((n) => n + 1); setHataKarti(null); }} />;
 
   const konusma = (
     <>
@@ -405,7 +409,7 @@ export function AsistanKonusma({
   return (
     <KonusmaYerlesimi
       dosyali={dosya !== undefined}
-      basladi={mesaj.length > 0 || gonderiliyor}
+      basladi={mesaj.length > 0 || gonderiliyor || hataKarti !== null}
       ek={ek}
       besteci={besteci}
       konusma={konusma}

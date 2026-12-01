@@ -434,3 +434,34 @@ describe("18-A-06 waiting, and the line under the answer", () => {
     expect(satir.textContent).not.toMatch(/claude|anthropic/i);
   });
 });
+
+describe("18-A-07 errors are cards; the question comes back", () => {
+  it("a refused key leaves the thread unchanged, shows one card with its button, and the question is back in the box", async () => {
+    await kur({ model: { sample: async () => { throw new Error("401 invalid x-api-key"); } }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Kira bedeli ne olur?" } });
+    await gonder();
+    const kart = await screen.findByRole("alert");
+    expect(kart.textContent).toBeTruthy();
+    expect(document.querySelectorAll(".as2-mesaj").length).toBe(0);
+    expect(kutu().value).toBe("Kira bedeli ne olur?");
+    expect(document.body.textContent).not.toContain("anahtarınızı girin");
+  });
+
+  it("the job comes back with the question; the thread keeps earlier answers untouched", async () => {
+    let say = 0;
+    await kur({ model: { sample: async () => { if (say++ === 0) return { text: "İlk yanıt", model: "sahte" }; throw new Error("401 invalid x-api-key"); } }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Birinci" } });
+    await gonder();
+    await screen.findByText("İlk yanıt");
+    komut("dilekçe");
+    fireEvent.change(kutu(), { target: { value: "Cevap dilekçesi yaz." } });
+    await gonder();
+    await screen.findByRole("alert");
+    expect(screen.getByText("İlk yanıt")).toBeTruthy();
+    expect(screen.queryByText("Cevap dilekçesi yaz.", { selector: ".as2-ben p" })).toBeNull();
+    expect(kutu().value).toBe("Cevap dilekçesi yaz.");
+    expect(screen.getByRole("button", { name: "İşi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
+  });
+});

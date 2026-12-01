@@ -89,3 +89,8 @@ function BelgeKarti({ metin, notlar }: { metin: string; notlar: readonly string[
     </div>
   );
 }
+
+/** The same card as the model errors, for a refusal that is no model cause (a document that could not be read): the reason in words. */
+export function HataKarti({ metin }: { metin: string }) {
+  return <div role="alert" className="model-hata small dy-hata"><span>{metin}</span></div>;
+}
