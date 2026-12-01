@@ -2,7 +2,7 @@ import { vergiSatirAdi } from "../alan/hukuk/vergiTarifeYili";
 export { vergiSatirAdi, yillikVergiTablosu, tarifeDegeri } from "../alan/hukuk/vergiTarifeYili";
 import { liraMetni, type Kurus } from "../cekirdek/para";
 import type { ResmiGirdi } from "./hesapla";
-import { RESMI_TABLOLAR, endeksMetni, resmiTablo, tabloListesi, type ResmiSatir, type TabloTanimi } from "../alan/hukuk/tablolar";
+import { RESMI_TABLOLAR, endeksMetni, resmiTablo, tabloDegeri, tabloListesi, type ResmiSatir, type TabloDegeri, type TabloTanimi } from "../alan/hukuk/tablolar";
 import type { Magaza } from "../oturum/baglan";
 import { depoKur } from "../oturum/komutlar";
 import { kidemTavaniGunde, kidemTavaniSonu } from "../alan/hukuk/kidemTavani";
@@ -48,12 +48,17 @@ export function resmiTabloGorunumu(m: Magaza): TabloGorunumu[] | null {
 
 /** The tables the calculators read, from what the office saved: the typed forms they already take. */
 /** `gun`: the day the ceiling is wanted for; without it the newest period's ceiling is shown. */
-export function resmiGirdiKur(m: Magaza, gun?: string): ResmiGirdi {
+export type ResmiGirdiDonemli = ResmiGirdi & {
+  /** Optional, only when a day was asked: the period, source and `sonrasi` of each dated read (today the severance ceiling). */
+  donemler?: { kidemTavan?: TabloDegeri };
+};
+
+export function resmiGirdiKur(m: Magaza, gun?: string): ResmiGirdiDonemli {
   const g = resmiTabloGorunumu(m);
   if (!g) return {};
   const al = (ad: string, deger: string): string | undefined => g.find((t) => t.tanim.ad === ad)?.satirlar.find((s) => s.a === deger)?.b;
   const faiz = (ad: string) => (g.find((t) => t.tanim.ad === ad)?.satirlar ?? []).map((s) => ({ gun: s.goster, oran: s.b }));
-  const cikti: ResmiGirdi = {};
+  const cikti: ResmiGirdiDonemli = {};
   const koy = (alan: Exclude<keyof ResmiGirdi, "yasalSatirlar" | "ticariSatirlar" | "ttkSatirlar">, v: string | undefined) => {
     if (v !== undefined) cikti[alan] = v;
   };
@@ -68,7 +73,19 @@ export function resmiGirdiKur(m: Magaza, gun?: string): ResmiGirdi {
   koy("gz5510", al("gecikme-zammi", "5510 aylık oran"));
   koy("asgariBrut", al("asgari-ucret", "Brüt asgari ücret"));
   const kidemSatirlari = g.find((t) => t.tanim.ad === "kidem-tavani")?.satirlar ?? [];
-  koy("kidemTavan", gun ? (() => { const r = kidemTavaniGunde(kidemSatirlari, gun); return r.ok ? r.b : undefined; })() : kidemTavaniSonu(kidemSatirlari));
+  if (gun) {
+    // Dated read through the one lookup. Same figure as before: a day after the last period gives none (the period, source and
+    // `sonrasi` are carried beside it for the screen). Where the lookup says nothing, the old reading stands.
+    const d = depoKur(m);
+    const t = d.ok ? tabloDegeri(d.deger, "kidem-tavani", gun) : null;
+    if (t) {
+      if (!t.sonrasi) cikti.kidemTavan = liraMetni(t.deger as Kurus);
+      cikti.donemler = { kidemTavan: t };
+    } else {
+      const r = kidemTavaniGunde(kidemSatirlari, gun);
+      if (r.ok) cikti.kidemTavan = r.b;
+    }
+  } else koy("kidemTavan", kidemTavaniSonu(kidemSatirlari));
   const y = faiz("yasal-faiz");
   const t = faiz("ticari-avans");
   const k = faiz("ttk-1530");
