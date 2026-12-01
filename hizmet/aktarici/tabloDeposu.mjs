@@ -14,6 +14,9 @@
 //   tabloDurum/yedek                  what is known about the backups (written by yedek.mjs)
 //   tabloDurum/acilan                 { json }: the workbooks the relay itself opened (the new year's masraf ledger), the ids the allow-list
 //                                     accepts besides the configured ones; written only by `masrafDefteriAc`, in the commit that registers the ledger
+//   ekipFoto/<id>                     one team photo in its own record, { foto } = the picture as a small data URL (17-S-05, step 1 of 2:
+//                                     this revision only READS and backs up these records; nothing writes them yet). A team row may
+//                                     hold the picture itself (as today) or the text `foto:<id>`
 //   gecmis/<auto id>                  one line per write
 //
 // SAFETY: nothing here deletes. A copy-in over an existing tab overwrites its documents; parts beyond the new size are
@@ -26,6 +29,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { OFIS_ORTAMI, ORTAMLAR, alanlarYaz, degerOku } from "./veritabani.mjs";
 import { gizliSekmeMi, istanbulAn } from "./yedek.mjs";
+import { FOTO_KIMLIGI, fotoCoz } from "./koruma.mjs";
 
 export const PARCA_SATIR = 250;
 /** A part's JSON text may not pass this many bytes: Firestore's document limit is 1 MiB. */
@@ -960,6 +964,46 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     });
   }
 
+
+  /** One team photo by its id (contract C-foto): `{ ok: true, foto }` or `{ ok: false, kod: "foto_yok" }`. An id of the wrong shape never reaches the database; a record that is not a small picture is not served. */
+  function fotoOku(ortam, id) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      if (typeof id !== "string" || !FOTO_KIMLIGI.test(id)) return { ok: false, kod: "foto_yok" };
+      const s = await kapi.belge(`ortam/${ortam}/ekipFoto/${id}`);
+      if (!s.ok) throw dbHata(s);
+      const foto = s.yok ? null : degerOku(s.belge.fields?.foto);
+      return fotoCoz(foto) ? { ok: true, foto } : { ok: false, kod: "foto_yok" };
+    });
+  }
+
+  /** Every team photo record of the environment (a Map id → data URL), for a backup. A record that is not a small picture is left out. Throws `.tablo` like `anlik`. */
+  async function fotolariOku(ortam) {
+    ortamDenetle(ortam);
+    const cikti = new Map();
+    for (const b of await koleksiyon(ortam, "ekipFoto")) {
+      const foto = b.alan.foto;
+      if (FOTO_KIMLIGI.test(b.id) && fotoCoz(foto)) cikti.set(b.id, foto);
+    }
+    return cikti;
+  }
+
+  /** A restore writes the photo records of a backup back (new or the same id overwritten, nothing removed), a few at a time. */
+  function fotolariYaz(ortam, fotolar) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      for (const [id, foto] of fotolar) if (!FOTO_KIMLIGI.test(id) || !fotoCoz(foto)) throw at("kitap_bozuk");
+      return kilitli(ortam, async () => {
+        const liste = [...fotolar];
+        for (let i = 0; i < liste.length; i += 50) {
+          const y = await kapi.yazdir((kk) => liste.slice(i, i + 50).map(([id, foto]) => ({ update: { name: `${kk}/ortam/${ortam}/ekipFoto/${id}`, fields: alanlarYaz({ foto }) } })));
+          if (!y.ok) throw at(y.kod, y.durum ? { durum: y.durum } : {});
+        }
+        return { ok: true, yazilan: liste.length };
+      });
+    });
+  }
+
   const DURUM_ADI = /^[a-z]{1,20}$/;
   const durumYolu = (ortam, ad) => {
     ortamDenetle(ortam);
@@ -1013,6 +1057,9 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     bakimAyarla,
     durumOku,
     durumYaz,
+    fotoOku,
+    fotolariOku,
+    fotolariYaz,
   };
 }
 

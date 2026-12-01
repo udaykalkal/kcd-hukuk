@@ -11,6 +11,7 @@
 
 import { createHash } from "node:crypto";
 import { zipAc, zipYaz } from "./zip.mjs";
+import { FOTO_KIMLIGI, fotoCoz } from "./koruma.mjs";
 
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const YUKLE = "https://www.googleapis.com/upload/drive/v3/files";
@@ -73,8 +74,12 @@ const dosyaAdi = (s) => String(s ?? "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_
 const sekmeIcerigi = (s) => JSON.stringify({ sekmeId: s.sekmeId, ad: s.ad, sira: s.sira, satirSayisi: s.satir, sutunSayisi: s.sutun, yapi: s.yapi, satirlar: kes(s.hucre) });
 const yedeklenen = (d) => d.sekmeler.filter((s) => !gizliSekmeMi(s.ad));
 
-/** The whole database of one environment (Map dosya → workbook) → { zip, not }. */
-export function paketKur(anlik, { zaman, surum, ortam }) {
+/**
+ * The whole database of one environment (Map dosya → workbook) → { zip, not }. `fotolar` (Map id → data URL) are the team photo
+ * records (17-S-05): they get an entry each and a list in the note ONLY when there are any, so an office without them has
+ * exactly the file it always had, and a reader that does not know them (today's) simply does not look at them.
+ */
+export function paketKur(anlik, { zaman, surum, ortam, fotolar = new Map() }) {
   const dosyalar = [];
   const icerik = [];
   [...anlik].filter(([, d]) => yedeklenen(d).length > 0).sort(([a], [b]) => (a < b ? -1 : 1)).forEach(([id, d], i) => {
@@ -86,11 +91,17 @@ export function paketKur(anlik, { zaman, surum, ortam }) {
     });
     dosyalar.push({ id, ad: d.ad, locale: d.locale, saatDilimi: d.saatDilimi, meta: d.meta, sekmeler });
   });
-  const not = { tur: "kcd-yedek", bicim: 1, tarih: zaman.toISOString(), gun: istanbulAn(zaman).gun, ortam, surum, dosyalar };
+  const fotoNotu = [...fotolar].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, foto]) => {
+    const yol = `fotolar/${id}.json`;
+    const veri = Buffer.from(JSON.stringify({ id, foto }), "utf8");
+    icerik.push([yol, veri]);
+    return { id, yol, ozet: ozetle(veri) };
+  });
+  const not = { tur: "kcd-yedek", bicim: 1, tarih: zaman.toISOString(), gun: istanbulAn(zaman).gun, ortam, surum, dosyalar, ...(fotoNotu.length ? { fotolar: fotoNotu } : {}) };
   return { not, zip: zipYaz([["not.json", Buffer.from(JSON.stringify(not, null, 1), "utf8")], ...icerik], zaman) };
 }
 
-/** A backup file → { not, dosyalar }. Any missing, damaged or inconsistent part refuses the whole file. */
+/** A backup file → { not, dosyalar, fotolar }. Any missing, damaged or inconsistent part refuses the whole file. `fotolar` is empty for a file made before photo records existed. */
 export function paketAc(zip) {
   try {
     const icerik = zipAc(zip);
@@ -107,7 +118,18 @@ export function paketAc(zip) {
       });
       dosyalar.set(d.id, { ad: d.ad, locale: d.locale, saatDilimi: d.saatDilimi, meta: d.meta ?? {}, sekmeler });
     }
-    return { not, dosyalar };
+    const fotolar = new Map();
+    if (not.fotolar !== undefined) {
+      if (!Array.isArray(not.fotolar)) throw at("yedek_bozuk");
+      for (const n of not.fotolar) {
+        const veri = icerik.get(n.yol);
+        if (!veri || ozetle(veri) !== n.ozet || n.yol !== `fotolar/${n.id}.json` || !FOTO_KIMLIGI.test(n.id)) throw at("yedek_bozuk");
+        const k = JSON.parse(veri.toString("utf8"));
+        if (k.id !== n.id || !fotoCoz(k.foto)) throw at("yedek_bozuk");
+        fotolar.set(n.id, k.foto);
+      }
+    }
+    return { not, dosyalar, fotolar };
   } catch {
     throw at("yedek_bozuk");
   }
@@ -349,14 +371,18 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
       if (!k) throw at("yedek_klasoru_yok");
       const anlik = izinliOlanlar(await depo.anlik(ortam), await izinli(ortam));
       if (anlik.size === 0) throw at("yedek_bos");
-      const paket = paketKur(anlik, { zaman, surum, ortam });
+      const fotolar = await depo.fotolariOku(ortam);
+      const paket = paketKur(anlik, { zaman, surum, ortam, fotolar });
       const ad = yedekAdi(zaman, { once, ortam, mevcut: (await drive.listele(k)).map((f) => f.ad) });
       Object.assign(kayit, { ad, bayt: paket.zip.length, tablo: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.length, 0), satir: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.reduce((m, s) => m + s.satir, 0), 0) });
       kayit.dosyaId = await drive.yukle(k, ad, paket.zip);
       // written is not yet backed up: read it back, open it, compare it
       kayit.durum = "dogrulanamadi";
-      const fark = paketKarsilastir(anlik, paketAc(await drive.indir(kayit.dosyaId)).dosyalar);
+      const okunan = paketAc(await drive.indir(kayit.dosyaId));
+      const fark = paketKarsilastir(anlik, okunan.dosyalar);
       if (fark) return { ...kayit, hata: "yedek_dogrulanamadi", fark };
+      // the photo records are proved the same way: what was read back is what the database held
+      if (okunan.fotolar.size !== fotolar.size || [...fotolar].some(([id, foto]) => okunan.fotolar.get(id) !== foto)) return { ...kayit, hata: "yedek_dogrulanamadi", fark: { fotolar: fotolar.size, bulunan: okunan.fotolar.size } };
       return { ...kayit, durum: "tamam" };
     } catch (e) {
       const kod = e?.tablo?.kod ?? e?.kod;
@@ -483,8 +509,17 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
           yazmaBasladi = true;
           const y = await depo.geriYaz(ortam, kim, yazilacak);
           if (!y.ok) throw at(y.kod);
+          // the team photo records of the backup come back too (none in a file made before they existed)
+          if (paket.fotolar.size > 0) {
+            const fy = await depo.fotolariYaz(ortam, paket.fotolar);
+            if (!fy.ok) throw at(fy.kod);
+          }
           const fark = paketKarsilastir(yazilacak, await depo.anlik(ortam));
           if (fark) throw at("geri_yukleme_dogrulanamadi", { fark });
+          if (paket.fotolar.size > 0) {
+            const simdiFoto = await depo.fotolariOku(ortam);
+            if ([...paket.fotolar].some(([id, foto]) => simdiFoto.get(id) !== foto)) throw at("geri_yukleme_dogrulanamadi", { fark: { fotolar: paket.fotolar.size } });
+          }
         } catch (e) {
           const kod = e?.tablo?.kod ?? e?.kod ?? "geri_yukleme_yarim";
           // nothing changed: back to how it was. Half written (or unknown): writes stay frozen until a restore succeeds.
