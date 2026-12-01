@@ -8,7 +8,7 @@ import { denemeGizle } from "./deneme";
 import { eslesmemisGirdisi, eslesmemisListesi } from "./eslesmemisVeri";
 import { maliGirdisi } from "./maliPano";
 import { gelirVeriKur, masrafVeriKur, muvekkilSecenekleri } from "./maliVeri";
-import { ofisIzgara } from "./ortak";
+import { ofisFotografi } from "./ortak";
 import { kur } from "./sahteKur";
 
 /** Adds one row to a tab of the store, in the raw grid AND in the parsed records (the tab is read again from the grid). */
@@ -43,7 +43,8 @@ async function denemeli(goster: boolean): Promise<Magaza> {
 /** Everything a screen builds from the store, as text: the screen-data builders and the ⌘K index. */
 function ekranlar(m: Magaza): Record<string, string> {
   const g = denemeGizle(m) as Magaza;
-  const izgara = ofisIzgara(g);
+  const f = ofisFotografi(g);
+  const izgara = f ? { ...f, emekli: [...f.emekli] } : null;
   const belgeler = belgeGorunumu(g, [], "AD");
   return {
     izgara: JSON.stringify(izgara),

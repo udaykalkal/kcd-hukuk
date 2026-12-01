@@ -221,6 +221,16 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     return cikti;
   }
 
+  /**
+   * 17-S-07: the name part of the version a tab's pointer names (`~v<n>`), or "" where it names none (today's names). The pointer
+   * was read with the counter this write is bound to, so a pointer that moved since is a conflict, never a mix. An ordinary write
+   * never creates a version and never moves the pointer.
+   */
+  const parcaSurumEki = (c, dosya, sekmeId) => {
+    const n = c.isaret?.get(`${dosya}~${sekmeId}`);
+    return n === undefined ? "" : `~v${n}`;
+  };
+
   /** The simplest correct reload: everything of the environment (about forty documents). */
   async function tamYukle(ortam, surum) {
     const [parcaBelgeleri, dosyaBelgeleri] = [await koleksiyon(ortam, "tablo"), await koleksiyon(ortam, "tabloDosya")];
@@ -259,15 +269,8 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
           const surumNo = isaret.get(tab);
           // the pointed version, whole or an error; where nothing is pointed, today's names
           const eldeki = parcalar.get(surumNo === undefined ? tab : `${tab}~${surumNo}`) ?? new Map();
-          const bugunku = surumNo === undefined ? null : parcalar.get(tab);
           for (let p = 0; p < s.parcaSayisi; p++) {
-            let parca = eldeki.get(p);
-            // Q-S17-1: a revision that does not know the pointer (2.17, 2.18 rolled back to) writes today's names; such a part that is NEWER
-            // than the pointed version's is that write (it was made from the pointed version's own rows) and is the one that counts
-            // (only beside a pointed version that exists, and only when it is newer than the pointed version's part or, for a part the version
-            // lacks, newer than the whole version: a pointer to nothing stays an error and today's old names are never a stand-in)
-            const eski = bugunku?.get(p);
-            if (eski && eldeki.size > 0 && eski.zaman > (parca ? parca.zaman : Math.max(...[...eldeki.values()].map((x) => x.zaman)))) parca = eski;
+            const parca = eldeki.get(p);
             // a missing part is never served as empty rows: a half tab would look like lost records
             if (!parca) throw at("tablo_bozuk", { sekme: s.ad });
             hucre.push(...parca.satirlar);
@@ -599,22 +602,51 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
       uygula(t, c);
       const damga = JSON.stringify(dosyaAlanlari(t));
       const dosyaDegisti = damga !== d.damga;
-      // 19-S-04: every tab with a changed part goes out WHOLE under its next version number; the pointer moves last, with the counter
-      const plan = surumPlani(ortam, c, t.sekmeler.filter((s) => s.kirli.size > 0).map((s) => [dosya, s]));
-      const y = await surumluYaz(ortam, c, plan, (kok) => {
+      // 17-S-07 (kept): an ordinary edit stays IN PLACE: the changed parts under the names the pointer says (the pointed version, or today's
+      // names where it names none), the history line, the counter. No new version, the pointer untouched: the same writes as release 2.17.
+      const yerinde = (kok) => {
         const w = [];
+        for (const s of t.sekmeler) {
+          const parcaSayisi = Math.ceil(s.hucre.length / PARCA_SATIR);
+          for (const p of [...s.kirli].sort((x, z) => x - z)) if (p < parcaSayisi) w.push({ update: { name: `${kok}/ortam/${ortam}/tablo/${dosya}~${s.sekmeId}${parcaSurumEki(c, dosya, s.sekmeId)}~${p}`, fields: alanlarYaz(parcaYaz(t, s, p)) } });
+        }
         if (dosyaDegisti) w.push({ update: { name: `${kok}/ortam/${ortam}/tabloDosya/${dosya}`, fields: alanlarYaz(dosyaAlanlari(t)) } });
         w.push({ update: { name: `${kok}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: [...t.sekmeIdleri].join(","), islem, ...ozet, hucreSayisi: t.hucreSayisi }) } });
         if (ek) w.push(...ek.yazmalar(kok, c));
         return w;
-      });
+      };
+      const ornek = yerinde("x");
+      // 19-S-04: only a write that does NOT fit one commit (400 writes or 9 MB, the door's counter included) goes the versioned way
+      const siger = ornek.length + 2 < sinirlar.yazma && JSON.stringify(ornek).length + 2000 <= sinirlar.bayt;
+      let y;
+      let plan = null;
+      if (siger) {
+        let surumSirasi = -1;
+        y = await kapi.yazdir((kok) => {
+          const w = yerinde(kok);
+          surumSirasi = w.length;
+          const belge = `${kok}/ortam/${ortam}/tabloDurum/surum`;
+          w.push(c.zaman ? { transform: { document: belge, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] }, currentDocument: { updateTime: c.zaman } } : { update: { name: belge, fields: { n: { integerValue: "1" } } }, currentDocument: { exists: false } });
+          return w;
+        });
+        if (y.ok) y = { ...y, surumSirasi };
+      } else {
+        plan = surumPlani(ortam, c, t.sekmeler.filter((s) => s.kirli.size > 0).map((s) => [dosya, s]));
+        y = await surumluYaz(ortam, c, plan, (kok) => {
+          const w = [];
+          if (dosyaDegisti) w.push({ update: { name: `${kok}/ortam/${ortam}/tabloDosya/${dosya}`, fields: alanlarYaz(dosyaAlanlari(t)) } });
+          w.push({ update: { name: `${kok}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: [...t.sekmeIdleri].join(","), islem, ...ozet, hucreSayisi: t.hucreSayisi }) } });
+          if (ek) w.push(...ek.yazmalar(kok, c));
+          return w;
+        });
+      }
       if (y.ok) {
         const bitti = { ad: t.ad, locale: t.locale, saatDilimi: t.saatDilimi, meta: t.meta, damga, sekmeler: t.sekmeler.map(({ klon, kirli, ...s }) => s) };
         c.dosyalar.set(dosya, bitti);
         ek?.bitti(c);
         c.surum += 1;
         c.zaman = y.sonuclar[y.surumSirasi]?.updateTime ?? "?"; // unknown: the next read reloads
-        await planiBitir(ortam, c, plan);
+        if (plan) await planiBitir(ortam, c, plan);
         return { ok: true, surum: c.surum };
       }
       if (y.kod !== "cakisma") return y;
@@ -634,6 +666,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     const parcalar = [];
     const yeniIsaret = new Map(c.isaret);
     const silinecek = [];
+    const bosYazilar = []; // today's-names parts of a tab that is pointed for the first time: marked empty in the pointer's own commit
     const surumler = new Map(); // tab → { yeni, onceki }
     for (const [dosya, s] of sekmeler) {
       const adet = Math.ceil(s.hucre.length / PARCA_SATIR);
@@ -646,9 +679,16 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
       for (let p = 0; p < adet; p++) parcalar.push([`tablo/${tab}~v${yeni}~${p}`, parcaYaz(null, s, p)]);
       yeniIsaret.set(tab, yeni);
       surumler.set(tab, { yeni, onceki, adet });
+      if (onceki === undefined) {
+        // the first versioned write of a tab that still has today's names: those parts are about to be stale. In the SAME commit as the
+        // pointer each is overwritten with the empty mark `{ bos: true }`: 2.17 and later never read them (the pointer names a version),
+        // a reader before 2.17 skips a mark and then misses the part, so it refuses (`tablo_bozuk`) and never serves old rows as current
+        const eski = c.dosyalar.get(dosya)?.sekmeler.find((x) => x.sekmeId === s.sekmeId);
+        for (let p = 0; p < Math.ceil((eski?.hucre.length ?? 0) / PARCA_SATIR); p++) bosYazilar.push([`tablo/${tab}~${p}`, { bos: true }]);
+      }
       for (const [v, parcaKumesi] of var_) if (v !== onceki) for (const p of parcaKumesi) silinecek.push(`ortam/${ortam}/tablo/${tab}~v${v}~${p}`);
     }
-    return { parcalar, yeniIsaret, isaretMetni: parcalar.length ? JSON.stringify(Object.fromEntries(yeniIsaret)) : null, silinecek, surumler };
+    return { parcalar, bosYazilar, yeniIsaret, isaretMetni: parcalar.length ? JSON.stringify(Object.fromEntries(yeniIsaret)) : null, silinecek, surumler };
   }
 
   /**
@@ -670,8 +710,8 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
         : { update: { name: belge, fields: alanlarYaz({ n: 1, parcaSurumu: plan.isaretMetni }) }, currentDocument: { exists: false } };
     };
     const boy = (alan) => Buffer.byteLength(JSON.stringify(alan)) + 400;
-    const sonBoy = JSON.stringify(son("x")).length + 2000;
-    const sonAdet = son("x").length + 1;
+    const sonBoy = JSON.stringify(son("x")).length + 2000 + plan.bosYazilar.length * 400;
+    const sonAdet = son("x").length + plan.bosYazilar.length + 1;
     // the parts, cut into commits that fit; the last cut travels with the rest when it still fits
     const dilimler = [];
     let dilim = [];
@@ -696,7 +736,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     }
     let sira = -1;
     const y = await kapi.yazdir((kok) => {
-      const w = [...birlikte.map((p) => olustur(kok, p)), ...son(kok)];
+      const w = [...birlikte.map((p) => olustur(kok, p)), ...son(kok), ...plan.bosYazilar.map(([a, alan]) => ({ update: { name: ad(kok, a), fields: alanlarYaz(alan) } }))];
       sira = w.length;
       w.push(sayac(kok));
       return w;

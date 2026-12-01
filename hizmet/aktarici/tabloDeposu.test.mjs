@@ -42,13 +42,15 @@ async function tohumla(d, g, ortam = "deneme", kim = "yonetici@ofis.test") {
 }
 
 /** A store over a fake Firestore, with one workbook written in. */
-async function kur({ sekmeler = { liste: LISTE, "Ali'nin": [["x"]] }, sinir, canli = false, f = firestoreSahte(), ortam = "deneme" } = {}) {
+async function kur({ sekmeler = { liste: LISTE, "Ali'nin": [["x"]] }, sinir, canli = false, f = firestoreSahte(), ortam = "deneme", eski = true } = {}) {
   const g = googleSahte({ sekmeler });
   const kapi = veritabaniKapisi({ getir: f.getir, saat: () => GUN, canliAcik: () => canli, ...(sinir ? { sinir } : {}) });
   const yeni = () => tabloDeposu({ kapi, getir: g.getir, jeton: async () => "google-jetonu", canliAcik: () => canli, saat: () => GUN });
   const d = yeni();
   const k = await tohumla(d, g, ortam);
   assert.equal(k.ok, true, JSON.stringify(k));
+  // 19-S-04: the import is a versioned write now; most tests here are about ORDINARY writes on a store as release 2.17 left it (today's names, no pointer)
+  if (eski) eskiDeposuYap(f, ortam);
   return { f, g, d, kapi, yeni, yazilan: k };
 }
 
@@ -100,7 +102,7 @@ test("A1 aralıkları: tablo gibi — sekme adı, açık uçlu satır, tüm süt
 });
 
 test("dosyaYaz: kitabı olduğu gibi saklar, her sekmenin özetini söyler", async () => {
-  const { f, yazilan } = await kur();
+  const { f, yazilan } = await kur({ eski: false });
   assert.deepEqual(yazilan.tablolar.map(({ ozet, ...t }) => t), [
     { ad: "liste", sekmeId: 10, satirSayisi: 1000, sutunSayisi: 26, doluSatir: 3 },
     { ad: "Ali'nin", sekmeId: 11, satirSayisi: 1000, sutunSayisi: 26, doluSatir: 1 },
@@ -166,7 +168,7 @@ test("yazCok hep ya da hiç: bir aralık bozuksa hiçbir hücre değişmez, comm
   assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [[{ obje: 1 }]])).kod, "istek_bozuk");
 });
 
-test("sekme 250 satırı aşınca ikinci parça yazılır; her yazma sekmenin TÜM parçalarını sonraki sürümün adıyla yazar (19-S-04)", async () => {
+test("sekme 250 satırı aşınca ikinci parça yazılır; yalnız değişen parça gider", async () => {
   const { f, d, yeni } = await kur();
   assert.equal((await d.duzenle("deneme", DOSYA, "a", [{ appendDimension: { sheetId: 10, dimension: "ROWS", length: 100 } }])).ok, true);
   const bilgi = (await d.bilgi("deneme", DOSYA)).bilgi;
@@ -175,16 +177,17 @@ test("sekme 250 satırı aşınca ikinci parça yazılır; her yazma sekmenin T�
   const onceki = f.commitler().length;
   assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A300", [["UZAK"]])).ok, true);
   const yazilan = f.commitler()[onceki].govde.writes.map((w) => (w.update?.name ?? w.transform.document).split("/documents/")[1]);
-  // both parts of the tab under the next version (the tab was at version 1 from the first write of the workbook), the workbook document (a part was added), history line, counter
-  assert.deepEqual(yazilan.filter((n) => n.startsWith("ortam/deneme/tablo/")).sort(), [`ortam/deneme/tablo/${DOSYA}~10~v2~0`, `ortam/deneme/tablo/${DOSYA}~10~v2~1`]);
+  // part 0 (the padding rows), part 1 (row 300), the workbook document (a part was added), history line, counter, day's counter
+  assert.ok(yazilan.includes(`ortam/deneme/tablo/${DOSYA}~10~0`) && yazilan.includes(`ortam/deneme/tablo/${DOSYA}~10~1`));
   assert.ok(yazilan.includes(`ortam/deneme/tabloDosya/${DOSYA}`));
+  assert.equal(yazilan.filter((n) => n.startsWith("ortam/deneme/tablo/")).length, 2);
   assert.equal(degerOku({ mapValue: { fields: f.koleksiyon("deneme", "tabloDosya")[0][1] } }).sekmeler[0].parcaSayisi, 2);
   assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!A300")).degerler[0], [["UZAK"]]);
-  // the next write over the same tab: again the whole tab, one number higher; the other tab is left alone
+  // a write inside part 1 touches only part 1 (and not the workbook document: nothing about its size changed)
   const once2 = f.commitler().length;
   await d.yaz("deneme", DOSYA, "a", "'liste'!B300", [["bir"]]);
   const adlar = f.commitler()[once2].govde.writes.map((w) => (w.update?.name ?? w.transform.document).split("/documents/")[1]);
-  assert.deepEqual(adlar.filter((n) => n.startsWith("ortam/deneme/tablo/")).sort(), [`ortam/deneme/tablo/${DOSYA}~10~v3~0`, `ortam/deneme/tablo/${DOSYA}~10~v3~1`]);
+  assert.deepEqual(adlar.filter((n) => n.startsWith("ortam/deneme/tablo/")), [`ortam/deneme/tablo/${DOSYA}~10~1`]);
   // a cold reader (another instance) sees the same rows over the part border
   const baska = yeni();
   assert.equal(PARCA_SATIR, 250);
@@ -314,7 +317,7 @@ test("duzenle: bir istek geçersizse hiçbiri uygulanmaz; satır, sütun, sekme 
 test("dosyaYaz yeniden (19-S-04, replaces 'küçülen sekmenin fazla parçaları boş işaretlenir'): a smaller copy is a new version; the old one stays as the previous; only the version before that is removed", async () => {
   const f = firestoreSahte();
   const buyuk = Array.from({ length: 300 }, (_, i) => [`r${i}`]);
-  await kur({ f, sekmeler: { liste: buyuk } });
+  await kur({ f, sekmeler: { liste: buyuk }, eski: false });
   const adlar = () => f.koleksiyon("deneme", "tablo").map(([id]) => id).sort();
   assert.deepEqual(adlar(), [`${DOSYA}~10~v1~0`, `${DOSYA}~10~v1~1`]);
   const d = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir, saat: () => GUN }), saat: () => GUN });
@@ -331,7 +334,7 @@ test("dosyaYaz yeniden (19-S-04, replaces 'küçülen sekmenin fazla parçaları
 
 test("eksik bir parça asla boş satır diye sunulmaz; Google okumasının hataları adıyla söylenir", async () => {
   const { f, yeni } = await kur({ sekmeler: { liste: Array.from({ length: 300 }, (_, i) => [`r${i}`]) } });
-  for (const ad of [...f.belgeler.keys()]) if (ad.endsWith("~10~v1~1")) f.belgeler.delete(ad); // a test-only break of the fake store
+  for (const ad of [...f.belgeler.keys()]) if (ad.endsWith("~10~1")) f.belgeler.delete(ad); // a test-only break of the fake store
   const taze = yeni();
   assert.equal((await taze.oku("deneme", DOSYA, "'liste'!A1")).kod, "tablo_bozuk");
   for (const [durum, kod] of [[401, "giris_yok"], [403, "kopya_okunamadi"], [404, "kopya_okunamadi"], [429, "kota"], [500, "baglanti_yok"]]) {
@@ -566,10 +569,10 @@ function surumluParcaKoy(f, sekmeId, surum, deger, ortam = "deneme") {
     f.belgeler.set(`${f.kok}/ortam/${ortam}/tablo/${kimlik[0]}~${kimlik[1]}~v${surum}~${kimlik[2]}`, { fields: { ...b.fields, satirlar: metinAlani(JSON.stringify(satirlar)) }, updateTime: b.updateTime });
   }
 }
-function isaretKoy(f, isaret, ortam = "deneme") {
+function isaretKoy(f, isaret, ortam = "deneme", zaman = "2099-01-01T00:00:00Z") {
   const b = f.belgeler.get(SURUM_BELGESI(f, ortam));
   b.fields.parcaSurumu = metinAlani(typeof isaret === "string" ? isaret : JSON.stringify(isaret));
-  b.updateTime = "2099-01-01T00:00:00Z"; // the counter document changed: a reader that remembered the old state reads again
+  b.updateTime = zaman; // the counter document changed: a reader that remembered the old state reads again
 }
 const ilkHucre = async (d, aralik = "'liste'!A1") => (await d.okuCok("deneme", DOSYA, [aralik])).degerler?.[0]?.[0]?.[0];
 
@@ -621,4 +624,87 @@ test("17-S-04: a missing pointed part is an error (tablo_bozuk), never today's n
   assert.equal((await yeni().okuCok("deneme", DOSYA, ["'liste'!A1"])).kod, "tablo_bozuk");
   isaretKoy(f, { [`${DOSYA}~${liste}`]: "v2" });
   assert.equal((await yeni().okuCok("deneme", DOSYA, ["'liste'!A1"])).kod, "tablo_bozuk");
+});
+
+// ---- 17-S-07: an ordinary write follows the pointer (never creates a version, never moves the pointer) ----
+const YAZILAN_ADLAR = (f, n = 1) => f.commitler().slice(-n).flatMap((c) => c.govde.writes.map((w) => w.update?.name ?? w.transform?.document)).filter(Boolean).map((a) => a.slice(a.indexOf("/ortam/") + 7));
+const parcaAdlari = (f) => PARCALAR(f).map(([n]) => n.slice(n.indexOf("/ortam/") + 7)).sort();
+const sekmeNo = async (d, ad = "liste") => (await d.bilgi("deneme", DOSYA)).bilgi.sekmeler.find((s) => s.ad === ad).sekmeId;
+
+test("17-S-07: with no pointer an ordinary write names exactly the documents it always did", async () => {
+  const { f, yeni } = await kur();
+  const d = yeni();
+  const liste = await sekmeNo(d);
+  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A2", [["D-9999"]])).ok, true);
+  const adlar = YAZILAN_ADLAR(f);
+  assert.ok(adlar.includes(`deneme/tablo/${DOSYA}~${liste}~0`));
+  assert.equal(adlar.some((a) => a.includes("~v")), false);
+});
+
+test("17-S-07: on a pointed tab an edit, a new part and a growth all land in the pointed version's names; today's names of that tab stay as they were", async () => {
+  const f = firestoreSahte();
+  const { d: tohum } = await kur({ f, sekmeler: { liste: Array.from({ length: 250 }, (_, i) => [`r${i + 1}`]) } });
+  const liste = await sekmeNo(tohum);
+  surumluParcaKoy(f, liste, 2, "r1");
+  isaretKoy(f, { [`${DOSYA}~${liste}`]: 2 });
+  const eskiler = JSON.stringify(PARCALAR(f).filter(([n]) => n.endsWith(`~${liste}~0`)).map(([n, b]) => [n, b.fields]));
+  const d = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir, saat: () => GUN }), saat: () => GUN });
+  // an edit
+  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A2", [["DEĞİŞTİ"]])).ok, true);
+  assert.ok(YAZILAN_ADLAR(f).includes(`deneme/tablo/${DOSYA}~${liste}~v2~0`));
+  assert.equal(YAZILAN_ADLAR(f).some((a) => a.includes(`tablo/${DOSYA}~${liste}~0`)), false);
+  // an added row that makes a second part
+  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A251", [["YENİ"]])).ok, true);
+  assert.ok(YAZILAN_ADLAR(f).includes(`deneme/tablo/${DOSYA}~${liste}~v2~1`));
+  // a growth of the grid
+  assert.equal((await d.duzenle("deneme", DOSYA, "a", [{ appendDimension: { sheetId: liste, dimension: "COLUMNS", length: 2 } }])).ok, true);
+  assert.equal(YAZILAN_ADLAR(f).some((a) => /tablo\/[^/]*~\d+~\d+$/.test(a) && a.includes(`~${liste}~`) && !a.includes("~v")), false);
+  // read back by a fresh reader (the pointed version), today's names untouched, no version made, pointer unmoved
+  const taze = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir, saat: () => GUN }), saat: () => GUN });
+  assert.deepEqual((await taze.okuCok("deneme", DOSYA, ["'liste'!A1:A2", "'liste'!A251"])).degerler, [[["r1"], ["DEĞİŞTİ"]], [["YENİ"]]]);
+  assert.equal(JSON.stringify(PARCALAR(f).filter(([n]) => n.endsWith(`~${liste}~0`)).map(([n, b]) => [n, b.fields])), eskiler);
+  assert.deepEqual(parcaAdlari(f).filter((a) => a.includes("~v")).map((a) => a.replace(/^.*tablo\//, "")), [`${DOSYA}~${liste}~v2~0`, `${DOSYA}~${liste}~v2~1`]);
+  assert.equal(JSON.parse(f.belgeler.get(SURUM_BELGESI(f)).fields.parcaSurumu.stringValue)[`${DOSYA}~${liste}`], 2);
+});
+
+test("17-S-07: a pointer that moves between the read and the write never mixes: the write is refused whole and tried again from the new pointer", async () => {
+  const { f, yeni } = await kur();
+  const liste = await sekmeNo(yeni());
+  surumluParcaKoy(f, liste, 2, "no");
+  surumluParcaKoy(f, liste, 3, "no");
+  isaretKoy(f, { [`${DOSYA}~${liste}`]: 2 });
+  const d = yeni();
+  assert.equal(await ilkHucre(d), "no"); // read: pointer says 2
+  const v2 = JSON.stringify([...f.belgeler].filter(([n]) => n.includes("~v2~")));
+  f.hook.once = async () => isaretKoy(f, { [`${DOSYA}~${liste}`]: 3 }, "deneme", "2099-02-02T00:00:00Z"); // somebody moves the pointer just before our commit
+  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [["SON"]])).ok, true);
+  assert.equal(JSON.stringify([...f.belgeler].filter(([n]) => n.includes("~v2~"))), v2, "nothing written into the version the pointer left");
+  assert.equal(await ilkHucre(yeni()), "SON"); // landed in v3
+  // moved to a version that does not exist: refused, nothing written
+  isaretKoy(f, { [`${DOSYA}~${liste}`]: 9 }, "deneme", "2099-03-03T00:00:00Z");
+  const once = f.commitler().length;
+  assert.equal((await yeni().yaz("deneme", DOSYA, "a", "'liste'!A1", [["X"]])).kod, "tablo_bozuk");
+  assert.equal(f.commitler().length, once);
+});
+
+test("17-S-07: a pointer that cannot be understood refuses the write", async () => {
+  const { f, yeni } = await kur();
+  isaretKoy(f, "{kirik");
+  const once = f.commitler().length;
+  assert.equal((await yeni().yaz("deneme", DOSYA, "a", "'liste'!A1", [["X"]])).kod, "tablo_bozuk");
+  assert.equal(f.commitler().length, once);
+});
+
+test("17-S-07: a backup of a store with a pointed tab holds that tab's current rows", async () => {
+  const { paketKur } = await import("./yedek.mjs");
+  const { f, yeni } = await kur();
+  const liste = await sekmeNo(yeni());
+  surumluParcaKoy(f, liste, 2, "no");
+  isaretKoy(f, { [`${DOSYA}~${liste}`]: 2 });
+  const d = yeni();
+  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A2", [["PAKETE-GİRER"]])).ok, true);
+  const p = paketKur(await yeni().anlik("deneme"), { zaman: GUN, surum: "t", ortam: "deneme" });
+  const { zipAc } = await import("./zip.mjs");
+  const hepsi = [...zipAc(p.zip)].map(([a, v]) => v.toString("utf8")).join("\n");
+  assert.ok(hepsi.includes("PAKETE-GİRER"));
 });

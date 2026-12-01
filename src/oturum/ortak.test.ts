@@ -22,10 +22,10 @@ function yilEkle(m: Magaza, yil: string, isaret: string): Magaza {
   return { ...m, dosyalar: { ...m.dosyalar, [`masraf:${yil}`]: kopya } };
 }
 
-describe("ofisIzgara · masraf from every year", () => {
+describe("ofisFotografi · masraf from every year", () => {
   it("returns the expenses of both 2026 and 2027, newest year first, each row tagged with its year", async () => {
     const m = yilEkle(await bagla(), "2027", "Z");
-    const g = ofisIzgara(m);
+    const g = ofisFotografi(m);
     const masraf = g?.masraf ?? [];
     const yilSutunu = (masraf[0]?.length ?? 1) - 1;
     expect(masraf[0]?.[yilSutunu]).toBe("YIL");
@@ -36,7 +36,7 @@ describe("ofisIzgara · masraf from every year", () => {
 
   it("still returns the 2026 rows alone when only one year exists", async () => {
     const m = await bagla();
-    const masraf = ofisIzgara(m)?.masraf ?? [];
+    const masraf = ofisFotografi(m)?.masraf ?? [];
     expect(masraf.length).toBeGreaterThan(1);
     expect(new Set(masraf.slice(1).map((s) => s[s.length - 1]))).toEqual(new Set(["2026"]));
   });

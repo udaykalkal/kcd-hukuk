@@ -3,9 +3,6 @@ import type { OkunanKayit } from "../../veri/oku";
 /** The kinds of row a remark is built for. */
 export type NotTuru = "tahsilat" | "masraf" | "anlasma" | "dosya" | "durusma" | "diger";
 
-/** The kind a collection's rows are remarked as. */
-export const NOT_TURU: Readonly<Record<string, NotTuru>> = { tahsilatlar: "tahsilat", masraflar: "masraf", anlasmalar: "anlasma", dosyalar: "dosya", durusmalar: "durusma" };
-
 const ham = (k: Pick<OkunanKayit, "alanlar">, ...alanlar: string[]): string => {
   for (const a of alanlar) {
     const h = (k.alanlar[a]?.ham ?? "").trim();

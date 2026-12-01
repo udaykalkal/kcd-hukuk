@@ -209,6 +209,15 @@ const taksitOzeti = (l: readonly XK[]): TaksitOzeti => ({ adet: l.length, tutar:
 const gecen = (x: XK, s: MaliSecenek): boolean => x.vade !== "" && x.vade < s.simdi;
 const buAy = (x: XK, s: MaliSecenek): boolean => x.vade >= s.simdi && x.vade.startsWith(s.simdi.slice(0, 7));
 
+/**
+ * The kayıt nos of the expense rows inside the period and the filters, the removed, cancelled and refunded ones included (the ledger
+ * lists them, only the sums leave them out). A row without a readable day is inside only when the period is open ("Tümü").
+ */
+export function masrafKayitNolari(g: MaliGirdi, s: MaliSecenek): Set<string> {
+  const e = evren(g, s, s);
+  return new Set([...e.ms, ...e.gecersizMs].map((k) => kayitAnahtari(k.g.kayitNo)));
+}
+
 /** The cards of the Özet: every figure of one period and one set of filters. */
 export function maliOzet(g: MaliGirdi, s: MaliSecenek): MaliOzet {
   const e = evren(g, s, s);

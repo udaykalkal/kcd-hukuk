@@ -473,3 +473,36 @@ describe("undated records (found on live: the warning said 5, the window listed 
     expect(maliOzet(g, S).tarihsiz.masrafAdet).toBe(l.length);
   });
 });
+
+/** 17-K-04 (open question c): the expense list under a period and the büro / sorumlu filters. The list is built from the same rows as the cards. */
+describe("the expense list obeys the period and the filters (17-K-04)", () => {
+  const toplam = (l: readonly { tutar: number; kod: string }[]): number => l.filter((x) => x.kod === "TRY").reduce((a, x) => a + x.tutar, 0);
+  const kombinasyonlar: [string, MaliSecenek][] = [
+    ["period only", { ...S, bas: "2026-03-01", bit: "2026-03-31" }],
+    ["büro only", { ...S, buro: ["İstanbul"] }],
+    ["period and büro", { ...S, bas: "2026-03-01", bit: "2026-03-31", buro: ["İstanbul"] }],
+    ["period, büro and sorumlu", { ...S, bas: "2026-01-01", bit: "2026-12-31", buro: ["İstanbul"], sorumlu: ["AY"] }],
+    ["sorumlu Sorumlusuz", { ...S, sorumlu: [SORUMLUSUZ] }],
+  ];
+  for (const [ad, sec] of kombinasyonlar) {
+    it(`${ad}: gider, yansıtılan and tahsil edilen lists add up to their cards`, () => {
+      const o = maliOzet(ofis(), sec);
+      expect(toplam(satirlar(ofis(), sec, { hedef: "gider" }))).toBe(o.masraf.gider);
+      expect(toplam(satirlar(ofis(), sec, { hedef: "yansitilan" }))).toBe(o.masraf.yansitilan);
+      expect(toplam(satirlar(ofis(), sec, { hedef: "tahsilEdilen" }))).toBe(o.masraf.tahsilEdilen);
+    });
+  }
+
+  it("names the rows: March 2026 and the İstanbul büro keep only X-1; Ankara's, the client-less, the 2025 and the November rows go", () => {
+    const sec: MaliSecenek = { ...S, bas: "2026-03-01", bit: "2026-03-31", buro: ["İstanbul"] };
+    expect(satirlar(ofis(), sec, { hedef: "gider" }).map((x) => x.kayitNo)).toEqual(["X-1"]);
+    // the advance row (gelir) of the same month and büro is in the advance list only
+    expect(satirlar(ofis(), sec, { hedef: "tahsilEdilen" }).map((x) => x.kayitNo)).toEqual(["X-2"]);
+  });
+
+  it("the undated expense is outside a bounded period and inside Tümü, with the büro filter it needs a client", () => {
+    expect(satirlar(ofis(), { ...S, bas: "2026-01-01", bit: "2026-12-31" }, { hedef: "gider" }).map((x) => x.kayitNo)).not.toContain("X-4");
+    expect(satirlar(ofis(), S, { hedef: "gider" }).map((x) => x.kayitNo)).toContain("X-4");
+    expect(satirlar(ofis(), { ...S, buro: ["İstanbul"] }, { hedef: "gider" }).map((x) => x.kayitNo)).not.toContain("X-4");
+  });
+});

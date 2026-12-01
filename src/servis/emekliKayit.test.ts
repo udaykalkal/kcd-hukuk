@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { takvimSahte, type SahteTakvim } from "../google/takvim.sahte";
 import { sureGorunum } from "./sureGorunum";
 import { bugunVeriKur } from "../oturum/bugunVeri";
-import { ofisIzgara } from "../oturum/ortak";
+import { ofisFotografi } from "../oturum/ortak";
 import { SAHTE_DOSYA } from "../oturum/sahteOfis";
 import { kur, type Kurulum } from "../oturum/sahteKur";
 
@@ -32,7 +32,7 @@ const sureNo = (k: Kurulum, baslik: string): string => {
   return sutun(g, "KCD NO")[sutun(g, "SÜRE TÜRÜ").indexOf(baslik)] ?? "";
 };
 const gorunum = (k: Kurulum) => {
-  const o = ofisIzgara(k.o.al().magaza);
+  const o = ofisFotografi(k.o.al().magaza);
   return sureGorunum(o?.sureler, "D-0119", "2026-11-23", hucre(k, DOSYA, "DAVALAR", "D-0119", "SÜRELİ İŞ"), null, "dava", o?.geriAlinanSureler);
 };
 
@@ -48,7 +48,7 @@ describe("an undone süre", () => {
     expect(olaylar(tk)).toEqual([]);
     expect(gorunum(k).acik).toEqual([]);
     expect(gorunum(k).cumle).toBe("");
-    expect(ofisIzgara(k.o.al().magaza)?.sureler?.flat()).not.toContain(no);
+    expect(ofisFotografi(k.o.al().magaza)?.sureler?.flat()).not.toContain(no);
     const m = k.o.al().magaza;
     if (!m) throw new Error("magaza");
     expect(bugunVeriKur(m, { kim: "AY", bekleyen: [], pasifler: [] }).sureler.map((s) => s.kayitNo)).not.toContain(no);

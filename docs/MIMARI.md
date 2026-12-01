@@ -18,6 +18,29 @@ browser ── one HTML page ──► relay (hizmet/aktarici, Cloud Run) ──
   only its own host.
 - **The relay** serves the page to signed-in team members, checks who is asking on every request, and is the only
   door to the data. Run it with exactly one instance: its locks live in memory.
+- **The relay's modules** (`hizmet/aktarici/`). `aktarici.mjs` (about 500 lines) is the thin router and the set-up; the routes
+  keep their paths, only the code moved (17-S-01). Each module is a plain file the `Dockerfile` copies by name, so a new
+  module is added there too (`dockerfile.test.mjs` fails when it is not).
+
+  | Module | Holds |
+  |---|---|
+  | `aktarici.mjs` | the router, the set-up, the table and backup routes, the maintenance switch |
+  | `oturum.mjs` | sign-in and sessions: the signed cookie, session life, the team list, the origin check of a write, the one-line service log |
+  | `sayfalar.mjs` | the pages the relay writes itself (sign-in, folder linking, privacy) and the install tags |
+  | `kasa.mjs` | the vault and the keys (office approval, model keys), the JSON helpers, the one-writer-at-a-time lock |
+  | `modelAdaptor.mjs` | the model adapters: which provider a key belongs to, one answer or a stream, a key's model list |
+  | `modeller.mjs` | the key and model routes, per-person limits and usage counts |
+  | `drive.mjs` | the Drive door (no delete: `silmeIstegiMi`), folder roots, reading copies, the calendar list, zip and UDF readers |
+  | `belgeYolu.mjs` | the document routes (`/aktarici/belge/…`) and the calendar routes |
+  | `oranlar.mjs` | official rates and the Resmî Gazete: the proposals, the review, `POST /aktarici/oran/metinden-adaylar` |
+  | `ictihatYolu.mjs` | the case-law proxy to the machine (`ictihatUyku.mjs` switches it) |
+  | `fotoYolu.mjs` | `GET /aktarici/foto/<id>` (read only) |
+  | `tabloDeposu.mjs` | the table store (`docs/VERITABANI.md` §8.6); `veritabani.mjs` is the one door to Firestore |
+  | `koruma.mjs` | pure security checks (limits, the team-row rules, the photo address rules) |
+  | `yedek.mjs`, `zip.mjs` | backups and their ZIP files; `klasorBagla.mjs` links the program's Drive folders again |
+  | `hesapDayanaklari.mjs`, `hesapGazete.mjs`, `asgariKaynak.mjs`, `resmiOran.mjs`, `oranDeposu.mjs`, `yayinIzleme.mjs` | readers and the store of the official-figure proposals (nothing writes a table without a person's approval) |
+  | `numaraDenetimi.mjs`, `sayfaOnbellek.mjs`, `modelProfili.mjs` | the relay's second wall for phone and identity numbers, the cached page, optional per-model policy |
+
 - **Records** are kept as tables (files → tabs → rows of cells) in Firestore (`docs/VERITABANI.md`). The page's data
   plug is `google/sheetsDb.ts`. The names `sheets`, `sekme` (tab) and "connection file" (`baglanti`, the office
   settings file) come from the time the records were spreadsheets. The program no longer talks to a spreadsheet
@@ -41,13 +64,13 @@ Imports point down this list only. A module never imports one below it.
 | # | Folder | Holds | May import |
 |---|---|---|---|
 | 1 | `cekirdek/` | money (Kurus), dates (injected clock, Europe/Istanbul), Turkish text folding, record ids, deadline rules, error codes with their one Turkish text table, answer types | nothing |
-| 2 | `sema/` | one description per tab kind: field types, headings and their aliases, derived columns, format steps | 1 |
+| 2 | `sema/` | one description per tab kind: field types, headings and their aliases, derived columns | 1 |
 | 3 | `google/` | plugs to the outside: table store, Drive, Calendar, backups, model, device storage. Real adapters and fakes | 1 |
 | 4 | `gizlilik/` | the privacy gate: `hazirla` is the only way to build a model request | 1, 2 |
 | 5 | `veri/` | read path (table → records), the `Plan` type, the one executor | 1, 2, 3 |
 | 6 | `alan/<slice>/` | the domain: commands are pure planners, queries live in `sorgu*.ts` | 1, 2, other slices, 5 (types only) |
 | 7 | `oturum/` | connect, the in-memory store, profile, waiting list, calendar follow-up. No React | 1–6 |
-| 8 | `servis/` | export, document reading, agent, case law. Returns results; writes no records | 1–7 |
+| 8 | `servis/` | export, document reading, agent, case law. Returns results. It never writes a cell itself: where it changes records (`birlestirKos`, `eslesmemisKos`, `gorevTemizleKos`, `yazimKos`, `topluIceAktar`, `belgeDrive`, `kayitKlasoru`) it runs a named command through `oturum` (§4) | 1–7 |
 | 9 | `ui/` | `ds/` design system, `kancalar/` hooks, `app/` shell, `ekranlar/` screens | 1, 7, 8; from 6 only `sorgu*` files and types |
 
 Screens never import a planner: `oturum` exposes the command list and runs a command by name.
@@ -105,14 +128,22 @@ A retry decides by state: the new value is there → done; the old value is ther
   is refused, never rounded.
 - "Today" comes from one injected clock in Europe/Istanbul. No module reads the system date directly.
 
-## 6. Schema drift and format steps
+## 6. Schema drift and the one optional column
 
 Columns are found by normalised heading and aliases. An unknown column is kept and never overwritten. A missing column
-makes its fields unavailable and the commands that need them refuse. A duplicate heading or a missing record-number
-heading makes the tab read only.
+makes its fields unavailable and the commands that need them refuse (`sutun_yok`). A duplicate heading or a missing
+record-number heading makes the tab read only.
 
-Format changes are numbered steps recorded per file (`kcd-duzen`). A step is recognised by its effect, never deletes,
-and a failure stops only that file.
+The program does not rewrite or reshape a stored table. There is **one exception**, a short allow-list in
+`veri/istegeBagliSutun.ts`: the optional column **MÜVEKKİLİN SIFATI** (field `sifat`) on DAVALAR and İCRA (the client's side,
+`dosyaSifati`). Nothing adds it on opening an office. The first save that carries a value for it adds its heading as the **new
+last column** of that tab, in the same write as the value; an empty value needs no column. The heading cell must still be
+empty when the write is guarded, so a second person adding the same heading meets a conflict and then finds it present. A
+column not on the list that is missing still refuses with `sutun_yok`. An old table without the column, and an old backup
+without it, read and restore as before.
+
+(The numbered format steps recorded per file as `kcd-duzen` belong to the time the records were spreadsheets; no code in
+`src/` or `hizmet/` runs them any more.)
 
 ## 7. Follow-ups (Calendar, Drive)
 
@@ -130,11 +161,31 @@ never deletes or trashes a Drive file, and the relay refuses a request that woul
 
 - **Server:** records in Firestore; keys and the office approval in Secret Manager. See `docs/VERITABANI.md`.
 - **Page memory:** the snapshot of the office, chats, the undo list.
-- **Browser storage** (prefixed `kcd2:`, every call may throw): preferences; unsaved drafts (written on Çıkış or when
-  another person signs in, at most 25 per person, 30 days) and the waiting list, both encrypted with a key that cannot
+- **Browser storage** (prefixed `kcd2:`, every call may throw): preferences; unsaved drafts (below) and the waiting list, both encrypted with a key that cannot
   be exported. A browser that cannot encrypt keeps nothing. With **Ortak bilgisayar** on, nothing is kept.
 
-An unsaved draft is lost on reload unless it was saved to Drive.
+**Drafts.** A change to a draft is shown at once and written to this device one second later (`OTOMATIK_SAKLAMA_MS`,
+`ui/ekranlar/belge/taslakDurum.ts`); a tab that is hidden or closed does not wait for that second; Çıkış and a change of person
+write the drafts too. The person's drafts come back when the same person signs in again on this device, also after a reload.
+At most 25 per person, only the last 5 versions of a draft, 30 days (`taslakKalici.ts`). On **Ortak bilgisayar**, or in a browser that cannot encrypt, nothing is written and an unsaved draft is lost on
+reload.
+
+**Table parts, versions (read only in 2.17).** A tab is stored in parts of up to 250 rows (`tablo/<file>~<tabId>~<part>`). The store
+also understands a second naming that carries a version, `tablo/<file>~<tabId>~v<n>~<part>`, and a pointer
+`tabloDurum/surum.parcaSurumu` (a JSON text `{"<file>~<tabId>": n}`) that says which version of a tab is current
+(`tabloDeposu.mjs`, `tamYukle`). Where the pointer names a version the reader reads that version whole and ignores parts of
+any other version; where it names none, today's names are read exactly as before; a missing part, or a pointer it cannot
+understand, is an error (`tablo_bozuk`), never a half table. **Nothing writes the new naming or the pointer yet**: this release can
+read both forms, and a later one will write.
+
+**Team photos (read only in 2.17).** A photo cell of a team row (EKİP) holds either the picture itself (a small jpeg, png or webp
+data URL, at most 45,000 characters) or the text `foto:<id>` (`<id>`: 8 to 40 letters, digits, `-`, `_`). The picture of a reference lives in
+its own record `ortam/<environment>/ekipFoto/<id>`, and `GET /aktarici/foto/<id>` (`fotoYolu.mjs`) answers it with its content
+type and `cache-control: private, max-age=300`: 401 `giris_yok` when not signed in, 405 for any other method, 404 `foto_yok`
+for an id of the wrong shape, an unknown id, or a record that is not a small picture. The page's one function for either form is
+`fotoAdresi` (`alan/kisi/foto.ts`): an inline picture as it is, a reference as that route, anything else nothing; a person
+still writes only the inline form. Nothing writes a reference or a photo record yet; a backup carries photo records when they exist
+and a restore writes them back (`docs/VERITABANI.md` §8.5).
 
 **Relay route that makes a workbook: `POST /aktarici/db/tablo/masraf-defteri-ac` `{ yil }`** (`tabloDeposu.masrafDefteriAc`). The only way
 the page causes a new workbook to exist. Any signed-in member; refused during maintenance; `yil` must be the relay clock's Istanbul
@@ -184,6 +235,11 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
   until the store changes. Screens read it through `useSorgu`; they do not walk the tables themselves.
 - **File history** (`alan/dosya/gecmis.ts`): `dosyaGecmisi(foto, kayitNo)` is the whole list for the Geçmiş tab,
   `sonOlaylar(foto, kayitNo, adet)` the short list (8 by default). Both read the picture.
+- **The client's side** (`sifat`, heading `MÜVEKKİLİN SIFATI`, on DAVALAR and İCRA; the soruşturma file kept it already):
+  `dosyaSifati(foto, kayitNo)` (`alan/dosya/sorguSifat.ts`) returns the stored word as the assistant's engine takes it (dava `Davacı`,
+  `Davalı`, `Müdahil`; icra `Alacaklı`, `Borçlu`), or an empty text when it is not said, the file is unknown or retired, or the
+  table has no such column. It writes nothing. The word is written by the ordinary write path (§4); the column itself is added by
+  the one exception in §6.
 - **Dated tables** (`alan/hukuk/tablolar.ts`): `tabloDegeri(depo, ad, tarih, alan?)` answers the figure of a table row that
   holds on a given date, or nothing.
 

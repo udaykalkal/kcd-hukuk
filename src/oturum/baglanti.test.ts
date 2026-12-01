@@ -166,6 +166,15 @@ describe("baglantiCoz: findings that do not stop binding", () => {
     expect(r.ok && r.deger.ekip.find((e) => e.kisa === "ZZ")).toMatchObject({ aktif: false, pin: null });
   });
 
+  it("keeps a photo given by reference `foto:<id>` and drops a plain address (17-K-06)", () => {
+    const a = kopya();
+    const ekip = a["EKİP"] ?? [];
+    if (ekip[1]) ekip[1][8] = "foto:abcd1234";
+    if (ekip[2]) ekip[2][8] = "https://example.test/x.jpg";
+    const r = coz(a);
+    expect(r.ok && r.deger.ekip.map((e) => [e.kisa, e.foto])).toEqual([["AY", "foto:abcd1234"], ["SK", ""]]);
+  });
+
   it("warns when another copy of the program holds the claim", () => {
     const a = kopya();
     a["ETKİN"]?.push(["K-baska", "2.0", "x", "AY", "y"]);

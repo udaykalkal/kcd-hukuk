@@ -1,8 +1,5 @@
 import { liraMetni, type Kurus } from "../../cekirdek/para";
 
-/** Rates are yüzde binde: 38% = 38 000. At most three decimals, so the value is an integer. */
-export type Yb = number & { readonly __b: "yb" };
-
 export type HesapKodu =
   | "tutar_gecersiz"
   | "resmi_deger_yok"

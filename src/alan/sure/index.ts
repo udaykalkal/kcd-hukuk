@@ -14,7 +14,6 @@ export {
 export { planMi, type SurePlan } from "./plan";
 export {
   acikSureler,
-  ivediOnerisi,
   sureKutusu,
   sureKurallari,
   sureYenidenKontrol,

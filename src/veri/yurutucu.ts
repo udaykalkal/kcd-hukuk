@@ -11,6 +11,7 @@ import { adres, anlikKur, hucre, kimlikParcasi, satirAnahtari, sekmeleriOku, typ
 import { araliklar, type Duzenleme } from "./duzenleme";
 import { ozelAdimlar } from "./ozelAdimlar";
 import { izgaraYeterli } from "./izgara";
+import { istegeBagli, sutunuAc } from "./istegeBagliSutun";
 
 export type { SekmeBaglami };
 
@@ -155,7 +156,14 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     if (!a) return { ...cikti, red: hata("bagli_degil") };
     const satir = satirBul(a, h.ref.kayitNo);
     if (typeof satir !== "number") return { ...cikti, red: satir };
-    const kol = a.kolon.get(h.alan);
+    let kol = a.kolon.get(h.alan);
+    if (kol === undefined && istegeBagli(a.sb, h.alan)) {
+      // an optional column the tab does not have yet: an empty value needs none, a value adds its heading in this very write
+      if (kanonik(tanim(a.sb, h.alan)?.tur, h.sonra) === "") continue;
+      const bas = sutunuAc(a, h.alan);
+      if (bas) cikti.duzenlemeler.push(bas);
+      kol = a.kolon.get(h.alan);
+    }
     if (kol === undefined) return { ...cikti, red: hata("sutun_yok", { sutun: h.alan }) };
     const t = tanim(a.sb, h.alan);
     const tur = t?.tur;
@@ -204,8 +212,16 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
         var_ = undefined;
       }
     }
-    const istenen: [string, Deger][] = Object.entries(a.degerler);
-    for (const [alan] of istenen) if (!t.kolon.has(alan)) return { ...cikti, red: hata("sutun_yok", { sutun: alan }) };
+    const istenen: [string, Deger][] = [];
+    for (const [alan, v] of Object.entries(a.degerler)) {
+      if (!t.kolon.has(alan) && istegeBagli(t.sb, alan)) {
+        if (kanonik(tanim(t.sb, alan)?.tur, v) === "") continue;
+        const bas = sutunuAc(t, alan);
+        if (bas) cikti.duzenlemeler.push(bas);
+      }
+      if (!t.kolon.has(alan)) return { ...cikti, red: hata("sutun_yok", { sutun: alan }) };
+      istenen.push([alan, v]);
+    }
     if (var_ || emekli(a.kayitNo)) {
       const kayitAlan = t.sb.kayitAlani;
       const kayitClash = () => cikti.cakismalar.push({ ref: { dosya, sekmeId: a.sekme.sekmeId, kayitNo: a.kayitNo }, alan: kayitAlan, tablodaki: a.kayitNo, benimki: a.kayitNo });

@@ -30,10 +30,24 @@ const DURUSMA = ["TARİH", "GÜN", "SAAT", "DAVACI", "DAVALI", "MAHKEME", "DOSYA
 
 describe("office heading lists", () => {
   it("reads every mapped case heading and leaves the unnamed columns unknown", () => {
-    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "DAVA TARİHİ", "DAVA YERİ", "MAHKEME", "ESAS NO", "MÜVEKKİL", "KARŞI TARAF", "DAVA KONUSU", "HANGİ AŞAMADA", "DURUŞMA TARİHİ", "BAĞLI DOSYA", "BAĞLANTILI İCRA DOSYASI", "TEMİNAT TÜRÜ", "TEMİNAT TUTARI", "NOTLAR", "SÜRELİ İŞ", "KCD NO", "MÜVEKKİL NO", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "DAVA TÜRÜ", "ÖNCEKİ DOSYA", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "DAVA DEĞERİ"], DAVA_ALAN, []);
-    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "TAKİP TARİHİ", "ADLİYE", "İCRA DAİRESİ", "ESAS NO", "MÜVEKKİL", "KARŞI TARAF (BORÇLU)", "TAKİP TÜRÜ", "SAFAHAT", "TAKİBİN MAHİYETİ", "TAKİPTE KESİNLEŞEN MİKTAR", "BAĞLANTILI DOSYA (MAHKEME / ESAS)", "TEMİNAT BİLGİSİ", "TEMİNAT TUTARI", "TEMİNAT SON DURUMU", "MEKTUP TESLİM TARİHİ / TESLİM ALAN", "VEKALET ÜCRETİ", "ÖDEME TARİHİ", "MÜVEKKİLE GÖNDERİLEN / TARİHİ", "NOTLAR", "SÜRELİ İŞ", "KCD NO", "MÜVEKKİL NO", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "BAĞLI DAVA", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "ALACAK TUTARI", "KONU"], ICRA_ALAN, []);
+    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "DAVA TARİHİ", "DAVA YERİ", "MAHKEME", "ESAS NO", "MÜVEKKİL", "KARŞI TARAF", "DAVA KONUSU", "HANGİ AŞAMADA", "DURUŞMA TARİHİ", "BAĞLI DOSYA", "BAĞLANTILI İCRA DOSYASI", "TEMİNAT TÜRÜ", "TEMİNAT TUTARI", "NOTLAR", "SÜRELİ İŞ", "KCD NO", "MÜVEKKİL NO", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "DAVA TÜRÜ", "ÖNCEKİ DOSYA", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "DAVA DEĞERİ"], DAVA_ALAN, [], ["sifat"]);
+    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "TAKİP TARİHİ", "ADLİYE", "İCRA DAİRESİ", "ESAS NO", "MÜVEKKİL", "KARŞI TARAF (BORÇLU)", "TAKİP TÜRÜ", "SAFAHAT", "TAKİBİN MAHİYETİ", "TAKİPTE KESİNLEŞEN MİKTAR", "BAĞLANTILI DOSYA (MAHKEME / ESAS)", "TEMİNAT BİLGİSİ", "TEMİNAT TUTARI", "TEMİNAT SON DURUMU", "MEKTUP TESLİM TARİHİ / TESLİM ALAN", "VEKALET ÜCRETİ", "ÖDEME TARİHİ", "MÜVEKKİLE GÖNDERİLEN / TARİHİ", "NOTLAR", "SÜRELİ İŞ", "KCD NO", "MÜVEKKİL NO", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "BAĞLI DAVA", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "ALACAK TUTARI", "KONU"], ICRA_ALAN, [], ["sifat"]);
     acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "BAŞVURU TARİHİ", "ADLİYE", "SAVCILIK", "SORUŞTURMA NO", "MÜVEKKİL", "KARŞI TARAF", "SORUŞTURMA KONUSU", "MÜVEKKİLİN SIFATI", "CMK", "AŞAMA", "SONUÇ", "AÇIKLAMALAR", "KCD NO", "MÜVEKKİL NO", "BAĞLI DAVA", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR"], SORUSTURMA_ALAN, []);
     acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "BAŞVURU TARİHİ", "ADLİYE", "ARABULUCULUK BÜROSU", "BÜRO NO", "MÜVEKKİL", "KARŞI TARAF", "ROL", "UYUŞMAZLIK TÜRÜ", "DAVA ŞARTI / İHTİYARİ", "BAŞVURAN", "DİĞER TARAF(LAR)", "TOPLANTI TARİHLERİ", "SONUÇ", "SON TUTANAK TARİHİ", "NOTLAR", "KCD NO", "MÜVEKKİL NO", "BAĞLI DAVA", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "KONU"], ARABULUCULUK_ALAN, []);
+  });
+
+  it("reads the client's side on dava and icra files, and an old file without the column keeps working (17-K-07)", () => {
+    for (const alanlar of [DAVA_ALAN, ICRA_ALAN]) {
+      const tam_ = ["KCD NO", "DURUM", "MÜVEKKİLİN SIFATI"];
+      const yeni = tabloOku(tam_, [["D-0001", "Derdest", "Davalı"]], alanlar);
+      expect(yeni.ok && yeni.deger.satirlar).toEqual([{ kayit: "D-0001", durum: "Derdest", sifat: "Davalı" }]);
+      expect(yeni.ok && yeni.deger.bilinmeyen).toEqual([]);
+      const eski = tabloOku(["KCD NO", "DURUM"], [["D-0001", "Derdest"]], alanlar);
+      expect(eski.ok && eski.deger.satirlar).toEqual([{ kayit: "D-0001", durum: "Derdest" }]);
+      expect(eski.ok && eski.deger.eksik).toContain("sifat");
+      const kisa = tabloOku(["KCD NO", "SIFAT"], [["D-0001", "Borçlu"]], alanlar);
+      expect(kisa.ok && kisa.deger.satirlar).toEqual([{ kayit: "D-0001", sifat: "Borçlu" }]);
+    }
   });
 
   it("reads the müvekkil headings, including both office folders", () => {
