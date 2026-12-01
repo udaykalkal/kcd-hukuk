@@ -113,7 +113,7 @@
 
 .ke-menu { min-width: 28px; padding: 0 var(--s-2); font-weight: var(--w-600); letter-spacing: .06em; }
 
-.ke-yap, .ke-sonuc { white-space: nowrap; }
+.ke-yap, .ke-sonuc, .ke-akilli { white-space: nowrap; }
 
 /* Takvime ekle: the line in the add and edit windows, and the small mark on a row */
 

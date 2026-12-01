@@ -15,7 +15,7 @@ import { TARAF_SECENEKLERI, tarafSorulur, tarafiIsle } from "./taslakTarafi";
 const BOS_DOSYA: KagitDosya = { tur: "dava", kayitNo: "", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" };
 
 /** The kind (none chosen at first) and the optional short instruction of a new draft; `yaz` opens the draft, or does nothing while something is missing. */
-function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string, onAc: (id: string) => void, sablonBaslangic = "") {
+function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string, onAc: (id: string) => void, sablonBaslangic = "", turBaslangic = "") {
   const o = useOturumOpsiyonel();
   const ofis = useOfisSablonlari();
   // a dava or icra record that does not say which side our client is: the lawyer says it here; it is kept on the file only when the box is ticked
@@ -23,7 +23,7 @@ function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string
   const [kaydet, setKaydet] = useState(false);
   const taraflar = tarafSorulur(dosyaHam) ? TARAF_SECENEKLERI[dosyaHam.tur] : null;
   const dosya = dosyaHam && taraflar ? { ...dosyaHam, sifat: taraf } : dosyaHam;
-  const [turAd, setTurAd] = useState("");
+  const [turAd, setTurAd] = useState(turBaslangic);
   const [sablonId, setSablonId] = useState(sablonBaslangic);
   const [talimat, setTalimat] = useState("");
   const [serbest,setSerbest] = useState(false);
@@ -195,11 +195,11 @@ export function YeniBelge({
 }
 
 /** "Yeni belge" in the Yeni window: the same questions; the draft opens on the dosya page (or the Belgeler list when no dosya was chosen). */
-export function YeniBelgeFormu({ dosya, zaman, kim, sablon, onAc, onBitti, onKapat }: { dosya: KagitDosya | null; zaman: string; kim: string; /** The office template to start from, when "Bununla yaz" opened this. */ sablon?: string; onAc: (id: string, dosyaNo: string) => void } & Pick<YeniFormOz, "onBitti" | "onKapat">) {
+export function YeniBelgeFormu({ dosya, zaman, kim, sablon, tur: turAdi, onAc, onBitti, onKapat }: { dosya: KagitDosya | null; zaman: string; kim: string; /** The office template to start from, when "Bununla yaz" opened this. */ sablon?: string; /** The kind of paper chosen to begin with (the file's primary button named it). */ tur?: string; onAc: (id: string, dosyaNo: string) => void } & Pick<YeniFormOz, "onBitti" | "onKapat">) {
   const t = useBelgeTaslagi(dosya, zaman, kim, (id) => {
     onAc(id, dosya?.kayitNo ?? "");
     onBitti({ etkinlik: null, bekliyor: false });
-  }, sablon);
+  }, sablon, turAdi ?? "");
   function gonder(e: FormEvent) {
     e.preventDefault();
     void t.yaz();

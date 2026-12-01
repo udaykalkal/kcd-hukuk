@@ -16,6 +16,7 @@ import { ASAMA_ADIMLARI } from "../../../alan/dosya/sorguAsama";
 import { LISTE_SEKME, TUR_AD } from "./dosyaTur";
 import { useKlasoruAc } from "./KlasoruSimdiAc";
 import type { SiraSatiri } from "./siradaki";
+import type { AkilliEylem } from "./akilliEylem";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 import { Kapsul, ListeKarti, ListeSatiri, YanDugme, type ListeTon, type YanKontrol } from "../../ds";
 
@@ -24,7 +25,7 @@ const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 /** The kind colour of the next thing: a hearing blue, a deadline red, the "sonraki" cell of the sheet neutral. */
 const SIRA_TONU: Record<SiraSatiri["tur"], ListeTon> = { durusma: "durusma", sure: "sure", sonraki: "gok" };
 
-/** What "+ Ekle" offers on a dosya: the kinds of the Yeni window that can be tied to a dosya, with this dosya already chosen. */
+/** What the split button's menu ("+ Yeni") offers on a dosya: the kinds of the Yeni window that can be tied to a dosya, with this dosya already chosen. */
 const EKLENEBILIR = ["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf"] as const;
 
 const EKLE_IKONU = { Duruşma: KAYIT_IKONU.durusma, Süre: KAYIT_IKONU.sure, Görev: KAYIT_IKONU.gorev, Toplantı: KAYIT_IKONU.toplanti, Not: KAYIT_IKONU.not, Tahsilat: KAYIT_IKONU.tahsilat, Masraf: KAYIT_IKONU.masraf } as const;
@@ -62,6 +63,9 @@ export interface DosyaBasligiGirdi {
   onTur?: () => void;
   onRapor?: () => void;
   onYeniBelge: () => void;
+  /** The one primary action the fixed rules chose for this file (`akilliEylem`), and what pressing it does. */
+  akilli: AkilliEylem;
+  onAkilli: (e: AkilliEylem) => void;
   /** The right panel's show/hide control; absent when the page has no panel. */
   yan: YanKontrol | undefined;
 }
@@ -164,16 +168,26 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
               </>
             )}
           </AcilirMenu>
-          <AcilirMenu etiket="+ Ekle" sinif="btn bw-caret" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
-            {(kapat) => (
-              <>
-                {EKLENEBILIR.map((k) => (
-                  <MenuOgesi key={k} ikon={EKLE_IKONU[k]} onClick={() => { kapat(); yeni.ac(k, { dosya: g.kayit }); }}>{k}</MenuOgesi>
-                ))}
-                <MenuOgesi ikon={KAYIT_IKONU.belge} onClick={() => { kapat(); g.onYeniBelge(); }}>Belge</MenuOgesi>
-              </>
-            )}
-          </AcilirMenu>
+          <span className="dyh-bolunmus">
+            {g.akilli.tur === "devam" && (g.devamYollari?.length ?? 0) > 1 ? (
+              // a decided file can go on in more than one way: the primary button asks which
+              <AcilirMenu etiket={g.akilli.etiket} sinif="btn primary dyh-ana" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
+                {(kapat) => g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" onClick={() => { kapat(); g.onDevam?.(i); }}>{etiket}</MenuOgesi>)}
+              </AcilirMenu>
+            ) : g.akilli.tur !== "yeni" ? (
+              <button type="button" className="btn primary dyh-ana" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => g.onAkilli(g.akilli)}>{g.akilli.etiket}</button>
+            ) : null}
+            <AcilirMenu etiket={g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle"} {...(g.akilli.tur === "yeni" ? {} : { ikon: "chevD" as const })} sinif={g.akilli.tur === "yeni" ? "btn primary bw-caret dyh-ana" : "btn primary icon dyh-ek"} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
+              {(kapat) => (
+                <>
+                  {EKLENEBILIR.map((k) => (
+                    <MenuOgesi key={k} ikon={EKLE_IKONU[k]} onClick={() => { kapat(); yeni.ac(k, { dosya: g.kayit }); }}>{k}</MenuOgesi>
+                  ))}
+                  <MenuOgesi ikon={KAYIT_IKONU.belge} onClick={() => { kapat(); g.onYeniBelge(); }}>Belge</MenuOgesi>
+                </>
+              )}
+            </AcilirMenu>
+          </span>
         </div>
       </div>
       <p className="dyh-olgu">
