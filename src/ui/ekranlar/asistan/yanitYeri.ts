@@ -21,3 +21,8 @@ export function kartOzeti(metin: string, satirSayisi = 6): { baslik: string; sat
   const [ilk = "", ...gerisi] = satirlar;
   return { baslik: ilk.length > 90 ? `${ilk.slice(0, 87)}…` : ilk, satirlar: gerisi.slice(0, satirSayisi), kalan: Math.max(0, gerisi.length - satirSayisi) };
 }
+
+/** The name of an open deadline as the suggestion "{süre} dilekçesi" needs it: no "Süre ·" lead and no "dilekçesi" of its own ("Süre · Cevaba cevap dilekçesi" gives "Cevaba cevap"). */
+export function sureAdiTemizle(ne: string): string {
+  return ne.replace(/^\s*Süre\s*·\s*/i, "").replace(/\s+dilekçe(?:si)?\s*$/i, "").trim();
+}

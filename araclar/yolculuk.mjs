@@ -477,7 +477,7 @@ const YOLCULUKLAR = [
     },
   },
   {
-    ad: "Dosyanın Agent paneli: Emsal bul → sorular dosyadan → aday → Dosyanın emsallerine ekle → Konuşmaya dön",
+    ad: "Dosyanın Asistan paneli: /emsal → sorular dosyadan → aday → Dosyanın emsallerine ekle → Konuşmaya dön",
     async calis(tarayici, adres) {
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=model");
       await baglanVeKisi(sayfa);
@@ -485,8 +485,9 @@ const YOLCULUKLAR = [
       u.hash = "#dosyalar?k=D-0001";
       await sayfa.goto(u.toString());
       const panel = sayfa.getByRole("complementary", { name: "Dosya paneli" });
-      await panel.getByRole("button", { name: "Araçlar" }).click();
-      await panel.getByRole("button", { name: "Emsal bul" }).click();
+      // the lawyer types the slash word and chooses it with Enter; the precedent steps open beside the conversation
+      await panel.getByLabel("Asistana yazın").fill("/emsal");
+      await panel.getByLabel("Asistana yazın").press("Enter");
       await panel.getByRole("button", { name: "Emsal bul" }).click();
       await panel.getByLabel("1. hukuki soru").waitFor();
       await panel.getByRole("button", { name: "Ara ve puanla" }).click();
@@ -496,7 +497,29 @@ const YOLCULUKLAR = [
       await kart.getByRole("button", { name: "Dosyanın emsallerine ekle" }).first().click();
       await kart.getByText("Eklendi", { exact: true }).waitFor();
       await panel.getByRole("button", { name: "Konuşmaya dön" }).click();
-      await panel.getByLabel("Agent’a yazın").waitFor();
+      await panel.getByLabel("Asistana yazın").waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "Asistan: düz yazı gider, /komut tek tur için çip kurar, yazılan yazı kutuda kalır",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=model");
+      await baglanVeKisi(sayfa);
+      const u = new URL(sayfa.url());
+      u.hash = "#asistan";
+      await sayfa.goto(u.toString());
+      const kutu = sayfa.getByLabel("Asistana yazın");
+      await kutu.fill("Kira artış oranı nedir?");
+      await sayfa.getByRole("button", { name: "Gönder", exact: true }).click();
+      await sayfa.getByText("Kaynaklar:").first().waitFor();
+      // three controls only, a command sets one chip and leaves the typed words
+      bekle((await sayfa.getByRole("group", { name: "Yazma denetimleri" }).getByRole("button").count()) === 3, "kutuda üç denetim olmalı");
+      await kutu.fill("kira alacağı /eksik");
+      await kutu.press("Enter");
+      await sayfa.getByRole("button", { name: "İşi kaldır: Eksikleri bul" }).waitFor();
+      bekle((await kutu.inputValue()) === "kira alacağı", "yazılan yazı kutuda kalmalı");
       await baglam.close();
       return sorunlar;
     },

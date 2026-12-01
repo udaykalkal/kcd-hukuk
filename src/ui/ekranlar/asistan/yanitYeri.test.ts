@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belgeOlarakAcilabilir, kagitBasligiVar, kartOzeti } from "./yanitYeri";
+import { belgeOlarakAcilabilir, kagitBasligiVar, kartOzeti, sureAdiTemizle } from "./yanitYeri";
 
 describe("where an answer can go", () => {
   it("a short plain answer cannot become a paper; a paper job's answer always can", () => {
@@ -18,5 +18,10 @@ describe("where an answer can go", () => {
   it("the card shows the first line as the title and the next lines", () => {
     const k = kartOzeti("Başlık\n\nBir\nİki\nÜç\nDört\nBeş\nAlt\nYedi", 3);
     expect(k).toEqual({ baslik: "Başlık", satirlar: ["Bir", "İki", "Üç"], kalan: 4 });
+  });
+  it("a deadline's name loses its lead and its own 'dilekçesi' for the suggestion", () => {
+    expect(sureAdiTemizle("Süre · Cevaba cevap dilekçesi")).toBe("Cevaba cevap");
+    expect(sureAdiTemizle("Cevap")).toBe("Cevap");
+    expect(sureAdiTemizle("")).toBe("");
   });
 });

@@ -12,6 +12,7 @@ import { Bolum, BolumBos, ListeSatiri, Pencere, Sekmeler, useYanKontrol, YanPane
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
+import { sureAdiTemizle } from "../asistan/yanitYeri";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { sahteIctihatKur } from "../belge/sahteIctihat";
@@ -173,7 +174,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   };
   // what the Asistan suggests in an empty conversation: a hearing within days, the nearest open deadline
   const durusmaGun = sira.filter((r) => r.tur === "durusma" && !r.bekliyor).map((r) => r.gun).sort((a, b) => a - b)[0] ?? null;
-  const sureAdi = sira.find((r) => r.tur === "sure")?.ne ?? null;
+  const sureAdi = sureAdiTemizle(sira.find((r) => r.tur === "sure")?.ne ?? "") || null;
   const acikSure = sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit).length;
   const kalanlar = [durusmalar.length ? `${durusmalar.length} gelecek duruşma` : "", acikSure ? `${acikSure} açık süre` : "", acikIs ? `${acikIs} açık görev` : ""].filter(Boolean);
   // the money is read only while the closing window is open
