@@ -131,10 +131,10 @@ export class MaskeTablosu {
   /** The text with every kind masked, in the order that keeps the kinds apart (IBAN before the digit kinds, phones before 11-digit runs). */
   maskele(metin: string, secenek: { plaka?: boolean; adlar?: readonly string[] } = {}): string {
     let m = metin.replace(IBAN, (d) => this.yer("IBAN", d)); // katman: baslik-degil
-    m = m.replace(IBAN_DIGER, (d) => {
+    m = m.replace(IBAN_DIGER, (d) => { // katman: baslik-degil
       const n = ibanBasi(d);
-      return n ? this.yer("IBAN", d.slice(0, n)) + d.slice(n) : d;
-    }); // katman: baslik-degil
+      return n ? this.yer("IBAN", d.slice(0, n)) + d.slice(n) : d; // katman: baslik-degil
+    });
     m = m.replace(EPOSTA, (d) => this.yer("EPOSTA", d)); // katman: baslik-degil
     m = m.replace(KART, (d) => (luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d)); // katman: baslik-degil
     m = m.replace(TELEFON_ONEKLI, (d) => this.yer("TELEFON", d)); // katman: baslik-degil

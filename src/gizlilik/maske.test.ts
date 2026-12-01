@@ -145,7 +145,8 @@ describe("privacy gate: long unbroken text", () => {
 });
 
 // publish 2.1/2.2: the samples shared with the relay's check (araclar/ornekler/numaralar.json) are the single truth
-import ornekler from "../../araclar/ornekler/numaralar.json";
+import { readFileSync } from "node:fs";
+const ornekler = JSON.parse(readFileSync(new URL("../../araclar/ornekler/numaralar.json", import.meta.url), "utf8")) as { ornekler: { ad: string; metin: string; maske: string[]; sunucu: string | null }[] };
 describe("shared number samples", () => {
   it.each(ornekler.ornekler.map((o) => [o.ad, o] as const))("%s", (_ad, o) => {
     const t = new MaskeTablosu();
