@@ -1,7 +1,7 @@
 import { emekliNumaralar } from "../veri/oku";
 import type { Deger } from "../cekirdek/kayit";
 import { TUR } from "../sema/tur";
-import type { OfisIzgara } from "../alan/dosya/sorgular";
+import type { OfisFotografi, OfisIzgara } from "../alan/dosya/sorgular";
 import type { Magaza, TabloIcerik } from "./baglan";
 import { sureCanli } from "./sureDepo";
 import { masrafRolleri, masrafYili } from "./masrafRolleri";
@@ -58,29 +58,84 @@ function sureIzgaralari(m: Magaza): Pick<OfisIzgara, "sureler" | "geriAlinanSure
   return { sureler: [baslik, ...govde.filter((_, i) => !emekliMi(i))], geriAlinanSureler: [baslik, ...govde.filter((_, i) => emekliMi(i))] };
 }
 
-/** `null` until a connection has been made: every screen then shows its empty start (K-028). */
-export function ofisIzgara(m: Magaza | null): OfisIzgara | null {
-  if (!m || m.durum !== "bagli") return null;
-  const cikti: OfisIzgara = {
+/** Every BİTEN tab of the hearing file under one heading row (the first tab's). */
+function bitenIzgarasi(m: Magaza): string[][] {
+  let baslik: string[] | undefined;
+  const govde: string[][] = [];
+  for (const t of m.dosyalar.durusma?.tablolar ?? []) {
+    if (t.sekme.tur !== TUR.biten || t.hata !== null) continue;
+    const [b, ...g] = izgara(t);
+    if (!b) continue;
+    baslik ??= b;
+    govde.push(...g);
+  }
+  return baslik ? [baslik, ...govde] : [];
+}
+
+interface Onbellek {
+  foto: OfisFotografi;
+  /** The same picture for the old callers: the retired numbers as an array. Built with it, once. */
+  eski: OfisIzgara;
+}
+
+const onbellek = new WeakMap<Magaza, Onbellek>();
+let kurulum = 0;
+
+/** How many pictures were built so far (a test counts it to see that a list builds one picture, not fifty). */
+export const fotografKurulumSayisi = (): number => kurulum;
+
+function kur(m: Magaza): Onbellek {
+  kurulum++;
+  const masraf = masrafIzgarasi(m);
+  const foto: OfisFotografi = {
     davalar: bul(m, "dosya", TUR.dava) ?? [],
     icra: bul(m, "dosya", TUR.icra) ?? [],
     sorusturma: bul(m, "dosya", TUR.sorusturma) ?? [],
     arabuluculuk: bul(m, "dosya", TUR.arabuluculuk) ?? [],
     muvekkiller: bul(m, "muvekkil", TUR.muvekkil) ?? [],
     durusmalar: bul(m, "durusma", TUR.durusma) ?? [],
-    emekli: emekliler(m),
+    emekli: new Set(emekliler(m)),
+    masrafYillari: masrafRolleri(m).map((r) => Number(masrafYili(r))).filter((y) => Number.isFinite(y)),
+    bitenDurusmalar: bitenIzgarasi(m),
   };
   const gorevler = bul(m, "uygulama", TUR.gorev);
   const notlar = bul(m, "uygulama", TUR.not);
   const emsaller = bul(m, "uygulama", TUR.emsal);
-  const masraf = masrafIzgarasi(m);
   const sureler = sureIzgaralari(m);
   const ozetler = bul(m, "uygulama", TUR.ozet);
-  if (sureler) Object.assign(cikti, sureler);
-  if (ozetler) cikti.ozetler = ozetler;
-  if (gorevler) cikti.gorevler = gorevler;
-  if (notlar) cikti.notlar = notlar;
-  if (emsaller) cikti.emsaller = emsaller;
-  if (masraf) cikti.masraf = masraf;
-  return cikti;
+  const tebligat = bul(m, "uygulama", TUR.tebligat);
+  const belgeler = bul(m, "uygulama", TUR.belge);
+  if (sureler) Object.assign(foto, sureler);
+  if (ozetler) foto.ozetler = ozetler;
+  if (gorevler) foto.gorevler = gorevler;
+  if (notlar) foto.notlar = notlar;
+  if (emsaller) foto.emsaller = emsaller;
+  if (masraf) foto.masraf = masraf;
+  if (tebligat) foto.tebligatlar = tebligat;
+  if (belgeler) foto.belgeKayitlari = belgeler;
+  const { emekli, masrafYillari: _y, bitenDurusmalar: _b, tebligatlar: _t, belgeKayitlari: _k, ...ortak } = foto;
+  return { foto, eski: { ...ortak, emekli: [...emekli] } };
+}
+
+function al(m: Magaza | null): Onbellek | null {
+  if (!m || m.durum !== "bagli") return null;
+  let o = onbellek.get(m);
+  if (!o) {
+    o = kur(m);
+    onbellek.set(m, o);
+  }
+  return o;
+}
+
+/**
+ * The office picture, cached per store object: the same store gives the very same object, a new store gives a new picture.
+ * `null` until a connection has been made: every screen then shows its empty start (K-028).
+ */
+export function ofisFotografi(m: Magaza | null): OfisFotografi | null {
+  return al(m)?.foto ?? null;
+}
+
+/** The old name, kept until the screens move to `ofisFotografi`: the same cached picture, retired numbers as an array. */
+export function ofisIzgara(m: Magaza | null): OfisIzgara | null {
+  return al(m)?.eski ?? null;
 }
