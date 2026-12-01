@@ -378,3 +378,59 @@ describe("18-A-05 the empty file panel", () => {
     expect(kutu().value).toBe("");
   });
 });
+
+describe("18-A-06 waiting, and the line under the answer", () => {
+  const PLAN = "@@PLAN\n@@BELGE_TURU: Cevap dilekçesi\n@@BOLUMLER: Açıklamalar";
+
+  it("a two-step draft says its steps: 1/2, then 2/2, then the text; seconds and Durdur stay", async () => {
+    const bekleyen: ((y: { text: string; model: string }) => void)[] = [];
+    await kur({ model: { sample: () => new Promise((coz) => bekleyen.push(coz)) }, belgeler: kaynak() });
+    await agentAc();
+    komut("dilekçe");
+    klasoruAc();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Dava dilekçesi.pdf" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Cevap.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
+    fireEvent.change(kutu(), { target: { value: "Cevap dilekçesi yaz." } });
+    await gonder();
+    expect((await screen.findByText("1/2 Olgular çıkarılıyor…")).getAttribute("role")).toBe("status");
+    expect(screen.getByRole("button", { name: "Durdur" })).toBeTruthy();
+    await act(async () => { bekleyen[0]?.({ text: PLAN, model: "sahte" }); });
+    expect(await screen.findByText("2/2 Taslak yazılıyor…")).toBeTruthy();
+    await act(async () => { bekleyen[1]?.({ text: "Sayın Mahkeme, cevaplarımız aşağıdadır.", model: "sahte" }); });
+    expect(await screen.findByText(/cevaplarımız aşağıdadır/)).toBeTruthy();
+    expect(screen.queryByText("2/2 Taslak yazılıyor…")).toBeNull();
+  });
+
+  it("the waiting line says how many documents are being read", async () => {
+    let coz: (y: { text: string; model: string }) => void = () => undefined;
+    await kur({ model: { sample: () => new Promise((c) => (coz = c)) }, belgeler: kaynak() });
+    await agentAc();
+    klasoruAc();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Dava dilekçesi.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
+    fireEvent.change(kutu(), { target: { value: "Özetle." } });
+    await gonder();
+    expect(await screen.findByText("1 belge okunuyor…")).toBeTruthy();
+    await act(async () => { coz({ text: "Bitti.", model: "sahte" }); });
+    await screen.findByText("Bitti.");
+  });
+
+  it("the line under the answer names what was read, the office role and the seconds, never a provider or a model id", async () => {
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "Cevap metni", model: "claude-sonnet-4-5" }) }, belgeler: kaynak(), anahtarlar: { kendi: [{ anahtar: "kendi-anahtar-123456789012" }], modeller: ["claude-sonnet-4-5"] } });
+    const satirNo = (t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR").length || 1) + 1;
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 1, "asistanModelleri");
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 2, JSON.stringify({ hizli: { anahtar: "ofis:1", model: "claude-haiku-4-5" }, ayrintili: { anahtar: "ofis:1", model: "claude-sonnet-4-5" } }));
+    await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
+    render(<OturumSaglayici oturum={t.oturum}><DosyaSayfa no="D-0001" okuma={ofis()} simdi={AN} /></OturumSaglayici>);
+    await act(async () => { await t.oturum.ac(); });
+    await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Bir soru." } });
+    await gonder();
+    await screen.findByText("Cevap metni");
+    const satir = document.querySelector(".as2-sessiz") as HTMLElement;
+    expect(satir.textContent).toMatch(/Ayrıntılı · \d+ sn/);
+    expect(satir.textContent).not.toMatch(/claude|anthropic/i);
+  });
+});

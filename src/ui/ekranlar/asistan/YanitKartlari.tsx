@@ -19,7 +19,7 @@ export interface YanitEylemleri {
 /** One message of the conversation: the lawyer's words, or an answer with what was read and its buttons. */
 export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
   const burada = m.ek ?? null;
-  const altVar = burada !== null || eylem.kopyala || eylem.uygula !== undefined;
+  const altVar = eylem.kopyala || eylem.uygula !== undefined || eylem.onAc !== undefined;
   return (
     <div className={`as2-mesaj ${m.kim === "ben" ? "as2-ben" : "as2-model"}`}>
       {m.kim === "ben" ? <p>{m.metin}</p> : m.ek?.karsilastirma ? (
@@ -34,7 +34,6 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
       {burada?.acilabilir && burada.kontrol ? <KontrolBilgisi bulgular={burada.kontrol.bulgular} /> : null}
       {altVar ? (
         <div className="as2-alt">
-          {burada ? <OkunanSatiri adlar={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} /> : null}
           {eylem.uygula ? (
             eylem.uygula.uygulandi ? (
               <>
@@ -49,17 +48,23 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
           {eylem.kopyala ? <button type="button" className="btn ghost sm" onClick={eylem.onKopyala}>{eylem.kopyalandi ? "Kopyalandı" : "Kopyala"}</button> : null}
         </div>
       ) : null}
+      {burada ? (
+        <div className="as2-alt as2-sessiz">
+          <OkunanSatiri adlar={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} />
+          {burada.rol || burada.sn !== undefined ? <span className="as2-kapsam">{[burada.rol, burada.sn !== undefined ? `${burada.sn} sn` : ""].filter(Boolean).join(" · ")}</span> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 /** The answer while it is being written, with the seconds waited and Durdur. */
-export function BekleyenYanit({ akan, dusunuyor, gecen, onDurdur }: { akan: string; dusunuyor: boolean; gecen: number; onDurdur: () => void }) {
+export function BekleyenYanit({ akan, dusunuyor, bekleme, gecen, onDurdur }: { akan: string; dusunuyor: boolean; bekleme: string; gecen: number; onDurdur: () => void }) {
   return (
     <div className="as2-mesaj as2-model">
       {akan ? <YanitMetni metin={akan} /> : null}
       <div className="as2-alt">
-        <span className="as2-kapsam"><span role="status">{akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : "Yanıt bekleniyor…"}</span> {gecen} sn</span>
+        <span className="as2-kapsam"><span role="status">{bekleme.includes("/2") ? bekleme : akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : bekleme || "Yanıt bekleniyor…"}</span> {gecen} sn</span>
         <button type="button" className="btn sm" onClick={onDurdur}>Durdur</button>
       </div>
     </div>

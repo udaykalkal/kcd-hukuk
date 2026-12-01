@@ -283,3 +283,6 @@
 .bst-oneriler-dugme { height: auto; min-height: 32px; padding: var(--s-1) var(--s-3); color: var(--accent); text-align: left; white-space: normal; }
 .bst-bos > p { margin: 0; }
 .bst-niyet { align-self: flex-start; height: auto; min-height: 28px; padding: 0 var(--s-1); color: var(--accent); white-space: normal; text-align: left; }
+
+/* the one quiet line under an answer: what was read, which role answered, seconds */
+.as2-sessiz { margin: 0 0 var(--s-2); color: var(--ink-3); }

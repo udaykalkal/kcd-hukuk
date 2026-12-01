@@ -5,6 +5,7 @@ import { dosyaBul } from "../../../alan/dosya/sorgular";
 import { dosyaSifati } from "../../../alan/dosya/sorguSifat";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
+import { asistanModelAdi } from "../../../oturum/asistanModeller";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { asistanIste, kesikBelgeler, type AsistanIstegi } from "../../../servis/asistanIste";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
@@ -97,6 +98,8 @@ export function AsistanKonusma({
   const [akan, setAkan] = useState("");
   const [dusunuyor, setDusunuyor] = useState(false);
   const [gecen, setGecen] = useState(0);
+  // what the wait is for: the documents being read, then the step of a two-step draft
+  const [bekleme, setBekleme] = useState("");
   const durdurucu = useRef<AbortController | null>(null);
   const oturum = useOturum();
   const yonetici = useYonetici();
@@ -242,13 +245,15 @@ export function AsistanKonusma({
       let toplanan = "";
       setAkan("");
       setDusunuyor(false);
-      const s = await asistanIste(oturum.islem, istek, bugun(simdi), { parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
+      setBekleme(okunacak.length + ek.ekler.length > 0 ? `${okunacak.length + ek.ekler.length} belge okunuyor…` : "");
+      const basladi = Date.now();
+      const s = await asistanIste(oturum.islem, istek, bugun(simdi), { asama: (a) => setBekleme(a), parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
       if (s.durum === "red" && s.kod === "claude_durduruldu") {
         // what was written before Durdur is kept as it is, marked unfinished
         yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
       } else if (s.durum === "yanit") {
         const imlecte = k.imlec && belge !== undefined;
-        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(asistanModelAdi(oturum.magaza, s.model) ? { rol: asistanModelAdi(oturum.magaza, s.model) as string } : {}), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
       } else if (s.durum === "okunamadi") {
         yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
       } else {
@@ -381,7 +386,7 @@ export function AsistanKonusma({
           />
         );
       })}
-      {modelli && gonderiliyor ? <BekleyenYanit akan={akan} dusunuyor={dusunuyor} gecen={gecen} onDurdur={() => durdurucu.current?.abort()} /> : null}
+      {modelli && gonderiliyor ? <BekleyenYanit akan={akan} dusunuyor={dusunuyor} bekleme={bekleme} gecen={gecen} onDurdur={() => durdurucu.current?.abort()} /> : null}
       {hataKutusu}
     </>
   );
