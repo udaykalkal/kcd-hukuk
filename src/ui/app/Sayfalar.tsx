@@ -16,7 +16,6 @@ import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { YerTutucu } from "../ds";
 import { useOturumOpsiyonel } from "../kancalar/OturumBaglami";
-import { useYeni } from "./yeniBaglam";
 import { KAYIT_IKONU } from "../ikonHaritasi";
 import { Ikon } from "./Ikon";
 import type { KayitAdres, Yer } from "./rota";
@@ -47,7 +46,6 @@ function SayfaIci({ yer, simdi, okuma, kayit, belge }: { yer: Exclude<Yer, "ayar
 
 function Belgeler({ simdi }: { simdi: Date }) {
   const [sekme, setSekme] = useState<"Belgeler" | "Şablonlar">("Belgeler");
-  const yeni = useYeni();
   const [kopya, setKopya] = useState(false);
   return (
     <div className="page dl2">
@@ -57,7 +55,6 @@ function Belgeler({ simdi }: { simdi: Date }) {
             <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={ad === "Belgeler" ? KAYIT_IKONU.belge : KAYIT_IKONU.sablon} />{ad}</button>
           ))}
         </div>
-        <button type="button" className="btn" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
         <button type="button" className="btn" onClick={() => setKopya(true)}>Asıl belgeden kopya</button>
       </div>
       {kopya ? <AsilKopyaPenceresi onKapat={() => setKopya(false)} /> : null}

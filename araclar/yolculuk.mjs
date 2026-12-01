@@ -404,7 +404,7 @@ const YOLCULUKLAR = [
         const u = new URL(sayfa.url());
         u.hash = "#belgeler";
         await sayfa.goto(u.toString());
-        await sayfa.getByRole("button",{name:"Yeni belge",exact:true}).click();
+        await sayfa.getByRole("button",{name:"Yeni",exact:true}).first().click();
         const form = sayfa.getByRole("form",{name:"Yeni belge",exact:true});
         const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
         await dosya.fill("D-0001"); await dosya.press("Enter");
@@ -444,7 +444,7 @@ const YOLCULUKLAR = [
       const u = new URL(sayfa.url());
       u.hash = "#belgeler";
       await sayfa.goto(u.toString());
-      await sayfa.getByRole("button", { name: "Yeni belge" }).first().click();
+      await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
       const yeni = sayfa.getByRole("dialog", { name: "Yeni belge" });
       await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
       await sayfa.keyboard.press("ArrowDown");

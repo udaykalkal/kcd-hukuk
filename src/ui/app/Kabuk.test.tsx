@@ -124,3 +124,20 @@ describe("⌘K create commands (2.8)", () => {
     }
   });
 });
+
+describe("2.26 one + Yeni per screen", () => {
+  it("Belgeler has no second 'Yeni belge' button; the top + Yeni opens the window on Belge", async () => {
+    location.hash = "#belgeler";
+    ac(oturum());
+    await screen.findByRole("tab", { name: "Belgeler" });
+    expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Yeni" })[0] as HTMLElement);
+    expect(await screen.findByRole("dialog", { name: "Yeni belge" })).toBeTruthy();
+  });
+  it("on Mali the + Yeni starts on the kind of the tab: Tahsilat, and Masraf on the Masraf tab", async () => {
+    location.hash = "#mali?s=masraf";
+    ac(oturum());
+    fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
+    expect(await screen.findByRole("form", { name: "Yeni masraf" })).toBeTruthy();
+  });
+});

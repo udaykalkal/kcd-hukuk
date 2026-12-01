@@ -28,6 +28,7 @@ import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { KisiAvatar } from "./KisiAvatar";
 import { Sayfa } from "./Sayfalar";
 import { KALEMLER, YeniMenu } from "./YeniMenu";
+import { durumOku } from "../ekranlar/mali/maliDurum";
 import { GirisBandi } from "./GirisBandi";
 import { UstSerit } from "./UstSerit";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
@@ -82,6 +83,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     setYeni(true);
   }, []);
   const yeniErisimi = useMemo(() => ({ ac: yeniAc }), [yeniAc]);
+  // the one "+ Yeni" of a screen (the bar's button and the phone's centre +) starts on the kind the screen is about (2.26)
+  const yerinKalemi = yer === "belgeler" ? "Belge" : yer === "mali" ? (durumOku(adres).sekme === "masraf" ? "Masraf" : "Tahsilat") : "";
 
   // Chats and drafts live in memory on this computer; the session clears them on Çıkış, a change of person and after 30 days (B-31).
   const { cihazMetni, zamanKontrolu } = oturum.islem;
@@ -273,7 +276,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
                   <span className="desk-txt">{c.metin}</span>
                 </button>
               ))}
-              <button type="button" className="btn primary yeni-dugme" aria-label="Yeni" onClick={() => yeniAc(yer === "belgeler" ? "Belge" : yer === "mali" ? "Tahsilat" : "")}>
+              <button type="button" className="btn primary yeni-dugme" aria-label="Yeni" onClick={() => yeniAc(yerinKalemi)}>
                 <Ikon ad="plus" />
                 <span className="yeni-yazi">Yeni</span>
               </button>
@@ -300,7 +303,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           <span>Dosyalar</span>
         </a>
         <span className="fab-slot">
-          <button type="button" className="fab" aria-label="Yeni" onClick={() => { setDaha(false); yeniAc(); }}>
+          <button type="button" className="fab" aria-label="Yeni" onClick={() => { setDaha(false); yeniAc(yerinKalemi); }}>
             <Ikon ad="plus" />
           </button>
         </span>
