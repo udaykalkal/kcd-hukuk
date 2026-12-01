@@ -56,6 +56,8 @@ import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
 import { useSecimAgent } from "./secimAgentKanca";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import { Ikon, type IkonAd } from "../../app/Ikon";
+import { bulguSatiri } from "./bulguMetni";
+import { bulguSayilari, canliBulgular, dogrulanacakOku, useDogrulanacak } from "./dogrulanacak";
 import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, Sekmeler, useYanKontrol, YanDugme, YanPanel } from "../../ds";
 import {
   agentTaslagiMi,
@@ -140,6 +142,10 @@ function SerbestBelge({
   const [adDuzeni, setAdDuzeni] = useState(false);
   const [adYazi, setAdYazi] = useState("");
   const [ileti, setIleti] = useState<{ hata: boolean; metin: string; eylem?: { ad: string; yap: () => void } } | null>(null);
+  // what the program's checker found when the draft came from an answer of the Asistan (shown, never blocking)
+  const dogrulanacakKayit = useDogrulanacak(taslak.id);
+  const bulgular = canliBulgular(taslak, dogrulanacakKayit);
+  const bulguSay = bulguSayilari(bulgular);
   const [silSor, setSilSor] = useState(false);
   const [pencere, setPencere] = useState<"drive" | "sunuldu" | "dosyala" | "sureler" | null>(null);
   const [bicim, setBicim] = useState<Bicim>("docx");
@@ -471,18 +477,24 @@ function SerbestBelge({
     if(sira===atifSira.current) {setAtifSonuc(once===guncel() ? s : null);setAtifBakiliyor(false);}
     return s;
   }
-  /** Before a file leaves (to Drive or the computer) the citations are checked; when one fails the lawyer is told and may go on. */
+  /**
+   * Before a file leaves (to Drive or the computer) the citations are checked and the red findings of the program's checker are
+   * shown; when there is something the lawyer is told and may go on. Nothing is blocked.
+   */
   async function atifOnce(ad: string, devam: () => void) {
+    const kirmizi = canliBulgular(guncel(), dogrulanacakOku(taslak.id)).filter((b) => b.seviye === "hata");
+    const kirmiziMetni = kirmizi.length ? `${kirmizi.length} kırmızı bulgu var (${bulguSatiri(kirmizi[0] as (typeof kirmizi)[number])}${kirmizi.length > 1 ? " …" : ""})` : "";
     // nothing cited: the file leaves at once
     const once=guncel();
     if (!once.atiflar?.length && !atifKontrolu([],once.paragraflar,new Map()).length) {
-      devam();
+      if (!kirmizi.length) devam();
+      else setIleti({ hata: true, metin: `${kirmiziMetni}; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: devam } });
       return;
     }
     const kotu = (await atifKontroluYap()).filter((s) => !s.tamam).length;
     if (once !== guncel()) {setIleti({hata:true,metin:"Belge değişti. Güncel sürümde kontrolü yeniden çalıştırın."});return;}
-    if (!kotu) devam();
-    else setIleti({ hata: true, metin: `${kotu} atıf kontrolden geçmedi; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: () => {if(once===guncel()) devam();else setIleti({hata:true,metin:"Belge değişti. Kontrolü yenileyin."});} } });
+    if (!kotu && !kirmizi.length) devam();
+    else setIleti({ hata: true, metin: `${[kotu ? `${kotu} atıf kontrolden geçmedi` : "", kirmiziMetni].filter(Boolean).join("; ")}; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: () => {if(once===guncel()) devam();else setIleti({hata:true,metin:"Belge değişti. Kontrolü yenileyin."});} } });
   }
   const atifEkle = (k: SecilenKarar, nokta?: { x: number; y: number }) => karariYaz(k, [{ metin: atifMetni(k) }], "İçtihat atfı eklendi", { bosluk: true, ...(nokta ? { nokta } : {}) });
   const alintiEkle = (k: SecilenKarar, secilen: string) => {
@@ -581,6 +593,13 @@ function SerbestBelge({
     if (mode === "dock") setGorunum("paper");
     goster(id, true);
   }
+  /** The yellow "Doğrulanacak N" chip: the Kontrol list opens and the paper goes to the first flagged paragraph. */
+  function bulgularaGit() {
+    yan.ac();
+    setGorunum("kontrol");
+    const ilk = bulgular.find((b) => b.paragrafId && b.seviye !== "bilgi");
+    if (ilk?.paragrafId) goster(ilk.paragrafId, true);
+  }
 
   const yabanci = turkceDisiHarf(taslak);
   const bos = bosluklarYeri(taslak);
@@ -665,8 +684,14 @@ function SerbestBelge({
             ) : null}
             {panel === "isAkisi" ? <BelgeIsAkisi taslak={taslak} kim={kim} zaman={simdi} /> : null}
             {panel === "kontrol" ? (
-              bos.length || yabanci.length || atifHatalari.length ? (
+              bos.length || yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
+                <>
                 <ul className="lk lk-l bw-kontrol">
+                  {bulgular.map((b, i) => (
+                    <li key={`k${i}`}>
+                      <button type="button" className="bw-kt" onClick={() => (b.paragrafId ? git(b.paragrafId) : undefined)}><span className={`kt-ic ${b.seviye === "hata" ? "bad" : b.seviye === "uyari" ? "warn" : "plain"}`} aria-hidden="true" /><span>{bulguSatiri(b)}</span></button>
+                    </li>
+                  ))}
                   {bos.map((b, i) => (
                     <li key={`b${i}`}>
                       <button type="button" className="bw-kt" onClick={() => git(b.paragrafId)}><span className="kt-ic bad" aria-hidden="true" /><span>Boşluk: {b.etiket}</span></button>
@@ -683,6 +708,13 @@ function SerbestBelge({
                     </li>
                   ))}
                 </ul>
+                {dogrulanacakKayit?.notlar.length ? (
+                  <details className="small bw-kontrol-notlari">
+                    <summary>Asistanın kontrol notları ({dogrulanacakKayit.notlar.length})</summary>
+                    <ul>{dogrulanacakKayit.notlar.map((n, i) => <li key={i}>{n}</li>)}</ul>
+                  </details>
+                ) : null}
+                </>
               ) : <div className="empty compact"><p>Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.</p></div>
             ) : null}
             {panel === "alan" ? (
@@ -737,6 +769,7 @@ function SerbestBelge({
           <div className="dw-meta">
             {taslak.dosyaNo ? (dosyadayiz ? <span className="chip bw-dosyachip">{taslak.dosyaNo}</span> : <a className="chip bw-dosyachip" href={dosyaAdresi}>{taslak.dosyaNo}</a>) : null}
             {durumChip}
+            {bulguSay.dogrulanacak ? <button type="button" className="chip warn" title="Programın kontrolünün işaretlediği yerler" onClick={bulgularaGit}>Doğrulanacak {bulguSay.dogrulanacak}</button> : null}
           </div>
         </div>
         <div className="dw-acts bw-acts">

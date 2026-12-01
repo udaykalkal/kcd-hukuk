@@ -26,6 +26,8 @@ import { AgentEmsal } from "./AgentEmsal";
 import type { HukukiSoru, Yon } from "../../../alan/belge/sorgular";
 import type { EmsalEki, SecilenKarar } from "../belge/BelgeIctihat";
 import { OkunanSatiri } from "./OkunanSatiri";
+import { KontrolBilgisi } from "./KontrolBilgisi";
+import { belgeAcHazirla } from "./belgeAcHazirla";
 import { EkDugmesi, EkListesi, useBilgisayardanEk } from "./BilgisayardanEk";
 
 type Rapor = NonNullable<AsistanIstegi["rapor"]>;
@@ -272,7 +274,7 @@ export function AsistanKonusma({
           // what was written before Durdur is kept as it is, marked unfinished
           yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
         } else if (s.durum === "yanit") {
-          yanitEkle(s.metin, { ...(belge ? { hedef: belge.hedef, karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, acilabilir: BELGE_ISLERI.includes(is), baslik: soru });
+          yanitEkle(s.metin, { ...(belge ? { hedef: belge.hedef, karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, acilabilir: BELGE_ISLERI.includes(is), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(is === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
         } else if (s.durum === "okunamadi") {
           yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
         } else {
@@ -403,6 +405,7 @@ export function AsistanKonusma({
               <YanitMetni metin={m.metin} />
             </div>
           ) : <YanitMetni metin={m.metin} />}
+          {burada?.acilabilir && burada.kontrol ? <KontrolBilgisi bulgular={burada.kontrol.bulgular} /> : null}
           {burada || kopyalanabilir || uygulanabilir ? (
             <div className="as2-alt">
               {burada ? <OkunanSatiri adlar={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} /> : null}
@@ -419,10 +422,11 @@ export function AsistanKonusma({
               {burada?.acilabilir && !m.ek?.hedef ? <button type="button" className="btn sm" onClick={() => {
                 const id=uretilen.current.get(m);
                 if(id && taslakBul(id) && onTaslakAc){onTaslakAc(id);return;}
-                const yeni=onBelgeAc(burada.baslik,m.metin);
-                if(yeni)uretilen.current.set(m,yeni);
+                const hazir=belgeAcHazirla(m.metin,burada);
+                const yeni=onBelgeAc(burada.baslik,hazir.metin);
+                if(yeni){uretilen.current.set(m,yeni);void hazir.sonra(yeni,oturum.islem,{simdi:bugun(simdi),...(dosya?{dosyaNo:dosya.kayitNo}:{})});}
               }}>Belge olarak aç</button> : null}
-              {kopyalanabilir ? <button type="button" className="btn ghost sm" onClick={() => void kopyala(i, m.metin)}>{kopyalanan === i ? "Kopyalandı" : "Kopyala"}</button> : null}
+              {kopyalanabilir ? <button type="button" className="btn ghost sm" onClick={() => void kopyala(i, burada?.acilabilir && burada.kontrol ? burada.kontrol.temizMetin : m.metin)}>{kopyalanan === i ? "Kopyalandı" : "Kopyala"}</button> : null}
             </div>
           ) : null}
         </div>
