@@ -6,7 +6,7 @@ import { gunYaz } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { turKur } from "../../../alan/asistan/sorgular";
 import { asistanModelAdi } from "../../../oturum/asistanModeller";
-import { dosyaOzetiIste, ozetSinirla, OZET_SINIRI } from "../../../servis/dosyaOzeti";
+import { dosyaKlasoruBelgeleri, dosyaOzetiIste, ozetSinirla, OZET_SINIRI } from "../../../servis/dosyaOzeti";
 import { useKomut, useOturum } from "../../kancalar";
 import { kayitSonucu, redKodu } from "../../../oturum/kayitSonucu";
 import { Bolum, BolumBos } from "../../ds";
@@ -95,7 +95,9 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
     if (yaziyor) return;
     const eski = mevcut?.metin ?? "";
     // the one function that decides every turn: this door is the summary card, answered into a form field, in one shot
-    const karar = turKur({ yer: "ozetKart", dosya: { tur: "dosya", klasor: klasor.trim() ? "dolu" : "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "ozetle", kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, sabitEfor: "", yazi: "" });
+    // the folder is listed once: its count goes to `turKur`, the list itself to the request
+    const klasorListesi = await dosyaKlasoruBelgeleri(o.islem, klasor);
+    const karar = turKur({ yer: "ozetKart", dosya: { tur: "dosya", klasor: klasorListesi.ok && klasorListesi.dosyalar.length > 0 ? "dolu" : klasor.trim() ? "bos" : "bagli_degil", klasorBelgeSayisi: klasorListesi.ok ? klasorListesi.dosyalar.length : 0 }, belge: null, secimVar: false, is: "ozetle", kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, sabitEfor: "", yazi: "" });
     if (!karar.izinli) { setNotlar([karar.eksik]); return; }
     setRed(null);
     setNotlar([]);
@@ -108,7 +110,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
     durdurucu.current = kes;
     let toplanan = "";
     try {
-      const s = await dosyaOzetiIste(o.islem, { dosyaNo, klasor, ...(eski ? { onceki: eski } : {}) }, bugun(simdi), { parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
+      const s = await dosyaOzetiIste(o.islem, { dosyaNo, klasor, ...(eski ? { onceki: eski } : {}) }, bugun(simdi), { parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal }, { efor: karar.efor, kip: karar.kip, klasorListesi });
       if (s.durum === "yanit") {
         const k = ozetSinirla(s.metin);
         setMetin(k.metin);

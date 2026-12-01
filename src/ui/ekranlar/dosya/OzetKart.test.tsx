@@ -113,3 +113,38 @@ describe("Özeti yaz uses the assistant's own door (18-C-01)", () => {
     expect(screen.getByText("Bu dosya için özet yazılmadı.")).toBeTruthy();
   });
 });
+
+describe("the summary asks the folder once and sends the turn's effort (18-C-03)", () => {
+  const oge = (id: string): { id: string; ad: string; tur: "dosya"; mime: string; boyut: number; degisti: string } => ({ id, ad: `${id}.pdf`, tur: "dosya", mime: "application/pdf", boyut: 10, degisti: "2026-11-20T10:00:00Z" });
+  async function klasorlu() {
+    const listelenen: string[] = [];
+    const secenekler: { effort?: string }[] = [];
+    const t = sahteOturum({
+      model: { sample: async (_i: string, secenek: { effort?: string }) => (secenekler.push(secenek), { text: "Özet.", model: "sahte" }) },
+      belgeler: {
+        kokler: async () => ({ ok: true, deger: [] }),
+        liste: async (k: string) => (listelenen.push(k), { ok: true, deger: { klasor: { id: k, ad: "K", ust: null, kok: { id: k, ad: "Kök", rol: "dosya", buro: "", yazma: true } }, ogeler: [oge("a"), oge("b")] } }),
+        ara: async () => ({ ok: true, deger: [] }),
+        metin: async (id: string) => ({ ok: true, deger: { id, ad: id, metin: `metin ${id}`, kisaltildi: false } }),
+      },
+    });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    render(<OturumSaglayici oturum={t.oturum}><OzetKart dosyaNo="D-0001" klasor="klasor1" okunan={null} simdi={AN} /></OturumSaglayici>);
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Özeti yaz" })); });
+    await screen.findByRole("textbox", { name: "Dava özeti" });
+    return { listelenen, secenekler };
+  }
+
+  it("lists the folder once and the request carries the effort turKur chose for the summary", async () => {
+    const { listelenen, secenekler } = await klasorlu();
+    expect(listelenen).toEqual(["klasor1"]);
+    expect(secenekler[0]?.effort).toBe("high");
+  });
+
+  it("with no folder the card behaves as before: the question still goes", async () => {
+    await ozetiYaz({ sample: async () => ({ text: "Özet.", model: "sahte" }) });
+    expect(((await screen.findByRole("textbox", { name: "Dava özeti" })) as HTMLTextAreaElement).value).toBe("Özet.");
+  });
+});
