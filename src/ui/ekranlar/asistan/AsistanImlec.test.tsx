@@ -60,7 +60,7 @@ describe("18-A-03 insertion only where it belongs", () => {
   });
 });
 
-describe("18-A-13 Git in the review answer (contract: the handle's git(paragrafId) and paragrafIdleri(); faked here)", () => {
+describe("18-A-13 Git in the review answer (the handle of lane B: git(paragrafId) and baglam().paragraflar)", () => {
   const GOZDEN = "Gözlemler:\n- Paragraf 2: tutar çelişiyor\n- Genel not (paragraf 0)";
   async function gozdenAc(taslak: AcikTaslak) {
     const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: GOZDEN, model: "sahte" }) } });
@@ -76,7 +76,8 @@ describe("18-A-13 Git in the review answer (contract: the handle's git(paragrafI
 
   it("each observation that names a paragraph has a quiet Git that calls the handle with that paragraph's id", async () => {
     const gidilen: string[] = [];
-    await gozdenAc({ ...kol({ secilen: "" }), paragrafIdleri: () => ["pa", "pb", "pc"], git: (id) => void gidilen.push(id) });
+    const baz = kol({ secilen: "" });
+    await gozdenAc({ ...baz, baglam: () => ({ ...baz.baglam!()!, paragraflar: [{ id: "pa", metin: "a" }, { id: "pb", metin: "b" }, { id: "pc", metin: "c" }] }), git: (id) => void gidilen.push(id) });
     const liste = screen.getByRole("list", { name: "Gözlemler" });
     expect(liste.querySelectorAll("li")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Git: paragraf 2" }));
