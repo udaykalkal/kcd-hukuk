@@ -24,6 +24,20 @@ export function BosDurum({ tur, eylem }: { tur: "bos" | "suzulmus"; eylem?: stri
   return <p role="status">Kayıt yok. {eylem}</p>;
 }
 
+/**
+ * The one empty state: one plain line that says what is not there yet and, if the lawyer can do something about it, one
+ * action (a button, or a link when `adres` is given). No heading, no picture, never a row that only says "boş". `boyut="satir"`
+ * is the quiet version inside a card or a list; the default fills a page's content area.
+ */
+export function BosAlan({ metin, eylem, boyut = "sayfa" }: { metin: string; eylem?: { ad: string; onClick: () => void } | { ad: string; adres: string }; boyut?: "sayfa" | "satir" }) {
+  return (
+    <div className={`bos-alan${boyut === "satir" ? " satir" : ""}`} role="status">
+      <p>{metin}</p>
+      {eylem ? ("adres" in eylem ? <a className="btn sm" href={eylem.adres}>{eylem.ad}</a> : <button type="button" className="btn sm" onClick={eylem.onClick}>{eylem.ad}</button>) : null}
+    </div>
+  );
+}
+
 /** One inline reason and one retry. This is not a browser dialog. */
 export function HataKutu({ neden, onRetry }: { neden: string; onRetry: () => void }) {
   return (
