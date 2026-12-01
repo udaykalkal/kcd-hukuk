@@ -82,6 +82,10 @@ folder bound there is no backup.
 **When.** The first yönetici who opens the program on an Istanbul day starts the daily one. There is no scheduler: a
 day without a yönetici has no automatic backup. Anyone listed as yönetici can also press **Şimdi yedekle**.
 
+**Upload and restore.** A backup goes up to Drive as a resumable upload (the details first, then the bytes), a new file each
+time. A restore first saves what is in the database as a safety backup. If that cannot be made (`yedek_once_alinamadi`), the
+restore stops; only when that copy was too big, the administrator is asked once whether to go on without it.
+
 **Proof.** A backup counts only after it was read back from Drive, opened and compared with the database. Settings
 show *doğrulandı*, *başarısız* or *doğrulanamadı*. Act on the last two the same day.
 
@@ -262,6 +266,11 @@ For the maintainer: the service writes one JSON line per sign-in, refusal and ad
 
 - Enter the new year's tariffs in Hukuk › Resmî tablolar; the program reminds from 15 January.
 - Rehearse a restore (§4).
+- **Every three months, a restore rehearsal.** (1) In Ayarlar > Yedek download the newest backup and see that it opens. (2) In a
+  trial folder restore that backup with "Geri yükle". (3) Check that the row counts equal the
+  note in the backup and that a few records really open. (4) Write down the date and the result. There is no trial folder
+  today (`deneme` was deleted on 28.11.2026, §9b): step 1 can always be done; steps 2 and 3 need a trial folder made first,
+  on the owner's word. Never rehearse on `canli` without the owner's word: a restore replaces today's records.
 - **The new year's expense ledger opens by itself** on the first expense of that year; nobody has to do anything in December. The
   page asks the relay (`POST /aktarici/db/tablo/masraf-defteri-ac`, any signed-in member, only the relay clock's Istanbul year or the
   year before or after), which makes ONE empty workbook named `<year>-MASRAF DEFTERİ` with the newest ledger's tabs and headings,

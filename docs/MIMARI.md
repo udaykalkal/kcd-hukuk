@@ -148,7 +148,7 @@ connection again and writes the expense (`komutKos`): one action for the lawyer.
 
 Every model request is built by `gizlilik/hazirla`. Documents the lawyer did not tick are refused. Income amounts and
 11-digit numbers are hidden; IBAN, phone, T.C. number, labelled tax number, e-mail and card numbers are replaced by
-labels and restored in the answer. Names stay. Text from documents is marked as data, not instructions. The case-law
+labels and restored in the answer. Names stay, unless **Taraf adlarını maskele** is on (§13). Text from documents is marked as data, not instructions. The case-law
 service receives only search words and filters, plus a decision a lawyer adds. See `docs/GIZLILIK.md`.
 
 ## 10. Limits
@@ -177,3 +177,54 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
   code, may publish.
 
 `main` is always green. There is no list of known failures.
+
+## 12. The office picture and the file history
+
+- **One cached picture** (`ofisFotografi`, `oturum/ortak.ts`): built once per store (a `WeakMap` keyed by the store) and reused
+  until the store changes. Screens read it through `useSorgu`; they do not walk the tables themselves.
+- **File history** (`alan/dosya/gecmis.ts`): `dosyaGecmisi(foto, kayitNo)` is the whole list for the Geçmiş tab,
+  `sonOlaylar(foto, kayitNo, adet)` the short list (8 by default). Both read the picture.
+- **Dated tables** (`alan/hukuk/tablolar.ts`): `tabloDegeri(depo, ad, tarih, alan?)` answers the figure of a table row that
+  holds on a given date, or nothing.
+
+## 13. The assistant's engine
+
+- **One decision:** `turKur` (`alan/asistan/turKur.ts`) is pure. From the place, the file, the document, the job (`is`), the
+  sources and the text it returns either "allowed" with the engine job, the output mode, where the answer goes, the effort,
+  the question and whether the two-step drafting applies, or "blocked" with one sentence and what to pick. Screens import it
+  only through `alan/asistan/sorgular.ts` and draw what it returns.
+- **Three prompt modes** (`gizlilik/yonerge.ts`): `duz` (prose), `belge` (clean text for a paper: yaz, eposta, duzenle) and
+  `yapili` (only the asked format: emsal, takvim, gozden).
+- **The request's shape** (`gizlilik/hazirla.ts`, still the only builder): today's date, the file facts, every document, the
+  open draft, the selection and the earlier talk each in a fenced data block (a fence the text cannot close), documents
+  labelled `[B1]`, `[B2]`, a fair share of the character budget per document (`gizlilik/kes.ts`), and a smart cut that keeps the
+  end of a long paper.
+- **The structured-answer reader** (`cekirdek/yapiliYanit.ts`): strips `<think>` and code fences, reads `@@KEY` records and
+  numbered blocks, falls back to the first balanced JSON object.
+- **The checker** (`alan/belge/belgeKontrolu.ts`) runs on every answer that becomes or touches a paper. Kinds: `sifat_ters`,
+  `tutum`, `atif`, `olgu`, `alinti`, `etiket`, `mevzuat`, `uygulama_dili`, `eski_sablon_sizintisi`. Levels: `hata`, `uyari`,
+  `bilgi`. **It never corrects text; it shows.** Legal facts are data rows in `alan/hukuk/kontrolKurallari.ts` and
+  `belgeNotlari.ts`. A finding that rests on a row with no lawyer's approval (`avukatOnayi` empty) is a warning with the
+  words "avukat onayı bekliyor", not an error.
+- **Template lock** (`alan/belge/sablonKilidi.ts`): the program fills the fields it knows from the record; every other gap gets
+  a code (`ALAN_n`) and the model is asked for the gap values only.
+- **Two-step drafting** (`servis/dilekceZinciri.ts`, rule in `alan/asistan/zincirKurali.ts`): a plan with checked facts, then
+  the paper from them. Only for a petition without a template, and only with two or more documents, more than 30,000
+  characters of source, or an unusual paper.
+- **The relay:** the page sends the job name as `is`. A chosen effort wins; otherwise the job decides (`kota.eforSinirla`,
+  `hizmet/aktarici/koruma.mjs`): `medium` for duzenle, emsal, takvim, cevap, eposta, arastir, `high` for the rest; never `max`
+  by itself, and a person's ceiling still applies. An empty model answer is `bos_yanit`: there is no hidden second call.
+- **Names:** with **Taraf adlarını maskele** on, full party names and, for names of several words, each single word of three
+  letters or more written with a capital first letter are replaced by labels (`gizlilik/maske.ts`, `adAdaylari`).
+
+## 14. Frozen engine
+
+From release 2.16 these files are called by later releases and not edited (an engine change request goes to the integrator):
+`cekirdek/veriBlok.ts`, `cekirdek/yapiliYanit.ts`; all of `gizlilik/`; in `alan/belge/` `belgeKontrolu.ts`, `sablonKilidi.ts`,
+`kagit.ts`, `belgeTurleri.ts`, `agentIstem.ts`, `secimAgent.ts`, `alanOnerisi.ts`, `emsal.ts`; `alan/asistan/turKur.ts`;
+`alan/hukuk/kontrolKurallari.ts`, `belgeNotlari.ts` (rows may be confirmed on a lawyer's word); `servis/asistanIste.ts`,
+`asistan.ts`, `dilekceZinciri.ts`. The list is `donmus.dosyalar` in `araclar/seritler.json`.
+
+The lane guard `node araclar/seritKontrol.mjs <release> <lane> [base]` (e.g. `2.16 S yayin/2.16`; `frozen` as lane checks only
+the frozen list) exits 1 when the branch changes a file outside its lane's `izinli` globs in `araclar/seritler.json`, a file in
+its `haric`, or a frozen file. The freeze applies to releases 2.16 to 2.19, except lane 2.16 K1, which brought the engine in.
