@@ -23,6 +23,7 @@ import { DosyaDuzenle } from "./DosyaDuzenle";
 import { DurumPenceresi } from "./DurumPenceresi";
 import { SorumluPenceresi } from "./SorumluPenceresi";
 import { BuroPenceresi } from "./BuroPenceresi";
+import { DosyaGecmis } from "./DosyaGecmis";
 import { DosyaMali } from "./DosyaMali";
 import { DriveListesi } from "./DriveListesi";
 import { IsBlok, KAPALI_DURUM } from "./IsBlok";
@@ -349,7 +350,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
               />
             ) : null}
             {sekme === "mali" ? <DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} /> : null}
-            {sekme === "gecmis" ? <div className="empty compact kartta"><p>Bu dosyada henüz kayıtlı bir hareket yok.</p></div> : null}
+            {sekme === "gecmis" ? <DosyaGecmis kayitNo={kayit} /> : null}
             {sekme === "bilgiler" ? (
               <div className="dy-bilgi-sekme">
                 <div className="btn-row"><button type="button" className="btn" disabled={!yazabilir} onClick={() => setDuzenleFormu(true)}>Düzenle</button></div>
