@@ -1,5 +1,5 @@
 import { baslikNorm } from "../../cekirdek/metin";
-import { fotoDegeriGecerli } from "./foto";
+import { fotoAdresi, fotoOkunabilir } from "./foto";
 import { varsayilanFoto } from "./varsayilanFoto";
 
 /**
@@ -58,7 +58,7 @@ const sikisik = (s: string): string => kelimeler(s).join("");
 const bosluksuz = (s: string): string => s.normalize("NFC").replace(/\s+/g, " ").trim();
 
 export function rehberKur(ekip: readonly EkipKaydi[]): Rehber {
-  const kisiler: Kisi[] = ekip.filter((e) => e.kisa.trim() !== "" || e.ad.trim() !== "").map((e) => ({ kisa: e.kisa.trim(), ad: bosluksuz(e.ad) || e.kisa.trim(), eposta: (e.eposta ?? "").trim(), gelir: (e.gelir ?? "").trim(), aktif: e.aktif !== false, foto: fotoDegeriGecerli((e.foto ?? "").trim()) ? (e.foto ?? "").trim() : "" }));
+  const kisiler: Kisi[] = ekip.filter((e) => e.kisa.trim() !== "" || e.ad.trim() !== "").map((e) => ({ kisa: e.kisa.trim(), ad: bosluksuz(e.ad) || e.kisa.trim(), eposta: (e.eposta ?? "").trim(), gelir: (e.gelir ?? "").trim(), aktif: e.aktif !== false, foto: fotoOkunabilir((e.foto ?? "").trim()) ? (e.foto ?? "").trim() : "" }));
   const dizin = (anahtarlar: (k: Kisi) => string[]): Map<string, Kisi | null> => {
     const m = new Map<string, Kisi | null>();
     for (const k of kisiler) {
@@ -89,7 +89,7 @@ export function rehberKur(ekip: readonly EkipKaydi[]): Rehber {
   };
   const resim = (deger: string): KisiResmi | null => {
     const k = coz(deger);
-    return k ? { ad: k.ad, foto: k.foto !== "" ? k.foto : varsayilanFoto(k.ad) } : null;
+    return k ? { ad: k.ad, foto: k.foto !== "" ? fotoAdresi(k.foto) : varsayilanFoto(k.ad) } : null;
   };
   return { kisiler, coz, ad, resim, anahtar };
 }

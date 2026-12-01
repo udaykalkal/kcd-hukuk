@@ -28,6 +28,30 @@ export function fotoDegeriGecerli(deger: string): boolean {
   return deger.length <= FOTO_EN_COK && VERI_ADRESI.test(deger);
 }
 
+/** The relay route that serves the picture of a reference (`GET /aktarici/foto/<id>`, contract C-foto). */
+const FOTO_YOLU = "/aktarici/foto/";
+const REFERANS = /^foto:([A-Za-z0-9_-]{8,40})$/;
+
+/** A team row's photo cell may hold `foto:<id>` instead of the picture itself: the picture lives in its own record. */
+export function fotoReferansiMi(deger: string): boolean {
+  return REFERANS.test(deger);
+}
+
+/** What may stand in the cell when it is READ: nothing, a small inline picture, or a reference. (A person still WRITES only `fotoDegeriGecerli`.) */
+export function fotoOkunabilir(deger: string): boolean {
+  return fotoDegeriGecerli(deger) || fotoReferansiMi(deger);
+}
+
+/**
+ * The one address a screen puts in an `<img>` for either form of the cell: an inline picture as it is, a reference as the relay
+ * route (the browser sends the sign-in cookie and keeps the picture for the session), anything else nothing.
+ */
+export function fotoAdresi(deger: string): string {
+  const r = REFERANS.exec(deger);
+  if (r) return `${FOTO_YOLU}${r[1]}`;
+  return deger !== "" && fotoDegeriGecerli(deger) ? deger : "";
+}
+
 /** The bytes the data URL carries (base64 → 3/4). */
 export const fotoBayti = (deger: string): number => Math.floor(((deger.split(",")[1] ?? "").length * 3) / 4);
 

@@ -3,7 +3,7 @@ import { turTanimiAl } from "../sema/tur";
 import { tabloKur, type Magaza } from "./baglan";
 import { bugunVeriKur } from "./bugunVeri";
 import { maliGirdisi } from "./maliPano";
-import { ofisIzgara } from "./ortak";
+import { ofisFotografi } from "./ortak";
 import { kur } from "./sahteKur";
 
 /** Adds one row to a tab of the store, in the raw grid AND in the parsed records (the tab is read again from the grid). */
@@ -34,6 +34,6 @@ describe("a dosya merged into another (DURUM Birleştirildi) is on no screen's d
     // Mali keeps it as a lookup (an old row may still name it) but no total counts it as a dosya of its own
     expect(maliGirdisi(m).tahsilatlar).toEqual([]);
     // the raw grid still holds the row; the lists leave it out (alan/dosya/sorgular.test.ts)
-    expect(JSON.stringify(ofisIzgara(m))).toContain("D-9002");
+    expect(JSON.stringify(ofisFotografi(m))).toContain("D-9002");
   });
 });

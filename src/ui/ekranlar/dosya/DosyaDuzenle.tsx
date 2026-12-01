@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { DAVA_TURLERI, SIFATLAR } from "../../../alan/dosya/sorguSecim";
+import { DAVA_TURLERI, SIFATLAR, SIFAT_SECENEKLERI } from "../../../alan/dosya/sorguSecim";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { kurusOku } from "../../../cekirdek/para";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -17,6 +17,8 @@ interface Alan {
   secenek?: readonly string[];
   para?: boolean;
   uzun?: boolean;
+  /** Offered even where the stored table has no such column: the first save adds it (the client's side, 17-K-08). */
+  sutunsuzSunulur?: boolean;
 }
 
 function alanlar(tur: DosyaTur): Alan[] {
@@ -29,7 +31,8 @@ function alanlar(tur: DosyaTur): Alan[] {
     { ad: "karsiVekil", etiket: "Karşı vekil" },
     ...(tur === "dava" ? [{ ad: "davaTuru", etiket: "Dava türü", secenek: DAVA_TURLERI }, { ad: "davaDegeri", etiket: "Dosya değeri (TL)", para: true }] : []),
     ...(tur === "icra" ? [{ ad: "alacak", etiket: "Alacak (TL)", para: true }] : []),
-    ...(tur === "sorusturma" ? [{ ad: "sifat", etiket: "Sıfat", secenek: SIFATLAR }] : []),
+    ...(tur === "sorusturma" ? [{ ad: "sifat", etiket: "Müvekkilin sıfatı", secenek: SIFATLAR }] : []),
+    ...(tur === "dava" || tur === "icra" ? [{ ad: "sifat", etiket: "Müvekkilin sıfatı", secenek: SIFAT_SECENEKLERI[tur], sutunsuzSunulur: true }] : []),
     { ad: "not", etiket: "Not", uzun: true },
   ];
 }
@@ -37,8 +40,8 @@ function alanlar(tur: DosyaTur): Alan[] {
 /** "Düzenle" on the Bilgiler tab (plan D2): the file's details corrected where they are read, saved and undone as one. */
 export function DosyaDuzenle({ tur, no, satir, onKapat }: { tur: DosyaTur; no: string; satir: Record<string, string>; onKapat: () => void }) {
   const komut = useKomut();
-  // a field whose column the records do not have is not offered: saving it could only be refused
-  const liste = alanlar(tur).filter((a) => (a.satir ?? a.ad) in satir);
+  // a field whose column the records do not have is not offered: saving it could only be refused (the side is the one exception: its first save adds the column)
+  const liste = alanlar(tur).filter((a) => a.sutunsuzSunulur || (a.satir ?? a.ad) in satir);
   const ilk = (a: Alan): string => {
     const v = (satir[a.satir ?? a.ad] ?? "").trim();
     return a.para && v ? paraBicimle(v) : v;

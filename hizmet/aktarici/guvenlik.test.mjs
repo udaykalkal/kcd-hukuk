@@ -895,3 +895,33 @@ test("R-19: kasa okunamıyorsa liste bunu söyler ve yöneticilik kaybolmaz; kay
   assert.equal(k.durum.yazilan.length, 0);
   await a.kapat();
 });
+
+test("17-S-06: a member adds the optional heading MÜVEKKİLİN SIFATI as a new last column of a dava file table in the ordinary write; a second write with the stale expectation is a conflict", async () => {
+  const { beklenenOzeti } = await import("./aktarici.mjs");
+  const DAVALAR = [["KCD NO", "KONU", "ÜCRET"], ["D-0001", "Alacak", "125"], ["D-0002", "Kira", ""], ["D-0003", "Tahliye", "7"]];
+  const o = await ofisli(async () => new Response("{}"), [[1, "DAVALAR", DAVALAR]], "dosya1");
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag", "dosya1"], yoneticiler: ["sahip@example.test"] }, null, o.getir);
+  const gonder = (yol, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
+  const oku = async () => (await (await gonder("oku", { ortam: "canli", dosya: "dosya1", araliklar: ["'DAVALAR'!A1:F10"] })).json()).degerler[0];
+  const once = await oku();
+  // what the page reads right before the write: the heading cell of the new column and the record's cell
+  const okunan = [["'DAVALAR'!D1:D1"], ["'DAVALAR'!D3:D3"]].flat();
+  const gorulen = (await Promise.all(okunan.map(async (r) => (await (await gonder("oku", { ortam: "canli", dosya: "dosya1", araliklar: [r] })).json()).degerler[0])));
+  const beklenen = { r: okunan, h: beklenenOzeti(gorulen) };
+  // the page first grows the tab by one column, exactly as src/veri/izgara.ts does
+  const buyut = await gonder("duzenle", { ortam: "canli", dosya: "dosya1", istekler: [{ appendDimension: { sheetId: 1, dimension: "COLUMNS", length: 1 } }] });
+  assert.equal(buyut.status, 200);
+  const yazimlar = [{ aralik: "'DAVALAR'!D1", degerler: [["MÜVEKKİLİN SIFATI"]] }, { aralik: "'DAVALAR'!D3", degerler: [["Davacı"]] }];
+  const y = await gonder("yaz", { ortam: "canli", dosya: "dosya1", yazimlar, beklenen });
+  assert.deepEqual([y.status], [200]);
+  const sonra = await oku();
+  assert.deepEqual(sonra[0], ["KCD NO", "KONU", "ÜCRET", "MÜVEKKİLİN SIFATI"]);
+  assert.deepEqual(sonra[2], ["D-0002", "Kira", "", "Davacı"]);
+  assert.deepEqual(sonra[1], once[1]);
+  assert.deepEqual(sonra[3], once[3]);
+  // the same write again with what was read before the first one: someone wrote in between, so it is refused and nothing changes
+  const ikinci = await gonder("yaz", { ortam: "canli", dosya: "dosya1", yazimlar, beklenen });
+  assert.deepEqual([ikinci.status, (await ikinci.json()).kod], [409, "cakisma"]);
+  assert.deepEqual(await oku(), sonra);
+  await a.kapat();
+});

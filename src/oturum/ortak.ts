@@ -135,7 +135,3 @@ export function ofisFotografi(m: Magaza | null): OfisFotografi | null {
   return al(m)?.foto ?? null;
 }
 
-/** The old name, kept until the screens move to `ofisFotografi`: the same cached picture, retired numbers as an array. */
-export function ofisIzgara(m: Magaza | null): OfisIzgara | null {
-  return al(m)?.eski ?? null;
-}

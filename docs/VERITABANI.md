@@ -21,11 +21,14 @@ only with `KCD_DB_CANLI=1`. The code still knows the name `deneme`, which the te
 | Path | What |
 |---|---|
 | `tablo/<file>~<tab id>~<part>` | rows of one tab, up to 250 rows (at most 900,000 bytes) per document, as JSON text |
+| `tablo/<file>~<tab id>~v<n>~<part>` | the same part under a second naming that carries a version. **Read only in 2.17**: the reader understands it, nothing writes it yet. A tab reads it only when the pointer below names version `n` for that tab; parts of any other version are ignored; a part missing from the pointed version is an error, never a half table |
 | `tabloDosya/<file>` | the table file: name, locale, metadata, its tabs with sizes and dressing |
 | `tabloDurum/surum` | a counter that goes up with every write |
+| `tabloDurum/surum` field `parcaSurumu` | the pointer of the versioned parts: a JSON text `{"<file>~<tab id>": n}` naming the current version per tab. Absent today; **read only in 2.17**. A pointer that cannot be understood stops the read (`tablo_bozuk`) instead of being guessed at |
 | `tabloDurum/bakim` | the maintenance switch |
 | `tabloDurum/yedek` | what is known about backups, restores and downloads |
 | `tabloDurum/acilan` | `{ json }`: the ids of the workbooks the relay opened itself (the new year's expense ledger, `masraf-<year>-<12 hex>`) with year, who and when. Only the route `masraf-defteri-ac` writes it, in the same commit that registers the ledger in the settings file; the allow-list of workbooks (`KCD_TABLOLAR`) accepts these ids besides the configured ones; the backup and the restore count them in |
+| `ekipFoto/<id>` | `{ foto }`: one team photo in its own record, as a small jpeg, png or webp data URL (at most 45,000 characters); `<id>` is 8 to 40 letters, digits, `-`, `_`. A team row's photo cell then holds `foto:<id>`. **Read only in 2.17**: `GET /aktarici/foto/<id>` serves it, the backup carries it and the restore writes it back; nothing creates one yet (a cell may still hold the picture itself) |
 | `gecmis/<id>` | one line per write: who, when, which file and tabs, which action, how many cells. No cell values |
 | `kota/<day>` | the day's write count |
 | `dosyalar`, `muvekkiller`, … | typed collections left by the trial import, which was removed on 28.11.2026. **No code reads or writes them** and they are not in the backup. They stay until the owner has them deleted |
@@ -40,6 +43,11 @@ only with `KCD_DB_CANLI=1`. The code still knows the name `deneme`, which the te
 | Uygulama | GÖREVLER, NOTLAR, SÜRELER, TEBLİGAT, ÖZET, ETKİNLİK, EMSALLER, BELGE KAYITLARI, YAZIŞMALAR, HATALAR |
 | Gelir | tahsilat, anlaşma and TAKSİTLER tabs, and the older year grids |
 | Masraf (per year) | the ledger and its helper tabs |
+
+**An optional column.** DAVALAR and İCRA may hold one column that older tables do not have: **MÜVEKKİLİN SIFATI** (field `sifat`,
+alias `SIFAT`, one word from a list: dava `Davacı`, `Davalı`, `Müdahil`; icra `Alacaklı`, `Borçlu`; empty means "not said"). It is not
+added when an office is opened. The first save that carries a value adds its heading as the new last column of that tab, in the
+same write (`docs/MIMARI.md` §6); no existing row is rewritten. Until then the column is absent and reads as empty.
 
 Files that hold records have a SİLİNENLER tab. The columns of every tab are described in `src/sema/`; the source
 contracts are in `docs/sozlesme/`.
@@ -57,7 +65,7 @@ Called "connection file" (`baglanti`) in the code; the relay names it with `KCD_
 | TAKVİMLER | calendars per office | yönetici: the TAKVİM ID and YAZMA cells of existing rows (`docs/BAKIM.md` §8) |
 | NUMARALAR | highest number given per series | the numbering call |
 | AYARLAR | settings, one key per row, JSON values | any member |
-| EKİP | people, e-mail, role, active, photo | yönetici |
+| EKİP | people, e-mail, role, active, photo | yönetici (a member writes only the photo cell of their own row) |
 | ETKİN | which installation was last seen; left from the earlier layout | nobody |
 
 ## 3. The write path
@@ -148,7 +156,9 @@ entry is cancelled only if it carries the marker.
 `hizmet/aktarici/yedek.mjs`. One ZIP per backup in the office's `yedekler` folder:
 
 - `not.json`: format, date, day, environment, program version, and per tab its rows and checksum;
-- one JSON file per tab under `tablolar/`.
+- one JSON file per tab under `tablolar/`;
+- when team photo records exist: one `fotolar/<id>.json` per photo, listed in `not.fotolar` with a checksum. A backup made before
+  photo records existed has none; a restore writes them back, and never removes one.
 
 Left out: the old password and key tabs. Model keys are not in the database at all.
 

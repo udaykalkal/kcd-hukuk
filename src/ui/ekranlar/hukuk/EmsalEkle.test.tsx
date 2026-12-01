@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { ictihatSahte } from "../../../servis/ictihat";
@@ -23,7 +24,7 @@ describe("Hukuk › Emsal › Emsal ekle", () => {
     const simdi = new Date("2026-11-23T07:00:00Z");
     const goster = (plug?: ReturnType<typeof ictihatSahte>) => (
       <OturumSaglayici oturum={t.oturum}>
-        <Emsal okuma={ofisIzgara(t.oturum.al().magaza)} simdi={simdi} {...(plug ? { plug } : {})} />
+        <Emsal okuma={izgaraGorunumu(ofisFotografi(t.oturum.al().magaza))} simdi={simdi} {...(plug ? { plug } : {})} />
       </OturumSaglayici>
     );
     const { rerender } = render(goster());
@@ -39,7 +40,7 @@ describe("Hukuk › Emsal › Emsal ekle", () => {
     fireEvent.click(await within(pencere).findByRole("option"));
     fireEvent.click(within(pencere).getByRole("button", { name: "Ekle" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Emsal ekle" })).toBeNull());
-    const satirlar = (ofisIzgara(t.oturum.al().magaza)?.emsaller ?? []).slice(1).map((r) => r.join("|"));
+    const satirlar = (izgaraGorunumu(ofisFotografi(t.oturum.al().magaza))?.emsaller ?? []).slice(1).map((r) => r.join("|"));
     expect(satirlar).toHaveLength(1);
     expect(satirlar[0]).toContain("D-0001");
     expect(satirlar[0]).toContain("3. Hukuk Dairesi");
@@ -56,7 +57,7 @@ describe("Hukuk › Emsal › Emsal ekle", () => {
     f.ilerlet();
     render(
       <OturumSaglayici oturum={t.oturum}>
-        <Emsal okuma={ofisIzgara(t.oturum.al().magaza)} simdi={new Date("2026-11-23T07:00:00Z")} plug={f} />
+        <Emsal okuma={izgaraGorunumu(ofisFotografi(t.oturum.al().magaza))} simdi={new Date("2026-11-23T07:00:00Z")} plug={f} />
       </OturumSaglayici>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Emsal ekle" }));

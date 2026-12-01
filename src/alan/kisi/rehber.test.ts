@@ -87,3 +87,16 @@ describe("Kişi resmi: kendi fotoğrafı, yoksa yerleşik, yoksa baş harfler", 
     expect(rr.resim("")).toBeNull();
   });
 });
+
+describe("Kişi resmi: kayıt başvurusu (C-foto, 17-K-06)", () => {
+  const rr = rehberKur([
+    { kisa: "AD", ad: "Asena Doğan", foto: "foto:abcd1234" },
+    { kisa: "BK", ad: "Bora Kaya", foto: "foto:kisa" },
+  ]);
+  it("a reference answers the route address the page can show", () => {
+    expect(rr.resim("AD")).toEqual({ ad: "Asena Doğan", foto: "/aktarici/foto/abcd1234" });
+  });
+  it("a malformed reference is no photo", () => {
+    expect(rr.resim("BK")?.foto ?? null).toBeNull();
+  });
+});

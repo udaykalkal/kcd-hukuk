@@ -40,7 +40,6 @@ export const hata = (metin: string): HesapDonus => ({ ok: false, metin });
 export const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
 const bos = (m: string | undefined): boolean => m === undefined || m.trim() === "";
-export const doluMu = (m: string | undefined): boolean => !bos(m);
 
 /** A lira amount typed by the lawyer. Blank is `null`; unreadable (or zero when not allowed) is `"hata"`. */
 export function paraAl(m: string | undefined, sifirOlur = false): Kurus | null | "hata" {

@@ -53,7 +53,7 @@ Taraf adlarını da gizlemek için asistandaki **Taraf adlarını maskele** kutu
 etiketle değişir; birden çok sözcüklü adların tek başına yazılmış, büyük harfle başlayan sözcükleri de (üç harf ve üstü)
 maskelenir. Kutu işaretli değilse adlar olduğu gibi gider.
 
-**Asistan dosya hakkında şunu bilir:** dosyanın konusu ve türü, açık süreler, gelecek duruşmalar, sonucu yazılmış geçmiş
+**Asistan dosya hakkında şunu bilir:** dosyanın konusu ve türü, müvekkilin dosyadaki sıfatı (dosyada yazılıysa: davacı, davalı vb.), açık süreler, gelecek duruşmalar, sonucu yazılmış geçmiş
 duruşmalar (son üçü, "Geçmiş duruşma" diye işaretli) ve bugünün tarihi. Dosyanın kayıtlı özeti, notları, açık görevleri ve
 klasördeki belgelerin ad listesi de gider; **müvekkile gidecek işlerde (e-posta ve Durum raporu) bunlar hiç gönderilmez**,
 büro içi kayıt kodu da gönderilmez. Ücret tutarları gizlenir; ama sorunuza kendiniz bir tutar yazarsanız o gider.
@@ -84,7 +84,7 @@ görünür.
 - **Ortak bilgisayar** açıksa hiçbir şey saklanmaz ve çıkışta silinir.
 - Asistan sohbetleri saklanmaz.
 
-Ekran kendiliğinden kilitlenmez; bilgisayarınızı kendiniz kilitleyin.
+Program kullanılmayınca oturumu kendisi kapatır (varsayılan 15 dakika; Ayarlar › Ben › Ekran kilidi); yine de kalkarken bilgisayarınızı kilitleyin.
 
 ## Silme
 

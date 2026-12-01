@@ -18,8 +18,17 @@ const TURETILMIS = ["sonraki", "catisma", "kaynak", "acilis", "guncelleme", "kay
 const DURUM_ALANLARI = ["durum", "kapanis", "kapanisNedeni", "asama"];
 const PARA_ALANLARI = ["alacak", "davaDegeri", "teminat", "kesinlesen", "vekalet"];
 export const SIFATLAR = ["Müşteki", "Mağdur", "Suçtan zarar gören", "Şüpheli"];
+/** The words of the client's side per kind (contract C-sifat); the engine reads them through `karsiTarafta`. Arabuluculuk keeps its free "ROL". */
+export const SIFAT_SECENEKLERI: Record<"dava" | "icra" | "sorusturma", readonly string[]> = {
+  dava: ["Davacı", "Davalı", "Müdahil"],
+  icra: ["Alacaklı", "Borçlu"],
+  sorusturma: SIFATLAR,
+};
 export const DAVA_TURLERI = ["Hukuk davası", "İş davası", "Kira / tahliye", "Ticari dava", "Aile davası", "Tüketici davası", "Ceza", "İdari dava", "İcra hukuk davası", "Değişik iş"];
 const LISTELER: Record<string, readonly string[]> = { sifat: SIFATLAR, davaTuru: DAVA_TURLERI };
+
+/** The accepted words of the side for a kind, or none when the kind keeps it free. */
+const sifatListesi = (tur: DosyaTuru): readonly string[] | undefined => (tur === "arabuluculuk" ? undefined : SIFAT_SECENEKLERI[tur]);
 
 const alanVarMi = (tur: DosyaTuru, alan: string): boolean => SEMA[tur].some((a) => a.alan === alan);
 
@@ -83,10 +92,9 @@ export function dosyaAc(ctx: Baglam, girilen: DosyaAcGirdi): KomutSonuc {
     if (h) return reddet(h, [alan]);
   }
   if (g.davaTuru !== undefined && tur !== "dava") return reddet("alan_bu_turde_yok", ["davaTuru"]);
-  if (g.sifat !== undefined && tur !== "sorusturma" && tur !== "arabuluculuk") return reddet("alan_bu_turde_yok", ["sifat"]);
   for (const alan of Object.keys(g.ek ?? {})) if (!alanVarMi(tur, alan) || TURETILMIS.includes(alan)) return reddet("alan_bu_turde_yok", [alan]);
   if (g.davaTuru !== undefined && !DAVA_TURLERI.includes(g.davaTuru)) return reddet("gecersiz_secim", ["davaTuru"]);
-  if (g.sifat !== undefined && tur === "sorusturma" && !SIFATLAR.includes(g.sifat)) return reddet("gecersiz_secim", ["sifat"]);
+  if (g.sifat !== undefined && !(sifatListesi(tur) ?? [g.sifat]).includes(g.sifat)) return reddet("gecersiz_secim", ["sifat"]);
   const buro = g.buro ?? varsayilanBuro(ctx, m);
   if (!d.burolar.some((b) => katla(b) === katla(buro))) return reddet("gecersiz_secim", ["buro"]);
   // nobody picked: the client's lawyer, not whoever types (plan D16)
@@ -230,7 +238,7 @@ export function dosyaAlanDuzenle(ctx: Baglam, g: DosyaDuzenleGirdi): KomutSonuc 
       if (["merci", "esas", "karsi", "konu"].includes(g.alan) && g.alan === "merci" && !sonra) return reddet("zorunlu_alan", [g.alan]);
       if (tcVarMi(sonra)) return reddet("tc_kimlik_yasak", [g.alan]);
       if (g.alan === "sorumlu" && !d.ekip.some((e) => katla(e) === katla(sonra))) return reddet("gecersiz_secim", [g.alan]);
-      const liste = LISTELER[g.alan];
+      const liste = g.alan === "sifat" && (tur === "dava" || tur === "icra") ? SIFAT_SECENEKLERI[tur] : LISTELER[g.alan];
       if (liste && sonra && !liste.includes(sonra)) return reddet("gecersiz_secim", [g.alan]);
       if (tur === "sorusturma" && g.alan === "cmk" && sonra && !["Evet", "Hayır"].includes(sonra)) return reddet("gecersiz_secim", [g.alan]);
     }

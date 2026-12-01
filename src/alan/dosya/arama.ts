@@ -3,7 +3,6 @@ import { birlestirildiMi } from "../../sema/durumlar";
 import { katla } from "../ortak";
 import { esasNo, mahkemeAdi, tarafAdi } from "../yazim";
 import { DOSYA_TURLERI, baglantilar, metin, type DosyaDeposu } from "./depo";
-import { trKarsilastir } from "../../cekirdek/sirala";
 
 /** Names compared the way the sheets compare them, and also in the one written form, so a row not yet corrected still matches its corrected twin. */
 const mahkemeKey = (s: string): string => katla(mahkemeAdi(s).deger);
@@ -74,21 +73,6 @@ export function benzerMuvekkil(depo: DosyaDeposu, girdi: { ad: string; tel?: str
     else if ((tel.length >= 7 && metin(k, "telefon").replace(/\D/g, "") === tel) || (posta && metin(k, "eposta").toLowerCase().split(/[,;\s]+/).includes(posta))) cikti.push({ kayitNo: k.kayitNo, neden: "iletisim" });
   }
   return cikti;
-}
-
-/** The office's own court names of one kind, by use, for the Yeni dosya suggestions (K-152; no outside source, Y-09). */
-export function mahkemeOnerileri(depo: DosyaDeposu, tur: (typeof DOSYA_TURLERI)[number], yazilan: string): string[] {
-  const onek = katla(yazilan);
-  const say = new Map<string, { ad: string; n: number }>();
-  for (const k of depo.dosyalar[tur].kayitlar) {
-    const ad = metin(k, "merci");
-    if (!ad) continue;
-    const a = katla(ad);
-    const e = say.get(a);
-    if (e) e.n++;
-    else say.set(a, { ad, n: 1 });
-  }
-  return [...say.entries()].filter(([a]) => !onek || a.startsWith(onek)).sort((x, y) => y[1].n - x[1].n || trKarsilastir(x[1].ad, y[1].ad)).map(([, e]) => e.ad);
 }
 
 export { baglantilar };

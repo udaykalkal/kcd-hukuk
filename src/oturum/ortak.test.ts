@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "./sahteOfis";
 import { sahteOturum } from "./sahteOturum";
-import { ofisFotografi, ofisIzgara, fotografKurulumSayisi } from "./ortak";
+import { ofisFotografi, fotografKurulumSayisi } from "./ortak";
 import { baglantiDurumu } from "./durum";
 import type { Magaza } from "./baglan";
 
@@ -22,10 +22,10 @@ function yilEkle(m: Magaza, yil: string, isaret: string): Magaza {
   return { ...m, dosyalar: { ...m.dosyalar, [`masraf:${yil}`]: kopya } };
 }
 
-describe("ofisIzgara · masraf from every year", () => {
+describe("ofisFotografi · masraf from every year", () => {
   it("returns the expenses of both 2026 and 2027, newest year first, each row tagged with its year", async () => {
     const m = yilEkle(await bagla(), "2027", "Z");
-    const g = ofisIzgara(m);
+    const g = ofisFotografi(m);
     const masraf = g?.masraf ?? [];
     const yilSutunu = (masraf[0]?.length ?? 1) - 1;
     expect(masraf[0]?.[yilSutunu]).toBe("YIL");
@@ -36,7 +36,7 @@ describe("ofisIzgara · masraf from every year", () => {
 
   it("still returns the 2026 rows alone when only one year exists", async () => {
     const m = await bagla();
-    const masraf = ofisIzgara(m)?.masraf ?? [];
+    const masraf = ofisFotografi(m)?.masraf ?? [];
     expect(masraf.length).toBeGreaterThan(1);
     expect(new Set(masraf.slice(1).map((s) => s[s.length - 1]))).toEqual(new Set(["2026"]));
   });
@@ -82,17 +82,5 @@ describe("ofisFotografi · one cached office picture (C-3.1)", () => {
     const f = ofisFotografi(await bagla());
     expect(f?.emekli).toBeInstanceOf(Set);
     expect(Array.isArray(f?.bitenDurusmalar)).toBe(true);
-  });
-
-  it("keeps ofisIzgara as an alias: same field names, retired numbers still an array, same object per store", async () => {
-    const m = await bagla();
-    const g = ofisIzgara(m);
-    const f = ofisFotografi(m);
-    expect(ofisIzgara(m)).toBe(g);
-    expect(g?.davalar).toBe(f?.davalar);
-    expect(g?.masraf).toBe(f?.masraf);
-    expect(Array.isArray(g?.emekli)).toBe(true);
-    expect([...(g?.emekli ?? [])].sort()).toEqual([...(f?.emekli ?? [])].sort());
-    expect(ofisIzgara(null)).toBeNull();
   });
 });

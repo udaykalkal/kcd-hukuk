@@ -10,3 +10,6 @@ export const kanunYoluAsamasi = (x: string): boolean => KANUN_YOLU.includes(x);
 
 /** Not closed: only such a file can be given a status by hand. */
 export const acikMi = (durum: string): boolean => !kapandiMi(durum);
+
+/** The words of the client's side per kind (contract C-sifat). */
+export { SIFAT_SECENEKLERI } from "./komut";

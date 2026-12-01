@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOTO_EN_COK, fotoBayti, fotoBoyutSorunu, fotoDegeriGecerli, fotoDosyaSorunu, fotoImzasi, fotoSigdir, kareKirp } from "./foto";
+import { FOTO_EN_COK, fotoAdresi, fotoOkunabilir, fotoReferansiMi, fotoBayti, fotoBoyutSorunu, fotoDegeriGecerli, fotoDosyaSorunu, fotoImzasi, fotoSigdir, kareKirp } from "./foto";
 
 const kucuk = `data:image/jpeg;base64,${"QUJD".repeat(100)}`;
 
@@ -75,5 +75,29 @@ describe("what the file really is", () => {
     expect(fotoBoyutSorunu(63, 900)).toMatch(/çok küçük/);
     expect(fotoBoyutSorunu(9000, 900)).toMatch(/çok büyük/);
     expect(fotoBoyutSorunu(0, 0)).toMatch(/açılamadı/);
+  });
+});
+
+describe("the reference form `foto:<id>` (contract C-foto, 17-K-06)", () => {
+  it("is 8 to 40 letters, digits, dash or underscore after `foto:`", () => {
+    for (const ok of ["foto:abcd1234", "foto:A-b_9xyz", `foto:${"a".repeat(40)}`]) expect(fotoReferansiMi(ok), ok).toBe(true);
+    for (const kotu of ["foto:abc", `foto:${"a".repeat(41)}`, "foto:ab cd123", "foto:../../x1234", "foto:abcd1234/x", "FOTO:abcd1234", "foto:", "abcd1234", " foto:abcd1234", "foto:abcd1234\n"]) expect(fotoReferansiMi(kotu), kotu).toBe(false);
+  });
+
+  it("is readable (kept when the team table is read) but is not a value a person may write yet", () => {
+    expect(fotoOkunabilir("foto:abcd1234")).toBe(true);
+    expect(fotoOkunabilir(kucuk)).toBe(true);
+    expect(fotoOkunabilir("")).toBe(true);
+    expect(fotoOkunabilir("https://example.test/a.jpg")).toBe(false);
+    expect(fotoDegeriGecerli("foto:abcd1234")).toBe(false);
+  });
+
+  it("gives screens one displayable address for either form", () => {
+    expect(fotoAdresi(kucuk)).toBe(kucuk);
+    expect(fotoAdresi("foto:abcd1234")).toBe("/aktarici/foto/abcd1234");
+    expect(fotoAdresi("")).toBe("");
+    expect(fotoAdresi("foto:x")).toBe("");
+    expect(fotoAdresi("javascript:alert(1)")).toBe("");
+    expect(fotoAdresi("data:image/svg+xml;base64,QUJD")).toBe("");
   });
 });

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { KomutYaniti } from "../../../oturum/komutKos";import type { YeniOn } from "../../app/yeniBaglam";
 import { muvekkilBul, muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
+import { SIFAT_SECENEKLERI } from "../../../alan/dosya/sorguSecim";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Sonuc } from "../../../cekirdek/yanit";
 import { ofisFotografi } from "../../../oturum/ortak";
@@ -61,6 +62,10 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
   const [karsi, setKarsi] = useState(on?.karsi ?? "");
   const [sorumlu, setSorumlu] = useState(on?.sorumlu ?? "");
   const [aktifYap, setAktifYap] = useState(true);
+  // the client's side: one optional choice for dava and icra; a follow-on file starts with the side it was given
+  const [sifat, setSifat] = useState(on?.taraf ?? "");
+  const sifatListesi: readonly string[] = tur === "dava" || tur === "icra" ? SIFAT_SECENEKLERI[tur] : [];
+  const sifatSecili = sifatListesi.includes(sifat) ? sifat : "";
   const [onay, setOnay] = useState<Onay>(null);
   const [onayli, setOnayli] = useState(false);
   const [klasorde, setKlasorde] = useState(false);
@@ -71,7 +76,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (secimEksik("muvekkil", m)) return;
-    const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m, mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(on?.konu ? { konu: on.konu } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
+    const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m, mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(on?.konu ? { konu: on.konu } : {}), ...(sifatSecili ? { sifat: sifatSecili } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
     let y = await komut.calistir("dosyaAc", girdi);
     // an office sheet without the subject column must not stop a follow-on file: it starts without the subject (the linking note still names it)
     if (y && girdi.konu !== undefined && redKodu(y)?.kod === "sutun_yok" && redKodu(y)?.p?.sutun === "konu") {
@@ -79,7 +84,16 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
       void _konu;
       y = await komut.calistir("dosyaAc", konusuz);
     }
+    // the side could not be stored (the office's table refuses the new column): the file still opens without it, and the lawyer is told where to add it
+    let sifatYazilamadi = false;
+    if (y && girdi.sifat !== undefined && redKodu(y)?.kod === "sutun_yok" && redKodu(y)?.p?.sutun === "sifat") {
+      const { sifat: _sifat, ...sifatsiz } = girdi;
+      void _sifat;
+      y = await komut.calistir("dosyaAc", sifatsiz);
+      sifatYazilamadi = y !== null && !reddedildi(y);
+    }
     if (!y) return;
+    if (sifatYazilamadi) bildirim.ekle({ metin: "Dosya açıldı; müvekkilin sıfatı kaydedilemedi. Dosya sayfasında Bilgiler sekmesinden yeniden deneyebilirsiniz.", hata: true });
     setOnay(onayIste(y));
     setOnayli(false);
     if (reddedildi(y)) return;
@@ -126,6 +140,15 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
       <input id="yd-esas" className="input" value={esas} onChange={(e) => setEsas(e.target.value)} />
       <YazimNotu tur="dosya" alan="esas" deger={esas} />
       {adayMi ? <label className="small"><input type="checkbox" checked={aktifYap} onChange={(x) => setAktifYap(x.target.checked)} /> Müvekkili “Aktif” yap (şu an Aday)</label> : null}
+      {sifatListesi.length ? (
+        <>
+          <label className="small" htmlFor="yd-sifat">Müvekkilin sıfatı</label>
+          <select id="yd-sifat" className="select" value={sifatSecili} onChange={(e) => setSifat(e.target.value)}>
+            <option value="">—</option>
+            {sifatListesi.map((x) => <option key={x}>{x}</option>)}
+          </select>
+        </>
+      ) : null}
       <KisiSecimi id="yd-sorumlu" etiket="Sorumlu avukat" deger={sorumlu} onDegis={setSorumlu} bos="Müvekkilin avukatı" />
       <label className="small" htmlFor="yd-karsi">Karşı taraf</label>
       <input id="yd-karsi" className="input" value={karsi} onChange={(e) => setKarsi(e.target.value)} />

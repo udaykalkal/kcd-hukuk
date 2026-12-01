@@ -3,7 +3,7 @@ import { TATIL_VERISI } from "../../cekirdek/sure";
 import type { SureDeposu } from "./depo";
 import { istenenSure } from "./etkinlik";
 import type { SureSatiri } from "./depo";
-import { acikSureler, ivediOnerisi, sureKutusu, sureKurallari, sureYenidenKontrol, tatilYiliInbox } from "./sorgular";
+import { acikSureler, sureKutusu, sureKurallari, sureYenidenKontrol, tatilYiliInbox } from "./sorgular";
 
 function satir(p: Partial<SureSatiri> = {}): SureSatiri {
   return {
@@ -87,26 +87,6 @@ describe("sorgular", () => {
       sureler: [satir({ kural: "tbk315", karsi: "Evet", sonGun: "2026-11-10", guvenli: "2026-11-11", sureKaynagi: "elle" })],
     });
     expect(acikSureler(d, {}, "2026-11-20")[0]?.durum).toBe("bugun");
-  });
-
-  it("suggests the recess tick for a worker's labour case, nafaka, velayet, and çekişmesiz iş", () => {
-    expect(ivediOnerisi(depo(), "D-0118")).toBe(true);
-    const isveren = depo();
-    isveren.dosyalar[0]!.sifat = "davalı işveren";
-    expect(ivediOnerisi(isveren, "D-0118")).toBe(false);
-    const nafaka = depo();
-    nafaka.dosyalar[0]!.davaTuru = "Nafaka";
-    nafaka.dosyalar[0]!.sifat = "";
-    expect(ivediOnerisi(nafaka, "D-0118")).toBe(true);
-    const velayet = depo();
-    velayet.dosyalar[0]!.davaTuru = "";
-    velayet.dosyalar[0]!.konu = "Velayet";
-    velayet.dosyalar[0]!.sifat = "";
-    expect(ivediOnerisi(velayet, "D-0118")).toBe(true);
-    const cek = depo();
-    cek.dosyalar[0]!.davaTuru = "Çekişmesiz iş";
-    cek.dosyalar[0]!.sifat = "";
-    expect(ivediOnerisi(cek, "D-0118")).toBe(true);
   });
 
   it("merges a lawyer's confirmation and does not pick a rule from the stage", () => {

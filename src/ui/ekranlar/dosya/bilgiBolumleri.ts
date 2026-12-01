@@ -30,7 +30,7 @@ export function bilgiBolumleri(tur: DosyaTur, satir: Record<string, string>): { 
       baslik: "Taraflar",
       alanlar: [
         { etiket: "Müvekkil", deger: h("muvekkil"), alan: "muvekkil" },
-        { etiket: "Sıfat", deger: h("sifat"), alan: "sifat" },
+        { etiket: tur === "arabuluculuk" ? "Sıfat" : "Müvekkilin sıfatı", deger: h("sifat"), alan: "sifat" },
         { etiket: KARSI[tur], deger: h("karsi"), alan: "karsi", uzun: true },
         { etiket: "Karşı vekil", deger: h("karsiVekil") },
       ],

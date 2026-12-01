@@ -628,6 +628,35 @@ YOLCULUKLAR.push({
   },
 });
 
+// 17-U-06: the client's side is read from the file (D-0003 says Davacı) and asked only where it is empty (D-0004); the box "Dosyaya kaydet" is not ticked
+YOLCULUKLAR.push({
+  ad: "Müvekkilin sıfatı: kayıtlıysa sorulmaz, boşsa sorulur ve kutu işaretsiz gelir",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin");
+    await baglanVeKisi(sayfa);
+    await sayfa.evaluate(() => { location.hash = "#belgeler"; });
+    for (const [no, sorulur] of [["D-0003", false], ["D-0004", true]]) {
+      await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
+      const form = sayfa.getByRole("form", { name: "Yeni belge", exact: true });
+      const dosya = sayfa.getByRole("combobox", { name: "Neyle ilgili?" });
+      await dosya.fill(no);
+      await dosya.press("Enter");
+      await form.getByText("Belge türü veya şablon ara").waitFor();
+      const soru = form.getByRole("group", { name: "Müvekkil bu dosyada" });
+      bekle((await soru.count()) === (sorulur ? 1 : 0), `${no}: taraf sorusu ${sorulur ? "olmalı" : "olmamalı"}`);
+      if (sorulur) {
+        await soru.getByRole("button", { name: "Davalı", exact: true }).click();
+        const kutu = form.getByRole("checkbox", { name: "Dosyaya kaydet" });
+        bekle(!(await kutu.isChecked()), "Dosyaya kaydet kutusu işaretsiz olmalı");
+      }
+      await sayfa.keyboard.press("Escape");
+      await sayfa.getByRole("button", { name: "Vazgeç" }).first().click().catch(() => undefined);
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 // publish 1.13: on a phone no page scrolls sideways and no menu opens past an edge
 YOLCULUKLAR.push({
   ad: "Telefon: hiçbir sayfa yana kaymaz, hiçbir menü ekran dışına açılmaz",

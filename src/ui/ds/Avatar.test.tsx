@@ -24,6 +24,23 @@ describe("Avatar", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByRole("img", { name: "Selim Kaya" }).textContent).toBe("SK");
   });
+  it("17-U-05: a picture given by address (a reference answered by the route) shows the initials until it has loaded, then the picture, in the same box", () => {
+    const { container } = render(<Avatar ad="Selim Kaya" foto="/aktarici/foto/abc12345" boyut="md" />);
+    const img = container.querySelector("img") as HTMLImageElement;
+    expect(img.getAttribute("src")).toBe("/aktarici/foto/abc12345");
+    expect(img.classList.contains("avt-yuklu")).toBe(false);
+    expect(container.querySelector(".avt > span")?.textContent).toBe("SK");
+    fireEvent.load(img);
+    expect(img.classList.contains("avt-yuklu")).toBe(true);
+    expect(container.querySelector(".avt > span")).toBeNull();
+  });
+  it("17-U-05: another picture starts again from the initials", () => {
+    const { container, rerender } = render(<Avatar ad="Selim Kaya" foto="/aktarici/foto/abc12345" />);
+    fireEvent.load(container.querySelector("img") as HTMLImageElement);
+    rerender(<Avatar ad="Selim Kaya" foto="/aktarici/foto/zzz98765" />);
+    expect(container.querySelector("img")?.classList.contains("avt-yuklu")).toBe(false);
+    expect(container.querySelector(".avt > span")?.textContent).toBe("SK");
+  });
   it("has the four sizes", () => {
     for (const b of ["xs", "sm", "md", "lg"] as const) {
       const { container, unmount } = render(<Avatar ad="A B" boyut={b} />);

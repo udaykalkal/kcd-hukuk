@@ -71,12 +71,10 @@ export const T = {
 
 export const KANALLAR = ["UYAP", "E-posta", "Elden"] as const;
 export const AAUT = "AAÜT";
-export const ISTEK_YONTEM = "POST";
 export const ROL_AVUKAT = "AVUKAT";
 export const KANAL_UETS = "UETS";
 export const KANUNI_GECTI = "KANUNİ SON GÜN GEÇMİŞ";
 export const GUVENLI_SON = "GÜVENLİ SON GÜN";
-export const KELIME = { isci: "ISCI", davaci: "DAVACI", nafaka: "NAFAKA", velayet: "VELAYET", cekismesiz: "CEKISMESIZ" } as const;
 /** The fixed headings of the paper kinds (src/alan/belge/belgeTurleri.ts). */
 export const BELGE_BASLIK = {
   aciklamalar: "AÇIKLAMALAR",

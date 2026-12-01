@@ -1,7 +1,7 @@
 import { Ikon } from "../../app/Ikon";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { durusmaSatirlari } from "../../../alan/dosya/sorgular";
+import { dosyaBul, durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { kayitDetayi } from "../../../alan/kayit/sorgular";
 import { durusmaZamani } from "../../../alan/takvim/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
@@ -10,6 +10,8 @@ import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { NedenSatiri, Pencere } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
+import { useYeni } from "../../app/yeniBaglam";
+import { satirEylemi } from "../dosya/akilliEylem";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
 import { SureFormu } from "../dosya/SureFormlari";
 import { DurusmaFormu, SonucFormu } from "../takvim/DurusmaFormlari";
@@ -40,6 +42,9 @@ type Pen = "duzenle" | "kaldir" | "tasi" | "sonuc" | "yapildi" | "bagla" | "duze
 /** A record the page may have shown as done in this visit: a tick that should stay on screen, struck through, until the page is left. */
 export type EylemSonucu = "tamam" | "acik" | "kaldirildi";
 
+/** Whole days from `a` to `b` (both `YYYY-AA-GG`); negative when `b` is earlier. */
+const gunFarki = (a: string, b: string): number => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
 const kapaliMi = (d: string | undefined): boolean => /^(tamam|yapıld|iptal)/i.test((d ?? "").trim().toLocaleLowerCase("tr"));
 
 /**
@@ -50,6 +55,7 @@ const kapaliMi = (d: string | undefined): boolean => /^(tamam|yapıld|iptal)/i.t
 export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = "", yapildi = false, simdi, onDegisti }: { tur: EylemTuru; kayitNo: string; baslik?: string; dosya?: string; durum?: string; yapildi?: boolean; simdi?: Date | undefined; onDegisti?: (s: EylemSonucu) => void }) {
   const o = useOturum();
   const komut = useKomut();
+  const yeni = useYeni();
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const yazabilir = o.magaza !== null && o.profil !== null;
   const [pen, setPen] = useState<Pen>(null);
@@ -167,11 +173,28 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
     );
   }
 
+  // the small primary action of the row (17-U-03): a deadline within seven days names its paper, a hearing within three days its preparation
+  const satirDosyasi = tur === "sure" ? (sure?.dosyaNo ?? dosya) : dosya;
+  const satirIsi = tur === "sure" || tur === "durusma" ? satirEylemi({
+    tur,
+    dosyaTur: satirDosyasi ? dosyaBul(okuma, satirDosyasi)?.tur : undefined,
+    baslik: sure?.tur ?? "",
+    kalanGun: tur === "sure" ? (sure && (sure.guvenli || sure.son) ? gunFarki(gun, sure.guvenli || sure.son || gun) : 9999) : durusmaGunu ? gunFarki(gun, durusmaGunu) : 9999,
+    karsi: sure?.karsi === "Evet",
+    kapali: tamam,
+    bekliyor: sonucIstenir,
+    sonuclu: sonucluMu,
+  }) : null;
   const isaretMetni = takvimIsareti === "var" ? "Takvimde" : takvimIsareti === "bekliyor" ? "Takvime yazılacak" : "Takvime yazılamadı · yeniden dene";
   return (
     <span className="ke-eylem">
       <BeklemeIsareti kayitNo={kayitNo} />
       {tamamla}
+      {satirIsi?.tur === "belge" ? (
+        <button type="button" className="btn sm ke-akilli" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={() => yeni.ac("Belge", { dosya: satirDosyasi, belgeTuru: satirIsi.belgeTuru })}>{satirIsi.etiket}</button>
+      ) : satirIsi?.tur === "hazirlik" && satirDosyasi ? (
+        <a className="btn sm ke-akilli" href={`#dosyalar?k=${encodeURIComponent(satirDosyasi)}&s=hazirlik`}>{satirIsi.etiket}</a>
+      ) : null}
       {takvimIsareti === "hata" ? (
         <button type="button" className="ke-takvim ke-takvim-hata" title={isaretMetni} aria-label={isaretMetni} onClick={() => void o.islem.takvimiOnar()}><Ikon ad="calendar" sm /></button>
       ) : takvimIsareti ? (

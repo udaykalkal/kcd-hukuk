@@ -1,4 +1,3 @@
-import type { Yanit } from "../cekirdek/yanit";
 import { klasorYazilabilir } from "./sinir";
 
 export interface TakvimOneri {
@@ -71,8 +70,3 @@ export function driveKaydet(girdi: {
   return { durum: "yazildi", ad };
 }
 
-export function klasorSecimiKayitDegil(klasorId: string): Yanit {
-  return klasorId.trim()
-    ? { durum: "reddedildi", kod: "okuma_uyusmaz" }
-    : { durum: "reddedildi", kod: "canli_defter" };
-}

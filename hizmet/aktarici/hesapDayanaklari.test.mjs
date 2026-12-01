@@ -79,3 +79,67 @@ test("the tariff text is read from a small PDF's text streams and gives proposal
   assert.equal(gibTarifeOnerileri(doc).length, 18);
   assert.equal(sonuc["gib-tarife-2028"].hata, true);
 });
+
+// ---- 17-S-03: the severance ceiling is proposed from the published list, with the exact quoted line (sample texts are made up in this shape) ----
+
+const KIDEM_METNI = `Kıdem Tazminatı Tavanı (TL)
+01.01.2025 - 30.06.2025   40.000,00
+01.07.2025 - 31.12.2025   41.500,50
+01.01.2026 - 30.06.2026   43.000,00 TL
+01.07.2026 - 31.12.2026   44.250,25`;
+
+test("17-S-03: the severance ceiling reader proposes each recent period with the quoted line, as a row of the dated table; nothing else", async () => {
+  const { kidemOnerileri } = await import("./hesapDayanaklari.mjs");
+  const adres = "https://example.gov.tr/kidem.pdf";
+  const satirlar = kidemOnerileri(KIDEM_METNI, adres, 2026);
+  // this year and last year's periods: the older history is already in the table
+  assert.deepEqual(satirlar.map((s) => [s.tablo, s.satir.a, s.satir.b]), [
+    ["kidem-tavani", "2025-01-01 – 2025-06-30", 40000],
+    ["kidem-tavani", "2025-07-01 – 2025-12-31", 41500.5],
+    ["kidem-tavani", "2026-01-01 – 2026-06-30", 43000],
+    ["kidem-tavani", "2026-07-01 – 2026-12-31", 44250.25],
+  ]);
+  assert.deepEqual(satirlar[2], { tablo: "kidem-tavani", satir: { a: "2026-01-01 – 2026-06-30", b: 43000 }, kaynakMetni: "01.01.2026 - 30.06.2026 43.000,00 TL", kaynakAdresi: adres });
+  assert.ok(satirlar.every((s) => typeof s.satir.a === "string" && typeof s.satir.b === "number" && KIDEM_METNI.replace(/\s+/g, " ").includes(s.kaynakMetni)));
+  // only the years asked for
+  assert.deepEqual(kidemOnerileri(KIDEM_METNI, adres, 2027).map((s) => s.satir.a), ["2026-01-01 – 2026-06-30", "2026-07-01 – 2026-12-31"]);
+});
+
+test("17-S-03: the severance ceiling reader withholds everything it is not sure of (wrong document, impossible dates, a period twice with two amounts, overlap, no amount)", async () => {
+  const { kidemOnerileri } = await import("./hesapDayanaklari.mjs");
+  const oku = (metin) => kidemOnerileri(metin, "https://example.gov.tr/k.pdf", 2026);
+  assert.deepEqual(oku(""), []);
+  assert.deepEqual(oku("01.01.2026 - 30.06.2026 43.000,00"), [], "a text that does not speak of the severance ceiling is not read");
+  assert.deepEqual(oku("Kıdem tazminatı tavanı\n31.02.2026 - 30.06.2026 43.000,00"), [], "a day that does not exist");
+  assert.deepEqual(oku("Kıdem tazminatı tavanı\n30.06.2026 - 01.01.2026 43.000,00"), [], "an end before its start");
+  assert.deepEqual(oku("Kıdem tazminatı tavanı\n01.01.2026 - 30.06.2026 43.000,00\n01.01.2026 - 30.06.2026 43.500,00"), [], "the same period with two amounts");
+  assert.deepEqual(oku("Kıdem tazminatı tavanı\n01.01.2026 - 30.06.2026 43.000,00\n01.06.2026 - 31.12.2026 44.000,00"), [], "periods that overlap");
+  assert.deepEqual(oku("Kıdem tazminatı tavanı\n01.01.2026 - 30.06.2026 yaklaşık 43 bin"), [], "no amount in the figure's form");
+  assert.deepEqual(oku("Kıdem tazminatı tavanı\n01.01.2026 - 30.06.2026 0,00"), [], "an amount of nothing");
+  // the same period twice with the same amount is one proposal
+  assert.equal(oku("Kıdem tazminatı tavanı\n01.01.2026 - 30.06.2026 43.000,00\n01.01.2026 - 30.06.2026 43.000,00").length, 1);
+});
+
+test("17-S-03: the proposals of a source are read from its PDF text on request; an unknown source, a bad download or a source with no reader gives none", async () => {
+  const { metindenOneriler, DAYANAKLAR } = await import("./hesapDayanaklari.mjs");
+  const { deflateSync } = await import("node:zlib");
+  const kidem = DAYANAKLAR.find((d) => d.tablo === "belge-kidem-2026");
+  const akis = deflateSync(Buffer.from("BT\n" + KIDEM_METNI.split("\n").map((x) => "<" + Buffer.from(x, "utf16le").swap16().toString("hex") + "> Tj\n").join("") + "ET\n", "latin1"));
+  const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n1 0 obj\n<< /Filter /FlateDecode >>\nstream\n"), akis, Buffer.from("\nendstream\nendobj\n%%EOF")]);
+  const gidenler = [];
+  const getir = async (url, init) => { gidenler.push([url, init?.redirect]); return url === kidem.adres ? new Response(pdf, { headers: { "content-type": "application/pdf" } }) : new Response("", { status: 404 }); };
+  const r = await metindenOneriler("belge-kidem-2026", getir, 2026);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.satirlar.map((s) => s.satir.b), [40000, 41500.5, 43000, 44250.25]);
+  assert.ok(r.satirlar.every((s) => s.kaynakAdresi === kidem.adres));
+  // only the stored address is asked, and a redirect is never followed
+  assert.deepEqual(gidenler, [[kidem.adres, "error"]]);
+  // unknown source: refused, nothing asked
+  assert.deepEqual(await metindenOneriler("belge-yok", getir, 2026), { ok: false, kod: "kaynak_yok" });
+  assert.equal(gidenler.length, 1);
+  // a source that exists but has no reader (yet): no rows, and the page is not even fetched
+  assert.deepEqual(await metindenOneriler("belge-bilirkisi-2026", getir, 2026), { ok: true, satirlar: [] });
+  assert.equal(gidenler.length, 1);
+  // a bad download is an error, not an empty answer
+  assert.deepEqual(await metindenOneriler("belge-kidem-2026", async () => new Response("not a PDF", { headers: { "content-type": "application/pdf" } }), 2026), { ok: false, kod: "ulasilamadi" });
+});

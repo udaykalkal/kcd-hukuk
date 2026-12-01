@@ -192,7 +192,10 @@ describe("Hukuk › Resmî tablolar", () => {
     expect(satirlar[0]?.textContent).toContain("Yasal faiz");
     expect(within(faiz).getAllByText("Girilmedi").length).toBeGreaterThan(0);
     const ucret = screen.getByRole("region", { name: "Ücret tarifeleri" });
-    expect(within(ucret).getByRole("button", { name: "AAÜT" }).textContent).toContain("Girilmedi");
+    expect(within(ucret).getByRole("button", { name: "Bilirkişi ücreti" }).textContent).toContain("Girilmedi");
+    // 17-U-01: the two flat tariff tables no form reads are not offered any more (their data stays in the connection file)
+    expect(within(ucret).queryByRole("button", { name: "AAÜT" })).toBeNull();
+    expect(within(ucret).queryByRole("button", { name: "Arabuluculuk ücret tarifesi" })).toBeNull();
     const tatil = screen.getByRole("region", { name: "Tatiller" });
     expect(within(tatil).getAllByRole("listitem").map((l) => l.textContent)).toEqual([expect.stringContaining("Adli tatil"), expect.stringContaining("Resmî tatil")]);
     expect(within(tatil).queryAllByRole("button")).toEqual([]);

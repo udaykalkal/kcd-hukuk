@@ -11,7 +11,7 @@ import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { GuncelOranlar } from "./GuncelOranlar";
 import { yenilemeNotu } from "./yenilemeNotu";
 import { tabloSatirlari, type TabloSatiri } from "./tabloSatiri";
-import { TABLO_GRUPLARI, tabloGrubu } from "./tabloGrubu";
+import { LISTEDE_GIZLI, TABLO_GRUPLARI, tabloGrubu } from "./tabloGrubu";
 import { alindi } from "../../../oturum/kayitSonucu";
 
 type Acik = { tur: "ekle"; ad: string } | { tur: "duzelt"; ad: string; a: string; b: string } | null;
@@ -170,7 +170,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   if (!g) return null;
   const secili = acik ? g.find((t) => t.tanim.ad === acik.ad) : undefined;
   const bugunIso = bugun(simdi);
-  const satirlar = tabloSatirlari(g, bugunIso);
+  const satirlar = tabloSatirlari(g, bugunIso).filter((s) => !LISTEDE_GIZLI.has(s.ad));
   // the price indices are a help for the calculators, not a table a calculation waits for
   const eksik = satirlar.filter((s) => !s.var && g.find((t) => t.tanim.ad === s.ad)?.tanim.birim !== "endeks").length;
   const acilan = pencere ? g.find((t) => t.tanim.ad === pencere) : undefined;

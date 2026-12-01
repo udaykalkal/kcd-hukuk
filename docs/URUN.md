@@ -43,6 +43,7 @@ notla bağlar. Dosya kapatılırken açık işler,
 değiştir** dosyayı aynı numarayla başka türe taşır. Bir dosyanın
 sekmeleri:
 - **Özet:** sıradaki iş ve dosyanın durumu.
+- **Hazırlık** (yalnız dava dosyalarında): duruşma hazırlığı için üç adımlı işaret listesi (süreleri kontrol et, evrakı incele, açık işlere bak); işaretler büronun ayarında kişi ve duruşma başına saklanır.
 - **Belgeler:** Drive klasörü ve dosyada yazılanlar.
 - **İş:** görevler, notlar, süreler; büronun o aşama için yazdığı görev listesi (seçilenler eklenir, kendiliğinden eklenmez).
 - **Mali:** anlaşma, tahsilat, masraf.
@@ -116,5 +117,3 @@ Dört sayfa:
 
 Program kullanılmayınca (varsayılan 15 dakika, Ayarlar › Ben) oturumu kapatır. Yine de masadan kalkarken bilgisayarı
 kilitleyin.
-
-Yönetici olmayan bir üye kendi fotoğrafını değiştiremez: ekran izin verir, sunucu kaydı geri çevirir.

@@ -87,7 +87,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
     } finally { setBakiyor(false); }
   }
   const renderPublication = (y: YayinFarki) => (
-    <YayinIncelemesi key={y.tablo} yayin={y} baslik={gorunum.find(t => t.tanim.ad === y.tablo)?.tanim.baslik}
+    <YayinIncelemesi key={y.tablo} yayin={y} baslik={gorunum.find(t => t.tanim.ad === y.tablo)?.tanim.baslik} adaylar={{ getir, gorunum }}
               incele={async (eylem,not) => {
                 const yeni = await yayinIncelendi(getir, y.tablo, y.surum!, eylem, not);
                 if (yeni) setDurum(yeni);
