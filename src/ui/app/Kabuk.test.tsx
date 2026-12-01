@@ -112,3 +112,15 @@ describe("phone bar and profile (U16, U17)", () => {
     expect(document.querySelector(".topbar .chip.sync")).toBeNull();
   });
 });
+
+describe("⌘K create commands (2.8)", () => {
+  it("offers all eleven kinds of the Yeni window as commands", () => {
+    ac(oturum());
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    fireEvent.change(screen.getByRole("combobox", { name: /komut ara/ }), { target: { value: "Yeni " } });
+    const adlar = screen.getAllByRole("option").map((x) => x.textContent ?? "");
+    for (const k of ["duruşma", "süre", "görev", "toplantı", "tahsilat", "masraf", "not", "tebligat", "belge", "dosya", "müvekkil"]) {
+      expect(adlar.some((a) => a.includes(`Yeni ${k}`)), `Yeni ${k}`).toBe(true);
+    }
+  });
+});

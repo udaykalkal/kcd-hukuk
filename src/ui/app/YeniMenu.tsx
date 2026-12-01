@@ -30,7 +30,7 @@ const GRUPLAR = ["Takvim", "Para", "Kayıt"] as const;
 type Grup = (typeof GRUPLAR)[number];
 
 /** The kinds of the window, in the order they are offered in their row. A kind is listed only when its form works. */
-const KALEMLER: readonly { ad: string; grup: Grup; ikon: IkonAd; secici: Secici | null }[] = [
+export const KALEMLER: readonly { ad: string; grup: Grup; ikon: IkonAd; secici: Secici | null }[] = [
   { ad: "Duruşma", ikon: KAYIT_IKONU.durusma, grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: true } },
   { ad: "Süre", ikon: KAYIT_IKONU.sure, grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: true } },
   // the görev and toplantı commands keep a dosya link only, so a müvekkil is not offered for them
