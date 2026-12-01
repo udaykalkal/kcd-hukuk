@@ -1,5 +1,6 @@
 // Consolidated primary texts supplement the Gazette index when an amendment has an uninformative title.
 import { createHash } from "node:crypto";
+import { inflateSync } from "node:zlib";
 const usul = "Usul ve genel", icra = "İcra ve iflas", is = "İş hukuku", ceza = "Ceza";
 const aile = "Aile ve miras", kira = "Kira ve taşınmaz", zarar = "Tazminat", ticaret = "Ticaret", vergi = "Vergi ve idare";
 const laws = [
@@ -37,10 +38,41 @@ const tariffDocuments = [
 ].map(([id, ad, gruplar, adres]) => ({tablo: "belge-" + id, ad, gruplar, adres}));
 export const DAYANAKLAR = [...lawDocuments, ...tariffDocuments];
 
-async function pdfOzeti(response) {
+/**
+ * Best-effort text of a small PDF: the deflate streams are opened and the strings of the text operators are read. A PDF whose
+ * fonts are encoded in a way this does not follow gives little or no text, and then no suggestion is made (never a guess).
+ */
+export function pdfMetni(buf) {
+  const parcalar = [];
+  const ham = buf.toString("latin1");
+  for (const m of ham.matchAll(/stream\r?\n/g)) {
+    const bas = m.index + m[0].length;
+    const son = ham.indexOf("endstream", bas);
+    if (son < 0) continue;
+    let veri;
+    try { veri = inflateSync(buf.subarray(bas, son)).toString("latin1"); } catch { continue; }
+    for (const satir of veri.split(/\r?\n|T\*|ET/)) {
+      let metin = "";
+      for (const t of satir.matchAll(/\(((?:\\.|[^\\)])*)\)|<([0-9A-Fa-f\s]+)>/g)) {
+        if (t[1] !== undefined) metin += t[1].replace(/\\([()\\])/g, "$1").replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)));
+        else {
+          const h = t[2].replace(/\s+/g, "");
+          const b = Buffer.from(h.length % 2 ? h + "0" : h, "hex");
+          // two-byte glyph codes (UTF-16BE) or plain bytes
+          metin += b.length % 2 === 0 && b.some((x, i) => i % 2 === 0 && x === 0) ? Buffer.from(b).swap16().toString("utf16le") : b.toString("latin1");
+        }
+      }
+      if (metin.trim()) parcalar.push(metin);
+    }
+  }
+  return parcalar.join("\n").slice(0, 200000);
+}
+
+async function pdfOzeti(response, metinIste = false) {
   if (response.status !== 200 || !response.body || !/pdf|octet-stream/i.test(response.headers.get("content-type") ?? "")) throw Error();
   const reader = response.body.getReader(), hash = createHash("sha256");
   let length = 0, prefix = Buffer.alloc(0), tail = Buffer.alloc(0);
+  const parcalar = [];
   try {
     for (;;) {
       const {done,value} = await reader.read();
@@ -51,17 +83,20 @@ async function pdfOzeti(response) {
       if (prefix.length < 5) prefix = Buffer.concat([prefix,chunk.subarray(0,5)]).subarray(0,5);
       tail = Buffer.concat([tail,chunk.subarray(-1024)]).subarray(-1024);
       hash.update(chunk);
+      if (metinIste) parcalar.push(chunk);
     }
   } finally { reader.releaseLock(); }
   if (prefix.toString() !== "%PDF-" || !tail.includes("%%EOF")) throw Error();
-  return hash.digest("hex");
+  const surum = hash.digest("hex");
+  return metinIste ? { surum, metin: pdfMetni(Buffer.concat(parcalar)) } : { surum };
 }
 
 /** Read on manual POST only. First sight establishes a reviewable baseline. PDF differences require legal review. */
 export async function hesapDayanaklariniKontrol(once, getir, year, sources = DAYANAKLAR) {
   const result = {};
   const gib = "https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=";
-  const years = new Set([year, ...Object.keys(once).filter(k => /^gib-tarife-\d{4}$/.test(k)).map(k => Number(k.slice(-4)))]);
+  // the year of today and the next one (a tariff is published in December): the list follows the calendar, never a fixed year
+  const years = new Set([year, year + 1, ...Object.keys(once).filter(k => /^gib-tarife-\d{4}$/.test(k)).map(k => Number(k.slice(-4)))]);
   const documents = [...sources, ...[...years].map(y => ({
     tablo: "gib-tarife-"+y, ad: y+" GİB gelir vergisi tarifesi", gruplar:[vergi,is,kira,ticaret],
     adres: gib+encodeURIComponent("arsiv/yardim-kaynaklar/yararli-bilgiler/gelir-vergisi-tarifeleri/gelir-vergisi-tarifesi-"+y+".pdf"),
@@ -80,24 +115,66 @@ export async function hesapDayanaklariniKontrol(once, getir, year, sources = DAY
           result[tablo] = { ...base, hata:false };
           return;
         }
-        const surum = await pdfOzeti(response);
-        result[tablo] = { ...base, surum, etag:response.headers.get("etag"), modified:response.headers.get("last-modified"), pasaj: ad+" · PDF SHA-256 "+surum, hata:false };
+        const gibMi = /^gib-tarife-\d{4}$/.test(tablo);
+        const { surum, metin } = await pdfOzeti(response, gibMi);
+        result[tablo] = { ...base, surum, ...(gibMi ? { metin: tarifeSatirlari(metin) } : {}), etag:response.headers.get("etag"), modified:response.headers.get("last-modified"), pasaj: ad+" · PDF SHA-256 "+surum, hata:false };
       } catch { result[tablo] = { ...base, hata:true }; }
     }));
   }
   return result;
 }
 
-// 2026 GVK art.103. A replaced PDF always returns to legal review, including corrections in the same year.
-export function gibTarifeOnerileri(document) {
-  if (!document || document.hata || document.tablo !== "gib-tarife-2026" ||
-      document.surum !== "b2cd8895fbdaaee471f305d4457d39704bd982db034a36fe0eb0ec42c5d3a6ef") return [];
-  const proposals = [];
-  for (const tablo of ["gelir-vergisi","gelir-vergisi-ucret-disi"]) {
-    const bounds = [190000,400000,tablo === "gelir-vergisi" ? 1500000 : 1000000,5300000];
-    const add = (alan,b) => proposals.push({tablo,alan,b,a:"2026-01-01",kaynak:"GİB · "+document.adres+" · "+document.surum});
-    bounds.forEach((n,i) => add((i+1)+". dilim üst sınırı",n));
-    [15,20,27,35,40].forEach((n,i) => add((i+1)+". dilim oranı",n));
+/** Only the lines of an extracted tariff text that can matter (headings, amounts, rates), so little text is kept. */
+export function tarifeSatirlari(metin) {
+  return String(metin ?? "").split(/\r?\n/).map(x => x.replace(/\s+/g, " ").trim()).filter(x => /%|TL|₺|ücret|tarife/i.test(x)).join("\n").slice(0, 6000);
+}
+
+const tutar = x => Number(x.replace(/\./g, ""));
+
+/** One table of five brackets from its lines: four ascending upper limits and five rates between 0 and 100, or null. */
+function dilimTablosu(satirlar) {
+  const satirlarVeri = [];
+  for (const satir of satirlar) {
+    const oran = /%\s*(\d{1,3}(?:,\d+)?)\s*$/.exec(satir.replace(/[.;]+$/, ""));
+    if (!oran) continue;
+    const yuzde = Number(oran[1].replace(",", "."));
+    if (!(yuzde >= 0 && yuzde <= 100)) return null;
+    const ilk = /(\d{1,3}(?:\.\d{3})+)/.exec(satir);
+    satirlarVeri.push({ sinir: ilk ? tutar(ilk[1]) : null, yuzde });
   }
-  return proposals;
+  if (satirlarVeri.length !== 5) return null;
+  const sinirlar = satirlarVeri.slice(0, 4).map(x => x.sinir);
+  if (sinirlar.some(n => !Number.isSafeInteger(n) || n <= 0)) return null;
+  if (!sinirlar.every((n, i) => i === 0 || n > sinirlar[i - 1])) return null;
+  const son = satirlarVeri[4].sinir;
+  if (son !== null && son < sinirlar[3]) return null;
+  const oranlar = satirlarVeri.map(x => x.yuzde);
+  if (!oranlar.every((n, i) => i === 0 || n >= oranlar[i - 1])) return null;
+  return { sinirlar, oranlar };
+}
+
+/**
+ * GVK m.103: the proposals of one income-tax tariff text, for the year its source key names. The text is accepted by its
+ * structure, not by a fingerprint: a heading that names the same year, then a table for wages and one for other income, each
+ * with four ascending limits and five rates between 0 and 100. Anything else gives no proposal. A person approves every row.
+ */
+export function gibTarifeOnerileri(document) {
+  const yil = /^gib-tarife-(\d{4})$/.exec(document?.tablo ?? "")?.[1];
+  if (!document || document.hata || !yil || typeof document.metin !== "string") return [];
+  const satirlar = document.metin.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const baslik = satirlar.findIndex(x => /gelir vergisi tarifesi/i.test(x) && x.includes(yil));
+  if (baslik < 0) return [];
+  const govde = satirlar.slice(baslik + 1);
+  const disi = govde.findIndex(x => /ücret\s*dışı|ücret\s*dışındaki/i.test(x) && !/%/.test(x));
+  const ucretBasi = govde.findIndex(x => /ücret/i.test(x) && !/ücret\s*dışı/i.test(x) && !/%/.test(x));
+  if (disi < 0 || ucretBasi < 0 || ucretBasi > disi) return [];
+  const tablolar = { "gelir-vergisi": dilimTablosu(govde.slice(ucretBasi + 1, disi)), "gelir-vergisi-ucret-disi": dilimTablosu(govde.slice(disi + 1)) };
+  if (!tablolar["gelir-vergisi"] || !tablolar["gelir-vergisi-ucret-disi"]) return [];
+  const oneriler = [];
+  for (const [tablo, t] of Object.entries(tablolar)) {
+    const ekle = (alan, b) => oneriler.push({ tablo, alan, b, a: `${yil}-01-01`, kaynak: "GİB · " + document.adres + " · " + document.surum });
+    t.sinirlar.forEach((n, i) => ekle((i + 1) + ". dilim üst sınırı", n));
+    t.oranlar.forEach((n, i) => ekle((i + 1) + ". dilim oranı", n));
+  }
+  return oneriler;
 }

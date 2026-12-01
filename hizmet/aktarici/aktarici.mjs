@@ -846,16 +846,17 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         oran.eksikKaynaklar = [...SAYFADAN_OKUNAN.filter(id=>!sayfa.oranlar.some(o=>o.tablo===id)),
           ...(k ? endeksSerileri().filter(s=>!evds.oranlar.some(o=>o.tablo===s.tablo)).map(s=>s.tablo) : [])];
         oran.asgariHata = ucret ? null : "ÇSGB dönem ve tutarı doğrulanamadı.";
+        const bugunYili = Number(new Intl.DateTimeFormat("en", { year:"numeric", timeZone:"Europe/Istanbul" }).format(new Date()));
         const [izlenen, gazeteler, dayanaklar] = await Promise.all([
 
           yayinlariKontrol(yayinlar, oran.yayinlar, getir),
           hesapGazeteleri(oran.yayinlar, getir),
-          hesapDayanaklariniKontrol(oran.yayinlar, getir, Number(new Intl.DateTimeFormat("en", { year:"numeric", timeZone:"Europe/Istanbul" }).format(new Date()))),
+          hesapDayanaklariniKontrol(oran.yayinlar, getir, bugunYili),
         ]);
         oran.yayinlar = { ...izlenen, ...gazeteler, ...dayanaklar };
         oran.sonKontrol = new Date().toISOString();
         oran.hata = oranlar.size ? null : (evds.hata ?? sayfa.hata ?? "ulasilamadi");
-        oran.oneriler = [...oranlar.values(), ...(ucret ?? []), ...gibTarifeOnerileri(dayanaklar["gib-tarife-2026"])];
+        oran.oneriler = [...oranlar.values(), ...(ucret ?? []), ...Object.values(dayanaklar).filter(d => /^gib-tarife-\d{4}$/.test(d.tablo) && Number(d.tablo.slice(-4)) >= bugunYili).flatMap(gibTarifeOnerileri)];
         await oranKaydet();
       } catch {
         oran.hata = "ulasilamadi";
