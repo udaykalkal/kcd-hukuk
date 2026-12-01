@@ -16,7 +16,7 @@ import { sureAdiTemizle } from "../asistan/yanitYeri";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { sahteIctihatKur } from "../belge/sahteIctihat";
-import { taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
+import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
 import { YeniBelge } from "../belge/YeniBelge";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { bilgiBolumleri } from "./bilgiBolumleri";
@@ -158,7 +158,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     else if (e.tur === "hazirlik") setSekme("hazirlik");
     else if (e.tur === "devam") { const y = devamlar[0]; if (y) yeniKayit.ac("Dosya", { on: y.on }); }
   }
-  const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit);
+  // a blank page is held in memory until the first typed character: only `taslakBul` finds it
+  const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit) ?? (taslakId ? [taslakBul(taslakId)].find((t) => t?.dosyaNo === kayit) : undefined);
   const yazilanlar = taslaklarDosya(kayit);
   const drive = hucre(satir, "drive");
   const durum = hucre(satir, "durum");
@@ -207,7 +208,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
 
   const editoreGit=(<button type="button" className="btn ghost sm" aria-label="Belge düzenleyicisini aç" title={taslak?.ad ?? "Bu dosyada yeni belge aç"} ref={editorDugmesi} onClick={()=>{
             if(taslak)editoruAc(taslak.id);
-            else editoruAc(taslakMetinden("Yeni belge","",simdi.toISOString(),o.profil?.kisa ?? "oturum",kayit).id);
+            else editoruAc(bosTaslakAc(kayit, o.profil?.kisa ?? "oturum", simdi).id);
           }}>Düzenleyiciyi aç</button>);
   return (<>
     {editorAcik && taslak && <div className="page belge-page dosya-editor">

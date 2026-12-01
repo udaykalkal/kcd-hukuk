@@ -4,6 +4,7 @@ import { KontrolBilgisi } from "./KontrolBilgisi";
 import { OkunanSatiri } from "./OkunanSatiri";
 import { YanitMetni } from "./YanitMetni";
 import { kartOzeti } from "./yanitYeri";
+import { gozlemler } from "./gozlemAyikla";
 import { sureSatirlari, type SureSatiri } from "./sureAyikla";
 
 /** What an answer offers under its text. The parent decides which of these apply and does the work; the card only draws. */
@@ -17,6 +18,8 @@ export interface YanitEylemleri {
   onAc?: () => void;
   /** "Süre olarak ekle" on a date of a takvim answer: opens the deadline form; nothing is written by the press. */
   onSure?: (s: SureSatiri) => void;
+  /** "Git" beside an observation of a review: the open paper scrolls to that paragraph (1 is the first). */
+  onGit?: (sira: number) => void;
   /** "Nota kaydet": the lawyer's press writes the answer as a note of the file. */
   nota?: { kaydedildi: boolean; onKaydet: () => void };
 }
@@ -36,6 +39,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
           <YanitMetni metin={m.metin} />
         </div>
       ) : m.ek?.kart ? <BelgeKarti metin={burada?.kontrol?.temizMetin ?? m.metin} notlar={burada?.kontrol?.kontrolNotlari ?? []} /> : <YanitMetni metin={m.metin} />}
+      {m.ek?.gozden && eylem.onGit ? <GozlemListesi metin={m.metin} onGit={eylem.onGit} /> : null}
       {m.ek?.takvim && eylem.onSure ? <SureListesi metin={m.metin} onSure={eylem.onSure} /> : null}
       {burada?.acilabilir && burada.kontrol ? <KontrolBilgisi bulgular={burada.kontrol.bulgular} /> : null}
       {altVar ? (
@@ -122,6 +126,19 @@ function SureListesi({ metin, onSure }: { metin: string; onSure: (s: SureSatiri)
     <ul className="as-sureler" aria-label="Bulunan tarihler">
       {satirlar.map((s, i) => (
         <li key={i}><span>{s.satir}</span><button type="button" className="btn ghost sm" aria-label={`Süre olarak ekle: ${s.tarih}`} onClick={() => onSure(s)}>Süre olarak ekle</button></li>
+      ))}
+    </ul>
+  );
+}
+
+/** The observations of a review that name a paragraph, each with a quiet "Git" that takes the lawyer to it. */
+function GozlemListesi({ metin, onGit }: { metin: string; onGit: (sira: number) => void }) {
+  const liste = gozlemler(metin);
+  if (liste.length === 0) return null;
+  return (
+    <ul className="as-sureler" aria-label="Gözlemler">
+      {liste.map((g, i) => (
+        <li key={i}><span>{g.satir}</span><button type="button" className="btn ghost sm" aria-label={`Git: paragraf ${g.sira}`} onClick={() => g.sira && onGit(g.sira)}>Git</button></li>
       ))}
     </ul>
   );

@@ -184,3 +184,36 @@ describe("2.14 Emsal beside the chat, not instead of it", () => {
     expect(screen.getByText("Merhaba, kira tespiti hakkında bilgi ver")).toBeTruthy();
   });
 });
+
+describe("18-A-14 /emsal in the docked document view starts from the selection", () => {
+  async function ac2(secilen: string) {
+    const m = sahteModel();
+    const t = sahteOturum({ model: m.host, kimlik: "ayse@example.test" });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", AN);
+    const s = sahteSunucu();
+    const taslak = { baglam: () => ({ ad: "Cevap", metin: "Sayın Mahkeme", secilen, hedef: { belge: "t1", surum: 1, secim: { tur: "imlec" } as never } }), uygula: () => true, geriAl: () => undefined };
+    render(<OturumSaglayici oturum={t.oturum}><AsistanKonusma simdi={AN} yer="belge" dosya={DOSYA} onBelgeAc={() => undefined} ictihat={s.plug} taslak={taslak} /></OturumSaglayici>);
+    await act(async () => { await t.oturum.ac(); });
+    await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
+    await emsalKomutu();
+    return m;
+  }
+
+  it("the selected words are shown first and are the text the questions are drawn from; the file's fields stay out", async () => {
+    const m = await ac2("Kiracının yenilenen dönem kirasına itirazı");
+    expect(await screen.findByText(/Arama seçtiğiniz sözlerden başlayacak: “Kiracının yenilenen dönem kirasına itirazı”/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+    await screen.findByLabelText("1. hukuki soru");
+    const istek = m.istemler.find((i) => i.includes("hukuki soruları belirle")) ?? "";
+    expect(istek).toContain("Kiracının yenilenen dönem kirasına itirazı");
+    expect(istek).not.toContain("Kiracı kira artışına itiraz ediyor.");
+  });
+
+  it("with nothing selected it starts from the file's fields, as before", async () => {
+    const m = await ac2("");
+    expect(screen.queryByText(/Arama seçtiğiniz sözlerden başlayacak/)).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+    await screen.findByLabelText("1. hukuki soru");
+    expect(m.istemler.find((i) => i.includes("hukuki soruları belirle")) ?? "").toContain("Kiracı kira artışına itiraz ediyor.");
+  });
+});

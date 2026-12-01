@@ -59,3 +59,41 @@ describe("18-A-03 insertion only where it belongs", () => {
     expect(screen.getByRole("button", { name: "Kopyala" })).toBeTruthy();
   });
 });
+
+describe("18-A-13 Git in the review answer (the handle of lane B: git(paragrafId) and baglam().paragraflar)", () => {
+  const GOZDEN = "Gözlemler:\n- Paragraf 2: tutar çelişiyor\n- Genel not (paragraf 0)";
+  async function gozdenAc(taslak: AcikTaslak) {
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: GOZDEN, model: "sahte" }) } });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", AN);
+    render(<OturumSaglayici oturum={t.oturum}><AsistanKonusma simdi={AN} yer="belge" dosya={DOSYA} taslak={taslak} onBelgeAc={() => undefined} /></OturumSaglayici>);
+    await act(async () => { await t.oturum.ac(); });
+    const kutu = await screen.findByLabelText("Asistana yazın");
+    fireEvent.change(kutu, { target: { value: "/gözden" } });
+    fireEvent.keyDown(kutu, { key: "Enter" });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Gönder" })); });
+    await screen.findByRole("list", { name: "Gözlemler" });
+  }
+
+  it("each observation that names a paragraph has a quiet Git that calls the handle with that paragraph's id", async () => {
+    const gidilen: string[] = [];
+    const baz = kol({ secilen: "" });
+    await gozdenAc({ ...baz, baglam: () => ({ ...baz.baglam!()!, paragraflar: [{ id: "pa", metin: "a" }, { id: "pb", metin: "b" }, { id: "pc", metin: "c" }] }), git: (id) => void gidilen.push(id) });
+    const liste = screen.getByRole("list", { name: "Gözlemler" });
+    expect(liste.querySelectorAll("li")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Git: paragraf 2" }));
+    expect(gidilen).toEqual(["pb"]);
+  });
+
+  it("a handle that cannot jump shows no Git", async () => {
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: GOZDEN, model: "sahte" }) } });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", AN);
+    render(<OturumSaglayici oturum={t.oturum}><AsistanKonusma simdi={AN} yer="belge" dosya={DOSYA} taslak={kol({ secilen: "" })} onBelgeAc={() => undefined} /></OturumSaglayici>);
+    await act(async () => { await t.oturum.ac(); });
+    const kutu = await screen.findByLabelText("Asistana yazın");
+    fireEvent.change(kutu, { target: { value: "/gözden" } });
+    fireEvent.keyDown(kutu, { key: "Enter" });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Gönder" })); });
+    await screen.findByText(/tutar çelişiyor/);
+    expect(screen.queryByRole("button", { name: /^Git/ })).toBeNull();
+  });
+});

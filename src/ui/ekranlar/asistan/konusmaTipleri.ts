@@ -5,8 +5,10 @@ import type { OneriHedefi } from "../belge/sohbetDurum";
 /** An open draft the Asistan may write into: "Taslağa uygula" puts an answer into the paper, "Geri al" takes the last one back. */
 export interface AcikTaslak {
   /** `gorunur`: the paper is on screen (absent = yes); `sunuldu`: it is filed (absent = no). */
-  baglam?(): { ad: string; metin: string; secilen: string; kayitliSurum?: number; hedef: OneriHedefi; gorunur?: boolean; sunuldu?: boolean } | undefined;
+  baglam?(): { ad: string; metin: string; secilen: string; kayitliSurum?: number; hedef: OneriHedefi; gorunur?: boolean; sunuldu?: boolean; paragraflar?: readonly { id: string; metin: string }[] } | undefined;
   uygula(metin: string, hedef?: OneriHedefi): boolean;
+  /** The caret goes to that paragraph (18-B-06); absent on a handle that cannot jump. */
+  git?(paragrafId: string): void;
   geriAl(): boolean | void;
   /** "Taslağa ekle" on an emsal candidate: the künye goes in at the caret. */
   atifEkle?(k: SecilenKarar): boolean;
