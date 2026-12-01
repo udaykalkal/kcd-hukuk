@@ -187,7 +187,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
   const [detay, setDetay] = useState<{ tahsilat?: MuvTahsilat; masraf?: MuvMasraf } | null>(null);
   const e = useMemo(() => muvekkilEkstresi(mali.girdi, no, donem, bugun), [mali.girdi, no, donem, bugun]);
   const tumu = useMemo(() => (donem === "tumu" ? e : muvekkilEkstresi(mali.girdi, no, "tumu", bugun)), [mali.girdi, no, donem, bugun, e]);
-  const benzerAnahtar = useSorgu((m) => { const b = benzerEslesmemis(ad, eslesmemisListesi(m)); return `${b.sayi}|${b.ara}`; });
+  const benzerAnahtar = useSorgu((m) => { const b = benzerEslesmemis(ad, eslesmemisListesi(m)); return `${b.sayi}|${b.ara}`; }, [ad]);
   const benzer = { sayi: Number(benzerAnahtar.split("|")[0]), ara: benzerAnahtar.slice(benzerAnahtar.indexOf("|") + 1) };
   const g = e.grup;
   const bakiye = tumu.grup?.bakiye ?? 0;

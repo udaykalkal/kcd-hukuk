@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
 import { OturumSaglayici } from "../../kancalar";
-import { Eslesmemis } from "./Eslesmemis";
+import { Eslesmemis, useOtomatikSayisi } from "./Eslesmemis";
+import { useEslesmemisTurSayisi } from "./EslesmemisDugmesi";
 import { calismaSifirla } from "./eslesmemisCalisma";
 
 beforeEach(() => {
@@ -408,5 +409,29 @@ describe("Mali › Eşleşmemiş", () => {
     expect(await screen.findByText("Modavizyon", { selector: "strong" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Müvekkile bağla" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Yeni müvekkil" })).toBeNull();
+  });
+});
+
+describe("16-U-02 · a count that depends on a prop follows the prop (same store)", () => {
+  it("useEslesmemisTurSayisi: the kind changes, the store does not, the number changes", async () => {
+    const t = await hazir();
+    const sarmal = ({ children }: { children: React.ReactNode }) => <OturumSaglayici oturum={t.oturum}>{children}</OturumSaglayici>;
+    const { result, rerender } = renderHook(({ tur }: { tur: "tahsilat" | "masraf" }) => useEslesmemisTurSayisi(tur), { wrapper: sarmal, initialProps: { tur: "tahsilat" } });
+    expect(result.current).toBeGreaterThan(0);
+    rerender({ tur: "masraf" });
+    expect(result.current).toBe(0);
+    rerender({ tur: "tahsilat" });
+    expect(result.current).toBeGreaterThan(0);
+  });
+
+  it("useOtomatikSayisi: with and without a kind give their own numbers from the same store", async () => {
+    const t = await hazir();
+    const sarmal = ({ children }: { children: React.ReactNode }) => <OturumSaglayici oturum={t.oturum}>{children}</OturumSaglayici>;
+    const { result, rerender } = renderHook(({ tur }: { tur?: "tahsilat" | "masraf" }) => useOtomatikSayisi(tur), { wrapper: sarmal, initialProps: {} as { tur?: "tahsilat" | "masraf" } });
+    const tumu = result.current;
+    rerender({ tur: "masraf" });
+    expect(result.current).toBe(0);
+    rerender({});
+    expect(result.current).toBe(tumu);
   });
 });
