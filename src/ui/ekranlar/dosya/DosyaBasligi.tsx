@@ -79,7 +79,9 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   const baslik = taraflar.length ? taraflar.join(" – ") : konu || g.kayit;
   const mahkeme = gorunenMahkeme(h("merci"));
   const esas = gorunenEsas(h("esas"));
-  const altKonu = taraflar.length ? konu : "";
+  // icra and arabuluculuk: the kind of takip or dispute, then the subject text
+  const konuMetni = h("konuMetni").trim();
+  const altKonu = taraflar.length ? [konu, konuMetni && konuMetni !== konu ? konuMetni : ""].filter(Boolean).join(" · ") : "";
   const sekmeAdi = LISTE_SEKME[g.tur];
   const yaz = g.yazabilir ? undefined : YAZMA_KAPALI;
   return (

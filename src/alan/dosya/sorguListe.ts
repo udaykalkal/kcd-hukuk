@@ -73,7 +73,7 @@ export function basHarf(ad: string | undefined): string {
   return p.length === 1 ? (p[0] ?? "").slice(0, 2).toLocaleUpperCase("tr") : ilk(p[0]) + ilk(p[1]);
 }
 
-const ARANAN = ["kayit", "muvekkil", "karsi", "merci", "esas", "konu", "ad", "telefon", "eposta"] as const;
+const ARANAN = ["kayit", "muvekkil", "karsi", "merci", "esas", "konu", "konuMetni", "ad", "telefon", "eposta"] as const;
 
 /** One search box over everything a case is remembered by: number, client, other side, court, esas, subject. */
 export function eslesir(s: Satir, sorgu: string): boolean {
@@ -273,7 +273,10 @@ export function dosyaBasligi(r: Satir): string {
 
 /** The second line of a dosya row: court · esas · subject; what is empty is left out. */
 export function dosyaAltSatiri(r: Satir): string[] {
-  return [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? ""), (r.konu ?? "").trim()].filter(Boolean);
+  const konu = (r.konu ?? "").trim();
+  // icra and arabuluculuk keep the kind of takip or dispute in `konu` and the subject text in `konuMetni`: both are shown
+  const konuMetni = (r.konuMetni ?? "").trim();
+  return [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? ""), konu, konuMetni && konuMetni !== konu ? konuMetni : ""].filter(Boolean);
 }
 
 /** Is the dosya simply running? Only then its durum is not worth a chip. */
