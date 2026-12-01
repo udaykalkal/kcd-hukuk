@@ -22,7 +22,7 @@ const KLASORLER = [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA
 const TAKVIMLER = [["TAKVİM ID", "BÜRO", "ROL", "AD", "YAZMA"], ["ofis@example.test", "KCD", "duruşma", "Duruşma", "VAR"]];
 const AYAR = [[1, "KLASÖRLER", KLASORLER], [2, "TAKVİMLER", TAKVIMLER], [3, "NUMARALAR", [["TÜR", "TAVAN"], ["D", 2]]]];
 
-async function kur({ sekmeler = AYAR, ayar = {} } = {}) {
+async function kur({ sekmeler = AYAR, ayar = {}, sar = null } = {}) {
   const drive = driveSahte();
   const takvim = [];
   const google = async (adres, init = {}) => {
@@ -36,7 +36,7 @@ async function kur({ sekmeler = AYAR, ayar = {} } = {}) {
   const veri = mkdtempSync(join(tmpdir(), "yedek-"));
   writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [YONETICI], ...ayar }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
-  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: o.getir });
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: sar ? sar(o.getir) : o.getir });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   acik.push(sunucu);
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
@@ -102,6 +102,30 @@ test("maintenance freezes every write of the office: records, numbers, calendar 
   assert.deepEqual([oku.bakim, oku.degerler[0]], [true, [["D-0001"]]]);
   assert.equal((await a.iste("db/tablo/bakim", { acik: false })).status, 200);
   assert.equal((await a.iste("db/tablo/numara", { dosya: "bag", onek: "D" }, UYE)).status, 200);
+});
+
+test("maintenance check fails closed: when its state cannot be read, protected Drive and Calendar writes answer 503 and send nothing", async () => {
+  const durum = { bozuk: false };
+  // the state document cannot be read (the database is out of reach for that one read)
+  const sar = (getir) => async (adres, init) => {
+    if (durum.bozuk && String(adres).includes("tabloDurum/bakim")) throw new Error("ECONNRESET");
+    return getir(adres, init);
+  };
+  const a = await kur({ sar });
+  // the calendar list is read (and kept for a few minutes) while the state is still readable
+  assert.equal((await a.iste("takvim/v3/calendars/ofis%40example.test/events", {}, UYE, "GET")).status, 200);
+  durum.bozuk = true;
+  for (const [yol, method] of [["takvim/v3/calendars/ofis%40example.test/events", "POST"], ["takvim/v3/calendars/ofis%40example.test/events/olay1", "DELETE"], ["belge/kaydet", "POST"], ["belge/klasor", "POST"]]) {
+    const y = await a.iste(yol, {}, UYE, method);
+    assert.deepEqual([y.status, (await y.json()).kod], [503, "bakim_okunamadi"], yol);
+  }
+  assert.deepEqual([a.takvim.filter((m) => m !== "GET").length, a.drive.cagrilar.length], [0, 0]);
+  // reading goes on, and once the state can be read again the write is judged as before
+  assert.equal((await a.iste("takvim/v3/calendars/ofis%40example.test/events", {}, UYE, "GET")).status, 200);
+  durum.bozuk = false;
+  const tekrar = await a.iste("takvim/v3/calendars/ofis%40example.test/events", {}, UYE, "POST");
+  assert.notEqual(tekrar.status, 503);
+  assert.notEqual(tekrar.status, 423);
 });
 
 test("restore over the web needs the exact name and brings the records back", async () => {

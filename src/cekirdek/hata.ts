@@ -313,6 +313,7 @@ export const HATA_METNI = {
   yetki_yok: "Bu tabloya erişim izniniz yok.",
   db_tablo_yok: "Kayıtlar veritabanında bulunamadı. Yönetici Ayarlar › Veri ve bakım'dan bir yedeği geri yükleyebilir.",
   bakimda: "Bakım yapılıyor; şu an kayıt yazılmıyor. Bakım bitince yeniden denenecek.",
+  bakim_okunamadi: "Şimdi yapılamadı, yeniden deneyin.",
   yedek_yazilamadi: "Yedek klasörüne yazılamadı. Klasörün büro hesabıyla paylaşılmış ve yazmaya açık olması gerekir.",
   yedek_klasoru_yok: "Yedek klasörü bulunamadı. Yönetici klasörü yeniden bağlamalı.",
   yedek_klasoru_copte: "Yedek klasörü Drive’ın çöp kutusunda; yedek yazılmadı. Yönetici klasörü geri almalı ya da yenisini bağlamalı.",

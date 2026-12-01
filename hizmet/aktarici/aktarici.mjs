@@ -965,7 +965,21 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   }
   const yedekler = yedekHizmeti({ depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: () => ayar().tablolar, surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
   /** While maintenance is on nothing is written for the office, Drive and Calendar included. An unreachable database does not block. */
-  const bakimda = async () => (await tabloDepo.bakimOku(ayar().dbOrtam ?? OFIS_ORTAMI).catch(() => null))?.acik === true;
+  /** "acik", "kapali" or "bilinmiyor": a state that cannot be read is NOT "off" (a write must not slip through a restore). */
+  const bakimDurumu = async () => {
+    try {
+      return (await tabloDepo.bakimOku(ayar().dbOrtam ?? OFIS_ORTAMI)).acik === true ? "acik" : "kapali";
+    } catch {
+      return "bilinmiyor";
+    }
+  };
+  /** The refusal a protected Drive or Calendar write gets while maintenance is on, or while it cannot be known; null when the write may go on. */
+  const bakimRedi = async (res) => {
+    const d = await bakimDurumu();
+    if (d === "acik") return yanit(res, 423, { kod: "bakimda" });
+    if (d === "bilinmiyor") return yanit(res, 503, { kod: "bakim_okunamadi" });
+    return null;
+  };
   async function yedekIstegi(res, { alt, yontem, kisi, govde }) {
     if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
     if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
@@ -1771,7 +1785,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (yol.startsWith(`${KOK}/belge/`)) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       try {
-        if ((req.method ?? "GET") !== "GET" && (await bakimda())) return yanit(res, 423, { kod: "bakimda" });
+        if ((req.method ?? "GET") !== "GET") {
+          const red = await bakimRedi(res);
+          if (red !== null) return red;
+        }
         // the one write: a NEW file into a folder the office may write (never a replace, never a delete, never AYH)
         if (yol === `${KOK}/belge/kaydet`) {
           if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
@@ -1962,7 +1979,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const yazar = yontem !== "GET";
       if (!["GET", "POST", "PATCH", "DELETE"].includes(yontem) || (yontem === "POST") !== (yazar && !olay)) return yanit(res, 405, { kod: "yontem_yok" });
       if (yazar && !tk.yazma) return yanit(res, 403, { kod: "salt_okunur" });
-      if (yazar && (await bakimda())) return yanit(res, 423, { kod: "bakimda" });
+      if (yazar) {
+        const red = await bakimRedi(res);
+        if (red !== null) return red;
+      }
       const t = await erisimAl();
       if (!t) return yanit(res, 401, { kod: "giris_yok" });
       const ham = yazar && yontem !== "DELETE" ? await govdeOku(req) : null;
