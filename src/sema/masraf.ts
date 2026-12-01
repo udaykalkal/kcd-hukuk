@@ -2,6 +2,12 @@ import type { AlanBaslik } from "./baslik";
 
 /** Read lists for the ledger. The live file is not written. Archived client tabs are not parsed. */
 
+/**
+ * A ledger the relay opened itself (task 1.19) has an id of this shape (`masraf-<year>-<12 hex>`, made by the relay, never by
+ * the page); a Google or hand-made file never does. It starts empty, so the live-ledger switch has nothing to guard there.
+ */
+export const programDefteriMi = (id: string): boolean => /^masraf-\d{4}-[0-9a-f]{12}$/.test(id);
+
 /** The office keeps one live ledger per year, named `<year>-MASRAF DEFTERİ`; each is guarded by `masrafCanliYaz` until the owner opens it. */
 export const canliMasrafDefteriMi = (ad: string): boolean => /^\d{4}-MASRAF DEFTERİ$/.test(ad.trim());
 

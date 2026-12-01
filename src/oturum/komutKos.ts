@@ -3,7 +3,7 @@ import { numaraParcala } from "../cekirdek/kayit";
 import { TUR } from "../sema/tur";
 import { bugun } from "../cekirdek/tarih";
 import type { HataKodu } from "../cekirdek/hata";
-import type { Yanit } from "../cekirdek/yanit";
+import type { Sonuc, Yanit } from "../cekirdek/yanit";
 import type { SheetsPlug } from "../google/sheets";
 import type { PasifKayit } from "../alan/dosya/depo";
 import type { Plan } from "../veri/plan";
@@ -43,6 +43,8 @@ export interface KosuBaglami {
    * whose device tag keeps numbers apart. `en` is the highest number of this series this device already sees.
    */
   numaraAyir?(dosya: string, onek: string, etiket: string, adet: number, en: number): Promise<number | null>;
+  /** Opens the expense ledger of a year through the relay; absent where the host has no such door (the expense is then refused). */
+  masrafDefteriAc?(yil: number): Promise<Sonuc<{ id: string; ad: string; acildi: boolean }>>;
   /** Runs a plan through the executor; `kaydet: false` leaves the waiting list alone (a plan that will be made again). */
   calistir(plan: Plan, kaydet: boolean, taze?: readonly string[]): Promise<Yanit>;
 }
@@ -217,6 +219,31 @@ async function yenile(b: KosuBaglami | null, m: Magaza, sheets: SheetsPlug, roll
   return { m: son };
 }
 
+/** The words a failed ledger opening is answered with: nothing was written anywhere. */
+function defterAcmaHatasi(kod: string, yil: number): KomutYaniti {
+  const p = { yil: String(yil) };
+  if (kod === "masraf_yili_gecersiz") return red("masraf_yili_gecersiz", p);
+  if (kod === "baglanti_yok") return red("masraf_defteri_cevrimdisi", p);
+  if (kod === "bakimda" || kod === "giris_yok" || kod === "kota") return red(kod, p);
+  return red("masraf_defteri_acilamadi", p);
+}
+
+/**
+ * After the relay opened a new year's ledger: the connection file is read again (the new `masraf:<year>` role is known now) and
+ * the ledgers that were not read yet are read. All or nothing: the store the screens show is replaced only when both worked.
+ */
+async function yeniDefteriOku(b: KosuBaglami, m: Magaza, sheets: SheetsPlug): Promise<Magaza | null> {
+  const id = m.baglantiDosyasi?.id;
+  if (!id) return null;
+  const n = await baglantiyiYenile(m, sheets, id);
+  if (!n?.baglanti) return null;
+  const yeniRoller = Object.keys(n.baglanti.tablolar).filter((r) => r.startsWith("masraf:") && !n.dosyalar[r]);
+  const y = await yenile(null, n, sheets, yeniRoller);
+  if (!("m" in y)) return null;
+  b.magazaYaz(y.m);
+  return y.m;
+}
+
 /**
  * One command by name: re-reads what the number comes from, plans on that store, runs the plan through the executor.
  * When another device took the number in between, the store is read again and the command is planned once more with
@@ -230,7 +257,11 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
   if (!sheets) return red("giris_yok");
   const okuma = b.onbellekli(sheets);
   // a removal or a merge is planned on every file: a link made by another device a minute ago must not be missed
-  const roller = TAM_YENILEME.includes(ad) ? Object.keys(m.dosyalar) : ad === "masrafEkle" || ad === "makbuzdanMasraf" ? [...Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")), "muvekkil", "dosya"] : (YENILENEN[ad] ?? []);
+  const rollerOlustur = (x: Magaza): string[] => (TAM_YENILEME.includes(ad) ? Object.keys(x.dosyalar) : ad === "masrafEkle" || ad === "makbuzdanMasraf" ? [...Object.keys(x.dosyalar).filter((r) => r.startsWith("masraf:")), "muvekkil", "dosya"] : [...(YENILENEN[ad] ?? [])]);
+  let roller = rollerOlustur(m);
+  /** The year whose ledger this very command opened (told to the person once), and whether the opening was already tried. */
+  let acilanYil: number | null = null;
+  let acmaDenendi = false;
 
   for (let deneme = 1; deneme <= AZAMI_DENEME; deneme++) {
     if (roller.length) {
@@ -263,6 +294,26 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
         s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, mp);
       }
     }
+    // an expense dated in a year that has no ledger yet: the relay opens it (one empty ledger, once), the connection is read again
+    // so the new ledger is known, and the same expense is planned again, all in this one action. A refusal writes nothing.
+    if (s.durum === "reddedildi" && s.kod === "masraf_defteri_yeni_yil" && b.masrafDefteriAc && !acmaDenendi) {
+      acmaDenendi = true;
+      const yil = Number(s.p?.yil);
+      let a: Sonuc<{ id: string; ad: string; acildi: boolean }>;
+      try {
+        a = await b.masrafDefteriAc(yil);
+      } catch {
+        return defterAcmaHatasi("db_hata", yil);
+      }
+      if (!a.ok) return defterAcmaHatasi(a.kod, yil);
+      const yeni = await yeniDefteriOku(b, m, okuma);
+      if (!yeni) return defterAcmaHatasi(a.deger.acildi ? "db_hata" : "baglanti_yok", yil);
+      m = yeni;
+      roller = rollerOlustur(m);
+      if (a.deger.acildi) acilanYil = yil;
+      deneme--;
+      continue;
+    }
     if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false };
     // a hataKaydet plan is itself a log row, and an id the reconciler wrote back is not the person's own action
     const ek = ad === "hataKaydet" || SESSIZ.has(ad) ? null : etkinlikAdimi(mp, s.plan, s.etkinlik, b.cihazEki(), simdi);
@@ -280,7 +331,8 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     // the waiting list if it still cannot be written.
     else if ((yanit.durum === "bekliyor" || yanit.durum === "kismen") && !sonDeneme) yanit = await b.calistir(s.plan, true);
     const yazildi = yanit.durum === "yazildi";
-    return { yanit, uyarilar: s.uyarilar, etkinlik: yazildi && !SESSIZ.has(ad) ? s.etkinlik : null, geriAlinabilir: yazildi && geriPlan(s.plan, "") !== null && !s.plan.adimlar.some((a) => a.tur === "ekle" && a.sekme.dosya === m?.baglantiDosyasi?.id) };
+    const uyarilar = acilanYil !== null && yazildi ? [{ kod: "masraf_defteri_acildi" as const, p: { yil: String(acilanYil) } }, ...s.uyarilar] : s.uyarilar;
+    return { yanit, uyarilar, etkinlik: yazildi && !SESSIZ.has(ad) ? s.etkinlik : null, geriAlinabilir: yazildi && geriPlan(s.plan, "") !== null && !s.plan.adimlar.some((a) => a.tur === "ekle" && a.sekme.dosya === m?.baglantiDosyasi?.id) };
   }
   return red("bagli_degil");
 }

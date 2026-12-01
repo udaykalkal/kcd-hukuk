@@ -41,6 +41,11 @@ export interface SheetsDb extends SheetsPlug {
   ofis(dosyalar: readonly string[]): Promise<Sonuc<OfisAnlik>>;
   /** Takes `adet` new record numbers of a series; the answer is the highest one taken, or null when none could be taken. */
   numaraAyir(dosya: string, onek: string, etiket: string, adet: number, en: number): Promise<number | null>;
+  /**
+   * Opens the expense ledger of a year (task 1.19): the relay makes one empty workbook with the newest ledger's headings and
+   * registers it in the office settings; asked again for the same year it answers the same ledger (`acildi: false`).
+   */
+  masrafDefteriAc(yil: number): Promise<Sonuc<{ id: string; ad: string; acildi: boolean }>>;
 }
 
 /** The relay's words for what went wrong, as the program's own error codes. */
@@ -54,6 +59,11 @@ export function hataCevir(durum: number, g: { kod?: unknown; sekme?: unknown; ar
       return red("silme_yasak");
     case "tablo_izinli_degil":
       return red("yetki_yok");
+    case "masraf_yili_gecersiz":
+      return red("masraf_yili_gecersiz");
+    case "masraf_defteri_kaynak_yok":
+    case "masraf_defteri_baglanti_yok":
+      return red("masraf_defteri_acilamadi");
     case "sekme_yok":
       return red("sekme_yok", { sekme: String(g?.sekme ?? "") });
     case "aralik_gecersiz":
@@ -244,6 +254,16 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = OFIS_ORTAMI, kok = "
       bosalt(dosya);
       const son = s.ok ? s.deger.son : null;
       return typeof son === "number" && Number.isInteger(son) && son >= adet ? son : null;
+    },
+
+    async masrafDefteriAc(yil) {
+      const s = await cagir("masraf-defteri-ac", "post", { ortam, yil });
+      // the settings file and the ledger list moved: nothing read before may be answered from memory
+      onbellek.clear();
+      anlik = null;
+      if (!s.ok) return s.kod === "masraf_yili_gecersiz" ? red("masraf_yili_gecersiz", { yil: String(yil) }) : s;
+      const { id, ad, acildi } = s.deger;
+      return typeof id === "string" && id !== "" && typeof ad === "string" && typeof acildi === "boolean" ? tamam({ id, ad, acildi }) : red("baglanti_yok");
     },
 
     async ofis(dosyalar) {

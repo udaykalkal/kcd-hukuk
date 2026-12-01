@@ -81,6 +81,8 @@ export interface OturumKaynagi {
   cihaz?: string;
   /** New record numbers from the relay (one counter, under the file's write lock); absent or null answers mean local numbering. */
   numaraAyir?: (dosya: string, onek: string, etiket: string, adet: number, en: number) => Promise<number | null>;
+  /** Opens the expense ledger of a year through the relay (`SheetsDb.masrafDefteriAc`); absent where the host has no such door. */
+  masrafDefteriAc?: (yil: number) => Promise<Sonuc<{ id: string; ad: string; acildi: boolean }>>;
   /** The Calendar source, or null when nobody can serve it (the chip then says so). Optional: a page with no Calendar still works. */
   takvim?: (baglantiDosyasi: string) => Promise<TakvimPlug | null>;
   /** The Drive source, or null when nobody can serve it (documents then stay in memory). */
@@ -734,6 +736,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
           pasif: () => d.pasifler,
           cihazEki: () => cihazEki(cihaz),
           ...(k.numaraAyir ? { numaraAyir: k.numaraAyir } : {}),
+          ...(k.masrafDefteriAc ? { masrafDefteriAc: k.masrafDefteriAc } : {}),
           rezerve: () => bekleyen.liste().flatMap((o) => o.plan.adimlar.flatMap((a) => (a.tur === "ekle" ? [String(a.kayitNo)] : []))),
           calistir,
         },

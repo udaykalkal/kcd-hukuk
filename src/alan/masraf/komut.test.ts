@@ -87,7 +87,7 @@ describe("a date after the year of the bound ledger", () => {
   it("is refused with the year named, on add and on edit; the same or an earlier year is written", () => {
     const r = masrafEkle(g({ masrafYil: 2026, bugun: "2027-01-05" }), E);
     expect(r).toMatchObject({ durum: "reddedildi", kod: "masraf_defteri_yeni_yil", alanlar: ["tarih"], p: { yil: "2027" } });
-    expect(masrafDuzenle(g({ masrafYil: 2026, bugun: "2027-01-05" }), { komutId: "k", kayitNo: "X-0801-k1", alanlar: { tarih: "2027-01-05" } })).toMatchObject({ durum: "reddedildi", kod: "masraf_defteri_yeni_yil" });
+    expect(masrafDuzenle(g({ masrafYil: 2026, bugun: "2027-01-05" }), { komutId: "k", kayitNo: "X-0801-k1", alanlar: { tarih: "2027-01-05" } })).toMatchObject({ durum: "reddedildi", kod: "masraf_tarih_yil_asti" });
     expect(plan(masrafEkle(g({ masrafYil: 2026, bugun: "2027-01-05" }), { ...E, tarih: "2026-12-30" })).plan.adimlar).toHaveLength(1);
     expect(plan(masrafEkle(g({ masrafYil: 2027, bugun: "2027-01-05" }), E)).plan.adimlar).toHaveLength(1);
   });

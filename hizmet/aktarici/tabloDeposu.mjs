@@ -7,6 +7,8 @@
 //   tabloDurum/surum                  { n }: goes up with every write; a reader checks it before answering
 //   tabloDurum/bakim                  maintenance: while `acik`, every write of the page is refused (`bakimda`)
 //   tabloDurum/yedek                  what is known about the backups (written by yedek.mjs)
+//   tabloDurum/acilan                 { json }: the workbooks the relay itself opened (the new year's masraf ledger), the ids the allow-list
+//                                     accepts besides the configured ones; written only by `masrafDefteriAc`, in the commit that registers the ledger
 //   gecmis/<auto id>                  one line per write
 //
 // SAFETY: nothing here deletes. A copy-in over an existing tab overwrites its documents; parts beyond the new size are
@@ -16,9 +18,9 @@
 // The history line carries NO cell values for now (who, when, which tab and range, how many cells). The design's
 // before/after comes with stage 3b.
 
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { OFIS_ORTAMI, ORTAMLAR, alanlarYaz, degerOku } from "./veritabani.mjs";
-import { gizliSekmeMi } from "./yedek.mjs";
+import { gizliSekmeMi, istanbulAn } from "./yedek.mjs";
 
 export const PARCA_SATIR = 250;
 /** A part's JSON text may not pass this many bytes: Firestore's document limit is 1 MiB. */
@@ -155,11 +157,15 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     if (!ORTAMLAR.includes(ortam)) throw at("ortam_yok");
     if (ortam === "canli" && !canliAcik()) throw at("canli_kapali");
   };
-  const denetle = (ortam, dosya) => {
+  /**
+   * The configured allow-list (`KCD_TABLOLAR`) plus the workbooks this relay opened itself (`tabloDurum/acilan`, written only by
+   * `masrafDefteriAc`). No page request can add to that record, so the list is no weaker than before.
+   */
+  const denetle = async (ortam, dosya) => {
     ortamDenetle(ortam);
     if (typeof dosya !== "string" || !DOSYA_KIMLIK.test(dosya)) throw at("dosya_bozuk");
     const izinli = tablolar();
-    if (Array.isArray(izinli) && !izinli.includes(dosya)) throw at("tablo_izinli_degil");
+    if (Array.isArray(izinli) && !izinli.includes(dosya) && !(await yukle(ortam)).acilan.has(dosya)) throw at("tablo_izinli_degil");
   };
   const dbHata = (s) => at(s.kod, s.durum ? { durum: s.durum } : {});
 
@@ -213,7 +219,20 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
       d.damga = JSON.stringify(dosyaAlanlari(d));
       dosyalar.set(b.id, d);
     }
-    return { surum: surum.n, zaman: surum.zaman, dosyalar, bakim: (await bakimBelgesi(ortam)).acik };
+    return { surum: surum.n, zaman: surum.zaman, dosyalar, bakim: (await bakimBelgesi(ortam)).acik, acilan: await acilanOku(ortam) };
+  }
+
+  /** The ids of the workbooks this relay opened itself (a set; empty when none). An unreadable record counts as empty. */
+  async function acilanOku(ortam) {
+    const s = await kapi.belge(`ortam/${ortam}/tabloDurum/acilan`);
+    if (!s.ok) throw dbHata(s);
+    if (s.yok) return new Set();
+    try {
+      const v = JSON.parse(degerOku(s.belge.fields?.json) ?? "{}");
+      return new Set(v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v) : []);
+    } catch {
+      return new Set();
+    }
   }
 
   async function bakimBelgesi(ortam) {
@@ -267,7 +286,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
 
   async function okuCok(ortam, dosya, araliklar, bilinenSurum) {
     return sar(async () => {
-      denetle(ortam, dosya);
+      await denetle(ortam, dosya);
       if (!Array.isArray(araliklar) || araliklar.length > ARALIK_AZAMI || araliklar.some((a) => typeof a !== "string")) throw at("istek_bozuk");
       const c = await yukle(ortam);
       if (bilinenSurum !== undefined && bilinenSurum === c.surum) return { ok: true, degismedi: true, surum: c.surum, ...bakimIsareti(c) };
@@ -278,7 +297,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
 
   async function bilgi(ortam, dosya) {
     return sar(async () => {
-      denetle(ortam, dosya);
+      await denetle(ortam, dosya);
       const d = dosyaAl(await yukle(ortam), dosya);
       return { ok: true, bilgi: { ad: d.ad, locale: d.locale, saatDilimi: d.saatDilimi, sekmeler: d.sekmeler.map((s) => ({ sekmeId: s.sekmeId, ad: s.ad, satir: s.satir, sutun: s.sutun })) } };
     });
@@ -286,7 +305,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
 
   async function yapi(ortam, dosya) {
     return sar(async () => {
-      denetle(ortam, dosya);
+      await denetle(ortam, dosya);
       const d = dosyaAl(await yukle(ortam), dosya);
       return {
         ok: true,
@@ -311,7 +330,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
   async function ofis(ortam, dosyalar, bilinenSurum) {
     return sar(async () => {
       if (!Array.isArray(dosyalar) || dosyalar.length === 0 || dosyalar.length > 20) throw at("istek_bozuk");
-      for (const f of dosyalar) denetle(ortam, f);
+      for (const f of dosyalar) await denetle(ortam, f);
       const c = await yukle(ortam);
       if (bilinenSurum !== undefined && bilinenSurum === c.surum) return { ok: true, degismedi: true, surum: c.surum, ...bakimIsareti(c) };
       const cikti = {};
@@ -487,45 +506,49 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
    * another writer got in between, the commit is refused whole; this tries once more from a fresh reload, then says
    * `yeniden_dene`.
    */
-  function degistir(ortam, dosya, kim, islem, ozet, uygula) {
-    return sar(() =>
-      kilitli(ortam, async () => {
-        for (let deneme = 0; deneme < 2; deneme++) {
-          const c = await yukle(ortam);
-          // maintenance: asked from the same loaded state whose counter the commit is bound to, so no write slips past it
-          if (c.bakim) throw at("bakimda");
-          const d = dosyaAl(c, dosya);
-          const t = taslakAl(d);
-          uygula(t);
-          const damga = JSON.stringify(dosyaAlanlari(t));
-          const dosyaDegisti = damga !== d.damga;
-          let surumSirasi = -1;
-          const y = await kapi.yazdir((kok) => {
-            const w = [];
-            for (const s of t.sekmeler) {
-              const parcaSayisi = Math.ceil(s.hucre.length / PARCA_SATIR);
-              for (const p of [...s.kirli].sort((x, z) => x - z)) if (p < parcaSayisi) w.push({ update: { name: `${kok}/ortam/${ortam}/tablo/${dosya}~${s.sekmeId}~${p}`, fields: alanlarYaz(parcaYaz(t, s, p)) } });
-            }
-            if (dosyaDegisti) w.push({ update: { name: `${kok}/ortam/${ortam}/tabloDosya/${dosya}`, fields: alanlarYaz(dosyaAlanlari(t)) } });
-            w.push({ update: { name: `${kok}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: [...t.sekmeIdleri].join(","), islem, ...ozet, hucreSayisi: t.hucreSayisi }) } });
-            surumSirasi = w.length;
-            const belge = `${kok}/ortam/${ortam}/tabloDurum/surum`;
-            w.push(c.zaman ? { transform: { document: belge, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] }, currentDocument: { updateTime: c.zaman } } : { update: { name: belge, fields: { n: { integerValue: "1" } } }, currentDocument: { exists: false } });
-            return w;
-          });
-          if (y.ok) {
-            const bitti = { ad: t.ad, locale: t.locale, saatDilimi: t.saatDilimi, meta: t.meta, damga, sekmeler: t.sekmeler.map(({ klon, kirli, ...s }) => s) };
-            c.dosyalar.set(dosya, bitti);
-            c.surum += 1;
-            c.zaman = y.sonuclar[surumSirasi]?.updateTime ?? "?"; // unknown: the next read reloads
-            return { ok: true, surum: c.surum };
-          }
-          if (y.kod !== "cakisma") return y;
-          onbellek.set(ortam, null); // somebody else wrote: our memory is stale, start again from the database
+  const degistir = (ortam, dosya, kim, islem, ozet, uygula) => sar(() => kilitli(ortam, () => degistirIc(ortam, dosya, kim, islem, ozet, uygula)));
+
+  /**
+   * `degistir` inside the caller's turn (the lock is held). `ek` = { yazmalar(kok, c), bitti(c) }: further writes of the same
+   * commit (built from the freshly loaded state) and what to do to the memory when it went through.
+   */
+  async function degistirIc(ortam, dosya, kim, islem, ozet, uygula, ek = null) {
+    for (let deneme = 0; deneme < 2; deneme++) {
+      const c = await yukle(ortam);
+      // maintenance: asked from the same loaded state whose counter the commit is bound to, so no write slips past it
+      if (c.bakim) throw at("bakimda");
+      const d = dosyaAl(c, dosya);
+      const t = taslakAl(d);
+      uygula(t, c);
+      const damga = JSON.stringify(dosyaAlanlari(t));
+      const dosyaDegisti = damga !== d.damga;
+      let surumSirasi = -1;
+      const y = await kapi.yazdir((kok) => {
+        const w = [];
+        for (const s of t.sekmeler) {
+          const parcaSayisi = Math.ceil(s.hucre.length / PARCA_SATIR);
+          for (const p of [...s.kirli].sort((x, z) => x - z)) if (p < parcaSayisi) w.push({ update: { name: `${kok}/ortam/${ortam}/tablo/${dosya}~${s.sekmeId}~${p}`, fields: alanlarYaz(parcaYaz(t, s, p)) } });
         }
-        throw at("yeniden_dene");
-      }),
-    );
+        if (dosyaDegisti) w.push({ update: { name: `${kok}/ortam/${ortam}/tabloDosya/${dosya}`, fields: alanlarYaz(dosyaAlanlari(t)) } });
+        w.push({ update: { name: `${kok}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: [...t.sekmeIdleri].join(","), islem, ...ozet, hucreSayisi: t.hucreSayisi }) } });
+        if (ek) w.push(...ek.yazmalar(kok, c));
+        surumSirasi = w.length;
+        const belge = `${kok}/ortam/${ortam}/tabloDurum/surum`;
+        w.push(c.zaman ? { transform: { document: belge, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] }, currentDocument: { updateTime: c.zaman } } : { update: { name: belge, fields: { n: { integerValue: "1" } } }, currentDocument: { exists: false } });
+        return w;
+      });
+      if (y.ok) {
+        const bitti = { ad: t.ad, locale: t.locale, saatDilimi: t.saatDilimi, meta: t.meta, damga, sekmeler: t.sekmeler.map(({ klon, kirli, ...s }) => s) };
+        c.dosyalar.set(dosya, bitti);
+        ek?.bitti(c);
+        c.surum += 1;
+        c.zaman = y.sonuclar[surumSirasi]?.updateTime ?? "?"; // unknown: the next read reloads
+        return { ok: true, surum: c.surum };
+      }
+      if (y.kod !== "cakisma") return y;
+      onbellek.set(ortam, null); // somebody else wrote: our memory is stale, start again from the database
+    }
+    throw at("yeniden_dene");
   }
 
   /**
@@ -535,7 +558,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
   const yazDeger = (ortam, dosya, kim, yazimlar, islem, beklenen) => {
     if (!Array.isArray(yazimlar) || yazimlar.length === 0 || yazimlar.length > ARALIK_AZAMI) return Promise.resolve({ ok: false, kod: "istek_bozuk" });
     return sar(async () => {
-      denetle(ortam, dosya);
+      await denetle(ortam, dosya);
       if (yazimlar.some((y) => !y || typeof y.aralik !== "string") || !beklenenUygun(beklenen)) throw at("istek_bozuk");
       return degistir(ortam, dosya, kim, islem, { aralik: yazimlar.map((y) => y.aralik).join(" | ").slice(0, 500) }, (t) => {
         if (beklenen && beklenenOzeti(beklenen.r.map((r) => aralikOkut(t, r))) !== beklenen.h) throw at("cakisma");
@@ -554,7 +577,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
    */
   function numaraAl(ortam, dosya, kim, onek, adet, en) {
     return sar(async () => {
-      denetle(ortam, dosya);
+      await denetle(ortam, dosya);
       if (typeof onek !== "string" || !/^[A-Z]{1,3}$/.test(onek) || !Number.isInteger(adet) || adet < 1 || adet > 50 || !Number.isInteger(en) || en < 0) throw at("numara_istegi_gecersiz");
       let son = 0;
       const y = await degistir(ortam, dosya, kim, "numara", { onek }, (t) => {
@@ -580,7 +603,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
 
   async function duzenle(ortam, dosya, kim, istekler) {
     return sar(async () => {
-      denetle(ortam, dosya);
+      await denetle(ortam, dosya);
       if (!Array.isArray(istekler) || istekler.length === 0 || istekler.length > ARALIK_AZAMI || istekler.some((i) => !i || typeof i !== "object" || Object.keys(i).length !== 1)) throw at("istek_bozuk");
       // SAFETY: a request that removes rows, columns, tabs or anything else is refused before it is looked at further
       for (const i of istekler) {
@@ -657,7 +680,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
   /** The one-time import: writes one workbook whole. */
   function dosyaYaz(ortam, dosya, kim, yeni) {
     return sar(async () => {
-      denetle(ortam, dosya);
+      await denetle(ortam, dosya);
       if (!kitapUygun(yeni)) throw at("kitap_bozuk");
       return kilitli(ortam, async () => {
         await kitaplariYaz(ortam, kim, new Map([[dosya, yeni]]), "ice_aktar");
@@ -666,13 +689,146 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     });
   }
 
+  // ---------- the new year's expense ledger (opened by the relay itself; task 1.19) ----------
+
+  const rolKucuk = (x) => String(x ?? "").trim().toLowerCase();
+  /** The id of a ledger this route made: the page recognises it by this shape (src/sema/masraf.ts, PROGRAM_DEFTERI). */
+  const defterKimligi = (yil) => `masraf-${yil}-${randomBytes(6).toString("hex")}`;
+  const DEFTER_KIMLIK_DESENI = /^masraf-(\d{4})-[0-9a-f]{12}$/;
+  const defterAdi = (yil) => `${yil}-MASRAF DEFTERİ`;
+
+  /** Column numbers of the named headings of row 1 of a tab (compared the way the program compares headings); -1 for a missing one. */
+  const sutunlar = (s, adlar) => {
+    const baslik = s?.hucre[0] ?? [];
+    return adlar.map((a) => baslik.findIndex((h) => baslikKatla(h) === a));
+  };
+  const rolSatirlari = (s, rolSutun, rol) => (s?.hucre ?? []).flatMap((r, i) => (i > 0 && rolKucuk(r?.[rolSutun]) === rol ? [i] : []));
+
+  /**
+   * Opens the expense ledger of `yil` for any signed-in member: ONE new workbook with the newest ledger's tabs, headings and
+   * dressing and no data rows, registered in the office settings file (TABLOLAR and SEKMELER rows shaped like the older
+   * year's) and in the record of ids the allow-list accepts, all in the same commit. The year must be the relay clock's
+   * Istanbul year or the one before or after. A ledger that is already registered is answered, not made again.
+   *
+   * Nothing is ever removed: the workbook is written first and is harmless (not registered, so not reachable) until the
+   * registration commit; if that step fails, the next call registers the workbook that is already there instead of making
+   * another one. The whole thing runs inside the environment's turn, so two calls end with one ledger.
+   */
+  function masrafDefteriAc(ortam, kim, yil, baglanti) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      const buYil = Number(istanbulAn(saat()).gun.slice(0, 4));
+      if (!Number.isInteger(yil) || Math.abs(yil - buYil) > 1) throw at("masraf_yili_gecersiz");
+      if (typeof baglanti !== "string" || !baglanti) throw at("masraf_defteri_baglanti_yok");
+      const rol = `masraf:${yil}`;
+      return kilitli(ortam, async () => {
+        const c = await yukle(ortam);
+        if (c.bakim) throw at("bakimda");
+        const ayarlar = dosyaAl(c, baglanti);
+        const tablolarSekmesi = sekmeBul(ayarlar, "TABLOLAR");
+        const sekmelerSekmesi = sekmeBul(ayarlar, "SEKMELER");
+        if (!tablolarSekmesi || !sekmelerSekmesi) throw at("masraf_defteri_baglanti_yok");
+        const [tRol, tId, tAd, tYil] = sutunlar(tablolarSekmesi, ["ROL", "DOSYA ID", "AD", "YIL"]);
+        const [sRol, sSayfa, sVeri] = sutunlar(sekmelerSekmesi, ["DOSYA ROL", "SHEET ID", "VERI BASLANGICI"]);
+        if (tRol < 0 || tId < 0 || sRol < 0 || sSayfa < 0) throw at("masraf_defteri_baglanti_yok");
+        const mevcut = (satirlar, d) => ({ id: String(satirlar[d]?.[tId] ?? ""), ad: String(satirlar[d]?.[tAd] ?? defterAdi(yil)) });
+        const varsa = rolSatirlari(tablolarSekmesi, tRol, rol);
+        if (varsa.length > 0) return { ok: true, ...mevcut(tablolarSekmesi.hucre, varsa[0]), acildi: false };
+
+        // the newest ledger already registered is the pattern
+        const kaynakSatiri = tablolarSekmesi.hucre
+          .map((r, i) => ({ r, i, y: /^masraf:(\d{4})$/.exec(rolKucuk(r?.[tRol]))?.[1] }))
+          .filter((x) => x.i > 0 && x.y && c.dosyalar.has(String(x.r?.[tId] ?? "")))
+          .sort((a, b) => Number(b.y) - Number(a.y))[0];
+        if (!kaynakSatiri) throw at("masraf_defteri_kaynak_yok");
+        const kaynakRol = rolKucuk(kaynakSatiri.r[tRol]);
+        const kaynak = c.dosyalar.get(String(kaynakSatiri.r[tId]));
+        const sekmeSatirlari = rolSatirlari(sekmelerSekmesi, sRol, kaynakRol);
+
+        // a workbook of an earlier attempt that did not get registered is used again, never a second one
+        const ad = defterAdi(yil);
+        let id = [...c.dosyalar.entries()].filter(([k, d]) => DEFTER_KIMLIK_DESENI.exec(k)?.[1] === String(yil) && d.ad === ad).map(([k]) => k).sort()[0];
+        if (!id) {
+          id = defterKimligi(yil);
+          const yeni = {
+            ad,
+            locale: kaynak.locale,
+            saatDilimi: kaynak.saatDilimi,
+            meta: { ...kaynak.meta },
+            sekmeler: kaynak.sekmeler.map((s) => {
+              const k = sekmeSatirlari.find((i) => String(sekmelerSekmesi.hucre[i]?.[sSayfa]) === String(s.sekmeId));
+              const bas = Math.max(1, (k !== undefined && sVeri >= 0 ? Number(sekmelerSekmesi.hucre[k]?.[sVeri]) : 2) - 1 || 1);
+              return { sekmeId: s.sekmeId, ad: s.ad, sira: s.sira, satir: Math.max(s.satir, bas + 1), sutun: s.sutun, hucre: s.hucre.slice(0, bas).map((r) => [...r]), yapi: structuredClone(s.yapi) };
+            }),
+          };
+          if (!kitapUygun(yeni)) throw at("kitap_bozuk");
+          await kitaplariYaz(ortam, kim, new Map([[id, yeni]]), "masraf_defteri_ac");
+        }
+
+        // the commit point: the registration rows and the record of the allow-list, together with the counter
+        const sonuc = await (async () => {
+          try {
+            return await degistirIc(
+              ortam,
+              baglanti,
+              kim,
+              "masraf_defteri_kayit",
+              { yil: String(yil) },
+              (t) => {
+                const T = sekmeBul(t, "TABLOLAR");
+                const S = sekmeBul(t, "SEKMELER");
+                const baskasi = rolSatirlari(T, tRol, rol)[0];
+                // another running copy registered it between our look and our commit: that one stands
+                if (baskasi !== undefined) throw Object.assign(new Error("var"), { mevcut: mevcut(T.hucre, baskasi) });
+                const ekle = (sekme, satir) => {
+                  const hedef = kes(sekme.hucre).length;
+                  if (hedef >= sekme.satir) sekme.satir = hedef + 1;
+                  const h = satirAl(sekme, hedef);
+                  satir.forEach((v, j) => {
+                    while (h.length <= j) h.push("");
+                    h[j] = v;
+                  });
+                  t.sekmeIdleri.add(sekme.sekmeId);
+                  t.hucreSayisi += satir.length;
+                };
+                const kopyaSatir = (r, degis) => {
+                  const k = [...r];
+                  for (const [sutun, v] of degis) if (sutun >= 0) k[sutun] = v;
+                  return k;
+                };
+                ekle(T, kopyaSatir(kaynakSatiri.r, [[tRol, rol], [tId, id], [tAd, ad], [tYil, typeof kaynakSatiri.r[tYil] === "number" ? yil : String(yil)]]));
+                for (const i of sekmeSatirlari) ekle(S, kopyaSatir(sekmelerSekmesi.hucre[i], [[sRol, rol]]));
+              },
+              {
+                yazmalar: (kok, taze) => [{ update: { name: `${kok}/ortam/${ortam}/tabloDurum/acilan`, fields: alanlarYaz({ json: JSON.stringify(Object.fromEntries([...[...taze.acilan].map((x) => [x, {}]), [id, { yil, kim: String(kim ?? ""), zaman: saat().toISOString() }]])) }) } }],
+                bitti: (taze) => taze.acilan.add(id),
+              },
+            );
+          } catch (e) {
+            if (e?.mevcut) return { var: e.mevcut };
+            throw e;
+          }
+        })();
+        if (sonuc.var) return { ok: true, ...sonuc.var, acildi: false };
+        if (!sonuc.ok) return sonuc;
+        return { ok: true, id, ad, acildi: true };
+      });
+    });
+  }
+
+  /** The configured allow-list plus the workbooks this relay opened (for the backup service); undefined when every workbook is allowed. */
+  async function izinliListe(ortam, liste) {
+    if (!Array.isArray(liste)) return undefined;
+    return [...liste, ...(await yukle(ortam)).acilan];
+  }
+
   // ---------- for the backup service (yedek.mjs) ----------
 
   /** A restore: the workbooks of a backup, written whole. Allowed during maintenance; no route of the page reaches it directly. */
   function geriYaz(ortam, kim, kitaplar) {
     return sar(async () => {
       for (const [dosya, k] of kitaplar) {
-        denetle(ortam, dosya);
+        await denetle(ortam, dosya);
         if (!kitapUygun(k)) throw at("kitap_bozuk");
       }
       return kilitli(ortam, async () => {
@@ -791,6 +947,8 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     duzenle,
     ofis,
     dosyaYaz,
+    masrafDefteriAc,
+    izinliListe,
     geriYaz,
     anlik,
     yerVarMi,
@@ -809,6 +967,9 @@ const DURUM = {
   yonetici_degil: 403,
   silme_yasak: 403,
   tablo_izinli_degil: 403,
+  masraf_yili_gecersiz: 400,
+  masraf_defteri_kaynak_yok: 409,
+  masraf_defteri_baglanti_yok: 409,
   yedek_yazilamadi: 403,
   yedek_klasoru_yok: 404,
   yedek_klasoru_copte: 409,
@@ -846,7 +1007,7 @@ export const yanitDurumu = (kod) => DURUM[kod] ?? 400;
  * One request of the page → { durum, govde }. `alt` is the path after `/aktarici/db/tablo/`. Any signed-in team member
  * reads and writes; the backup routes are the relay's (yönetici only, aktarici.mjs).
  */
-export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu = new URLSearchParams(), govde = {}, baglantiDenetle = null }) {
+export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu = new URLSearchParams(), govde = {}, baglantiDenetle = null, baglanti = null }) {
   if (!kisi) return { durum: 401, govde: { kod: "giris_yok" } };
   const bicim = (s) => {
     const { ok, ...gerisi } = s;
@@ -876,6 +1037,9 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
     case "numara":
       // members take numbers (a new record needs one); the relay has already checked that the file is the connection file
       return bicim(await deposu.numaraAl(ortam, dosya, kisi, String(g.onek ?? "").trim().toUpperCase(), g.adet ?? 1, Number.isInteger(g.en) && g.en > 0 ? g.en : 0));
+    case "masraf-defteri-ac":
+      // any member; the year is checked against the relay's clock inside, the settings file is the one this relay is set up for
+      return bicim(await deposu.masrafDefteriAc(ortam, kisi, g.yil, baglanti));
     case "duzenle": {
       const d = baglantiDenetle ? await baglantiDenetle({ tur: "duzenle", ortam, dosya, yazimlar: [], istekler: g.istekler, yonetici }) : { ok: true };
       if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };

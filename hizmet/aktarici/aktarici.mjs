@@ -892,7 +892,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   };
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
-  const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true });
+  const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true, saat: () => new Date(simdi()) });
 
   // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
   const DRIVE = "https://www.googleapis.com/drive/v3/files";
@@ -964,7 +964,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const r = await tabloDepo.okuCok(a.dbOrtam ?? OFIS_ORTAMI, a.baglanti, ["'KLASÖRLER'!A1"]).catch(() => null);
     return r?.kod === "dosya_yok" ? [a.yedekKlasoru] : [];
   }
-  const yedekler = yedekHizmeti({ depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: () => ayar().tablolar, surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
+  const yedekler = yedekHizmeti({ depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: (ortam) => tabloDepo.izinliListe(ortam, ayar().tablolar), surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
   /** While maintenance is on nothing is written for the office, Drive and Calendar included. An unreachable database does not block. */
   /** "acik", "kapali" or "bilinmiyor": a state that cannot be read is NOT "off" (a write must not slip through a restore). */
   const bakimDurumu = async () => {
@@ -1947,7 +1947,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (YEDEK_ISLERI.has(alt)) return yedekIstegi(res, { alt, yontem, kisi, govde });
       // record numbers come only from the connection file this relay is set up for: the page cannot point the counter elsewhere
       if (alt === "numara" && (!a.baglanti || govde?.dosya !== a.baglanti)) return yanit(res, 400, { kod: "numara_istegi_gecersiz" });
-      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle });
+      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle, baglanti: a.baglanti ?? null });
+      if (alt === "masraf-defteri-ac") olay("masraf_defteri_ac", kisi, { yil: Number.isInteger(govde?.yil) ? govde.yil : null, sonuc: s.durum === 200 ? (s.govde?.acildi ? "acildi" : "zaten_var") : (s.govde?.kod ?? s.durum) });
       if (takvimYazimi) {
         // whatever came of it: the next calendar request reads the list again instead of waiting out the five minutes
         takvimleriUnut();

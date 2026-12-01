@@ -12,7 +12,7 @@ import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "..
 import { kayitMuvekkileBagla } from "../alan/eslesmemis/komut";
 import { anlasmaKaydet, anlasmaGeriGetir, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "../alan/gelir/komut";
 import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncelendi, masrafSil, masrafSilmeyiKaldir } from "../alan/masraf/komut";
-import { canliMasrafDefteriMi } from "../sema/masraf";
+import { canliMasrafDefteriMi, programDefteriMi } from "../sema/masraf";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../alan/belge/komut";
 import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } from "../alan/hukuk/tablolar";
 import { ayarYaz, buroProfiliKaydet, disaAktarildi, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipFoto, ekipPasifYap, ofisTalimatiKaydet, sorumluDegistir, buroDegistir, topluIceAktarildi, uslupOrnegiEkle } from "../alan/ayar/komut";
@@ -264,23 +264,35 @@ function gelirTablolari(m: Magaza): DosyaDeposu["gelirTablolari"] {
 }
 
 /**
- * The masraf ledger of the newest year that has one, and what the masraf commands check on it. A live `<year>-MASRAF DEFTERİ` ledger is
- * writable only when `masrafCanliYaz` is on in AYARLAR (Y-30); a copy under any other name is.
+ * The masraf ledgers, newest year first, and what the masraf commands check on them (`defter`, `yil`, `yazilabilir` are the newest's).
+ * A live `<year>-MASRAF DEFTERİ` ledger is writable only when `masrafCanliYaz` is on in AYARLAR (Y-30); a copy under any other name is,
+ * and so is a ledger the relay opened itself (`programDefteriMi`): it starts empty, there is nothing live in it to guard.
  */
 function masrafDeposu(m: Magaza): DosyaDeposu["masraf"] {
   const b = m.baglanti;
   if (!b) return undefined;
-  const rol = Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")).sort().reverse().find((r) => m.dosyalar[r]?.tablolar.some((t) => t.sekme.tur === TUR.masraf && t.okuma && t.hata === null));
-  const d = rol ? m.dosyalar[rol] : undefined;
-  const t = d?.tablolar.find((x) => x.sekme.tur === TUR.masraf && x.okuma && x.hata === null);
-  if (!rol || !d || !t?.okuma) return undefined;
-  const ad = b.tablolar[rol]?.ad ?? "";
-  const yazilabilir = !canliMasrafDefteriMi(ad) || b.ayarlar.masrafCanliYaz === true;
-  const eski = new Set((b.sekmeler[rol] ?? []).filter((x) => !MASRAF_YARDIMCI.has(x.tur)).flatMap((x) => x.muvekkil.map(kayitAnahtari)));
+  const defterler = Object.keys(m.dosyalar)
+    .filter((r) => r.startsWith("masraf:"))
+    .sort()
+    .reverse()
+    .flatMap((rol) => {
+      const d = m.dosyalar[rol];
+      const t = d?.tablolar.find((x) => x.sekme.tur === TUR.masraf && x.okuma && x.hata === null);
+      if (!rol || !d || !t?.okuma) return [];
+      const ad = b.tablolar[rol]?.ad ?? "";
+      const yazilabilir = !canliMasrafDefteriMi(ad) || b.ayarlar.masrafCanliYaz === true || programDefteriMi(d.id);
+      return [{ rol, dosya: d.id, t, okuma: t.okuma, yil: b.tablolar[rol]?.yil ?? null, yazilabilir }];
+    });
+  const yeni = defterler[0];
+  if (!yeni) return undefined;
+  // a client whose lines are still in an old tab of its own (in any ledger) cannot be given new lines in the ledger
+  const eski = new Set(defterler.flatMap((x) => (b.sekmeler[x.rol] ?? []).filter((s) => !MASRAF_YARDIMCI.has(s.tur)).flatMap((s) => s.muvekkil.map(kayitAnahtari))));
+  const tablo = (x: (typeof defterler)[number]) => ({ dosya: x.dosya, sekmeId: x.t.sekme.sheetId, kayitlar: x.okuma.kayitlar, eksik: new Set(x.okuma.eksikAlanlar) });
   return {
-    defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) },
-    yazilabilir,
-    yil: b.tablolar[rol]?.yil ?? null,
+    defter: tablo(yeni),
+    yazilabilir: yeni.yazilabilir,
+    yil: yeni.yil,
+    defterler: defterler.map((x) => ({ defter: tablo(x), yil: x.yil, yazilabilir: x.yazilabilir })),
     eskiSekmede: eski,
     odeyenler: masrafOdeyenleri(b),
   };

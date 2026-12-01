@@ -18,13 +18,23 @@ export type DosyaTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk";
 export const DOSYA_TURLERI: readonly DosyaTuru[] = ["dava", "icra", "sorusturma", "arabuluculuk"];
 
 /** What the dosya and müvekkil planners read. Built from the session's store, after a fresh read of the sheet (D-62). */
-/** What the masraf commands read. */
+/** One bound ledger file of a year. */
+export interface MasrafDefteri {
+  defter: Tablo;
+  /** The year of the ledger (its `masraf:<year>` role); null when unknown. */
+  yil: number | null;
+  yazilabilir: boolean;
+}
+
+/** What the masraf commands read. `defter`, `yil` and `yazilabilir` are those of the newest ledger. */
 export interface MasrafDeposu {
   defter: Tablo;
-  /** The year of the ledger file (its `masraf:<year>` role); null or absent when unknown. A later date is refused: that year's ledger must be opened first. */
+  /** The year of the newest ledger file (its `masraf:<year>` role); null or absent when unknown. A later date needs that year's ledger to be opened first. */
   yil?: number | null;
-  /** False for a live year ledger until the owner turns `masrafCanliYaz` on (Y-30): every writer refuses. */
+  /** False for a live year ledger until the owner turns `masrafCanliYaz` on (Y-30) and for none the program opened itself: every writer refuses. */
   yazilabilir: boolean;
+  /** Every bound ledger, newest first: an expense is written to the ledger of its own year and found by the ledger that holds it. */
+  defterler?: readonly MasrafDefteri[];
   /** Clients whose lines are still in an old tab of their own (M-3). */
   eskiSekmede: ReadonlySet<string>;
   /** Clients that have a row in MÜVEKKİL BAKİYELERİ; undefined when that tab is not read. */

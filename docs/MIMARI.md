@@ -136,6 +136,14 @@ never deletes or trashes a Drive file, and the relay refuses a request that woul
 
 An unsaved draft is lost on reload unless it was saved to Drive.
 
+**Relay route that makes a workbook: `POST /aktarici/db/tablo/masraf-defteri-ac` `{ yil }`** (`tabloDeposu.masrafDefteriAc`). The only way
+the page causes a new workbook to exist. Any signed-in member; refused during maintenance; `yil` must be the relay clock's Istanbul
+year or one before or after (else 400 `masraf_yili_gecersiz`). It makes one empty copy (tabs, headings, dressing) of the newest
+`masraf:<year>` ledger under an id the relay makes (`masraf-<year>-<12 hex>`), and in ONE commit registers it (TABLOLAR and SEKMELER
+rows of the settings file, the record `tabloDurum/acilan`), under the environment's lock. A year that already has a ledger answers it
+(`acildi: false`). Nothing is deleted: a workbook left unregistered by a failure is registered by the next call. The page then reads the
+connection again and writes the expense (`komutKos`): one action for the lawyer.
+
 ## 9. Privacy
 
 Every model request is built by `gizlilik/hazirla`. Documents the lawyer did not tick are refused. Income amounts and
@@ -158,7 +166,7 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
 | While working | `npm test` | seconds | vitest on changed files |
 | Before every commit | `npm run kontrol` | 2 min | types, layer rules, colours, all vitest |
 | Before a task is done | `npm run tam` | 10 min | `kontrol`, build, size check, made-up build, browser journeys |
-| The relay | `node --test hizmet/aktarici/*.test.mjs` | — | sign-in, guards, table store, backups |
+| The relay | `node --test hizmet/aktarici/*.test.mjs` | — | sign-in, guards, table store, backups, the new year's expense ledger (`masrafDefteri.test.mjs`) |
 
 - Commands are pure planners: their tests compare plans, with no browser.
 - Conflict, retry and undo are tested once, on the executor.

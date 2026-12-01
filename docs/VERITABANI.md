@@ -25,6 +25,7 @@ only with `KCD_DB_CANLI=1`. The code still knows the name `deneme`, which the te
 | `tabloDurum/surum` | a counter that goes up with every write |
 | `tabloDurum/bakim` | the maintenance switch |
 | `tabloDurum/yedek` | what is known about backups, restores and downloads |
+| `tabloDurum/acilan` | `{ json }`: the ids of the workbooks the relay opened itself (the new year's expense ledger, `masraf-<year>-<12 hex>`) with year, who and when. Only the route `masraf-defteri-ac` writes it, in the same commit that registers the ledger in the settings file; the allow-list of workbooks (`KCD_TABLOLAR`) accepts these ids besides the configured ones; the backup and the restore count them in |
 | `gecmis/<id>` | one line per write: who, when, which file and tabs, which action, how many cells. No cell values |
 | `kota/<day>` | the day's write count |
 | `dosyalar`, `muvekkiller`, … | typed collections left by the trial import, which was removed on 28.11.2026. **No code reads or writes them** and they are not in the backup. They stay until the owner has them deleted |

@@ -161,7 +161,7 @@ Environment of the Cloud Run service:
 | `KCD_BAGLANTI` | id of the office settings file inside the database |
 | `KCD_DB_ORTAM` | the database folder the program works in; set to `canli` on every publish, the same name the page uses (`src/google/ortamAdi.ts`); any other value makes the server refuse the page |
 | `KCD_DB_CANLI` | `1` on every publish; without it the server keeps the folder `canli` shut |
-| `KCD_TABLOLAR` | if set, the only table files the service will read or write (ids, comma separated) |
+| `KCD_TABLOLAR` | if set, the only table files the service will read or write (ids, comma separated), plus the new-year expense ledgers the service opened itself (`tabloDurum/acilan`); not changed per year |
 | `KCD_YEDEK_KLASORU` | backup folder, only for an empty database |
 | `KCD_OFIS_ALANLARI` | e-mail domains treated as the office's own in calendar entries |
 | `KCD_ISTEMCI_ID`, `KCD_ISTEMCI_SIRRI` | the Google sign-in client |
@@ -262,12 +262,15 @@ For the maintainer: the service writes one JSON line per sign-in, refusal and ad
 
 - Enter the new year's tariffs in Hukuk › Resmî tablolar; the program reminds from 15 January.
 - Rehearse a restore (§4).
-- **Before the first masraf of a new year (do this in December):** the program writes an expense only into the newest bound
-  `masraf:<year>` ledger and refuses a date in a later year ("{yil} yılı masraf defteri henüz açılmadı…"); it never creates a
-  ledger and never writes a new year's expense into the old year's file. The administrator (with the maintainer) opens the
-  new ledger: an empty copy of the current one (same tabs and headings) named `<year>-MASRAF DEFTERİ`, then adds its row to the
-  office settings file's TABLOLAR (role `masraf:<year>`, the file, that name, the year) and its tabs to SEKMELER, as for
-  `masraf:2026`. Expenses of the old year then still show (every bound year is read) and the same `masrafCanliYaz` switch
-  guards the new ledger (any ledger named `<year>-MASRAF DEFTERİ`). Payments (tahsilat) and instalments need no new tab:
-  they go to the flat KCD Tahsilatlar and TAKSİTLER tabs for every year.
+- **The new year's expense ledger opens by itself** on the first expense of that year; nobody has to do anything in December. The
+  page asks the relay (`POST /aktarici/db/tablo/masraf-defteri-ac`, any signed-in member, only the relay clock's Istanbul year or the
+  year before or after), which makes ONE empty workbook named `<year>-MASRAF DEFTERİ` with the newest ledger's tabs and headings,
+  adds its rows to the office settings file (TABLOLAR role `masraf:<year>`, SEKMELER) and notes its id in the database
+  (`tabloDurum/acilan`, `docs/VERITABANI.md`) so `KCD_TABLOLAR` need not change per year. The lawyer sees "{yıl} masraf defteri
+  açıldı; masraf kaydedildi." once. A mistyped year (2207) is refused ("Masrafın tarihini kontrol edin…"); with no connection the
+  expense is not saved and not put into another year's ledger. The ledger opened this way is writable at once; the `masrafCanliYaz`
+  switch keeps guarding the ledgers that existed before. The backup and the restore include it. If something stops halfway
+  (workbook made, not registered) the next expense registers that same workbook, never a second one; nothing is deleted. Expenses
+  of the old year still show and can still be edited, corrected and removed in their own ledger. Payments (tahsilat) and
+  instalments need no new tab: they go to the flat KCD Tahsilatlar and TAKSİTLER tabs for every year.
 - Refresh the pinned server image and the packages (see the note in `Dockerfile`), then run all checks.

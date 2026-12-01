@@ -340,7 +340,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
     try {
       const k = await klasor();
       if (!k) throw at("yedek_klasoru_yok");
-      const anlik = izinliOlanlar(await depo.anlik(ortam), izinli());
+      const anlik = izinliOlanlar(await depo.anlik(ortam), await izinli(ortam));
       if (anlik.size === 0) throw at("yedek_bos");
       const paket = paketKur(anlik, { zaman, surum, ortam });
       const ad = yedekAdi(zaman, { once, ortam, mevcut: (await drive.listele(k)).map((f) => f.ad) });
@@ -361,7 +361,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
   /** Does the database still hold exactly this? False too when it cannot be read. */
   async function ayniMi(ortam, once) {
     try {
-      const simdi = izinliOlanlar(await depo.anlik(ortam), izinli());
+      const simdi = izinliOlanlar(await depo.anlik(ortam), await izinli(ortam));
       return !paketKarsilastir(once, simdi) && !paketKarsilastir(simdi, once);
     } catch {
       return false;
@@ -439,7 +439,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
         const paket = paketAc(await drive.indir(f.id));
         if (!buKlasorun(ortam, paket.not.ortam, YEDEK_DESENI.exec(f.ad)[1])) throw at("yedek_ortam");
         // only the workbooks this relay may open come back; any other one in the file is skipped and counted, never a reason to refuse
-        const izinliListe = izinli();
+        const izinliListe = await izinli(ortam);
         const geriDosyalar = izinliOlanlar(paket.dosyalar, izinliListe);
         const atlanan = [...paket.dosyalar].filter(([id]) => !geriDosyalar.has(id)).map(([, d]) => d.ad);
         if (geriDosyalar.size === 0) throw at("yedek_izinli_yok", { atlanan: atlanan.length });

@@ -13,7 +13,8 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     tarih: "2026-12-01",
     maddeler: [
       "Tahsilat, masraf, anlaşma, duruşma ve yeni dosya formları müvekkili ya da dosyayı sizin yerinize seçmez; açık kayıttan gelir, yoksa siz seçersiniz.",
-      "Yeni yılda masraflar her yılın defterinden okunur; kıdem tavanı çıkış tarihine göre tarihli kayıttan gelir.",
+      "Yeni yılın masraf defteri, o yılın ilk masrafı kaydedilirken kendiliğinden açılır; kimsenin bir şey yapması gerekmez. Eski yılın masrafları kendi defterinde düzeltilir ve silinir.",
+      "Kıdem tavanı çıkış tarihine göre tarihli kayıttan gelir.",
       "Özet kartı, kaydın yalnız sıraya girdiğini “Kaydedildi” diye göstermez.",
       "Ekip üyeleri onay ve resmî tablo ayarlarını değiştiremez.",
     ],

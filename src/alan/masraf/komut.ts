@@ -16,12 +16,22 @@ function plan(ctx: Baglam, komutId: string, ad: string, adimlar: Adim[], t: Tabl
   return { durum: "plan", plan: { komutId, ad, kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, [t], ctx), kirli: [] }, uyarilar, etkinlik };
 }
 
-/** The ledger, or why no command may write it: no tab, the live file not yet opened (Y-30). */
-function defter(ctx: Baglam): { t: Tablo; odeyenler: readonly string[] } | KomutSonuc {
+/**
+ * The ledger a command writes, or why no command may write it: no tab, the live file not yet opened (Y-30). An expense is
+ * written to the ledger of its own date's year, an existing one is looked for in every bound ledger (the one that holds it).
+ */
+function defter(ctx: Baglam, secim: { tarih?: string; kayitNo?: string } = {}): { t: Tablo; odeyenler: readonly string[]; yil: number | null } | KomutSonuc {
   const m = ctx.depo.masraf;
   if (!m) return reddet("sekme_yok", undefined, { sekme: TUR.masraf });
-  if (!m.yazilabilir) return reddet("masraf_canli_yazilmaz");
-  return { t: m.defter, odeyenler: m.odeyenler };
+  const liste = m.defterler ?? [{ defter: m.defter, yil: m.yil ?? null, yazilabilir: m.yazilabilir }];
+  let h = liste[0] ?? { defter: m.defter, yil: m.yil ?? null, yazilabilir: m.yazilabilir };
+  if (secim.kayitNo !== undefined) h = liste.find((x) => satirBul(x.defter, secim.kayitNo ?? "")) ?? h;
+  else if (secim.tarih) {
+    const yil = Number(secim.tarih.slice(0, 4));
+    h = liste.find((x) => x.yil === yil) ?? h;
+  }
+  if (!h.yazilabilir) return reddet("masraf_canli_yazilmaz");
+  return { t: h.defter, odeyenler: m.odeyenler, yil: h.yil };
 }
 const hata = (x: ReturnType<typeof defter>): x is KomutSonuc => "durum" in x;
 
@@ -29,11 +39,12 @@ function satirBul(t: Tablo, no: string) {
   return t.kayitlar.find((k) => kayitAnahtari(k.kayitNo) === kayitAnahtari(no));
 }
 
-/** A date after the year of the bound ledger cannot be written into it: the new year's ledger must be opened first. */
-function yeniYilKontrol(ctx: Baglam, tarih: string): KomutSonuc | null {
-  const yil = ctx.depo.masraf?.yil;
+/** The year of a date later than every bound ledger (that year's ledger has to be opened first), or null. */
+function yeniYil(ctx: Baglam, tarih: string): number | null {
+  const m = ctx.depo.masraf;
+  const yillar = (m?.defterler ?? (m ? [{ yil: m.yil ?? null }] : [])).map((x) => x.yil).filter((y): y is number => typeof y === "number");
   const tarihYili = Number(tarih.slice(0, 4));
-  return typeof yil === "number" && tarihYili > yil ? reddet("masraf_defteri_yeni_yil", ["tarih"], { yil: String(tarihYili) }) : null;
+  return yillar.length > 0 && tarihYili > Math.max(...yillar) ? tarihYili : null;
 }
 
 /** What the amount, kind and list words of a line must satisfy, shared by add and edit. */
@@ -67,7 +78,11 @@ export interface MasrafGirdi {
 
 /** The new ledger row of an expense or an advance. */
 function satirPlani(ctx: Baglam, g: MasrafGirdi, ad: string): KomutSonuc {
-  const d = defter(ctx);
+  // a date after every bound year waits for that year's ledger (the session opens it); every other check comes first
+  const yeni = g.tarih ? yeniYil(ctx, g.tarih) : null;
+  const m0 = ctx.depo.masraf;
+  if (!m0) return reddet("sekme_yok", undefined, { sekme: TUR.masraf });
+  const d = yeni === null ? defter(ctx, g.tarih ? { tarih: g.tarih } : {}) : { t: m0.defter, odeyenler: m0.odeyenler, yil: m0.yil ?? null };
   if (hata(d)) return d;
   const m = muvekkilBul(ctx.depo, g.muvekkil);
   if (!m) return reddet("muvekkil_yok");
@@ -81,11 +96,11 @@ function satirPlani(ctx: Baglam, g: MasrafGirdi, ad: string): KomutSonuc {
   }
   if (!g.tarih) return reddet("tarih_bos", ["tarih"]);
   if (!tarihGecerli(g.tarih, ctx.bugun, false)) return reddet("tarih_gecersiz", ["tarih"]);
-  const yeniYil = yeniYilKontrol(ctx, g.tarih);
-  if (yeniYil) return yeniYil;
   const k = alanKontrol(ctx, d.odeyenler, g);
   if (k) return k;
-  const no = yeniNo(ctx, "X", d.t);
+  if (yeni !== null) return reddet("masraf_defteri_yeni_yil", ["tarih"], { yil: String(yeni) });
+  // a number is never given twice across the ledgers: the highest of every bound year counts
+  const no = yeniNo(ctx, "X", { ...d.t, kayitlar: (m0.defterler ?? [m0]).flatMap((x) => x.defter.kayitlar) });
   const degerler: Record<string, string> = { kayit: no, tarih: trTarih(g.tarih), muvekkilNo: m.kayitNo, muvekkil: metin(m, "ad"), nevi: g.nevi, [g.nevi === "Avans" ? "gelir" : "gider"]: paraHucre(g.tutar) };
   const ek: Record<string, string | undefined> = { dosyaNo: g.dosya, aciklama: g.aciklama?.trim(), odeyen: g.odeyen, tahsil: g.tahsil, yargilama: g.yargilamaGideri === undefined ? undefined : g.yargilamaGideri ? "Evet" : "Hayır", belgeDurumu: g.belgeDurumu, makbuz: g.makbuz, sorumlu: dosyaSorumlu || metin(m, "sorumlu") };
   for (const [a, v] of Object.entries(ek)) if (v !== undefined && v !== "") degerler[a] = v;
@@ -102,7 +117,7 @@ export interface MasrafDuzenleGirdi {
 }
 
 export function masrafDuzenle(ctx: Baglam, g: MasrafDuzenleGirdi): KomutSonuc {
-  const d = defter(ctx);
+  const d = defter(ctx, { kayitNo: g.kayitNo });
   if (hata(d)) return d;
   const satir = satirBul(d.t, g.kayitNo);
   if (!satir) return reddet("masraf_yok");
@@ -111,8 +126,8 @@ export function masrafDuzenle(ctx: Baglam, g: MasrafDuzenleGirdi): KomutSonuc {
   const k = alanKontrol(ctx, d.odeyenler, { ...(a.nevi !== undefined ? { nevi: a.nevi } : {}), ...(a.tutar !== undefined ? { tutar: a.tutar } : {}), ...(a.odeyen !== undefined ? { odeyen: a.odeyen } : {}), ...(a.tahsil !== undefined ? { tahsil: a.tahsil } : {}), ...(a.belgeDurumu !== undefined ? { belgeDurumu: a.belgeDurumu } : {}) });
   if (k) return k;
   if (a.tarih !== undefined && !tarihGecerli(a.tarih, ctx.bugun, false)) return reddet(a.tarih === "" ? "tarih_bos" : "tarih_gecersiz", ["tarih"]);
-  const yeniYil = a.tarih ? yeniYilKontrol(ctx, a.tarih) : null;
-  if (yeniYil) return yeniYil;
+  // a row stays in the ledger of its year: its date may not move past that year
+  if (a.tarih && typeof d.yil === "number" && Number(a.tarih.slice(0, 4)) > d.yil) return reddet("masraf_tarih_yil_asti", ["tarih"], { yil: String(d.yil) });
   const h: Record<string, string> = {};
   const mevcutNo = metin(satir, "muvekkilNo").trim();
   if (a.muvekkil !== undefined) {
@@ -161,7 +176,7 @@ export function masrafDuzenle(ctx: Baglam, g: MasrafDuzenleGirdi): KomutSonuc {
 }
 
 export function masrafSil(ctx: Baglam, g: { komutId: string; kayitNo: string; neden?: string }): KomutSonuc {
-  const d = defter(ctx);
+  const d = defter(ctx, { kayitNo: g.kayitNo });
   if (hata(d)) return d;
   const satir = satirBul(d.t, g.kayitNo);
   if (!satir) return reddet("masraf_yok");
@@ -171,7 +186,7 @@ export function masrafSil(ctx: Baglam, g: { komutId: string; kayitNo: string; ne
 }
 
 export function masrafSilmeyiKaldir(ctx: Baglam, g: { komutId: string; kayitNo: string }): KomutSonuc {
-  const d = defter(ctx);
+  const d = defter(ctx, { kayitNo: g.kayitNo });
   if (hata(d)) return d;
   const satir = satirBul(d.t, g.kayitNo);
   if (!satir) return reddet("masraf_yok");
@@ -182,7 +197,7 @@ export function masrafSilmeyiKaldir(ctx: Baglam, g: { komutId: string; kayitNo: 
 
 /** The lawyer who paid personally was repaid on `tarih`; an empty date clears it (K-107, M-6). */
 export function avukataOdendi(ctx: Baglam, g: { komutId: string; kayitNo: string; tarih?: string }): KomutSonuc {
-  const d = defter(ctx);
+  const d = defter(ctx, { kayitNo: g.kayitNo });
   if (hata(d)) return d;
   const satir = satirBul(d.t, g.kayitNo);
   if (!satir) return reddet("masraf_yok");
@@ -196,7 +211,7 @@ export function avukataOdendi(ctx: Baglam, g: { komutId: string; kayitNo: string
 
 /** A person has checked a line the conversion copied with DURUM İncelenecek; UYARI stays as history. */
 export function masrafIncelendi(ctx: Baglam, g: { komutId: string; kayitNo: string }): KomutSonuc {
-  const d = defter(ctx);
+  const d = defter(ctx, { kayitNo: g.kayitNo });
   if (hata(d)) return d;
   const satir = satirBul(d.t, g.kayitNo);
   if (!satir) return reddet("masraf_yok");

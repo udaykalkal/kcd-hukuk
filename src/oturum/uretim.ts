@@ -74,7 +74,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
             dene: (secim: { anahtar?: string; model?: string; efor?: string }) => anahtarDene(getir, secim),
           },
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
-          ...(aktarici.giris && veritabaniPlug ? { numaraAyir: veritabaniPlug.numaraAyir } : {}),
+          ...(aktarici.giris && veritabaniPlug ? { numaraAyir: veritabaniPlug.numaraAyir, masrafDefteriAc: veritabaniPlug.masrafDefteriAc } : {}),
           belgeler: belgeAktarici(getir),
           yedek: yedekAktarici(getir),
           // hearings reach the office's calendars through the relay; a calendar bound read-only refuses the write there

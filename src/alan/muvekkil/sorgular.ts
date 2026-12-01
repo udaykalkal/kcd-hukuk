@@ -77,7 +77,7 @@ function sinif(sekme: string): keyof Omit<Sayilar, "satir" | "durusma"> | null {
 /** The rows that name each müvekkil, counted once for every pair that needs them. */
 export function sayacKur(depo: DosyaDeposu, bugun: string): (no: string) => { sayilar: Sayilar; son: string } {
   const satirKayitlari = new Map<string, OkunanKayit>();
-  const tablolar = [...Object.values(depo.dosyalar), ...(depo.durusma ? [depo.durusma] : []), ...depo.biten.map((b) => b.tablo), ...Object.values(depo.gelirTablolari), ...(depo.masraf ? [depo.masraf.defter] : []), ...Object.values(depo.kayitTablolari), ...depo.digerTablolar];
+  const tablolar = [...Object.values(depo.dosyalar), ...(depo.durusma ? [depo.durusma] : []), ...depo.biten.map((b) => b.tablo), ...Object.values(depo.gelirTablolari), ...(depo.masraf ? (depo.masraf.defterler ?? [depo.masraf]).map((x) => x.defter) : []), ...Object.values(depo.kayitTablolari), ...depo.digerTablolar];
   for (const t of tablolar) if (t) for (const k of t.kayitlar) satirKayitlari.set(`${t.dosya}|${t.sekmeId}|${kayitAnahtari(k.kayitNo)}`, k);
   const tarihi = (k: OkunanKayit | undefined): string => {
     if (!k) return "";
