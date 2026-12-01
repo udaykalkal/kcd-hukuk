@@ -3,7 +3,8 @@ import type { KomutYaniti } from "../../../oturum/komutKos";import type { YeniOn
 import { muvekkilBul, muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Sonuc } from "../../../cekirdek/yanit";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, type KlasorSonucu } from "../../../servis/kayitKlasoru";
 import { useBildirim, useKomut, useOturum, useSorgu } from "../../kancalar";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
@@ -50,7 +51,7 @@ const secili = (v: string): string | undefined => (v.trim() ? v.trim() : undefin
 /** "Yeni dosya": the four kinds, the client, the court; the rest of the columns are filled later on the dosya page. */
 export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { onKapat: () => void; /** What the form starts filled in with. */ on?: YeniOn } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
   const komut = useKomut();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const muvekkiller = muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli).filter((m) => !pasifMi(m.durum ?? ""));
   const [tur, setTur] = useState<(typeof TURLER)[number][0]>(TURLER.find((t) => t[0] === on?.tur)?.[0] ?? "dava");
   const [m, setM] = useState(baslangicSecimi(on?.muvekkil));
@@ -157,7 +158,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
     if (o.belgeli && no) {
       setKlasorde(true);
       try {
-        const satir = muvekkilBul(ofisIzgara(o.islem.al().magaza), no);
+        const satir = muvekkilBul(izgaraGorunumu(ofisFotografi(o.islem.al().magaza)), no);
         const s = await muvekkilKlasoruAc(o.islem, { muvekkilNo: no, ad: ad.trim(), buro: ilkBuro(satir?.buro) });
         klasorBildir(bildirim, s, "Müvekkil sayfasından");
       } finally {

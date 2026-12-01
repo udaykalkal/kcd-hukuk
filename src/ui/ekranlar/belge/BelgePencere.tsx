@@ -28,7 +28,8 @@ import {
 } from "../../../alan/belge/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { hataMetni } from "../../../cekirdek/hata";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { asistanIste } from "../../../servis/asistanIste";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
 import { disaAktar, type Bicim } from "../../../servis/disaAktar";
@@ -600,13 +601,14 @@ function SerbestBelge({
     />
   );
 
+  const izgara = oturum ? izgaraGorunumu(ofisFotografi(oturum.magaza)) : null;
   const emsalBaglami: EmsalBaglami | null =
     oturum && anahtarVar
       ? {
           taslakId: taslak.id,
           taslak: () => ({ ad: guncel().ad, metin: taslakMetni(guncel()) }),
           dosyaNo: taslak.dosyaNo,
-          ozet: taslak.dosyaNo ? (dosyaOzeti(ofisIzgara(oturum.magaza)?.ozetler, taslak.dosyaNo, ofisIzgara(oturum.magaza)?.emekli)?.metin ?? "") : "",
+          ozet: taslak.dosyaNo ? (dosyaOzeti(izgara?.ozetler, taslak.dosyaNo, izgara?.emekli)?.metin ?? "") : "",
           adlar: [dosya?.muvekkil ?? "", dosya?.karsi ?? ""].filter(Boolean),
           bugun: simdi,
           oturum: oturum.islem,

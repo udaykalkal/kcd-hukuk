@@ -15,7 +15,8 @@ import { korunanTaslakAc } from "../belge/korunanTaslak";
 import {taslakBul,taslakYaz} from "../belge/taslakDurum";
 import {kagitDosyasi} from "../belge/kagitDosya";
 import {dosyaBul} from "../../../alan/dosya/sorgular";
-import {ofisIzgara} from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
 import { dosyaMesajiEkle, dosyaSohbetiniTemizle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sohbetDinle, sohbetOku, type Mesaj, type MesajEk, type OneriHedefi } from "../belge/sohbetDurum";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
@@ -236,7 +237,7 @@ export function AsistanKonusma({
         const tur = sablon && sablonTuru(sablon.ad, sablon.mime ?? "");
         if (is==="yaz" && sablon && (tur === "docx" || tur === "udf")) {
           try {
-            const bulunan=dosya ? dosyaBul(ofisIzgara(oturum.magaza),dosya.kayitNo) : null;
+            const bulunan=dosya ? dosyaBul(izgaraGorunumu(ofisFotografi(oturum.magaza)),dosya.kayitNo) : null;
             const d=bulunan ? kagitDosyasi(bulunan.tur,bulunan.satir) : kagitDosyasi("dava",{kayit:dosya?.kayitNo ?? ""});
             const t=await korunanTaslakAc(oturum.islem,sablon,tur,d,bugun(simdi),oturum.profil?.kisa ?? "oturum",soru);
             taslakYaz({...t,okunacaklar:[...belgeler],ekler:[...ek.ekler.map(e=>({...e,belge:true as const})),...kararlar]});

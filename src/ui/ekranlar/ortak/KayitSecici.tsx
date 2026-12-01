@@ -4,7 +4,8 @@ import { ara } from "../../../alan/ara/sorgular";
 import { baglantiNolari, dosyaBul, kapandiMi, muvekkilBul, muvekkilinDosyalari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { durumTonu, sonrakiBilgi } from "../../../alan/dosya/sorguListe";
 import { gorunenEsas, gorunenMahkeme, gorunenTaraf } from "../../../alan/yazim/sorgular";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { liraMetni } from "../../../cekirdek/para";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useOturum, useSorgu } from "../../kancalar";
@@ -104,7 +105,7 @@ function MuvekkilKarti({ okuma, no, bugun }: { okuma: OfisIzgara | null; no: str
  * box gives way to a card with the details and a "Değiştir" button.
  */
 export function KayitSecici({ dosya, muvekkil, deger, onSec, bugun, etiket = "Neyle ilgili?" }: { dosya: boolean; muvekkil: boolean; deger: Secim | null; onSec: (s: Secim | null) => void; bugun: string; etiket?: string }) {
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const kimlik = useId();
   const [metin, setMetin] = useState("");
   const [acik, setAcik] = useState(false);
