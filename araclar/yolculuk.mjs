@@ -523,6 +523,30 @@ async function axeDenetle(sayfa, ad) {
   if (sonuc.length) throw new Error(`${ad}: ${sonuc.map((v) => `${v.kural} (${v.etki}, ${v.say}): ${v.ornek.join(" ; ")}`).join(" | ")}`);
 }
 
+// 16-U-03: the Geçmiş tab of a file lists what the office recorded on it, newest first, with a filter
+YOLCULUKLAR.push({
+  ad: "Dosya sayfası: Geçmiş sekmesi dosyanın hareketlerini listeler, süzgeç çalışır",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+    await baglanVeKisi(sayfa);
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+    await sayfa.getByRole("tab", { name: "Geçmiş" }).click();
+    const suzgec = sayfa.getByRole("group", { name: "Hareket türü" });
+    await suzgec.waitFor();
+    const adlar = (await suzgec.getByRole("button").allTextContents()).map((t) => t.trim());
+    bekle(adlar.join("|") === "Tümü|Duruşma|Süre|Görev|Belge|Not", `süzgeç düğmeleri: ${adlar.join("|")}`);
+    bekle((await sayfa.getByText("Bu dosyada henüz kayıtlı bir hareket yok.").count()) === 0, "D-0001 için hareketler görünmeli");
+    const tumu = await sayfa.locator(".dy-gecmis li.ls").count();
+    bekle(tumu > 0, "en az bir hareket satırı");
+    await suzgec.getByRole("button", { name: "Duruşma", exact: true }).click();
+    const durusma = await sayfa.locator(".dy-gecmis li.ls").count();
+    const bos = await sayfa.getByText("Bu dosyada duruşma kaydı yok.").count();
+    bekle(durusma <= tumu && (durusma > 0 || bos === 1), "Duruşma süzgeci hareketleri daraltır; hiç yoksa bunu söyler");
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 YOLCULUKLAR.push({
   ad: "erişilebilirlik (axe): Bugün, Dosyalar, dosya sayfası, Takvim, Mali, Ayarlar'da ciddi ya da kritik ihlal yok",
   async calis(tarayici, adres) {
