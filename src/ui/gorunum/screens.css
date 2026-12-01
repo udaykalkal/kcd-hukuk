@@ -1079,3 +1079,8 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 
 .as3-gitmedi { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin: 0 0 var(--s-2); }
 .as3-kilit { color: var(--warn); margin: var(--s-2) 0; }
+
+/* Emsal opens beside the conversation (a strip under it in the narrow Agent panel and on a phone), which stays on screen */
+.ag-emsal-ikili { overflow: hidden; }
+.ag-emsal-konusma { flex: 0 1 38%; min-height: 8rem; display: flex; flex-direction: column; overflow: auto; border-bottom: 1px solid var(--line); }
+.ag-emsal-serit { flex: 1 1 62%; min-height: 0; overflow: auto; }

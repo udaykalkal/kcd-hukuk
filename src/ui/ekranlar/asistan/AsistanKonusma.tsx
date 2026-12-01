@@ -442,14 +442,13 @@ export function AsistanKonusma({
       );
     }
     const basladi = mesaj.length > 0 || gonderiliyor;
-    if (emsalAcik && ictihatPlug) {
-      return (
-        <div className="ag-kok">
-          <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} />
-        </div>
-      );
-    }
-    return (
+    // the search opens in a strip under the conversation, which stays on screen (2.14)
+    const emsalSeridi = emsalAcik && ictihatPlug ? (
+      <div className="ag-emsal-serit" role="region" aria-label="Emsal araması">
+        <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} />
+      </div>
+    ) : null;
+    const konusmaBolumu = (
       <>
       <div className="ag-kok ag-sade" {...ek.birakma}>
         {ek.ortu}
@@ -477,7 +476,7 @@ export function AsistanKonusma({
             <section aria-label="Kaynaklar"><h4>Kaynaklar</h4>
               {belgeli && <button type="button" className="btn ghost sm" onClick={()=>setSecici("belge")} disabled={gonderiliyor}>Belge seç</button>}
               <EkDugmesi ek={ek}/>
-              {ictihatPlug && <><button type="button" className="btn ghost sm" onClick={()=>setIctihatAcik(true)}>İçtihat</button><button type="button" className="btn ghost sm" onClick={()=>setEmsalAcik(true)}>Emsal bul</button></>}
+              {ictihatPlug && <><button type="button" className="btn ghost sm" onClick={()=>setIctihatAcik(true)}>İçtihat</button><button type="button" className="btn ghost sm" onClick={()=>{setAraclarAcik(false);setEmsalAcik(true);}}>Emsal bul</button></>}
               <a className="btn ghost sm" href={"#hukuk?s=hesap&dosya="+encodeURIComponent(dosya.kayitNo)}>Hesap aç</a>
               {belgeli && <details><summary>Dosya klasörü{belgeler.length > 0 && " · " + belgeler.length + " seçili"}</summary><DosyaBelgeleri klasor={dosya.klasor} dosya={dosya.kayitNo} secili={belgeler} onDegis={setBelgeler} onBaska={()=>setSecici("belge")} kapali={gonderiliyor}/></details>}
             </section>
@@ -491,6 +490,12 @@ export function AsistanKonusma({
       {secimler}
       </>
     );
+    return emsalSeridi ? (
+      <div className="ag-kok ag-emsal-ikili">
+        <div className="ag-emsal-konusma">{konusmaBolumu}</div>
+        {emsalSeridi}
+      </div>
+    ) : konusmaBolumu;
   }
 
   const start = mesaj.length === 0;
