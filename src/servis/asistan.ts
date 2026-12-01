@@ -3,42 +3,100 @@ import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { uygulamaDiliVar } from "../gizlilik/denet";
 import type { IstekDosya } from "../gizlilik/hazirla";
 import { kapaliDurum } from "../alan/sure/is";
+import { durumKat } from "../alan/kayit/kural";
+import type { OkunanKayit } from "../veri/oku";
 import { dosyaBul, metin, type DosyaDeposu, type Tablo } from "../alan/dosya/depo";
 import type { GmailPlug } from "../google/gmail";
 
 const SURE_AZAMI = 8;
 const DURUSMA_AZAMI = 5;
+const GECMIS_DURUSMA_AZAMI = 3;
+// client-facing jobs get shorter lists (02-ASISTAN.md section 8)
+const DIS_SURE_AZAMI = 5;
+const DIS_DURUSMA_AZAMI = 3;
+const DIS_GECMIS_DURUSMA_AZAMI = 2;
+const OZET_AZAMI = 2_000;
+const NOT_SAYISI = 5;
+const NOT_AZAMI = 300;
+const GOREV_SAYISI = 5;
+const GOREV_AZAMI = 200;
+const KLASOR_AZAMI = 25;
 
 const tarihi = (v: unknown): string => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
+const trGun = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso.trim());
+
+/** What the caller adds to the picture of a file: the folder list is read by the caller, never here; the notes may come from the office's notes tab. */
+export interface BaglamSecenek {
+  /** A client-facing job (client e-mail, status report, client report): no summary, notes, tasks, folder list or internal code, shorter lists. */
+  disMetin?: boolean;
+  /** Names (and dates) of the files in the dosya's folder, two levels deep, as the caller found them. Content is never part of it. */
+  klasor?: readonly { ad: string; tarih?: string }[];
+  /** The latest notes of the office on this dosya, oldest first. Absent: the lines of the record's own NOTLAR field. */
+  notlar?: readonly string[];
+}
 
 /**
- * What the model may know of a dosya: a whitelist. No money field of the record and no identity
- * number is ever copied; open süreler dated today or later (nearest 8) and hearings dated today or later with no result
- * (nearest 5). An unknown dosya, or none, is the office-wide request `{}`.
+ * What the model may know of a dosya: a whitelist (02-ASISTAN.md section 8). No money field of the record and no identity number
+ * is ever copied. Always: the record's identity (kind, court, number, client, side, other side, case type, subject, status, stage),
+ * open süreler (every overdue one and the nearest 8; a client-facing job the nearest 5) and hearings (the next 5 and the last 3 with
+ * their result; client-facing 3 and 2). An internal job also gets the saved summary (2,000 characters), the last five notes (300
+ * each), five open tasks and the folder list (25 names with dates). Nothing of another file. An unknown dosya, or none, is `{}`.
  */
-export function asistanBaglami(depo: DosyaDeposu, sureler: Pick<Tablo, "kayitlar"> | undefined, bugun: string, dosya?: string): { dosya?: IstekDosya } {
+export function asistanBaglami(depo: DosyaDeposu, sureler: Pick<Tablo, "kayitlar"> | undefined, bugun: string, dosya?: string, secenek: BaglamSecenek = {}): { dosya?: IstekDosya } {
   if (!dosya) return {};
   const b = dosyaBul(depo, dosya);
   if (!b) return {};
+  const dis = secenek.disMetin === true;
   const no = b.kayit.kayitNo;
+  const benim = (deger: string): boolean => kayitAnahtari(deger) === kayitAnahtari(no);
   const ad = (alan: string): string => metin(b.kayit, alan).trim();
-  const s = (sureler?.kayitlar ?? [])
-    .filter((k) => kayitAnahtari(metin(k, "dosyaNo")) === kayitAnahtari(no) && !kapaliDurum(metin(k, "durum")) && tarihi(k.alanlar.son?.deger) >= bugun)
-    .map((k) => ({ baslik: metin(k, "tur").trim(), tarih: tarihi(k.alanlar.son?.deger) }))
+  const sureSatiri = (k: OkunanKayit) => ({ baslik: metin(k, "tur").trim(), tarih: tarihi(k.alanlar.son?.deger) });
+  const acikSureler = (sureler?.kayitlar ?? []).filter((k) => benim(metin(k, "dosyaNo")) && !kapaliDurum(metin(k, "durum")));
+  const s = acikSureler
+    .filter((k) => tarihi(k.alanlar.son?.deger) >= bugun)
+    .map(sureSatiri)
     .sort((x, y) => x.tarih.localeCompare(y.tarih))
-    .slice(0, SURE_AZAMI);
-  const gecikmis = (sureler?.kayitlar ?? []).filter(k=>kayitAnahtari(metin(k,"dosyaNo"))===kayitAnahtari(no) && !kapaliDurum(metin(k,"durum")) && tarihi(k.alanlar.son?.deger) && tarihi(k.alanlar.son?.deger)<bugun).map(k=>({baslik:metin(k,"tur").trim(),tarih:tarihi(k.alanlar.son?.deger)})).sort((a,b)=>b.tarih.localeCompare(a.tarih));
-  const d = (depo.durusma?.kayitlar ?? [])
-    .filter((k) => kayitAnahtari(metin(k, "dosya")) === kayitAnahtari(no) && tarihi(k.alanlar.tarih?.deger) >= bugun && metin(k, "sonuc").trim() === "")
+    .slice(0, dis ? DIS_SURE_AZAMI : SURE_AZAMI);
+  const gecikmis = dis ? [] : acikSureler.filter((k) => tarihi(k.alanlar.son?.deger) !== "" && tarihi(k.alanlar.son?.deger) < bugun).map(sureSatiri).sort((x, y) => y.tarih.localeCompare(x.tarih));
+  const durusmaSatirlari = [...(depo.durusma?.kayitlar ?? []), ...depo.biten.flatMap((t) => t.tablo.kayitlar)].filter((k) => benim(metin(k, "dosya")));
+  const d = durusmaSatirlari
+    .filter((k) => tarihi(k.alanlar.tarih?.deger) >= bugun && metin(k, "sonuc").trim() === "")
     .map((k) => {
       const saat = metin(k, "saat").trim();
       const konu = metin(k, "konu").trim();
       return { tarih: tarihi(k.alanlar.tarih?.deger), ...(saat ? { saat } : {}), ...(konu ? { konu } : {}) };
     })
     .sort((x, y) => x.tarih.localeCompare(y.tarih))
-    .slice(0, DURUSMA_AZAMI);
-  const alan: IstekDosya = { kayitNo: no, muvekkil: ad("muvekkil"), tur: b.tur, sureler: s, durusmalar: d,...(gecikmis.length ? {gecikmis} : {}) };
-  for (const [anahtar, a] of [["sifat", "sifat"], ["karsi", "karsi"], ["mahkeme", "merci"], ["esas", "esas"], ["konu", "konu"], ["durum", "durum"]] as const) if (ad(a)) alan[anahtar] = ad(a);
+    .slice(0, dis ? DIS_DURUSMA_AZAMI : DURUSMA_AZAMI);
+  const gecmis = durusmaSatirlari
+    .filter((k) => tarihi(k.alanlar.tarih?.deger) !== "" && tarihi(k.alanlar.tarih?.deger) < bugun && metin(k, "sonuc").trim() !== "")
+    .map((k) => ({ tarih: tarihi(k.alanlar.tarih?.deger), sonuc: metin(k, "sonuc").trim() }))
+    .sort((x, y) => y.tarih.localeCompare(x.tarih))
+    .slice(0, dis ? DIS_GECMIS_DURUSMA_AZAMI : GECMIS_DURUSMA_AZAMI);
+  const alan: IstekDosya = { muvekkil: ad("muvekkil"), tur: b.tur, sureler: s, durusmalar: d, ...(gecikmis.length ? { gecikmis } : {}), ...(gecmis.length ? { gecmisDurusmalar: gecmis } : {}) };
+  if (!dis) alan.kayitNo = no;
+  // the case type and the subject text are two fields: a dava has both (DAVA TÜRÜ, DAVA KONUSU), a soruşturma only the subject, the others only a type
+  const konu = ad("konu");
+  const tur = b.tur === "dava" ? ad("davaTuru") : b.tur === "sorusturma" ? "" : konu;
+  const konuMetni = b.tur === "dava" || b.tur === "sorusturma" ? konu : "";
+  for (const [anahtar, deger] of [["sifat", ad("sifat")], ["karsi", ad("karsi")], ["mahkeme", ad("merci")], ["esas", ad("esas")], ["konu", tur], ["konuMetni", konuMetni], ["durum", ad("durum")], ["asama", ad("asama")]] as const) if (deger) alan[anahtar] = deger;
+  if (dis) return { dosya: alan };
+
+  const ozetSatiri = (depo.kayitTablolari.ozet?.kayitlar ?? []).find((k) => benim(metin(k, "dosyaNo")));
+  const ozet = ozetSatiri ? metin(ozetSatiri, "ozet").trim().slice(0, OZET_AZAMI) : "";
+  if (ozet) alan.ozet = ozet;
+  const notHam = secenek.notlar ?? ad("not").split(/\r?\n/);
+  const notlar = notHam.map((n) => n.trim()).filter(Boolean).slice(-NOT_SAYISI).map((n) => n.slice(0, NOT_AZAMI));
+  if (notlar.length) alan.notlar = notlar;
+  const gorevler = (depo.kayitTablolari.gorev?.kayitlar ?? [])
+    .filter((k) => benim(metin(k, "dosyaNo")) && durumKat(metin(k, "durum")) === "acik" && metin(k, "gorev").trim() !== "")
+    .map((k) => ({ metin: metin(k, "gorev").trim().slice(0, GOREV_AZAMI), son: tarihi(k.alanlar.son?.deger) }))
+    .sort((x, y) => (x.son || "9999").localeCompare(y.son || "9999"))
+    .slice(0, GOREV_SAYISI)
+    .map((g) => (g.son ? `${g.metin} · son gün ${trGun(g.son)}` : g.metin));
+  if (gorevler.length) alan.gorevler = gorevler;
+  const klasor = (secenek.klasor ?? []).filter((k) => k.ad.trim() !== "").slice(0, KLASOR_AZAMI).map((k) => (k.tarih?.trim() ? `${k.ad.trim()} · ${trGun(k.tarih)}` : k.ad.trim()));
+  if (klasor.length) alan.klasorEnvanteri = klasor;
   return { dosya: alan };
 }
 

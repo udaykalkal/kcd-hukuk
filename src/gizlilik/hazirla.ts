@@ -32,6 +32,8 @@ export interface IstekDosya {
   ozet?: string;
   /** The last notes of the office; internal jobs only. */
   notlar?: readonly string[];
+  /** The open tasks of the file (at most five, one line each); internal jobs only. */
+  gorevler?: readonly string[];
   /** Names and dates of the files in the folder, no content; internal jobs only. The caller reads the folder, never this gate. */
   klasorEnvanteri?: readonly string[];
   gecikmis?: { baslik: string; tarih: string }[];
@@ -110,6 +112,7 @@ const OZET_AZAMI = 2_000;
 const NOT_SAYISI = 5;
 const NOT_AZAMI = 300;
 const KLASOR_SAYISI = 25;
+const GOREV_SAYISI = 5;
 const KONUSMA_TUR = 6;
 const TUR_BAS = 900;
 const TUR_SON = 600;
@@ -235,6 +238,7 @@ function dosyaBlok(dosya: IstekDosya | undefined, disMetinMi: boolean, tutarlar:
   if (!disMetinMi) {
     if (dosya.ozet?.trim()) satirlar.push(`Kayıtlı dosya özeti (ön bilgi, belgelerden zayıf): ${dosya.ozet.trim().slice(0, OZET_AZAMI)}`);
     for (const n of (dosya.notlar ?? []).slice(-NOT_SAYISI)) satirlar.push(`Büro içi not (yalnız büro için): ${n.trim().slice(0, NOT_AZAMI)}`);
+    for (const g of (dosya.gorevler ?? []).slice(0, GOREV_SAYISI)) satirlar.push(`Açık görev (yalnız büro için): ${g.trim().slice(0, NOT_AZAMI)}`);
     if (dosya.klasorEnvanteri?.length) satirlar.push(`Dosya klasöründeki belgeler (yalnız ad ve tarih listesi): ${dosya.klasorEnvanteri.slice(0, KLASOR_SAYISI).join("; ")}`);
   }
   return metinGizle(satirlar.join("\n") || "yok", tutarlar, false, maske);
