@@ -314,3 +314,30 @@ describe("drafting in two steps only where it pays (16-K1-13, §9)", () => {
     expect(b.istemler).toHaveLength(1);
   });
 });
+
+describe("the effort of a call (16-K1-13b)", () => {
+  async function kurEfor() {
+    const secenekler: Record<string, unknown>[] = [];
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (_i: string, se: unknown) => (secenekler.push(se as Record<string, unknown>), { text: "@@PLAN\n@@BELGE_TURU: Dilekçe\n@@OLGU\n@@OLGU: x\n@@KAYNAK: y", model: "sahte" }) }, belgeler: kaynakMetin({ b1: "Bir.", b2: "İki." }) });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+    await t.oturum.ac();
+    return { oturum: t.oturum, secenekler };
+  }
+  const g = { is: "yaz" as const, soru: "Dava dilekçesi yaz", belgeler: [{ id: "b1", ad: "A.pdf" }, { id: "b2", ad: "B.pdf" }] };
+  it("a two-step draft carries medium then high when nobody fixed an effort", async () => {
+    const { oturum, secenekler } = await kurEfor();
+    await asistanIste(oturum, g, BUGUN);
+    expect(secenekler.map((s) => s.effort)).toEqual(["medium", "high"]);
+  });
+  it("the person's own choice wins for both steps", async () => {
+    const { oturum, secenekler } = await kurEfor();
+    await oturum.modelSecimiYaz({ model: "", efor: "low" });
+    await asistanIste(oturum, g, BUGUN);
+    expect(secenekler.map((s) => s.effort)).toEqual(["low", "low"]);
+  });
+  it("an ordinary one-call job still sends no effort of its own", async () => {
+    const { oturum, secenekler } = await kurEfor();
+    await asistanIste(oturum, { is: "cevap", soru: "Özetle", belgeler: [] }, BUGUN);
+    expect(secenekler.map((s) => s.effort)).toEqual([undefined]);
+  });
+});

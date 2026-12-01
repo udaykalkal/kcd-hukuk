@@ -171,6 +171,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
 
   const istek = {
     soru: g.soru,
+    ...(al.modelSecimi?.efor ? { efor: al.modelSecimi.efor } : {}),
     belgeler: tumBelgeler,
     butce,
     ...(g.konusma ? { konusma: g.konusma } : {}),
