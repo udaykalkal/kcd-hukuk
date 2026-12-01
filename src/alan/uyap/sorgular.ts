@@ -8,9 +8,9 @@ import { uetsUlasmaGunu } from "../sure/uets";
  * whether it was found for certain, so a doubtful one is shown for correction.
  */
 
-export type EvrakTuru = "tensip" | "bilirkisi" | "cevap" | "araKarar" | "gerekceli" | "tebligat" | "zabit" | "diger";
+export type EvrakTuru = "tensip" | "bilirkisi" | "cevap" | "araKarar" | "gerekceli" | "tebligat" | "zabit" | "odemeEmri" | "icraEmri" | "haciz89" | "istinaf" | "temyiz" | "muhtira" | "diger";
 
-export const EVRAK_TURLERI: readonly EvrakTuru[] = ["tensip", "bilirkisi", "cevap", "araKarar", "gerekceli", "tebligat", "zabit", "diger"];
+export const EVRAK_TURLERI: readonly EvrakTuru[] = ["tensip", "bilirkisi", "cevap", "araKarar", "gerekceli", "tebligat", "zabit", "odemeEmri", "icraEmri", "haciz89", "istinaf", "temyiz", "muhtira", "diger"];
 
 export const EVRAK_TURU_ADI: Readonly<Record<EvrakTuru, string>> = {
   tensip: "Tensip",
@@ -20,6 +20,12 @@ export const EVRAK_TURU_ADI: Readonly<Record<EvrakTuru, string>> = {
   gerekceli: "Gerekçeli karar",
   tebligat: "Tebligat",
   zabit: "Duruşma zaptı",
+  odemeEmri: "Ödeme emri",
+  icraEmri: "İcra emri",
+  haciz89: "89/1 haciz ihbarnamesi",
+  istinaf: "İstinaf dilekçesi",
+  temyiz: "Temyiz dilekçesi",
+  muhtira: "Muhtıra",
   diger: "Diğer",
 };
 
@@ -101,6 +107,13 @@ const TUR_SOZLERI: readonly (readonly [EvrakTuru, RegExp])[] = [
   ["araKarar", /ara\s+karar/u],
   ["cevap", /cevap\s+dilekçe|cevaba\s+cevap|cevap\s+layihası/u],
   ["tebligat", /tebligat|tebliğ\s+mazbatası|adres(?:ine|e)\s+ulaş/u],
+  // enforcement papers and the appeal petitions: tested after the older kinds, so a tebligat that merely names one stays a tebligat
+  ["odemeEmri", /ödeme\s+emri/u],
+  ["icraEmri", /icra\s+emri/u],
+  ["haciz89", /89\s*\/\s*1|haciz\s+ihbarnamesi/u],
+  ["istinaf", /istinaf\s+(?:dilekçe|başvuru)/u],
+  ["temyiz", /temyiz\s+(?:dilekçe|başvuru)/u],
+  ["muhtira", /muhtıra/u],
 ];
 
 /** `k` is in Turkish lower case. */
