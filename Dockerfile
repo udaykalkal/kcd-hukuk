@@ -33,6 +33,16 @@ COPY hizmet/aktarici/resmiOran.mjs ./resmiOran.mjs
 COPY hizmet/aktarici/sayfaOnbellek.mjs ./sayfaOnbellek.mjs
 COPY hizmet/aktarici/koruma.mjs ./koruma.mjs
 COPY hizmet/aktarici/numaraDenetimi.mjs ./numaraDenetimi.mjs
+COPY hizmet/aktarici/modelAdaptor.mjs ./modelAdaptor.mjs
+COPY hizmet/aktarici/kasa.mjs ./kasa.mjs
+COPY hizmet/aktarici/oturum.mjs ./oturum.mjs
+COPY hizmet/aktarici/sayfalar.mjs ./sayfalar.mjs
+COPY hizmet/aktarici/drive.mjs ./drive.mjs
+COPY hizmet/aktarici/oranlar.mjs ./oranlar.mjs
+COPY hizmet/aktarici/modeller.mjs ./modeller.mjs
+COPY hizmet/aktarici/ictihatYolu.mjs ./ictihatYolu.mjs
+COPY hizmet/aktarici/belgeYolu.mjs ./belgeYolu.mjs
+COPY hizmet/aktarici/fotoYolu.mjs ./fotoYolu.mjs
 COPY hizmet/aktarici/simge ./simge
 COPY --from=derleme /is/dist/index.html ./dist/index.html
 USER node
