@@ -167,6 +167,7 @@ The step columns come after these.
 | `SÜRELİ İŞ` | `SÜRELİ İŞ-DEADLINE`, `DEADLINE` | `metin` | Hayır | ikisi | serbest | The office's deadline note. The program writes `dd.mm.yyyy <süre başlığı>` for the dosya's nearest deadline, but **only** when the cell is empty or still holds a text the program itself wrote. Otherwise the office's text stands. |
 | `DAVA TÜRÜ` | — | `secim` | Hayır | ikisi | - | `Hukuk davası` (HUKUK, HUKUK DAVASI) · `İş davası` (İŞ, İŞ DAVASI, İŞÇİ) · `Kira / tahliye` (KİRA, TAHLİYE, KİRA-TAHLİYE) · `Ticari dava` (TİCARİ, TİCARET) · `Aile davası` (AİLE) · `Tüketici davası` (TÜKETİCİ) · `Ceza` (CEZA DAVASI, KOVUŞTURMA, CEZA (KOVUŞTURMA)) · `İdari dava` (İDARİ, İDARE) · `İcra hukuk davası` (İCRA HUKUK, İTİRAZIN İPTALİ, MENFİ TESPİT) · `Değişik iş` (D.İŞ, D. İŞ, D İŞ). The office may add its own types (Ayarlar). When the cell is blank, the program proposes a type from the court. |
 | `DAVA DEĞERİ` *(new step, Q-14)* | — | `para` | Hayır | ikisi | - | Value of the case. Both ways. No step id exists yet (Açık sorular 3). |
+| `MÜVEKKİLİN SIFATI` *(optional, added by the first save that needs it)* | `SIFAT` | `secim` | Hayır | ikisi | - | `Davacı` · `Davalı` · `Müdahil`. Empty means "not said". The program adds the heading as the new last column of the tab in the write of the first value (MIMARI §6); an old file without it still reads. |
 
 ### 2.3 Value rules
 Section 1.6. In addition: `DAVA TÜRÜ` synonyms above, compared with Turkish fold.
@@ -228,6 +229,7 @@ Order in a new file: common A–I, then `TAKİP TÜRÜ`, `SAFAHAT`, `TAKİBİN M
 | `NOTLAR` | — | `metin` | Hayır | ikisi | serbest | |
 | `SÜRELİ İŞ` | `SÜRELİ İŞ-DEADLINE` | `metin` | Hayır | ikisi | serbest | Same write rule as DAVALAR. |
 | `KONU` *(step `dosya.konuIcra`)* | — | `metin` | Hayır | ikisi | serbest | Subject of the takip. |
+| `MÜVEKKİLİN SIFATI` *(optional, added by the first save that needs it)* | `SIFAT` | `secim` | Hayır | ikisi | - | `Alacaklı` · `Borçlu`. Empty means "not said". The program adds the heading as the new last column of the tab in the write of the first value (MIMARI §6); an old file without it still reads. |
 
 ### 3.3 Value rules
 Section 1.6. `ESAS NO` follows the esas rule (icra numbers are `yyyy/n` too).

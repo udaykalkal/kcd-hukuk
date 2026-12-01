@@ -18,7 +18,7 @@ Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır. Sayfa 
   30 gün).
 - Ortak bir bilgisayarda önce Ayarlar › Ben › Bu cihaz › **Ortak bilgisayar**'ı açın. O zaman bu bilgisayarda hiçbir
   şey saklanmaz.
-- Ekran kendiliğinden kilitlenmez. Kalkarken bilgisayarı kilitleyin.
+- Program kullanılmayınca oturumu kendisi kapatır (varsayılan 15 dakika; Ayarlar › Ben › Ekran kilidi: kapalı, 5, 15 ya da 60 dk). Yine de kalkarken bilgisayarı kilitleyin.
 
 ## 2. Güne Bugün'den başlamak
 
