@@ -23,6 +23,17 @@ describe("yenilemeNotu", () => {
     expect(yenilemeNotu(param("kidem-tavani", "05.07.2026 10:00"), "2026-11-26")).toBe("");
     expect(yenilemeNotu(param("aaut", "05.01.2026 10:00"), "2026-11-26")).toBe("");
   });
+  it("a tariff renewed in autumn is judged by its own end date, not by the calendar year", () => {
+    const gecmis = (ne: string) => [{ z: "05.11.2026 10:00", kim: "AY", ne }];
+    const aaut = tablo("aaut", { satirlar: [{ a: "Maktu asgari ücret", goster: "x", b: "1" }], gecmis: gecmis("Eklendi: x · kaynak https://x.test · geçerli 01.11.2026–31.10.2027 · okunma 05.11.2026 · güven yüksek · onaylayan AY") });
+    expect(yenilemeNotu(aaut, "2027-01-20")).toBe("");
+    expect(yenilemeNotu(aaut, "2027-10-31")).toBe("");
+    expect(yenilemeNotu(aaut, "2027-11-02")).toBe("Tarife 31.10.2027 günü bitti; yenisi henüz girilmedi");
+    // the expert tariff keeps its periods in the row names
+    const bilirkisi = tablo("bilirkisi", { satirlar: [{ a: "Asliye hukuk mahkemeleri | 2027-01-01 – 2027-10-31 | Tarife", goster: "x", b: "1" }], gecmis: [{ z: "05.11.2026 10:00", kim: "AY", ne: "x" }] });
+    expect(yenilemeNotu(bilirkisi, "2027-01-20")).toBe("");
+    expect(yenilemeNotu(bilirkisi, "2027-12-01")).toBe("Tarife 31.10.2027 günü bitti; yenisi henüz girilmedi");
+  });
   it("nothing for an empty table, an unknown day, the price indices or the program's own tables", () => {
     expect(yenilemeNotu(tablo("yasal-faiz"), "2027-02-01")).toBe("");
     expect(yenilemeNotu(tablo("aaut", { satirlar: [{ a: "Nispi oran", goster: "x", b: "1" }] }), "2027-02-01")).toBe("");
