@@ -29,11 +29,11 @@ const lawDocuments = laws.map(([file,name,gruplar]) => ({
 }));
 
 const tariffDocuments = [
-  ["veraset-2026", "GİB · 2026 veraset ve intikal vergisi tarifesi", [aile], "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2F7338_Teblig57.pdf"],
-  ["damga-2026", "GİB · 2026 damga vergisi tebliği", [usul,is,ticaret], "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2F488_Teblig71.pdf"],
-  ["kidem-2026", "ÇSGB · kıdem tazminatı tavanları", [is], "https://csgb.gov.tr/Media/ydelgoxf/kidem-tazminati-yillar-1980-2026.pdf"],
-  ["bilirkisi-2026", "Adalet Bakanlığı · 2026 bilirkişilik tarifesi", [usul], "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf"],
-  ["arabuluculuk-2026", "Adalet Bakanlığı · 2026 arabuluculuk tarifesi", [usul], "https://adb.adalet.gov.tr/Resimler/SayfaDokuman/202512261346231902026%20Y%C4%B1l%C4%B1%20Arabuluculuk%20Asgari%20%C3%9Ccret%20Tarifesi.pdf"],
+  ["veraset-2026", "GİB · 2026 veraset ve intikal vergisi tarifesi", [aile], "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2F7338_Teblig57.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
+  ["damga-2026", "GİB · 2026 damga vergisi tebliği", [usul,is,ticaret], "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2F488_Teblig71.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
+  ["kidem-2026", "ÇSGB · kıdem tazminatı tavanları", [is], "https://csgb.gov.tr/Media/ydelgoxf/kidem-tazminati-yillar-1980-2026.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
+  ["bilirkisi-2026", "Adalet Bakanlığı · 2026 bilirkişilik tarifesi", [usul], "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
+  ["arabuluculuk-2026", "Adalet Bakanlığı · 2026 arabuluculuk tarifesi", [usul], "https://adb.adalet.gov.tr/Resimler/SayfaDokuman/202512261346231902026%20Y%C4%B1l%C4%B1%20Arabuluculuk%20Asgari%20%C3%9Ccret%20Tarifesi.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
   ["spk-kar-payi", "SPK · Kâr Payı Rehberi", [ticaret], "https://spk.gov.tr/data/61e36c231b41c61270320816/859e4db6594df9526ad7142bdd5d9c02.pdf"],
 ].map(([id, ad, gruplar, adres]) => ({tablo: "belge-" + id, ad, gruplar, adres}));
 export const DAYANAKLAR = [...lawDocuments, ...tariffDocuments];

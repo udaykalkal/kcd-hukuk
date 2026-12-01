@@ -1,7 +1,7 @@
 import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
 import { useKuralNotu } from "./KuralIncelemeleri";
-import { BILIRKISI_2026_KAYNAK, BILIRKISI_MERCILERI } from "../../../servis/hesapla";
+import { BILIRKISI_KAYNAK, BILIRKISI_MERCILERI } from "../../../servis/hesapla";
 import { RakamlariGuncelle } from "./RakamlariGuncelle";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
@@ -137,7 +137,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
       <HesapGecisi sonuca/>
       </div>
       <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
-        {resmi ? <p className="small"><a href={BILIRKISI_2026_KAYNAK} target="_blank" rel="noopener">2026 Bilirkişilik Asgari Ücret Tarifesi</a> · <button type="button" className="btn link" onClick={onTablolar}>Resmî tabloları aç</button></p> : durum.tablolar.map((t) =>
+        {resmi ? <p className="small"><a href={BILIRKISI_KAYNAK} target="_blank" rel="noopener">Bilirkişilik Asgari Ücret Tarifesi (2026)</a>{/* yil-izinli: the link names the published 2026 tariff it points to */} · <button type="button" className="btn link" onClick={onTablolar}>Resmî tabloları aç</button></p> : durum.tablolar.map((t) =>
           t.var ? (
             <p key={t.ad} className="hk-tablo small muted">{t.satir}{t.not ? ` · ${t.not}` : ""}</p>
           ) : (

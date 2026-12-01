@@ -28,7 +28,7 @@ export function modelAnahtar(anahtar: string, getir: AnahtarGetir): ClaudeHost {
         headers: {
           "content-type": "application/json",
           "x-api-key": anahtar,
-          "anthropic-version": "2023-06-01",
+          "anthropic-version": "2023-06-01", // yil-izinli: the provider API version (a protocol constant)
           "anthropic-dangerous-direct-browser-access": "true",
         },
         body: JSON.stringify({ model, max_tokens: 4096, messages: [{ role: "user", content: istem }] }),

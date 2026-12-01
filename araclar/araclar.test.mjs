@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { denetle } from "./katman.mjs";
 import { sayfaDenetle } from "./boyut.mjs";
 import { renkDenetle } from "./renk.mjs";
+import { yilDenetle } from "./yilKontrol.mjs";
 
 const tek = (yol, metin) => denetle([{ yol, metin }]);
 
@@ -138,6 +139,35 @@ describe("boyut", () => {
   });
 });
 
+describe("yilKontrol: no year in the program's logic (R 8-E)", () => {
+  const hata = (yol, metin) => yilDenetle([{ yol, metin }]);
+  it("refuses a year in a role, a key, a fixed period or a comparison", () => {
+    expect(hata("src/oturum/ortak.ts", 'const masraf = bul(m, "masraf:2026", TUR.masraf);')).toHaveLength(1);
+    expect(hata("src/alan/hesap/is/kidem.ts", 'const TAVAN_DONEMI = ["2026-07-01", "2026-12-31"];')).toHaveLength(1);
+    expect(hata("hizmet/aktarici/aktarici.mjs", 'gibTarifeOnerileri(dayanaklar["gib-tarife-2026"])')[0]).toMatch(/anahtarda\/adda yıl/);
+    expect(hata("hizmet/aktarici/hesapDayanaklari.mjs", 'document.tablo !== "gib-tarife-2026"')).toHaveLength(1);
+    expect(hata("src/alan/x.ts", "if (yil === 2027) return;")).toHaveLength(1);
+    expect(hata("src/alan/x.ts", 'const ARIFE_2027 = ["03-08"];')).toHaveLength(1);
+  });
+  it("lets through comments, tests, the sample office, a marked line, sentences, case-number examples and numbers that are not years", () => {
+    expect(hata("src/oturum/ortak.ts", "// the role was masraf:2026 before\nconst a = 1;")).toEqual([]);
+    expect(hata("src/oturum/ortak.test.ts", 'const a = "masraf:2026";')).toEqual([]);
+    expect(hata("src/oturum/sahteOfis.ts", 'const a = "masraf:2026";')).toEqual([]);
+    expect(hata("src/alan/x.ts", 'const A = "2026-07-01"; // yil-izinli: a legal date the rule starts on')).toEqual([]);
+    expect(hata("src/alan/x.ts", 'const A = "2026-07-01"; // yil-izinli:')).toHaveLength(1);
+    expect(hata("src/alan/hesap/ofisOnay.ts", 'kidem: "Kıdem tavanını 2026 dönemi için Resmî tablolar a girin.",')).toEqual([]);
+    expect(hata("src/ui/x.tsx", '<input placeholder="2025/123" />')).toEqual([]);
+    expect(hata("src/alan/x.ts", "const TUFE = 2003; const kanun = 2004; await bekle(2000);")).toEqual([]);
+    expect(hata("src/cekirdek/sure/tatiller.ts", "const Y2026 = [];")).toEqual([]);
+    expect(hata("src/alan/hesap/ceza/infaz.ts", 'const ONDA_BIR_BASLANGIC = "2025-06-04";')).toEqual([]);
+    expect(hata("src/alan/hesap/ceza/infaz.ts", 'const A = "x:2025";')).toHaveLength(1);
+  });
+  it("looks only at src and the relay's own files", () => {
+    expect(hata("araclar/x.mjs", 'const a = "masraf:2026";')).toEqual([]);
+    expect(hata("docs/x.ts", 'const a = "masraf:2026";')).toEqual([]);
+  });
+});
+
 describe("renk", () => {
   it("allows hex colours only in tokens.css", () => {
     expect(renkDenetle([{ yol: "src/ui/gorunum/tokens.css", metin: ":root { --ink: #1F2421; }" }])).toEqual([]);
@@ -186,7 +216,7 @@ describe("CI and image (audit M-02)", () => {
 
   it("the type check runs as its own job, every test part keeps the two-minute limit, and the build waits for both", () => {
     const isler = blok(yml, "jobs", 0);
-    expect(blok(isler, "tip", 2)).toMatch(/sureli\.mjs 120 "tsc --noEmit && node araclar\/katman\.mjs && node araclar\/renk\.mjs"/);
+    expect(blok(isler, "tip", 2)).toMatch(/sureli\.mjs 120 "tsc --noEmit && node araclar\/katman\.mjs && node araclar\/renk\.mjs && node araclar\/yilKontrol\.mjs"/);
     const birim = blok(isler, "birim", 2);
     const parcalar = birim.match(/parca: \[([\d, ]+)\]/)?.[1]?.split(",").map((x) => Number(x.trim())) ?? [];
     expect(parcalar).toEqual(Array.from({ length: parcalar.length }, (_, i) => i + 1));

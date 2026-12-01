@@ -7,7 +7,7 @@
 /** The AYARLAR key that holds it (office-wide, a `YYYY-AA-GG` JSON string). */
 export const AYAR_ANAHTARI = "temizBaslangic";
 /** The day the clean start went live. */
-export const VARSAYILAN_BASLANGIC = "2026-11-26";
+export const VARSAYILAN_BASLANGIC = "2026-11-26"; // yil-izinli: the day the clean start was introduced: default for an office with no setting
 
 const ISTANBUL_MS = 3 * 3_600_000;
 

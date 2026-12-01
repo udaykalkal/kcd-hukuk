@@ -160,13 +160,13 @@ export function referansDonemleri(rows, today, tur = "ticari-avans") {
   const at = day => rows.findLast(r => r.a <= day);
   const yasal = tur === "yasal-faiz";
   const period = (day, rate, details) => {
-    if (yasal && day < "2026-07-01") return;
-    const a = yasal && day === "2026-07-01" ? "2026-07-31" : day;
+    if (yasal && day < "2026-07-01") return; // yil-izinli: the legal-interest rule that this reading follows starts on that day (legal date)
+    const a = yasal && day === "2026-07-01" ? "2026-07-31" : day; // yil-izinli: the legal-interest rule that this reading follows starts on that day (legal date)
     if (a > today) return;
     const b = yasal ? Math.round(rate * 100) * 8 / 1000 : rate;
     periods.push({ tablo: tur, a, b, kaynak: "TCMB internet sayfası · " + (yasal ? "3095 m.1 · reeskont × %80" : "3095 m.2/2") + " · " + details });
   };
-  for (let year = Math.max(yasal ? 2026 : 2000, Number(rows[0].a.slice(0,4))); year <= Number(today.slice(0,4)); year++) {
+  for (let year = Math.max(yasal ? 2026 : 2000, Number(rows[0].a.slice(0,4))); year <= Number(today.slice(0,4)); year++) { // yil-izinli: the legal-interest rule starts in that year (legal date)
     const december = at((year - 1) + "-12-31");
     if (!december) continue;
     period(year+"-01-01", december.b, "31.12."+(year-1)+": %"+december.b+" ("+december.a+")");

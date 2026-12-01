@@ -32,7 +32,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Tip ve katman denetimi
-        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && node araclar/renk.mjs"
+        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && node araclar/renk.mjs && node araclar/yilKontrol.mjs"
 
   # The unit tests in eight parts on eight machines at once: these machines are several times slower than the office's
   # computer, and six parts no longer finished inside the two-minute limit of docs/MIMARI.md §11. The limit stays.

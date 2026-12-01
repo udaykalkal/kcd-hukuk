@@ -243,12 +243,12 @@ export function ictihatSahte(): SahteIctihat {
   const iniyor = new Map<string, number>();
   const guncellenen: string[] = [];
   const kaynaklar = [
-    { kaynak: "aym_norm", ad: "Anayasa Mahkemesi · norm denetimi", karar: 5563, indirme_mb: 27, yil: "1962–2026" },
-    { kaynak: "yargitay", ad: "Yargıtay", karar: 9820145, indirme_mb: 3300, yil: "1997–2026" },
+    { kaynak: "aym_norm", ad: "Anayasa Mahkemesi · norm denetimi", karar: 5563, indirme_mb: 27, yil: "1962–2026" }, // yil-izinli: sample data of the in-memory case-law stand-in
+    { kaynak: "yargitay", ad: "Yargıtay", karar: 9820145, indirme_mb: 3300, yil: "1997–2026" }, // yil-izinli: sample data of the in-memory case-law stand-in
   ];
   const ofisKaynagi = { kaynak: OFIS_KAYNAGI, ad: "Ofis kararları", karar: 0, indirme_mb: 0, yil: "" };
   const kararlar: { kimlik: string; kaynak: string; mahkeme: string; esas: string; karar: string; tarih: string; metin: string; arsivde?: boolean }[] = [
-    { kimlik: "yargitay:1", kaynak: "yargitay", mahkeme: "3. Hukuk Dairesi", esas: "2025/10", karar: "2026/5", tarih: "2026-01-12", metin: "Kira bedelinin tespiti davasında kiracının itirazı yerindedir." },
+    { kimlik: "yargitay:1", kaynak: "yargitay", mahkeme: "3. Hukuk Dairesi", esas: "2025/10", karar: "2026/5", tarih: "2026-01-12", metin: "Kira bedelinin tespiti davasında kiracının itirazı yerindedir." }, // yil-izinli: sample data of the in-memory case-law stand-in
     { kimlik: "aym_norm:1", kaynak: "aym_norm", mahkeme: "", esas: "1977/89", karar: "1977/121", tarih: "1977-10-11", metin: "Anayasa Mahkemesi kararı kira artışı." },
   ];
   const kaynakListesi = () => (hazir.has(OFIS_KAYNAGI) ? [...kaynaklar, ofisKaynagi] : kaynaklar);
@@ -303,7 +303,7 @@ export function ictihatSahte(): SahteIctihat {
       return tamam(
         kaynakListesi().map((k) => {
           const buKaynak = kararlar.filter((x) => x.kaynak === k.kaynak && !x.arsivde);
-          return { kaynak: k.kaynak, ad: k.ad, hazir: hazir.has(k.kaynak), karar: buKaynak.length, son_karar: buKaynak.map((x) => x.tarih).sort().at(-1) ?? null, son_kontrol: k.kaynak === OFIS_KAYNAGI ? null : "2026-11-25 10:00:00", hata: "", guncellenebilir: hazir.has(k.kaynak) && k.kaynak !== OFIS_KAYNAGI, guncelleniyor: false };
+          return { kaynak: k.kaynak, ad: k.ad, hazir: hazir.has(k.kaynak), karar: buKaynak.length, son_karar: buKaynak.map((x) => x.tarih).sort().at(-1) ?? null, son_kontrol: k.kaynak === OFIS_KAYNAGI ? null : "2026-11-25 10:00:00", hata: "", guncellenebilir: hazir.has(k.kaynak) && k.kaynak !== OFIS_KAYNAGI, guncelleniyor: false }; // yil-izinli: sample data of the in-memory case-law stand-in
         }),
       );
     },

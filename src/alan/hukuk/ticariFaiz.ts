@@ -4,7 +4,7 @@ import type { FaizSatiri } from "./faiz";
 /** Article 1 as amended by 7589 m.10. Require a saved effective rate for
  * every new statutory period that intersects [bas, bit). */
 export function yasalFaizDonemleri(bas: string, bit: string, rows: readonly FaizSatiri[]): { oranlar: FaizSatiri[] } | { hata: string } {
-  const ilk = "2026-07-31";
+  const ilk = "2026-07-31"; // yil-izinli: first period of the current commercial-interest rule: a legal date, later periods are computed
   const basGun = tarihOku(bas);
   const bitGun = tarihOku(bit);
   if (!basGun.ok || !bitGun.ok) return { hata: "Faiz tarihlerini kontrol edin." };
@@ -19,8 +19,8 @@ export function yasalFaizDonemleri(bas: string, bit: string, rows: readonly Faiz
   }
   const basYil = Number(basGun.deger.slice(0, 4));
   const bitYil = Number(bitGun.deger.slice(0, 4));
-  for (let yil = Math.max(2026, basYil); yil <= bitYil && basGun.deger < bitGun.deger; yil++) {
-    const donemler = yil === 2026 ? [ilk] : [`${yil}-01-01`, `${yil}-07-01`];
+  for (let yil = Math.max(2026, basYil); yil <= bitYil && basGun.deger < bitGun.deger; yil++) { // yil-izinli: the rule starts in that year (legal date); later years are computed
+    const donemler = yil === 2026 ? [ilk] : [`${yil}-01-01`, `${yil}-07-01`]; // yil-izinli: the rule starts in that year (legal date); later years are computed
     for (const gun of donemler) {
       const son = gun.endsWith("-01-01") ? `${yil}-07-01` : `${yil + 1}-01-01`;
       if (gun < bitGun.deger && basGun.deger < son && !oranlar.has(gun)) {

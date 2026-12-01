@@ -7,7 +7,7 @@ import { ucretDonemi } from "./ucretDonemi";
  */
 export const KIDEM_ESKI_AD = "Kıdem tazminatı tavanı";
 /** The period of the one undated row stored before the table became dated (1 July – 31 December 2026). */
-export const KIDEM_ESKI_DONEM = { bas: "2026-07-01", son: "2026-12-31" } as const;
+export const KIDEM_ESKI_DONEM = { bas: "2026-07-01", son: "2026-12-31" } as const; // yil-izinli: the one undated row stored before the table was dated is read as this half-year (stored data, no change)
 
 /** The period a row of the severance-ceiling table stands for: its dated name, or the legacy undated row's half-year. */
 export function kidemDonemi(a: string): { bas: string; son: string } | null {

@@ -1,5 +1,5 @@
 import { bilirkisiTarifesi } from "../alan/hukuk/bilirkisiTarife";
-export { BILIRKISI_2026_KAYNAK, BILIRKISI_MERCILERI, bilirkisiDonemi } from "../alan/hukuk/bilirkisiTarife";
+export { BILIRKISI_KAYNAK, BILIRKISI_MERCILERI, bilirkisiDonemi } from "../alan/hukuk/bilirkisiTarife";
 import { kurusOku, type Kurus } from "../cekirdek/para";
 export { AAUT } from "../sema/yazi";
 import {

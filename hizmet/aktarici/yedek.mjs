@@ -22,7 +22,7 @@ export const YEDEK_DESENI = /^KCD Yedek (\d{4}-\d{2}-\d{2})(?: (\d{2}\.\d{2}\.\d
  * Until 28.11.2026 the office's records lived in the folder `deneme`: its backups are this office's own history. The
  * `canli` files dated before that day come from an unused trial copy and never come back over the records.
  */
-const TASINMA_GUNU = "2026-11-28";
+const TASINMA_GUNU = "2026-11-28"; // yil-izinli: the day the office records moved to the database (a historical fact)
 const buKlasorun = (ortam, yedegin, gun) => ortam === "canli" ? yedegin === "deneme" || (yedegin === "canli" && gun >= TASINMA_GUNU) : yedegin === ortam;
 const GIZLI_SEKMELER = ["ANAHTARLAR", "HESAPLAR"];
 /** These tabs of the settings workbook decide who may sign in and what the relay opens: a restore never turns them back. */

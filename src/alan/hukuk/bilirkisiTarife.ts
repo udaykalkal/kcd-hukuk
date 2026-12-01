@@ -3,7 +3,7 @@ import { tarihOku } from "../../cekirdek/tarih";
 import { tlMetni } from "./hesap";
 import { ucretDonemi } from "./ucretDonemi";
 
-export const BILIRKISI_2026_KAYNAK = "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf";
+export const BILIRKISI_KAYNAK = "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf"; // yil-izinli: the address of the published 2026 expert tariff (a source, data)
 export const BILIRKISI_MERCILERI = [
   ["icra-dairesi", "İcra ve iflas daireleri ve satış memurlukları", 2200],
   ["sulh-hukuk", "Sulh hukuk ve tüketici mahkemeleri", 2200],
@@ -42,9 +42,9 @@ export function bilirkisiTarifesi(a: Record<string, string>, rows: readonly { a:
   if (eslesen.length > 1) return red("Bu tarih ve kategori için birden fazla tarife var. Resmî tablolardaki tarih aralıklarını düzeltin.");
   const kayit = eslesen[0];
   if (kayit && (!kayit.tutar.ok || kayit.tutar.deger <= 0)) return red("Kayıtlı tarife tutarını kontrol edin.");
-  if (!kayit && gun.deger.slice(0, 4) !== "2026") return red("Görevlendirme tarihinde geçerli tarife kaydı bulunamadı. Resmî tablolar bölümünde yayımlanan tarifenin dönemini, kategorisini ve dayanağını kaydedin.");
+  if (!kayit && gun.deger.slice(0, 4) !== "2026") return red("Görevlendirme tarihinde geçerli tarife kaydı bulunamadı. Resmî tablolar bölümünde yayımlanan tarifenin dönemini, kategorisini ve dayanağını kaydedin."); // yil-izinli: the built-in tariff is 2026 only until a dated row is entered: open item for the table work (3.5)
   const taban = kayit?.tutar.ok ? kayit.tutar.deger : ((a.kisi === "tuzel" ? 5900 : merci[2]) * 100) as Kurus;
-  const kaynak = kayit ? kayit.d.kaynak : "RG 26.12.2025 / 33119 · " + BILIRKISI_2026_KAYNAK;
+  const kaynak = kayit ? kayit.d.kaynak : "RG 26.12.2025 / 33119 · " + BILIRKISI_KAYNAK;
   if (a.rapor === "yeni-soru" && a.odeme !== "yok" && !a.takdir?.trim()) return red("Yeni sorular için ek ücret takdir edilmişse karardaki tutarı girin. Ek ücret verilmemişse 0 yazın.");
   const odemeYok = a.odeme === "yok";
   if (odemeYok && !a.karar?.trim()) return red("Ücret ve gider ödenmemesi için merci kararının tarih veya numarasını girin.");

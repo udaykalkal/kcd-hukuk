@@ -2,7 +2,7 @@ import type { AlanBaslik } from "./baslik";
 
 /** Read lists for the ledger. The live file is not written. Archived client tabs are not parsed. */
 
-export const CANLI_MASRAF_DEFTERI = "2026-MASRAF DEFTERİ";
+export const CANLI_MASRAF_DEFTERI = "2026-MASRAF DEFTERİ"; // yil-izinli: the name of the live 2026 ledger tab guarded by masrafCanliYaz (open: a later ledger needs its own name)
 
 export const MASRAF_DEFTER_ALAN: readonly AlanBaslik[] = [
   { alan: "kayit", basliklar: ["KCD NO"], tur: "kayitNo", yazar: "program", gizlilik: "-", takma: ["KAYIT NO"] },

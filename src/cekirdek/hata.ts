@@ -6,7 +6,7 @@ export const HATA_METNI = {
   kayit_yok: "Kayıt bulunamadı.",
   sutun_yok: "Tabloda gereken sütun yok: {sutun}.",
   cakisma: "Bu bilgi siz açtıktan sonra değişti.",
-  canli_defter: "2026 masraf defteri yazılmaz.",
+  canli_defter: "2026 masraf defteri yazılmaz.", // yil-izinli: names the live 2026 ledger that the masrafCanliYaz switch protects (open: a later ledger needs its own name)
   okuma_uyusmaz: "Kaydedilen bilgi yeniden okununca uyuşmadı.",
   kota: "Google istek sınırına ulaşıldı; biraz sonra yeniden denenecek.",
   baglanti_yok: "Sunucuya ulaşılamıyor; internet bağlantınızı kontrol edin.",

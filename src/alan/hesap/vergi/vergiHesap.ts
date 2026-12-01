@@ -256,7 +256,7 @@ export const gelirVergisiTanim: HesapTanim = {
   ad: "Gelir vergisi (yıllık tarife)",
   ne: "Yıllık gelir vergisi matrahından dilimli tarifeyle vergi.",
   alanlar: [
-    { ad: "yil", etiket: "Vergi yılı", tur: "tam", not: "Örnek 2026" },
+    { ad: "yil", etiket: "Vergi yılı", tur: "tam", not: "Örnek 2026" }, // yil-izinli: an example shown beside the year field, not a rule
     PARA("matrah", "Yıllık gelir vergisi matrahı"),
     SECIM("gelirTuru", "Gelir türü", [
       ["ucret-disi", "Ücret dışı (serbest meslek, kira, değer artışı)"],

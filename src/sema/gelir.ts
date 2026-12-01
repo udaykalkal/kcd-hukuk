@@ -69,7 +69,7 @@ export const GELIR_AYLAR = ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİR
 /** Row 3 of each month block: name, amount, then a blank separator column. */
 export const GELIR_AY_CIFT = ["MÜVEKKİL", "NET"] as const;
 
-export const GELIR_YIL_SEKME = ["2024", "2025", "2026"] as const;
+export const GELIR_YIL_SEKME = ["2024", "2025", "2026"] as const; // yil-izinli: year tabs that exist in the office income workbook (data layout, open item)
 
 /** Year-grid cell roles. */
 export const GELIR_IZGARA: readonly AlanBaslik[] = [
