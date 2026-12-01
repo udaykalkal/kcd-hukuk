@@ -77,7 +77,9 @@ describe("⌘K window", () => {
     ackomut();
     fireEvent.click(screen.getByRole("option", { name: "Yeni masraf" }));
     expect(screen.queryByRole("dialog", { name: "Ara veya komut" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Masraf", pressed: true })).toBeTruthy();
+    // 19-DS-07: a kind given goes straight to its form (the grid is not shown); this replaces the pressed tile of the old window
+    expect(document.querySelector(".yn-tur")?.textContent).toBe("Masraf");
+    expect(screen.queryByRole("group", { name: "Ne eklenecek" })).toBeNull();
   });
 
   it("finds a dosya by its number, opens it with Enter and remembers it", async () => {

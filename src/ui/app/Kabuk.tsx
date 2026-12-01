@@ -16,7 +16,7 @@ import { dosyaninMuvekkili } from "../ekranlar/ortak/KayitSecici";import { Oturu
 import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
-import { Ayirici, useBolme, useYogunluk, type AracDepo } from "../ds";
+import { Ayirici, ToastSaglayici, useBolme, useYogunluk, type AracDepo } from "../ds";
 import { useIctihatNabzi, useOturum, useSorgu } from "../kancalar";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
 import { tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
@@ -226,6 +226,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
 
   return (
     <YeniBaglam.Provider value={yeniErisimi}>
+      <ToastSaglayici>
       <div className={dar ? "app rail-min" : "app"} style={{ "--rail-w": `${rayBolme.durum.deger}px` } as CSSProperties}>
         <nav className="rail" aria-label="Ana menü">
           <div className="rail-top">
@@ -334,6 +335,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       {cikis ? <EkranKilidi cik={cikis} /> : null}
       <KomutBildirimi />
       <YeniMenu acik={yeni} baslangic={yeniKalem} baglam={yeniBaglami} simdi={simdi} onKapat={() => setYeni(false)} />
+      </ToastSaglayici>
     </YeniBaglam.Provider>
   );
 }

@@ -138,6 +138,9 @@ describe("2.26 one + Yeni per screen", () => {
     location.hash = "#mali?s=masraf";
     ac(oturum());
     fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
-    expect((await screen.findByRole("button", { name: "Masraf", pressed: true })).getAttribute("aria-pressed")).toBe("true");
+    // 19-DS-07: the kind of the tab goes straight to its form (replaces the pressed tile of the old window)
+    await screen.findByRole("dialog", { name: "Yeni" });
+    expect(document.querySelector(".yn-tur")?.textContent).toBe("Masraf");
+    expect(screen.queryByRole("group", { name: "Ne eklenecek" })).toBeNull();
   });
 });

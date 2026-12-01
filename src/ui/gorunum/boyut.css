@@ -48,7 +48,19 @@ html.yog-genis { --h-row: 48px; }
 @media (max-width: 599px) {
   /* on a phone a window is a sheet from the bottom with a grabber, like Apple's (components.css); a big one is nearly full height */
   .scrim > .cmd.pencere:not(.pw-s) { height: calc(100dvh - 28px); }
-  .scrim > .cmd.pencere .pencere-h::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--line-strong); }
+  .scrim > .cmd.pencere .pencere-h::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: var(--r-xs); background: var(--line-strong); }
   .pencere-h { padding-top: 18px; }
 }
 .as3-belge { max-width: calc(100% - 380px); }
+
+/* Tablo (19-DS-09): the whole row is the target; columns marked `alta` move under the name when the table is narrow */
+.ayar-tablo tbody tr.tablo-satir-hedef { cursor: pointer; }
+.ayar-tablo tbody tr.tablo-satir-hedef:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .ayar-tablo tbody tr.tablo-satir-hedef:hover > :is(td, th) { background: var(--hover); }
+}
+.tablo-altta { display: none; }
+.tablo-dar .tablo-altta { display: flex; flex-wrap: wrap; gap: 0 var(--s-3); margin-top: 2px; font-size: var(--fs-13); font-weight: var(--w-400); color: var(--ink-3); }
+.tablo-altta-ad { color: var(--ink-3); }
+.tablo-dar .tablo-alta { display: none; }
+@media (max-width: 899px) { .ayar-tablo tbody :is(td, th) { height: var(--h-touch); } }
