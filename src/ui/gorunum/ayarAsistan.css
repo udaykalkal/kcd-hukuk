@@ -55,7 +55,7 @@
 .me-ad { flex: 1; min-width: 0; }
 .me-parca { cursor: grab; }
 .me-roller { display: grid; gap: var(--s-2); }
-.me-rol { display: grid; gap: var(--s-1); padding: var(--s-2) var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.me-rol { display: grid; gap: var(--s-1); padding: var(--s-2) var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
 .me-rol.hedef { background: var(--hover); }
 .me-yeni { display: flex; gap: var(--s-2); }
 .me-yeni .input { flex: 1; }
