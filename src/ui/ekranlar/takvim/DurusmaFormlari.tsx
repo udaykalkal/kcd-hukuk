@@ -183,7 +183,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
   }
 
   if (sonrasi) {
-    const dosya = eski?.dosyaNo ? { dosya: eski.dosyaNo } : {};
+    const dosya = eski?.dosya ? { dosya: eski.dosya } : {};
     return (
       <div className="pencere-form" role="group" aria-label="Sonraki adım">
         <p className="small" role="status">Sonuç kaydedildi. {tur === "Karar" ? "Kanun yolu süresini yazmayı unutmayın." : "Ara karar bir iş ya da kesin süre veriyorsa şimdi yazın."}</p>
