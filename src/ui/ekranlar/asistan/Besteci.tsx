@@ -50,6 +50,8 @@ export interface BesteciProps {
   gonder: () => void;
   /** The context line above the box. */
   baglam: ReactNode;
+  /** What the job proposes to read from the file's folder, drawn under the context line. */
+  oneri?: ReactNode;
   /** The privacy line under the box. */
   gizlilik: string;
   /** Raised each time the box should take the caret at the end of the text. */
@@ -166,6 +168,7 @@ export function Besteci(p: BesteciProps) {
   return (
     <div className="bst-kok" ref={kok}>
       <div className="bst-baglam">{p.baglam}</div>
+      {p.oneri}
       <div className="bst-kutu">
         {p.panel ? (
           <div className="bst-panel">

@@ -307,3 +307,56 @@ describe("the Asistan panel of a dosya", () => {
     expect(document.body.textContent).not.toMatch(/model|anahtar/i);
   });
 });
+
+describe("18-A-04 the folder's documents are said before anything is read", () => {
+  it("E04: /eksik in a file proposes the folder's documents, ticked; nothing is fetched until Send, then they are read", async () => {
+    const istemler: string[] = [];
+    const k = kaynak();
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Eksikler listesi", model: "sahte" }) }, belgeler: k });
+    await agentAc();
+    komut("eksik");
+    const baslik = await screen.findByRole("button", { name: /Dosya klasöründen 3 belge okunacak/ });
+    expect(k.okunan).toEqual([]);
+    fireEvent.click(baslik);
+    for (const ad of ["Dava dilekçesi.pdf", "Cevap.pdf", "Vekalet.pdf"]) expect((screen.getByRole("checkbox", { name: new RegExp(ad) }) as HTMLInputElement).checked).toBe(true);
+    expect(k.okunan).toEqual([]);
+    await gonder();
+    expect(await screen.findByText("Eksikler listesi")).toBeTruthy();
+    expect([...new Set(k.okunan)].sort()).toEqual(["f1", "f2", "f3"]);
+    expect(istemler[0]).toContain("metin f1");
+    expect(istemler[0]).toContain("metin f3");
+  });
+
+  it("F10: unticking all shows 'Yalnız kayıt bilgilerine bakılacak' and the job runs on the record alone", async () => {
+    const istemler: string[] = [];
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Kayıttan eksikler", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    komut("eksik");
+    fireEvent.click(await screen.findByRole("button", { name: /Dosya klasöründen 3 belge okunacak/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Hiçbiri — yalnız kayıt bilgileri" }));
+    expect(screen.getAllByText("Yalnız kayıt bilgilerine bakılacak").length).toBeGreaterThan(0);
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(false);
+    await gonder();
+    await screen.findByText("Kayıttan eksikler");
+    expect(istemler[0]).not.toContain("metin f1");
+  });
+
+  it("a job that needs documents is off when all are unticked, and says so beside the send button", async () => {
+    await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    komut("özetle");
+    fireEvent.click(await screen.findByRole("button", { name: /Dosya klasöründen 3 belge okunacak/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Hiçbiri — yalnız kayıt bilgileri" }));
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Tümünü seç" }));
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("plain questions and e-mails never propose the folder", async () => {
+    await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    komut("müvekkil");
+    await waitFor(() => expect(screen.getByRole("button", { name: "İşi kaldır: Müvekkile yazı" })).toBeTruthy());
+    expect(screen.queryByRole("button", { name: /Dosya klasöründen/ })).toBeNull();
+  });
+});

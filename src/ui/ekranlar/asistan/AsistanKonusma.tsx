@@ -26,6 +26,8 @@ import { Besteci, type BestecideCip, type BestecideEksik } from "./Besteci";
 import { useBilgisayardanEk } from "./BilgisayardanEk";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
 import { type KomutKimligi } from "./komutlar";
+import { useKlasorOnerisi } from "./klasorAgaci";
+import { KlasorOnerisi } from "./KlasorOnerisi";
 import { belgeOlarakAcilabilir } from "./yanitYeri";
 import { turGirdisi } from "./turGirdisi";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
@@ -161,11 +163,14 @@ export function AsistanKonusma({
   // ---- what this turn is: asked of `turKur`, never decided here
   const baglam = taslak?.baglam?.();
   const sablonKorunan = sablon !== null && ["docx", "udf"].includes(sablonTuru(sablon.ad, sablon.mime ?? "") ?? "");
-  const girdi = (j: TurIs, y: string) => turGirdisi({
-    yer: yerAdi, dosya: dosya ? { klasor: "bagli_degil", sayi: 0 } : null, baglam, is: j, rapor, secilen: belgeler.length, ek: ek.ekler, kararlar, kesik,
+  const { oneriListesi, secili, secimiYaz, klasorDurumu } = useKlasorOnerisi(dosya?.klasor ?? "", belgeli && dosya !== undefined, is);
+  const girdi = (j: TurIs, y: string, say = secili.size) => turGirdisi({
+    yer: yerAdi, dosya: dosya ? { klasor: klasorDurumu, sayi: say } : null, baglam, is: j, rapor, secilen: belgeler.length, ek: ek.ekler, kararlar, kesik,
     sablon: sablon ? (sablonKorunan ? "korunan" : "duz") : null, yazi: y,
   });
   const karar: TurKarari = turKur(girdi(is, yazi));
+  // would the folder be proposed (whatever is ticked)? asked of the engine with every proposed document counted
+  const oneriVar = (() => { const k = turKur(girdi(is, yazi, oneriListesi.length)); return k.izinli && k.klasordenOner; })();
   const gonderilebilir = modelli && !gonderiliyor && karar.izinli;
 
   function belgeSecAc() {
@@ -207,6 +212,7 @@ export function AsistanKonusma({
       }
       const belge = taslak?.baglam?.();
       const gecmis = mesaj.filter((m) => m.belge === belge?.hedef.belge).slice(-8).map((m) => `${m.kim === "ben" ? "Avukat" : "Asistan"}: ${m.metin.slice(0, 1600)}`).join("\n");
+      const okunacak: readonly SeciliBelge[] = k.klasordenOner ? [...belgeler, ...oneriListesi.filter((b) => secili.has(b.id)).map((b) => ({ id: b.id, ad: b.ad }))] : belgeler;
       const kaynaklar = [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar];
       const istek: AsistanIstegi = {
         is: k.motorIs,
@@ -215,7 +221,7 @@ export function AsistanKonusma({
         ...(gecmis ? { konusma: gecmis } : {}),
         ...(belge?.secilen ? { secim: belge.secilen } : {}),
         ...(belge ? { acikBelge: { ad: belge.ad, metin: belge.metin } } : {}),
-        belgeler,
+        belgeler: okunacak,
         ...(dosya ? { dosya: dosya.kayitNo } : {}),
         ...(k.rapor ? { rapor: k.rapor } : {}),
         ...(k.motorIs === "yaz" && sablon ? { sablon } : {}),
@@ -311,6 +317,7 @@ export function AsistanKonusma({
       kapali={!modelli || gonderiliyor}
       gonder={() => void gonder()}
       baglam={baglamSatiri}
+      oneri={oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : undefined}
       gizlilik={modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
       odak={odak}
       kutuId="as-in"
