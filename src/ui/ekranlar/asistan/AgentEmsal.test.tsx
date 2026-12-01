@@ -165,3 +165,18 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
     expect(screen.queryByLabelText("1. hukuki soru")).toBeNull();
   });
 });
+
+describe("2.14 Emsal beside the chat, not instead of it", () => {
+  it("the messages stay in the document while the Emsal search is open", async () => {
+    await ac();
+    fireEvent.change(screen.getByLabelText("Agent’a yazın"), { target: { value: "Merhaba, kira tespiti hakkında bilgi ver" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
+    });
+    expect(await screen.findByText("Merhaba, kira tespiti hakkında bilgi ver")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Araçlar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+    expect(await screen.findByRole("region", { name: "Emsal araması" })).toBeTruthy();
+    expect(screen.getByText("Merhaba, kira tespiti hakkında bilgi ver")).toBeTruthy();
+  });
+});

@@ -7,10 +7,11 @@ import { verasetTanim, verasetVergisi } from "./aile/veraset";
 import { DIGER_HESAPLAR, digerHesap } from "./digerIndeks";
 import type { Cikti, Hesap } from "./isCezaKit";
 import { ecrimisil, kiraArtisi, kiraArtisiTanim, kiraTespiti, tahliyeSureleri } from "./kira/kira";
-import { degerArtisKazanci, kamulastirmaFaizi, kamulastirmaTanim, tapuHarci, tapuHarciTanim } from "./kira/tasinmaz";
+import { degerArtisKazanci, degerArtisKazanciTanim, kamulastirmaFaizi, kamulastirmaTanim, tapuHarci, tapuHarciTanim } from "./kira/tasinmaz";
 import { kesMetni, dilimliVergi, oranSatirlari } from "./ortakDiger";
 import { aracDegerKaybi, aracMahrumiyeti, kusuraGorePaylastirma, sigortaLimiti, sigortaLimitiTanim } from "./tazminat/trafik";
 import { cagriSureleri, cekSenet, cekSenetTanim, konkordatoSureleri, markaPatent, sermayeArtirimiGiderleri, toplantiKararNisabi, yedekAkceKarPayi } from "./ticaret/ticaret";
+import { payDevri } from "./ticaret/payDevri";
 import { gecikmeTanim, idariDavaSuresi, vergiCezasiIndirimi, vergiGecikme } from "./vergi/vergi";
 
 const k = (tl: number): Kurus => Math.round(tl * 100) as Kurus;
@@ -268,6 +269,11 @@ describe("tapu harcı, değer artışı kazancı, kamulaştırma faizi", () => {
     expect(d(h, "matrah")).toBe(k(380_000));
     expect(d(h, "vergi")).toBe(k(100_000 * 0.15 + 200_000 * 0.2 + 80_000 * 0.27));
   });
+  it("2.21 the ratio is compared with ten percent before any rounding: 9,9999 % is not ten percent", () => {
+    const h = degerArtisKazanci({ ...g, endeksSatis: 1_099_999 });
+    expect(d(h, "maliyet")).toBe(k(1_000_000));
+    expect(d(degerArtisKazanci({ ...g, endeksSatis: 1_100_000 }), "maliyet")).toBe(k(1_100_000));
+  });
   it("artış on yüzden azsa endeksleme yok", () => {
     const h = degerArtisKazanci({ ...g, endeksSatis: 1_050_000 });
     expect(d(h, "maliyet")).toBe(k(1_000_000));
@@ -408,7 +414,59 @@ describe("vergi ve idare", () => {
     expect(d(h, "indirim")).toBe(k(50_000));
     expect(d(h, "toplam")).toBe(k(150_000));
     expect(ok(h).sonuc.kalemler?.map((x) => x.deger)).toEqual(["100.000,00 TL", "50.000,00 TL", "50.000,00 TL", "150.000,00 TL", "02.09.2024"]);
-    expect(ok(h).satirlar[0]?.ne).toContain("01.06.2024");
+    // 02.05.2024 + 30 days is Saturday 01.06.2024: VUK m.18 moves it to Monday 03.06.2024 (2.21)
+    expect(ok(h).satirlar[0]?.ne).toContain("03.06.2024");
+  });
+  it("2.21 VUK m.18: a last day on a weekend or a holiday moves to the next working day", () => {
+    // 5 Nov 2026 + 30 days = Saturday 5 Dec -> Monday 7 Dec
+    const hs = vergiCezasiIndirimi({ vergi: k(100_000), ceza: k(100_000), tebligat: "2026-11-05" });
+    expect(ok(hs).satirlar[0]?.ne).toContain("son gün 07.12.2026");
+    // 29 Sep 2026 + 30 days = Thursday 29 Oct (Cumhuriyet Bayramı) -> Friday 30 Oct
+    const tatil = vergiCezasiIndirimi({ vergi: k(100_000), ceza: k(100_000), tebligat: "2026-09-29" });
+    expect(ok(tatil).satirlar[0]?.ne).toContain("son gün 30.10.2026");
+    // a working day stays as it is, and the three-month guaranteed-payment day moves the same way
+    expect(ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: "2026-11-07" })).satirlar[0]?.ne).toContain("son gün 07.12.2026");
+    expect(ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: "2026-11-07", vade: "2026-09-05" })).sonuc.kalemler?.at(-1)?.deger).toBe("07.12.2026");
+  });
+  it("2.21b VUK m.18 move kept, and the cautious day is shown when the nominal last day is a day off", () => {
+    const metin = (t: string, vade?: string) => ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: t, ...(vade ? { vade } : {}) })).satirlar.map((s) => s.ne).join("\n");
+    // 5 Nov 2026 + 30 days = Saturday 05.12.2026: nominal, moved Monday 07.12 (VUK m.18) and the safe Friday 04.12
+    const cumartesi = metin("2026-11-05");
+    expect(cumartesi).toContain("05.12.2026");
+    expect(cumartesi).toContain("son gün 07.12.2026");
+    expect(cumartesi).toContain("VUK m.18");
+    expect(cumartesi).toContain("Güvenli gün: 04.12.2026");
+    expect(cumartesi).toContain("Cumartesi resmî tatil sayılmayabilir; işlemi güvenli güne kadar yapın.");
+    // the three-month day moves and shows the cautious day the same way: 05.09.2026 + 3 months = Saturday 05.12.2026
+    expect(metin("2026-11-07", "2026-09-05")).toContain("Güvenli gün: 04.12.2026");
+    // a working day shows nothing extra
+    const isGunu = metin("2026-11-02");
+    expect(isGunu).not.toContain("Güvenli gün");
+    expect(isGunu).not.toContain("VUK m.18");
+  });
+  it("2.23 the sale-side Yİ-ÜFE label is one wording in both calculators, and the result names the rule (GVK mük. m.81)", () => {
+    const SATIS = "Satıştan önceki ayın Yİ-ÜFE endeksi";
+    expect(degerArtisKazanciTanim.alanlar.find((a) => a.ad === "endeksSatis")?.etiket).toBe(SATIS);
+    expect(payDevri.alanlar.find((a) => a.ad === "sonEndeks")?.etiket).toBe(SATIS);
+    const g = { edinme: "2022-01-10", satis: "2024-06-20", edinmeBedeli: k(1_000_000), satisBedeli: k(2_000_000), gider: k(20_000), endeksEdinme: 1_000_000, endeksSatis: 1_500_000, siniri: [k(100_000), k(300_000), k(800_000), k(2_000_000)], oran: [15_000, 20_000, 27_000, 35_000, 40_000], istisna: k(100_000), diger: sifir };
+    expect(ok(degerArtisKazanci(g)).satirlar.map((x) => x.ne).join(" ")).toContain("satış ayından önceki ayın endeksi (GVK mük. m.81, elden çıkarıldığı ay hariç)");
+  });
+  it("2.23b both Yİ-ÜFE labels and the note are the same in both calculators (the month before the acquisition, the month before the sale)", () => {
+    const EDINME = "Edinmeden önceki ayın Yİ-ÜFE endeksi";
+    const SATIS = "Satıştan önceki ayın Yİ-ÜFE endeksi";
+    const NOT = "Her iki endeks de bir önceki ayındır: satıştan önceki ay ve edinmeden önceki ay (GVK mük. m.81; Gelir İdaresi değer artışı kazancı rehberi). Endeksler TÜİK yayımıdır.";
+    const tas = (ad: string) => degerArtisKazanciTanim.alanlar.find((a) => a.ad === ad);
+    const pay = (ad: string) => payDevri.alanlar.find((a) => a.ad === ad);
+    expect(tas("endeksEdinme")?.etiket).toBe(EDINME);
+    expect(pay("onceEndeks")?.etiket).toBe(EDINME);
+    expect(tas("endeksSatis")?.etiket).toBe(SATIS);
+    expect(pay("sonEndeks")?.etiket).toBe(SATIS);
+    expect(tas("endeksEdinme")?.not).toBe(NOT);
+    expect(pay("onceEndeks")?.not).toBe(NOT);
+    const g = { edinme: "2022-01-10", satis: "2024-06-20", edinmeBedeli: k(1_000_000), satisBedeli: k(2_000_000), gider: k(20_000), endeksEdinme: 1_000_000, endeksSatis: 1_500_000, siniri: [k(100_000), k(300_000), k(800_000), k(2_000_000)], oran: [15_000, 20_000, 27_000, 35_000, 40_000], istisna: k(100_000), diger: sifir };
+    const uyari = ok(degerArtisKazanci(g)).uyarilar.join(" ");
+    expect(uyari).toContain(NOT);
+    expect(uyari).not.toContain("mali müşavirle teyit");
   });
   it("İYUK m.7: vergi mahkemesi otuz gün, hafta sonuna denk gelirse pazartesi", () => {
     expect(ok(idariDavaSuresi({ tur: "vergi", tebligat: "2024-03-01", uets: false, bugun: "2024-03-02" })).sonuc.buyuk).toBe("01.04.2024");

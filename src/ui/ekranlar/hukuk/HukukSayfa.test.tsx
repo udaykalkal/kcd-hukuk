@@ -139,6 +139,7 @@ describe("Hukuk › Süre hesabı", () => {
     const secim = (await screen.findByLabelText("Süre")) as HTMLSelectElement;
     const gruplar = Array.from(secim.querySelectorAll("optgroup")).map((g) => g.label);
     expect(gruplar).toEqual(["HMK", "İİK", "İYUK", "CMK", "İş Kanunu", "TBK", "AYM"]);
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "uets" } }); // 2.15: nothing is chosen for the lawyer
     const gun = screen.getByLabelText("Ulaşma günü") as HTMLInputElement;
     expect(gun.value).toBe("");
     expect(gun.placeholder).toBe("GG.AA.YYYY");
@@ -155,6 +156,7 @@ describe("Hukuk › Süre hesabı", () => {
     fireEvent.change(await screen.findByLabelText("Kural ara"), { target: { value: "cmk" } });
     const secim = screen.getByLabelText("Süre") as HTMLSelectElement;
     expect(Array.from(secim.querySelectorAll("optgroup")).map((g) => g.label)).toEqual(["CMK"]);
+    fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "uets" } }); // 2.15
     fireEvent.change(screen.getByLabelText("Ulaşma günü"), { target: { value: "02.03.2026" } });
     const sonuc = screen.getByText("Sonuç").closest(".lk") as HTMLElement;
     expect(sonuc.querySelector(".hk-buyuk")?.textContent).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
@@ -164,6 +166,7 @@ describe("Hukuk › Süre hesabı", () => {
 
   it("not connected there is no save button and no word about writing being off", async () => {
     ac(sahteOturum());
+    fireEvent.change(await screen.findByLabelText("Tebliğ türü"), { target: { value: "uets" } }); // 2.15
     fireEvent.change(await screen.findByLabelText("Ulaşma günü"), { target: { value: "02.03.2026" } });
     expect(screen.queryByRole("button", { name: "Dosyaya kaydet" })).toBeNull();
     expect(screen.queryByText(/Yazma kapalı|Kaydedilmedi/)).toBeNull();
@@ -171,6 +174,7 @@ describe("Hukuk › Süre hesabı", () => {
 
   it("connected, Dosyaya kaydet opens the dosya chooser", async () => {
     ac(await hazir());
+    fireEvent.change(await screen.findByLabelText("Tebliğ türü"), { target: { value: "uets" } }); // 2.15
     fireEvent.change(await screen.findByLabelText("Ulaşma günü"), { target: { value: "02.03.2026" } });
     fireEvent.click(await screen.findByRole("button", { name: "Dosyaya kaydet" }));
     const pencere = await screen.findByRole("dialog", { name: "Dosyaya kaydet" });
@@ -203,5 +207,25 @@ describe("Hukuk › Gündem", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Gündem" }));
     expect(screen.queryByText(/henüz okunmadı/)).toBeNull();
     await waitFor(() => expect(screen.queryByText("Resmî Gazete okunuyor.")).toBeNull());
+  });
+});
+
+describe("Hukuk › every tab has an address (2.7)", () => {
+  const ADRESLER: [string, string][] = [["Süre hesabı", ""], ["UYAP", "s=uyap"], ["Hesapla", "s=hesap"], ["İçtihat", "s=ictihat"], ["Emsal", "s=emsal"], ["Resmî tablolar", "s=resmi"], ["Gündem", "s=gundem"]];
+
+  it.each(ADRESLER)("#hukuk?%s: the address opens the tab", async (ad, sorgu) => {
+    location.hash = sorgu ? `#hukuk?${sorgu}` : "#hukuk";
+    ac(sahteOturum());
+    expect((await screen.findByRole("tab", { name: ad })).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("clicking a tab writes it into the address, and the first tab is the plain address", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    expect(location.hash).toBe("#hukuk?s=uyap");
+    fireEvent.click(screen.getByRole("tab", { name: "Gündem" }));
+    expect(location.hash).toBe("#hukuk?s=gundem");
+    fireEvent.click(screen.getByRole("tab", { name: "Süre hesabı" }));
+    expect(location.hash).toBe("#hukuk");
   });
 });

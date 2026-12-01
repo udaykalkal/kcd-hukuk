@@ -12,3 +12,11 @@ describe("page and relay agree", () => {
     expect(acikNumara(String(s.deger.govde.istem))).toBeNull();
   });
 });
+
+import { MaskeTablosu } from "../../src/gizlilik/maske";
+import ornekler from "../../araclar/ornekler/numaralar.json";
+describe("page mask and relay agree on the shared samples", () => {
+  it.each(ornekler.ornekler.map((o) => [o.ad, o] as const))("%s: masked text is never refused", (_ad, o) => {
+    expect(acikNumara(new MaskeTablosu().maskele(o.metin))).toBeNull();
+  });
+});

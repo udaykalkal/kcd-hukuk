@@ -112,3 +112,32 @@ describe("phone bar and profile (U16, U17)", () => {
     expect(document.querySelector(".topbar .chip.sync")).toBeNull();
   });
 });
+
+describe("⌘K create commands (2.8)", () => {
+  it("offers all eleven kinds of the Yeni window as commands", () => {
+    ac(oturum());
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    fireEvent.change(screen.getByRole("combobox", { name: /komut ara/ }), { target: { value: "Yeni " } });
+    const adlar = screen.getAllByRole("option").map((x) => x.textContent ?? "");
+    for (const k of ["duruşma", "süre", "görev", "toplantı", "tahsilat", "masraf", "not", "tebligat", "belge", "dosya", "müvekkil"]) {
+      expect(adlar.some((a) => a.includes(`Yeni ${k}`)), `Yeni ${k}`).toBe(true);
+    }
+  });
+});
+
+describe("2.26 one + Yeni per screen", () => {
+  it("Belgeler has no second 'Yeni belge' button; the top + Yeni opens the window on Belge", async () => {
+    location.hash = "#belgeler";
+    ac(oturum());
+    await screen.findByRole("tab", { name: "Belgeler" });
+    expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Yeni" })[0] as HTMLElement);
+    expect(await screen.findByRole("dialog", { name: "Yeni belge" })).toBeTruthy();
+  });
+  it("on Mali the + Yeni starts on the kind of the tab: Tahsilat, and Masraf on the Masraf tab", async () => {
+    location.hash = "#mali?s=masraf";
+    ac(oturum());
+    fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
+    expect((await screen.findByRole("button", { name: "Masraf", pressed: true })).getAttribute("aria-pressed")).toBe("true");
+  });
+});

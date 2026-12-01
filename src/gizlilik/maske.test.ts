@@ -143,3 +143,41 @@ describe("privacy gate: long unbroken text", () => {
     expect(performance.now() - bas).toBeLessThan(1500);
   });
 });
+
+// publish 2.1/2.2: the samples shared with the relay's check (araclar/ornekler/numaralar.json) are the single truth
+import { readFileSync } from "node:fs";
+const ornekler = JSON.parse(readFileSync(new URL("../../araclar/ornekler/numaralar.json", import.meta.url), "utf8")) as { ornekler: { ad: string; metin: string; maske: string[]; sunucu: string | null }[] };
+describe("shared number samples", () => {
+  it.each(ornekler.ornekler.map((o) => [o.ad, o] as const))("%s", (_ad, o) => {
+    const t = new MaskeTablosu();
+    const m = t.maskele(o.metin);
+    const turler = [...new Set([...m.matchAll(/\[([A-Z]+)-\d+\]/g)].map((x) => x[1]))].sort();
+    const beklenen = [...o.maske].sort();
+    if (!o.metin.includes("[")) expect(turler).toEqual(beklenen);
+    if (beklenen.length === 0) expect(m).toBe(o.metin);
+    expect(t.geri(m)).toBe(o.metin); // every placeholder can be restored
+  });
+});
+
+// publish 2.3: names on letter boundaries, Turkish case rules, never inside a placeholder
+describe("party names", () => {
+  it("a short name does not change a longer word or a placeholder", () => {
+    const t = new MaskeTablosu();
+    const m = t.maskele("Ak geldi. Akşam Ak, [TELEFON-1]", { adlar: ["Ak", "TELEFON", "Telefon"] });
+    expect(m).toContain("Akşam");
+    expect(m).toContain("[TELEFON-1]");
+    expect(m.startsWith("[TARAF-1] geldi. Akşam [TARAF-1],")).toBe(true);
+    expect(t.geri(m)).toBe("Ak geldi. Akşam Ak, [TELEFON-1]");
+  });
+  it("is case-insensitive the Turkish way and restores each spelling as written", () => {
+    const t = new MaskeTablosu();
+    const m = t.maskele("KAYA ile Kaya, IŞIK ile ışık, İlhan ile ilhan", { adlar: ["Kaya", "Işık", "İlhan"] });
+    expect(m).not.toMatch(/kaya|ışık|ilhan/i);
+    expect(t.geri(m)).toBe("KAYA ile Kaya, IŞIK ile ışık, İlhan ile ilhan");
+  });
+  it("a placeholder written by the lawyer is not taken for a name, and a name with a dot is escaped", () => {
+    const t = new MaskeTablosu();
+    const m = t.maskele("A.Ş. ve AxŞ, [TARAF-1]", { adlar: ["A.Ş."] });
+    expect(m).toBe("[TARAF-1] ve AxŞ, [TARAF-1]");
+  });
+});

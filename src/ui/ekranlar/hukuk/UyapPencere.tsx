@@ -51,7 +51,7 @@ export function UyapPencere({ evrak, okuma, dosyalar, simdi, onKapat }: { evrak:
 
   return (
     <Pencere baslik={evrakBasligi(evrak) || "UYAP evrakı"} altBaslik={evrak.ad} onKapat={onKapat} disKapatir={false} boyut="L">
-      {evrak.okunamadi ? <p className="small uy-uyari" role="status">Bu evrakın metni okunamadı (taranmış olabilir). Bilgileri evraktan bakarak yazın.</p> : null}
+      {evrak.okunamadi ? <p className="small uy-uyari" role="status">{hataMetni("belge_metinsiz")} Bilgileri evraktan bakarak aşağıya yazın.</p> : null}
       <div className="uy-govde">
         <FormKarti baslik="Evrak" etiket="Evrak bilgileri">
           <FormSatiri etiket="Türü" htmlFor="uy-tur" not={t.tur.emin ? undefined : "Emin değiliz; evraktan kontrol edin."}>

@@ -3,6 +3,15 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.15 (01.12.2026)
+
+- Güvenlik: yapay zekâya gitmeden önce gizlenen numaralar genişledi. Eğik çizgili ve parantezli telefonlar, yabancı alan kodlu telefonlar, her ülkenin IBAN'ı ve etiketsiz yazılmış geçerli vergi numaraları artık maskelenir; esas numarası, kuruşlu tutar ve tarih bozulmaz. Taraf adları yalnız tam sözcük olarak (büyük küçük harf fark etmeden) gizlenir, “Ak” adı “Akşam” sözcüğünü bozmaz. Sayfanın denetimi ve sunucunun ikinci denetimi aynı örnek listesinden sınanır.
+- Düzeltme: modele gitmeyen istek için doğru neden gösterilir (“Metinde gizlenmemiş bir numara kaldı”), “Modele ulaşılamadı” denmez. Üç Asistan odasında, dosya özetinde ve müvekkil raporunda aynı hata kartı ve nedene uyan tek düğme vardır.
+- Düzeltme: iki süre ekranında tebliğ türü sizin yerinize seçilmez: alan “Seçin” ile açılır ve Fiziki ya da Elektronik (UETS) seçilene kadar son gün hesaplanmaz (UETS beş gün ekler, unutulan bir seçim yanlış geç bir gün gösterirdi); vergi cezası indiriminde son gün hafta sonuna ya da tatile denk gelirse ilk iş gününe kayar (VUK m.18), ayrıca “Güvenli gün” (önceki son iş günü) gösterilir; değer artışı kazancında yüzde on sınırı yuvarlanmamış oranla denetlenir; Yİ-ÜFE etiketleri iki hesapta aynıdır: edinme tarafı edinmeden önceki ayın, satış tarafı satıştan önceki ayın endeksidir (GVK mük. m.81; rakamlar değişmedi).
+- Yeni: Hukuk sekmelerinin ve dosya sekmelerinin kendi adresi vardır (`#hukuk?s=uyap` gibi); ⌘K on bir “yeni” komutunun hepsini sunar; Asistan sayfası Sor · Yaz · İncele ile açılır, kutuya yazılan kart “Henüz gitmedi” der, kesilmiş belgeyle inceleme kartları belge adıyla kilitlenir; Emsal sohbetin yanında açılır; Bugün'de uyarılar tek şeritte; liste çubuğunda sıralama ve süzgeç sayısı; Anlaşmalar sekmesinde arama ve dört görünüm; takvim listesi seçilen her türü gösterir; UYAP'ta ödeme emri, icra emri, 89/1 haciz ihbarnamesi, istinaf, temyiz ve muhtıra türleri; duruşma hazırlığı işaretleri dosyada saklanır; Ayarlar › Ben üç kartta; ekran kilidi küçük fare titremelerini saymaz.
+- Kaldırıldı: “Karşı tarafa cevap” (Asistan ve “Cevap dilekçesi” aynı işi görür). “Taslağı gözden geçir” taslağı bir kez gönderir.
+- Teknik: yeni paket, hizmet ya da veri değişikliği yok. Sunucuda Resmî Gazete sayısı kendi tarihi altında saklanır, bulunmayan gün on dakika sonra yeniden denenir; ayarlara `hazirlik.<dosya>` anahtarı eklendi.
+
 ## 2.14 (01.12.2026)
 
 - Düzeltme: tahsilat, masraf, anlaşma, duruşma ve yeni dosya formları artık listenin ilk müvekkilini ya da ilk dosyasını kendiliğinden seçmez. Açık bir dosya ya da müvekkil varsa onunla başlar, yoksa boş açılır; seçene kadar **Kaydet** kapalıdır ve nedenini yazar. Duruşma sonucundan sonra açılan süre ve görev formu dosyayı korur.

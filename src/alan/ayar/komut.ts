@@ -45,6 +45,8 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "temizBaslangic") return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && gunuCoz(d) !== "";
   if (/^modelYildizlari\./.test(anahtar)) return Array.isArray(d) && d.length <= 40 && d.every((x) => nesne(x) && typeof x.anahtar === "string" && typeof x.model === "string" && x.model !== "");
   if (/^vekalet\./.test(anahtar)) return Array.isArray(d) && d.length <= 20 && !tcVarMi(JSON.stringify(d)) && d.every((x) => nesne(x) && ["tarih", "noter", "yevmiye", "sonGun", "not"].every((a) => typeof x[a] === "string") && Array.isArray(x.yetkiler));
+  // a file's hearing-preparation ticks: one entry per person and hearing, each a list of the three step ids
+  if (/^hazirlik\./.test(anahtar)) return nesne(d) && Object.keys(d).length <= 60 && Object.values(d).every((v) => Array.isArray(v) && v.length <= 3 && v.every((x) => x === "zaman" || x === "evrak" || x === "is"));
   if (anahtar === "asamaGorevleri") return nesne(d) && Object.values(d).every((v) => Array.isArray(v) && v.every((x) => typeof x === "string"));
   if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
   if (anahtar === "ofisOnay") return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "" && (v.not === undefined || typeof v.not === "string"));
@@ -114,7 +116,7 @@ export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; dege
     d = birlesik;
   }
   // each stage's list is saved by itself: the other stages stay as the office has them
-  if (hedef === "asamaGorevleri" && nesne(d)) {
+  if ((hedef === "asamaGorevleri" || hedef.startsWith("hazirlik.")) && nesne(d)) {
     const mevcut = ayarDegeri(ctx, hedef);
     d = { ...(nesne(mevcut) ? mevcut : {}), ...d };
   }

@@ -35,6 +35,19 @@ export type AsistanSonucu =
   | { durum: "okunamadi"; okunamayan: { id: string; ad: string; kod: HataKodu }[] }
   | { durum: "red"; kod: HataKodu; p?: Record<string, string> };
 
+/**
+ * The names of the ticked documents that would be cut or would not fit, found before anything is sent (2.13): the review jobs
+ * (report, missing items, search) refuse such a request, so their cards are locked while one is ticked. Reads only; sends nothing.
+ */
+export async function kesikBelgeler(oturum: Pick<Oturum, "belgeMetni">, belgeler: readonly { id: string; ad: string }[]): Promise<string[]> {
+  if (belgeler.length === 0) return [];
+  const okumalar = await Promise.all(belgeler.map(async (b) => ({ b, s: await oturum.belgeMetni(b.id) })));
+  const tum = okumalar.map(({ b, s }) => ({ id: b.id, ad: b.ad, metin: s.ok ? s.deger.metin : "", isaretli: true, kisaltildi: s.ok && s.deger.kisaltildi === true }));
+  const butce = belgeButcesi(tum);
+  const giden = new Map(butce.alinan.map((b) => [b.id, b.kisaltildi || (tum.find((t) => t.id === b.id)?.kisaltildi ?? false)] as const));
+  return tum.filter((b) => !giden.has(b.id) || giden.get(b.id)).map((b) => b.ad);
+}
+
 /** At most this many documents in one request; the gate also limits the total text. */
 export const BELGE_AZAMI = 15;
 

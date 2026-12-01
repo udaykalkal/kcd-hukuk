@@ -20,6 +20,41 @@ export function tcknGecerli(s: string): boolean {
   return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
 }
 
+/** The check digit of a Turkish tax number (VKN, ten digits). */
+export function vknGecerli(s: string): boolean {
+  if (!/^\d{10}$/.test(s)) return false;
+  const d = [...s].map(Number);
+  let toplam = 0;
+  for (let i = 0; i < 9; i++) {
+    const x = (d[i]! + (9 - i)) % 10;
+    let p = (x * 2 ** (9 - i)) % 9;
+    if (x !== 0 && p === 0) p = 9;
+    toplam += p;
+  }
+  return (10 - (toplam % 10)) % 10 === d[9];
+}
+
+/** The mod-97 check of an IBAN of any country (15 to 34 characters, no spaces). */
+export function ibanGecerli(s: string): boolean {
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false;
+  let kalan = 0;
+  for (const c of s.slice(4) + s.slice(0, 4)) kalan = Number(String(kalan) + (/\d/.test(c) ? c : String(c.charCodeAt(0) - 55))) % 97;
+  return kalan === 1;
+}
+
+/** An IBAN that opens the text of a candidate (groups of four, then a short tail): its length and whether it is a real one. */
+export function ibanBasi(aday: string): number {
+  const m = /^[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?/.exec(aday);
+  if (!m) return 0;
+  let parca = m[0];
+  while (parca.length >= 15) {
+    if (ibanGecerli(parca.replace(/ /g, ""))) return parca.length;
+    const kes = Math.max(parca.lastIndexOf(" "), parca.length - 4);
+    parca = parca.slice(0, kes);
+  }
+  return 0;
+}
+
 /** The Luhn checksum of a card number. */
 export function luhnGecerli(s: string): boolean {
   let toplam = 0;
@@ -38,16 +73,42 @@ export function luhnGecerli(s: string): boolean {
 
 const IBAN = /(?<![\p{L}\d])TR\s?\d{2}(?:[\s.-]?\d{4}){5}[\s.-]?\d{2}(?!\d)/giu;
 // letters of any alphabet: Turkish names and domains are masked whole (N-14)
+// any other country's IBAN: capital letters only; it is masked when the mod-97 check holds (ibanBasi)
+const IBAN_DIGER = /(?<![\p{L}\d])[A-Z]{2}\d{2}[ ]?[A-Z0-9]{4}[ A-Z0-9]{7,38}/gu;
 const EPOSTA = /(?<![\p{L}\p{M}\p{N}._%+-])[\p{L}\p{M}\p{N}._%+-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.\p{L}{2,}/gu;
 const KART = /(?<![\d])\d(?:[ -]?\d){12,18}(?![\d])/g;
 // a phone with its 0 or +90 in front, however it is spaced; and one written without it (ten digits starting 2 to 5, publish 1.1)
-const TELEFON_ONEKLI = /(?<![\d])(?:\+\s?90|0090|90|\(?0)[\s.\-–/]*\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–]*\d{2}[\s.\-–]*\d{2}(?!\d)/g;
-const TELEFON_ONEKSIZ = /(?<!\d)(?<!\d[.,])\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–]*\d{2}[\s.\-–]*\d{2}(?!\d)(?![.,]\d)/g;
+const TELEFON_ONEKLI = /(?<![\d])(?:\+\s?90|0090|90|\(?0)[\s.\-–/]*\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–/]*\d{2}[\s.\-–/]*\d{2}(?!\d)/g;
+const TELEFON_ONEKSIZ = /(?<!\d)(?<!\d[.,])\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–/]*\d{2}[\s.\-–/]*\d{2}(?!\d)(?![.,]\d)/g;
+// a phone with a foreign country code: "+" straight before the digits (not +90), six to twelve digits after the code; no "." so "+1.250.000" stays an amount
+const TELEFON_YABANCI = /(?<![\p{L}\d_])\+(?!\s?90)[1-9]\d{0,2}(?:[\s\-()]*\d){6,12}(?!\d)(?![.,]\d)/gu;
+// ten digits that pass the tax-number check digit, on their own (a labelled one is taken by VKN above)
+const VKN_ACIK = /(?<![\p{L}\d_])(?<!\d[.,/])\d{10}(?![\p{L}\d_])(?![.,/]\d)/gu;
 const TCKN_ETIKETLI = /((?:T\.?\s?C\.?(?:\s+Kimlik)?(?:\s+(?:No|Numaras[ıi]))?|TCKN)\s*[:.]?\s*)(\d(?:[\s.-]?\d){10})(?!\d)/giu;
 // eleven digits with a right checksum, together or spaced in any way
 const TCKN_SERBEST = /(?<!\d)(?<!\d[.,])[1-9](?:[\s.\-–]?\d){10}(?!\d)(?![.,]\d)/g;
 const VKN = /((?:vergi(?:\s+(?:kimlik|sicil))?(?:\s+(?:no|numaras[ıi]))?|VKN|V\.K\.N\.?)\s*[:.,-]?\s*(?:no\s*[:.]?\s*)?)(\d{10}|\d{3} \d{3} \d{4})(?!\d)/giu;
 const PLAKA = /(?<![\p{L}\d])(?:0[1-9]|[1-7]\d|8[01])\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}(?![\p{L}\d])/gu;
+
+const YER_TUTUCU = new RegExp(`(\\[(?:${MASKE_TURLERI.join("|")})-\\d{1,4}\\])`);
+
+/** The Turkish letter pairs: i and İ, ı and I are one letter each, the others fold as usual. */
+function trHarf(c: string): string {
+  if (c === "i" || c === "İ") return "[iİ]";
+  if (c === "ı") return "[ıI]";
+  if (c === "I") return "[Iıi]";
+  return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** A name as a pattern: letter boundaries on the sides that are letters, Turkish case rules; null for a name of no letters. */
+function adKalibi(ad: string): RegExp | null {
+  const t = ad.trim();
+  const harfler = [...t];
+  if (!harfler.some((c) => /\p{L}/u.test(c))) return null;
+  const on = /^\p{L}/u.test(t) ? "(?<!\\p{L})" : "";
+  const son = /\p{L}$/u.test(t) ? "(?!\\p{L})" : "";
+  return new RegExp(`${on}${harfler.map(trHarf).join("")}${son}`, "giu");
+}
 
 /** One request's table: value ↔ placeholder, and how many different values of each kind were masked. */
 export class MaskeTablosu {
@@ -70,6 +131,10 @@ export class MaskeTablosu {
   /** The text with every kind masked, in the order that keeps the kinds apart (IBAN before the digit kinds, phones before 11-digit runs). */
   maskele(metin: string, secenek: { plaka?: boolean; adlar?: readonly string[] } = {}): string {
     let m = metin.replace(IBAN, (d) => this.yer("IBAN", d)); // katman: baslik-degil
+    m = m.replace(IBAN_DIGER, (d) => { // katman: baslik-degil
+      const n = ibanBasi(d);
+      return n ? this.yer("IBAN", d.slice(0, n)) + d.slice(n) : d; // katman: baslik-degil
+    });
     m = m.replace(EPOSTA, (d) => this.yer("EPOSTA", d)); // katman: baslik-degil
     m = m.replace(KART, (d) => (luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d)); // katman: baslik-degil
     m = m.replace(TELEFON_ONEKLI, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
@@ -78,9 +143,14 @@ export class MaskeTablosu {
     m = m.replace(VKN, (_t, onek: string, sayi: string) => `${onek}${this.yer("VKN", sayi)}`); // katman: baslik-degil
     m = m.replace(TCKN_SERBEST, (d) => (tcknGecerli(d.replace(/\D/g, "")) ? this.yer("TCKN", d) : d)); // katman: baslik-degil
     m = m.replace(TELEFON_ONEKSIZ, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
+    m = m.replace(TELEFON_YABANCI, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
+    m = m.replace(VKN_ACIK, (d) => (vknGecerli(d) ? this.yer("VKN", d) : d)); // katman: baslik-degil
     if (secenek.plaka) m = m.replace(PLAKA, (d) => this.yer("PLAKA", d)); // katman: baslik-degil
-    for(const ad of [...new Set(secenek.adlar ?? [])].filter(a=>a.trim()).sort((a,b)=>b.length-a.length)) {
-      if (m.includes(ad)) m = m.split(ad).join(this.yer("TARAF", ad)); // katman: baslik-degil
+    for (const ad of [...new Set(secenek.adlar ?? [])].filter((a) => a.trim()).sort((a, b) => b.length - a.length)) {
+      const kalip = adKalibi(ad);
+      if (!kalip) continue;
+      // placeholders already in the text are cut out first, so a name never changes one
+      m = m.split(YER_TUTUCU).map((parca, i) => (i % 2 === 1 ? parca : parca.replace(kalip, (d) => this.yer("TARAF", d)))).join(""); // katman: baslik-degil
     }
     return m;
   }

@@ -57,7 +57,7 @@ describe("Belgeler", () => {
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     ac(t);
     expect(await screen.findByText("Henüz belge yok")).toBeTruthy();
-    expect(screen.getByText(/Yeni belge/, { selector: "p" })).toBeTruthy();
+    expect(screen.getByText(/üstteki “\+ Yeni”/, { selector: "p" })).toBeTruthy();
   });
 
   it("two lines per row: the document's own title, then dosya · v1 · day, and the count says how many", async () => {
@@ -171,7 +171,9 @@ describe("Belgeler", () => {
     ac(sahteOturum());
     expect(screen.getByText("Yalnız taslak")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Kaydedilmemiş taslaklar" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Yeni belge/ }));
+    // the one "+ Yeni" of the screen opens the window on Belge (2.26: the second "Yeni belge" button is gone)
+    expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Yeni" })[0] as HTMLElement);
     expect(await screen.findByRole("dialog", { name: "Yeni belge" })).toBeTruthy();
   });
 

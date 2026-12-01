@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esasAnahtari, eslestir, mahkemeAnahtari, okunamadiMi, tani, type EslesenDosya } from "./sorgular";
+import { esasAnahtari, eslestir, EVRAK_TURLERI, EVRAK_TURU_ADI, mahkemeAnahtari, okunamadiMi, tani, type EslesenDosya } from "./sorgular";
 
 // Made-up papers in the shape UYAP gives them. No real names, courts' numbers and esas numbers invented.
 const BILIRKISI = `T.C.
@@ -209,5 +209,28 @@ describe("a cancelled or left hearing day is not taken for the next one (publish
     expect(tani("Duruşmanın 05/03/2027 günlü celsesinin iptal edilmesine, duruşmanın 12/03/2027 günü saat 10:00'a bırakılmasına").durusmaTarihi.deger).toBe("2027-03-12");
     expect(tani("Duruşmanın 05/03/2027 tarihinden ertelenmesine, duruşmanın 12/03/2027 günü saat 10:00'a bırakılmasına").durusmaTarihi.deger).toBe("2027-03-12");
     expect(tani("Duruşma tarihi: 05.03.2027 (iptal edildi)").durusmaTarihi.deger).toBe("");
+  });
+});
+
+describe("2.19 the kinds of UYAP papers of an enforcement file and of the appeal", () => {
+  const ORNEKLER: [string, string, string][] = [
+    ["odemeEmri", "T.C.\nİSTANBUL 5. İCRA DAİRESİ\nÖDEME EMRİ\nDOSYA NO : 2026/1234", "Ödeme emri"],
+    ["icraEmri", "T.C.\nANKARA 3. İCRA DAİRESİ\nİCRA EMRİ\nDOSYA NO : 2026/55", "İcra emri"],
+    ["haciz89", "T.C.\nKONYA 2. İCRA DAİRESİ\n89/1 HACİZ İHBARNAMESİ\nDOSYA NO : 2026/77", "89/1 haciz ihbarnamesi"],
+    ["istinaf", "İSTANBUL BÖLGE ADLİYE MAHKEMESİ'NE\nİSTİNAF DİLEKÇESİ\nDOSYA NO : 2025/123 Esas", "İstinaf dilekçesi"],
+    ["temyiz", "YARGITAY 11. HUKUK DAİRESİ'NE\nTEMYİZ DİLEKÇESİ\nDOSYA NO : 2025/123 Esas", "Temyiz dilekçesi"],
+    ["muhtira", "T.C.\nİZMİR 4. İCRA DAİRESİ\nMUHTIRA\nDOSYA NO : 2026/90", "Muhtıra"],
+  ];
+  it.each(ORNEKLER)("%s is recognised from its title", (tur, metin, ad) => {
+    expect(tani(metin).tur).toEqual({ deger: tur, emin: true });
+    expect(EVRAK_TURU_ADI[tur as keyof typeof EVRAK_TURU_ADI]).toBe(ad);
+    expect(EVRAK_TURLERI).toContain(tur);
+  });
+
+  it("the earlier kinds keep their order: a gerekçeli karar that mentions the istinaf way, a tebligat that names an ödeme emri", () => {
+    expect(tani(GEREKCELI).tur.deger).toBe("gerekceli");
+    expect(tani(TEBLIGAT).tur.deger).toBe("tebligat");
+    expect(tani("ELEKTRONİK TEBLİGAT BİLGİLERİ\nEvrak: Ödeme emri\nBu tebligat 24.11.2026 tarihinde alıcının adresine ulaşmıştır.").tur.deger).toBe("tebligat");
+    for (const [metin, tur] of [[BILIRKISI, "bilirkisi"], [ZABIT, "zabit"], [TENSIP, "tensip"], [CEVAP, "cevap"]] as const) expect(tani(metin).tur.deger).toBe(tur);
   });
 });

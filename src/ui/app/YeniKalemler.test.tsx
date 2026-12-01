@@ -101,6 +101,7 @@ describe("Yeni: every kind saves through its own command", () => {
     const kaydet = within(f).getByRole("button", { name: "Süreyi kaydet" }) as HTMLButtonElement;
     expect(kaydet.disabled).toBe(true);
     fireEvent.change(within(f).getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(within(f).getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: UETS is the default now
     fireEvent.change(within(f).getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
     fireEvent.click(within(f).getByRole("button", { name: "Son günü hesapla" }));
     expect(within(f).getByText("Güvenli son gün")).toBeTruthy();

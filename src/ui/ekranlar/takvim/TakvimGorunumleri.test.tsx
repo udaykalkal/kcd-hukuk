@@ -582,3 +582,31 @@ describe("Takvim: the ⋯ menu and the list", () => {
     expect(screen.getAllByRole("list").map((x) => x.textContent).join(" ")).not.toMatch(/E-\d{4}/);
   });
 });
+
+describe("Takvim › Liste: every chosen kind (2.18)", () => {
+  it("choosing only Süre lists the deadline with its own label and no hearing action", async () => {
+    ac(await hazir());
+    await screen.findByRole("grid", { name: "Hafta" });
+    fireEvent.click(arac().getByRole("button", { name: "Liste" }));
+    const sheet = filtreAc();
+    for (const ad of ["Duruşma", "Görev", "Toplantı", "Arabuluculuk"]) {
+      const d = sheet.getByRole("button", { name: ad });
+      if (d.getAttribute("aria-pressed") === "true") fireEvent.click(d);
+    }
+    expect(await screen.findByText("Ajanda listesi")).toBeTruthy();
+    const satir = (await screen.findByText(/İstinaf/)).closest("li") as HTMLElement;
+    expect(within(satir).getByText("Süre", { selector: ".kapsul, .kps, span" })).toBeTruthy();
+    expect(within(satir).queryByRole("button", { name: /Sonucu gir|Sonuç gir/ })).toBeNull();
+    // a hearing never shows up when only Süre is chosen
+    expect(screen.queryByText("26 Kas 11:00 · Konya 1. İş · D-0001")).toBeNull();
+  });
+
+  it("the heading counts each kind that is chosen", async () => {
+    ac(await hazir());
+    await screen.findByRole("grid", { name: "Hafta" });
+    fireEvent.click(arac().getByRole("button", { name: "Liste" }));
+    const sayim = await screen.findByRole("status", { name: "Türlere göre kayıt sayısı" });
+    expect(sayim.textContent).toMatch(/duruşma/);
+    expect(sayim.textContent).toMatch(/1 süre/);
+  });
+});

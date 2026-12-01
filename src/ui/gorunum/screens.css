@@ -117,7 +117,7 @@
 
 /* ---------- ASİSTAN SAYFASI (as3-) ---------- */
 .as3-sayfa { display: flex; flex: 1; min-width: 0; min-height: 0; height: 100%; background: var(--canvas); position: relative; }
-.as3-konusma { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.as3-konusma { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .as3-sayfa.bolunmus .as3-konusma { min-width: 380px; }
 .as3-sayfa.bolunmus .as-main { max-width: none; }
 .as3-belge { flex: none; width: 58%; min-width: 320px; display: flex; flex-direction: column; min-height: 0; position: relative; background: var(--surface); border-left: var(--hair) solid var(--line); }
@@ -359,7 +359,7 @@
 .tp-liste label { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-2) 0; }
 .tp-liste label > span { min-width: 0; overflow-wrap: anywhere; }
 .dl2-daha { align-self: center; }
-.lc { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.lc { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); min-width: 0; }
 .lc-q { flex: 1 1 260px; min-width: 0; }
 .lc-q .input { border-radius: var(--r-field); background: var(--fill); height: 36px; }
 .lc-gor { flex: none; }
@@ -1076,3 +1076,23 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 /* files dragged over a chat (BilgisayardanEk.tsx) */
 .ag-kok, .as-main { position: relative; }
 .ek-ortu { position: absolute; inset: 8px; z-index: 20; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: var(--r-card); background: var(--accent-wash); color: var(--accent); font-weight: var(--w-600); }
+
+.as3-gitmedi { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin: 0 0 var(--s-2); }
+.as3-kilit { color: var(--warn); margin: var(--s-2) 0; }
+
+/* Emsal opens beside the conversation (a strip under it in the narrow Agent panel and on a phone), which stays on screen */
+.ag-emsal-ikili { overflow: hidden; }
+.ag-emsal-konusma { flex: 0 1 38%; min-height: 8rem; display: flex; flex-direction: column; overflow: auto; border-bottom: 1px solid var(--line); }
+.ag-emsal-serit { flex: 1 1 62%; min-height: 0; overflow: auto; }
+
+/* the notices of Bugün as one strip of chips (2.15) */
+.bg-serit { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-3); }
+.bg-serit .chip { cursor: pointer; text-decoration: none; }
+
+.lc-adet { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: var(--fs-12, 12px); font-weight: var(--w-600); line-height: 1; }
+.lc-sira { display: flex; align-items: center; gap: var(--s-2); flex: none; margin: 0; }
+.lc-sira .label { white-space: nowrap; }
+
+/* a setting inside a card of Ayarlar › Ben (2.25) */
+.ayar-alt { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4) 0 0; border-top: var(--hair) solid var(--line); margin-top: var(--s-4); }
+.ayar-alt-t { font-size: var(--fs-14); font-weight: var(--w-600); margin: 0; }

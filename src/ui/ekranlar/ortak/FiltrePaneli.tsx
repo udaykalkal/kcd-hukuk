@@ -118,9 +118,9 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** 
 
   return (
     <div className="dl2-suzgec">
-      <button ref={dugme} type="button" className="btn dl2-ac" aria-haspopup="dialog" aria-controls={acik ? kimlik : undefined} aria-expanded={acik} onClick={() => setAcik((a) => !a)}>
+      <button ref={dugme} type="button" className="btn dl2-ac" aria-label={sayi > 0 ? `Filtre · ${sayi}` : "Filtre"} aria-haspopup="dialog" aria-controls={acik ? kimlik : undefined} aria-expanded={acik} onClick={() => setAcik((a) => !a)}>
         <Ikon ad="filtre" />
-        {sayi > 0 ? `Filtre · ${sayi}` : "Filtre"}
+        Filtre{sayi > 0 ? <span className="lc-adet" aria-hidden="true">{sayi}</span> : null}
       </button>
       {acik ? (
         <>

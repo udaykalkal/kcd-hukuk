@@ -133,8 +133,17 @@ function baglanti(href: string, tarih: string): string | null {
   }
 }
 
+/** The most titles kept from one issue: this many of yürütme, this many of yargı. The rest is counted ("+N başlık daha"). */
+export const YURUTME_SINIRI = 12;
+export const YARGI_SINIRI = 8;
+
 /** Titles from a public issue page. İlan and atama are left out. No office text is read. */
 export function gazeteAyikla(html: string, tarih: string): GazeteMadde[] {
+  return gazeteAyiklaKesikli(html, tarih).maddeler;
+}
+
+/** The same, with the number of titles that were cut off the list. */
+export function gazeteAyiklaKesikli(html: string, tarih: string): { maddeler: GazeteMadde[]; kesilen: number } {
   const duz = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
@@ -197,11 +206,14 @@ export function gazeteAyikla(html: string, tarih: string): GazeteMadde[] {
     if (!bag) continue;
     ekle(bag[2] ?? "", bag[1] ?? "");
   }
-  return [...yurutme.slice(0, 12), ...yargi.slice(0, 8)];
+  return {
+    maddeler: [...yurutme.slice(0, YURUTME_SINIRI), ...yargi.slice(0, YARGI_SINIRI)],
+    kesilen: Math.max(0, yurutme.length - YURUTME_SINIRI) + Math.max(0, yargi.length - YARGI_SINIRI),
+  };
 }
 
 export type GazeteSonuc =
-  | { ok: true; tarih: string; maddeler: GazeteMadde[] }
+  | { ok: true; tarih: string; maddeler: GazeteMadde[]; /** Titles of the issue that the list does not show (only present when some were cut). */ kesilen?: number }
   | { ok: false; metin: string };
 
 /** The relay's gazette route: the day's public issue page as it is; the titles are picked out here. */
@@ -227,7 +239,8 @@ export async function gazeteGetir(gun: string, gelistirme = true, getir: typeof 
       return { ok: false, metin: yanit.status === 404 || yanit.status === 401 ? "Resmî Gazete bu sayfada okunamıyor." : "Resmî Gazete okunamadı." };
     }
     if (govde && typeof govde.tarih === "string" && typeof govde.govde === "string") {
-      return { ok: true, tarih: govde.tarih, maddeler: gazeteAyikla(gazeteMetni(baytlar(govde.govde)), govde.tarih) };
+      const a = gazeteAyiklaKesikli(gazeteMetni(baytlar(govde.govde)), govde.tarih);
+      return { ok: true, tarih: govde.tarih, maddeler: a.maddeler, ...(a.kesilen > 0 ? { kesilen: a.kesilen } : {}) };
     }
     if (!govde || !Array.isArray(govde.maddeler) || typeof govde.tarih !== "string") return { ok: false, metin: "Resmî Gazete okunamadı." };
     return { ok: true, tarih: govde.tarih, maddeler: govde.maddeler };

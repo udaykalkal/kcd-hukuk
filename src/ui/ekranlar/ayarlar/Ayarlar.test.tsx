@@ -73,7 +73,10 @@ describe("Ayarlar: the four pages", () => {
 
   it("Ben: profile, theme, look, row height and this device, with Çıkış", async () => {
     await ac();
-    expect(kartlar()).toEqual(["Profil", "Ekran kilidi", "Tema", "Görünüm", "Satır yüksekliği", "Bu cihaz"]);
+    expect(kartlar()).toEqual(["Profil", "Görünüm, tema ve yoğunluk", "Bu cihaz ve ekran kilidi"]);
+    // no setting was taken away: every control of the six old cards is still there
+    for (const ad of ["Tema", "Görünüm", "Satır yüksekliği", "Ekran kilidi süresi"]) expect(screen.getByRole("group", { name: ad }), ad).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Bu cihaz" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
     // the program has no screen lock: nothing may say or offer that it has one

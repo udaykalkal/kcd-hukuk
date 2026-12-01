@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { cikti, oku, oranlaK, red, tabloYok, tlMetni, trTarih, yilEkle, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
-import { dilimliVergi, donemFaizi, oranSatirlari, PARA, SECIM, TABLO_ORAN, TABLO_PARA, TARIH } from "../ortakDiger";
+import { dilimliVergi, donemFaizi, oranSatirlari, PARA, SECIM, TABLO_ORAN, TABLO_PARA, TARIH, YIUFE_NOTU } from "../ortakDiger";
 
 // ---------------------------------------------------------------- tapu harcı
 
@@ -70,7 +70,7 @@ export interface DegerArtisKazanciGirdi {
   satisBedeli: Kurus;
   /** Edinme ve satış giderleri. */
   gider: Kurus;
-  /** Yİ-ÜFE of the edinme month and of the month before the sale, in thousandths. */
+  /** Yİ-ÜFE of the month before the edinme and of the month before the sale, in thousandths. */
   endeksEdinme: number;
   endeksSatis: number;
   istisna: Kurus;
@@ -96,12 +96,13 @@ export function degerArtisKazanci(g: DegerArtisKazanciGirdi): Hesap {
     });
   }
   const artis = Math.round(((g.endeksSatis - g.endeksEdinme) / g.endeksEdinme) * 100_000);
-  const endeksle = artis >= 10_000;
+  // ten percent is tested on the exact ratio (integers), not on the rounded figure shown: 9,9999 % is below it
+  const endeksle = g.endeksSatis * 10 >= g.endeksEdinme * 11;
   const maliyet = endeksle ? oranlaK(g.edinmeBedeli, g.endeksSatis, g.endeksEdinme) : g.edinmeBedeli;
   const kazanc = (g.satisBedeli - maliyet - g.gider) as Kurus;
   const satirlar: Satir[] = [
     { ne: `Edinme ${trTarih(g.edinme)}, satış ${trTarih(g.satis)}: beş yıl dolmamıştır (${trTarih(bes)} son gün)`, kural: "GVK mük. m.80/1" },
-    { ne: `Yİ-ÜFE artışı ${(g.endeksSatis / 1000).toFixed(3)} ÷ ${(g.endeksEdinme / 1000).toFixed(3)}: yüzde ${(artis / 1000).toFixed(2)}${endeksle ? " (on ve üzeri: endeksleme yapılır)" : " (on altında: endeksleme yapılmaz)"}`, kural: "GVK mük. m.81/2" },
+    { ne: `Yİ-ÜFE artışı ${(g.endeksSatis / 1000).toFixed(3)} ÷ ${(g.endeksEdinme / 1000).toFixed(3)}: yüzde ${(artis / 1000).toFixed(2)}${endeksle ? " (on ve üzeri: endeksleme yapılır)" : " (on altında: endeksleme yapılmaz)"}; satış ayından önceki ayın endeksi (GVK mük. m.81, elden çıkarıldığı ay hariç)`, kural: "GVK mük. m.81/2" },
     { ne: endeksle ? `Endekslenmiş maliyet ${tlMetni(g.edinmeBedeli)} × endeks oranı = ${tlMetni(maliyet)}` : `Maliyet bedeli ${tlMetni(g.edinmeBedeli)}`, kural: "GVK mük. m.81" },
     { ne: `Kazanç ${tlMetni(g.satisBedeli)} − ${tlMetni(maliyet)}${g.gider ? ` − giderler ${tlMetni(g.gider)}` : ""} = ${tlMetni(kazanc)}`, kural: "GVK mük. m.81/1" },
   ];
@@ -120,7 +121,7 @@ export function degerArtisKazanci(g: DegerArtisKazanciGirdi): Hesap {
     dayanak: ["193 sayılı GVK mük. m.80 (kazanç), m.81 (endeksleme), m.103 (tarife)", "Gelir vergisi tarifesi (ücret dışı), değer artışı kazancı istisnası tabloları; Yİ-ÜFE endeksleri girilir"],
     uyarilar: [
       "Endeksleme edinme bedeline uygulanmıştır; edinme ve satış giderleri endekslenmeden düşülmüştür. Giderlerin kapsamını mali müşavirle denetleyin.",
-      "Satıştan önceki ayın Yİ-ÜFE endeksi ile edinme ayının endeksi TÜİK yayımıdır; ay seçimi satış tarihine göre yapılmalıdır.",
+      YIUFE_NOTU,
       "Arsa ve arazi satışları ile istisna ve beyan koşulları ayrıca incelenmelidir; vergi ödeme zamanı ve beyan süreleri bu hesaba dahil değildir.",
     ],
     deger: { maliyet, kazanc, matrah, vergi },
@@ -141,8 +142,8 @@ export const degerArtisKazanciTanim: HesapTanim = {
     PARA("edinmeBedeli", "Edinme bedeli"),
     PARA("satisBedeli", "Satış bedeli"),
     PARA("gider", "Edinme ve satış giderleri", { istege: true }),
-    { ad: "endeksEdinme", etiket: "Edinme ayının Yİ-ÜFE endeksi", tur: "sayi", not: "TÜİK endeksi, örnek 1.234,56 yerine 1234,56" },
-    { ad: "endeksSatis", etiket: "Satıştan önceki ayın Yİ-ÜFE endeksi", tur: "sayi" },
+    { ad: "endeksEdinme", etiket: "Edinmeden önceki ayın Yİ-ÜFE endeksi", tur: "sayi", not: YIUFE_NOTU },
+    { ad: "endeksSatis", etiket: "Satıştan önceki ayın Yİ-ÜFE endeksi", tur: "sayi", not: "Örnek 1.234,56 yerine 1234,56 yazın" },
     TABLO_PARA("istisna", "Yıllık değer artışı kazancı istisnası", "deger-artis-istisna", "Değer artışı kazancı istisnası", "Yıllık istisna tutarı"),
     PARA("diger", "Aynı yılın diğer gelir vergisi matrahı", { istege: true, not: "Tarifenin üst dilimini belirler" }),
     TABLO_PARA("s1", "1. dilim üst sınırı", GV, GVB, "1. dilim üst sınırı"),

@@ -87,10 +87,10 @@ describe("the Agent in the document window", () => {
 describe("the right panel control of the document window", () => {
   it("has a header button that folds the panel to a strip with its icons, and shows it again", async () => {
     await ac();
-    fireEvent.click(screen.getByRole("button", { name: "Agent'ı gizle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Belge panelini gizle" }));
     expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
     expect(screen.getByRole("button", { name: "Kontrol" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Agent'ı göster" }));
+    fireEvent.click(screen.getByRole("button", { name: "Belge panelini göster" }));
     expect(screen.getByLabelText("Agent’a yazın")).toBeTruthy();
   });
 });

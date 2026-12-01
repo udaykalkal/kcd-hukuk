@@ -19,6 +19,9 @@ const AXE_SAYFALARI = [
   ["#dosyalar?k=D-0001", /D-0001/],
   ["#takvim", /Takvim/],
   ["#mali", /Mali/],
+  ["#belgeler", /Belgeler/],
+  ["#hukuk", /Süre hesabı/],
+  ["#asistan", /Nasıl yardımcı olabilirim/],
   ["#ayarlar", /Ayarlar/],
   ["#ayarlar?g=ofis", /Ofis araçları/],
   ["#ayarlar?g=asistan", /Model ve içtihat/],
@@ -401,7 +404,7 @@ const YOLCULUKLAR = [
         const u = new URL(sayfa.url());
         u.hash = "#belgeler";
         await sayfa.goto(u.toString());
-        await sayfa.getByRole("button",{name:"Yeni belge",exact:true}).click();
+        await sayfa.getByRole("button",{name:"Yeni",exact:true}).first().click();
         const form = sayfa.getByRole("form",{name:"Yeni belge",exact:true});
         const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
         await dosya.fill("D-0001"); await dosya.press("Enter");
@@ -441,7 +444,7 @@ const YOLCULUKLAR = [
       const u = new URL(sayfa.url());
       u.hash = "#belgeler";
       await sayfa.goto(u.toString());
-      await sayfa.getByRole("button", { name: "Yeni belge" }).first().click();
+      await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
       const yeni = sayfa.getByRole("dialog", { name: "Yeni belge" });
       await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
       await sayfa.keyboard.press("ArrowDown");
@@ -499,11 +502,10 @@ const YOLCULUKLAR = [
 ];
 
 /**
- * Known findings of screens another change is still rebuilding (the Mali cards: aria-label that does not contain the visible
- * text; the Mali chart: a control inside a control). They are listed by page and part of the selector, so this list only ever
- * shrinks: delete a line when its screen is fixed.
+ * Known findings of screens another change is still rebuilding. They are listed by page and part of the selector, so this
+ * list only ever shrinks: delete a line when its screen is fixed. (Empty since the chart's controls left the drawing, 2.17.)
  */
-const AXE_BEKLEYEN = { "#mali": [".cb-svg"] };
+const AXE_BEKLEYEN = {};
 
 /** Only "serious" and "critical" findings fail the run; the rest are reported by axe's own tools, not here. */
 async function axeDenetle(sayfa, ad) {

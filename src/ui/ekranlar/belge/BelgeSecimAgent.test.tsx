@@ -170,3 +170,23 @@ describe("the Agent over selected words", () => {
     expect(cubuk()).toBeNull();
   });
 });
+
+import { SecimCubugu, SecimKarti, type SecimIslemleri } from "./SecimAgent";
+describe("2.12 half-written model text is not shown as the new text", () => {
+  const islem: SecimIslemleri = { iste: () => undefined, durdur: () => undefined, uygula: () => undefined, geriAl: () => undefined, vazgec: () => undefined };
+  it("while the answer streams only the status line and Durdur show", () => {
+    render(<SecimKarti durum={{ akis: { akan: "Yarım kalmış bir cümle", dusunuyor: false, gecen: 4, coklu: false }, hata: "", oneri: null, gecmis: [] }} islem={islem} />);
+    expect(document.querySelector(".diff-new")).toBeNull();
+    expect(screen.queryByText("Yarım kalmış bir cümle")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Yazıyor… 4 sn");
+    expect(screen.getByRole("button", { name: "Durdur" })).toBeTruthy();
+  });
+  it("an instruction chip shows 40 characters and the whole text in its tooltip", () => {
+    const uzun = "Bu paragrafı daha kısa, daha sade ve karşı tarafın iddiasına doğrudan cevap verecek biçimde yeniden yaz";
+    render(<SecimCubugu konum={null} gecmis={[uzun]} onIste={() => undefined} />);
+    const chip = document.querySelector(".bw-sc-chip") as HTMLElement;
+    expect(chip.textContent!.length).toBeLessThanOrEqual(41);
+    expect(chip.textContent).toMatch(/…$/);
+    expect(chip.getAttribute("title")).toContain(uzun);
+  });
+});

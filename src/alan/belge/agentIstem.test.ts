@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cevapIstemi, ekEtiketleriniAc, gozdenGecirIstemi, gozlemleriOku, GUVENCE, guclendirIstemi, SABLON_KURALI, sablonaAykiri, surumleriOku, YETERSIZ, yanitiCoz, surumleriSuz, uydurmaBul } from "./agentIstem";
+import { ekEtiketleriniAc, gozdenGecirIstemi, gozlemleriOku, GUVENCE, guclendirIstemi, SABLON_KURALI, sablonaAykiri, surumleriOku, YETERSIZ, yanitiCoz, surumleriSuz, uydurmaBul } from "./agentIstem";
 
 const KARARLAR = [
   { kunye: "Yargıtay 9. HD, 12.03.2024, E. 2023/1234, K. 2024/567", ementa: "İşçinin fazla çalışma ücreti tanık beyanıyla ispatlanır." },
@@ -34,14 +34,6 @@ describe("prompts carry the guard and exactly what is sent", () => {
     const i = guclendirIstemi({ secili: "x", kararlar: cok });
     expect(i.ekKaynaklar).toHaveLength(5);
     expect(i.ekKaynaklar[0]?.metin.length).toBe(400);
-  });
-
-  it("reply: the other side's paragraph and the draft's own text, with the guard", () => {
-    const i = cevapIstemi({ karsi: "Davalı borcu ödediğini söylüyor.", taslak: "Sayın Hakim, ..." });
-    expect(i.soru).toContain(GUVENCE);
-    expect(i.soru).toContain("Davalı borcu ödediğini söylüyor.");
-    expect(i.soru).toContain("Sayın Hakim");
-    expect(i.soru).toContain("üslubunu");
   });
 
   it("review: the whole numbered draft, the paper type, the guard, and the instruction not to change the text", () => {
@@ -124,7 +116,6 @@ describe("refusal is never a version", () => {
     const i = guclendirIstemi({ secili: SECIM, kararlar: KARARLAR });
     expect(i.soru).toContain(`${YETERSIZ} `);
     expect(i.soru).toMatch(/İLK satır/);
-    expect(cevapIstemi({ karsi: "x", taslak: "y" }).soru).toContain(YETERSIZ);
   });
 
   it("an answer that starts with the marker has no version and carries the one-line reason", () => {

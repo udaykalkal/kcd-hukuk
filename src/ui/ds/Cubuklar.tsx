@@ -44,18 +44,22 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
   const veri = tablo ? tumVeri : kisa;
   const enCok = Math.max(1, ...veri.flatMap((v) => [v.deger, v.onceki?.deger ?? 0]));
   const boy = (d: number, tam: number): number => (d <= 0 ? 0 : Math.max(3, Math.round((d / enCok) * tam)));
-  const etkin = (v: CubukVeri) => ({
-    tabIndex: 0,
-    role: "button" as const,
-    "aria-label": `${v.etiket}: ${v.metin}${onSec ? " — kayıtları aç" : ""}`,
-    onClick: () => onSec?.(v.id),
-    onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        onSec?.(v.id);
-      }
-    },
-  });
+  // the controls are real buttons laid over the graphic, outside the role="img" drawing (2.17): the picture is one image for a
+  // screen reader, and every bar is still reached with the keyboard and opens its rows
+  const dugme = (v: CubukVeri, i: number, yer: { left: string; top: string; width: string; height: string }) => (
+    <button
+      key={v.id}
+      type="button"
+      className="cb-dugme"
+      style={yer}
+      aria-label={`${v.etiket}: ${v.metin}${onSec ? " — kayıtları aç" : ""}`}
+      onClick={() => onSec?.(v.id)}
+      onMouseEnter={() => setIpucu(i)}
+      onMouseLeave={() => setIpucu(null)}
+      onFocus={() => setIpucu(i)}
+      onBlur={() => setIpucu(null)}
+    />
+  );
   const onceki = veri.some((v) => v.onceki !== undefined);
 
   if (veri.length === 0) return <p className="small muted">Gösterilecek veri yok.</p>;
@@ -98,10 +102,10 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
                 const h = boy(v.deger, DIKEY.yukseklik);
                 const ho = boy(v.onceki?.deger ?? 0, DIKEY.yukseklik);
                 return (
-                  <g key={v.id} onMouseEnter={() => setIpucu(i)} onMouseLeave={() => setIpucu(null)} onFocus={() => setIpucu(i)} onBlur={() => setIpucu(null)}>
+                  <g key={v.id} className={ipucu === i ? "cb-secili" : undefined}>
                     <rect className="cb-alan" x={DIKEY.sol + i * DIKEY.grup} y={DIKEY.ust} width={DIKEY.grup} height={DIKEY.yukseklik + DIKEY.alt} />
                     {onceki ? <rect className="cb-cubuk cb-onceki" x={x} y={DIKEY.ust + DIKEY.yukseklik - ho} width={DIKEY.cubuk} height={ho} rx={Math.min(5, ho / 2)} /> : null}
-                    <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={Math.min(5, h / 2)} {...etkin(v)} />
+                    <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={Math.min(5, h / 2)} />
                     <text className="cb-yazi" x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} y={DIKEY.ust + DIKEY.yukseklik + 16} textAnchor="middle">
                       {sar(v.etiket, 9).map((s, j) => <tspan key={j} x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} dy={j === 0 ? 0 : 12}>{s}</tspan>)}
                     </text>
@@ -109,6 +113,9 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
                 );
               })}
             </svg>
+            <div className="cb-kontroller">
+              {veri.map((v, i) => dugme(v, i, { left: `${((DIKEY.sol + i * DIKEY.grup) / vw) * 100}%`, top: `${(DIKEY.ust / vh) * 100}%`, width: `${(DIKEY.grup / vw) * 100}%`, height: `${((DIKEY.yukseklik + DIKEY.alt) / vh) * 100}%` }))}
+            </div>
             {ipucu !== null && veri[ipucu] ? (
               <div className="cb-ipucu" role="tooltip" style={{ left: `${((DIKEY.sol + ipucu * DIKEY.grup + DIKEY.grup / 2) / vw) * 100}%` }}>
                 <b>{veri[ipucu]?.etiket}</b>
@@ -120,6 +127,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
         </div>
       ) : (
         <div className="cb-kaydir">
+          <div className="cb-zemin cb-yatay" style={{ width: YATAY.genislik, height: veri.length * YATAY.satir + YATAY.ust }}>
           <svg className="cb-svg" role="img" aria-label={`${ad}. ${ozet}`} viewBox={`0 0 ${YATAY.genislik} ${veri.length * YATAY.satir + YATAY.ust}`} width={YATAY.genislik} height={veri.length * YATAY.satir + YATAY.ust}>
             {veri.map((v, i) => {
               const y = YATAY.ust + i * YATAY.satir;
@@ -129,7 +137,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
                   <text className="cb-yazi" x={YATAY.sol} y={y + 13}>
                     {sar(v.etiket, 46).map((s, j) => <tspan key={j} x={YATAY.sol} dy={j === 0 ? 0 : 12}>{s}</tspan>)}
                   </text>
-                  <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={YATAY.sol} y={y + 28} width={w} height={YATAY.cubuk} rx={YATAY.cubuk / 2} {...etkin(v)}>
+                  <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={YATAY.sol} y={y + 28} width={w} height={YATAY.cubuk} rx={YATAY.cubuk / 2}>
                     <title>{`${v.etiket}: ${v.metin}`}</title>
                   </rect>
                   <text className="cb-yazi cb-deger" x={YATAY.sol + w + 6} y={y + 39}>{v.metin}</text>
@@ -137,6 +145,10 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
               );
             })}
           </svg>
+          <div className="cb-kontroller">
+            {veri.map((v, i) => dugme(v, i, { left: "0px", top: `${YATAY.ust + i * YATAY.satir}px`, width: `${YATAY.genislik}px`, height: `${YATAY.satir - 6}px` }))}
+          </div>
+          </div>
         </div>
       )}
     </div>

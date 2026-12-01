@@ -14,6 +14,7 @@ import { ResmiTablolar } from "./ResmiTablolar";
 import { ResmiTablolarKayitli } from "./ResmiTablolarKayitli";
 import { SureSayfa } from "./SureSayfa";
 import { Uyap } from "./Uyap";
+import { HUKUK_SEKMELERI, sekmeOku, sekmeYaz } from "../../app/sekmeAdresi";
 
 /** The tab of the papers brought in from UYAP (a name, not a column heading). */
 const UYAP = "UYAP"; // katman: baslik-degil
@@ -21,18 +22,24 @@ const HUKUK = ["Süre hesabı", UYAP, "Hesapla", "İçtihat", "Emsal", "Resmî t
 
 const HUKUK_IKONU: Record<(typeof HUKUK)[number], IkonAd> = { "Süre hesabı": KAYIT_IKONU.sure, [UYAP]: KAYIT_IKONU.tebligat, Hesapla: "hesap", İçtihat: "ictihat", Emsal: KAYIT_IKONU.mahkeme, "Resmî tablolar": "table", Gündem: "gundem" };
 
-/** The tab an address names, `#hukuk?s=resmi` (the link to Resmî tablolar in Ayarlar › Ofis); null when it names none. */
-function adrestekiSekme(hash: string): (typeof HUKUK)[number] | null {
-  const s = new URLSearchParams(hash.split("?")[1] ?? "").get("s");
-  return s === "resmi" ? "Resmî tablolar" : s === "hesap" ? "Hesapla" : null;
-}
+/** The tabs of the place, in the order shown; the address table (`sekmeAdresi.ts`) gives each its address. */
+const ADRES_ADI = Object.fromEntries(HUKUK_SEKMELERI.sekmeler.map((x) => [x.ad, x.id])) as Record<(typeof HUKUK)[number], string>;
+const adrestekiSekme = (hash: string): (typeof HUKUK)[number] | null => {
+  const id = sekmeOku(hash, HUKUK_SEKMELERI);
+  return HUKUK.find((ad) => ADRES_ADI[ad] === id) ?? null;
+};
 
 export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
-  const [sekme, setSekme] = useState<(typeof HUKUK)[number]>(() => adrestekiSekme(location.hash) ?? "Süre hesabı");
+  const [sekme, setSekmeIc] = useState<(typeof HUKUK)[number]>(() => adrestekiSekme(location.hash) ?? "Süre hesabı");
+  // a tab chosen on the page is written into the address, so it can be bookmarked and sent
+  const setSekme = (ad: (typeof HUKUK)[number]) => {
+    setSekmeIc(ad);
+    sekmeYaz(HUKUK_SEKMELERI, ADRES_ADI[ad]);
+  };
   useEffect(() => {
     const dinle = () => {
-      const s = adrestekiSekme(location.hash);
-      if (s) setSekme(s);
+      if (!location.hash.startsWith("#hukuk")) return;
+      setSekmeIc(adrestekiSekme(location.hash) ?? "Süre hesabı");
     };
     window.addEventListener("hashchange", dinle);
     return () => window.removeEventListener("hashchange", dinle);

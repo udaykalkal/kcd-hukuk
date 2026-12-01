@@ -16,6 +16,8 @@ export interface OkunanEvrak {
   bicim: EvrakBicimi;
   /** The readable text; empty when there is none. */
   metin: string;
+  /** Why there is no text: `belge_metinsiz` for a paper with nothing readable (a scan). The kind is never guessed from raw bytes. */
+  kod?: "belge_metinsiz";
 }
 
 const u16 = (b: Uint8Array, i: number): number => (b[i] ?? 0) | ((b[i + 1] ?? 0) << 8);
@@ -256,7 +258,7 @@ export async function evrakOku(ad: string, bayt: Uint8Array): Promise<OkunanEvra
   const bicim = bicimBul(ad, bayt);
   if (bayt.length > EVRAK_AZAMI) return { ad, bicim, metin: "" };
   const metin = bicim === "udf" ? await udfMetni(bayt) : bicim === "pdf" ? await pdfMetni(bayt) : "";
-  return { ad, bicim, metin };
+  return metin.trim() === "" && bicim !== "diger" ? { ad, bicim, metin: "", kod: "belge_metinsiz" } : { ad, bicim, metin };
 }
 
 const MIME: Record<EvrakBicimi, string> = { udf: "application/octet-stream", pdf: "application/pdf", diger: "application/octet-stream" };

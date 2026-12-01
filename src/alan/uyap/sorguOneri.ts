@@ -71,6 +71,12 @@ const IS: Readonly<Record<EvrakTuru, string>> = {
   gerekceli: "Gerekçeli kararı incele, kanun yolunu değerlendir",
   tebligat: "Tebligatı incele",
   zabit: "Duruşma zaptını incele, verilen işleri yap",
+  odemeEmri: "Ödeme emrini incele, itiraz süresini kontrol et",
+  icraEmri: "İcra emrini incele, gereğini yap",
+  haciz89: "89/1 haciz ihbarnamesini incele, gereğini yap",
+  istinaf: "İstinaf dilekçesini incele, cevabı değerlendir",
+  temyiz: "Temyiz dilekçesini incele, cevabı değerlendir",
+  muhtira: "Muhtırayı incele, gereğini yap",
   diger: "UYAP'tan gelen evrakı incele",
 };
 

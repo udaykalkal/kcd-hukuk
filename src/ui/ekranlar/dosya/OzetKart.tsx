@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import type { DosyaOzeti } from "../../../alan/kayit/sorguOzet";
-import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
+import { type HataKodu } from "../../../cekirdek/hata";
 import { gunYaz } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { dosyaOzetiIste, ozetSinirla, OZET_SINIRI } from "../../../servis/dosyaOzeti";
@@ -8,6 +9,7 @@ import { ModelSecici } from "../ayarlar/ModelSecici";
 import { useKomut, useOturum } from "../../kancalar";
 import { kayitSonucu, redKodu } from "../../../oturum/kayitSonucu";
 import { Bolum, BolumBos } from "../../ds";
+import { ModelHataKarti } from "../ortak/ModelHataKarti";
 
 interface Red {
   kod: HataKodu;
@@ -19,7 +21,11 @@ interface Red {
  * write a draft from the dosya's Drive folder. A draft only lands in the edit box: nothing is written to a sheet until
  * the lawyer presses Kaydet.
  */
-export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; klasor: string; okunan: DosyaOzeti | null; simdi: Date }) {
+/** The card's title by kind of file: the name a lawyer uses for that kind (2.9). */
+export const OZET_BASLIGI: Record<DosyaTur, string> = { dava: "Dava özeti", icra: "Takip özeti", sorusturma: "Soruşturma özeti", arabuluculuk: "Arabuluculuk özeti" };
+
+export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dosyaNo: string; klasor: string; okunan: DosyaOzeti | null; simdi: Date; tur?: DosyaTur }) {
+  const baslik = OZET_BASLIGI[tur];
   const o = useOturum();
   const komut = useKomut();
   const yazabilir = o.magaza !== null && o.profil !== null;
@@ -113,8 +119,8 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
 
   return (
     <Bolum
-      baslik="Dava özeti"
-      etiket="Dava özeti"
+      baslik={baslik}
+      etiket={baslik}
       eylemler={
         <>
           {!duzen && !yaziyor && agentVar ? (
@@ -141,7 +147,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
               </div>
             ) : null}
             {notlar.map((n) => <p key={n} className="small dy-not">{n}</p>)}
-            <label className="sr-only" htmlFor="dy-ozet-giris">Dava özeti</label>
+            <label className="sr-only" htmlFor="dy-ozet-giris">{baslik}</label>
             <textarea autoFocus id="dy-ozet-giris" className="textarea" rows={10} maxLength={OZET_SINIRI} value={metin} onChange={(e) => setMetin(e.target.value)} />
             <div className="dy-duzen-alt">
               <span className="small muted num">{[...metin].length} / {OZET_SINIRI}</span>
@@ -160,7 +166,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
         )}
         {!duzen && !yaziyor && agentVar ? <div className="mm-alt"><span className="small muted">Yapay zekâ modeli</span><ModelSecici satir /></div> : null}
         {!duzen && !yaziyor ? notlar.map((n) => <p key={n} className="small dy-not">{n}</p>) : null}
-        {red ? <p role="alert" className="small dy-hata">{hataMetni(red.kod, red.p)}</p> : null}
+        {red ? <ModelHataKarti kod={red.kod} p={red.p} onYeniden={() => void agentYaz()} /> : null}
     </Bolum>
   );
 }

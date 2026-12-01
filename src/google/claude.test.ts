@@ -46,4 +46,11 @@ describe("claude sor", () => {
     expect(await sor(temizYap("soru"), { modelTier: "quick" }, host, sinyal.signal)).toEqual({ ok: false, kod: "claude_durduruldu" });
     expect(host.istemler).toEqual([]);
   });
+
+  it("passes through a code the dictionary knows, so the true reason reaches the lawyer", async () => {
+    const host: ClaudeHost = { sample: () => Promise.reject(new Error("gizlenmemis_numara")) };
+    expect(await sor(temizYap("soru"), { modelTier: "quick" }, host)).toEqual({ ok: false, kod: "gizlenmemis_numara" });
+    const bilinmeyen: ClaudeHost = { sample: () => Promise.reject(new Error("bu_kod_yok")) };
+    expect(await sor(temizYap("soru"), { modelTier: "quick" }, bilinmeyen)).toEqual({ ok: false, kod: "claude_ulasilamadi" });
+  });
 });

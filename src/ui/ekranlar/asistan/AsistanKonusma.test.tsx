@@ -167,7 +167,8 @@ describe("Agent panel of a dosya", () => {
     fireEvent.change(kutu(), { target: { value: "Özetle." } });
     await gonder();
     expect(await screen.findByText("Özet metni")).toBeTruthy();
-    expect(k.okunan.sort()).toEqual(["f1", "f2"]);
+    // only the ticked documents are read (the pre-send check of 2.13 reads them too, so the same ids may repeat)
+    expect([...new Set(k.okunan)].sort()).toEqual(["f1", "f2"]);
     expect(istemler).toHaveLength(1);
     // the request names the dosya: its block is not the empty one
     expect(istemler[0]).toMatch(/DOSYA BİLGİLERİ\n(?!yok)/);
@@ -249,8 +250,8 @@ describe("Agent panel of a dosya", () => {
 
   it("without a model, a yönetici sees one calm line to Ayarlar › Asistan and no composer", async () => {
     await kur({ anahtarlar: { yonetici: true } });
-    expect(await screen.findByText(/^Asistan için/)).toBeTruthy();
-    expect(screen.getByText(/^Asistan için/).textContent).toBe("Asistan için Ayarlar › Asistan’dan model seçin");
+    expect(await screen.findByText(/^Bu dosya için model seçin/)).toBeTruthy();
+    expect(screen.getByText(/^Bu dosya için model seçin/).textContent).toBe("Bu dosya için model seçin: Ayarlar › Asistan");
     expect(screen.getByRole("link", { name: "Ayarlar › Asistan" }).getAttribute("href")).toBe("#ayarlar?g=asistan");
     expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
     expect(document.body.textContent).not.toMatch(/ağ çağrısı|anahtar|Model:/i);

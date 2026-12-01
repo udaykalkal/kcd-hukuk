@@ -146,7 +146,7 @@ describe("Bugün", () => {
     ac(t);
     expect(await screen.findByText("1 eski duruşmanın sonucu girilmemiş")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Eski duruşmalar" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Göster" }));
+    fireEvent.click(screen.getByRole("button", { name: "1 eski duruşmanın sonucu girilmemiş" }));
     const liste = screen.getByRole("region", { name: "Eski duruşmalar" });
     expect(liste.textContent).toContain("Duruşma sonucu girilmedi");
     expect(within(liste).getByRole("link", { name: "Sonucu gir" })).toBeTruthy();
@@ -268,7 +268,7 @@ describe("Bugün", () => {
     expect(gec.textContent).not.toContain("duruşmasına katılım");
     expect(screen.getByText("Gözden geçir")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Gözden geçir" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Göster" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Gözden geçir/ }));
     expect(within(screen.getByRole("region", { name: "Gözden geçir" })).getByText(/duruşmasına katılım/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Gecikmiş iş/ }).textContent).toBe("Gecikmiş iş21 gözden geçir");
   });
@@ -389,5 +389,33 @@ describe("Bugün", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("button", { name: "Benim" }));
     expect(localStorage.getItem("kcd2:bugunFiltre")).toBe("benim");
+  });
+});
+
+describe("2.15 Bugün: one strip of notices, results up with the overdue, the Istanbul date", () => {
+  async function eskiDurusmaKur(): Promise<SahteOturum> {
+    const t = await hazir();
+    const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
+    const yaz = (ad: string, v: string) => t.sheets.elleYaz(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR", 2, (g[0] ?? []).indexOf(ad) + 1, v);
+    yaz("KCD NO", "E-0600-k1");
+    yaz("DOSYA KCD NO", "D-0001");
+    yaz("TARİH", "20.11.2026");
+    yaz("SAAT", "14:00");
+    yaz("MAHKEME", "İst. 3. Asliye Hukuk");
+    await t.oturum.baglan();
+    return t;
+  }
+
+  it("the notices are chips of one strip; a chip opens its list, and the hearings awaiting a result sit above the agenda", async () => {
+    const t = await eskiDurusmaKur();
+    ac(t);
+    const serit = await screen.findByRole("group", { name: "Dikkat" });
+    const chip = within(serit).getByRole("button", { name: "1 eski duruşmanın sonucu girilmemiş" });
+    expect(chip.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(chip);
+    const liste = screen.getByRole("region", { name: "Eski duruşmalar" });
+    const ajanda = screen.getByRole("region", { name: "Ajanda" });
+    expect(liste.compareDocumentPosition(ajanda) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chip.getAttribute("aria-expanded")).toBe("true");
   });
 });

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { bugun } from "../../../cekirdek/tarih";
-import { hataMetni } from "../../../cekirdek/hata";
-import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
+import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
+import { ModelHataKarti } from "../ortak/ModelHataKarti";
+import { asistanIste, kesikBelgeler, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { KAYIT_IKONU } from "../../ikonHaritasi";
@@ -105,7 +106,11 @@ export function AsistanKonusma({
   /** The İçtihat service to search from the composer; by default the office relay's, when the session has it. */
   ictihat?: IctihatPlug;
 }) {
-  const [intent,setIntent]=useState<"yaz"|"incele">("yaz");
+  const [intent,setIntent]=useState<"sor"|"yaz"|"incele">("sor");
+  // the card that filled the box: the question has not gone yet (2.13)
+  const [kartDolu, setKartDolu] = useState<string | null>(null);
+  // ticked documents that would be cut: the review jobs refuse them, so their cards are locked
+  const [kesik, setKesik] = useState<string[]>([]);
   const uretilen=useRef(new WeakMap<Mesaj,string>());
   const [yazi, setYazi] = useState("");
   // the Asistan page has one shared chat; a dosya's Agent has the chat of that dosya, the same wherever the dosya's Agent is shown
@@ -113,6 +118,9 @@ export function AsistanKonusma({
   const mesaj = useSyncExternalStore(sohbetDinle, oku, oku);
   const [uygulanan, setUygulanan] = useState<number | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  // the one error card (ModelHataKarti): the true reason of the last refused request, until the next send
+  const [hataKarti, setHataKarti] = useState<{ kod: HataKodu; p?: Record<string, string> } | null>(null);
+  const sonSoru = useRef("");
   // the answer while it is being written, the seconds waited, and the handle that stops it
   const [akan, setAkan] = useState("");
   const [dusunuyor, setDusunuyor] = useState(false);
@@ -146,6 +154,11 @@ export function AsistanKonusma({
   const [kopyalanan, setKopyalanan] = useState<number | null>(null);
   const kutu = useRef<HTMLTextAreaElement>(null);
   const [odak, setOdak] = useState(0);
+  useEffect(() => {
+    let iptal = false;
+    void kesikBelgeler(oturum.islem, belgeler).then((k) => { if (!iptal) setKesik(k); });
+    return () => { iptal = true; };
+  }, [belgeler, oturum.islem]);
   const not = modelli ? "Gelir tutarları, telefon ve T.C. numaraları modele gitmez; yalnız seçtiğiniz ya da eklediğiniz belgeler okunur." : "Bu oturumda model yok. Soru gönderilmez.";
 
   // "Asistan'a ver" from another screen: the document joins the ticked ones, once
@@ -209,12 +222,15 @@ export function AsistanKonusma({
     if (yazi.trim() && !gonderiliyor) void gonder();
   }
 
-  async function gonder() {
-    const soru = yazi.trim() || (sablon ? sablon.ad : "");
+  async function gonder(yeniden?: string) {
+    const soru = yeniden ?? (yazi.trim() || (sablon ? sablon.ad : ""));
     if (!acik || gonderiliyor) return;
-    setYazi("");
+    if (yeniden === undefined) setYazi("");
+    setHataKarti(null);
+    setKartDolu(null);
+    sonSoru.current = soru;
     setGonderiliyor(true);
-    ekle("ben", soru, simdi.getTime());
+    if (yeniden === undefined) ekle("ben", soru, simdi.getTime());
     try {
       if (modelli) {
         const tur = sablon && sablonTuru(sablon.ad, sablon.mime ?? "");
@@ -259,7 +275,7 @@ export function AsistanKonusma({
         } else if (s.durum === "okunamadi") {
           yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
         } else {
-          yanitEkle(s.kod === "anahtar_red" || s.kod === "anahtar_yok" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p));
+          setHataKarti({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
         }
       }
     } finally {
@@ -276,7 +292,7 @@ export function AsistanKonusma({
     if(h.ad === "Belgeleri karşılaştır") setRapor("Karşılaştır");
     setYazi(h.cumle);
     setOdak((n) => n + 1);
-
+    setKartDolu(h.ad);
   }
 
   async function kopyala(i: number, metin: string) {
@@ -323,11 +339,17 @@ export function AsistanKonusma({
     </div>
   ) : null;
 
-  const ekIsler = modelli ? (
+  const INCELEME_ISLERI: readonly AsistanIs[] = ["rapor", "eksik", "arastir"];
+  const kilitNedeni = kesik.length ? `${kesik.join(", ")} tam okunamıyor; inceleme işi bu belgeyle çalışmaz. Belgeyi çıkarın ya da bölümlere ayırın.` : "";
+  const kilitli = (is: AsistanIs): boolean => kesik.length > 0 && INCELEME_ISLERI.includes(is);
+  const gitmedi = kartDolu && yazi.trim() ? (
+    <p className="as3-gitmedi" role="status"><span className="chip warn">Henüz gitmedi</span> <span className="small muted">“{kartDolu}” kutuya yazıldı. Okuyup düzeltin; Gönder’e basınca gider.</span></p>
+  ) : null;
+  const ekIsler = modelli && intent === "incele" ? (
     <p className="as3-diger">
       <span className="muted">Ayrıca:</span>
       {EK_ISLER.map(([k, ad]) => (
-        <button key={k} type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => { setIs(k); setOdak((n) => n + 1); }}>{ad}</button>
+        <button key={k} type="button" className="btn ghost sm" disabled={gonderiliyor || kilitli(k)} onClick={() => { setIs(k); setOdak((n) => n + 1); }}>{ad}</button>
       ))}
     </p>
   ) : null;
@@ -352,6 +374,7 @@ export function AsistanKonusma({
       </div>
     ) : null;
 
+  const hataKutusu = hataKarti ? <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => void gonder(sonSoru.current)} onDuzelt={() => { setYazi(sonSoru.current); setHataKarti(null); }} /> : null;
   const akanKutu =
     modelli && gonderiliyor ? (
       <div className="as2-mesaj as2-model">
@@ -411,7 +434,7 @@ export function AsistanKonusma({
       return (
         <div className="ag-kok">
           {yonetici ? (
-            <p className="ag-yok">Asistan için <a href={grupAdresi("asistan")}>Ayarlar › Asistan</a>’dan model seçin</p>
+            <p className="ag-yok">Bu dosya için model seçin: <a href={grupAdresi("asistan")}>Ayarlar › Asistan</a></p>
           ) : (
             <p className="ag-yok">Asistan henüz hazır değil.</p>
           )}
@@ -419,20 +442,20 @@ export function AsistanKonusma({
       );
     }
     const basladi = mesaj.length > 0 || gonderiliyor;
-    if (emsalAcik && ictihatPlug) {
-      return (
-        <div className="ag-kok">
-          <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} />
-        </div>
-      );
-    }
-    return (
+    // the search opens in a strip under the conversation, which stays on screen (2.14)
+    const emsalSeridi = emsalAcik && ictihatPlug ? (
+      <div className="ag-emsal-serit" role="region" aria-label="Emsal araması">
+        <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} />
+      </div>
+    ) : null;
+    const konusmaBolumu = (
       <>
       <div className="ag-kok ag-sade" {...ek.birakma}>
         {ek.ortu}
-        {basladi && <div className="as-msgs ag-msgs"><div className="card-b">{mesajlar()}{akanKutu}</div></div>}
+        {basladi && <div className="as-msgs ag-msgs"><div className="card-b">{mesajlar()}{akanKutu}{hataKutusu}</div></div>}
         <div className="ag-yazim">
           {cipler}{secenekler}<EkListesi ek={ek}/>
+          {gitmedi}
           <div className="ag-soru">
             <textarea ref={kutu} className="textarea" aria-label="Agent’a yazın" rows={2}
               placeholder="Dosya hakkında sorun…" value={yazi} disabled={gonderiliyor}
@@ -447,13 +470,13 @@ export function AsistanKonusma({
           </div>
           {araclarAcik && <div className="ag-arac-listesi">
             <section aria-label="Belge işlemleri"><h4>Belge işlemleri</h4>
-              {HIZLI.filter(h=>!h.sablon).map(h=><button key={h.ad} type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={()=>{setAraclarAcik(false);hizliIs(h);}}>{h.ad}</button>)}
-              {EK_ISLER.map(([k,ad])=><button key={k} type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={()=>{setAraclarAcik(false);setIs(k);setOdak(n=>n+1);}}>{ad}</button>)}
+              {HIZLI.filter(h=>!h.sablon).map(h=><button key={h.ad} type="button" className="btn ghost sm" disabled={gonderiliyor || kilitli(h.is)} title={kilitli(h.is) ? kilitNedeni : undefined} onClick={()=>{setAraclarAcik(false);hizliIs(h);}}>{h.ad}</button>)}
+              {EK_ISLER.map(([k,ad])=><button key={k} type="button" className="btn ghost sm" disabled={gonderiliyor || kilitli(k)} title={kilitli(k) ? kilitNedeni : undefined} onClick={()=>{setAraclarAcik(false);setIs(k);setOdak(n=>n+1);}}>{ad}</button>)}
             </section>
             <section aria-label="Kaynaklar"><h4>Kaynaklar</h4>
               {belgeli && <button type="button" className="btn ghost sm" onClick={()=>setSecici("belge")} disabled={gonderiliyor}>Belge seç</button>}
               <EkDugmesi ek={ek}/>
-              {ictihatPlug && <><button type="button" className="btn ghost sm" onClick={()=>setIctihatAcik(true)}>İçtihat</button><button type="button" className="btn ghost sm" onClick={()=>setEmsalAcik(true)}>Emsal bul</button></>}
+              {ictihatPlug && <><button type="button" className="btn ghost sm" onClick={()=>setIctihatAcik(true)}>İçtihat</button><button type="button" className="btn ghost sm" onClick={()=>{setAraclarAcik(false);setEmsalAcik(true);}}>Emsal bul</button></>}
               <a className="btn ghost sm" href={"#hukuk?s=hesap&dosya="+encodeURIComponent(dosya.kayitNo)}>Hesap aç</a>
               {belgeli && <details><summary>Dosya klasörü{belgeler.length > 0 && " · " + belgeler.length + " seçili"}</summary><DosyaBelgeleri klasor={dosya.klasor} dosya={dosya.kayitNo} secili={belgeler} onDegis={setBelgeler} onBaska={()=>setSecici("belge")} kapali={gonderiliyor}/></details>}
             </section>
@@ -467,6 +490,12 @@ export function AsistanKonusma({
       {secimler}
       </>
     );
+    return emsalSeridi ? (
+      <div className="ag-kok ag-emsal-ikili">
+        <div className="ag-emsal-konusma">{konusmaBolumu}</div>
+        {emsalSeridi}
+      </div>
+    ) : konusmaBolumu;
   }
 
   const start = mesaj.length === 0;
@@ -483,6 +512,7 @@ export function AsistanKonusma({
         {secenekler}
         {cipler}
         <EkListesi ek={ek} />
+        {gitmedi}
         <div className="composer big">
           <label className="sr-only" htmlFor="as-in">Asistana yazın</label>
           <textarea id="as-in" ref={kutu} className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} onKeyDown={enterGonder} />
@@ -515,10 +545,13 @@ export function AsistanKonusma({
       <div className="as-msgs">
         {mesaj.length === 0 ? (
           <div className="as3-hello as-start">
-            <h2>Nasıl yardımcı olabilirim?</h2><p className="as-sub">Doğrudan sorabilir veya dosyanızdan bir kaynak ekleyebilirsiniz.</p>{composer}<div className="seg as-intent" role="group" aria-label="Çalışma türü">{(["yaz","incele"] as const).map(k=><button type="button" key={k} aria-pressed={intent===k} onClick={()=>setIntent(k)}>{k==="yaz"?"Belge hazırla":"Belgeleri incele"}</button>)}</div>
+            <h2>Nasıl yardımcı olabilirim?</h2><p className="as-sub">Doğrudan sorabilir veya dosyanızdan bir kaynak ekleyebilirsiniz.</p>
+            <div className="seg as-intent" role="group" aria-label="Çalışma türü">{(["sor","yaz","incele"] as const).map(k=><button type="button" key={k} aria-pressed={intent===k} onClick={()=>setIntent(k)}>{k==="sor"?"Sor":k==="yaz"?"Yaz":"İncele"}</button>)}</div>
+            {composer}
+            {kilitNedeni && intent === "incele" ? <p className="as3-kilit small" role="status">{kilitNedeni}</p> : null}
             <div className="as3-kartlar">
-              {HIZLI.filter(h=>(["yaz","eposta"].includes(h.is) === (intent==="yaz"))).map((h) => (
-                <button key={h.ad} type="button" className="as3-kart" disabled={!acik || gonderiliyor} title={acik ? "Kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => hizliIs(h)}>
+              {HIZLI.filter(h=>(intent==="sor" ? h.is==="cevap" : intent==="yaz" ? ["yaz","eposta"].includes(h.is) : !["yaz","eposta","cevap"].includes(h.is))).map((h) => (
+                <button key={h.ad} type="button" className="as3-kart" disabled={!acik || gonderiliyor || kilitli(h.is)} title={kilitli(h.is) ? kilitNedeni : acik ? "Kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => hizliIs(h)}>
                   <Ikon ad={h.ikon} />
                   <span className="t">{h.ad}</span>
                   <span className="s">{h.ne}</span>
@@ -531,6 +564,7 @@ export function AsistanKonusma({
           <div className="card-b">
             {mesajlar()}
             {akanKutu}
+            {hataKutusu}
           </div>
         )}
       </div>

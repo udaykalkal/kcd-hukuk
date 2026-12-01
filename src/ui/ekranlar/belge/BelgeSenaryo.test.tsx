@@ -243,32 +243,21 @@ describe("İddiayı güçlendir: aranacak ifade", () => {
   });
 });
 
-// Hidden for now (CEVAP_ACIK = false in BelgeSenaryo.tsx): the action stays built; its UI tests run again when it is shown.
-describe.skip("Karşı tarafa cevap", () => {
-  it("sends the other side's paragraph and the draft, and adds the reply as a new paragraph after the caret", async () => {
+describe("Taslağı gözden geçir: the draft goes once (2.22)", () => {
+  it("the draft text is in the request one time, not in the question and again as an open document", async () => {
     const istemler: string[] = [];
     const o = await modelli(async (istem) => {
       istemler.push(istem);
-      return { text: json(["Davacı 12.500,00 TL ödemiştir; bu nedenle itiraz yerindedir."]), model: "m" };
+      return { text: JSON.stringify({ gozlemler: [] }), model: "m" };
     });
-    const id = ac(o);
-    odakla("Davacı 12.500,00");
-    fireEvent.click(dugme("Karşı tarafa cevap"));
-    fireEvent.change(screen.getByLabelText("Karşı tarafın paragrafı"), { target: { value: "Davalı borcu ödediğini ileri sürmektedir." } });
-    expect(screen.getByText("Karşı tarafın paragrafı ve taslağın metni gönderilir.")).toBeTruthy();
+    ac(o);
+    fireEvent.click(dugme("Taslağı gözden geçir"));
     await act(async () => {
-      fireEvent.click(dugme("Cevap paragrafı yaz"));
+      fireEvent.click(dugme("Gözden geçir"));
     });
-    await screen.findByText("Öneri 1 · m");
-    expect(istemler[0]).toContain("KURAL:");
-    expect(istemler[0]).toContain("Davalı borcu ödediğini ileri sürmektedir.");
-    expect(istemler[0]).toContain("Süre geçmiştir.");
-    await act(async () => {
-      fireEvent.click(dugme("Uygula"));
-    });
-    expect(metinler(id).join("|")).toContain("itiraz yerindedir");
-    expect(metinler(id)).toContain("Süre geçmiştir.");
-    expect(metinler(id)).toContain("Davacı 12.500,00 TL ödedi.");
+    await waitFor(() => expect(istemler).toHaveLength(1));
+    expect(istemler[0]!.split("Süre geçmiştir.").length - 1).toBe(1);
+    expect(istemler[0]!.split("Davacı 12.500,00 TL ödedi.").length - 1).toBe(1);
   });
 });
 
@@ -443,20 +432,6 @@ describe("Taslağı gözden geçir: rows", () => {
     const satirlar = within(liste).getAllByRole("listitem");
     expect(satirlar.map((x) => x.querySelector(".bw-sen-etiket")?.textContent)).toEqual(["Eksik", "Tutarsız", "Dayanaksız"]);
     expect(within(liste).getAllByRole("button")).toHaveLength(2);
-  });
-});
-
-describe.skip("Karşı tarafa cevap: refusal", () => {
-  it("an apology is never offered with Uygula", async () => {
-    const o = await modelli(async () => ({ text: "Maalesef bu paragrafa cevap yazamıyorum, yeterli bilgi yok.", model: "m" }));
-    ac(o);
-    fireEvent.click(dugme("Karşı tarafa cevap"));
-    fireEvent.change(screen.getByLabelText("Karşı tarafın paragrafı"), { target: { value: "Davalı borcu ödediğini ileri sürmektedir." } });
-    await act(async () => {
-      fireEvent.click(dugme("Cevap paragrafı yaz"));
-    });
-    expect(await screen.findByText(/Model bu paragrafa cevap üretemedi:/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull();
   });
 });
 

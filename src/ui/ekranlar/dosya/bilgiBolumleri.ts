@@ -16,6 +16,10 @@ export function bilgiBolumleri(tur: DosyaTur, satir: Record<string, string>): { 
       alanlar: [
         { etiket: "Açılış", deger: h("acilis"), alan: "acilis", sinif: "num" },
         { etiket: "Kapanış", deger: h("kapanis"), sinif: "num" },
+        // icra and arabuluculuk keep two fields: the kind of takip or dispute (konu) and the subject text (konuMetni)
+        ...(tur === "icra" || tur === "arabuluculuk"
+          ? [{ etiket: tur === "icra" ? "Takip türü" : "Uyuşmazlık türü", deger: h("konu") }, { etiket: "Konu", deger: h("konuMetni") }]
+          : [{ etiket: "Konu", deger: h("konu") }]),
         { etiket: "Hangi aşamada", deger: h("asama") },
         { etiket: "Süreli iş", deger: h("sureli") },
         { etiket: "Bağlı dosya", deger: h("bagli") },

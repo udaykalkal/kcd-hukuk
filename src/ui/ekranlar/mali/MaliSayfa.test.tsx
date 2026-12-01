@@ -87,6 +87,27 @@ describe("Mali", () => {
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Ödendi" })).toHaveLength(2));
   });
 
+  it("Anlaşmalar has a search, four views with counts and a totals strip (2.16)", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Anlaşmalar" }));
+    fireEvent.click(screen.getByRole("button", { name: /Anlaşma ekle/ }));
+    const f = await screen.findByRole("dialog", { name: "Anlaşma ekle" });
+    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
+    fireEvent.change(within(f).getByLabelText("Taksit sayısı"), { target: { value: "3" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Anlaşmayı kaydet" }));
+    await waitFor(() => expect(gelirSatirlari(t, "TAKSİTLER")).toHaveLength(4));
+    const grup = await screen.findByRole("group", { name: "Anlaşma görünümü" });
+    expect(within(grup).getAllByRole("button").map((b) => b.textContent)).toEqual(["Tümü 1", "Gecikmiş 0", "Açık 1", "Biten 0"]);
+    expect(document.body.textContent).toMatch(/1 anlaşma · Anlaşılan 3\.000,00 TL · Ödenen 0,00 TL · Kalan 3\.000,00 TL/);
+    fireEvent.click(within(grup).getByRole("button", { name: /^Biten/ }));
+    expect(screen.getByText("Bu aramayla ve görünümle anlaşma yok.")).toBeTruthy();
+    fireEvent.click(within(grup).getByRole("button", { name: /^Tümü/ }));
+    fireEvent.change(screen.getByLabelText("Anlaşmalarda ara"), { target: { value: "yokboyle" } });
+    expect(screen.getByText("Bu aramayla ve görünümle anlaşma yok.")).toBeTruthy();
+  });
+
   it("masraf: an expense is written to the ledger and the balances add up", async () => {
     const t = await hazir();
     ac(t);

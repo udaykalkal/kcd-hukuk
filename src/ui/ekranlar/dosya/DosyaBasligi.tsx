@@ -52,7 +52,6 @@ export interface DosyaBasligiGirdi {
   onKaldir: () => void;
   onDurum: () => void;
   onAsama: (adim: string) => void;
-  onGecmis: () => void;
   onYazdir?: () => void;
   onDevam?: () => void;
   onTur?: () => void;
@@ -80,7 +79,9 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   const baslik = taraflar.length ? taraflar.join(" – ") : konu || g.kayit;
   const mahkeme = gorunenMahkeme(h("merci"));
   const esas = gorunenEsas(h("esas"));
-  const altKonu = taraflar.length ? konu : "";
+  // icra and arabuluculuk: the kind of takip or dispute, then the subject text
+  const konuMetni = h("konuMetni").trim();
+  const altKonu = taraflar.length ? [konu, konuMetni && konuMetni !== konu ? konuMetni : ""].filter(Boolean).join(" · ") : "";
   const sekmeAdi = LISTE_SEKME[g.tur];
   const yaz = g.yazabilir ? undefined : YAZMA_KAPALI;
   return (
@@ -123,13 +124,11 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onSorumlu(); }}>Sorumluyu değiştir</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBuro(); }}>Büroyu değiştir</MenuOgesi>
                 {g.kapali ? null : <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDurum(); }}>Durumu değiştir</MenuOgesi>}
-                {drive ? (
-                  <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi>
-                ) : klasor.uygun ? (
+                {/* with a linked folder the "Drive klasörü" button is on the page; the item stays only for a file with no folder yet */}
+                {drive ? null : klasor.uygun ? (
                   <MenuOgesi ikon={KAYIT_IKONU.drive} devre={klasor.calisiyor} onClick={() => { kapat(); void klasor.ac(); }}>Klasörü aç</MenuOgesi>
                 ) : null}
                 <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>
-                <MenuOgesi ikon="saat" onClick={() => { kapat(); g.onGecmis(); }}>Geçmişi gör</MenuOgesi>
                 {g.onTur ? <MenuOgesi ikon={EYLEM_IKONU.yenile} devre={!g.yazabilir || g.kapali} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onTur?.(); }}>Türünü değiştir</MenuOgesi> : null}
                 {g.onDevam ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(); }}>Devam dosyası aç</MenuOgesi> : null}
                 {g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}

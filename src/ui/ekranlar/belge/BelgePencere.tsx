@@ -702,6 +702,9 @@ function SerbestBelge({
       <div className="dw-h bw-h">
         {mode === "page" ? (
           <a className="btn ghost icon bw-geri" href={taslak.dosyaNo ? dosyaAdresi : "#dosyalar"} aria-label="Dosyaya dön" title="Dosyaya dön"><Ikon ad="chevL" /></a>
+        ) : taslak.dosyaNo && !dosyadayiz ? (
+          // the docked view has the same way back as the page (2.11)
+          <a className="btn ghost sm bw-geri-yazili" href={dosyaAdresi}>← Dosyaya dön</a>
         ) : null}
         <div className="dw-name">
           {adDuzeni ? (
@@ -735,7 +738,7 @@ function SerbestBelge({
             {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
           </button>
           {baglandi ? null : <NedenSatiri neden="Önce büro kayıtlarına bağlanın." />}
-          {mode === "page" ? <span className="bw-yandugme"><YanDugme kontrol={yan} /></span> : null}
+          {mode === "page" ? <span className="bw-yandugme"><YanDugme kontrol={yan} ad="Belge paneli" belirtili="Belge panelini" /></span> : null}
           <AcilirMenu etiket="⋯" sinif="btn icon bw-diger" baslik="Diğer işlemler">
             {(kapat) => (
               <>

@@ -117,7 +117,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
             ) : (
               <>
                 <h3>Henüz belge yok</h3>
-                <p>Bir dosyadan ya da “Yeni belge” ile ilk taslağı açın. Drive’a kaydettiğiniz belgeler burada listelenir.</p>
+                <p>Bir dosyadan ya da üstteki “+ Yeni” ile ilk taslağı açın. Drive’a kaydettiğiniz belgeler burada listelenir.</p>
               </>
             )}
           </div>

@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from "react";
+import { type HataKodu } from "../../../cekirdek/hata";
 import { Pencere } from "../../ds";
+import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { KagitYazdir } from "../ortak/KagitYazdir";
 import type { RaporBolumu } from "./raporTaslagi";
 import { raporSorusu, raporYanitiCoz } from "./raporYazim";
@@ -19,7 +21,7 @@ export interface Antet {
  * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
   // the name under "Saygılarımızla": the file's lawyer to start with, any other, or whatever is typed (empty leaves it out)
@@ -31,6 +33,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   const [yaziyor, setYaziyor] = useState(false);
   const [onceki, setOnceki] = useState<RaporBolumu[] | null>(null);
   const [not, setNot] = useState("");
+  const [hataKodu, setHataKodu] = useState<{ kod: HataKodu; p?: Record<string, string> } | null>(null);
   const [akan, setAkan] = useState("");
   const durdurucu = useRef<AbortController | null>(null);
 
@@ -38,6 +41,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
     if (!yazdirt) return;
     setYaziyor(true);
     setNot("");
+    setHataKodu(null);
     setAkan("");
     const kes = new AbortController();
     durdurucu.current = kes;
@@ -46,7 +50,10 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
     setAkan("");
     setYaziyor(false);
     if (kes.signal.aborted) return setNot("Durduruldu. Metin değişmedi.");
-    if ("hata" in y) return setNot(y.hata);
+    if ("hata" in y) {
+      if (y.kod) return setHataKodu({ kod: y.kod, ...(y.p ? { p: y.p } : {}) });
+      return setNot(y.hata);
+    }
     const yeni = raporYanitiCoz(y.metin);
     if (Object.keys(yeni).length === 0) return setNot("Yanıt bölümlere ayrılamadı. Yeniden deneyin.");
     setOnceki(liste);
@@ -84,6 +91,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
           </div>
         ) : null}
         {akan ? <p className="small mr-akan" role="status">{akan}</p> : null}
+        {hataKodu ? <ModelHataKarti kod={hataKodu.kod} p={hataKodu.p} onYeniden={() => void yapayZekaIleYaz()} /> : null}
         {not ? <p className="small" role="status">{not}</p> : null}
         {liste.map((b) => (
           <div key={b.id}>

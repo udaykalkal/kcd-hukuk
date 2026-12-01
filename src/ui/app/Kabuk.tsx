@@ -22,12 +22,13 @@ import { tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/terc
 import { UlasilamadiEkrani } from "./Ulasilamadi";
 import { SAHTE_YAPI } from "../../cekirdek/yapi";
 import { AraPenceresi, type AraKomut } from "./AraPenceresi";
-import { EYLEM_IKONU, KAYIT_IKONU, YER_IKONU } from "../ikonHaritasi";
+import { YER_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { KisiAvatar } from "./KisiAvatar";
 import { Sayfa } from "./Sayfalar";
-import { YeniMenu } from "./YeniMenu";
+import { KALEMLER, YeniMenu } from "./YeniMenu";
+import { durumOku } from "../ekranlar/mali/maliDurum";
 import { GirisBandi } from "./GirisBandi";
 import { UstSerit } from "./UstSerit";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
@@ -35,7 +36,6 @@ import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
 
 const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = (["bugun", "dosyalar", "muvekkiller", "takvim", "belgeler", "mali", "hukuk", "asistan"] as const).map((id) => ({ id, ikon: YER_IKONU[id] }));
 
-const YENI_IKONU = { Dosya: KAYIT_IKONU.klasor, Müvekkil: EYLEM_IKONU.kisiEkle, Tahsilat: KAYIT_IKONU.tahsilat, Masraf: KAYIT_IKONU.masraf, Duruşma: KAYIT_IKONU.durusma } as const;
 
 /** The phone's "Daha" sheet (U17): everything the bar has no room for. */
 const DAHA: { id: Yer; ikon: IkonAd }[] = (["muvekkiller", "mali", "belgeler", "hukuk", "asistan", "ayarlar"] as const).map((id) => ({ id, ikon: YER_IKONU[id] }));
@@ -83,6 +83,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     setYeni(true);
   }, []);
   const yeniErisimi = useMemo(() => ({ ac: yeniAc }), [yeniAc]);
+  // the one "+ Yeni" of a screen (the bar's button and the phone's centre +) starts on the kind the screen is about (2.26)
+  const yerinKalemi = yer === "belgeler" ? "Belge" : yer === "mali" ? (durumOku(adres).sekme === "masraf" ? "Masraf" : "Tahsilat") : "";
 
   // Chats and drafts live in memory on this computer; the session clears them on Çıkış, a change of person and after 30 days (B-31).
   const { cihazMetni, zamanKontrolu } = oturum.islem;
@@ -212,7 +214,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const araKapat = useCallback(() => setAra(false), []);
   const araKomutlari = useMemo<AraKomut[]>(
     () => [
-      ...(["Dosya", "Müvekkil", "Tahsilat", "Masraf", "Duruşma"] as const).map((k) => ({ id: `yeni-${k}`, ad: `Yeni ${k.toLocaleLowerCase("tr")}`, ikon: YENI_IKONU[k], calistir: () => yeniAc(k) })),
+      // the same list as the Yeni window, so the two cannot drift apart
+      ...KALEMLER.map((k) => ({ id: `yeni-${k.ad}`, ad: `Yeni ${k.ad.toLocaleLowerCase("tr")}`, ikon: k.ikon, calistir: () => yeniAc(k.ad) })),
       ...[...MENU, { id: "ayarlar" as const, ikon: YER_IKONU.ayarlar }].map((m) => ({ id: `git-${m.id}`, ad: YER_ADI[m.id], ikon: m.ikon, calistir: () => { location.hash = m.id; setYer(m.id); } })),
     ],
     [yeniAc],
@@ -273,7 +276,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
                   <span className="desk-txt">{c.metin}</span>
                 </button>
               ))}
-              <button type="button" className="btn primary yeni-dugme" aria-label="Yeni" onClick={() => yeniAc(yer === "belgeler" ? "Belge" : yer === "mali" ? "Tahsilat" : "")}>
+              <button type="button" className="btn primary yeni-dugme" aria-label="Yeni" onClick={() => yeniAc(yerinKalemi)}>
                 <Ikon ad="plus" />
                 <span className="yeni-yazi">Yeni</span>
               </button>
@@ -300,7 +303,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           <span>Dosyalar</span>
         </a>
         <span className="fab-slot">
-          <button type="button" className="fab" aria-label="Yeni" onClick={() => { setDaha(false); yeniAc(); }}>
+          <button type="button" className="fab" aria-label="Yeni" onClick={() => { setDaha(false); yeniAc(yerinKalemi); }}>
             <Ikon ad="plus" />
           </button>
         </span>

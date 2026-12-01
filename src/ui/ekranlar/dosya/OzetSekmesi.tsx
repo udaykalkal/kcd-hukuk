@@ -27,7 +27,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
 }) {
   return (
     <div className="dy-yigin">
-      <OzetKart dosyaNo={kayit} klasor={drive} okunan={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)} simdi={simdi} />
+      <OzetKart dosyaNo={kayit} klasor={drive} okunan={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)} simdi={simdi} tur={tur} />
       {sira.length || bosMetin ? (
         <Bolum baslik="Sıradaki" etiket="Sıradaki" eylemler={<button type="button" className="btn sm" onClick={onGorev}>Görev</button>}>
           {sira.length ? (

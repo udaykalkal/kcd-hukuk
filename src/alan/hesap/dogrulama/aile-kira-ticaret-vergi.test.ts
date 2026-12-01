@@ -489,11 +489,11 @@ describe("gecikme zammı ve faizi (6183 m.51, VUK m.112; Tahsilat Genel Tebliği
 });
 
 describe("vergi cezasında indirim (VUK m.376)", () => {
-  it("ceza 100.000: yarısı 50.000 indirilir; vergi 40.000 + ceza 50.000 = 90.000; tebliğ 02.05.2024 → 01.06.2024; vade 31.08.2024 + 3 ay = 30.11.2024", () => {
+  it("ceza 100.000: yarısı 50.000 indirilir; vergi 40.000 + ceza 50.000 = 90.000; tebliğ 02.05.2024 → 01.06.2024 (Cumartesi) → 03.06.2024; vade 31.08.2024 + 3 ay = 30.11.2024 (Cumartesi) → 02.12.2024 (VUK m.18)", () => {
     const h = vergiCezasiIndirimi({ vergi: k(40_000), ceza: k(100_000), tebligat: "2024-05-02", vade: "2024-08-31" });
     expect([d(h, "indirim"), d(h, "odenecekCeza"), d(h, "toplam")]).toEqual([k(50_000), k(50_000), k(90_000)]);
-    expect(ok(h).satirlar.map((s) => s.ne).join(" ")).toContain("01.06.2024");
-    expect(ok(h).satirlar.map((s) => s.ne).join(" ")).toContain("30.11.2024");
+    expect(ok(h).satirlar.map((s) => s.ne).join(" ")).toContain("03.06.2024");
+    expect(ok(h).satirlar.map((s) => s.ne).join(" ")).toContain("02.12.2024");
   });
   it("sıfır ceza reddedilir", () => {
     expect(vergiCezasiIndirimi({ vergi: k(1), ceza: sifir, tebligat: "2024-05-02" }).ok).toBe(false);

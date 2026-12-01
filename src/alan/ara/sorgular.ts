@@ -83,7 +83,7 @@ function dosyaSonucu(tur: DosyaTur, s: Record<string, string>): AraSonuc {
     id: `dosya:${no}`,
     tur: "dosya",
     chip: TUR_ADI[tur],
-    baslik: ayrik([taraflar, s.konu]) || no,
+    baslik: ayrik([taraflar, s.konu, s.konuMetni !== s.konu ? s.konuMetni : ""]) || no,
     alt: ayrik([mahkemeKisa(s.merci ?? ""), gorunenEsas(s.esas ?? "")]),
     sag: no,
     adres: `#dosyalar?k=${encodeURIComponent(no)}`,
@@ -167,7 +167,7 @@ export function ara(girdi: AraGirdi, sorgu: string): AraGrup[] {
     const dosyalar: Puanli[] = [];
     for (const tur of DOSYA_TURLERI) {
       for (const s of dosyaSatirlari(g, tur)) {
-        const p = puan([alan(s.kayit, true), alan(s.esas, true), alan(s.muvekkil), alan(s.karsi), alan(s.merci), alan(s.konu)], q);
+        const p = puan([alan(s.kayit, true), alan(s.esas, true), alan(s.muvekkil), alan(s.karsi), alan(s.merci), alan(s.konu), alan(s.konuMetni)], q);
         if (p > 0) dosyalar.push({ puan: p, sira: sayi(s.kayit ?? ""), sonuc: dosyaSonucu(tur, s) });
       }
     }

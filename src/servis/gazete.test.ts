@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gundemIlgili } from "../alan/hukuk/sorgular";
-import { gazeteAyikla, gazeteGetir, gazeteMetni, maddeBaglantisi, resmiBaglanti, type GazeteMadde } from "./gazete";
+import { gazeteAyikla, gazeteAyiklaKesikli, gazeteGetir, gazeteMetni, maddeBaglantisi, resmiBaglanti, type GazeteMadde } from "./gazete";
 
 const SAYFA = `
 <h2>YÜRÜTME VE İDARE BÖLÜMÜ</h2>
@@ -97,5 +97,20 @@ describe("gazette item links", () => {
     expect(maddeBaglantisi(temel)).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261121.htm");
     expect(maddeBaglantisi({ ...temel, tarih: "bozuk" })).toBeNull();
     expect(maddeBaglantisi({ ...temel, tarih: "2026-13-45" })).toBeNull();
+  });
+});
+
+describe("2.20 a cut list says how many titles it cut", () => {
+  const cok = `<h2>YÜRÜTME VE İDARE BÖLÜMÜ</h2>${Array.from({ length: 15 }, (_, i) => `<a href="a${i}.htm">Kira ile ilgili yönetmelik değişikliği numara ${i}</a>`).join("")}`;
+  it("counts what is left out of 12 yürütme and 8 yargı titles", () => {
+    const a = gazeteAyiklaKesikli(cok, "2026-11-21");
+    expect(a.maddeler).toHaveLength(12);
+    expect(a.kesilen).toBe(3);
+    expect(gazeteAyiklaKesikli(SAYFA, "2026-11-21").kesilen).toBe(0);
+  });
+  it("the relay path hands the number on", async () => {
+    const getir: typeof fetch = () => Promise.resolve(new Response(JSON.stringify({ tarih: "2026-11-21", govde: Buffer.from(cok).toString("base64") })));
+    const sonuc = await gazeteGetir("2026-11-21", false, getir);
+    expect(sonuc).toMatchObject({ ok: true, kesilen: 3 });
   });
 });

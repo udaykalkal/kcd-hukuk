@@ -71,7 +71,7 @@ export function SecimCubugu({ konum, gecmis, onIste }: { konum: { top: number; l
       {gecmis.length ? (
         <div className="bw-sc-sira bw-sc-gecmis">
           {gecmis.slice(0, 3).map((t) => (
-            <button key={t} type="button" className="btn ghost sm bw-sc-chip" onMouseDown={tut} onClick={() => gonder(t, 1)} title="Aynı talimatı yeniden ver">{t}</button>
+            <button key={t} type="button" className="btn ghost sm bw-sc-chip" onMouseDown={tut} onClick={() => gonder(t, 1)} title={`Aynı talimatı yeniden ver: ${t}`}>{t.length > 40 ? `${t.slice(0, 40).trimEnd()}…` : t}</button>
           ))}
         </div>
       ) : null}
@@ -86,7 +86,7 @@ export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIs
     <div className="bw-agent bw-sk" aria-label="Agent önerileri">
       {akis ? (
         <div className="diff bw-akis">
-          {akis.akan && !akis.coklu ? <div className="diff-new">{akis.akan}</div> : null}
+          {/* the half-written text is not shown as the new text: only the status line and Durdur (2.12) */}
           <div className="diff-h">
             <span role="status">{akis.akan ? "Yazıyor…" : akis.dusunuyor ? "Model düşünüyor…" : "Yanıt bekleniyor…"} {akis.gecen} sn</span>
             <span className="grow" />
