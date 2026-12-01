@@ -1410,3 +1410,33 @@ test("16-S-01: a member reads only the summary of pending official rates; the ad
   // "kesin=1" is an administrator's switch: for a member it changes nothing
   assert.equal((await durum("uye@example.test", "?kesin=1")).status, 200);
 });
+
+test("17-S-02: an archived decision is still read by its number (flagged, text intact) and is never changed by a read; adding needs sign-in, archiving needs the administrator", async () => {
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    giden.push({ adres: String(adres), yontem: init.method ?? "GET", govde: init.body ? Buffer.from(init.body).toString("utf8") : null });
+    if (String(adres).includes("/karar?kimlik=ofis%3A1") || String(adres).includes("/karar?kimlik=ofis:1")) return new Response(JSON.stringify({ kimlik: "ofis:1", metin: "karar metni", arsivde: true }));
+    if (String(adres).includes("/karar?kimlik=ofis:99")) return new Response(JSON.stringify({ hata: "karar yok" }), { status: 404 });
+    return new Response(JSON.stringify({ tamam: true }));
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"], ictihatAdres: "http://ictihat.ic:8765", ictihatAnahtari: "gizli" }, { yenileme: "r" }, getir);
+  const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
+  // reading by number: a signed-in member gets the stored record with its "arsivde" flag; a stranger gets nothing and nothing is asked of the machine
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar?kimlik=ofis:1`)).status, 401);
+  assert.equal(giden.length, 0);
+  const oku = await fetch(`${a.taban}/aktarici/ictihat/karar?kimlik=ofis:1`, { headers: h("uye@example.test") });
+  assert.deepEqual([oku.status, await oku.json()], [200, { kimlik: "ofis:1", metin: "karar metni", arsivde: true }]);
+  assert.equal(giden.at(-1).yontem, "GET");
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar?kimlik=ofis:99`, { headers: h("uye@example.test") })).status, 404);
+  // the archive door is a POST only: a GET on it, or on any other path below /karar, is not a route
+  const once = giden.length;
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar/ofis:1/arsivle`, { headers: h("sahip@example.test") })).status, 404);
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar/ofis:1`, { headers: h("sahip@example.test") })).status, 404);
+  assert.equal(giden.length, once, "nothing reached the machine");
+  // who may do what: any signed-in member adds, only the administrator archives, and the archiver is the signed-in person
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar`, { method: "POST", headers: { origin: "http://localhost:0" }, body: "{}" })).status, 401);
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar/ofis:1/arsivle`, { method: "POST", headers: h("uye@example.test"), body: "{}" })).status, 403);
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar/ofis:1/arsivle`, { method: "POST", headers: h("sahip@example.test"), body: JSON.stringify({ kim: "baska@example.test" }) })).status, 200);
+  assert.deepEqual(JSON.parse(giden.at(-1).govde), { kim: "sahip@example.test" });
+  await a.kapat();
+});

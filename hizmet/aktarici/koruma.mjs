@@ -153,8 +153,16 @@ async function sablonYazimiMi({ hucre, degerler, oku }) {
   return bosSatir ? rolYazildi : true;
 }
 
-const FOTO_EN_COK = 45_000;
-const FOTO_ADRESI = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const FOTO_EN_COK = 45_000;
+export const FOTO_ADRESI = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+/** The id of a team photo's own record (contract C-foto): what a team row holds instead of the picture is the text `foto:<id>`. */
+export const FOTO_KIMLIGI = /^[A-Za-z0-9_-]{8,40}$/;
+/** A stored picture (a small jpeg, png or webp data URL) → { tur, bayt } to answer with, or null when it is anything else. */
+export function fotoCoz(adres) {
+  if (typeof adres !== "string" || adres.length > FOTO_EN_COK || !FOTO_ADRESI.test(adres)) return null;
+  const tur = /^data:(image\/[a-z]+);base64,/.exec(adres)[1];
+  return { tur, bayt: Buffer.from(adres.slice(adres.indexOf(",") + 1), "base64") };
+}
 const EKIP_OKUMA_SATIRI = 1000;
 
 /**

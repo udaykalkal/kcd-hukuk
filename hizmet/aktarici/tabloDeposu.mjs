@@ -3,12 +3,20 @@
 //
 // Layout (all under `ortam/<ortam>/`):
 //   tablo/<dosya>~<sekmeId>~<parca>   one part of a tab: up to 250 rows as a JSON text (Firestore has no arrays of arrays)
+//   tablo/<dosya>~<sekmeId>~v<n>~<parca>   the same part under a second naming that carries a version (17-S-04, step 1 of 2: this
+//                                     revision only READS it; nothing writes it yet). A tab reads this form only when the pointer
+//                                     `tabloDurum/surum.parcaSurumu` (a JSON text {"<dosya>~<sekmeId>": n}) names a version for it;
+//                                     where the pointer names none, today's names are read exactly as before, and parts of any other
+//                                     version (a write that died half-way) are ignored.
 //   tabloDosya/<dosya>                the workbook: name, locale, metadata and its tabs (sizes, part count, dressing)
 //   tabloDurum/surum                  { n }: goes up with every write; a reader checks it before answering
 //   tabloDurum/bakim                  maintenance: while `acik`, every write of the page is refused (`bakimda`)
 //   tabloDurum/yedek                  what is known about the backups (written by yedek.mjs)
 //   tabloDurum/acilan                 { json }: the workbooks the relay itself opened (the new year's masraf ledger), the ids the allow-list
 //                                     accepts besides the configured ones; written only by `masrafDefteriAc`, in the commit that registers the ledger
+//   ekipFoto/<id>                     one team photo in its own record, { foto } = the picture as a small data URL (17-S-05, step 1 of 2:
+//                                     this revision only READS and backs up these records; nothing writes them yet). A team row may
+//                                     hold the picture itself (as today) or the text `foto:<id>`
 //   gecmis/<auto id>                  one line per write
 //
 // SAFETY: nothing here deletes. A copy-in over an existing tab overwrites its documents; parts beyond the new size are
@@ -21,6 +29,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { OFIS_ORTAMI, ORTAMLAR, alanlarYaz, degerOku } from "./veritabani.mjs";
 import { gizliSekmeMi, istanbulAn } from "./yedek.mjs";
+import { FOTO_KIMLIGI, fotoCoz } from "./koruma.mjs";
 
 export const PARCA_SATIR = 250;
 /** A part's JSON text may not pass this many bytes: Firestore's document limit is 1 MiB. */
@@ -172,8 +181,8 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
   async function surumOku(ortam) {
     const s = await kapi.belge(`ortam/${ortam}/tabloDurum/surum`);
     if (!s.ok) throw dbHata(s);
-    if (s.yok) return { n: 0, zaman: null };
-    return { n: Number(degerOku(s.belge.fields?.n) ?? 0), zaman: s.belge.updateTime ?? null };
+    if (s.yok) return { n: 0, zaman: null, isaret: null };
+    return { n: Number(degerOku(s.belge.fields?.n) ?? 0), zaman: s.belge.updateTime ?? null, isaret: degerOku(s.belge.fields?.parcaSurumu) ?? null };
   }
 
   async function koleksiyon(ortam, ad) {
@@ -189,14 +198,44 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     return cikti;
   }
 
+  /**
+   * The pointer of the versioned part names (17-S-04): which version of a tab is current. Empty when there is none. A pointer
+   * that cannot be understood is never guessed at: the whole read is refused, because today's names might be the stale ones.
+   */
+  function parcaIsareti(metin) {
+    if (metin === null || metin === undefined || metin === "") return new Map();
+    let v;
+    try {
+      v = JSON.parse(metin);
+    } catch {
+      throw at("tablo_bozuk", { neden: "isaret" });
+    }
+    if (!v || typeof v !== "object" || Array.isArray(v)) throw at("tablo_bozuk", { neden: "isaret" });
+    const cikti = new Map();
+    for (const [anahtar, n] of Object.entries(v)) {
+      if (!/^[A-Za-z0-9_-]{1,100}~\d{1,9}$/.test(anahtar) || !Number.isInteger(n) || n < 1 || n > 999_999_999) throw at("tablo_bozuk", { neden: "isaret" });
+      cikti.set(anahtar, n);
+    }
+    return cikti;
+  }
+
   /** The simplest correct reload: everything of the environment (about forty documents). */
   async function tamYukle(ortam, surum) {
     const [parcaBelgeleri, dosyaBelgeleri] = [await koleksiyon(ortam, "tablo"), await koleksiyon(ortam, "tabloDosya")];
-    const parcalar = new Map();
+    const isaret = parcaIsareti(surum.isaret);
+    const parcalar = new Map(); // "<dosya>~<sekmeId>" (today's names) or "<dosya>~<sekmeId>~<n>" (versioned) → Map(part → rows)
     for (const b of parcaBelgeleri) {
       if (b.alan.bos === true) continue;
-      const [dosya, sekmeId, parca] = b.id.split("~");
-      const anahtar = `${dosya}~${sekmeId}`;
+      const k = b.id.split("~");
+      let anahtar;
+      let parca;
+      if (k.length === 3) {
+        anahtar = `${k[0]}~${k[1]}`;
+        parca = k[2];
+      } else if (k.length === 4 && /^v[1-9]\d{0,8}$/.test(k[2])) {
+        anahtar = `${k[0]}~${k[1]}~${k[2].slice(1)}`;
+        parca = k[3];
+      } else continue; // a name of no known form is not a part of any tab
       if (!parcalar.has(anahtar)) parcalar.set(anahtar, new Map());
       parcalar.get(anahtar).set(Number(parca), JSON.parse(b.alan.satirlar));
     }
@@ -206,7 +245,10 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
         .sort((x, y) => x.sira - y.sira)
         .map((s) => {
           const hucre = [];
-          const eldeki = parcalar.get(`${b.id}~${s.sekmeId}`) ?? new Map();
+          const tab = `${b.id}~${s.sekmeId}`;
+          const surumNo = isaret.get(tab);
+          // the pointed version, whole or an error; where nothing is pointed, today's names
+          const eldeki = parcalar.get(surumNo === undefined ? tab : `${tab}~${surumNo}`) ?? new Map();
           for (let p = 0; p < s.parcaSayisi; p++) {
             const satirlar = eldeki.get(p);
             // a missing part is never served as empty rows: a half tab would look like lost records
@@ -922,6 +964,46 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     });
   }
 
+
+  /** One team photo by its id (contract C-foto): `{ ok: true, foto }` or `{ ok: false, kod: "foto_yok" }`. An id of the wrong shape never reaches the database; a record that is not a small picture is not served. */
+  function fotoOku(ortam, id) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      if (typeof id !== "string" || !FOTO_KIMLIGI.test(id)) return { ok: false, kod: "foto_yok" };
+      const s = await kapi.belge(`ortam/${ortam}/ekipFoto/${id}`);
+      if (!s.ok) throw dbHata(s);
+      const foto = s.yok ? null : degerOku(s.belge.fields?.foto);
+      return fotoCoz(foto) ? { ok: true, foto } : { ok: false, kod: "foto_yok" };
+    });
+  }
+
+  /** Every team photo record of the environment (a Map id → data URL), for a backup. A record that is not a small picture is left out. Throws `.tablo` like `anlik`. */
+  async function fotolariOku(ortam) {
+    ortamDenetle(ortam);
+    const cikti = new Map();
+    for (const b of await koleksiyon(ortam, "ekipFoto")) {
+      const foto = b.alan.foto;
+      if (FOTO_KIMLIGI.test(b.id) && fotoCoz(foto)) cikti.set(b.id, foto);
+    }
+    return cikti;
+  }
+
+  /** A restore writes the photo records of a backup back (new or the same id overwritten, nothing removed), a few at a time. */
+  function fotolariYaz(ortam, fotolar) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      for (const [id, foto] of fotolar) if (!FOTO_KIMLIGI.test(id) || !fotoCoz(foto)) throw at("kitap_bozuk");
+      return kilitli(ortam, async () => {
+        const liste = [...fotolar];
+        for (let i = 0; i < liste.length; i += 50) {
+          const y = await kapi.yazdir((kk) => liste.slice(i, i + 50).map(([id, foto]) => ({ update: { name: `${kk}/ortam/${ortam}/ekipFoto/${id}`, fields: alanlarYaz({ foto }) } })));
+          if (!y.ok) throw at(y.kod, y.durum ? { durum: y.durum } : {});
+        }
+        return { ok: true, yazilan: liste.length };
+      });
+    });
+  }
+
   const DURUM_ADI = /^[a-z]{1,20}$/;
   const durumYolu = (ortam, ad) => {
     ortamDenetle(ortam);
@@ -975,6 +1057,9 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     bakimAyarla,
     durumOku,
     durumYaz,
+    fotoOku,
+    fotolariOku,
+    fotolariYaz,
   };
 }
 
