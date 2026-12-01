@@ -106,7 +106,8 @@ button.chip { cursor: pointer; }
 /* ---------- typographic helpers ---------- */
 .eyebrow { font-size: var(--fs-12); font-weight: var(--w-600); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
 .eyebrow .count { letter-spacing: 0; text-transform: none; font-size: var(--fs-13); }
-.muted { color: var(--ink-2); }
+/* a bare "bad" on a line of text is red (the instalment total mismatch, a missing letterhead); :where keeps the compound rules winning */
+:where(p, span, div, small).bad { color: var(--bad); }.muted { color: var(--ink-2); }
 .faint { color: var(--ink-3); }
 .small { font-size: var(--fs-13); }
 .serif { font-family: var(--font-paper); }
