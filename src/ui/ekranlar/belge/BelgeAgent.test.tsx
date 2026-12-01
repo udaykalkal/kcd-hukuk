@@ -50,7 +50,7 @@ describe("the Agent in the document window", () => {
     const sekmeler = within(screen.getByRole("tablist", { name: "Belge paneli" })).getAllByRole("tab");
     expect(sekmeler.map((s) => s.textContent)).toEqual(["Agent", "İçtihat", "Kontrol", "Alanlar", "Sürümler", "İş akışı"]);
     expect(sekmeler[0]?.getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByLabelText("Agent’a yazın")).toBeTruthy();
+    expect(screen.getByLabelText("Asistana yazın")).toBeTruthy();
   });
 
   it("holds the conversation of the dosya: what was said before the window opened is there", async () => {
@@ -88,9 +88,9 @@ describe("the right panel control of the document window", () => {
   it("has a header button that folds the panel to a strip with its icons, and shows it again", async () => {
     await ac();
     fireEvent.click(screen.getByRole("button", { name: "Belge panelini gizle" }));
-    expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
+    expect(screen.queryByLabelText("Asistana yazın")).toBeNull();
     expect(screen.getByRole("button", { name: "Kontrol" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Belge panelini göster" }));
-    expect(screen.getByLabelText("Agent’a yazın")).toBeTruthy();
+    expect(screen.getByLabelText("Asistana yazın")).toBeTruthy();
   });
 });
