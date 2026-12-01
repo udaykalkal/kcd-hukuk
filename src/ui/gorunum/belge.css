@@ -407,13 +407,13 @@
   .bw .bw-dosyachip { display: none; }
 }
 
-/* The editor region: toolbar, scrolling paper, dock. Only the paper area scrolls; the toolbar and dock never cover text. */
+/* The editor region: toolbar and scrolling paper. Only the paper area scrolls. */
 
 .bw .dw-paper-wrap.bw-kagit-yer { overflow: hidden; padding: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1 1 0; }
 
-.bw .bw-kab { --bw-dock-h: 0px; flex: 1 1 auto; min-height: 0; position: relative; }
+.bw .bw-kab { flex: 1 1 auto; min-height: 0; position: relative; }
 
-.bw .bw-kaydir { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right)) calc(var(--s-6) + var(--bw-dock-h, 0px)) max(var(--s-4), env(safe-area-inset-left)); }
+.bw .bw-kaydir { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right)) var(--s-6) max(var(--s-4), env(safe-area-inset-left)); }
 
 .bw .bw-sarma { flex: none; width: 100%; max-width: 54rem; margin: 0 auto; box-sizing: border-box; }
 
@@ -428,30 +428,6 @@
 .bw .bw-arac::-webkit-scrollbar { display: none; }
 
 .bw .bw-arac > * { flex: none; }
-
-/* Agent dock: its own scroll, at most 45 % of the editor; closed = one slim pill row. */
-
-.bw .bw-dock { flex: none; display: flex; flex-direction: column; max-height: 45%; min-height: 0; background: var(--surface); border-top: var(--hair) solid var(--line-strong); font-family: var(--font-ui); box-shadow: var(--shadow-overlay); }
-
-.bw .bw-dock-bas { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 4px var(--s-3); position: relative; box-sizing: border-box; max-height: 44px; }
-
-.bw .bw-dock[data-acik="kapali"] .bw-dock-bas { height: 44px; }
-
-.bw .bw-dock-tut { display: none; position: absolute; left: 50%; top: 4px; width: 2.25rem; height: 4px; margin-left: -1.125rem; border-radius: 2px; background: var(--line-strong); }
-
-.bw .bw-dock-dugme { gap: 6px; }
-
-.bw .bw-dock-ic { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s-4) calc(var(--s-6) + env(safe-area-inset-bottom)); }
-
-.bw .bw-dock[data-acik="kapali"] .bw-dock-ic { display: none; }
-
-.bw .bw-dock .bw-agent { max-width: none; margin: 0 0 var(--s-3); }
-
-.bw .bw-dock .bw-sen { max-width: none; }
-
-/* the primary action of a panel (Ara, Güçlendirilmiş sürümleri iste, Gözden geçir) stays visible at the dock's bottom */
-
-.bw .bw-dock .bw-sen-g > .btn-row, .bw .bw-dock .bw-sen > .btn-row { position: sticky; bottom: 0; z-index: 1; background: var(--surface); padding: var(--s-2) 0; margin-bottom: calc(-1 * var(--s-2)); box-shadow: 0 -1px 0 var(--line); }
 
 /* Paragraph pill: in the paper's right margin on wide editors, in a reserved right strip on mid widths, hidden on a phone. */
 
@@ -468,9 +444,6 @@
   .bw .bw-kaydir { padding: var(--s-2) max(8px, env(safe-area-inset-right)) var(--s-4) max(8px, env(safe-area-inset-left)); }
   .bw .paper.bw-kagit { padding: 1rem .9rem; box-shadow: none; min-height: 0; border-radius: var(--r-sm); line-height: 1.55; }
   .bw .bw-arac { order: 3; border-width: var(--hair) 0 0 0; }
-  .bw .bw-dock { order: 2; border-radius: var(--r-menu) var(--r-menu) 0 0; }
-  .bw .bw-dock-tut { display: block; }
-  .bw .bw-dock-bas { padding-top: 10px; }
 }
 
 .bw .bw-yandugme { display: inline-flex; }

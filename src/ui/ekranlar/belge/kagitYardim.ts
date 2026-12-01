@@ -1,4 +1,4 @@
-import type { MutableRefObject, ReactNode } from "react";
+import type { MutableRefObject } from "react";
 import type { BicimliParagraf, Paragraf, Secim } from "../../../alan/belge/sorgular";
 import type { SecimDurum, SecimIslemleri } from "./SecimAgent";
 
@@ -72,8 +72,6 @@ export interface KagitOzellikleri {
   onKararBirak?: ((veri: string, nokta: { x: number; y: number }) => void) | undefined;
   /** For a draft that came from a şablon: how far it has left it; null when the check is not shown. */
   sablon?: { sapma: number; donuldu: boolean; notlar: { yer: string; mevcut: string }[]; onDuzelt(): void; onGeriAl(): void } | null;
-  /** More of the Agent bar, drawn under the paragraph's own Agent card. */
-  ek?: ReactNode;
   asistanAlani?: HTMLElement | null | undefined;
   onAsistan?(): void;
   /** The Agent over selected words: its state and commands (absent without a model). */

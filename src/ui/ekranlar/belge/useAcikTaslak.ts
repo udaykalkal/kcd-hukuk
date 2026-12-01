@@ -13,19 +13,21 @@ export function useAcikTaslak(g: {
   kagit: RefObject<KagitIslemleri | null>;
   kim: string;
   simdi: string;
+  /** True while the paper is on screen (always on a page; in the docked view only on its Belge view). */
+  gorunur: () => boolean;
   setIleti: (i: Ileti) => void;
   atifEkle: (k: SecilenKarar) => boolean;
   emsalEkle: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined) => boolean;
   onKol: ((kol: AcikTaslak | null) => void) | undefined;
 }) {
-  const { guncel, kagit, kim, simdi, setIleti, atifEkle, emsalEkle, onKol } = g;
+  const { guncel, kagit, kim, simdi, gorunur, setIleti, atifEkle, emsalEkle, onKol } = g;
   /** "Taslağa uygula": an answer of the Agent goes into the paper (over the selection, else at the caret) as one undo step and one line in Sürümler. */
   const sonUygulama = useRef<Taslak["paragraflar"] | null>(null);
   function belgeBaglami() {
     const t = guncel();
     const secim = kagit.current?.hedef();
     if (!secim) return undefined;
-    return { ad: t.ad, kayitliSurum: t.surumler[0]?.no ?? 0, metin: taslakMetni(t), secilen: kagit.current?.secilen() ?? "", hedef: { belge: t.id, surum: icerikSurumu(t.paragraflar), secim } };
+    return { ad: t.ad, gorunur: gorunur(), sunuldu: Boolean(t.gonderim), kayitliSurum: t.surumler[0]?.no ?? 0, metin: taslakMetni(t), secilen: kagit.current?.secilen() ?? "", hedef: { belge: t.id, surum: icerikSurumu(t.paragraflar), secim } };
   }
   function hedefGecerli(hedef: OneriHedefi) {
     const t = guncel();

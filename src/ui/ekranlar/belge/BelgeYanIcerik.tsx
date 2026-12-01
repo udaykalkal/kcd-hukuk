@@ -26,7 +26,8 @@ export function BelgeYanIcerik(p: {
   setGorunum: (s: PanelSekme) => void;
   agentAyar: { simdi: Date; dosya: KonusmaDosyasi } | undefined;
   setAsistanAlani: (e: HTMLDivElement | null) => void;
-  senaryo: ReactNode;
+  /** "Emsalle güçlendir" for the selected claim, drawn at the top of the İçtihat tab. */
+  guclendir: ReactNode;
   onTaslakAc: ((id: string) => void) | undefined;
   acikTaslak: AcikTaslak;
   istem: { n: number; yazi: string; karar: { ad: string; metin: string } } | undefined;
@@ -50,7 +51,7 @@ export function BelgeYanIcerik(p: {
   setAlan: (a: Record<string, string>) => void;
   alanlariUygula: () => void;
 }) {
-  const { mode, taslak, simdi, kim, panel, sekmeler, setGorunum, agentAyar, setAsistanAlani, senaryo, onTaslakAc, acikTaslak, istem, ictihatPlug, emsalBaglami, ictihatSorgusu, kaynakca, setKaynakca, emsalEkle, atifEkle, alintiEkle, agenteVer, bulgular, dogrulanacakKayit, atifSonuc, atifBakiliyor, atifHatalari, atifKontroluYap, git, alan, setAlan, alanlariUygula } = p;
+  const { mode, taslak, simdi, kim, panel, sekmeler, setGorunum, agentAyar, setAsistanAlani, guclendir, onTaslakAc, acikTaslak, istem, ictihatPlug, emsalBaglami, ictihatSorgusu, kaynakca, setKaynakca, emsalEkle, atifEkle, alintiEkle, agenteVer, bulgular, dogrulanacakKayit, atifSonuc, atifBakiliyor, atifHatalari, atifKontroluYap, git, alan, setAlan, alanlariUygula } = p;
   const bosluklar = alanlar(taslak);
   const yabanci = turkceDisiHarf(taslak);
   const bos = bosluklarYeri(taslak);
@@ -79,7 +80,6 @@ export function BelgeYanIcerik(p: {
         {agentAyar ? (
           <div className="ag-sar dw-agent" hidden={panel !== "agent"}>
             <div ref={setAsistanAlani} />
-            {senaryo}
             <AsistanKonusma {...(onTaslakAc ? {onTaslakAc} : {})} simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={(ad,metin)=>{const yeni=taslakMetinden(ad,metin,simdi,kim,taslak.dosyaNo);if(onTaslakAc)onTaslakAc(yeni.id);else location.hash=(yeni.dosyaNo ? "#dosyalar?k="+encodeURIComponent(yeni.dosyaNo)+"&b=" : "#belgeler?b=")+encodeURIComponent(yeni.id);return yeni.id;}} taslak={acikTaslak} {...(istem ? { istem } : {})} />
           </div>
         ) : null}
@@ -88,6 +88,7 @@ export function BelgeYanIcerik(p: {
             <BelgeIctihat
               plug={ictihatPlug}
               emsal={emsalBaglami}
+              guclendir={guclendir}
               ust={atifBolumu}
               onEmsal={emsalEkle}
               ilkSorgu={ictihatSorgusu()}

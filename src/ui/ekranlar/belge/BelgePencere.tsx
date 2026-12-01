@@ -15,7 +15,7 @@ import { useOturumOpsiyonel } from "../../kancalar";
 import { useYanKontrol, YanPanel } from "../../ds";
 import { Ikon } from "../../app/Ikon";
 import { saat, yazdir } from "./belgeYardim";
-import { BelgeSenaryo } from "./BelgeSenaryo";
+import { EmsalleGuclendir } from "./EmsalleGuclendir";
 import { type SecilenKarar } from "./BelgeIctihat";
 import type { EmsalBaglami } from "./EmsalBul";
 import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
@@ -154,7 +154,7 @@ function SerbestBelge({
   const kayit = useBelgeKayit({ oturum, taslak, simdi, kim, dosya, guncel, setIleti, setPencere });
   const atif = useBelgeAtif({ oturum, ictihatPlug, baglandi, taslak, guncel, kagit, kim, simdi, setIleti });
   const { atifEkle, emsalEkle } = atif;
-  const { acikTaslak } = useAcikTaslak({ guncel, kagit, kim, simdi, setIleti, atifEkle, emsalEkle, onKol });
+  const { acikTaslak } = useAcikTaslak({ guncel, kagit, kim, simdi, gorunur: () => mode === "page" || gorunum === "paper", setIleti, atifEkle, emsalEkle, onKol });
   /** Asks the paper to scroll to a paragraph, and to put the caret in it when `odakla`. */
   function goster(id: string, odakla: boolean) {
     setOdakIste((o) => ({ id, odakla, n: (o?.n ?? 0) + 1 }));
@@ -227,9 +227,10 @@ function SerbestBelge({
       }
     : null;
 
-  const senaryo =
-    modelli && oturum && taslak.paragraflar.length > 0 && !taslak.gonderim ? (
-      <BelgeSenaryo
+  // "Emsalle güçlendir" lives in the İçtihat tab, for the selected claim
+  const guclendir =
+    modelli && oturum && ictihatSekmesi && taslak.paragraflar.length > 0 && !taslak.gonderim ? (
+      <EmsalleGuclendir
         b={{
           oturum: oturum.islem,
           simdi,
@@ -254,9 +255,8 @@ function SerbestBelge({
           },
           geriAl() {
             kagit.current?.geriAl();
-            taslakYaz(surumEkle(guncel(), kim, "Agent: öneri geri alındı", simdi));
+            taslakYaz(surumEkle(guncel(), kim, "Asistan: öneri geri alındı", simdi));
           },
-          git,
         }}
       />
     ) : undefined;
@@ -299,7 +299,7 @@ function SerbestBelge({
       setGorunum={setGorunum}
       agentAyar={agentAyar}
       setAsistanAlani={setAsistanAlani}
-      senaryo={senaryo}
+      guclendir={guclendir}
       onTaslakAc={onTaslakAc}
       acikTaslak={acikTaslak}
       istem={istem}
@@ -365,7 +365,6 @@ function SerbestBelge({
             odakIste={odakIste}
             islemRef={kagit}
             sablon={sablonKarti}
-            ek={agentAyar ? undefined : senaryo}
             asistanAlani={agentAyar ? asistanAlani : undefined}
             onAsistan={() => { yan.ac(); setGorunum("agent"); }}
             secimAgent={modelli ? secimAgent : undefined}

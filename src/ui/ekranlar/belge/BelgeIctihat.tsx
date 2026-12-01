@@ -28,6 +28,7 @@ export const KARAR_SURUKLE = "application/x-kcd-karar";
 export function BelgeIctihat({
   plug,
   emsal,
+  guclendir,
   ust,
   onEmsal,
   ilkSorgu,
@@ -40,6 +41,8 @@ export function BelgeIctihat({
   plug: IctihatPlug;
   /** The emsal work (§4i A); null without a model key: the tab is then the search alone, with one line saying why. */
   emsal: EmsalBaglami | null;
+  /** "Emsalle güçlendir" for the selected claim, drawn first. */
+  guclendir?: ReactNode;
   /** The Atıf kontrolü of the draft, drawn under the emsal work. */
   ust?: ReactNode;
   /** A decision of the emsal work goes into the draft; false when nothing could be put in. */
@@ -104,6 +107,7 @@ export function BelgeIctihat({
 
   return (
     <div className="bic">
+      {guclendir}
       {calisma ? <EmsalBul
           plug={plug}
           baglam={calisma}

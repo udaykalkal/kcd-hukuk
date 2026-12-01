@@ -40,11 +40,11 @@ afterEach(() => {
 });
 
 describe("editor layout: the paper is the hero", () => {
-  it("regions come in the order header, toolbar, paper area, dock", async () => {
+  it("regions come in the order header, toolbar, paper area (no dock any more)", async () => {
     await ac();
     const kab = document.querySelector(".bw-kab") as HTMLElement;
     const sira = [...kab.children].map((c) => c.className.split(" ")[0]);
-    expect(sira).toEqual(["bw-arac", "bw-kaydir", "bw-dock"]);
+    expect(sira).toEqual(["bw-arac", "bw-kaydir"]);
     const pencere = document.querySelector(".docwin") as HTMLElement;
     expect(pencere.firstElementChild?.classList.contains("bw-h")).toBe(true);
   });
@@ -66,11 +66,9 @@ describe("editor layout: the paper is the hero", () => {
     expect(k).toContain("max-height: 2.75rem");
   });
 
-  it("the paper area scrolls on its own and keeps room for the dock; the dock has its own scroll and a 45 % cap", async () => {
+  it("the paper area scrolls on its own", async () => {
     await ac();
-    expect(kural(".bw .bw-kaydir")).toMatch(/overflow-y: auto[\s\S]*padding:.*--bw-dock-h/);
-    expect(kural(".bw .bw-dock-ic")).toContain("overflow-y: auto");
-    expect(kural(".bw .bw-dock")).toContain("max-height: 45%");
+    expect(kural(".bw .bw-kaydir")).toContain("overflow-y: auto");
     expect(kural(".bw .dw-paper-wrap.bw-kagit-yer")).toContain("overflow: hidden");
   });
 
@@ -87,30 +85,23 @@ describe("editor layout: the paper is the hero", () => {
     expect(CSS).toContain("@container (min-width: 1100px) { .bw .bw-yan { right: auto; left: calc(100% + 8px); } }");
   });
 
-  it("the dock is one slim Agent row when closed, opens with the button, and closes with × and Esc", async () => {
-    await ac();
-    const dock = document.querySelector(".bw-dock") as HTMLElement;
-    expect(dock.getAttribute("data-acik")).toBe("kapali");
-    fireEvent.click(screen.getByRole("button", { name: "Agent bölümünü aç" }));
-    expect(dock.getAttribute("data-acik")).toBe("acik");
-    expect(dock.querySelector(".bw-sen-sec")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
-    expect(dock.getAttribute("data-acik")).toBe("kapali");
-    fireEvent.click(screen.getByRole("button", { name: "Agent bölümünü aç" }));
-    fireEvent.keyDown(dock.querySelector(".bw-sen-sec") as HTMLElement, { key: "Escape" });
-    expect(dock.getAttribute("data-acik")).toBe("kapali");
-  });
-
   it("the paragraph door opens the bubble inside the paper's column, not the dock", async () => {
     await ac();
     odakla("Birinci paragraf");
     fireEvent.click(await screen.findByRole("button", { name: "Paragrafı düzelt" }));
     expect(screen.getByRole("toolbar", { name: "Seçili metin için Asistan" }).closest(".bw-sarma")).toBeTruthy();
-    expect((document.querySelector(".bw-dock") as HTMLElement).getAttribute("data-acik")).toBe("kapali");
+  });
+
+  it("18-B-03: no scenario bar and no dock under the paper, with a model", async () => {
+    await ac();
+    expect(document.querySelector(".bw-dock")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Agent işi" })).toBeNull();
+    expect(screen.queryByLabelText("Agent işleri")).toBeNull();
+    for (const ad of ["İddiayı güçlendir", "Taslağı gözden geçir"]) expect(screen.queryByRole("button", { name: ad })).toBeNull();
   });
 });
 
-describe("editor layout, round 2: phone room, closed dock, pill, dock footer, header", () => {
+describe("editor layout, round 2: phone room, pill, header", () => {
   it("phone: while a draft is open the page title row and the bottom tab bar are hidden, a back link stays in the header", async () => {
     await ac();
     expect(document.body.classList.contains("belge-acik")).toBe(true);
@@ -124,47 +115,9 @@ describe("editor layout, round 2: phone room, closed dock, pill, dock footer, he
     expect(document.body.classList.contains("belge-acik")).toBe(false);
   });
 
-  it("the closed dock row is at most 44 px", () => {
-    const k = kural(".bw .bw-dock-bas");
-    expect(k).toContain("max-height: 44px");
-    expect(CSS).toMatch(/\.bw \.bw-dock\[data-acik="kapali"\] \.bw-dock-bas \{[^}]*height: 44px/);
-  });
-
-  it("the dock starts closed, does not open itself on resize or caret moves, and is closed again for another draft", async () => {
-    await ac();
-    const dock = () => document.querySelector(".bw-dock") as HTMLElement;
-    fireEvent(window, new Event("resize"));
-    fireEvent(window, new Event("orientationchange"));
-    document.dispatchEvent(new Event("selectionchange"));
-    expect(dock().getAttribute("data-acik")).toBe("kapali");
-    fireEvent.click(screen.getByRole("button", { name: "Agent bölümünü aç" }));
-    fireEvent(window, new Event("resize"));
-    expect(dock().getAttribute("data-acik")).toBe("acik");
-  });
-
-  it("another draft in the same window starts with the dock closed", async () => {
-    const o = sahteOturum({ model: { sample: async () => ({ text: "x", model: "m" }) } });
-    await o.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
-    await o.oturum.baglan();
-    await o.oturum.kisiSec("ayse@example.test", "gizli1");
-    const a = taslakMetinden("Dilekçe", "Bir\n\nİki", "2026-11-22T10:00:00Z", "oturum", "D-0118");
-    const b = taslakMetinden("Cevap", "Üç\n\nDört", "2026-11-22T10:00:00Z", "oturum", "D-0118");
-    const goster = (id: string) => <OturumSaglayici oturum={o.oturum}><Bagli id={id} /></OturumSaglayici>;
-    const r = render(goster(a.id));
-    fireEvent.click(screen.getByRole("button", { name: "Agent bölümünü aç" }));
-    expect(document.querySelector(".bw-dock")?.getAttribute("data-acik")).toBe("acik");
-    r.rerender(goster(b.id));
-    expect(document.querySelector(".bw-dock")?.getAttribute("data-acik")).toBe("kapali");
-  });
-
   it("the paragraph pill is placed by its own top, not by the old fixed-corner rule", () => {
     expect(CSS).not.toMatch(/\.bw-yan \{[^}]*top: auto !important/);
     expect(kural(".bw .bw-yan")).toContain("position: absolute");
-  });
-
-  it("the dock content keeps room for the sticky action row and the safe area; the action rows stick to the dock bottom", () => {
-    expect(kural(".bw .bw-dock-ic")).toMatch(/padding:[^;]*env\(safe-area-inset-bottom\)/);
-    expect(CSS).toMatch(/\.bw \.bw-dock \.bw-sen-g > \.btn-row[^{]*\{[^}]*position: sticky; bottom: 0/);
   });
 
   it("header: the title shrinks last, the status chip shortens below 900 px and is never cut mid-word", async () => {

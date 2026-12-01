@@ -8,20 +8,22 @@ import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { icerikSurumu, dosyaMesajiEkle, sohbetDeposu } from "./sohbetDurum";
 import { BelgePencere } from "./BelgePencere";
+import { acikBelgeBolumu } from "./istemTest";
 import { bloklar, sec } from "./kagitTest";
-import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
+import { taslakBul, taslakMetinden, taslakSil, taslakYaz, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 const AN = new Date("2026-11-23T07:00:00Z");
 
+let sonKol: { baglam(): object | undefined } | null = null;
 function Bagli({ id }: { id: string }) {
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const taslak = liste.find((t) => t.id === id);
   if (!taslak) return <p>silindi</p>;
-  return <BelgePencere taslak={taslak} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} agent={{ simdi: AN, dosya: { kayitNo: "D-0118", baslik: "Alacak davası", klasor: "" } }} />;
+  return <BelgePencere taslak={taslak} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} agent={{ simdi: AN, dosya: { kayitNo: "D-0118", baslik: "Alacak davası", klasor: "" } }} onKol={(k) => { sonKol = k; }} />;
 }
 
-async function ac() {
-  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "x", model: "sahte" }) } });
+async function ac(sample: (istem: string) => Promise<{ text: string; model: string }> = async () => ({ text: "x", model: "sahte" })) {
+  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample } });
   await isaretciSec(t.depo, SAHTE_BAGLANTI_DOSYASI, () => "u0", AN);
   const taslak = taslakMetinden("Cevap dilekçesi", "Birinci paragraf\n\nİkinci paragraf", "2026-11-22T10:00:00Z", "oturum", "D-0118");
   render(<OturumSaglayici oturum={t.oturum}><Bagli id={taslak.id} /></OturumSaglayici>);
@@ -46,7 +48,7 @@ const metinler = (id: string) => (taslakBul(id)?.paragraflar ?? []).map((p) => p
 describe("the Agent in the document window", () => {
   it("is the first tab of the right panel and the window opens on it when the draft came from the Agent", async () => {
     await ac();
-    expect(screen.queryByRole("button", { name: "Agent bölümünü aç" })).toBeNull();
+    expect(document.querySelector(".bw-dock")).toBeNull();
     const sekmeler = within(screen.getByRole("tablist", { name: "Belge paneli" })).getAllByRole("tab");
     expect(sekmeler.map((s) => s.textContent)).toEqual(["Agent", "İçtihat", "Kontrol", "Alanlar", "Sürümler", "İş akışı"]);
     expect(sekmeler[0]?.getAttribute("aria-selected")).toBe("true");
@@ -81,6 +83,35 @@ describe("the Agent in the document window", () => {
     sec(0, 0);
     fireEvent.click(screen.getByRole("button", { name: "Taslağa uygula" }));
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinciEK paragraf"]);
+  });
+});
+
+describe("18-B-03: the review of the draft is the /gözden job of the composer", () => {
+  it("/gözden with Enter sets the chip and Gönder sends the open draft once as the open document", async () => {
+    const istemler: string[] = [];
+    await ac(async (istem) => {
+      istemler.push(istem);
+      return { text: "Gözlem yok.", model: "sahte" };
+    });
+    const kutu = screen.getByLabelText("Asistana yazın");
+    fireEvent.change(kutu, { target: { value: "/gözden" } });
+    fireEvent.keyDown(kutu, { key: "Enter" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
+    });
+    await waitFor(() => expect(istemler).toHaveLength(1));
+    expect(acikBelgeBolumu(istemler[0] ?? "")).toContain("Birinci paragraf");
+    expect(istemler[0]!.split("İkinci paragraf").length - 1).toBe(1);
+  });
+});
+
+describe("the handle the composer gets of the open draft (lane A's message 2)", () => {
+  it("its context says whether the document is on screen and whether it was filed", async () => {
+    const id = await ac();
+    expect(sonKol?.baglam()).toMatchObject({ gorunur: true, sunuldu: false });
+    const t = taslakBul(id)!;
+    act(() => taslakYaz({ ...t, gonderim: { kanal: "UYAP", tarih: "2026-11-22", kim: "oturum" } as never }));
+    expect(sonKol?.baglam()).toMatchObject({ gorunur: true, sunuldu: true });
   });
 });
 

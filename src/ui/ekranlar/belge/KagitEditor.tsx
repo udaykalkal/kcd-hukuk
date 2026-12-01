@@ -25,7 +25,6 @@ import { KARAR_SURUKLE } from "./BelgeIctihat";
 import { SecimBalon, SecimKarti } from "./SecimAgent";
 import { balonYeri, type BalonYeri } from "./secimBalonYeri";
 import { KagitAraclari } from "./KagitAraclari";
-import { KagitDock } from "./KagitDock";
 import { beforeInputIsle, disaridanEkle as disaridanEkleIsle, kopyalaIsle, secilenMetin as secilenMetinIsle, secimiDegistir as secimiDegistirIsle, yapistirIsle, type KagitBaglami } from "./kagitGirdi";
 import { ayniParagraflar, domdanOku, secimOku, secimYaz } from "./kagitDom";
 import { ayniSecim, idUretici, imlec, type KagitIslemleri, type KagitOzellikleri, type Sonuc } from "./kagitYardim";
@@ -48,7 +47,6 @@ export function KagitEditor({
   islemRef,
   onKararBirak,
   sablon,
-  ek,
   asistanAlani,
   onAsistan,
   secimAgent,
@@ -274,19 +272,13 @@ export function KagitEditor({
   const p0 = secim ? paragraflar[secim.bas.p] : undefined;
   const isaret = secim ? isaretDurumu(paragraflar, secim) : { k: false, i: false, a: false };
   const hiza = p0?.hiza ?? (secim ? (rolHizalari(paragraflar)[secim.bas.p] ?? "sol") : "sol");
-  const dockVar = !!ek;
-  const [dockAcik, setDockAcik] = useState(false);
-  // every draft starts with the dock closed; only the button opens it, never a resize
-  useEffect(() => {
-    setDockAcik(false);
-  }, [taslakId]);
   const secimKarti = secimAgent && (secimAgent.durum.akis || secimAgent.durum.hata || secimAgent.durum.red || secimAgent.durum.oneri) ? <SecimKarti durum={secimAgent.durum} islem={secimAgent.islem} /> : null;
   const panelGerekli = Boolean(secimKarti);
   useEffect(() => {
     if (panelGerekli && asistanAlani !== undefined) onAsistan?.();
   }, [panelGerekli]);
   return (
-    <div className="bw-kab" onKeyDown={(e) => { if (e.key === "Escape" && secimAgent) { setCubukAcik(false); if (secimAgent.durum.oneri || secimAgent.durum.hata || secimAgent.durum.red) secimAgent.islem.vazgec(); } }} data-dock={dockVar ? (dockAcik ? "acik" : "kapali") : "yok"} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); setCubukAcik(false); son.current.onOdak(null); } }}>
+    <div className="bw-kab" onKeyDown={(e) => { if (e.key === "Escape" && secimAgent) { setCubukAcik(false); if (secimAgent.durum.oneri || secimAgent.durum.hata || secimAgent.durum.red) secimAgent.islem.vazgec(); } }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); setCubukAcik(false); son.current.onOdak(null); } }}>
       {duzenlenebilir ? (
         <KagitAraclari g={{ p0, isaret, hiza, gerilebilir: gecmis.current.geri.length > 0, yinelenebilir: gecmis.current.ileri.length > 0, uygula, isaretDegistir, hizala, geri, ileri }} />
       ) : null}
@@ -354,9 +346,6 @@ export function KagitEditor({
       {asistanAlani === undefined ? secimKarti : null}
       </div>
       {asistanAlani && secimKarti ? createPortal(secimKarti, asistanAlani) : null}
-      {asistanAlani === undefined && dockVar ? (
-        <KagitDock dockAcik={dockAcik} setDockAcik={setDockAcik} kart={null} ek={ek} />
-      ) : null}
     </div>
   );
 }
