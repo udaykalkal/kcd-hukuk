@@ -1024,7 +1024,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   async function okumaOnbellegi() {
     if (onbellekId) return onbellekId;
     await koklerAl();
-    const ebeveyn = kokler?.uygulama ?? "root";
+    // no application folder bound: nothing is created, least of all in the personal Drive root (the program never deletes, so it would stay there)
+    const ebeveyn = kokler?.uygulama;
+    if (!ebeveyn) throw { kod: "klasor_yok" };
     const isim = "KCD Hukuk · okuma önbelleği";
     const q = `'${ebeveyn}' in parents and name = '${tirnak(isim)}' and mimeType = '${KLASOR}' and trashed = false`;
     const v = await driveIste(`${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id)")}&pageSize=1&supportsAllDrives=true&includeItemsFromAllDrives=true`);
@@ -1758,7 +1760,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         res.writeHead(y.status === 401 ? 502 : y.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
         return res.end(b);
       } catch (e) {
-        if (e && typeof e.kod === "string") return yanit(res, e.kod === "izin_yok" ? 403 : e.kod === "okunamadi" || e.kod === "buyuk" ? 422 : 502, { kod: e.kod });
+        if (e && typeof e.kod === "string") return yanit(res, e.kod === "izin_yok" ? 403 : e.kod === "klasor_yok" ? 400 : e.kod === "okunamadi" || e.kod === "buyuk" ? 422 : 502, { kod: e.kod });
         // not reachable: the machine is off or still coming up; this only reports, it never starts the machine
         if (uyku.ayarli() && (await uyku.durum({})).durum !== "bilinmiyor") return yanit(res, 503, { kod: "ictihat_uyuyor" });
         return yanit(res, 502, { kod: "ictihat_ulasilamadi" });
@@ -1880,7 +1882,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         return yanit(res, 404, { kod: "adres_yok" });
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "baglanti_yok";
-        return yanit(res, kod === "giris_yok" ? 401 : kod === "izin_yok" ? 403 : kod === "okunamadi" || kod === "buyuk" ? 422 : 502, { kod });
+        return yanit(res, kod === "giris_yok" ? 401 : kod === "izin_yok" ? 403 : kod === "klasor_yok" ? 400 : kod === "okunamadi" || kod === "buyuk" ? 422 : 502, { kod });
       }
     }
 

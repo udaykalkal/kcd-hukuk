@@ -472,8 +472,9 @@ test("UYAP belgesi (.udf): metin, sıkıştırılmış ya da düz zip içinden o
 });
 
 /** The office around the stand-in Drive: its bound folders are rows of the settings workbook in the database. */
-async function driveOfisi(getir) {
-  return ofisli(getir, [[1, "KLASÖRLER", [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"], ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"], ["müvekkil kökü", "AYH", "kokAYH0000000001", "AYH", "YOK"], ["mali yeri (D-2)", "KCD", "ozelKlasor0000001", "Gelir (özel)", "VAR"], ["yedekler", "KCD", "yedekKlasor000001", "Yedekler", "VAR"]]]]);
+async function driveOfisi(getir, { uygulama = true } = {}) {
+  // `uygulama`: the office's application folder is bound (the reading copies of converted files are kept there); without it they are refused
+  return ofisli(getir, [[1, "KLASÖRLER", [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"], ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"], ["müvekkil kökü", "AYH", "kokAYH0000000001", "AYH", "YOK"], ["mali yeri (D-2)", "KCD", "ozelKlasor0000001", "Gelir (özel)", "VAR"], ["yedekler", "KCD", "yedekKlasor000001", "Yedekler", "VAR"], ...(uygulama ? [["uygulama", "KCD", "uygulamaKlasor001", "KCD Uygulama", "VAR"]] : [])]]]);
 }
 
 /** A stand-in Drive: folders and files with parents. The office's KLASÖRLER tab is in the database (`driveOfisi`). */
@@ -489,6 +490,7 @@ function sahteDrive() {
     ozelKlasor0000001: { name: "Kişisel", mimeType: "application/vnd.google-apps.folder", parents: ["hesapKoku"] },
     kokAYH0000000001: { name: "AYH", mimeType: "application/vnd.google-apps.folder", parents: ["hesapKoku"] },
     ayhKlasor00000001: { name: "AYH müvekkil", mimeType: "application/vnd.google-apps.folder", parents: ["kokAYH0000000001"] },
+    uygulamaKlasor001: { name: "KCD Uygulama", mimeType: "application/vnd.google-apps.folder", parents: ["hesapKoku"] },
     ozelBelge00000001: { name: "Kişisel rapor.pdf", mimeType: "application/pdf", parents: ["ozelKlasor0000001"], ocr: "gizli" },
   };
   const kayit = { kopya: [], silinen: [], istek: [] };
@@ -605,6 +607,24 @@ test("belgeler: yalnız bağlı klasörlerin altı görünür, listelenir, aran�
   // only GET is accepted here, and no DELETE is ever sent to Drive: the program cannot delete a file
   assert.equal((await fetch(`${a.taban}/aktarici/belge/metin?id=belgeGdoc00000001`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0" } })).status, 405);
   assert.equal(d.kayit.istek.filter((x) => x.startsWith("DELETE")).length, 0);
+  await a.kapat();
+});
+
+test("okuma kopyası: uygulama klasörü bağlı değilse dönüştürme 400 klasor_yok verir ve hiçbir şey oluşturmaz (kişisel kök kullanılmaz)", async () => {
+  const d = sahteDrive();
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, (await driveOfisi(d.getir, { uygulama: false })).getir);
+  const al = async (yol) => {
+    const y = await fetch(a.taban + yol, { headers: cerez("uye@example.test") });
+    return { durum: y.status, g: await y.json() };
+  };
+  // a converted file (PDF) needs the reading cache: refused, nothing created, nothing sent to the root
+  const pdf = await al("/aktarici/belge/metin?id=belgePdf000000001");
+  assert.deepEqual([pdf.durum, pdf.g], [400, { kod: "klasor_yok" }]);
+  assert.equal(d.kayit.kopya.length, 0);
+  assert.equal(d.kayit.istek.some((x) => x.startsWith("POST /drive/v3/files")), false, "no folder or copy request is sent");
+  assert.equal(d.kayit.istek.some((x) => /^(POST|PATCH|PUT|DELETE)/.test(x) && x !== "POST /token"), false, "only the sign-in token is asked for");
+  // a Google Doc needs no copy and still reads
+  assert.equal((await al("/aktarici/belge/metin?id=belgeGdoc00000001")).g.metin, "Cevap dilekçesi metni");
   await a.kapat();
 });
 
