@@ -19,3 +19,4 @@ export { kurusMetni, paraBicimle, paraKurus, ParaAlani } from "./ParaAlani";
 export { TarihAlani, tarihCoz, tarihMetni, type TarihKisayol } from "./TarihAlani";
 export { Avatar, avatarHarfleri, avatarTonu, type AvatarBoyut } from "./Avatar";
 export { AramaliSecim, secimSuz, type SecimSecenegi } from "./AramaliSecim";
+export { Segment, type SegmentSecenegi } from "./Segment";
