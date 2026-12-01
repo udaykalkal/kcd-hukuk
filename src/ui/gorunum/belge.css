@@ -388,7 +388,7 @@
 
 .bw .bw-h .dw-meta > * { flex: none; white-space: nowrap; }
 
-.bw .bw-geri { display: inline-flex; flex: none; }
+.bw .bw-geri { display: inline-flex; flex: none; width: auto; padding-inline: var(--s-2); white-space: nowrap; }
 
 @media (max-width: 899px) { .bw .durum-uzun { display: none; } }
 
@@ -445,6 +445,7 @@
   .bw .bw-yan { display: none; }
   /* on a phone the back link is its arrow alone: the title and the status keep the room */
   .bw .bw-geri-ad { display: none; }
+  .bw .bw-geri { width: var(--h-ctl); padding-inline: 0; justify-content: center; }
   .bw .bw-kaydir { padding: var(--s-2) max(8px, env(safe-area-inset-right)) var(--s-4) max(8px, env(safe-area-inset-left)); }
   .bw .paper.bw-kagit { padding: 1rem .9rem; box-shadow: none; min-height: 0; border-radius: var(--r-sm); line-height: 1.55; }
   .bw .bw-arac { order: 3; border-width: var(--hair) 0 0 0; }

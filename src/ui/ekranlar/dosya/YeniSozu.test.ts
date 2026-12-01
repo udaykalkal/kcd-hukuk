@@ -24,3 +24,11 @@ describe("19-UA-10 one filled button per view", () => {
     }
   });
 });
+
+describe("19-UA (look, rule 7) the file page's tab row is the shared Segment: no scroll arrow, no cut letter", () => {
+  it("Dosya.tsx draws its tabs with Segment, not the old Sekmeler with arrows", () => {
+    const k = readFileSync(resolve(klasor, "Dosya.tsx"), "utf8");
+    expect(k).toContain("<Segment");
+    expect(k).not.toContain("<Sekmeler");
+  });
+});

@@ -8,7 +8,7 @@ import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Bolum, BolumBos, ListeSatiri, Pencere, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
+import { Bolum, BolumBos, ListeSatiri, Pencere, Segment, useYanKontrol, YanPanel } from "../../ds";
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
@@ -323,7 +323,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
               }}
             />
           <div className="dy-sekmeler">
-            <Sekmeler etiket="Dosya sekmeleri" sekmeler={sekmeler} secili={sekme} onSec={(id) => setSekme(id as Sekme)} />
+            <Segment etiket="Dosya sekmeleri" secenekler={sekmeler} deger={sekme} onDegis={(id) => setSekme(id as Sekme)} />
           </div>
           <div className="tab-body" role="tabpanel">
             {sekme==="hazirlik" && <DurusmaHazirligi key={[o.profil?.kisa, kayit, sira.find(r => r.tur === "durusma" && !r.bekliyor)?.anahtar, sira.find(r => r.tur === "durusma" && r.bekliyor)?.anahtar].join("|")} kisi={o.profil?.kisa ?? ""} no={kayit} sira={sira} isSayisi={acikIs} belgeSayisi={yazilanlar.length} git={setSekme}/>}
