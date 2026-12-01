@@ -26,14 +26,17 @@
 /* TarihAlani */
 .tarih-alani { position: relative; display: grid; gap: 4px; }
 .tarih-sira { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.tarih-sira { flex-wrap: nowrap; }
 .tarih-sira > .btn { flex: none; padding: 0 8px; }
-.tarih-girdi { flex: 1 1 112px; min-width: 112px; font-variant-numeric: tabular-nums; }
+.tarih-alan { position: relative; flex: 1 1 112px; min-width: 112px; }
+.tarih-girdi { width: 100%; padding-right: 36px; font-variant-numeric: tabular-nums; }
+.tarih-takvim { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
 .tarih-hata { margin: 0; }
 .tarih-pencere { border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); padding: var(--s-2); width: min(268px, 100%); }
 .tarih-baslik { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-13); font-weight: var(--w-600); margin-bottom: var(--s-1); }
 .tarih-izgara { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
 .tarih-gun-ad { font-size: var(--fs-12); color: var(--ink-2); }
-.tarih-gun { height: 30px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.tarih-gun { height: var(--h-ctl); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
   .tarih-gun:hover { background: var(--accent-wash); }
 }
@@ -59,3 +62,4 @@
 .as-kod { flex: none; color: var(--ink-3); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
 .as-bos { padding: var(--s-3); color: var(--ink-3); font-size: var(--fs-13); }
 @media (max-width: 768px) { .as-secenek { min-height: var(--h-touch); } .as-temizle { width: var(--h-touch); height: var(--h-touch); right: 0; } }
+@media (max-width: 768px) { .tarih-takvim, .tarih-kisayol, .tarih-baslik .btn { min-width: var(--h-touch); height: var(--h-touch); } .tarih-pencere { width: min(320px, 100%); } .tarih-gun { height: var(--h-touch); } }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { kurusMetni, paraBicimle, paraKurus, ParaAlani } from "./ParaAlani";
 import { TarihAlani, tarihCoz, tarihMetni } from "./TarihAlani";
 
@@ -122,13 +122,55 @@ describe("TarihAlani", () => {
     expect(screen.getByRole("alert").textContent).toContain("GG.AA.YYYY");
   });
 
-  it("Bugün and Yarın fill the field from the given clock, also over a month end", () => {
+  it("one quick choice only: Bugün fills the field from the given clock, there is no Yarın and no loose Takvim word (19-DS-02, replaces the Bugün and Yarın pair)", () => {
     render(<Tarih simdi={new Date("2026-11-30T09:00:00Z")} />);
+    expect(screen.queryByRole("button", { name: "Yarın" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Dün" })).toBeNull();
+    expect(screen.queryByText("Takvim")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Bugün" }));
     expect(screen.getByTestId("iso").textContent).toBe("2026-11-30");
-    fireEvent.click(screen.getByRole("button", { name: "Yarın" }));
-    expect(screen.getByTestId("iso").textContent).toBe("2026-12-01");
-    expect((screen.getByLabelText("Tarih") as HTMLInputElement).value).toBe("01.12.2026");
+    expect((screen.getByLabelText("Tarih") as HTMLInputElement).value).toBe("30.11.2026");
+  });
+
+  it("kisayol=\"dun\" offers Dün (a service date), also over a month start; kisayol=\"yarin\" offers Yarın; false offers none", () => {
+    const { rerender } = render(<TarihAlani id="t" deger="" onDegis={() => undefined} simdi={new Date("2026-12-01T09:00:00Z")} kisayol="dun" />);
+    expect(screen.queryByRole("button", { name: "Bugün" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Dün" })).toBeTruthy();
+    rerender(<TarihAlani id="t" deger="" onDegis={() => undefined} kisayol="yarin" />);
+    expect(screen.getByRole("button", { name: "Yarın" })).toBeTruthy();
+    rerender(<TarihAlani id="t" deger="" onDegis={() => undefined} kisayol={false} />);
+    expect(screen.queryByRole("button", { name: "Bugün" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yarın" })).toBeNull();
+  });
+
+  it("Dün fills the day before today", () => {
+    const sec = vi.fn();
+    render(<TarihAlani id="t" deger="" onDegis={sec} simdi={new Date("2026-12-01T09:00:00Z")} kisayol="dun" />);
+    fireEvent.click(screen.getByRole("button", { name: "Dün" }));
+    expect(sec).toHaveBeenLastCalledWith("2026-11-30");
+  });
+
+  it("the calendar button sits in the field and is reached by keyboard: arrows move days across months, Enter picks, Escape returns to the button", () => {
+    render(<Tarih ilk="2026-12-31" simdi={new Date("2026-12-01T09:00:00Z")} />);
+    const dugme = screen.getByRole("button", { name: "Takvimden seç" });
+    fireEvent.click(dugme);
+    expect(dugme.getAttribute("aria-expanded")).toBe("true");
+    const gun = () => document.activeElement as HTMLElement;
+    expect(gun().getAttribute("data-iso")).toBe("2026-12-31");
+    fireEvent.keyDown(gun(), { key: "ArrowRight" });
+    expect(gun().getAttribute("data-iso")).toBe("2027-01-01");
+    expect(screen.getByRole("grid", { name: "Ocak 2027" })).toBeTruthy();
+    fireEvent.keyDown(gun(), { key: "ArrowDown" });
+    expect(gun().getAttribute("data-iso")).toBe("2027-01-08");
+    fireEvent.keyDown(gun(), { key: "PageUp" });
+    expect(gun().getAttribute("data-iso")).toBe("2026-12-08");
+    fireEvent.click(gun());
+    expect(screen.getByTestId("iso").textContent).toBe("2026-12-08");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Takvimden seç" }));
+    fireEvent.click(screen.getByRole("button", { name: "Takvimden seç" }));
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+    expect(screen.queryByRole("grid")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Takvimden seç" }));
   });
 
   it("the small calendar opens on the typed month and picks a day", () => {

@@ -16,6 +16,6 @@ export { RakamKarti, RakamKutusu } from "./RakamKarti";
 export { useYogunluk } from "./yogunluk";
 export { useSaatYuksekligi } from "./useSaatYuksekligi";
 export { kurusMetni, paraBicimle, paraKurus, ParaAlani } from "./ParaAlani";
-export { TarihAlani, tarihCoz, tarihMetni } from "./TarihAlani";
+export { TarihAlani, tarihCoz, tarihMetni, type TarihKisayol } from "./TarihAlani";
 export { Avatar, avatarHarfleri, avatarTonu, type AvatarBoyut } from "./Avatar";
 export { AramaliSecim, secimSuz, type SecimSecenegi } from "./AramaliSecim";
