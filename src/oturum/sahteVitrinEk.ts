@@ -6,6 +6,13 @@
  */
 type Katman = Record<string, Record<string, Record<string, string>[]>>;
 
+/**
+ * The program reads every "BİTEN" tab under the headings of the first one, so the older tabs (which hold only a key heading in the base
+ * office) must take the same columns in the same order as "BİTEN 2026": a row here lists every column, empty where it has nothing.
+ */
+const BITEN_SUTUNLARI = ["KCD NO", "TARİH", "GÜN", "SAAT", "DAVACI", "DAVALI", "MAHKEME", "DOSYA NO", "DAVA KONUSU", "DOSYA KCD NO", "OFİS", "NOT", "SONUÇ", "SON GÜNCELLEME", "KAYNAK", "SONUÇ TÜRÜ", "LEHE / ALEYHE", "DURUŞMA ŞEKLİ", "ÖNCEKİ DURUŞMA", "KATILAN", "TAKVİM KİMLİĞİ"]; // katman: baslik-degil
+const bitenSatiri = (r: Record<string, string>): Record<string, string> => Object.fromEntries(BITEN_SUTUNLARI.map((b) => [b, r[b] ?? ""]));
+
 export const VITRIN_EK: Katman = {
   muvekkilListesiId00001: {
     MÜVEKKİLLER: [{ "KCD NO": "M-0009", "AD / UNVAN": "Nehir Lojistik Ltd", "DURUM": "Aktif", "DERDEST DOSYA": "1", "TOPLAM DOSYA": "1", "TÜR": "Tüzel kişi" }], // katman: baslik-degil
@@ -18,6 +25,13 @@ export const VITRIN_EK: Katman = {
   durusmaListesiId000001: {
     DURUŞMALAR: [
       { "KCD NO": "H-0102", "TARİH": "@+12", "SAAT": "10:00", "DAVACI": "Kurgu Ltd", "DAVALI": "Nehir Lojistik Ltd", "MAHKEME": "İstanbul 5. Asliye Ticaret Mahkemesi", "DOSYA NO": "2026/733", "DOSYA KCD NO": "D-0007" }, // katman: baslik-degil
+    ],
+    // the older "BİTEN" tabs hold only their key heading in the base office: a row each gives them the headings the program reads them by
+    "BİTEN 2025": [ // katman: baslik-degil
+      bitenSatiri({ "KCD NO": "H-0098", "TARİH": "@-400", "SAAT": "11:15", "DAVACI": "Kurgu Ltd", "DAVALI": "Ece İnşaat", "MAHKEME": "İstanbul 2. Asliye Hukuk Mahkemesi", "DOSYA KCD NO": "D-0001", "SONUÇ": "Tensip duruşması yapıldı, taraflara süre verildi", "SONUÇ TÜRÜ": "Ara karar" }), // katman: baslik-degil
+    ],
+    "BİTEN 2024": [ // katman: baslik-degil
+      bitenSatiri({ "KCD NO": "H-0042", "TARİH": "@-700", "SAAT": "10:00", "DAVACI": "Borsan CNC Sanayi", "DAVALI": "Deneme Ltd", "MAHKEME": "İstanbul 3. Asliye Ticaret Mahkemesi", "DOSYA KCD NO": "D-0003", "SONUÇ": "Ön inceleme tamamlandı", "SONUÇ TÜRÜ": "Ara karar" }), // katman: baslik-degil
     ],
     "BİTEN 2026": [
       { "KCD NO": "H-0101", "TARİH": "@-20", "SAAT": "10:30", "DAVACI": "Kurgu Ltd", "DAVALI": "Ece İnşaat", "MAHKEME": "İstanbul 2. Asliye Hukuk Mahkemesi", "DOSYA KCD NO": "D-0001", "SONUÇ": "Bilirkişi raporu beklenmek üzere ertelendi", "SONUÇ TÜRÜ": "Ertelendi" }, // katman: baslik-degil
