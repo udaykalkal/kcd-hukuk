@@ -78,6 +78,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
     if (altListe) document.querySelector<HTMLElement>(".bw-pop [role=\"menuitem\"]")?.focus();
   }, [altListe]);
   const yeni = useYeni();
+  // on a phone the header hides the "Drive klasörü" button (dosya.css): the menu keeps its place
+  const telefon = typeof matchMedia === "function" && matchMedia("(max-width: 599px)").matches;
   const klasor = useKlasoruAc({ dosya: g.kayit });
   const h = (alan: string): string => g.satir[alan] ?? "";
   const drive = h("drive");
@@ -152,8 +154,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                 {g.onRapor || g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => setAltListe("yazdir")}>Yazdır</MenuOgesi> : null}
                 {g.hesaplar?.length ? <MenuOgesi ikon="hesap" onClick={() => setAltListe("hesap")}>Hesapla</MenuOgesi> : null}
                 {g.onDevam ? ((g.devamYollari?.length ?? 0) > 1 ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => setAltListe("devam")}>Devam dosyası aç</MenuOgesi> : <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(0); }}>Devam dosyası aç</MenuOgesi>) : null}
-                {/* with a linked folder the "Drive klasörü" button is on the page; the item stays only for a file with no folder yet */}
-                {drive ? null : klasor.uygun ? (
+                {/* with a linked folder the "Drive klasörü" button is on the page; on a phone that button is hidden, so the menu keeps the place (19-UA-01) */}
+                {drive ? (telefon ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Drive klasörü</MenuOgesi> : null) : klasor.uygun ? (
                   <MenuOgesi ikon={KAYIT_IKONU.drive} devre={klasor.calisiyor} onClick={() => { kapat(); void klasor.ac(); }}>Klasörü aç</MenuOgesi>
                 ) : null}
                 <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>

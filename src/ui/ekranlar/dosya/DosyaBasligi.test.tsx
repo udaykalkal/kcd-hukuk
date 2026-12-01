@@ -12,9 +12,9 @@ const BAGLANTI = "baglantiDosyasiId000001";
 const AN = new Date("2026-11-23T12:00:00Z");
 const DAVA = ["KCD NO", "DAVA KONUSU", "DURUM", "HANGİ AŞAMADA", "DRIVE KLASÖRÜ", "KARŞI TARAF", "MÜVEKKİL", "MAHKEME", "ESAS NO", "SORUMLU AVUKAT"];
 
-function ofis(durum = "Derdest"): OfisIzgara {
+function ofis(durum = "Derdest", drive = ""): OfisIzgara {
   return {
-    davalar: [DAVA, ["D-0001", "Alacak (işçi–işveren ilişkisi)", durum, "C3 YAPILACAK", "", "Özer Ltd.", "Kocabaş", "İstanbul 23. İş Mahkemesi", "2025/385", "AD"]],
+    davalar: [DAVA, ["D-0001", "Alacak (işçi–işveren ilişkisi)", durum, "C3 YAPILACAK", drive, "Özer Ltd.", "Kocabaş", "İstanbul 23. İş Mahkemesi", "2025/385", "AD"]],
     icra: [],
     sorusturma: [],
     arabuluculuk: [],
@@ -29,12 +29,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function kur(durum?: string) {
+async function kur(durum?: string, drive?: string) {
   const t = sahteOturum({ kimlik: "ayse@example.test" });
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <DosyaSayfa no="D-0001" okuma={ofis(durum)} simdi={AN} />
+      <DosyaSayfa no="D-0001" okuma={ofis(durum, drive)} simdi={AN} />
     </OturumSaglayici>,
   );
   await act(async () => {
@@ -94,6 +94,18 @@ describe("Dosya page: header and tabs", () => {
     for (const b of screen.getAllByRole("button").filter((x) => x.classList.contains("icon"))) {
       expect(b.getAttribute("aria-label") ?? b.textContent).toBeTruthy();
       expect(b.getAttribute("title")).toBeTruthy();
+    }
+  });
+
+  it("19-UA-01: on a phone, with a linked folder, Drive klasörü keeps its place in the menu", async () => {
+    const onceki = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("599"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+    try {
+      await kur("Derdest", "klasorKimligi123");
+      fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+      expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Drive klasörü" }).getAttribute("href")).toContain("klasorKimligi123");
+    } finally {
+      window.matchMedia = onceki;
     }
   });
 
