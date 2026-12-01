@@ -3,7 +3,7 @@ import { ortakMi, ortakYaz } from "../../../oturum/ortakBilgisayar";
 import { Anahtar, Kart, Pencere } from "../../ds";
 import { taslakSaklamayiSil } from "../belge/taslakDurum";
 
-/** "Bu cihaz" (Ayarlar › Ben): "Ortak bilgisayar" and removing this person's drafts from the device. There is no screen lock. */
+/** "Bu cihaz" (Ayarlar › Ben): "Ortak bilgisayar" and removing this person's drafts from the device. */
 export function BuCihazKarti({ altta }: { altta?: boolean } = {}) {
   const [silSor, silSorKoy] = useState(false);
   const [silindi, silindiKoy] = useState(false);
