@@ -33,7 +33,7 @@ okuyabilir. Klasörün paylaşımını dar tutun; indirilen kopyayı güvenli ye
 
 ## Yapay zekâya ne gider
 
-Asistan ya da Agent kullanıldığında, sorunuz, seçtiğiniz belgeler, açık taslak ve gerekli dosya bilgileri seçtiğiniz
+Asistan kullanıldığında, sorunuz, konuşmanın son altı mesajı, seçtiğiniz belgeler, açık taslak ve gerekli dosya bilgileri seçtiğiniz
 **yapay zekâ sağlayıcısına** gönderilir. Sağlayıcılar yurt dışında olabilir; sakladıkları süre kendi koşullarına
 bağlıdır.
 
@@ -49,16 +49,16 @@ Gönderilmeden önce şunların yerine etiket konur; yanıtta gerçek değerler 
 Ayrıca 11 haneli numaralar ve belgelerde geçen büro gelir tutarları gizlenir. Sorunuzda kendi yazdığınız tutar
 gider.
 
-Taraf adlarını da gizlemek için asistandaki **Taraf adlarını maskele** kutusunu işaretleyin: dosyadaki tarafların adları
+Taraf adlarını da gizlemek için Asistan'da **/maskele** yazıp seçin (kutuda **Taraf adları maskeli** etiketi görünür): dosyadaki tarafların adları
 etiketle değişir; birden çok sözcüklü adların tek başına yazılmış, büyük harfle başlayan sözcükleri de (üç harf ve üstü)
-maskelenir. Kutu işaretli değilse adlar olduğu gibi gider.
+maskelenir. Maske kapalıysa adlar olduğu gibi gider.
 
 **Asistan dosya hakkında şunu bilir:** dosyanın konusu ve türü, müvekkilin dosyadaki sıfatı (dosyada yazılıysa: davacı, davalı vb.), açık süreler, gelecek duruşmalar, sonucu yazılmış geçmiş
 duruşmalar (son üçü, "Geçmiş duruşma" diye işaretli) ve bugünün tarihi. Dosyanın kayıtlı özeti, notları, açık görevleri ve
 klasördeki belgelerin ad listesi de gider; **müvekkile gidecek işlerde (e-posta ve Durum raporu) bunlar hiç gönderilmez**,
 büro içi kayıt kodu da gönderilmez. Ücret tutarları gizlenir; ama sorunuza kendiniz bir tutar yazarsanız o gider.
 
-**Gizlenmeyenler:** adlar (yukarıdaki kutu işaretli değilse), adresler, plaka, olayın anlatımı, mahkeme ve esas numarası ve metindeki diğer her şey.
+**Gizlenmeyenler:** adlar (maske kapalıysa), adresler, plaka, olayın anlatımı, mahkeme ve esas numarası ve metindeki diğer her şey.
 Tanıma kurala dayanır; alışılmadık yazılmış bir numara kaçabilir. Göndermeden önce neyi seçtiğinize bakın.
 
 - Seçmediğiniz belge gönderilmez.
@@ -82,7 +82,13 @@ görünür.
 - Kaydedilmemiş taslaklarınız ve yazılmayı bekleyen değişiklikler, **şifrelenmiş** olarak. Tarayıcı şifreleyemiyorsa
   hiçbir şey saklanmaz. Taslaklar en çok 30 gün durur.
 - **Ortak bilgisayar** açıksa hiçbir şey saklanmaz ve çıkışta silinir.
-- Asistan sohbetleri saklanmaz.
+- **Asistan sohbetleriniz**, yalnız sizin için, **şifrelenmiş** olarak. Her değişiklikten yaklaşık bir saniye sonra yazılır; hiçbir
+  yere gönderilmez. Her konuşmanın son 30 mesajı, en çok 20 konuşma ve son mesajından sonra en çok 30 gün durur. Tarayıcı
+  şifreleyemiyorsa hiçbir şey saklanmaz.
+- Çıkış yapınca sohbetleriniz bu bilgisayarda kalır ve aynı kişi yeniden girince geri gelir; başka biri girerse onu görmez.
+- **Ortak bilgisayar** açıksa sohbet hiç saklanmaz; çıkışta bu program bu bilgisayara ne yazdıysa (anahtarlar dahil) silinir.
+- Bir sohbeti kaldırmak için o sohbette **/yeni** yazıp seçin: sohbet ekrandan gider ve bir an sonra bu bilgisayardan da silinir.
+  Hepsini birden silmek için Ortak bilgisayar'ı açıp çıkış yapın (taslaklar da silinir).
 
 Program kullanılmayınca oturumu kendisi kapatır (varsayılan 15 dakika; Ayarlar › Ben › Ekran kilidi); yine de kalkarken bilgisayarınızı kilitleyin.
 

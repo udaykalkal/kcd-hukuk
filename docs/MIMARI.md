@@ -160,8 +160,8 @@ never deletes or trashes a Drive file, and the relay refuses a request that woul
 ## 8. Storage
 
 - **Server:** records in Firestore; keys and the office approval in Secret Manager. See `docs/VERITABANI.md`.
-- **Page memory:** the snapshot of the office, chats, the undo list.
-- **Browser storage** (prefixed `kcd2:`, every call may throw): preferences; unsaved drafts (below) and the waiting list, both encrypted with a key that cannot
+- **Page memory:** the snapshot of the office, the Asistan's conversations (also kept on the device, see §13), the undo list.
+- **Browser storage** (prefixed `kcd2:`, every call may throw): preferences; unsaved drafts (below), the Asistan's conversations (§13) and the waiting list, all encrypted with a key that cannot
   be exported. A browser that cannot encrypt keeps nothing. With **Ortak bilgisayar** on, nothing is kept.
 
 **Drafts.** A change to a draft is shown at once and written to this device one second later (`OTOMATIK_SAKLAMA_MS`,
@@ -272,6 +272,57 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
   by itself, and a person's ceiling still applies. An empty model answer is `bos_yanit`: there is no hidden second call.
 - **Names:** with **Taraf adlarını maskele** on, full party names and, for names of several words, each single word of three
   letters or more written with a capital first letter are replaced by labels (`gizlilik/maske.ts`, `adAdaylari`).
+
+### 13.1 The turn function, its places and the screens
+
+- **Jobs** (`TurIs`, from `zincirKurali.ts`): `sor`, `ozetle`, `karsilastir`, `takvim`, `eksik`, `arastir`, `gozden`, `emsal`, `dilekce`,
+  `eposta`, `rapor`, `duzenle`. `sor` is plain writing and has no command. Each maps to one engine job (`MotorIs`: `cevap`, `ozet`,
+  `rapor`, `yaz`, `duzenle`, `eksik`, `arastir`, `eposta`, `takvim`, `emsal`, `gozden`) and one prompt mode.
+- **Places** (`TurYeri`) and who passes them. `sayfa`, `dosya`, `belge`: `AsistanKonusma` (`yer`; the Asistan page, the file's side panel
+  `Dosya.tsx`, the document window's Asistan tab `BelgeYanIcerik.tsx`); the conversation's own type is `KonusmaYeri` (those three).
+  `secimBalonu`: the selection bubble (`belge/secimAgentKanca.ts`, job `duzenle`). `ozetKart`: `dosya/OzetKart.tsx`.
+  `muvekkilRaporu`: `dosya/MuvekkilRaporu.tsx` (and the client-report line in `Dosya.tsx`). `korunanSablon`: `belge/KorunanBelge.tsx`.
+  The last three answer into a form field (`hedef: "formAlani"`, `tekAtim`), as does the bubble (`tekAtim`, no thread).
+- **What the function holds** (`turKur.test.ts` has the table): what each job lacks gives one sentence and, where a pick fixes it, an
+  action (`dosyaSec`, `belgeSec`, `ikiBelgeSec`, `yaziYaz`): `karsilastir` needs exactly two documents; `ozetle`, `takvim`, `arastir` need at
+  least one document (the folder's proposed documents count); `duzenle` needs a visible, unfiled document and a selection (the bubble is the
+  selection); `sor`, `arastir`, `dilekce`, `eposta` need text (a protected template needs none). The answer's place: `belgeKarti` for
+  `dilekce`, `eposta`, `rapor`; `secim` for `duzenle`; else `konusma`. `imlec` (the "İmlece ekle" offer) only when the answer is a paper and
+  a document is on screen and not filed. Effort: a fixed one wins; else `medium` for `duzenle`, `eposta`, `takvim`, `arastir`, `emsal`, a short
+  petition, a protected template, and a `sor` with at most one source under 20,000 characters; `high` otherwise.
+  `klasordenOner`: in a file whose folder holds documents, with nothing chosen, for `ozetle`, `eksik`, `takvim`, `arastir`, `dilekce`.
+  `niyetOner` only suggests another job for the typed sentence; a person presses it.
+- **How a screen mounts it.** `ui/ekranlar/asistan/AsistanKonusma.tsx` holds the state (box text, job, documents, template, decisions),
+  builds the facts with `turGirdisi.ts`, calls `turKur`, and hands the result to `Besteci` (the composer) and `KonusmaYerlesimi` (the
+  layout: in a file the conversation fills and the composer sits at the bottom; on the Asistan page a greeting with the composer under it,
+  which drops to the bottom once there are messages). It sends through `servis/asistanIste.ts`. No job decision is made in a component.
+- **The composer** (`Besteci.tsx`) draws exactly three controls: ＋ (the source menu: file or folder documents, "Bilgisayardan ekle", "İçtihat
+  ekle"; a line that does not apply is not drawn), `/` (the command list; also opened by typing `/`), and send. Above the box: the context line,
+  the chips (the job, the report kind, documents, template, decisions, computer files, the mask), each removable. Enter sends, Shift+Enter
+  a new line. A need of the job is shown beside send with the fixing button; send is off until it is met. The commands are the data in
+  `komutlar.ts` (`KOMUTLAR`). A command sets the job of one turn and leaves the typed text as it is; after a send the job returns to `sor`.
+- **Shared cards** (`asistan/YanitKartlari.tsx`): `MesajKarti` (an answer with Kopyala and, by case, "Taslağa uygula" / "İmlece ekle", "Belge
+  olarak aç", "Nota kaydet", "Süre olarak ekle"), `BekleyenYanit` (the waiting line: what is read, "Yazıyor…", seconds, Durdur), `YanitSatiri`
+  (the one answer line: how many documents were read, the ones cut or left out, the office role, seconds; never a provider or model id)
+  and `HataKarti`; model refusals use `ortak/ModelHataKarti.tsx`. An error is a card, never a message of the thread: the thread is
+  as it was and the question and job return to the box. `OzetKart`, `MuvekkilRaporu` and `SecimAgent` use the same waiting line or error card.
+- **A draft from the first character** (`belge/taslakDurum.ts`, `bosTaslakAc(dosyaNo, kim, simdi)`): a new blank page named "Adsız taslak ·
+  dd.MM hh:mm" is held in memory only, not in the list and not on the device. `taslakYaz` moves it into the list the first time it carries typed
+  text, inserted text, a new name, a citation and the like; opening the editor and leaving stores nothing. `taslakBul(id)` finds it meanwhile.
+- **The selection bubble** (`belge/SecimAgent.tsx` `SecimBalon`, placed by `secimBalonYeri.ts`, mounted in `KagitEditor.tsx`): shown under a
+  non-empty selection of an editable document when a model is available (a filed "Sunuldu" paper is refused by `turKur`). Four presets (Sadeleştir, Güçlendir, Kısalt, Resmî dile
+  çevir), a free line, "3 seçenek", "Tüm belgeyle", and the last three instructions as chips. It asks `turKur` (`secimBalonu`); the proposal
+  card (`SecimKarti`) lists each version with Uygula, and Geri al once one is in. "Emsalle güçlendir" lives in the İçtihat tab
+  (`belge/EmsalleGuclendir.tsx`).
+- **Where conversations are kept** (`belge/sohbetDurum.ts`, `asistan/sohbetKalici.ts`): in page memory, one for the Asistan page and one per file
+  (by `kayitNo`, the same wherever the file's Asistan is drawn). `sohbetKisiKoy(eposta)` (called by `AsistanKonusma`) brings back the
+  person's conversations from the device; each change is written about one second later (`SOHBET_SAKLAMA_MS`), and when a tab is hidden or
+  closed at once. On the device (`kcd2:sohbetler:<e-mail>`, one entry per person) they are encrypted like drafts (`cekirdek/sifreli.ts`);
+  at most 20 conversations of 30 messages, 30 days (`yasliMi`), the shape of every entry checked on load, an unencrypted entry removed.
+  The live target and before/after of an answer are not kept. Nothing is kept on **Ortak bilgisayar** or when the browser cannot encrypt.
+  Çıkış, a change of person and the hourly clock go through `sohbetDeposu` (a `CihazMetniDeposu`): Çıkış writes under the person's key and
+  empties memory; "Yeni sohbet" removes that conversation from memory and, a moment later, from the device. The model is sent the last six
+  messages of the conversation.
 
 ## 14. Frozen engine
 
