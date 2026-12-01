@@ -49,6 +49,10 @@ npm run yayinla        # npm run tam, the service tests, gcloud run deploy, traf
 After publishing: open the address, sign in, and walk Bugün, one dosya, Takvim, Mali, Belgeler and Ayarlar.
 `/aktarici/durum` must answer with `"aktarici": true`.
 
+**A new relay file must be copied by the `Dockerfile`.** The image copies the relay's files one by one (`hizmet/aktarici/*.mjs`,
+about thirty lines); a module that is not listed is missing in production. `hizmet/aktarici/dockerfile.test.mjs` fails when a module
+the relay imports is not copied. The modules and what each holds: `docs/MIMARI.md` §1.
+
 `npm run tam` has a 10-minute limit and needs both browsers (`npx playwright install chromium webkit`). It also runs the
 relay tests (`node --test hizmet/aktarici/*.test.mjs`, alone as `npm run sunucu-test`), so one exit code covers the page and
 the server. The Python tests of the case-law service (`hizmet/ictihat`) are not part of `tam`: the GitHub workflow runs them
@@ -73,7 +77,8 @@ A rollback changes the program only. Data is brought back with a restore (§4).
 ## 4. Backups and restore
 
 **What a backup is.** One ZIP in the office's backup folder in Drive, named `KCD Yedek 2026-11-26.zip`. Inside: one
-JSON file per table and a note file (date, program version, rows per table, a checksum per table). It holds client
+JSON file per table and a note file (date, program version, rows per table, a checksum per table); when team photo
+records exist (none are written yet, `docs/MIMARI.md` §8) it also holds one `fotolar/<id>.json` per photo. It holds client
 data. It holds **no** model keys and no old password tab.
 
 **Where it goes.** The folder is the writable `yedekler` row of the office's folder settings (KLASÖRLER). With no
@@ -264,8 +269,18 @@ For the maintainer: the service writes one JSON line per sign-in, refusal and ad
 
 ## 13. Yearly
 
-- Enter the new year's tariffs in Hukuk › Resmî tablolar; the program reminds from 15 January.
-- Rehearse a restore (§4).
+- **Calendar of known dates.** The reminder rules are in `src/ui/ekranlar/hukuk/yenilemeNotu.ts`; the figures themselves are entered in
+  Hukuk › Resmî tablolar and each needs a person's approval (Onayla).
+  - **1 January** (the program reminds from 15 January with "{year} tarifesi henüz girilmedi"): the yearly tables: Yasal faiz,
+    TTK 1530 faizi, Gecikme zammı, the two Gelir vergisi tarifesi tables (ücret, ücret dışı), the court-fee and enforcement-fee
+    tables (`harclar`, `icra-harclari`). The two half-yearly tables, **Asgari ücret** and **Kıdem tazminatı tavanı**, also get their January figure.
+  - **1 July** (reminder from 15 July with "Temmuz {year} değeri henüz girilmedi"): the new Asgari ücret and Kıdem tazminatı tavanı figures.
+  - **Autumn**: the tariffs that are renewed in the autumn: AAÜT, Arabuluculuk ücret tarifesi, Bilirkişi ücreti, the witness fee and
+    the expense advance. They have no calendar date: each is judged by its own end date, and the program says "Tarife {date}
+    günü bitti; yenisi henüz girilmedi" once that day has passed.
+  - **About 22.02.2027**: the Google Cloud free trial ends (`docs/PLAN.md` says before about 22.02.2027; the owner upgrades billing
+    before it, and checks the exact day in the billing console).
+  - **Restore rehearsal**: every three months (next bullet) and after any change to the backup code (§4, Rehearsal).
 - **Every three months, a restore rehearsal.** (1) In Ayarlar > Yedek download the newest backup and see that it opens. (2) In a
   trial folder restore that backup with "Geri yükle". (3) Check that the row counts equal the
   note in the backup and that a few records really open. (4) Write down the date and the result. There is no trial folder
