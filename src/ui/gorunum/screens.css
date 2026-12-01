@@ -117,7 +117,7 @@
 
 /* ---------- ASİSTAN SAYFASI (as3-) ---------- */
 .as3-sayfa { display: flex; flex: 1; min-width: 0; min-height: 0; height: 100%; background: var(--canvas); position: relative; }
-.as3-konusma { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.as3-konusma { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .as3-sayfa.bolunmus .as3-konusma { min-width: 380px; }
 .as3-sayfa.bolunmus .as-main { max-width: none; }
 .as3-belge { flex: none; width: 58%; min-width: 320px; display: flex; flex-direction: column; min-height: 0; position: relative; background: var(--surface); border-left: var(--hair) solid var(--line); }
@@ -1076,3 +1076,6 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 /* files dragged over a chat (BilgisayardanEk.tsx) */
 .ag-kok, .as-main { position: relative; }
 .ek-ortu { position: absolute; inset: 8px; z-index: 20; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: var(--r-card); background: var(--accent-wash); color: var(--accent); font-weight: var(--w-600); }
+
+.as3-gitmedi { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin: 0 0 var(--s-2); }
+.as3-kilit { color: var(--warn); margin: var(--s-2) 0; }
