@@ -114,6 +114,8 @@
 .ke-menu { min-width: 28px; padding: 0 var(--s-2); font-weight: var(--w-600); letter-spacing: .06em; }
 
 .ke-yap, .ke-sonuc, .ke-akilli { white-space: nowrap; }
+/* on a phone the row keeps its title readable: the smart action is on the file page */
+@media (max-width: 599px) { .ke-akilli { display: none; } }
 
 /* Takvime ekle: the line in the add and edit windows, and the small mark on a row */
 
