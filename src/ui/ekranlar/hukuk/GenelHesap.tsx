@@ -2,11 +2,11 @@ import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { yillikVergiTablosu, tarifeDegeri } from "../../../servis/resmiGirdi";
-import { aylikUcretler, kidemTavaniGunde, ucretDonemi } from "../../../servis/resmiGirdi";
+import { aylikUcretler, kidemTavaniGunde, resmiGirdiKur, ucretDonemi } from "../../../servis/resmiGirdi";
 import { kurusOku, type Kurus } from "../../../cekirdek/para";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { type Alan, type HesapTanim } from "../../../servis/hesapIsCeza";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
@@ -17,6 +17,7 @@ import { yenilemeNotu } from "./yenilemeNotu";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { OnayIsareti } from "./OnayIsareti";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
+import { donemSatiri, sonDonemMetni } from "./tabloDonemi";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
 function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, girilen: (ad: string) => string): string | undefined {
@@ -123,6 +124,13 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
     }
     return overrides.length ? { ...t, satir: t.ad + " · Dosyaya özel girdi: " + overrides.map(a => a.etiket).join(", "), not: "" } : t;
   });
+  // the period and source the severance ceiling was read from, for the day the form names (the dated lookup of 16-K2-06)
+  const kidemAlani = tanim.alanlar.find((a) => a.tablo?.ad === "kidem-tavani" && a.tablo.donem);
+  const kidemGunAlani = kidemAlani?.tablo?.donem ? tanim.alanlar.find((x) => x.ad === kidemAlani.tablo?.donem) : undefined;
+  const kidemGun = kidemGunAlani ? deger(kidemGunAlani).trim() : "";
+  const magaza = o.magaza;
+  const kidemDonem = useMemo(() => (magaza && /^\d{4}-\d{2}-\d{2}$/.test(kidemGun) ? (resmiGirdiKur(magaza, kidemGun).donemler?.kidemTavan ?? null) : null), [magaza, kidemGun]);
+  const tabloSatiri = tablolar.map((t) => (t.ad === "kidem-tavani" && t.var && kidemDonem && !kidemDonem.sonrasi ? { ...t, satir: `${t.satir}${donemSatiri(kidemDonem)}` } : t));
   // a line that only repeats the large figure is not drawn twice
   const kalemler = sonuc.ok ? (sonuc.sonuc.kalemler ?? []).filter((k) => k.deger !== sonuc.sonuc.buyuk) : [];
   const yazabilir = o.magaza !== null && o.profil !== null;
@@ -136,7 +144,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
         ...gorunenAlanlar.filter(a=>ham[a.ad]?.trim()).map(a=>a.etiket + " = " + ham[a.ad]),
         ...sonuc.uyarilar,
         ...sonuc.satirlar.map((s) => (s.kural ? `${s.ne} (${s.kural})` : s.ne)),
-        `Dayanak: ${[...sonuc.dayanak, ...tablolar.filter((t) => t.var).map((t) => t.satir)].join("; ")}`,
+        `Dayanak: ${[...sonuc.dayanak, ...tabloSatiri.filter((t) => t.var).map((t) => t.satir)].join("; ")}`,
       ].join("\n")
     : "";
 
@@ -193,9 +201,9 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
       {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,dokunuldu,yil,kaynaklar })}>İki senaryoyu karşılaştır</button>}
       <HesapGecisi sonuca/>
       </div>
-      {tablolar.length > 0 ? (
+      {tabloSatiri.length > 0 ? (
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
-          {tablolar.map((t) =>
+          {tabloSatiri.map((t) =>
             t.var ? (
               <p key={t.ad} className="hk-tablo small muted">{t.satir}{t.not ? ` · ${t.not}` : ""}</p>
             ) : (
@@ -204,6 +212,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
               </p>
             ),
           )}
+          {kidemDonem?.sonrasi ? <p className="hk-tablo hk-tablo-eksik small" role="status">{sonDonemMetni(kidemDonem)}</p> : null}
         </div>
       ) : null}
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
@@ -247,7 +256,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
                   {sonuc.dayanak.map((d) => (
                     <li key={d}>{d}</li>
                   ))}
-                  {tablolar.filter((t) => t.var).map((t) => (
+                  {tabloSatiri.filter((t) => t.var).map((t) => (
                     <li key={t.ad}>{t.satir}</li>
                   ))}
                 </ul>
@@ -260,7 +269,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
                 ) : null}
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
-                  <YazdirDugmesi baslik={`${tanim.ad} hesabı`} buyuk={sonuc.sonuc.buyuk} alt={sonuc.sonuc.alt} adimlar={sonuc.satirlar.map((s) => (s.kural ? `${s.ne} (${s.kural})` : s.ne))} dayanak={[...sonuc.dayanak, ...tablolar.filter((t) => t.var).map((t) => t.satir)]} simdi={simdi} />
+                  <YazdirDugmesi baslik={`${tanim.ad} hesabı`} buyuk={sonuc.sonuc.buyuk} alt={sonuc.sonuc.alt} adimlar={sonuc.satirlar.map((s) => (s.kural ? `${s.ne} (${s.kural})` : s.ne))} dayanak={[...sonuc.dayanak, ...tabloSatiri.filter((t) => t.var).map((t) => t.satir)]} simdi={simdi} />
                   <HesapRaporu baslik={tanim.ad} metin={metin} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
