@@ -1,4 +1,4 @@
-import { tutumDegisiklikleri } from "./hukukiTutum";
+import { belgeKontrolu } from "./belgeKontrolu";
 import { VERI_KURALI, veriBlok, veriTemizle, yeniKapi } from "../../cekirdek/veriBlok";
 import { metinDegistirDuz } from "./bicim";
 import { sablonaUygunMu, type SablonPar } from "./sablonUyum";
@@ -217,7 +217,6 @@ export function yanitiCoz(metin: string, secim?: string): { surumler: string[]; 
 
 // ── facts guard ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const SAYI = /\d+(?:[./,:-]\d+)*/g;
 const TR = "tr";
 /** Capitalised words that are ordinary legal vocabulary, not names of people or places. */
 const SERBEST = new Set(
@@ -247,25 +246,30 @@ export function guvenilirKaynaklar(g: { dosya: string; taslak: string; ifade?: s
 }
 
 /**
- * What a version says that none of its sources said: numbers, dates, amounts and decision numbers that occur in no source,
- * and capitalised names (not at the start of a sentence) that occur in no source. Empty list: nothing invented was found.
- * A heuristic: it refuses a version with a doubtful figure rather than let an invented one through.
+ * What a version says that none of its sources said: dates, amounts and decision numbers that occur in no source, a flipped admit
+ * or deny statement, and capitalised names (not at the start of a sentence) that occur in no source. Empty list: nothing invented
+ * was found. Facts come from the program's own checker (`belgeKontrolu`, one canonical form for dates and amounts); a statute
+ * citation or a paragraph number is never a finding and never blocks a version. The names are checked here: they are not a kind of
+ * the checker. A heuristic: it refuses a version with a doubtful figure rather than let an invented one through.
  */
 export function uydurmaBul(yeni: string, kaynaklar: readonly string[]): string[] {
   const tum = kaynaklar.join("\n");
-  const bulunanlar = tutumDegisiklikleri(tum,yeni);
-  const kaynakSayilari = new Set((tum.match(SAYI) ?? []).map((s) => s.replace(/[.,:-]+$/, "")));
-  for (const s of yeni.match(SAYI) ?? []) {
-    const t = s.replace(/[.,:-]+$/, "");
-    // a single digit is a list number or "1 kez"; anything longer or composed is a figure that must be in a source
-    if (t.length > 1 && !kaynakSayilari.has(t) && !bulunanlar.includes(t)) bulunanlar.push(t);
+  const r = belgeKontrolu(yeni, { kaynaklar: kaynaklar.length ? kaynaklar.map((metin, i) => ({ ad: `kaynak ${i + 1}`, metin })) : [{ ad: "", metin: "" }], verilenKararlar: kaynaklar });
+  const bulunanlar: string[] = [];
+  const ekle = (t: string): void => {
+    if (!bulunanlar.includes(t)) bulunanlar.push(t);
+  };
+  for (const b of r.bulgular) {
+    if (b.tur === "tutum") ekle(b.metin);
+    else if (b.tur === "olgu") ekle(b.metin.replace(/\s*(?:TL|₺|Türk\s*Lirası|USD|EUR|€|\$)$/iu, ""));
+    else if (b.tur === "atif" && b.seviye === "hata") for (const n of b.metin.match(/\d{4}\/\d+/g) ?? []) ekle(n);
   }
   const kaynakKelimeleri = new Set((tum.match(/[\p{L}]+/gu) ?? []).map(norm));
   const kelimeler = [...yeni.matchAll(/(?<=[^.!?:\s]\s+|[("“‘'])([A-ZÇĞİÖŞÜÂÎÛ][\p{L}]{2,})/gu)];
   for (const m of kelimeler) {
     const k = m[1];
     if (!k || SERBEST.has(norm(k)) || k === k.toLocaleUpperCase(TR)) continue;
-    if (!kaynaktaVar(k, kaynakKelimeleri) && !bulunanlar.includes(k)) bulunanlar.push(k);
+    if (!kaynaktaVar(k, kaynakKelimeleri)) ekle(k);
   }
   return bulunanlar;
 }
