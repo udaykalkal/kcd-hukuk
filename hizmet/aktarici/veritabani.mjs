@@ -1,7 +1,10 @@
 // The office database's door (docs/VERITABANI.md §1 rule 8: only the relay reads and writes). Firestore over REST with
 // the service's own identity (no key file): the identity, the day's write ceiling and the one place a commit leaves.
 //
-// SAFETY: there is no delete here and none may be added without the owner's word. A daily ceiling on writes keeps the database inside Google's free allowance
+// SAFETY: there is no delete here, with ONE narrow exception added for 19-S-04 (the integrator's decision, to be confirmed by the owner):
+// `parcaSil` removes the parts of an OLD VERSION of a table tab (`tablo/<dosya>~<sekmeId>~v<n>~<part>`) once the pointer has moved to a
+// newer one, and refuses a name of any other shape (never today's part names, never a workbook, a record, a photo, a history line or
+// anything outside the `tablo` collection). Nothing in Drive is touched. A daily ceiling on writes keeps the database inside Google's free allowance
 // (owner, 24.11.2026: nothing that can produce a bill is switched on by the program on its own).
 
 const META = "http://metadata.google.internal/computeMetadata/v1";
@@ -15,6 +18,9 @@ export const OFIS_ORTAMI = "canli";
 
 /** Google's free allowance is 20,000 writes a day; the program stops well before it. */
 export const GUNLUK_YAZMA_SINIRI = 18_000;
+/** The only names `parcaSil` may remove: a part of a numbered VERSION of a tab, in the `tablo` collection of a known environment. */
+export const SURUMLU_PARCA = /^ortam\/(deneme|canli)\/tablo\/[A-Za-z0-9_-]{1,100}~\d{1,9}~v[1-9]\d{0,8}~\d{1,6}$/;
+
 /** A JavaScript value as a Firestore value. Dates stay text (`YYYY-MM-DD`), money is whole kuruş (an integer). */
 export function degerYaz(v) {
   if (v === null || v === undefined) return { nullValue: null };
@@ -152,6 +158,21 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), sinir
       }
       const g = await y.json().catch(() => null);
       return { ok: true, yazilan: writes.length - 1, kalan: Math.max(0, sinir - yazilan), sonuclar: Array.isArray(g?.writeResults) ? g.writeResults : [] };
+    },
+
+    /**
+     * Removes old versioned parts of a table tab (19-S-04), a few hundred at a time. `adlar` are document paths relative to the documents
+     * root; ONE name of any other shape refuses the whole call (`silme_yasak`) before anything leaves. Counted against the day's ceiling like a write.
+     */
+    async parcaSil(adlar) {
+      if (!Array.isArray(adlar) || adlar.some((a) => typeof a !== "string" || !SURUMLU_PARCA.test(a))) return { ok: false, kod: "silme_yasak" };
+      let silinen = 0;
+      for (let i = 0; i < adlar.length; i += 400) {
+        const y = await this.yazdir((kk) => adlar.slice(i, i + 400).map((a) => ({ delete: `${kk}/${a}` })));
+        if (!y.ok) return { ...y, silinen };
+        silinen += Math.min(400, adlar.length - i);
+      }
+      return { ok: true, silinen };
     },
 
     /** One GET of a document or a collection of the database (`yol` is relative to the documents root). */

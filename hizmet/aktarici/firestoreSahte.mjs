@@ -15,7 +15,18 @@ export function firestoreSahte({ kimlikVar = true, sayfa = 300 } = {}) {
   const uygula = (writes) => {
     const sonuc = [];
     for (const w of writes) {
-      if (w.update) {
+      if (w.delete) {
+        belgeler.delete(w.delete);
+        sonuc.push({ updateTime: zaman() });
+      } else if (w.update && w.updateMask) {
+        // a masked update changes only the listed fields and leaves the others (and creates the document when it is missing)
+        const t = zaman();
+        const b = belgeler.get(w.update.name) ?? { fields: {}, updateTime: "" };
+        for (const yol of w.updateMask.fieldPaths) b.fields[yol] = w.update.fields?.[yol];
+        b.updateTime = t;
+        belgeler.set(w.update.name, b);
+        sonuc.push({ updateTime: t });
+      } else if (w.update) {
         const t = zaman();
         belgeler.set(w.update.name, { fields: w.update.fields ?? {}, updateTime: t });
         sonuc.push({ updateTime: t });
@@ -49,7 +60,7 @@ export function firestoreSahte({ kimlikVar = true, sayfa = 300 } = {}) {
         await is(govde.writes);
       }
       for (const w of govde.writes) {
-        const ad = w.update?.name ?? w.transform?.document;
+        const ad = w.update?.name ?? w.transform?.document ?? w.delete;
         const var_ = belgeler.get(ad);
         const kosul = w.currentDocument;
         if (kosul && ((kosul.exists === false && var_) || (kosul.updateTime && (!var_ || var_.updateTime !== kosul.updateTime)))) return cevap(400, { error: { status: "FAILED_PRECONDITION" } });
