@@ -26,9 +26,9 @@ export const VITRIN_EK: Katman = {
   },
   uygulamaKayitlariId0001: {
     SÜRELER: [
-      { "KCD NO": "S-0101", "DOSYA NO": "D-0001", "DOSYA": "Kurgu Ltd", "SÜRE TÜRÜ": "Cevaba cevap dilekçesi", "BAŞLANGIÇ": "@-3", "SON GÜN": "@+11", "GÜVENLİ SON GÜN": "@+10", "DURUM": "Açık", "SORUMLU": "AY", "KAYNAK": "uygulama" }, // katman: baslik-degil
-      { "KCD NO": "S-0102", "DOSYA NO": "D-0001", "DOSYA": "Kurgu Ltd", "SÜRE TÜRÜ": "Harç tamamlama", "BAŞLANGIÇ": "@-25", "SON GÜN": "@-11", "GÜVENLİ SON GÜN": "@-12", "DURUM": "Tamamlandı", "SORUMLU": "AY", "KAYNAK": "uygulama", "TAMAMLANMA": "@-13", "TAMAMLAYAN": "AY" }, // katman: baslik-degil
-      { "KCD NO": "S-0103", "DOSYA NO": "D-0007", "DOSYA": "Nehir Lojistik Ltd", "SÜRE TÜRÜ": "Cevap dilekçesi", "BAŞLANGIÇ": "@-6", "SON GÜN": "@+8", "GÜVENLİ SON GÜN": "@+7", "DURUM": "Açık", "SORUMLU": "AY", "KAYNAK": "uygulama" }, // katman: baslik-degil
+      { "KCD NO": "S-0101", "DOSYA NO": "D-0001", "DOSYA": "Kurgu Ltd", "SÜRE TÜRÜ": "Cevaba cevap dilekçesi", "BAŞLANGIÇ": "@-3", "SON GÜN": "@+11", "GÜVENLİ SON GÜN": "@+10", "DURUM": "Onaylandı", "SORUMLU": "AY", "KAYNAK": "uygulama" }, // katman: baslik-degil
+      { "KCD NO": "S-0102", "DOSYA NO": "D-0001", "DOSYA": "Kurgu Ltd", "SÜRE TÜRÜ": "Harç tamamlama", "BAŞLANGIÇ": "@-25", "SON GÜN": "@-11", "GÜVENLİ SON GÜN": "@-12", "DURUM": "Yapıldı", "SORUMLU": "AY", "KAYNAK": "uygulama", "TAMAMLANMA": "@-13", "TAMAMLAYAN": "AY" }, // katman: baslik-degil
+      { "KCD NO": "S-0103", "DOSYA NO": "D-0007", "DOSYA": "Nehir Lojistik Ltd", "SÜRE TÜRÜ": "Cevap dilekçesi", "BAŞLANGIÇ": "@-6", "SON GÜN": "@+8", "GÜVENLİ SON GÜN": "@+7", "DURUM": "Onaylandı", "SORUMLU": "AY", "KAYNAK": "uygulama" }, // katman: baslik-degil
     ],
     GÖREVLER: [
       { "KCD NO": "G-0101", "DURUM": "Açık", "SON TARİH": "@@+4", "OLUŞTURMA": "@@-5", "GÖREV": "Bilirkişi ücretini yatır", "DOSYA NO": "D-0001", "MÜVEKKİL NO": "M-0001", "SORUMLU": "AY", "KAYNAK": "uygulama" }, // katman: baslik-degil

@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
-import { BELGE_GRUPLARI, sablondanTaslakIcerigi, SABLON_TURLERI, baslatmaEksigi, turlerDosyaIcin, type KagitDosya, type Sablon } from "../../../alan/belge/sorgular";
+import { useMemo, useState, type FormEvent } from "react";
+import { BELGE_GRUPLARI, sablondanTaslakIcerigi, SABLON_TURLERI, baslatmaEksigi, sablonlariSirala, turlerDosyaIcin, type KagitDosya, type Sablon } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { NedenSatiri } from "../../ds";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 import { tarihMetni } from "./BelgeSecici";
+import { belgeBaglami } from "./belgeBaglami";
 import { useOfisSablonlari } from "./ofisSablonlari";
 import { korunanTaslakAc } from "./korunanTaslak";
 import { taslakAc, taslakSablondan } from "./taslakDurum";
@@ -21,7 +22,11 @@ function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, o
   const [serbest,setSerbest] = useState(false);
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState("");
-  const liste = turlerDosyaIcin(dosya?.tur ?? null);
+  // what the file says (the client's side, the open deadline, the last service, the office) puts the fitting kind and template first and fills the known parts of a template
+  const magaza = o?.magaza ?? null;
+  const baglam = useMemo(() => belgeBaglami(magaza, dosya, zaman.slice(0, 10)), [magaza, dosya, zaman]);
+  const liste = turlerDosyaIcin(dosya?.tur ?? null, baglam.tur);
+  const siraliSablonlar = sablonlariSirala(ofis.kullanilabilir, dosya?.tur ?? null, baglam.tur);
   // a kind chosen earlier that does not apply to the dosya now chosen counts as not chosen
   const tur = sablonId ? undefined : liste.find((t) => t.ad === turAd);
   const sablon = ofis.kullanilabilir.find((x) => x.id === sablonId);
@@ -34,7 +39,7 @@ function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, o
       setHata("");
       if (!serbest && (sablon.tur === "docx" || sablon.tur === "udf")) {
         try {
-          const taslak = await korunanTaslakAc(o.islem,sablon,sablon.tur,dosya ?? BOS_DOSYA,zaman,kim,talimat);
+          const taslak = await korunanTaslakAc(o.islem,sablon,sablon.tur,dosya ?? BOS_DOSYA,zaman,kim,talimat,baglam.ek);
           onAc(taslak.id);
         } catch (e) { setHata(e instanceof Error ? e.message : "Şablon açılamadı."); }
         finally { setMesgul(false); }
@@ -44,7 +49,7 @@ function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, o
       setMesgul(false);
       if (!m.ok) return setHata(hataMetni(m.kod, m.p));
       if (m.deger.kisaltildi) return setHata(hataMetni("sablon_metin_kisa"));
-      const taslak = taslakSablondan(dosya ?? BOS_DOSYA, sablon.ad, sablondanTaslakIcerigi(m.deger.metin, dosya ?? BOS_DOSYA, zaman), zaman, kim);
+      const taslak = taslakSablondan(dosya ?? BOS_DOSYA, sablon.ad, sablondanTaslakIcerigi(m.deger.metin, dosya ?? BOS_DOSYA, zaman, baglam.ek), zaman, kim);
       return onAc(taslak.id);
     }
     if (!tur || eksik) return;
@@ -53,7 +58,7 @@ function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, o
   }
   return {
     tur, liste, talimat, setTalimat, serbest, setSerbest, eksik, yaz, mesgul, hata, sablon, sablonId,
-    ofisSablonlari: ofis.kullanilabilir, klasorYok: ofis.kok === null,
+    ofisSablonlari: siraliSablonlar, klasorYok: ofis.kok === null,
     setTurAd: (ad: string) => { setSablonId(""); setHata(""); setTurAd(ad); },
     setSablonId: (id: string) => { setTurAd(""); setHata(""); setSerbest(false); setSablonId(id); },
   };

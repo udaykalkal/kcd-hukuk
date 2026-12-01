@@ -32,7 +32,7 @@ describe("the made-up office with its show layer", () => {
     expect(await oku("durusma", "'BİTEN 2026'!A1:Z50")).toContain("Bilirkişi raporu beklenmek üzere ertelendi");
     const sureler = await oku("uygulama", "'SÜRELER'!A1:Z50");
     expect(sureler).toContain("Cevaba cevap dilekçesi");
-    expect(sureler).toContain("Tamamlandı");
+    expect(sureler).toContain("Yapıldı");
     expect(await oku("uygulama", "'GÖREVLER'!A1:Z50")).toContain("Bilirkişi ücretini yatır");
     expect(await oku("uygulama", "'NOTLAR'!A1:Z50")).toContain("Müvekkil bilirkişi raporuna itiraz");
     expect(await oku("uygulama", "'BELGE KAYITLARI'!A1:Z50")).toContain("Cevap dilekçesi taslağı");
