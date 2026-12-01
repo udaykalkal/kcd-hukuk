@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BelgeKaynagi, BelgeOgesi } from "../google/aktarici";
 import { isaretciSec } from "../oturum/isaretci";
 import { sahteOturum } from "../oturum/sahteOturum";
-import { dosyaOzetiIste, ozetSinirla, ozetSorusu } from "./dosyaOzeti";
+import { dosyaKlasoruBelgeleri, dosyaOzetiIste, ozetSinirla, ozetSorusu } from "./dosyaOzeti";
 
 const BUGUN = "2026-11-23";
 
@@ -131,5 +131,46 @@ describe("dosya özeti: the Agent's draft from the dosya's Drive folder", () => 
     expect([...k.metin].length).toBeLessThanOrEqual(2000);
     expect(k.metin.endsWith(".")).toBe(true);
     expect(ozetSinirla("Kısa.")).toEqual({ metin: "Kısa.", kisaltildi: false });
+  });
+
+  // 18-K-01: the turn's decision reaches the relay
+  describe("the turn's decision (18-K-01)", () => {
+    async function gozle(k: BelgeKaynagi) {
+      const { oturum } = await kur(k);
+      const istekler: Record<string, unknown>[] = [];
+      const sarili = { ...oturum, modelSor: (i: Parameters<typeof oturum.modelSor>[0], a?: Parameters<typeof oturum.modelSor>[1]) => (istekler.push(i as unknown as Record<string, unknown>), oturum.modelSor(i, a)) };
+      return { oturum: sarili, istekler };
+    }
+
+    it("without the argument the request carries neither effort nor mode of its own", async () => {
+      const { oturum, istekler } = await gozle(kaynak([dosya("b1", "2026-11-01T10:00:00Z")]));
+      await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN);
+      expect(istekler).toHaveLength(1);
+      expect(istekler[0]).not.toHaveProperty("efor");
+      expect(istekler[0]).not.toHaveProperty("kip");
+      expect(istekler[0]).toMatchObject({ is: "ozet", tekAtim: true });
+    });
+
+    it("efor and kip of the turn ride on the request", async () => {
+      const { oturum, istekler } = await gozle(kaynak([dosya("b1", "2026-11-01T10:00:00Z")]));
+      await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN, undefined, { efor: "high", kip: "duz" });
+      expect(istekler[0]).toMatchObject({ is: "ozet", efor: "high", kip: "duz" });
+    });
+
+    it("counts the folder's documents once and the summary then reads the list it was given", async () => {
+      const k = kaynak([dosya("b1", "2026-11-01T10:00:00Z"), dosya("b2", "2026-11-02T10:00:00Z")]);
+      const { oturum } = await gozle(k);
+      const l = await dosyaKlasoruBelgeleri(oturum, "k");
+      expect(l.ok && l.dosyalar.length).toBe(2);
+      await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN, undefined, { efor: "high", klasorListesi: l });
+      expect(k.listelenen).toEqual(["k"]);
+    });
+
+    it("no folder: count zero and nothing listed", async () => {
+      const k = kaynak([dosya("b1", "2026-11-01T10:00:00Z")]);
+      const { oturum } = await gozle(k);
+      expect(await dosyaKlasoruBelgeleri(oturum, " ")).toEqual({ ok: true, klasor: " ", dosyalar: [] });
+      expect(k.listelenen).toEqual([]);
+    });
   });
 });
