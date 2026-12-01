@@ -101,7 +101,7 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
       </ListeKarti>
       {(durum.yayinlar ?? []).filter(y => y.hata || y.acikIs || y.pasaj !== y.kabul).map(y =>
         <YayinIncelemesi key={y.tablo} yayin={y} baslik={gorunum.find(t=>t.tanim.ad===y.tablo)?.tanim.baslik}
-          onTablo={onTablo} incele={async (eylem,not) => {
+          onTablo={onTablo} adaylar={{ getir, gorunum }} incele={async (eylem,not) => {
             const d = await yayinIncelendi(getir, y.tablo, y.surum!, eylem, not);
             if (d) setDurum(d); else setIleti("Yayın değişmiş olabilir. Yeniden kontrol edin.");
           }} />
