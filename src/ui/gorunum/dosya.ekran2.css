@@ -1,0 +1,8 @@
+/* dosya: moved unchanged from screens.css (2.16 P2). */
+.status.compact { flex-wrap: nowrap; min-width: 0; } 
+.insp .kv { grid-template-columns: minmax(96px, 40%) minmax(0, 1fr); }
+
+/* ---------- review round 1 ---------- */
+
+.status .step { gap: 5px; }
+

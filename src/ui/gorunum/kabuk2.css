@@ -1,0 +1,39 @@
+/* kabuk: moved unchanged from screens.css (2.16 P2). */
+@media (max-width: 599px) {
+  .topbar .desk-txt { display: none; }
+  .topbar h1 { font-size: var(--fs-14); }
+  /* Apple-style large title on the top-level pages (no breadcrumb in the heading) */
+  .topbar:has(h1:not(:has(.crumb))) { height: 64px; }
+  .topbar h1:not(:has(.crumb)) { font-size: var(--fs-28); font-weight: var(--w-600); letter-spacing: -0.02em; }
+  .page-h h2 { font-size: var(--fs-20); }
+  #dl-split { display: none !important; }
+  .status { padding: 10px; }
+  .week { grid-template-columns: 1fr; }
+  .day { min-height: 0; }
+  .mc { min-height: 64px; padding: 3px; }
+  .strip { gap: 2px; }
+  .sh-form, .sh-form.four { grid-template-columns: minmax(0, 1fr); }
+  .dw-h { padding: 8px var(--s-3); }
+  .kv { grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); }
+}
+
+/* tablet: secondary panes float over the content instead of squeezing it */
+
+@media (min-width: 600px) and (max-width: 1199px) {
+  #dock-split, #dl-split { display: none !important; }
+}
+
+.row .t.plain { font-weight: var(--w-400); }
+
+@media (max-width: 599px) {
+  .lc-gor, .lc-say { display: none; }
+  .tabs { width: 100%; }
+  .tabs .tab { padding: 0 8px; }
+  .dl2-ac, .dl2-cip, .dl2-hepsini { min-height: 36px; }
+  .dl2-sec { min-height: 44px; }
+  .dl2-perde { display: block; position: fixed; inset: 0; z-index: 60; background: var(--scrim); }
+  .dl2-panel { position: fixed; z-index: 61; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: calc(100dvh - 48px - env(safe-area-inset-top)); border-radius: var(--r-menu) var(--r-menu) 0 0; background: var(--canvas); animation: kcd-yukari var(--t-mid) var(--ease); }
+  .dl2-panel-alt { flex: none; padding-bottom: max(var(--s-3), env(safe-area-inset-bottom)); }
+  .dl2-panel-alt .btn { min-height: 44px; flex: 1; }
+}
+

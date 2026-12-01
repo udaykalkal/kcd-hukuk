@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { ekranCss } from "./ekranCss";
 
 // a print sheet may hide the program only while it is on the page: two bare rules hid each other's sheet and every print was blank
 describe("print styles", () => {
   it.each([["./hesapYazdir.css", "hk-yazdir-kok"], ["./screens.css", "bw-yazdir-kok"]])("%s hides the rest only beside its own sheet", (dosya, kok) => {
-    const css = readFileSync(new URL(dosya, import.meta.url), "utf8");
+    const css = dosya === "./screens.css" ? ekranCss() : readFileSync(new URL(dosya, import.meta.url), "utf8");
     expect(css).not.toMatch(/^\s*body > \*:not\(/m);
     expect(css).toContain(`body:has(> .${kok}) > *:not(.${kok})`);
   });
@@ -12,7 +13,7 @@ describe("print styles", () => {
 
 // the browser writes the date and the web address into the page margin: with no margin it has nowhere to write them
 describe("printed paper carries no date or address", () => {
-  const oku = (d: string) => readFileSync(new URL(d, import.meta.url), "utf8");
+  const oku = (d: string) => (d === "./screens.css" ? ekranCss() : readFileSync(new URL(d, import.meta.url), "utf8"));
   it("sets the page margin to nothing and keeps the margin inside each sheet, on every page", () => {
     expect(oku("./hesapYazdir.css")).toContain("@page { size: A4; margin: 0; }");
     for (const [d, sinif] of [["./hesapYazdir.css", ".hk-yazdir"], ["./screens.css", ".bw-yazdir"]] as const) {
@@ -32,7 +33,7 @@ describe("the chart's table view", () => {
 // found on live: the model list took the whole header and the effort list fell under it
 describe("the model choice on a screen", () => {
   it("keeps its lists compact on one line, and takes its own line only on a phone", () => {
-    const css = readFileSync(new URL("./screens.css", import.meta.url), "utf8");
+    const css = ekranCss();
     expect(css).toMatch(/\.mm-ekran \{[^}]*flex-wrap: nowrap;/);
     expect(css).toMatch(/\.mm-ekran \.select \{[^}]*width: auto;[^}]*max-width: 220px;/);
     // the office's look: a capsule in the soft accent, like the buttons beside it
