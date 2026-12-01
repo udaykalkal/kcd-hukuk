@@ -107,7 +107,9 @@
           "araclar/yolculuk.mjs",
           "src/cekirdek/hata.ts",
           "src/oturum/sahteOfis.json",
-          "src/oturum/sahte*.ts"
+          "src/oturum/sahte*.ts",
+          "src/google/yedek.ts",
+          "src/alan/dosya/gecmis.ts"
         ],
         "haric": []
       }
