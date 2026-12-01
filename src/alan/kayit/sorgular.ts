@@ -142,7 +142,8 @@ export function dosyaGecmisi(store: KayitDeposu, dosya: string, filtre: "tumu" |
       if (!esit(n.kayit, dosya)) continue;
       const z = bol(n.tarih);
       const satir: GecmisSatir = { saat: z.saat, tur: "not", baslik: n.metin, kim: n.kim };
-      if (katla(n.tur) !== katla("not")) satir.ayrinti = n.tur;
+      if (n.tur.startsWith("hesap|")) satir.ayrinti = "Hesap"; // the stored period is data, not a label
+      else if (katla(n.tur) !== katla("not")) satir.ayrinti = n.tur;
       ham.push({ gun: z.gun, saat: z.saat, satir });
     }
   }

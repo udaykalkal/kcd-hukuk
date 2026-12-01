@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RESMI_TABLOLAR } from "../alan/hukuk/sorgular";
 import type { Getir } from "../google/oauth";
-import { mevcutSatirlar, oranOzetiOku, oneriAnahtari, oneriSatirlari, type OranOnerisi } from "./resmiOran";
+import { metindenAdaylar, mevcutSatirlar, oranOzetiOku, oneriAnahtari, oneriSatirlari, type OranOnerisi } from "./resmiOran";
 import type { TabloGorunumu } from "./resmiGirdi";
 
 const tablo = (ad: string, satirlar: TabloGorunumu["satirlar"]): TabloGorunumu => ({ tanim: RESMI_TABLOLAR.find((t) => t.ad === ad)!, durum: "Kayıtlı", satirlar, elle: null, gecmis: [], bozuk: false });
@@ -72,5 +72,26 @@ describe("oranOzetiOku · the read-only summary every member may see (C-3.6)", (
   it("carries no key or control: only table names, counts and the last check", async () => {
     const r = await oranOzetiOku(getirYap(200, { ozet: { tablolar: [], sonKontrol: "x", son4: "abcd", anahtar: "gizli" }, son4: "abcd" }));
     expect(Object.keys(r ?? {}).sort()).toEqual(["sonKontrol", "tablolar"]);
+  });
+});
+
+describe("metindenAdaylar (19-K-05, moved here from the screen)", () => {
+  const yanit = (status: number, govde: unknown): Getir => (async () => ({ status, json: async () => govde }) as unknown as Response) as Getir;
+  it("returns only well-formed candidates and posts the table name", async () => {
+    let gelen: { url: string; govde: string } | null = null;
+    const veri = [{ tablo: "kidem-tavani", satir: { a: "2026-07-01 – 2026-12-31", b: 53919.68 }, kaynakMetni: "tavan 53.919,68", kaynakAdresi: "https://x" }, { tablo: "x", satir: { a: 1, b: "?" } }];
+    const g = (async (url: string, init?: RequestInit) => {
+      gelen = { url, govde: String(init?.body) };
+      return { status: 200, json: async () => veri } as unknown as Response;
+    }) as unknown as Getir;
+    const s = await metindenAdaylar(g, "kidem-tavani");
+    expect(s).toEqual([{ tablo: "kidem-tavani", satir: { a: "2026-07-01 – 2026-12-31", b: 53919.68 }, kaynakMetni: "tavan 53.919,68", kaynakAdresi: "https://x" }]);
+    expect(gelen).toEqual({ url: "/aktarici/oran/metinden-adaylar", govde: JSON.stringify({ tablo: "kidem-tavani" }) });
+  });
+  it("null when the relay does not answer well; empty list is kept as empty", async () => {
+    expect(await metindenAdaylar(yanit(403, {}), "t")).toBeNull();
+    expect(await metindenAdaylar(yanit(200, { x: 1 }), "t")).toBeNull();
+    expect(await metindenAdaylar(yanit(200, []), "t")).toEqual([]);
+    expect(await metindenAdaylar((async () => { throw new Error("ağ"); }) as unknown as Getir, "t")).toBeNull();
   });
 });
