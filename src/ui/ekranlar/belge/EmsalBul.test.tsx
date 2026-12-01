@@ -210,7 +210,8 @@ describe("Emsal bul in the document window", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Kontrol" }));
     expect(screen.getByText(`Alıntı kararda yok: ${KUNYE1}`)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "İndir · Word (.docx)" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "İndir" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Word (.docx)" }));
     await screen.findByText("1 atıf kontrolden geçmedi; Kontrol sekmesinde işaretli.");
     expect(screen.getByRole("button", { name: "Yine de indir" })).toBeTruthy();
   });

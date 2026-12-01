@@ -165,3 +165,24 @@ describe("2.11 the document window: one name for its panel, a way back everywher
     expect(screen.queryByRole("link", { name: "‹ D-0118" })).toBeNull();
   });
 });
+
+describe("19-UA-03 the document window's panel and menu", () => {
+  it("(a) four tabs that always fit: Kontrol holds Alanlar, Belge holds Sürümler and İş akışı", async () => {
+    await ac();
+    const sekmeler = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(sekmeler).toEqual(["Kontrol", "Belge"]);
+    // no scroll arrow on the strip (the old strip drew one when six tabs did not fit)
+    expect(document.querySelector(".dw-panel-sekmeleri [aria-label*='kaydır'], .dw-panel-sekmeleri .tabs-ok")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Belge" }));
+    expect(screen.getByRole("heading", { name: "Sürümler" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "İş akışı" })).toBeTruthy();
+  });
+
+  it("(b) the ⋯ menu has İndir ▸, Yazdır, a divider, taşı and Sunuldu, a divider, Taslağı sil", async () => {
+    await ac();
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    const menu = screen.getByRole("menu");
+    const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => (x.getAttribute("role") === "separator" ? "|" : x.textContent));
+    expect(sira).toEqual(["İndir", "Yazdır", "|", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
+  });
+});

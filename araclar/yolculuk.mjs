@@ -413,7 +413,7 @@ const YOLCULUKLAR = [
         await sayfa.setViewportSize({width:390,height:844});
         const panel = sayfa.getByRole("dialog",{name:"Belge paneli"});
         await sayfa.locator(".docwin .yan-dugme").click();
-        await panel.getByRole("tab",{name:"İş akışı",exact:true}).click();
+        await panel.getByRole("tab",{name:"Belge",exact:true}).click();
         await panel.getByText("İki belgeyi karşılaştır",{exact:true}).click();
         const koy = (ad,isim,metin) => panel.getByLabel(ad,{exact:true}).setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
         await koy("Önceki sürüm","orijinal.txt","1. Bedel 30 gün.\n2. Teslim Ankara.");
@@ -425,7 +425,7 @@ const YOLCULUKLAR = [
         await panel.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
         await sayfa.getByRole("heading",{name:"Karşılaştırma raporu",exact:true}).first().waitFor();
         if (!await panel.isVisible()) await sayfa.locator(".docwin .yan-dugme").click();
-        await panel.getByRole("tab",{name:"Sürümler",exact:true}).click();
+        await panel.getByRole("tab",{name:"Belge",exact:true}).click();
         await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
         await panel.getByRole("button",{name:"Sürüm al",exact:true}).click();
         await panel.getByRole("button",{name:"v2 ile karşılaştır"}).click();

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { alanlar, atifKontrolu, atifListeMetni, type AtifSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import type { IctihatPlug } from "../../../servis/ictihat";
-import { ListeKarti, ListeSatiri, Sekmeler } from "../../ds";
+import { ListeKarti, ListeSatiri, Segment } from "../../ds";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
 import { BelgeIsAkisi } from "./BelgeIsAkisi";
@@ -73,8 +73,8 @@ export function BelgeYanIcerik(p: {
   <>
         {mode === "page" ? (
           <div className="dw-panel-sekmeleri">
-            <Sekmeler etiket="Belge paneli" secili={panel} sekmeler={sekmeler.map(id => ({ id, ad: SEKME_AD[id] }))}
-              onSec={id => setGorunum(id as PanelSekme)} />
+            <Segment etiket="Belge paneli" deger={panel} secenekler={sekmeler.map((id) => ({ id, ad: SEKME_AD[id] }))}
+              onDegis={(id) => setGorunum(id as PanelSekme)} />
           </div>
         ) : null}
         {agentAyar ? (
@@ -99,9 +99,9 @@ export function BelgeYanIcerik(p: {
               onAgent={agenteVer}
             />
           ) : null}
-          {panel === "isAkisi" ? <BelgeIsAkisi taslak={taslak} kim={kim} zaman={simdi} /> : null}
           {panel === "kontrol" ? (
-            bos.length || yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
+            <>
+            {bos.length || yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
               <>
               <ul className="lk lk-l bw-kontrol">
                 {bulgular.filter((b) => !(atifHatalari.length && b.tur === "atif" && b.seviye === "hata")).map((b, i) => (
@@ -133,10 +133,10 @@ export function BelgeYanIcerik(p: {
               ) : null}
               </>
             ) : <div className="empty compact"><p>Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.</p></div>
-          ) : null}
-          {panel === "alan" ? (
-            bosluklar.length ? (
-              <div>
+          }
+            {bosluklar.length ? (
+              <section className="bw-bolum" aria-label="Alanlar">
+                <h3 className="eyebrow">Alanlar</h3>
                 {bosluklar.map((a) => (
                   <div key={a} className="field">
                     <label htmlFor={`alan-${taslak.id}-${a}`}>{a}</label>
@@ -144,10 +144,22 @@ export function BelgeYanIcerik(p: {
                   </div>
                 ))}
                 <button type="button" className="btn sm" onClick={alanlariUygula}>Alanları metne uygula</button>
-              </div>
-            ) : <div className="empty compact"><p>Doldurulacak alan yok.</p></div>
+              </section>
+            ) : null}
+            </>
           ) : null}
-          {panel === "surum" && <BelgeSurumleri taslak={taslak} kim={kim} zaman={simdi}/>}
+          {panel === "belge" ? (
+            <>
+              <section className="bw-bolum" aria-label="Sürümler">
+                <h3 className="eyebrow">Sürümler</h3>
+                <BelgeSurumleri taslak={taslak} kim={kim} zaman={simdi} />
+              </section>
+              <section className="bw-bolum" aria-label="İş akışı">
+                <h3 className="eyebrow">İş akışı</h3>
+                <BelgeIsAkisi taslak={taslak} kim={kim} zaman={simdi} />
+              </section>
+            </>
+          ) : null}
         </div>
   </>
 
