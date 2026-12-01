@@ -8,7 +8,7 @@ import { ORTAMLAR } from "./veritabani.mjs";
 import { oranDeposu } from "./oranDeposu.mjs";
 import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
 import { hesapGazeteleri } from "./hesapGazete.mjs";
-import { hesapDayanaklariniKontrol, gibTarifeOnerileri } from "./hesapDayanaklari.mjs";
+import { hesapDayanaklariniKontrol, gibTarifeOnerileri, metindenOneriler } from "./hesapDayanaklari.mjs";
 import { asgariGetir } from "./asgariKaynak.mjs";
 import { SAYFADAN_OKUNAN, endeksSerileri, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
 
@@ -88,6 +88,25 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
   };
   /** One call: answers the rates and gazette routes, or `false` when the path is not theirs. */
   async function oranIstegi({ req, res, u, yol, kisi }) {
+    // 17-S-03 (contract C-4.6): the proposed rows of one known source, read from its published text on request. Nothing is written.
+    if (yol === `${KOK}/oran/metinden-adaylar`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      let g = null;
+      try {
+        g = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+      } catch {
+        return yanit(res, 400, { kod: "istek_bozuk" });
+      }
+      try { if (!oran.calisiyor) await oranYukle(); } catch { return yanit(res, 503, { kod: "oran_deposu" }); }
+      // only a source the review already holds, and its address is the relay's own, never one the caller names
+      if (typeof g?.tablo !== "string" || !Object.hasOwn(oran.yayinlar, g.tablo)) return yanit(res, 404, { kod: "kaynak_yok" });
+      const yil = Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date(simdi())));
+      const s = await metindenOneriler(g.tablo, getir, yil);
+      if (!s.ok) return yanit(res, s.kod === "kaynak_yok" ? 404 : 502, { kod: s.kod });
+      return yanit(res, 200, s.satirlar);
+    }
     if (yol === KOK + "/oran/kural-durumu") {
       if (!kisi) return yanit(res,401,{kod:"giris_yok"});
       if (req.method !== "GET") return yanit(res,405,{kod:"yontem_yok"});

@@ -178,3 +178,62 @@ export function gibTarifeOnerileri(document) {
   }
   return oneriler;
 }
+
+// ---------- 17-S-03: proposals from the text of a published source (the severance ceiling; nothing is written here) ----------
+
+const gunMu = (g, a, y) => {
+  const iso = `${y}-${a}-${g}`;
+  const t = new Date(`${iso}T00:00:00Z`);
+  return Number.isFinite(+t) && t.toISOString().startsWith(iso) ? iso : null;
+};
+
+/**
+ * The severance ceiling (kıdem tazminatı tavanı) from the text of the Ministry's list: every "period - amount" of this year and
+ * the year before, as a row of the dated table (`a` = "<start> – <end>", `b` = the amount) with the exact quoted line. The older
+ * history is in the table already. Anything the reader is not sure of withholds ALL rows: a text that does not speak of the
+ * severance ceiling, a day that does not exist, an end before its start, an amount of nothing, the same period with two
+ * amounts, periods that overlap. A person approves every row; the amount is read, never worked out.
+ */
+export function kidemOnerileri(metin, adres, yil) {
+  const duz = String(metin ?? "").replace(/\s+/g, " ").trim();
+  if (!/k[ıi]dem\s+tazminat/.test(duz.toLocaleLowerCase("tr-TR"))) return [];
+  const satirlar = [];
+  for (const m of duz.matchAll(/(\d{2})[./](\d{2})[./](\d{4}) ?[-–—] ?(\d{2})[./](\d{2})[./](\d{4}) ?:? ?((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})(?: ?(?:TL|₺))?/g)) {
+    if (Number(m[3]) < yil - 1) continue;
+    const bas = gunMu(m[1], m[2], m[3]), son = gunMu(m[4], m[5], m[6]);
+    const b = Number(m[7].replaceAll(".", "").replace(",", "."));
+    if (!bas || !son || son < bas || !(b > 0) || !Number.isSafeInteger(Math.round(b * 100))) return [];
+    satirlar.push({ bas, son, b, kaynakMetni: m[0].trim() });
+  }
+  const donemler = new Map();
+  for (const x of satirlar) {
+    const once = donemler.get(x.bas + x.son);
+    if (once && once.b !== x.b) return [];
+    donemler.set(x.bas + x.son, x);
+  }
+  const sirali = [...donemler.values()].sort((x, y) => (x.bas < y.bas ? -1 : x.bas > y.bas ? 1 : 0));
+  if (sirali.some((x, i) => i > 0 && sirali[i - 1].son >= x.bas)) return [];
+  return sirali.map((x) => ({ tablo: "kidem-tavani", satir: { a: `${x.bas} – ${x.son}`, b: x.b }, kaynakMetni: x.kaynakMetni, kaynakAdresi: adres }));
+}
+
+/** The sources that have a text reader. The rest are watched for change (the review) but have no reader yet. */
+const OKUYUCULAR = { "belge-kidem-2026": kidemOnerileri }; // yil-izinli: the id the review already uses for the severance ceiling list
+
+/**
+ * On request (never by itself): reads the published PDF of one known source from the address the relay holds for it and
+ * returns the rows its reader proposes. `{ ok: true, satirlar }`; `kaynak_yok` for a source nobody listed; `ulasilamadi` when
+ * the page cannot be read as a PDF. Nothing is written anywhere; the address is never one the caller named.
+ */
+export async function metindenOneriler(tablo, getir, yil, kaynaklar = DAYANAKLAR) {
+  const doc = kaynaklar.find((d) => d.tablo === tablo);
+  if (!doc) return { ok: false, kod: "kaynak_yok" };
+  const oku = OKUYUCULAR[tablo];
+  if (!oku) return { ok: true, satirlar: [] };
+  try {
+    const response = await getir(doc.adres, { redirect: "error", signal: AbortSignal.timeout(15000) });
+    const { metin } = await pdfOzeti(response, true);
+    return { ok: true, satirlar: oku(metin, doc.adres, yil) };
+  } catch {
+    return { ok: false, kod: "ulasilamadi" };
+  }
+}
