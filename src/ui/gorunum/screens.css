@@ -1088,3 +1088,7 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 /* the notices of Bugün as one strip of chips (2.15) */
 .bg-serit { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-3); }
 .bg-serit .chip { cursor: pointer; text-decoration: none; }
+
+.lc-adet { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: var(--fs-12, 12px); font-weight: var(--w-600); line-height: 1; }
+.lc-sira { display: flex; align-items: center; gap: var(--s-2); flex: none; margin: 0; }
+.lc-sira .label { white-space: nowrap; }

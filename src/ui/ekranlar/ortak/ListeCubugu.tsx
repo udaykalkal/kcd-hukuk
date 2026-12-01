@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Ikon } from "../../app/Ikon";
+import { useDar } from "../../kancalar/useDar";
 import { FiltrePaneli } from "./FiltrePaneli";
 
 const yazIsleyen = (hedef: EventTarget | null): boolean =>
@@ -44,6 +45,7 @@ export function ListeCubugu({
   gorunum?: string;
   onGorunum?: (id: string) => void;
 }) {
+  const dar = useDar();
   const ara = useRef<HTMLInputElement>(null);
   // "/" jumps to the search box from anywhere on the page except a field being typed in
   useEffect(() => {
@@ -63,23 +65,18 @@ export function ListeCubugu({
         ))}
       </div>
     ) : null;
-  const ek =
-    sira || ekstra || gorunumler.length > 1 ? (
-      <>
-        {gorler("lc-gor-sayfa")}
-        {sira ? (
-          <label className="field lc-sira">
-            <span className="label">Sırala</span>
-            <select className="select" aria-label="Sırala" value={sira.deger} onChange={(e) => sira.onDegis(e.target.value)}>
-              {sira.secenekler.map((s) => (
-                <option key={s.id} value={s.id}>{s.ad}</option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        {ekstra}
-      </>
-    ) : null;
+  const sirala = sira ? (
+    <label className="field lc-sira">
+      <span className="label">Sırala</span>
+      <select className="select" aria-label="Sırala" value={sira.deger} onChange={(e) => sira.onDegis(e.target.value)}>
+        {sira.secenekler.map((s) => (
+          <option key={s.id} value={s.id}>{s.ad}</option>
+        ))}
+      </select>
+    </label>
+  ) : null;
+  // on a phone the sheet carries the views and the sort; on a wide screen they stay on the bar, each drawn once (2.16)
+  const ek = dar ? (sira || ekstra || gorunumler.length > 1 ? <>{gorler("lc-gor-sayfa")}{sirala}{ekstra}</> : null) : ekstra ?? null;
   return (
     <div className="lc">
       <div className="input-icon lc-q">
@@ -87,7 +84,8 @@ export function ListeCubugu({
         <input ref={ara} className="input" type="search" placeholder={yerTutucu} aria-label={aramaAdi} value={sorgu} onChange={(e) => onSorgu(e.target.value)} />
       {sorgu && <button type="button" className="btn ghost sm lc-temizle" aria-label="Arama metnini temizle" onClick={()=>{onSorgu("");ara.current?.focus();}}>Temizle</button>}
       </div>
-      {gorler("lc-gor")}
+      {dar ? null : gorler("lc-gor")}
+      {dar ? null : sirala}
       {yaninda}
       {filtre ? filtre(ek) : ek ? <FiltrePaneli gruplar={[]} onDegis={() => undefined} onTemizle={() => undefined} ek={ek} /> : null}
       <span className="lc-say num" role="status">{say}</span>

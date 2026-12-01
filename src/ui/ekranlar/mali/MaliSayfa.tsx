@@ -15,6 +15,7 @@ import { MaliTablo } from "./MaliTablo";
 import { DonemSecici, MaliFiltre, MaliKilit, useMaliDurum, useMaliVeri } from "./MaliOrtak";
 import { donemAdi } from "./maliMetin";
 import { SEKMELER } from "./maliDurum";
+import { ANLASMA_SUZGECLERI, anlasmaSuz, anlasmaToplami, type AnlasmaSuzgeci } from "./anlasmaSuzgeci";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { MaliDuzenle } from "./MaliDuzenle";
@@ -52,6 +53,12 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const kapat = () => setAcik(null);
 
   const anlasmalar = g?.anlasmalar ?? [];
+  // the Anlaşmalar tab: a search, four views and the totals of what is shown (2.16)
+  const [anlasmaAra, setAnlasmaAra] = useState("");
+  const [anlasmaSuzgec, setAnlasmaSuzgec] = useState<AnlasmaSuzgeci>("tumu");
+  const gorunenAnlasma = anlasmaSuz(anlasmalar, anlasmaAra, anlasmaSuzgec);
+  const anlasmaAdet = (s: AnlasmaSuzgeci): number => anlasmaSuz(anlasmalar, anlasmaAra, s).length;
+  const anlasmaTop = anlasmaToplami(gorunenAnlasma);
   const masraf = g?.masrafVar ? g : null;
   const masrafListe = g?.masrafListe ?? null;
   // the button counts this kind's unmatched rows of the period (the pop-up lists them all)
@@ -87,11 +94,25 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : sekme === "Anlaşmalar" && anlasmalar.length === 0 ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Anlaşma yok</h3><p>Taksitli ya da sabit ücretli bir anlaşma eklediğinizde burada görünür.</p></div>
       ) : sekme === "Anlaşmalar" ? (
+        <>
+        <div className="lc anlasma-bar">
+          <div className="input-icon lc-q">
+            <Ikon ad="search" />
+            <input className="input" type="search" placeholder="Anlaşma, müvekkil ya da tür ara" aria-label="Anlaşmalarda ara" value={anlasmaAra} onChange={(e) => setAnlasmaAra(e.target.value)} />
+          </div>
+          <div className="seg" role="group" aria-label="Anlaşma görünümü">
+            {ANLASMA_SUZGECLERI.map((x) => (
+              <button key={x.id} type="button" aria-pressed={anlasmaSuzgec === x.id} onClick={() => setAnlasmaSuzgec(x.id)}>{x.ad} {anlasmaAdet(x.id)}</button>
+            ))}
+          </div>
+        </div>
+        <p className="small muted anlasma-toplam" role="status">{anlasmaTop.adet} anlaşma · Anlaşılan {para(anlasmaTop.tutar)} · Ödenen {para(anlasmaTop.odenen)} · Kalan {para(anlasmaTop.kalan)}</p>
+        {gorunenAnlasma.length === 0 ? <p className="small muted" role="status">Bu aramayla ve görünümle anlaşma yok.</p> : null}
         <div className="grid-box">
           <table className="grid">
             <thead><tr>{["Anlaşma", "Müvekkil", "Tür", "Tutar", "Ödenen", ""].map((b, i) => <th key={i}><div className="th">{b}</div></th>)}</tr></thead>
             <tbody>
-              {anlasmalar.flatMap((a) => {
+              {gorunenAnlasma.flatMap((a) => {
                 return [
                   <tr key={a.kayitNo}>
                     <td className="num">{a.kayitNo}</td>
@@ -116,6 +137,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
             </tbody>
           </table>
         </div>
+        </>
       ) : masraf === null ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
       ) : veri.girdi ? (
