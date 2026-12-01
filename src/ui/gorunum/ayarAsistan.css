@@ -36,3 +36,13 @@
   .scrim .pencere-form.tkd .tkd-satir { grid-template-columns: minmax(0, 1fr); }
   .tkd-kayit { flex-direction: column; gap: var(--s-1); }
 }
+
+/* 19-UB-06/07: a role's window: name, effort, the models in the order they are tried */
+.rol-form { display: grid; gap: var(--s-3); }
+.rol-adaylar { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.rol-aday { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px solid var(--line); cursor: grab; }
+.rol-aday:last-child { border-bottom: 0; }
+.rol-aday.tasiniyor { opacity: .5; }
+.rol-aday-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rol-sil { justify-self: start; }
+.bg-anahtar-uyari { margin: 0; color: var(--ink-2); }

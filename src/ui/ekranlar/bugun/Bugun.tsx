@@ -1,4 +1,5 @@
 import { selam } from "../../../cekirdek/selam";
+import { AnahtarUyarisi } from "./AnahtarUyarisi";
 import { OranBildirimi } from "./OranBildirimi";
 import { OranOzetiSatiri } from "../hukuk/oranOzeti";
 import { VekaletUyarisi } from "./VekaletUyarisi";
@@ -218,6 +219,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
         </div>
       </div>
       <VekaletUyarisi bugun={gunIso} />
+      {yonetici && o.magaza ? <AnahtarUyarisi /> : null}
       {yonetici && o.magaza ? <OranBildirimi /> : null}
       {!yonetici && o.magaza ? <OranOzetiSatiri /> : null}
       <MakineKarti yonetici={yonetici} />
