@@ -258,9 +258,9 @@ describe("Müvekkil page: tabs", () => {
 
   it("a client with nothing shows the empty states of every tab and no panel", () => {
     ac("M-0003");
-    expect(screen.getByText("Yaklaşan duruşma, süre ya da görev yok.")).toBeTruthy();
-    expect(screen.getByText("Henüz bir hareket yok.")).toBeTruthy();
-    expect(screen.getByText("Süren dosya yok.")).toBeTruthy();
+    // 19-UA-06: one line, not five zero tiles and three empty cards
+    expect(screen.getByText("Bu müvekkilin açık işi yok.")).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Özet" })).toBeNull();
     fireEvent.click(sekme(/^Dosyalar/));
     expect(screen.getByText("Bu müvekkilin dosyası yok.")).toBeTruthy();
     fireEvent.click(sekme(/^İş/));

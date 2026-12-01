@@ -31,6 +31,8 @@ export function Serit({ ozet, mali, masraf, onSec }: { ozet: MuvekkilOzeti; mali
   const [buYil = "—", ...digerBirim] = paraMetni(mali?.buYil.grup?.tahsilat ?? {}).split(" · ");
   const buYilTumu = [buYil, ...digerBirim].join(" · ");
   const kanun = [ozet.kanunYolunda > 0 ? `${ozet.kanunYolunda} kanun yolunda` : "", ozet.kapanan > 0 ? `${ozet.kapanan} kapanan` : ""].filter(Boolean).join(" · ");
+  // nothing open and no money: the Genel tab says it in one line; five zero tiles say nothing (19-UA-06)
+  if (ozet.surenDosya === 0 && ozet.yaklasanDurusma === 0 && ozet.acikGorev + ozet.acikSure === 0 && toplamMetni === "—" && buYil === "—" && bakiye === 0) return null;
   return (
     <div className="muv-serit" role="group" aria-label="Özet">
       <SeritKarti ad="Süren dosya" sekme="dosyalar" onSec={onSec} alt={kanun}>{say(ozet.surenDosya)}</SeritKarti>
