@@ -44,3 +44,18 @@
 .veri-cumle { margin: 0 0 var(--s-2); font-size: var(--fs-16); font-weight: var(--w-500); }
 .veri-teknik { display: grid; gap: var(--s-3); margin-top: var(--s-4); justify-items: start; }
 .veri-teknik > :not(button) { justify-self: stretch; }
+
+/* AramaliSecim: the searchable picker (19-DS-01) */
+.as-kap { position: relative; min-width: 0; }
+.as-alan { position: relative; display: block; }
+.as-girdi { width: 100%; padding-right: 36px; text-overflow: ellipsis; }
+.as-temizle { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
+.as-liste { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + var(--s-1)); max-height: min(320px, 50dvh); overflow: auto; margin: 0; padding: var(--s-1); list-style: none; background: var(--surface); border: var(--hair) solid var(--line-strong); border-radius: var(--r-menu); box-shadow: var(--lift); }
+.as-secenek { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--h-row); padding: 0 var(--s-3); border-radius: var(--r-ctl); cursor: pointer; font-size: var(--fs-14); }
+.as-secenek.imlec { background: var(--select); }
+.as-secenek.secili { font-weight: var(--w-600); }
+.as-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-ek { margin-left: var(--s-2); color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); }
+.as-kod { flex: none; color: var(--ink-3); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+.as-bos { padding: var(--s-3); color: var(--ink-3); font-size: var(--fs-13); }
+@media (max-width: 768px) { .as-secenek { min-height: var(--h-touch); } .as-temizle { width: var(--h-touch); height: var(--h-touch); right: 0; } }
