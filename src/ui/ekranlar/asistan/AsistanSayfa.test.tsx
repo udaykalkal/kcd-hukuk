@@ -266,6 +266,8 @@ describe("18-A-01 the Asistan page: commands, nothing filled in, nothing locked"
   it("a job that lacks something says what, beside the send button, and the button stays off", async () => {
     await kur(sahte, kaynak());
     komut("karşılaştır");
+    // the picker opens first (18-A-02); closing it leaves the need beside the send button
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /Vazgeç|Kapat|Tamam/ }));
     expect(screen.getByRole("status").textContent).toContain("Karşılaştırmak için tam iki belge seçin.");
     expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(screen.getByRole("status")).getByRole("button", { name: "Seç" })).toBeTruthy();
