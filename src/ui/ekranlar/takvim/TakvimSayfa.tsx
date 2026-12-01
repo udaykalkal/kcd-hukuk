@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { takvimBaglantisi } from "../../../alan/kayit/sorguTakvim";
 import type { ListeDurumu } from "../../../alan/dosya/sorgular";
 import { cakismaMetinleri, cakismalar, sonucsuzDurusmalar } from "../../../alan/takvim/sorgular";
-import { ayIzgarasi, ayKaydir, ayMetni, durusmaBasligi, gunAdi, gunEkle, gunMetni, haftaIzgarasi, haftaKisaMetni, haftaMetni, haftaNo, taraflarMetni } from "../../../alan/takvim/sorgular";
+import { ayIzgarasi, ayKaydir, ayMetni, durusmaBasligi, gunAdi, gunKisaMetni, gunEkle, gunMetni, haftaIzgarasi, haftaKisaMetni, haftaMetni, haftaNo, taraflarMetni } from "../../../alan/takvim/sorgular";
 import { TUR_ADI, TUR_SIRASI, ogeSirala, takvimOgeleri, type OgeTuru, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { rehberKur } from "../../../alan/kisi/sorgu";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
@@ -12,7 +12,7 @@ import { ofisIzgara } from "../../../oturum/ortak";
 import { bosMetin } from "../../app/bosMetin";
 import { Ikon } from "../../app/Ikon";
 import { KisiAvatar } from "../../app/KisiAvatar";
-import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { FiltreCipleri, FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
@@ -176,13 +176,14 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   };
   const liste = d.g === "liste";
   const hsKayit = ogeler.filter((x) => haftaSonu(x.gun)).length;
-  // the list: every coming hearing of the office, from today on (arabuluculuk hearings with the others)
-  const durusmaTurleri = d.turler.filter((x) => x === "durusma" || x === "arabuluculuk");
+  // the list: every coming record of the kinds chosen, from today on (hearings, deadlines, tasks, meetings; arabuluculuk with them)
+  const listeTurleri = d.turler;
   const listeOgeleri = useMemo(
-    () => (veri && liste ? takvimOgeleri(veri, { bas: bugunIso, son: "9999-12-31", simdi, turler: durusmaTurleri, rehber }).filter((x) => x.kayitTur === "durusma") : []),
+    () => (veri && liste ? takvimOgeleri(veri, { bas: bugunIso, son: "9999-12-31", simdi, turler: listeTurleri, rehber }) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [veri, liste, bugunIso, simdi, durusmaTurleri.join("|")],
+    [veri, liste, bugunIso, simdi, listeTurleri.join("|")],
   );
+  const turSayilari = TUR_SIRASI.filter((t) => listeTurleri.includes(t)).map((t) => ({ tur: t, sayi: listeOgeleri.filter((x) => x.tur === t).length }));
 
   // one card per month, the month as its heading
   const listeAylari = useMemo(() => {
@@ -208,7 +209,10 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   const baslik = (
     <div className="tkv-baslik">
       {liste ? (
-        <span className="tkv-aralik">Yaklaşan duruşmalar</span>
+        <>
+          <span className="tkv-aralik">Ajanda listesi</span>
+          <span className="tkv-hafta-no small faint num" role="status" aria-label="Türlere göre kayıt sayısı">{turSayilari.map((x) => `${x.sayi} ${TUR_ADI[x.tur].toLocaleLowerCase("tr")}`).join(" · ")}</span>
+        </>
       ) : (
         <>
           <span className="tkv-aralik num" role="status" aria-label="Gösterilen aralık">{dar && d.g === "hafta" ? haftaKisaMetni(d.t, bugunIso.slice(0, 4)) : aralik}</span>
@@ -277,7 +281,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   const kapsam=(<div className="tkv-suzgec">
           {kimin}
           {suzgecPaneli}
-          <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{liste ? listeOgeleri.length : ogeler.length} {liste ? "duruşma" : "kayıt"}</span>
+          <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{liste ? listeOgeleri.length : ogeler.length} kayıt</span>
         </div>);
   return (
     <div className="page tk tkv">
@@ -290,7 +294,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         </div>
       </div>
       {takvimUyarisi}
-      {cikti ? <TakvimCikti baslik={liste ? "Yaklaşan duruşmalar" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
+      {cikti ? <TakvimCikti baslik={liste ? "Ajanda listesi" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
       {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
 
@@ -301,21 +305,23 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
 
       {liste ? (
         listeAylari.length === 0 ? (
-          <p className="small faint tkv-bos">Yaklaşan duruşma yok.</p>
+          <p className="small faint tkv-bos">Seçilen türlerde yaklaşan kayıt yok.</p>
         ) : (
           listeAylari.map(([ay, oge]) => (
             <ListeKarti key={ay} baslik={ayMetni(`${ay}-01`)}>
               {oge.map((x) => {
-                const baslik = durusmaBasligi({ gun: x.gun, saat: x.saat, mahkeme: x.yer, dosyaNo: x.dosyaNo }, bugunIso.slice(0, 4));
+                // every row carries its own kind: label, colour and the actions that fit it (a deadline has no hearing result)
+                const baslik = x.kayitTur === "durusma" ? durusmaBasligi({ gun: x.gun, saat: x.saat, mahkeme: x.yer, dosyaNo: x.dosyaNo }, bugunIso.slice(0, 4)) : [gunKisaMetni(x.gun, bugunIso.slice(0, 4)), x.saat ?? "", x.baslik].filter((y) => y !== "").join(" ");
+                const alt = x.kayitTur === "durusma" ? [taraflarMetni(x), x.esas].filter((y) => y !== "").join(" · ") : [x.dosyaNo, taraflarMetni(x)].filter((y) => y !== "").join(" · ");
                 return (
                   <ListeSatiri
                     key={x.id}
-                    ton="durusma"
+                    ton={x.tur}
                     baslik={baslik}
-                    alt={[taraflarMetni(x), x.esas].filter((y) => y !== "").join(" · ")}
-                    sag={x.kisiler.length > 0 ? <>{x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />)}</> : null}
+                    alt={alt}
+                    sag={<>{x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />)}<Kapsul ton={x.tur}>{TUR_ADI[x.tur]}</Kapsul></>}
                     href={x.dosyaNo ? `#dosyalar?k=${encodeURIComponent(x.dosyaNo)}` : undefined}
-                    eylemler={<KayitEylemleri tur="durusma" kayitNo={x.kayitNo} baslik={baslik} dosya={x.dosyaNo} simdi={simdi} />}
+                    eylemler={<KayitEylemleri tur={x.kayitTur} kayitNo={x.kayitNo} baslik={baslik} dosya={x.dosyaNo} simdi={simdi} />}
                   />
                 );
               })}
