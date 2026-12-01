@@ -283,7 +283,7 @@ export const HATA_METNI = {
   karsi_taraf_suresi: "Bu süre karşı tarafın süresidir; işlem için en erken gün {tarih}.",
   arife_son_gun: "Son gün {tarih} arife: yarım gün (13.00).",
   arife_guvenli: "Güvenli gün {tarih} arife: yarım gün (13.00).",
-  tatil_yili_eksik: "Tatil tablosu 2027 sonuna kadar; {yil} için son günü resmî takvimle doğrulayın.",
+  tatil_yili_eksik: "Tatil tablosu {son} sonuna kadar; {yil} için son günü resmî takvimle doğrulayın.",
   iyuk_tek_mahkeme: "Tek idare / vergi mahkemesi olan yerlerde adli tatil uygulanmayabilir; güvenli günü esas alın.",
   kural_uyarisi: "{metin}",
   ek_sure_istenebilir: "Ek süre istenebilir (HMK m. 127); verilen ek süreyi ayrıca kaydedin.",

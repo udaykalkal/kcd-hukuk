@@ -91,6 +91,19 @@ describe("takvim", () => {
     const s = calistir({ kural: "iik_itiraz", bas: "2031-01-28" });
     expect(kodlar(s)).toContain("tatil_yili_eksik");
   });
+
+  it("T3b the warning names the real last year of the holiday table, not a fixed one", () => {
+    const s = calistir({ kural: "iik_itiraz", bas: "2031-01-28" });
+    if (!hesapMi(s)) throw new Error("red");
+    const u = s.uyarilar.find((x) => x.kod === "tatil_yili_eksik");
+    expect(hataMetni("tatil_yili_eksik", u?.p)).toContain("2030 sonuna kadar");
+    expect(hataMetni("tatil_yili_eksik", u?.p)).not.toContain("2027");
+    // a table that ends in another year says that year
+    const kisa = { ...TATIL_VERISI, tamYillar: [2025, 2026] };
+    const k = sureHesapla({ kuralId: "iik_itiraz", baslangic: "2028-01-28", tebligat: "fiziki", bugun: VARSAYILAN }, SURE_KURALLARI, kisa);
+    if (!hesapMi(k)) throw new Error("red");
+    expect(hataMetni("tatil_yili_eksik", k.uyarilar.find((x) => x.kod === "tatil_yili_eksik")?.p)).toContain("2026 sonuna kadar");
+  });
 });
 
 describe("sureHesapla örnekleri", () => {

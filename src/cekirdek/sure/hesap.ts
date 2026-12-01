@@ -225,7 +225,7 @@ export function sureHesapla(
     const yil = yilOku(gun);
     if (yil && !veri.tamYillar.includes(yil)) eksik.add(yil);
   }
-  if (eksik.size) ekle("tatil_yili_eksik", { yil: [...eksik].sort((a, b) => a - b).join(", ") });
+  if (eksik.size) ekle("tatil_yili_eksik", { yil: [...eksik].sort((a, b) => a - b).join(", "), son: String(Math.max(...veri.tamYillar)) });
   if (kural.id.startsWith("iyuk_")) ekle("iyuk_tek_mahkeme");
   if (kural.uyari) ekle("kural_uyarisi", { metin: kural.uyari });
   if (kural.id === "hmk_cevap") ekle("ek_sure_istenebilir");
