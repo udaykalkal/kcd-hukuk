@@ -441,6 +441,8 @@
 
 @media (max-width: 599px) {
   .bw .bw-yan { display: none; }
+  /* on a phone the back link is its arrow alone: the title and the status keep the room */
+  .bw .bw-geri-ad { display: none; }
   .bw .bw-kaydir { padding: var(--s-2) max(8px, env(safe-area-inset-right)) var(--s-4) max(8px, env(safe-area-inset-left)); }
   .bw .paper.bw-kagit { padding: 1rem .9rem; box-shadow: none; min-height: 0; border-radius: var(--r-sm); line-height: 1.55; }
   .bw .bw-arac { order: 3; border-width: var(--hair) 0 0 0; }
