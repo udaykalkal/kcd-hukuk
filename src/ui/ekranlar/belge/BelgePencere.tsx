@@ -770,7 +770,6 @@ function SerbestBelge({
           <div className="dw-meta">
             {taslak.dosyaNo ? (dosyadayiz ? <span className="chip bw-dosyachip">{taslak.dosyaNo}</span> : <a className="chip bw-dosyachip" href={dosyaAdresi}>{taslak.dosyaNo}</a>) : null}
             {durumChip}
-            {bulguSay.dogrulanacak ? <button type="button" className="chip warn" title="Programın kontrolünün işaretlediği yerler" onClick={bulgularaGit}>Doğrulanacak {bulguSay.dogrulanacak}</button> : null}
           </div>
         </div>
         <div className="dw-acts bw-acts">
@@ -801,6 +800,10 @@ function SerbestBelge({
           </AcilirMenu>
         </div>
       </div>
+      {bulguSay.dogrulanacak ? (
+        // its own row: the header's meta line has no room for it on a phone
+        <div className="bw-bulgu"><button type="button" className="chip warn" title="Programın kontrolünün işaretlediği yerler" onClick={bulgularaGit}>Doğrulanacak {bulguSay.dogrulanacak}</button></div>
+      ) : null}
       {silSor ? (
         <div className="dw-ask bw-sor">
           <p>Bu taslak silinecek. Drive’a kaydedilmiş dosyalar silinmez.</p>

@@ -1,4 +1,5 @@
 /* belge: moved unchanged from screens.css (2.16 P2). */
+.bw-bulgu { padding: 0 var(--s-3) var(--s-2); }
 .bw-ileti.bad { background: var(--bad-wash); color: var(--bad); }
 
 /* An open draft on a phone: the page title row and the tab bar step aside; the header's back arrow is the way out. */
