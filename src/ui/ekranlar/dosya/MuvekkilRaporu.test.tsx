@@ -60,6 +60,7 @@ describe("the client report uses the assistant's shared cards (18-C-02)", () => 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Asistanla yaz" })); });
     expect((screen.getByRole("textbox", { name: "Dosyanın Güncel Durumu" }) as HTMLTextAreaElement).value).toBe("Dosya derdesttir.");
     expect(screen.getByText(/Yalnız raporun kendi bilgileri gitti · Hızlı · \d+ sn/)).toBeTruthy();
+    expect(document.querySelectorAll(".as2-alt.as2-sessiz")).toHaveLength(1); // the shared answer line (YanitSatiri)
   });
 });
 

@@ -349,5 +349,8 @@ export type HataKodu = keyof typeof HATA_METNI;
 export const hataKoduMu = (kod: string): kod is HataKodu => Object.hasOwn(HATA_METNI, kod);
 
 export function hataMetni(kod: HataKodu, p: Record<string, string> = {}): string {
+  // a refused model key says whose it was: the office's (the lawyer cannot mend it) or the lawyer's own
+  if (kod === "anahtar_red" && p["kaynak"] === "ofis") return "Ofis modeli şu an çalışmıyor. Yöneticiye haber verin.";
+  if (kod === "anahtar_red" && p["kaynak"] === "kendi") return "Anahtarınız kabul edilmedi.";
   return HATA_METNI[kod].replace(/\{(\w+)\}/g, (_, ad: string) => p[ad] ?? `{${ad}}`);
 }

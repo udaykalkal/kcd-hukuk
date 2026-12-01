@@ -213,6 +213,14 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
   });
 });
 
+describe("18-SON-05: the word is Asistan", () => {
+  it("the header button that hides the side panel is named Asistan, never Agent", async () => {
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "x", model: "sahte" }) } });
+    expect(screen.getByRole("button", { name: /^Asistan.ı (gizle|göster)$/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Agent/ })).toBeNull();
+  });
+});
+
 describe("Dosya page: Dava özeti", () => {
   const OZETLER = [OZET, ["OZ-D-0001", "D-0001", "Alacak davası.\nBilirkişi raporu bekleniyor.", "GC", "20.11.2026 10:30"]];
 
@@ -223,7 +231,7 @@ describe("Dosya page: Dava özeti", () => {
     expect(within(kart).getByText("GC · 20.11.2026 10:30")).toBeTruthy();
   });
 
-  it("says no summary was written, and offers no Agent button without a model", async () => {
+  it("says no summary was written, and offers no Asistan button without a model", async () => {
     await kur(sayfa(ofis()));
     const kart = screen.getByRole("region", { name: "Dava özeti" });
     expect(within(kart).getByText("Bu dosya için özet yazılmadı.")).toBeTruthy();

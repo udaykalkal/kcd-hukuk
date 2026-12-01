@@ -57,7 +57,7 @@ async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: st
       const satir = artan.slice(0, i).trim();
       artan = artan.slice(i + 1);
       if (!satir) continue;
-      let o: { p?: unknown; kod?: unknown; bitti?: unknown; model?: unknown };
+      let o: { p?: unknown; kod?: unknown; bitti?: unknown; model?: unknown; anahtarSahibi?: unknown };
       try {
         o = JSON.parse(satir) as typeof o;
       } catch {
@@ -67,7 +67,7 @@ async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: st
         text += o.p;
         parcaGeldi(o.p);
       } else if ("d" in o) parcaGeldi("");
-      else if (typeof o.kod === "string") throw new Error(o.kod);
+      else if (typeof o.kod === "string") throw new Error(o.kod === "anahtar_red" && (o.anahtarSahibi === "ofis" || o.anahtarSahibi === "kendi") ? `anahtar_red:${o.anahtarSahibi}` : o.kod);
       else if (o.bitti === true) return { text, ...(typeof o.model === "string" ? { model: o.model } : {}) };
     }
     if (done) throw new Error("ulasilamadi");
@@ -83,7 +83,11 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
         body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}) }),
         ...(sinyal ? { signal: sinyal } : {}),
       });
-      if (y.status === 401 || y.status === 409) throw new Error("anahtar_red");
+      if (y.status === 401 || y.status === 409) {
+        // the relay may say whose key was refused (`anahtarSahibi`: "ofis" | "kendi"); an old relay does not
+        const sahip = ((await y.json().catch(() => null)) as { anahtarSahibi?: unknown } | null)?.anahtarSahibi;
+        throw new Error(sahip === "ofis" || sahip === "kendi" ? `anahtar_red:${sahip}` : "anahtar_red");
+      }
       if (y.status === 429) throw new Error("429 limit");
       if (y.status === 422) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "model_yok"));
       // the relay names why (zaman_asimi, bos_yanit, saglayici_hata): the lawyer is told that, not a bare "unreachable"

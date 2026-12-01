@@ -217,7 +217,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       {yazabilir && kalem === "Duruşma" ? <DurusmaFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
       {yazabilir && kalem === "Görev" ? <GorevFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
       {yazabilir && kalem === "Toplantı" ? <ToplantiFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
-      {yazabilir && kalem === "Süre" ? <SureFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
+      {yazabilir && kalem === "Süre" ? <SureFormu dosya={dosyaNo} simdi={gun} {...(baglam?.sure ? { sure: baglam.sure } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Not" ? <NotFormu dosya={dosyaNo} muvekkil={secim?.tur === "muvekkil" ? secim.no : ""} {...ortak} /> : null}
       {yazabilir && kalem === "Tahsilat" ? <TahsilatFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Masraf" ? <MasrafFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
