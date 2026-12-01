@@ -1,4 +1,4 @@
-import { vergiSatirAdi } from "./vergiTarifeYili";
+import { vergiSatirAdi, yillikVergiTablosu } from "./vergiTarifeYili";
 import { bilirkisiDonemi } from "./bilirkisiTarife";
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import { kurusOku, liraMetni, type Kurus } from "../../cekirdek/para";
@@ -216,6 +216,82 @@ export function resmiTablo(depo: DosyaDeposu, ad: string): ResmiTablo | null {
   if (!c.ok) return { tanim, ...bos, kayitli: false, bozuk: true };
   const satirlar = tanim.tur === "oran" ? [...c.deger.satirlar].sort((x, y) => x.a.localeCompare(y.a)) : c.deger.satirlar;
   return { tanim, ...c.deger, satirlar, kayitli: true, bozuk: false };
+}
+
+/** The value of a dated table on a day (contract C-3.5): the stored number, the period it stands for, where it came from. */
+export interface TabloDegeri {
+  /** The stored number as it is: kuruş for money, yüzde binde for a rate, index × 1000 for an index. */
+  deger: number;
+  donem: { bas: string; bit?: string };
+  kaynak: string;
+  /** The day is after the last approved period: the value is the last row's, to be shown with a notice. */
+  sonrasi: boolean;
+}
+
+const gunSonu = (iso: string, fark: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + fark * 86_400_000).toISOString().slice(0, 10);
+const aySonu = (iso: string): string => new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/** The source of a row: the "kaynak" of the approval line that wrote it, else the table's own title. */
+function satirKaynagi(r: ResmiTablo, s: ResmiSatir): string {
+  const goster = satirGoster(r.tanim, s);
+  for (const h of r.gecmis) {
+    const m = /· kaynak (.+?) · onaylayan/.exec(h.ne);
+    if (m && h.ne.includes(goster)) return m[1] ?? r.tanim.baslik;
+  }
+  return r.tanim.baslik;
+}
+
+/**
+ * The value of a dated table on a day, or null where nothing may be said (no table, no row for that day, two rows for it,
+ * an undated table). Four kinds of rows are dated: a rate or index row named by its day, a row named by its period
+ * (`<start> – <end>`, the severance ceiling and the minimum wage), a yearly tariff row (`<year> · <value name>`, asked
+ * with `alan`), and an expert-fee row (`<category> | <period> | <source>`, asked with `alan` = the category).
+ * A rate row holds until the next row; the last one has no end. An index row is one month. After the last period the
+ * last row is given with `sonrasi: true`. Beside `resmiTablo`; it changes no figure.
+ */
+export function tabloDegeri(depo: DosyaDeposu, ad: string, tarih: string, alan?: string): TabloDegeri | null {
+  const gun = tarihOku(tarih.trim());
+  if (!gun.ok) return null;
+  const t = gun.deger;
+  const r = resmiTablo(depo, ad);
+  if (!r || r.bozuk) return null;
+  const sayi = (s: ResmiSatir): number | null => (typeof s.b === "number" ? s.b : null);
+  const sonuc = (s: ResmiSatir, bas: string, bit: string | undefined, sonrasi: boolean): TabloDegeri | null => {
+    const deger = sayi(s);
+    return deger === null ? null : { deger, donem: { bas, ...(bit ? { bit } : {}) }, kaynak: satirKaynagi(r, s), sonrasi };
+  };
+  /** Rows with their periods: one row holding the day wins; two give nothing; after the last end the last row is `sonrasi`. */
+  const donemli = (satirlar: { s: ResmiSatir; bas: string; bit: string }[]): TabloDegeri | null => {
+    if (satirlar.length === 0) return null;
+    const uyan = satirlar.filter((x) => x.bas <= t && t <= x.bit);
+    if (uyan.length > 1) return null;
+    const bir = uyan[0];
+    if (bir) return sonuc(bir.s, bir.bas, bir.bit, false);
+    const son = [...satirlar].sort((x, y) => (x.bit < y.bit ? 1 : -1))[0];
+    return son && t > son.bit ? sonuc(son.s, son.bas, son.bit, true) : null;
+  };
+
+  if (r.tanim.tur === "oran") {
+    const gunlu = r.satirlar.flatMap((s) => (tarihOku(s.a).ok ? [{ s, a: s.a }] : [])).sort((x, y) => x.a.localeCompare(y.a));
+    if (r.tanim.birim === "endeks") return donemli(gunlu.map((x) => ({ s: x.s, bas: x.a, bit: aySonu(x.a) })));
+    const i = gunlu.filter((x) => x.a <= t).length - 1; // the rows are sorted, so the last one not after the day
+    const bu = gunlu[i];
+    if (!bu) return null;
+    const sonraki = gunlu[i + 1];
+    return sonuc(bu.s, bu.a, sonraki ? gunSonu(sonraki.a, -1) : undefined, false);
+  }
+
+  if (r.tanim.ad === "bilirkisi") {
+    if (!alan) return null;
+    return donemli(r.satirlar.flatMap((s) => { const d = bilirkisiDonemi(s.a); return d && d.tur === alan ? [{ s, bas: d.bas, bit: d.son }] : []; }));
+  }
+  const donemliSatirlar = r.satirlar.flatMap((s) => { const d = r.tanim.ad === "kidem-tavani" ? kidemDonemi(s.a) : ucretDonemi(s.a); return d ? [{ s, bas: d.bas, bit: d.son }] : []; });
+  if (donemliSatirlar.length > 0) return donemli(donemliSatirlar);
+  if (yillikVergiTablosu(r.tanim.ad) && alan) {
+    const ek = ` · ${alan}`;
+    return donemli(r.satirlar.flatMap((s) => (/^\d{4}/.test(s.a) && s.a.slice(4) === ek ? [{ s, bas: `${s.a.slice(0, 4)}-01-01`, bit: `${s.a.slice(0, 4)}-12-31` }] : [])));
+  }
+  return null;
 }
 
 export function aautKarsilastir(tutar: number | null, tablo: ResmiTablo | null): { tur: "yok" } | { tur: "alti" | "ustunde"; asgari: Kurus; tarih: string } {
