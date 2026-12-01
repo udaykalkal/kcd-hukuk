@@ -3,6 +3,16 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.18 (02.12.2026)
+
+- Yeni: Asistan her yerde tek kutudur (＋ belge ekle, / görev seç, gönder). Görevler komutla (/özetle, /karşılaştır, /süreler, /eksik, /ara, /gözden, /dilekçe, /müvekkil, /rapor, /emsal, /model…) ya da komutsuz düz yazıyla verilir; iş yalnız o tura aittir, eksik olan gönder düğmesinin yanında yazar. On üç satırlık menü, “Araçlar” ve ayrı model seçicileri kalktı.
+- Yeni: yanıtın yeri işe göre değişir (sohbet yanıtı, sonuç kartı ya da belge kartı); klasörden okunacak belgeler göndermeden önce gösterilir; bekleme satırı neyin okunduğunu ve iki adımlı taslakta adımı söyler; her yanıtın altında tek satır (okunanlar, süre) vardır; hatalar karttır ve soru kutuya geri gelir.
+- Yeni: belge penceresinde seçimin ya da paragrafın üstünde tek balon (dört hazır iş, serbest satır, 1 ya da 3 seçenek, Uygula / Geri al). Şablonun sabit metnini değiştiren öneri reddedilir. Senaryo çubuğu kalktı: “Emsalle güçlendir” İçtihat sekmesinde ve /emsal ile seçimden; gözden geçirme /gözden ile, her gözlemde “Git”.
+- Düzeltme: “Düzenleyiciyi aç” artık boş taslak saklamaz; taslak ilk yazılan harfle oluşur ve yazılan hiçbir şey kaybolmaz. Tarih sonuçlarında “Süre olarak ekle” süre formunu dolu açar (tebliğ türü yine sizin seçiminizdir).
+- Düzeltme: dosya özeti, müvekkil raporu ve korunan şablonun alan önerileri aynı karar işlevinden geçer; özet isteği işin çaba düzeyini taşır ve klasörü bir kez okur. Ekranlarda “Agent” yerine “Asistan” yazar.
+- Gizlilik: sohbetler yalnız bu cihazda, şifreli olarak ve en çok 30 gün tutulur; ortak bilgisayarda tutulmaz (ayrıntı `docs/GIZLILIK.md`).
+- Teknik: yeni paket, hizmet, sunucu ya da veri değişikliği yok. `araclar/asistanSkor.mjs` yalnız elle ve `--calistir` ile çalışan bir değerlendirme aracıdır; hiçbir denetimin parçası değildir. Geri dönüş: 2.17 (00188).
+
 ## 2.17 (02.12.2026)
 
 - Yeni: dava ve icra dosyasında “Müvekkilin sıfatı” dosyanın kendi alanıdır (Davacı · Davalı · Müdahil, Alacaklı · Borçlu). Yeni dosya ve düzenleme penceresinde seçilir; yeni belge penceresi yalnız boşsa sorar ve “Dosyaya kaydet” ile saklar; dosya başlığında müvekkilin yanında görünür. Eski kayıtlar değiştirilmez: alan ilk kaydedildiğinde eklenir.
