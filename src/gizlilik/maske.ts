@@ -90,6 +90,26 @@ const TCKN_SERBEST = /(?<!\d)(?<!\d[.,])[1-9](?:[\s.\-–]?\d){10}(?!\d)(?![.,]\
 const VKN = /((?:vergi(?:\s+(?:kimlik|sicil))?(?:\s+(?:no|numaras[ıi]))?|VKN|V\.K\.N\.?)\s*[:.,-]?\s*(?:no\s*[:.]?\s*)?)(\d{10}|\d{3} \d{3} \d{4})(?!\d)/giu;
 const PLAKA = /(?<![\p{L}\d])(?:0[1-9]|[1-7]\d|8[01])\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}(?![\p{L}\d])/gu;
 
+const YER_TUTUCU = new RegExp(`(\\[(?:${MASKE_TURLERI.join("|")})-\\d{1,4}\\])`);
+
+/** The Turkish letter pairs: i and İ, ı and I are one letter each, the others fold as usual. */
+function trHarf(c: string): string {
+  if (c === "i" || c === "İ") return "[iİ]";
+  if (c === "ı") return "[ıI]";
+  if (c === "I") return "[Iıi]";
+  return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** A name as a pattern: letter boundaries on the sides that are letters, Turkish case rules; null for a name of no letters. */
+function adKalibi(ad: string): RegExp | null {
+  const t = ad.trim();
+  const harfler = [...t];
+  if (!harfler.some((c) => /\p{L}/u.test(c))) return null;
+  const on = /^\p{L}/u.test(t) ? "(?<!\\p{L})" : "";
+  const son = /\p{L}$/u.test(t) ? "(?!\\p{L})" : "";
+  return new RegExp(`${on}${harfler.map(trHarf).join("")}${son}`, "giu");
+}
+
 /** One request's table: value ↔ placeholder, and how many different values of each kind were masked. */
 export class MaskeTablosu {
   private readonly degerler = new Map<string, string>();
@@ -126,8 +146,11 @@ export class MaskeTablosu {
     m = m.replace(TELEFON_YABANCI, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
     m = m.replace(VKN_ACIK, (d) => (vknGecerli(d) ? this.yer("VKN", d) : d)); // katman: baslik-degil
     if (secenek.plaka) m = m.replace(PLAKA, (d) => this.yer("PLAKA", d)); // katman: baslik-degil
-    for(const ad of [...new Set(secenek.adlar ?? [])].filter(a=>a.trim()).sort((a,b)=>b.length-a.length)) {
-      if (m.includes(ad)) m = m.split(ad).join(this.yer("TARAF", ad)); // katman: baslik-degil
+    for (const ad of [...new Set(secenek.adlar ?? [])].filter((a) => a.trim()).sort((a, b) => b.length - a.length)) {
+      const kalip = adKalibi(ad);
+      if (!kalip) continue;
+      // placeholders already in the text are cut out first, so a name never changes one
+      m = m.split(YER_TUTUCU).map((parca, i) => (i % 2 === 1 ? parca : parca.replace(kalip, (d) => this.yer("TARAF", d)))).join(""); // katman: baslik-degil
     }
     return m;
   }
