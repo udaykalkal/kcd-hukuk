@@ -43,6 +43,7 @@ import { fotoKur } from "./fotoYolu.mjs";
 import { belgeKur } from "./belgeYolu.mjs";
 import { ictihatKur } from "./ictihatYolu.mjs";
 import { modelKur } from "./modeller.mjs";
+import { rolSatiriniBul } from "./roller.mjs";
 import { oranlarKur } from "./oranlar.mjs";
 import { DOSYA_SINIRI, KLASOR, driveKur, udfMetni } from "./drive.mjs";
 
@@ -216,7 +217,15 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
   const { oranIstegi } = oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku, yoneticiMi });
 
-  const { modelIstegi } = modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi });
+  /** The text of the roles row of the office's AYARLAR tab (19-S-01); null when the office set none or it cannot be read. */
+  const rolAyari = async () => {
+    const a = ayar();
+    if (!a.baglanti) return null;
+    const r = await tabloDepo.okuCok(a.dbOrtam ?? OFIS_ORTAMI, a.baglanti, ["'AYARLAR'!A1:B500"]).catch(() => null);
+    return r?.ok ? rolSatiriniBul(r.degerler?.[0]) : null;
+  };
+
+  const { modelIstegi } = modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi, rolAyari, simdi });
 
   const { ictihatIstegi } = ictihatKur({ getir, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin });
 

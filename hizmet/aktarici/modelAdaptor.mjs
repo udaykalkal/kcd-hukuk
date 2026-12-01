@@ -198,11 +198,24 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
 }
 
 /** The model names a key may use, asked from the provider itself, so nobody has to guess a name. */
+/** The shape of a Claude model name; a name of any other shape is not one of Anthropic's. */
+export const ANTHROPIC_MODEL_ADI = /^claude-[a-z0-9][a-z0-9.-]{1,60}$/;
 /** One provider may not stall the list of every key (16-S-04). */
 export const MODEL_LISTESI_MS = 8_000;
 
 export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS) {
-  if (kayit.saglayici === "anthropic") return MODELLER;
+  if (kayit.saglayici === "anthropic") {
+    // 19-S-03: Anthropic lists its own models; the built-in list is the fallback for anything that goes wrong or comes back empty
+    try {
+      const y = await getir("https://api.anthropic.com/v1/models?limit=100", { headers: { "x-api-key": kayit.anahtar, "anthropic-version": "2023-06-01" }, redirect: "error", signal: AbortSignal.timeout(sure) });
+      if (y.status !== 200) return MODELLER;
+      const g = await y.json();
+      const liste = (Array.isArray(g?.data) ? g.data : []).map((m) => m?.id).filter((x) => typeof x === "string" && ANTHROPIC_MODEL_ADI.test(x));
+      return liste.length ? [...new Set(liste)].sort() : MODELLER;
+    } catch {
+      return MODELLER;
+    }
+  }
   try {
     const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error", signal: AbortSignal.timeout(sure) });
     if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };

@@ -1,0 +1,233 @@
+// node --test hizmet/aktarici/roller.test.mjs
+// 19-S-01 roles resolve on the server; 19-S-02 the automatic next choice inside the role's own list; 19-S-03 key health.
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { aktariciKur, modelListesi, oturumImzala, MODELLER } from "./aktarici.mjs";
+import { rolleriCoz, denemeler } from "./roller.mjs";
+import { rolCalistir } from "./rolCalistir.mjs";
+import { ofisli } from "./testOfis.mjs";
+
+const SIR = "deneme-sirri";
+const YONETICI = "sahip@example.test";
+const cerez = (eposta) => ({ cookie: `kcd_o=${oturumImzala(SIR, eposta, Date.now() + 7 * 86_400_000)}`, origin: "http://localhost:0" });
+const acik = [];
+after(() => { for (const s of acik) { s.closeAllConnections?.(); s.close(); } });
+
+const ANT_A = { id: "o1", saglayici: "anthropic", anahtar: "sk-ant-ofis-anahtari-0001-AAAA", ad: "Ofis Claude", model: "claude-sonnet-5-5", tarih: "2026-11-24" };
+const ANT_B = "sk-ant-ofis-anahtari-0002-BBBB";
+const NV = { id: "o2", saglayici: "nvidia", anahtar: "nvapi-deneme-anahtari-000000002-WXYZ", ad: "Nvidia", model: "a-model", tarih: "2026-11-24" };
+
+const ROLLER = { roller: [
+  { id: "hizli", ad: "Hızlı", varsayilanEfor: "ise_gore", adaylar: [{ saglayici: "anthropic", model: "claude-sonnet-5-5", ucretli: true }, { saglayici: "nvidia", model: "yedek-model", ucretli: false }] },
+  { id: "tek", ad: "Tek", varsayilanEfor: "low", adaylar: [{ saglayici: "anthropic", model: "claude-haiku-5-5", ucretli: true }] },
+] };
+
+/** A relay whose office has the roles in its AYARLAR tab, `anahtarlar` as office keys, `model` for Anthropic and `getir` for the rest. */
+async function kur({ ayarMetni = JSON.stringify(ROLLER), anahtarlar = [ANT_A, NV], model, getir = async () => new Response("{}"), simdi = () => Date.now() } = {}) {
+  const cagrilar = [];
+  const o = await ofisli(getir, [[1, "AYARLAR", [["ANAHTAR", "DEĞER"], ...(ayarMetni === null ? [] : [["asistanModelleri", ayarMetni]])]]]);
+  const veri = mkdtempSync(join(tmpdir(), "rol-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [YONETICI] }));
+  writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ ofis: { anahtarlar } }));
+  const varsayilan = async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 1, cikti: 1 } });
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: o.getir, simdi, cozucu: async () => [{ address: "93.184.216.34", family: 4 }], model: async (g) => (model ? model(g, cagrilar) : varsayilan(g)) });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const iste = (kim, yol, yontem = "GET", govde) => fetch(`${taban}/aktarici${yol}`, { method: yontem, headers: { ...cerez(kim), ...(govde ? { "content-type": "application/json" } : {}) }, body: govde ? JSON.stringify(govde) : undefined });
+  const sor = (kim, govde) => iste(kim, "/model", "POST", govde);
+  return { cagrilar, iste, sor, o };
+}
+const satirlar = async (y) => (await y.text()).split("\n").filter(Boolean).map((s) => JSON.parse(s));
+
+// ---------- 19-S-01 ----------
+
+test("19-S-01: a role resolves to the office key of its provider, and still does after the key is replaced by another key of the same provider", async () => {
+  const m = await kur();
+  let y = await m.sor("a@example.test", { rol: "hizli", istem: "x" });
+  assert.equal(y.status, 200);
+  assert.deepEqual(await y.json(), { text: "Yanıt", model: "claude-sonnet-5-5", rolAdi: "Hızlı", yedek: false });
+  assert.equal(m.cagrilar.at(-1).anahtar, ANT_A.anahtar);
+  // "Anahtarı yenile": the secret is swapped, the key keeps its id and name
+  y = await m.iste(YONETICI, "/anahtar?kapsam=ofis", "PUT", { id: "o1", anahtar: ANT_B, yenile: true });
+  assert.equal(y.status, 200);
+  const l = (await y.json()).liste.find((k) => k.id === "o1");
+  assert.deepEqual([l.ad, l.saglayici, l.model, l.son4], ["Ofis Claude", "anthropic", "claude-sonnet-5-5", "BBBB"]);
+  y = await m.sor("b@example.test", { rol: "hizli", istem: "x" });
+  assert.equal((await y.json()).model, "claude-sonnet-5-5");
+  assert.equal(m.cagrilar.at(-1).anahtar, ANT_B);
+  // a key of ANOTHER provider cannot take its place; a member cannot renew an office key
+  assert.equal((await m.iste(YONETICI, "/anahtar?kapsam=ofis", "PUT", { id: "o1", anahtar: "nvapi-baska-saglayici-anahtari-0003", yenile: true })).status, 400);
+  assert.equal((await m.iste("a@example.test", "/anahtar?kapsam=ofis", "PUT", { id: "o1", anahtar: ANT_B + "x", yenile: true })).status, 403);
+  // the old key is gone for good: removing it and adding a different one of the same provider leaves the role working
+  await m.iste(YONETICI, "/anahtar?kapsam=ofis&id=o1", "DELETE");
+  await m.iste(YONETICI, "/anahtar?kapsam=ofis", "PUT", { ekle: true, anahtar: "sk-ant-ofis-anahtari-0009-ZZZZ" });
+  y = await m.sor("c@example.test", { rol: "hizli", istem: "x" });
+  assert.equal(y.status, 200);
+  assert.equal(m.cagrilar.at(-1).anahtar, "sk-ant-ofis-anahtari-0009-ZZZZ");
+});
+
+test("19-S-01: the old setting (an office key and a model for Hızlı and Ayrıntılı) is still read and converted", async () => {
+  const eski = JSON.stringify({ hizli: { anahtar: "ofis:o1", model: "claude-haiku-5-5" }, ayrintili: "ofis:o2|b-model" });
+  const m = await kur({ ayarMetni: eski });
+  const r = (await (await m.iste("a@example.test", "/roller")).json()).roller;
+  assert.deepEqual(r.map((x) => [x.id, x.ad, x.adaylar.map((a) => [a.saglayici, a.model])]), [["hizli", "Hızlı", [["anthropic", "claude-haiku-5-5"]]], ["ayrintili", "Ayrıntılı", [["nvidia", "b-model"]]]]);
+  const y = await m.sor("a@example.test", { rol: "hizli", istem: "x" });
+  assert.equal((await y.json()).model, "claude-haiku-5-5");
+  assert.deepEqual(rolleriCoz(eski, (ref) => (ref === "ofis:o1" ? "anthropic" : null)).map((x) => x.id), ["hizli"]);
+  assert.deepEqual(rolleriCoz("kırık{", () => "anthropic"), []);
+});
+
+test("19-S-01: the role list route and the model route say no like their neighbours: signed out 401, unknown role 404, no key of the provider 409", async () => {
+  const m = await kur({ anahtarlar: [NV] });
+  const taban = `http://127.0.0.1:${acik.at(-1).address().port}/aktarici`;
+  assert.equal((await fetch(`${taban}/roller`, { headers: { origin: "http://localhost:0" } })).status, 401);
+  assert.equal((await fetch(`${taban}/model`, { method: "POST", headers: { origin: "http://localhost:0" }, body: "{}" })).status, 401);
+  assert.equal((await m.sor("a@example.test", { rol: "yok", istem: "x" })).status, 404);
+  // a role whose only candidate has no usable key of its provider is refused as "no key"
+  const y = await m.sor("a@example.test", { rol: "tek", istem: "x" });
+  assert.equal(y.status, 409);
+  assert.equal((await y.json()).kod, "anahtar_yok");
+  // the list shows which candidates have a usable key and never a key
+  const l = (await (await m.iste("a@example.test", "/roller")).json()).roller.find((r) => r.id === "hizli");
+  assert.deepEqual(l.adaylar.map((a) => [a.saglayici, a.kullanilabilir]), [["anthropic", false], ["nvidia", true]]);
+  assert.equal(JSON.stringify(l).includes("nvapi"), false);
+});
+
+// ---------- 19-S-02 ----------
+
+test("19-S-02: a refused first model (401) hands over to the second of the role; the last stream line says which and that it was the next choice", async () => {
+  const m = await kur({
+    model: async (g, c) => { c.push(g); throw { kod: "anahtar_red" }; },
+    getir: async (adres, init = {}) => {
+      if (!String(adres).endsWith("/chat/completions")) return new Response("{}");
+      const g = JSON.parse(init.body);
+      return new Response(`data: ${JSON.stringify({ model: g.model, choices: [{ delta: { content: "Merhaba" } }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
+    },
+  });
+  const y = await m.sor("a@example.test", { rol: "hizli", istem: "x", akis: true });
+  const s = await satirlar(y);
+  assert.deepEqual(s.filter((x) => x.p).map((x) => x.p).join(""), "Merhaba");
+  assert.deepEqual(s.at(-1), { bitti: true, model: "yedek-model", rolAdi: "Hızlı", yedek: true });
+  assert.deepEqual(m.cagrilar.map((c) => c.model), ["claude-sonnet-5-5"]);
+});
+
+test("19-S-02: a model that is not in the role is never called, whatever the request says; the whole list failing ends with the last error", async () => {
+  const m = await kur({
+    model: async (g, c) => { c.push(g); throw { kod: "limit" }; },
+    getir: async (adres, init = {}) => {
+      if (String(adres).endsWith("/chat/completions")) { m.cagrilar.push({ model: JSON.parse(init.body).model, uyumlu: true }); return new Response("{}", { status: 429 }); }
+      return new Response("{}");
+    },
+  });
+  const y = await m.sor("a@example.test", { rol: "hizli", istem: "x", akis: true, model: "claude-opus-5-5", anahtar: "ofis:o2" });
+  const s = await satirlar(y);
+  assert.deepEqual(s.at(-1), { kod: "limit" });
+  assert.deepEqual(m.cagrilar.map((c) => c.model), ["claude-sonnet-5-5", "yedek-model"]);
+});
+
+test("19-S-02: nothing is retried once the first piece of text has gone out", async () => {
+  const m = await kur({ model: async (g, c) => { c.push(g); g.yaz("Başladı"); throw { kod: "limit" }; } });
+  const s = await satirlar(await m.sor("a@example.test", { rol: "hizli", istem: "x", akis: true }));
+  assert.deepEqual(s.filter((x) => x.p), [{ p: "Başladı" }]);
+  assert.deepEqual(s.at(-1), { kod: "limit" });
+  assert.equal(m.cagrilar.length, 1);
+});
+
+test("19-S-02: a provider silent for the first limit is left for the next one; thinking gives the model its longer wait; the last one is given the longest", async () => {
+  const sureler = { ilkYasam: 40, metinBekle: 120, sonIlkYasam: 400 };
+  const bekle = (ms, sinyal) => new Promise((coz, red) => { const t = setTimeout(coz, ms); sinyal.addEventListener("abort", () => { clearTimeout(t); red({ kod: "durduruldu" }); }, { once: true }); });
+  const d = (adayNo) => ({ adayNo, aday: {}, kayit: {} });
+  // silent first: left after the limit, the second answers
+  const cagrilan = [];
+  let r = await rolCalistir({ denemeler: [d(0), d(1)], sureler, cagir: async (x, { sinyal }) => { cagrilan.push(x.adayNo); if (x.adayNo === 0) await bekle(5000, sinyal); return "tamam"; } });
+  assert.deepEqual([r.sonuc, r.yedek, cagrilan], ["tamam", true, [0, 1]]);
+  // thinking arrives in time: the first is NOT left at the first limit, it has the longer wait for its text
+  r = await rolCalistir({ denemeler: [d(0), d(1)], sureler, cagir: async (x, { sinyal, dusun, yaz }) => { dusun(); await bekle(80, sinyal); yaz("metin"); return `m${x.adayNo}`; } });
+  assert.deepEqual([r.sonuc, r.yedek], ["m0", false]);
+  // thinking that never turns into text is left after the longer wait
+  r = await rolCalistir({ denemeler: [d(0), d(1)], sureler, cagir: async (x, { sinyal, dusun }) => { if (x.adayNo === 0) { dusun(); await bekle(5000, sinyal); } return `m${x.adayNo}`; } });
+  assert.deepEqual([r.sonuc, r.yedek], ["m1", true]);
+  // the last candidate has nobody to hand over to: it is waited for past the short limit
+  r = await rolCalistir({ denemeler: [d(0)], sureler, cagir: async (x, { sinyal }) => { await bekle(150, sinyal); return "gec ama geldi"; } });
+  assert.equal(r.sonuc, "gec ama geldi");
+  await assert.rejects(() => rolCalistir({ denemeler: [d(0)], sureler: { ...sureler, sonIlkYasam: 30 }, cagir: async (x, { sinyal }) => { await bekle(5000, sinyal); } }), (e) => e.kod === "zaman_asimi");
+  // a refusal of the content or a stop by the person is not a reason to try another model
+  const kodlar = [];
+  await assert.rejects(() => rolCalistir({ denemeler: [d(0), d(1)], sureler, cagir: async (x) => { kodlar.push(x.adayNo); throw { kod: "model_reddetti" }; } }), (e) => e.kod === "model_reddetti");
+  assert.deepEqual(kodlar, [0]);
+});
+
+test("19-S-02: a plain (not streamed) answer also moves on to the role's next model and reports it", async () => {
+  const m = await kur({ model: async (g, c) => { c.push(g); throw { kod: "saglayici_hata" }; }, getir: async (adres, init = {}) => String(adres).endsWith("/chat/completions") ? new Response(JSON.stringify({ model: "yedek-model", choices: [{ message: { content: "Selam" }, finish_reason: "stop" }], usage: {} })) : new Response("{}") });
+  const y = await m.sor("a@example.test", { rol: "hizli", istem: "x" });
+  assert.deepEqual(await y.json(), { text: "Selam", model: "yedek-model", rolAdi: "Hızlı", yedek: true });
+});
+
+test("19-S-02: the role's default effort is used when the request names none; 'ise_gore' leaves it to the job", async () => {
+  const m = await kur();
+  await m.sor("a@example.test", { rol: "tek", istem: "x" });
+  await m.sor("b@example.test", { rol: "hizli", istem: "x", is: "duzenle" });
+  await m.sor("c@example.test", { rol: "tek", istem: "x", efor: "high" });
+  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["low", "medium", "high"]);
+});
+
+// ---------- 19-S-03 ----------
+
+test("19-S-03: an office key is tried when it is added; the verdict (reddedildi, limit_dolu, çalışıyor) and its time come back with the key list", async () => {
+  const sonuc = { "sk-ant-ofis-anahtari-0001-AAAA": null, "sk-ant-yeni-anahtar-red-0000-RRRR": "anahtar_red", "sk-ant-yeni-anahtar-limit-000-LLLL": "limit" };
+  const m = await kur({ anahtarlar: [], model: async (g, c) => { c.push(g); if (sonuc[g.anahtar]) throw { kod: sonuc[g.anahtar] }; return { text: "tamam", model: g.model }; } });
+  const ekle = async (anahtar) => (await (await m.iste(YONETICI, "/anahtar?kapsam=ofis", "PUT", { ekle: true, anahtar })).json()).liste.find((k) => k.son4 === anahtar.slice(-4));
+  assert.equal((await ekle("sk-ant-ofis-anahtari-0001-AAAA")).saglik.durum, "calisiyor");
+  assert.equal((await ekle("sk-ant-yeni-anahtar-red-0000-RRRR")).saglik.durum, "reddedildi");
+  const l = await ekle("sk-ant-yeni-anahtar-limit-000-LLLL");
+  assert.equal(l.saglik.durum, "limit_dolu");
+  assert.match(l.saglik.zaman, /^\d{4}-\d\d-\d\dT/);
+  // the key itself never comes out
+  assert.equal(JSON.stringify(l).includes("sk-ant"), false);
+  // a rejected key is not used by a role
+  const y = await m.sor("a@example.test", { rol: "tek", istem: "x" });
+  assert.equal(y.status, 200);
+  // the working key is chosen before the one that is out of quota, and the rejected one is never used
+  const kullanilan = m.cagrilar.filter((c) => c.istem === "x").map((c) => c.anahtar);
+  assert.deepEqual(kullanilan, ["sk-ant-ofis-anahtari-0001-AAAA"]);
+});
+
+test("19-S-03: once a day, on the first administrator visit, every office key is tried again; a member's visit tries nothing", async () => {
+  let an = Date.parse("2026-12-01T09:00:00Z");
+  let denemeSayisi = 0;
+  const m = await kur({ anahtarlar: [ANT_A], simdi: () => an, model: async (g) => { if (g.istem.includes("tamam")) denemeSayisi++; return { text: "tamam", model: g.model }; } });
+  await m.iste("uye@example.test", "/anahtar");
+  assert.equal(denemeSayisi, 0);
+  let l = (await (await m.iste(YONETICI, "/anahtar")).json()).ofisListe;
+  assert.equal(l.every((k) => k.saglik?.durum === "calisiyor"), true);
+  const ilk = denemeSayisi;
+  assert.ok(ilk >= 1);
+  await m.iste(YONETICI, "/anahtar");
+  assert.equal(denemeSayisi, ilk, "the same day: no second try");
+  an += 24 * 3600 * 1000;
+  l = (await (await m.iste(YONETICI, "/anahtar")).json()).ofisListe;
+  assert.equal(denemeSayisi, ilk * 2);
+  assert.equal(l[0].saglik.zaman.slice(0, 10), "2026-12-02");
+});
+
+test("19-S-03: an Anthropic key lists its models from the provider, with the built-in list as the fallback", async () => {
+  const getir = async (adres, init = {}) => {
+    assert.equal(String(adres), "https://api.anthropic.com/v1/models?limit=100");
+    assert.equal(init.headers["x-api-key"], "sk-ant-x");
+    return new Response(JSON.stringify({ data: [{ id: "claude-yeni-9" }, { id: "claude-sonnet-5-5" }, { id: "baska-bir-sey" }] }));
+  };
+  assert.deepEqual(await modelListesi({ saglayici: "anthropic", anahtar: "sk-ant-x" }, getir), ["claude-sonnet-5-5", "claude-yeni-9"]);
+  for (const kotu of [async () => new Response("{}", { status: 401 }), async () => { throw new Error("ag"); }, async () => new Response(JSON.stringify({ data: [] })), async () => new Response("bozuk")]) {
+    assert.deepEqual(await modelListesi({ saglayici: "anthropic", anahtar: "sk-ant-x" }, kotu), MODELLER);
+  }
+});
+
+test("19-S-03: the roles module keeps to its own lane: it names no key and writes nothing", async () => {
+  const r = rolleriCoz(JSON.stringify(ROLLER))[0];
+  const dn = denemeler(r, [{ id: "a", saglayici: "anthropic" }, { id: "b", saglayici: "anthropic" }, { id: "c", saglayici: "nvidia" }], (id) => (id === "a" ? "reddedildi" : "bilinmiyor"));
+  assert.deepEqual(dn.map((x) => [x.adayNo, x.kayit.id]), [[0, "b"], [1, "c"]]);
+});
