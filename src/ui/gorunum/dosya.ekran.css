@@ -1,0 +1,148 @@
+/* dosya: moved unchanged from screens.css (2.16 P2). */
+/* ---------- DOSYA ---------- */
+
+.dosya-main { container-type: inline-size; }
+
+.status { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; margin: var(--s-4) 0 var(--s-2); padding: 10px 12px 10px 14px; border: 0; border-radius: var(--r-card); background: var(--raised); }
+
+.status .steps { flex: 1; min-width: 240px; }
+
+.status.compact { flex-direction: column; align-items: stretch; gap: var(--s-2); margin: 0; }
+
+.status.compact .steps { min-width: 0; }
+
+.bel-head { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); flex-wrap: wrap; }
+
+.bel-head > a { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-2); }
+
+/* dock + agent */
+
+.dock { border-left: 0; }
+
+.rapor { border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); padding: var(--s-3) var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+
+/* ---------- fixes after first review ---------- */
+
+.steps { list-style: none; margin: 0; padding: 2px 0; }
+
+.status .steps { flex: 1 1 600px; }
+
+.status.compact .steps { flex: none; }
+
+.status.compact .steps { max-width: 100%; }
+
+/* ===================== dosya: content + inspector ===================== */
+
+.insp { border-left: 0; background: var(--surface); }
+
+.insp .panel-h .seg { flex: none; }
+
+.insp-b { gap: var(--s-5); }
+
+/* deadline block: the three readings side by side */
+
+.tab-body > .toolbar { margin-bottom: var(--s-3); }
+
+/* ===================== dosya page (dy-) ===================== */
+
+.dy-asama { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+
+.dy-adimlar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); margin: 0; padding: 0; list-style: none; }
+
+.dy-adim { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; }
+
+.dy-bitti { color: var(--ink-2); }
+
+.dy-simdi { color: var(--ink); font-weight: var(--w-600); }
+
+.dy-simdi .dy-ad { background: var(--accent-wash); color: var(--accent); padding: 3px 8px; border-radius: var(--r-pill); }
+
+.dy-asama-not { color: var(--ink-3); }
+
+.dy-ozet-metin { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+
+.dy-imza { margin: var(--s-2) 0 0; }
+
+.dy-not { margin: var(--s-2) 0 0; color: var(--ink-2); }
+
+.dy-hata { margin: var(--s-2) 0 0; color: var(--bad); }
+
+.dy-akan { border-left: 2px solid var(--accent); padding-left: var(--s-3); }
+
+.dy-akan-alt { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-2); font-size: var(--fs-13); color: var(--ink-2); }
+
+.dy-duzen { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.dy-duzen-alt { display: flex; align-items: center; gap: var(--s-2); }
+
+.dy-duzen-alt .grow { flex: 1; }
+
+.dy-onceki { padding: var(--s-2) var(--s-3); border: var(--hair) dashed var(--line); border-radius: var(--r-ctl); background: var(--raised); color: var(--ink-2); }
+
+.dy-bel { border: 0; box-shadow: var(--card-shadow); background: var(--surface); border-radius: var(--r-card); overflow: hidden; }
+
+.dy-bel-liste { list-style: none; margin: 0; padding: 0; }
+
+.dy-bel-satir { border-top: var(--hair) solid var(--line); }
+
+.dy-bel-satir:first-child { border-top: 0; }
+
+.dy-bel-ac { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-width: 0; padding: var(--s-2) var(--s-3); border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; text-decoration: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .dy-bel-ac:hover { background: var(--raised); }
+}
+
+.dy-bel-ikon { display: inline-flex; flex: none; color: var(--ink-3); }
+
+.dy-bel-klasor { color: var(--ton-kum); }
+
+.dy-bel-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.dy-bel-not { flex: none; color: var(--ink-3); font-size: var(--fs-13); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.dy-bel-bos { padding: var(--s-4); margin: 0; }
+
+/* İş tab: a row is the title with a muted line under it; the quick-add is one line */
+
+.dy-is-gec { color: var(--bad); }
+
+.dy-is-ekle { display: flex; align-items: center; gap: var(--s-2); }
+
+.dy-is-ekle .input { flex: 1 1 auto; width: auto; }
+
+.dy-is-ekle .btn { flex: none; }
+
+.dy-uzun-m { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.dy-kisa { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+.dy-devam { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: var(--fs-13); cursor: pointer; }
+
+.dy-hepsi { align-self: flex-start; }
+
+.dy-sure-form { margin-top: var(--s-3); align-items: end; }
+
+.dy-alan { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; font-size: var(--fs-13); color: var(--ink-2); }
+
+.dy-alan .input, .dy-alan .select { width: 100%; }
+
+.dy-secenekler { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-4); }
+
+.dy-secenekler .anahtar { flex: 1 1 220px; }
+
+.dy-form-alt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); }
+
+@media (max-width: 599px) {
+  .dy-bel-not { display: none; }
+}
+
+.yn-hesap { display: flex; justify-content: flex-start; margin-top: var(--s-2); }
+
+.ke-satir { align-items: center; gap: var(--s-2); }
+
+@media (max-width: 599px) {
+  .dyh-araclar .btn, .ls-e .btn { min-height: 36px; }
+  .dyh-araclar .btn.icon, .ls-e .btn.icon { min-width: 36px; }
+}
+

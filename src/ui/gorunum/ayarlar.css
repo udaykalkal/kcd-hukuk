@@ -1,0 +1,218 @@
+/* ayarlar: moved unchanged from screens.css (2.16 P2). */
+/* ---------- AYARLAR ---------- */
+
+.ayar { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+
+/* the groups: one inset-grouped card, a coloured icon tile and the name; the chosen row is filled with the accent (macOS System Settings) */
+
+.set-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; padding: 6px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
+
+.set-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 8px; border: 0; background: none; border-radius: var(--r-ctl); color: var(--ink); font-weight: var(--w-500); text-align: left; }
+
+@media (hover: hover) and (pointer: fine) {
+  .set-item:hover { background: var(--hover); }
+}
+
+.set-item[aria-current="page"] { background: var(--accent-solid); color: var(--on-accent); }
+
+.set-ik { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: var(--ton-f); color: var(--on-fill); }
+
+.set-ik .ic { width: 16px; height: 16px; }
+
+.set-item-ad { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+
+.set-item-alt { font-size: var(--fs-12); font-weight: var(--w-400); color: var(--ink-3); }
+
+.set-item[aria-current="page"] .set-item-alt { color: var(--on-accent); }
+
+.set-ok, .set-geri { display: none; }
+
+.set-body { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; max-width: 760px; }
+
+.fold summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: var(--s-3) var(--s-4); cursor: pointer; min-height: 44px; border-radius: var(--r-card); }
+
+.fold summary::-webkit-details-marker { display: none; }
+
+.light { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--good); box-shadow: 0 0 0 3px var(--good-wash); }
+
+.light.bad { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-wash); }
+
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: var(--w-500); min-height: 32px; }
+
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+.ilk { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: var(--s-5) var(--s-4) var(--s-8); gap: var(--s-4); }
+
+/* ===================== ayarlar: setting rows ===================== */
+
+.page-title { font-size: var(--fs-20); font-weight: var(--w-600); letter-spacing: -.01em; line-height: 1.3; }
+
+.set-body { gap: var(--s-6); }
+
+.set-group { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.set-gh { display: flex; align-items: center; gap: var(--s-2); min-height: 26px; padding: 0 2px; }
+
+.set-card { padding: 0 var(--s-4); }
+
+.set-row { display: flex; align-items: center; gap: var(--s-4); min-height: 56px; padding: 10px 0; border-top: var(--hair) solid var(--line); }
+
+.set-card > .set-row:first-child, .set-card > details:first-child > .set-row { border-top: 0; }
+
+.set-l { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-3); }
+
+.set-lt { min-width: 0; }
+
+.set-label { font-weight: var(--w-500); color: var(--ink); }
+
+.set-desc { font-size: var(--fs-13); color: var(--ink-2); margin-top: 1px; }
+
+.set-c { flex: none; display: flex; align-items: center; gap: var(--s-2); justify-content: flex-end; max-width: 60%; }
+
+.set-row.stack { flex-direction: column; align-items: stretch; gap: var(--s-2); }
+
+.set-row.stack .set-c { max-width: none; justify-content: stretch; }
+
+.set-row.stack .set-c > * { flex: 1; }
+
+.set-status { font-size: var(--fs-13); color: var(--ink-2); }
+
+.set-note { font-size: var(--fs-13); color: var(--ink-3); padding: 0 0 12px; }
+
+.fold summary.set-row { list-style: none; cursor: pointer; border-radius: 0; padding: 10px 0; }
+
+@media (max-width: 599px) {
+  .set-row { flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
+  .set-c { max-width: 100%; }
+}
+
+/* Ayarlar › Anahtarlar */
+
+.an-sonuc { color: var(--ink-2); margin: 0; }
+
+.an-form { display: grid; gap: var(--s-3); }
+
+.an-hata { color: var(--bad); }
+
+.an-dugmeler { display: flex; justify-content: flex-end; gap: var(--s-2); }
+
+/* ===================== ayarlar: groups of cards, tool windows ===================== */
+
+.ayar .set-body { gap: var(--s-4); }
+
+.ayar-kart { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); padding: 14px var(--pad-card) var(--pad-card); min-width: 0; }
+
+.ayar-kart .card-t { font-size: var(--fs-16); letter-spacing: var(--ls-body); }
+
+.ayar-durum-satir { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; }
+
+.ayar-durum-satir .veri-cumle { margin: 0; min-width: 0; }
+
+.ayar-tablolar { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
+
+.ayar-kapsullar { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+.ayar-durum-alt { padding-top: var(--s-2); border-top: var(--hair) solid var(--line); width: 100%; }
+
+.ayar-kart > * { max-width: 100%; }
+
+.ayar-kart-ust { display: flex; align-items: center; gap: var(--s-2); }
+
+.ayar-kart-ust .card-t { margin: 0; }
+
+.ayar-kart > p { margin: 0; }
+
+.ayar-kart .ayar-durum { color: var(--ink); font-weight: var(--w-500); }
+
+.ayar-kart .input, .ayar-kart select, .ayar-kart .anahtar { width: 100%; }
+
+.ayar-kart .btn-row { margin-top: var(--s-1); }
+
+.set-list { list-style: none; margin: 0; padding: 0; width: 100%; }
+
+.set-n { font-weight: var(--w-500); min-width: 0; overflow-wrap: anywhere; }
+
+/* the kit table, Apple's: header 11 semibold grey on no fill, hairline row separators, no vertical lines, numbers right and tabular */
+
+.ayar-tablo { width: 100%; border-collapse: collapse; font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
+
+.ayar-tablo th, .ayar-tablo td { text-align: left; padding: 6px 10px; border-top: var(--hair) solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+
+.ayar-tablo :is(th, td):first-child { padding-left: 0; }
+
+.ayar-tablo :is(th, td):last-child { padding-right: 0; }
+
+.ayar-tablo thead th { color: var(--ink-3); font-weight: var(--w-600); font-size: var(--fs-12); border-top: 0; border-bottom: var(--hair) solid var(--line-strong); }
+
+.ayar-tablo tbody th { font-weight: var(--w-500); }
+
+.ayar-tablo .sag { text-align: right; font-variant-numeric: tabular-nums; }
+
+.ayar-tablo.ayar-dar { width: auto; min-width: 280px; }
+
+.ayar-pencere { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); min-width: 0; }
+
+.ayar-pencere > p { margin: 0; padding: 0; }
+
+.ayar-sekme-g { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+
+.ayar-sekme-g > p { margin: 0; padding: 0; }
+
+.ayar-sekmeler { margin: 0; }
+
+.ayar-liste { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+
+.ayar-ara { display: flex; align-items: center; gap: var(--s-3); }
+
+.ayar-ara .input { max-width: 260px; }
+
+.ayar-sayfa { justify-content: center; }
+
+.ayar-gun { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; }
+
+.ayar-gun label { margin-top: 0; }
+
+ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-5); }
+
+@media (max-width: 599px) {
+  /* the groups are the page (a grouped list with chevrons); a chosen group opens over it with "‹ Ayarlar" */
+  .ayar { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .ayar-listede .set-body, .ayar:not(.ayar-listede) .set-nav { display: none; }
+  .set-nav { position: static; padding: 0 0 0 var(--pad-row-x); gap: 0; }
+  .set-item { position: relative; min-height: 56px; padding: 6px var(--pad-row-x) 6px 0; border-radius: 0; }
+  .set-item + .set-item::before { content: ""; position: absolute; top: 0; left: 40px; right: 0; height: var(--hair); background: var(--line); }
+  .set-ok { display: inline-flex; color: var(--ink-3); }
+  .set-ok .ic { width: 14px; height: 14px; }
+  .set-geri { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; min-height: var(--h-touch); margin-left: -6px; padding: 0 6px; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--fs-16); }
+  ul.ayar-sayilar { grid-template-columns: minmax(0, 1fr); }
+  .ayar-pencere { padding: var(--s-3) var(--s-4) var(--s-4); }
+  /* a wide window fills the phone */
+  .ayar-ara .input { max-width: none; flex: 1; }
+}
+
+/* Ayarlar: the yönetici mark, a reminder line, the buttons of a backup row */
+
+.yonetici-isareti { margin-inline-start: 8px; }
+
+.ayar-uyari { background: var(--warn-wash); border-radius: 8px; padding: 6px 10px; }
+
+.yedek-satir-sag { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+
+/* "Yenilikler" inside the Hakkında card, and the lists of the release notes */
+
+/* Ayarlar: the same gap between every card, and the "Yönetici" mark beside its card's title */
+
+.ayar .set-body > .lk + .lk{margin-top:0}
+
+.ayar .lk-t:has(+ .yonetici-isareti){flex:0 0 auto}
+
+.yenilik{margin-top:8px}
+
+.yenilik-liste{margin:4px 0 8px;padding-left:18px;list-style:disc}
+
+/* a setting inside a card of Ayarlar › Ben (2.25) */
+
+.ayar-alt { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4) 0 0; border-top: var(--hair) solid var(--line); margin-top: var(--s-4); }
+
+.ayar-alt-t { font-size: var(--fs-14); font-weight: var(--w-600); margin: 0; }
+

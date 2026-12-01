@@ -1,0 +1,574 @@
+/* belge: moved unchanged from screens.css (2.16 P2). */
+/* ---------- DOCUMENT WINDOW ---------- */
+
+.docwin { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--canvas); container-type: inline-size; }
+
+.belge-page { height: 100%; }
+
+.dw-h { display: flex; align-items: center; gap: var(--s-3); padding: 10px var(--s-4); background: var(--surface); border-bottom: var(--hair) solid var(--line); flex-wrap: wrap; }
+
+.dw-name { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
+
+.dw-name h2 { font-size: var(--fs-16); font-weight: var(--w-600); }
+
+.dw-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.dw-meta a.chip { text-decoration: none; color: var(--ink-2); }
+
+@media (hover: hover) and (pointer: fine) {
+  .dw-meta a.chip:hover { border-color: var(--line-strong); color: var(--ink); }
+}
+
+.dw-acts { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+
+.dw-ask { padding: 10px var(--s-4); background: var(--accent-wash); border-bottom: var(--hair) solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+
+.dw-ask .btn-row { gap: 6px; }
+
+.dw-body { flex: 1; min-height: 0; display: flex; }
+
+.dw-paper-wrap { flex: 1; min-width: 0; overflow: auto; padding: var(--s-6) var(--s-5) var(--s-10); }
+
+.paper { max-width: 760px; margin: 0 auto; background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-sm); box-shadow: var(--shadow-paper); padding: 64px 72px; font-size: var(--fs-paper); line-height: 1.75; color: var(--ink); min-height: 600px; }
+
+.paper:focus { outline: none; box-shadow: var(--shadow-paper), 0 0 0 2px var(--accent-wash); }
+
+.paper p { margin: 0 0 .85em; }
+
+.paper .c { text-align: center; }
+
+.paper .r { text-align: right; margin-top: 2em; }
+
+.paper b { font-weight: 600; }
+
+.gap { background: var(--gap-fill); color: var(--ink); border: 1px dashed var(--gap-line); border-radius: var(--r-sm); padding: 0 3px; cursor: pointer; font-family: var(--font-paper); }
+
+.gap:focus-visible { box-shadow: var(--focus); }
+
+.diff { font-family: var(--font-ui); font-size: var(--fs-14); line-height: 1.55; margin: 4px 0 18px; padding: 12px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; gap: 8px; user-select: none; animation: toast-in var(--t-mid) var(--ease); }
+
+.diff-h { display: flex; gap: 6px; align-items: center; color: var(--ink-2); font-size: var(--fs-13); }
+
+.diff-h .ic { color: var(--accent); }
+
+.diff-old { background: var(--bad-wash); color: var(--bad); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 60%, transparent); padding: 8px 10px; border-left: 3px solid var(--bad); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; font-family: var(--font-paper); font-size: var(--fs-14); }
+
+.diff-new { background: var(--good-wash); color: var(--ink); padding: 8px 10px; border-left: 3px solid var(--good); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; font-family: var(--font-paper); font-size: var(--fs-14); }
+
+.dw-panel { width: 320px; flex: none; border-left: var(--hair) solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
+
+.dw-tabs { padding: 0 var(--s-3); flex: none; }
+
+.dw-panel-b { flex: 1; overflow: auto; padding: var(--s-2) var(--s-4) var(--s-4); }
+
+.kt-ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; margin-top: 2px; align-self: flex-start; }
+
+.kt-ic.bad { background: var(--bad-wash); color: var(--bad); } 
+.kt-ic.warn { background: var(--warn-wash); color: var(--warn); } 
+.kt-ic.good { background: var(--good-wash); color: var(--good); }
+
+@container (max-width: 720px) {
+  .dw-body { flex-direction: column; overflow: auto; }
+  .dw-paper-wrap { overflow: visible; padding: var(--s-4) var(--s-3); flex: none; }
+  .paper { padding: 36px 32px; min-height: 0; }
+  .dw-panel { width: auto; border-left: 0; border-top: var(--hair) solid var(--line); flex: none; }
+  .dw-panel-b { overflow: visible; }
+}
+
+@container (max-width: 480px) { .paper { padding: 24px 18px; font-size: var(--fs-paper); } }
+
+.is-dock .dw-h { padding: 8px var(--s-3); }
+
+.is-dock .dw-name h2 { font-size: var(--fs-14); }
+
+.belge-page { display: flex; flex-direction: column; min-height: 0; }
+
+.belge-page > .docwin { flex: 1; min-height: 0; }
+
+/* lock screen */
+
+.kt-ic.plain { background: var(--raised); color: var(--ink-2); border: var(--hair) solid var(--line); font-size: var(--fs-12); font-weight: var(--w-600); }
+
+.choice.tpl { min-height: 44px; padding: 8px 12px; }
+
+.devir td { background: var(--raised); }
+
+.choices.two .choice { min-height: 64px; height: 100%; }
+
+.choice .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.dw-dtabs { padding: 0 var(--s-3); background: var(--surface); flex: none; }
+
+.is-dock .dw-tabs { display: none; }
+
+.is-dock[data-view="paper"] .dw-panel { display: none; }
+
+.is-dock:not([data-view="paper"]) .dw-paper-wrap { display: none; }
+
+.is-dock:not([data-view="paper"]) .dw-panel { width: auto; flex: 1; border: 0; }
+
+.is-dock:not([data-view="paper"]) .dw-panel-b { overflow: auto; }
+
+/* ===================== içtihat (one component: document window, Hukuk, Asistan) ===================== */
+
+/* Belge seçici (bs-): the body of a shared Pencere */
+
+.bs-govde { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+.bs-araclar, .bs-alt, .bs-yol { display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding: var(--s-2) var(--s-3); }
+
+.bs-araclar { flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+
+.bs-ara { display: flex; flex: 1 1 220px; gap: var(--s-2); min-width: 0; }
+
+.bs-ara .input { flex: 1; min-width: 0; }
+
+.bs-mv { flex: 0 1 200px; min-width: 0; }
+
+.bs-liste { flex: 1; min-height: 120px; max-height: 55vh; overflow-y: auto; overflow-x: hidden; }
+
+.bs-ogeler { list-style: none; margin: 0; padding: 0; }
+
+.bs-satir { border-bottom: 1px solid var(--line); }
+
+.bs-satir:last-child { border-bottom: 0; }
+
+.bs-klasor, .bs-dosya { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-width: 0; padding: var(--s-2) var(--s-3); border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+
+@media (hover: hover) and (pointer: fine) {
+  .bs-klasor:hover, .bs-dosya:hover { background: var(--raised); }
+}
+
+.bs-klasor > svg:first-child { color: var(--ton-kum); }
+
+.bs-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bs-not { display: inline-flex; gap: var(--s-2); color: var(--ink-3); font-size: var(--fs-13); white-space: nowrap; }
+
+.bs-rozet { padding: 1px var(--s-2); border-radius: 999px; background: var(--ton-deniz-wash); color: var(--ton-deniz); font-size: var(--fs-13); }
+
+.bs-yol { border-bottom: 1px solid var(--line); background: var(--raised); }
+
+.bs-bos, .bs-hata { margin: 0; padding: var(--s-3); color: var(--ink-3); }
+
+.bs-hata { color: var(--bad); }
+
+.bs-alt { flex-wrap: wrap; border-top: 1px solid var(--line); }
+
+.bs-say { font-weight: var(--w-600); }
+
+.bs-bosluk { flex: 1; }
+
+@media (max-width: 599px) {
+  .bs-not { white-space: normal; }
+}
+
+/* ===================== document window (bw-) ===================== */
+
+.bw-h { flex-wrap: nowrap; }
+
+.bw-h .dw-name { min-width: 0; }
+
+.bw-acts { flex-wrap: nowrap; align-items: center; flex: none; }
+
+.bw-ad { margin: 0; min-width: 0; }
+
+.bw-ad-d { display: block; max-width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; border-radius: var(--r-sm); }
+
+@media (hover: hover) and (pointer: fine) {
+  .bw-ad-d:hover { background: var(--hover); }
+}
+
+.bw-ad-in { height: 28px; font-size: var(--fs-14); font-weight: var(--w-600); }
+
+.bw-caret::after { content: ""; display: inline-block; margin-left: 6px; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+
+.bw-pop { min-width: 190px; }
+
+.bw-ileti { display: flex; align-items: center; gap: var(--s-2); justify-content: space-between; padding: 6px var(--s-4); font-size: var(--fs-14); background: var(--good-wash); border-bottom: var(--hair) solid var(--line); }
+
+.bw-sor { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+
+.bw-form { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); }
+
+.bw-form .btn-row { flex-direction: row-reverse; justify-content: flex-start; padding-top: var(--s-3); border-top: var(--hair) solid var(--line); }
+
+.is-page .paper { max-width: 72ch; }
+
+.is-page .dw-body { align-items: stretch; }
+
+.is-dock .dw-paper-wrap { padding: var(--s-3); display: flex; flex-direction: column; }
+
+.is-dock .paper { padding: 22px 20px; min-height: 0; flex: 1; max-width: none; width: 100%; box-sizing: border-box; }
+
+.is-dock .dw-h { flex-wrap: nowrap; }
+
+.is-dock .dw-dtabs { flex-wrap: nowrap; overflow-x: auto; }
+
+/* the paper: one continuous editable page, each paragraph a block that carries its format as data attributes */
+
+.bw-kab { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+
+.bw-sarma { position: relative; flex: 1; display: flex; flex-direction: column; }
+
+.bw-kagit { white-space: pre-wrap; outline: none; cursor: text; caret-color: var(--ink); }
+
+.bw-kagit[contenteditable="false"] { cursor: default; }
+
+.bw-kagit:focus-within { box-shadow: var(--shadow-paper), 0 0 0 2px var(--accent-wash); }
+
+/* what the role aligns a paragraph to in the saved file (Gövde and Madde are justified); a paragraph's own alignment below wins */
+
+.paper .bw-b[data-rolhiza="sol"] { text-align: left; }
+
+.paper .bw-b[data-rolhiza="orta"] { text-align: center; }
+
+.paper .bw-b[data-rolhiza="sag"] { text-align: right; }
+
+.paper .bw-b[data-rolhiza="iki"] { text-align: justify; }
+
+.paper .bw-b[data-hiza="sol"] { text-align: left; }
+
+.paper .bw-b[data-hiza="orta"] { text-align: center; }
+
+.paper .bw-b[data-hiza="sag"] { text-align: right; }
+
+.paper .bw-b[data-hiza="iki"] { text-align: justify; }
+
+.paper .bw-b[data-girinti="1"] { margin-left: 2.4em; }
+
+.paper .bw-b[data-girinti="2"] { margin-left: 4.8em; }
+
+.paper .bw-b[data-girinti="3"] { margin-left: 7.2em; }
+
+.paper .bw-b[data-liste] { position: relative; padding-left: 1.6em; }
+
+.paper .bw-b[data-liste]::before { content: attr(data-no); position: absolute; left: 0; width: 1.4em; text-align: left; user-select: none; }
+
+.bw-b.target { background: var(--accent-wash); border-radius: var(--r-sm); box-shadow: -10px 0 0 var(--accent-wash), 10px 0 0 var(--accent-wash), -13px 0 0 var(--accent); }
+
+.bw-yazdir .bw-b.target { background: none; box-shadow: none; }
+
+/* the toolbar above the paper: it stays in view while the paper scrolls and wraps on a narrow window */
+
+.bw .dw-paper-wrap { padding-top: 0; }
+
+.bw-arac { position: sticky; top: 8px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 8px auto var(--s-3); padding: 5px 8px; background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); border: var(--hair) solid var(--line); border-radius: var(--r-menu); box-shadow: var(--shadow-overlay); font-family: var(--font-ui); }
+
+/* the tools in groups: style, text, lists, alignment, undo; each group a quiet grey capsule like a segmented control */
+
+.bw-grup { display: inline-flex; align-items: center; gap: 1px; padding: 2px; border-radius: var(--r-ctl); background: var(--fill); }
+
+.bw-grup .bw-ab { border: 0; background: none; border-radius: 6px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .bw-grup .bw-ab:hover:not([disabled]) { background: var(--fill-hover); }
+}
+
+.bw-grup .bw-ab[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--lift); }
+
+.bw-stil { width: 132px; height: 28px; margin: 0 2px; font-size: var(--fs-13); }
+
+.bw-ab { width: 28px; height: 28px; padding: 0; justify-content: center; }
+
+.bw-ab[aria-pressed="true"] { background: var(--accent-wash); color: var(--ink); border-color: var(--line-strong); }
+
+.bw-ab[disabled] { opacity: .35; }
+
+.bw-k, .bw-i, .bw-a { font-family: var(--font-paper); font-size: var(--fs-14); line-height: 1; }
+
+.bw-k { font-weight: 700; }
+
+.bw-i { font-style: italic; }
+
+.bw-a { text-decoration: underline; text-underline-offset: 2px; }
+
+.bw-yan { position: absolute; right: 8px; top: 0; transform: translateY(-70%); z-index: 2; display: flex; gap: 2px; align-items: center; padding: 2px; background: var(--surface); border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); box-shadow: var(--shadow-overlay); font-family: var(--font-ui); }
+
+/* The handle hangs in the grey beside the paper, never over a line of text; on a narrow window it waits at the bottom corner. */
+
+.bw-yan { right: 6px; transform: none; flex-direction: column; align-items: stretch; }
+
+.bw-yan .btn { justify-content: center; }
+
+.bw-yan-ad { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 1199px) {
+  .bw-yan { right: 12px; transform: none; flex-direction: row; }
+  .bw-yan-ad { position: static; width: auto; height: auto; clip-path: none; }
+}
+
+.bw-agent { width: 100%; max-width: 72ch; margin: var(--s-3) auto 0; font-family: var(--font-ui); box-sizing: border-box; }
+
+.bw-agent-ust { margin: 0 0 4px; }
+
+@media (max-width: 599px), (pointer: coarse) {
+  .bw-ab { width: 36px; height: 36px; }
+  .bw-stil { height: 36px; }
+  .bw-yan .btn { min-height: 36px; min-width: 36px; }
+}
+
+.bw-soru { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 .85em; font-family: var(--font-ui); }
+
+.bw-soru .input { flex: 1 1 200px; }
+
+.bw-ipucu { flex: 1 0 100%; margin: 0; }
+
+.bw-gecmis { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+
+.bw-gecmis-d { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; border: 0; font-family: var(--font-ui); }
+
+.bw-sablon { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); width: 100%; max-width: 72ch; margin: var(--s-2) auto 0; font-family: var(--font-ui); font-size: var(--fs-13); color: var(--ink-2); box-sizing: border-box; }
+
+.bw-sablon-not { flex-basis: 100%; margin: 0; padding: 0 0 0 var(--s-4); color: var(--ink-3); overflow-wrap: anywhere; }
+
+.bw-sablon-ok { display: inline-flex; color: var(--good); }
+
+.bw-akis { margin-top: 0; }
+
+.bw-akis .diff-h .grow { flex: 1; }
+
+.bw-kontrol { display: flex; flex-direction: column; gap: 2px; }
+
+.bw-kt { display: flex; align-items: flex-start; gap: var(--s-2); width: 100%; border: 0; background: none; text-align: left; padding: 6px var(--s-2); border-radius: var(--r-ctl); color: var(--ink); font-size: var(--fs-14); }
+
+@media (hover: hover) and (pointer: fine) {
+  .bw-kt:hover { background: var(--hover); }
+}
+
+.bw-yazdir-kok { display: none; }
+
+@media print {
+  body:has(> .bw-yazdir-kok) > *:not(.bw-yazdir-kok) { display: none !important; }
+  .bw-yazdir-kok { display: block; }
+  .bw-yazdir { box-shadow: none; border: 0; padding: 16mm 18mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; margin: 0; max-width: none; min-height: 0; }
+}
+
+.bw-sen { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.bw-sen-sec { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+
+.bw-sen-g { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.bw-sen-g .textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+
+.bw-sen-g .bw-gecmis-d[aria-pressed="false"] { opacity: .55; text-decoration: line-through; }
+
+.bw-sen-not { margin: 0; }
+
+.bw-sen-l { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.bw-sen-neden { display: block; font-size: .8em; }
+
+.bw-sen-satir { display: flex; align-items: flex-start; gap: var(--s-2); }
+
+.bw-sen-metin { flex: 1; min-width: 0; }
+
+.bw-sen-etiket { flex: none; font-size: .78em; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--fill); }
+
+.bw-sen-eksik { color: var(--accent); }
+
+.bw-sen-tutarsiz { color: var(--warn); }
+
+.bw-sen-dayanaksiz { color: var(--bad); }
+
+@media (max-width: 600px) { .bw-sen-sec button { padding: 0 10px; } }
+
+/* ===================== editor layout: the paper is the hero (bw-) ===================== */
+
+/* Header: one row. Name (ellipsis) + one status chip + Drive'a kaydet + ⋯. Never wraps. */
+
+.bw .bw-h { flex-wrap: nowrap; gap: var(--s-2); min-height: 3.25rem; padding-top: .5rem; padding-bottom: .5rem; }
+
+.bw .bw-h .dw-name { flex: 1 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: var(--s-3); }
+
+.bw .bw-h .dw-name h2 { flex: 1 1 auto; min-width: 0; margin: 0; }
+
+.bw .bw-h .dw-meta { flex: none; min-width: 0; flex-wrap: nowrap; }
+
+.bw .bw-h .dw-meta > * { flex: none; white-space: nowrap; }
+
+.bw .bw-geri { display: none; flex: none; }
+
+@media (max-width: 899px) { .bw .durum-uzun { display: none; } }
+
+.bw .bw-acts { flex: none; flex-wrap: nowrap; gap: var(--s-2); }
+
+.bw .bw-acts .btn { white-space: nowrap; }
+
+.bw .bw-acts .neden-satiri { display: none; }
+
+@media (max-width: 599px) {
+  .bw .bw-h { min-height: 0; padding-left: var(--s-3); padding-right: var(--s-3); }
+  .bw .bw-h .dw-name { flex-direction: column; align-items: stretch; gap: 2px; }
+  .bw .bw-h .dw-meta { flex: none; }
+  .bw .bw-geri { display: inline-flex; }
+  .bw .bw-h { align-items: center; }
+  .bw .bw-dosyachip { display: none; }
+}
+
+/* The editor region: toolbar, scrolling paper, dock. Only the paper area scrolls; the toolbar and dock never cover text. */
+
+.bw .dw-paper-wrap.bw-kagit-yer { overflow: hidden; padding: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1 1 0; }
+
+.bw .bw-kab { --bw-dock-h: 0px; flex: 1 1 auto; min-height: 0; position: relative; }
+
+.bw .bw-kaydir { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right)) calc(var(--s-6) + var(--bw-dock-h, 0px)) max(var(--s-4), env(safe-area-inset-left)); }
+
+.bw .bw-sarma { flex: none; width: 100%; max-width: 54rem; margin: 0 auto; box-sizing: border-box; }
+
+.bw .paper.bw-kagit { max-width: none; width: 100%; box-sizing: border-box; font-size: max(1rem, var(--fs-paper)); line-height: 1.55; padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1.25rem, 5vw, 4.5rem); min-height: 60vh; }
+
+.bw .bw-sablon { max-width: 54rem; }
+
+/* Format toolbar: one row, scrolls sideways, never wraps. */
+
+.bw .bw-arac { position: static; flex: none; flex-wrap: nowrap; width: auto; max-width: none; margin: 0; padding: 4px var(--s-3); gap: 6px; overflow-x: auto; overflow-y: hidden; min-height: 2.5rem; max-height: 2.75rem; box-sizing: border-box; border-radius: 0; border-width: 0 0 var(--hair) 0; box-shadow: none; scrollbar-width: none; justify-content: flex-start; }
+
+.bw .bw-arac::-webkit-scrollbar { display: none; }
+
+.bw .bw-arac > * { flex: none; }
+
+/* Agent dock: its own scroll, at most 45 % of the editor; closed = one slim pill row. */
+
+.bw .bw-dock { flex: none; display: flex; flex-direction: column; max-height: 45%; min-height: 0; background: var(--surface); border-top: var(--hair) solid var(--line-strong); font-family: var(--font-ui); box-shadow: var(--shadow-overlay); }
+
+.bw .bw-dock-bas { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 4px var(--s-3); position: relative; box-sizing: border-box; max-height: 44px; }
+
+.bw .bw-dock[data-acik="kapali"] .bw-dock-bas { height: 44px; }
+
+.bw .bw-dock-tut { display: none; position: absolute; left: 50%; top: 4px; width: 2.25rem; height: 4px; margin-left: -1.125rem; border-radius: 2px; background: var(--line-strong); }
+
+.bw .bw-dock-dugme { gap: 6px; }
+
+.bw .bw-dock-ic { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s-4) calc(var(--s-6) + env(safe-area-inset-bottom)); }
+
+.bw .bw-dock[data-acik="kapali"] .bw-dock-ic { display: none; }
+
+.bw .bw-dock .bw-agent { max-width: none; margin: 0 0 var(--s-3); }
+
+.bw .bw-dock .bw-sen { max-width: none; }
+
+/* the primary action of a panel (Ara, Güçlendirilmiş sürümleri iste, Gözden geçir) stays visible at the dock's bottom */
+
+.bw .bw-dock .bw-sen-g > .btn-row, .bw .bw-dock .bw-sen > .btn-row { position: sticky; bottom: 0; z-index: 1; background: var(--surface); padding: var(--s-2) 0; margin-bottom: calc(-1 * var(--s-2)); box-shadow: 0 -1px 0 var(--line); }
+
+/* Paragraph pill: in the paper's right margin on wide editors, in a reserved right strip on mid widths, hidden on a phone. */
+
+.bw .bw-yan { position: absolute; top: 0; right: 6px; left: auto; bottom: auto; transform: none; flex-direction: column; align-items: stretch; z-index: 2; }
+
+.bw .bw-yan-ad { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@container (min-width: 600px) and (max-width: 1099px) { .bw .paper.bw-kagit { padding-right: 3.5rem; } }
+
+@container (min-width: 1100px) { .bw .bw-yan { right: auto; left: calc(100% + 8px); } }
+
+@media (max-width: 599px) {
+  .bw .bw-yan { display: none; }
+  .bw .bw-kaydir { padding: var(--s-2) max(8px, env(safe-area-inset-right)) var(--s-4) max(8px, env(safe-area-inset-left)); }
+  .bw .paper.bw-kagit { padding: 1rem .9rem; box-shadow: none; min-height: 0; border-radius: var(--r-sm); line-height: 1.55; }
+  .bw .bw-arac { order: 3; border-width: var(--hair) 0 0 0; }
+  .bw .bw-dock { order: 2; border-radius: var(--r-menu) var(--r-menu) 0 0; }
+  .bw .bw-dock-tut { display: block; }
+  .bw .bw-dock-bas { padding-top: 10px; }
+}
+
+.bw .bw-yandugme { display: inline-flex; }
+
+/* Belge türü listesi: iki eşit sütun, kart sütundan taşmaz, açıklama satır kırar (uzun nowrap sütunu genişletip kartı pencereden çıkarıyordu) */
+
+@media (min-width: 600px) { .choices.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.choice { min-width: 0; }
+
+.choice.tpl .s { white-space: normal; overflow: visible; text-overflow: clip; }
+
+.belge-grup { margin: var(--s-4) 0 var(--s-2); font-weight: var(--w-600); letter-spacing: 0.02em; }
+
+/* the Yeni › Belge dialog never scrolls sideways */
+
+.sheet-b { overflow-x: hidden; min-width: 0; }
+
+/* İddiayı güçlendir: modelin gördüğü kararın kısımları (açılır, sakin) */
+
+.bw-sen-pasajlar { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+
+.bw-sen-pasaj { border: var(--hair) solid var(--line); border-radius: var(--r-card); padding: var(--s-2) var(--s-3); background: var(--raised); }
+
+.bw-sen-pasaj > summary { cursor: pointer; font-size: var(--fs-13); color: var(--ink-2); list-style: none; }
+
+.bw-sen-pasaj > summary::-webkit-details-marker { display: none; }
+
+.bw-sen-pasaj[open] > summary { color: var(--ink); font-weight: var(--w-600); margin-bottom: var(--s-2); }
+
+.bw-sen-pasaj p { margin: 0 0 var(--s-2); font-size: var(--fs-13); line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Şablon klasörü seçici */
+
+.sk-yol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); background: var(--raised); min-width: 0; }
+
+.sk-yol-oge { display: inline-flex; align-items: center; gap: var(--s-1); min-width: 0; }
+
+.sk-yol-ad { border: 0; padding: 2px var(--s-2); border-radius: var(--r-sm); color: var(--ink-2); font: inherit; cursor: pointer; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (hover: hover) and (pointer: fine) {
+  .sk-yol-ad:hover { background: var(--surface); }
+}
+
+.sk-yol-ad.on { color: var(--ink); font-weight: var(--w-600); cursor: default; }
+
+.sk-satir { display: flex; align-items: center; min-width: 0; padding-left: var(--s-3); }
+
+.sk-satir > input { flex: none; }
+
+.sk-yapistir { padding: var(--s-2) var(--s-3); border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-13); }
+
+.sk-yapistir summary { cursor: pointer; }
+
+.sk-yapistir .bs-ara { padding-top: var(--s-2); }
+
+.sk-onay { display: flex; flex-direction: column; gap: var(--s-3); }
+
+.sk-kart { padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--raised); }
+
+.sk-kart p { margin: var(--s-1) 0 0; }
+
+.sk-kart-ad { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+
+.sk-kart-ad b { min-width: 0; overflow-wrap: anywhere; }
+
+.sk-sablon-yan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+
+/* the Agent over selected words: a small bar under the words, and the alternatives under the paper */
+
+.bw-sc { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: 4px; width: min(520px, calc(100% - 56px)); box-sizing: border-box; padding: 6px; font-family: var(--font-ui); background: var(--surface); border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); box-shadow: var(--shadow-overlay); animation: toast-in var(--t-mid) var(--ease); }
+
+.bw-sc-sira { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+.bw-sc-sira .input { flex: 1 1 180px; min-width: 0; }
+
+.bw-sc-coklu { color: var(--accent); font-weight: 600; }
+
+.bw-sc-chip { border: 0; border-radius: 999px; padding: 3px 10px; background: var(--accent-wash); color: var(--accent); font-size: var(--fs-13); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+
+.bw-sk { position: sticky; bottom: var(--s-3); z-index: 3; }
+
+.bw-sk .diff { user-select: text; margin-bottom: 8px; max-height: 60vh; overflow-y: auto; }
+
+.bw-sk-sec { display: flex; gap: 8px; align-items: flex-start; }
+
+.bw-sk-yan { flex: 1; min-width: 0; }
+
+.bw-sk-sec .diff-new { white-space: pre-wrap; }
+
+.bw-sk-sec .btn, .bw-sk-sec .small { flex: none; margin-top: 6px; }
+
+.bw-sk .diff-old { white-space: pre-wrap; }
+
+.bw-sk .diff-h .grow { flex: 1; }
+
+@media (max-width: 1199px) {
+  .bw-sc { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: 132px; width: auto; }
+  .bw-sk { bottom: 132px; }
+}
+
