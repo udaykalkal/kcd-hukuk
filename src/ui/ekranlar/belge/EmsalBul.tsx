@@ -4,6 +4,7 @@ import { hataMetni } from "../../../cekirdek/hata";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
 import { FormKarti, FormSatiri, Kapsul, ListeKarti, ListeSatiri } from "../../ds";
 import { adayDurumu, emsalYaz, useEmsal, type EmsalAday, type EmsalSonucu } from "./emsalDurum";
+import { esZamanliKos } from "../../../cekirdek/esZamanli";
 import { emsalSor, type EmsalOturumu } from "./emsalIstek";
 
 /** What the emsal work needs from the window: the draft, its dosya, the names that never go to a search, the session. */
@@ -102,7 +103,8 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: Ic
     const sorular = c.sorular.map((s) => ({ soru: s.soru.trim(), sozler: s.sozler.trim() })).filter((s) => s.soru && s.sozler);
     // the questions fold away while their candidates are shown; "Soruları düzenle" brings them back
     yaz((x) => ({ ...x, asama: "sonuc", sorular, sonuclar: sorular.map((soru) => ({ soru, asama: "araniyor", adaylar: [] })) }));
-    sorular.forEach((s, i) => void birSoru(s, i));
+    // two at a time: the relay answers a third parallel call with "busy", which used to leave questions unscored (E21)
+    void esZamanliKos(sorular, 2, (s, i) => birSoru(s, i)).catch(() => undefined);
   }
 
   const soruDegis = (i: number, alan: keyof HukukiSoru, deger: string) => yaz((x) => ({ ...x, sorular: x.sorular.map((s, j) => (j === i ? { ...s, [alan]: deger } : s)) }));
