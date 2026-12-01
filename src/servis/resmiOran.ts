@@ -53,6 +53,26 @@ async function iste(getir: Getir, yol: string, yontem: "GET" | "POST", govde?: u
 
 /** Null when the relay does not answer (not a yönetici, not at the host): the screen then shows nothing. */
 export const oranDurumuOku = (getir: Getir) => iste(getir, "durum", "GET");
+/**
+ * The read-only summary every member may see (contract C-3.6): which tables wait for approval, how many, and when the
+ * service last looked. No key, no control. Null when the relay does not answer or sends no usable summary.
+ */
+export async function oranOzetiOku(getir: Getir): Promise<{ tablolar: { ad: string; bekleyen: number }[]; sonKontrol: string } | null> {
+  try {
+    const y = await getir(`${KOK}/durum`, { method: "GET", headers: {} }); // katman: baslik-degil
+    if (y.status !== 200) return null;
+    const g = (await y.json()) as { ozet?: { tablolar?: unknown; sonKontrol?: unknown } | null } | null;
+    const o = g?.ozet;
+    if (!o || !Array.isArray(o.tablolar)) return null;
+    const tablolar = (o.tablolar as unknown[]).flatMap((t) => {
+      const x = t as { ad?: unknown; bekleyen?: unknown } | null;
+      return x && typeof x.ad === "string" && typeof x.bekleyen === "number" && Number.isFinite(x.bekleyen) ? [{ ad: x.ad, bekleyen: x.bekleyen }] : [];
+    });
+    return { tablolar, sonKontrol: typeof o.sonKontrol === "string" ? o.sonKontrol : "" };
+  } catch {
+    return null;
+  }
+}
 export const oranAnahtariKoy = (getir: Getir, anahtar: string) => iste(getir, "anahtar", "POST", { anahtar }); // katman: baslik-degil
 /** Asks the relay to fetch now; `mevcut` lets it leave out what the tables already hold. */
 export const oranKontrolEt = (getir: Getir, mevcut: Record<string, { a: string; b: number }[]>) => iste(getir, "kontrol", "POST", { mevcut }); // katman: baslik-degil

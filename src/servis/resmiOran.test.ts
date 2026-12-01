@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RESMI_TABLOLAR } from "../alan/hukuk/sorgular";
-import { mevcutSatirlar, oneriAnahtari, oneriSatirlari, type OranOnerisi } from "./resmiOran";
+import type { Getir } from "../google/oauth";
+import { mevcutSatirlar, oranOzetiOku, oneriAnahtari, oneriSatirlari, type OranOnerisi } from "./resmiOran";
 import type { TabloGorunumu } from "./resmiGirdi";
 
 const tablo = (ad: string, satirlar: TabloGorunumu["satirlar"]): TabloGorunumu => ({ tanim: RESMI_TABLOLAR.find((t) => t.ad === ad)!, durum: "Kayıtlı", satirlar, elle: null, gecmis: [], bozuk: false });
@@ -37,4 +38,39 @@ it("shows the GİB bracket's tax year and removes only the matching approved row
   const row = suggestions([previous])[0]!;
   expect(row.girdi.a).toBe("2026 · 1. dilim üst sınırı");
   expect(suggestions([previous,{a:row.girdi.a,b:row.girdi.b,goster:"2026"}])).toHaveLength(0);
+});
+
+describe("oranOzetiOku · the read-only summary every member may see (C-3.6)", () => {
+  const yanit = (status: number, govde: unknown) => (async () => ({ status, json: async () => govde }) as unknown as Response);
+  const istekler: string[] = [];
+  const getirYap = (status: number, govde: unknown): Getir => {
+    const y = yanit(status, govde);
+    return (async (url: string, init?: RequestInit) => {
+      istekler.push(`${init?.method ?? "GET"} ${url}`);
+      return y();
+    }) as unknown as Getir;
+  };
+
+  it("reads GET /aktarici/oran/durum and gives the tables with pending counts and the last check", async () => {
+    istekler.length = 0;
+    const r = await oranOzetiOku(getirYap(200, { ozet: { tablolar: [{ ad: "tufe", bekleyen: 2 }, { ad: "yasal-faiz", bekleyen: 0 }], sonKontrol: "2026-12-01T08:00:00Z" } }));
+    expect(r).toEqual({ tablolar: [{ ad: "tufe", bekleyen: 2 }, { ad: "yasal-faiz", bekleyen: 0 }], sonKontrol: "2026-12-01T08:00:00Z" });
+    expect(istekler).toEqual(["GET /aktarici/oran/durum"]);
+  });
+
+  it("gives null when the relay does not answer, answers without a summary, or fails", async () => {
+    expect(await oranOzetiOku(getirYap(403, { ozet: { tablolar: [], sonKontrol: "" } }))).toBeNull();
+    expect(await oranOzetiOku(getirYap(200, { acik: true }))).toBeNull();
+    expect(await oranOzetiOku((async () => { throw new Error("ağ"); }) as unknown as Getir)).toBeNull();
+  });
+
+  it("keeps only well-formed table entries and an empty last check as empty text", async () => {
+    const r = await oranOzetiOku(getirYap(200, { ozet: { tablolar: [{ ad: "tufe", bekleyen: 1 }, { ad: 5, bekleyen: 1 }, { ad: "x", bekleyen: "çok" }, null], sonKontrol: null } }));
+    expect(r).toEqual({ tablolar: [{ ad: "tufe", bekleyen: 1 }], sonKontrol: "" });
+  });
+
+  it("carries no key or control: only table names, counts and the last check", async () => {
+    const r = await oranOzetiOku(getirYap(200, { ozet: { tablolar: [], sonKontrol: "x", son4: "abcd", anahtar: "gizli" }, son4: "abcd" }));
+    expect(Object.keys(r ?? {}).sort()).toEqual(["sonKontrol", "tablolar"]);
+  });
 });
