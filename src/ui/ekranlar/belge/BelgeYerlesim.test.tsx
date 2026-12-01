@@ -8,10 +8,11 @@ import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
+import { ekranCss } from "../../gorunum/ekranCss";
 import { odakla } from "./kagitTest";
 import { taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
-const CSS = readFileSync(resolve(process.cwd(), "src/ui/gorunum/screens.css"), "utf8");
+const CSS = ekranCss();
 const kural = (secici: string) => {
   const i = CSS.indexOf(`\n${secici} {`, CSS.indexOf("editor layout: the paper is the hero"));
   return i < 0 ? "" : CSS.slice(i, CSS.indexOf("}", i));
