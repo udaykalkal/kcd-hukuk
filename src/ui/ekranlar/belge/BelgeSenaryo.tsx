@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemiAyrik, gozlemleriOku, guclendirIstemiAyrik, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type AyrikIstem, type Gozlem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
+import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemiAyrik, gozlemleriOku, guclendirIstemiAyrik, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, yanitiCoz, type AyrikIstem, type KontrolDosyasi, type Gozlem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
 import type { IctihatPlug } from "../../../servis/ictihat";
 import { kunyeGirdisi } from "./EmsalBul";
+import { surumleriKontrolEt } from "./surumKontrolu";
 
 /** The actions of the Agent bar beyond rewriting one paragraph. */
 type Is = "guclendir" | "gozden";
@@ -38,6 +39,8 @@ export interface SenaryoBaglam {
   odakParagraf(): string | null;
   /** The facts the draft's dosya carries, only to check an answer against (never sent). */
   dosyaMetni: string;
+  /** The dosya's side and parties, only to check a rewrite against (never sent): a version that turns the client's side round is not shown. */
+  kontrolDosyasi?: KontrolDosyasi;
   /** The dosya's own fields, only to derive the search words (the court, the subject, the parties to leave out). */
   dosya?: { konu?: string; mahkeme?: string; tur?: string; taraflar?: string[] };
   /** Puts a version into the paper: over the selection (`secili`), else over the paragraph (`degistir`) or as a new paragraph after the caret (`ekle`). */
@@ -62,6 +65,8 @@ interface Karar {
 interface Surum {
   metin: string;
   uygulandi: boolean;
+  /** Calm notes under the version (a statute citation to verify). */
+  sakin?: string[];
 }
 
 /** The court sources of the İçtihat service the search may be narrowed to. */
@@ -260,11 +265,11 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     }
     const t = b.taslak();
     const hedef = paragrafId ? t.paragraflar.find((p) => p.id === paragrafId) : undefined;
-    const suzulen = surumleriSuz(okunan, kaynaklar(ek));
+    const suzulen = surumleriKontrolEt(okunan, kaynaklar(ek), b.kontrolDosyasi);
     // a version that would take the draft out of its şablon is never shown
-    const sablonsuz = suzulen.kalan.filter((s) => !(hedef && sablonaAykiri(t.kalip, t.paragraflar, hedef.id, secili || hedef.metin, s)));
+    const sablonsuz = suzulen.kalan.filter((s) => !(hedef && sablonaAykiri(t.kalip, t.paragraflar, hedef.id, secili || hedef.metin, s.metin)));
     const sablonRed = suzulen.kalan.length - sablonsuz.length;
-    setSurumler(sablonsuz.map((metin) => ({ metin, uygulandi: false })));
+    setSurumler(sablonsuz.map((s) => ({ metin: s.metin, uygulandi: false, sakin: s.sakin })));
     setDurum("hazir");
     if (sablonsuz.length === 0) {
       setHata(
@@ -482,6 +487,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
               <div className="diff-h"><span>{`Öneri ${i + 1}${model ? ` · ${model}` : ""}`}</span></div>
               {is === "guclendir" && <div className="diff-old">{secili || oneriTabani.current?.find(p=>p.id===paragrafId)?.metin}</div>}
               <div className="diff-new">{s.metin}</div>
+              {s.sakin?.length ? <ul className="small faint" aria-label="Doğrulanacak">{s.sakin.map((n) => <li key={n}>{n}</li>)}</ul> : null}
               <div className="btn-row">
                 {s.uygulandi && sonUygulanan === i ? (
                   <>

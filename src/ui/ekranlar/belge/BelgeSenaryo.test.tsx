@@ -355,6 +355,32 @@ describe("İddiayı güçlendir: a refusal is not a version", () => {
   });
 });
 
+describe("16-U-10: a rewrite is not thrown away for citing a statute", () => {
+  it("a version that adds a statute citation is kept and carries a calm note to verify it", async () => {
+    const surum = `${KIRA} Bu nedenle TBK m. 117 uyarınca temerrüt koşulları oluşmamıştır.`;
+    await acKira(async () => ({ text: json([surum]), model: "m" }), plugVeren([KARAR(1)]));
+    sec(1, 0, 1, KIRA.length);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    await aramaIste();
+    await screen.findByText("Öneri 1 · m");
+    expect(screen.getByText(/TBK m\. 117 uyarınca temerrüt/)).toBeTruthy();
+    // calm: a note under the version, no refusal text, Uygula is there
+    expect(screen.getByText(/Mevzuat: TBK m\. 117/).textContent).toContain("güncel mevzuattan doğrulayın");
+    expect(screen.queryByText(/uydurma olabilir/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Uygula" })).toBeTruthy();
+  });
+
+  it("a version that adds an invented amount is still refused", async () => {
+    const surum = `${KIRA} Davacı ayrıca 99.999,00 TL talep etmiştir.`;
+    await acKira(async () => ({ text: json([surum]), model: "m" }), plugVeren([KARAR(1)]));
+    sec(1, 0, 1, KIRA.length);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    await aramaIste();
+    await screen.findByText(/uydurma olabilir/);
+    expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull();
+  });
+});
+
 describe("İddiayı güçlendir: search", () => {
   const izle = (donus: (i: { q: string; kaynak?: readonly string[] }) => KararOzeti[]) => {
     const istekler: { q: string; kaynak?: readonly string[]; mahkeme?: string }[] = [];

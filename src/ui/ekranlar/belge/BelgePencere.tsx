@@ -114,7 +114,7 @@ function SerbestBelge({
   mode: "dock" | "page";
   simdi: string;
   kim: string;
-  dosya?: { kayitNo?: string; muvekkil?: string; tur?: string; karsi?: string; mahkeme?: string; esas?: string; konu?: string };
+  dosya?: { kayitNo?: string; muvekkil?: string; tur?: string; karsi?: string; mahkeme?: string; esas?: string; konu?: string; sifat?: string };
   /** True where the window sits inside its own dosya's page: the dosya no is then not a link. */
   dosyadayiz?: boolean;
   onKapat?: () => void;
@@ -549,6 +549,7 @@ function SerbestBelge({
           secilen: () => kagit.current?.secilen() ?? "",
           odakParagraf: () => sonOdak.current,
           dosyaMetni: Object.values(dosya ?? {}).join(" "),
+          ...(dosya?.sifat ? { kontrolDosyasi: { ...(dosya.kayitNo ? { kayitNo: dosya.kayitNo } : {}), ...(dosya.muvekkil ? { muvekkil: dosya.muvekkil } : {}), sifat: dosya.sifat, ...(dosya.karsi ? { karsi: dosya.karsi } : {}), ...(dosya.mahkeme ? { mahkeme: dosya.mahkeme } : {}), ...(dosya.esas ? { esas: dosya.esas } : {}) } } : {}),
           ...(dosya ? { dosya: { ...(dosya.konu ? { konu: dosya.konu } : {}), ...(dosya.mahkeme ? { mahkeme: dosya.mahkeme } : {}), ...(dosya.tur ? { tur: dosya.tur } : {}), taraflar: [dosya.muvekkil, dosya.karsi].filter((x): x is string => Boolean(x)) } } : {}),
           uygula({ tur, yeni, secili, paragrafId, ne }) {
             if (tur === "ekle") {
