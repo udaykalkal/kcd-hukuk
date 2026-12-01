@@ -62,7 +62,7 @@ describe("a form reaches its cell", () => {
     const t = await hazir();
     ac(t);
     await kapat("  ");
-    expect((await screen.findByRole("alert", { name: "Komut sonucu" })).textContent).toContain("Bu alan boş bırakılamaz.");
+    expect((await screen.findByRole("alert", { name: "Komut sonucu" })).textContent).toContain("Neden yazın");
     expect(screen.getByRole("dialog", { name: "Dosyayı kapat" })).toBeTruthy();
     expect(durumHucresi(t)).toBe("Derdest");
   });
