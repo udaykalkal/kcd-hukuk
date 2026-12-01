@@ -44,22 +44,29 @@ export function gelirVeriKur(m: Magaza): GelirVeri {
   };
 }
 
-/** The masraf ledger of the newest year that has one, with the client names of the müvekkil list. Null when there is none. */
+/**
+ * The masraf rows of every bound year (newest ledger first), with the client names of the müvekkil list. The file and tab
+ * named are the newest ledger's. Null when no ledger was read.
+ */
 export function masrafVeriKur(m: Magaza): MasrafVeri | null {
-  const rol = masrafRolleri(m).find((r) => m.dosyalar[r]?.tablolar.some((t) => t.sekme.tur === TUR.masraf && t.okuma && t.hata === null));
-  const d = rol ? m.dosyalar[rol] : undefined;
-  const t = d?.tablolar.find((x) => x.sekme.tur === TUR.masraf && x.okuma && x.hata === null);
-  if (!d || !t?.okuma) return null;
+  const okunan = masrafRolleri(m).flatMap((r) => {
+    const d = m.dosyalar[r];
+    const t = d?.tablolar.find((x) => x.sekme.tur === TUR.masraf && x.okuma && x.hata === null);
+    return d && t?.okuma ? [{ d, t, okuma: t.okuma }] : [];
+  });
+  const ilk = okunan[0];
+  if (!ilk) return null;
+  const { d, t } = ilk;
   const adlar = new Map(tablo(m, "muvekkil", TUR.muvekkil).map((k) => [kayitAnahtari(k.kayitNo), ham(k, "ad")] as const));
   // a row without a number is read under the müvekkil the program decided for it (the same decision as the Eşleşmemiş list)
   // and a number of a merged müvekkil under the record it went into (the live ledger is not rewritten by the merge)
   const coz = muvekkilCozucu(m);
-  const kayitlar = t.okuma.kayitlar.map((k) => {
+  const kayitlar = okunan.flatMap((x) => x.okuma.kayitlar).map((k) => {
     const o = bag(k, "muvekkilNo").trim() === "" ? otomatikMuvekkil(m, "masraf", k.kayitNo) : undefined;
     const no = coz(o ? o.muvekkilNo : bag(k, "muvekkilNo").trim());
     return no !== "" && no !== bag(k, "muvekkilNo").trim() ? { ...k, alanlar: { ...k.alanlar, muvekkilNo: { ham: no, deger: [no], ok: true } } } : k;
   });
-  return { defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar, eksik: new Set(t.okuma.eksikAlanlar) }, adlar };
+  return { defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar, eksik: new Set(ilk.okuma.eksikAlanlar) }, adlar };
 }
 
 /** The masraf balance (kuruş) of every client that has rows in the ledger, by upper-case kayıt no; null when the ledger was not read. */

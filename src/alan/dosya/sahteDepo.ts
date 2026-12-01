@@ -91,6 +91,8 @@ export interface SahteSecenek {
   masraf?: Satir[];
   masrafYok?: boolean;
   masrafKapali?: boolean;
+  /** The year of the ledger file; a masraf dated after it is refused. */
+  masrafYil?: number;
   /** Clients with a row in MÜVEKKİL BAKİYELERİ (default: not read). */
   bakiyeSatiri?: string[];
   pasif?: PasifKayit[];
@@ -160,7 +162,7 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
       anlasma: tabloYap("fGelir", SEKME.anlasma, ANLASMA_ALAN, s.anlasma ?? []),
       ...(s.taksitYok ? {} : { taksit: { ...tabloYap("fGelir", SEKME.taksit, TAKSIT_ALAN, s.taksit ?? []), eksik: new Set(["guncelleme"]) } }),
     },
-    ...(s.masrafYok ? {} : { masraf: { defter: tabloYap("fMasraf", SEKME.masraf, MASRAF_DEFTER_ALAN, s.masraf ?? []), yazilabilir: !s.masrafKapali, eskiSekmede: new Set(s.eskiMasraf ?? []), ...(s.bakiyeSatiri ? { bakiyeSatiri: new Set(s.bakiyeSatiri) } : {}), odeyenler: ["Büro", "Müvekkil", "AYH", "Ahmet Kaya (şahsen)", "Selin Ak (şahsen)"] } }),
+    ...(s.masrafYok ? {} : { masraf: { defter: tabloYap("fMasraf", SEKME.masraf, MASRAF_DEFTER_ALAN, s.masraf ?? []), yazilabilir: !s.masrafKapali, ...(s.masrafYil !== undefined ? { yil: s.masrafYil } : {}), eskiSekmede: new Set(s.eskiMasraf ?? []), ...(s.bakiyeSatiri ? { bakiyeSatiri: new Set(s.bakiyeSatiri) } : {}), odeyenler: ["Büro", "Müvekkil", "AYH", "Ahmet Kaya (şahsen)", "Selin Ak (şahsen)"] } }),
     ...(s.ayarYok ? {} : { baglantiTablolari: { ayar: { ...tabloYap("fBag", SEKME.ayar, AYAR_ALAN, (s.ayar ?? []).map((r) => ({ ...r, kayit: r.anahtar ?? "" }))), eksik: new Set(["guncelleme"]) }, ekip: { ...tabloYap("fBag", SEKME.ekip, EKIP_ALAN, (s.ekip ?? []).map((r) => ({ ...r, kayit: r.kisa ?? "" }))), eksik: new Set(["guncelleme"]) } } }),
     yabanciKlasorler: new Set(s.yabanciKlasorler ?? []),
     seriTavan: {},

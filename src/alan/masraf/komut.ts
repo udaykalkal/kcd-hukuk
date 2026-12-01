@@ -29,6 +29,13 @@ function satirBul(t: Tablo, no: string) {
   return t.kayitlar.find((k) => kayitAnahtari(k.kayitNo) === kayitAnahtari(no));
 }
 
+/** A date after the year of the bound ledger cannot be written into it: the new year's ledger must be opened first. */
+function yeniYilKontrol(ctx: Baglam, tarih: string): KomutSonuc | null {
+  const yil = ctx.depo.masraf?.yil;
+  const tarihYili = Number(tarih.slice(0, 4));
+  return typeof yil === "number" && tarihYili > yil ? reddet("masraf_defteri_yeni_yil", ["tarih"], { yil: String(tarihYili) }) : null;
+}
+
 /** What the amount, kind and list words of a line must satisfy, shared by add and edit. */
 function alanKontrol(ctx: Baglam, odeyenler: readonly string[], g: { nevi?: string; tutar?: number; odeyen?: string; tahsil?: string; belgeDurumu?: string }): KomutSonuc | null {
   if (g.nevi !== undefined && !(NEVI as readonly string[]).includes(g.nevi)) return reddet("nevi_gecersiz", ["nevi"]);
@@ -74,6 +81,8 @@ function satirPlani(ctx: Baglam, g: MasrafGirdi, ad: string): KomutSonuc {
   }
   if (!g.tarih) return reddet("tarih_bos", ["tarih"]);
   if (!tarihGecerli(g.tarih, ctx.bugun, false)) return reddet("tarih_gecersiz", ["tarih"]);
+  const yeniYil = yeniYilKontrol(ctx, g.tarih);
+  if (yeniYil) return yeniYil;
   const k = alanKontrol(ctx, d.odeyenler, g);
   if (k) return k;
   const no = yeniNo(ctx, "X", d.t);
@@ -102,6 +111,8 @@ export function masrafDuzenle(ctx: Baglam, g: MasrafDuzenleGirdi): KomutSonuc {
   const k = alanKontrol(ctx, d.odeyenler, { ...(a.nevi !== undefined ? { nevi: a.nevi } : {}), ...(a.tutar !== undefined ? { tutar: a.tutar } : {}), ...(a.odeyen !== undefined ? { odeyen: a.odeyen } : {}), ...(a.tahsil !== undefined ? { tahsil: a.tahsil } : {}), ...(a.belgeDurumu !== undefined ? { belgeDurumu: a.belgeDurumu } : {}) });
   if (k) return k;
   if (a.tarih !== undefined && !tarihGecerli(a.tarih, ctx.bugun, false)) return reddet(a.tarih === "" ? "tarih_bos" : "tarih_gecersiz", ["tarih"]);
+  const yeniYil = a.tarih ? yeniYilKontrol(ctx, a.tarih) : null;
+  if (yeniYil) return yeniYil;
   const h: Record<string, string> = {};
   const mevcutNo = metin(satir, "muvekkilNo").trim();
   if (a.muvekkil !== undefined) {

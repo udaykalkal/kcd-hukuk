@@ -6,7 +6,7 @@ export const HATA_METNI = {
   kayit_yok: "Kayıt bulunamadı.",
   sutun_yok: "Tabloda gereken sütun yok: {sutun}.",
   cakisma: "Bu bilgi siz açtıktan sonra değişti.",
-  canli_defter: "2026 masraf defteri yazılmaz.", // yil-izinli: names the live 2026 ledger that the masrafCanliYaz switch protects (open: a later ledger needs its own name)
+  canli_defter: "Canlı masraf defteri yazılmaz.",
   okuma_uyusmaz: "Kaydedilen bilgi yeniden okununca uyuşmadı.",
   kota: "Google istek sınırına ulaşıldı; biraz sonra yeniden denenecek.",
   baglanti_yok: "Sunucuya ulaşılamıyor; internet bağlantınızı kontrol edin.",
@@ -113,6 +113,7 @@ export const HATA_METNI = {
   muvekkil_degistirilemez: "Müvekkili belli olan masrafın müvekkili değiştirilemez; masrafı silip yeniden ekleyin.",
   masraf_eski_sekmede: "Bu müvekkilin masrafı eski sekmede; önce deftere taşıyın.",
   makbuz_tutar_yok: "Makbuz metninde bu tutar yok.",
+  masraf_defteri_yeni_yil: "{yil} yılı masraf defteri henüz açılmadı, bu yüzden masraf yazılmadı. Yöneticinin yeni yılın defterini açıp bağlaması gerekir.",
   masraf_canli_yazilmaz: "Canlı masraf defteri henüz yazmaya açılmadı; kopyada deneyin.",
   odeyen_avukat_degil: "Ödeyen bir avukat değil; 'Avukata ödendi' yine de yazıldı.",
   bakiye_satiri_yok: "Müvekkil bakiyeleri sekmesinde bu müvekkilin kaydı yok; yardımcı sekmeler güncellenecek.",

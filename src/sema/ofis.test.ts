@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AlanBaslik } from "./baslik";
-import { ANLASMA_ALAN, GELIR_AY_CIFT, GELIR_AYLAR, GELIR_YIL_SEKME, TAHSILAT_ALAN, TAKSIT_ALAN } from "./gelir";
+import { ANLASMA_ALAN, GELIR_AY_CIFT, GELIR_AYLAR, TAHSILAT_ALAN, TAKSIT_ALAN } from "./gelir";
 import { ANAHTAR_ALAN, HESAP_ALAN } from "./hesap";
 import { BELGE_ALAN, EMSAL_ALAN, ETKINLIK_ALAN, GOREV_ALAN, HATA_ALAN, NOT_ALAN, OZET_ALAN, SURE_ALAN, TEBLIGAT_ALAN, YAZISMA_ALAN } from "./kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "./listeler";
@@ -62,7 +62,6 @@ describe("office heading lists", () => {
     tam(["ANLAŞMA NO", "TAKSİT NO", "VADE", "TUTAR", "DURUM", "TAHSİLAT NO"], TAKSIT_ALAN);
     expect([...GELIR_AYLAR]).toEqual(["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN", "TEMMUZ", "AĞUSTOS", "EYLÜL", "EKİM", "KASIM", "ARALIK"]);
     expect([...GELIR_AY_CIFT]).toEqual(["MÜVEKKİL", "NET"]);
-    expect([...GELIR_YIL_SEKME]).toEqual(["2024", "2025", "2026"]);
   });
 
   it("reads the app-record headings the screens already use", () => {

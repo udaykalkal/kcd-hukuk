@@ -4,7 +4,7 @@ import { kurusOku, liraMetni } from "../../cekirdek/para";
 import { tarihOku } from "../../cekirdek/tarih";
 import type { HataKodu } from "../../cekirdek/hata";
 import { red, tamam, type Sonuc, type Yanit } from "../../cekirdek/yanit";
-import { CANLI_MASRAF_DEFTERI, MASRAF_DEFTER_ALAN } from "../../sema/masraf";
+import { canliMasrafDefteriMi, MASRAF_DEFTER_ALAN } from "../../sema/masraf";
 
 const KOMUT = "masrafKopya";
 
@@ -28,7 +28,7 @@ export interface MasrafYazi {
  * The cell receives display text, then that text is read back.
  */
 export function masrafKopyayaYaz(kopya: MasrafKopya, once: string[][], girdi: MasrafYazi): Yanit<string> {
-  if (kopya.ad === CANLI_MASRAF_DEFTERI) return { durum: "reddedildi", kod: "canli_defter" };
+  if (canliMasrafDefteriMi(kopya.ad)) return { durum: "reddedildi", kod: "canli_defter" };
   const goster = bicim(girdi.alan, girdi.deger);
   if (!goster.ok) return reddedildi(goster.kod, goster.p);
   const eski = yer(once, girdi.kayit, girdi.alan);

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CANLI_MASRAF_DEFTERI } from "../../sema/masraf";
 import { masrafKopyayaYaz, type MasrafKopya } from "./yaz";
 
 const BASLIK = ["KCD NO", "TARİH", "AÇIKLAMA", "GELİR", "GİDER", "NOT"];
@@ -69,7 +68,7 @@ describe("masrafKopyayaYaz", () => {
 
   it("refuses the live ledger and does not touch it", () => {
     const once = izgara();
-    const k = kopya(CANLI_MASRAF_DEFTERI, once);
+    const k = kopya("2026-MASRAF DEFTERİ", once);
     const yanit = masrafKopyayaYaz(k.defter, once, { kayit: "X-0001", alan: "gider", deger: "250.000,00" });
     expect(yanit).toMatchObject({ durum: "reddedildi", kod: "canli_defter" });
     expect(k.yazilan()).toBe(0);

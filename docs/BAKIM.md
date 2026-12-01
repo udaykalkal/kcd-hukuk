@@ -262,4 +262,12 @@ For the maintainer: the service writes one JSON line per sign-in, refusal and ad
 
 - Enter the new year's tariffs in Hukuk › Resmî tablolar; the program reminds from 15 January.
 - Rehearse a restore (§4).
+- **Before the first masraf of a new year (do this in December):** the program writes an expense only into the newest bound
+  `masraf:<year>` ledger and refuses a date in a later year ("{yil} yılı masraf defteri henüz açılmadı…"); it never creates a
+  ledger and never writes a new year's expense into the old year's file. The administrator (with the maintainer) opens the
+  new ledger: an empty copy of the current one (same tabs and headings) named `<year>-MASRAF DEFTERİ`, then adds its row to the
+  office settings file's TABLOLAR (role `masraf:<year>`, the file, that name, the year) and its tabs to SEKMELER, as for
+  `masraf:2026`. Expenses of the old year then still show (every bound year is read) and the same `masrafCanliYaz` switch
+  guards the new ledger (any ledger named `<year>-MASRAF DEFTERİ`). Payments (tahsilat) and instalments need no new tab:
+  they go to the flat KCD Tahsilatlar and TAKSİTLER tabs for every year.
 - Refresh the pinned server image and the packages (see the note in `Dockerfile`), then run all checks.

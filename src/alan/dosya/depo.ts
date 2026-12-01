@@ -21,7 +21,9 @@ export const DOSYA_TURLERI: readonly DosyaTuru[] = ["dava", "icra", "sorusturma"
 /** What the masraf commands read. */
 export interface MasrafDeposu {
   defter: Tablo;
-  /** False for the live 2026 ledger until the owner turns `masrafCanliYaz` on (Y-30): every writer refuses. */
+  /** The year of the ledger file (its `masraf:<year>` role); null or absent when unknown. A later date is refused: that year's ledger must be opened first. */
+  yil?: number | null;
+  /** False for a live year ledger until the owner turns `masrafCanliYaz` on (Y-30): every writer refuses. */
   yazilabilir: boolean;
   /** Clients whose lines are still in an old tab of their own (M-3). */
   eskiSekmede: ReadonlySet<string>;
