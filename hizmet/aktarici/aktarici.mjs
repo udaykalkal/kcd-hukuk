@@ -38,6 +38,7 @@ import { KURULUM_BILDIRIMI, DUGME, GIRIS_SAYFASI, GIZLILIK_SAYFASI, KACIS, KLASO
 import { DURUM_AZAMI, DURUM_OMRU_MS, KAPSAMLAR, OFIS_KAPSAMLARI_EK, OTURUM_BOSTA_MS, OTURUM_MUTLAK_MS, OTURUM_YENILEME_ARASI_MS, adresDenetle, b64, cerezOku, ekipListesi, kaynakUygun, kucuk, olay, oturumAyrinti, oturumImzala } from "./oturum.mjs";
 
 export { KURULUM_BILDIRIMI, kurulumEkle } from "./sayfalar.mjs";
+import { oturumDeposuKur } from "./oturum.mjs";
 import { belgeKur } from "./belgeYolu.mjs";
 import { ictihatKur } from "./ictihatYolu.mjs";
 import { modelKur } from "./modeller.mjs";
@@ -116,79 +117,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   }
   const yonlendirme = `${kendi}${KOK}/geri`;
   const durumlar = new Map(); // state nonce → { tur: "ofis" | "kisi", bitis } (audit R-06: expires, capped)
-  // audit R-07: sessions can be ended on the server. `iptalAni`: person → sessions issued before this moment are dead;
-  // `kapaliOturumlar`: ended sessions by their own id. Kept in memory and in veri/oturum-iptal.json (a host that wipes its disk at a
-  // restart loses the list, but a cookie never lives longer than 12 hours and a removed team member is cut by the EKİP check at once).
-  const iptalYolu = join(veri, "oturum-iptal.json");
-  const iptalKayit = jsonOku(iptalYolu) ?? {};
-  const iptalAni = new Map(Object.entries(iptalKayit.iptal ?? {}).filter(([, v]) => typeof v === "number"));
-  const kapaliOturumlar = new Map(Object.entries(iptalKayit.kapali ?? {}).filter(([, v]) => typeof v === "number"));
-  // 16-S-06: the same lists are also kept in the office database (one small record beside the tables), so a restart on a host
-  // whose disk is wiped, or another running copy, still refuses every ended session. The database is merged in, never trusted
-  // alone: if it cannot be reached the memory and the disk copy keep working and nobody is signed out because of it.
-  const OTURUM_DURUMU = "oturumiptal";
-  const iptalDbOrtami = () => ayar().dbOrtam ?? OFIS_ORTAMI;
-  let iptalYuklendi = 0;
-  let iptalYukleniyor = null;
-  let iptalYazim = Promise.resolve();
-  const iptalBirlestir = (veriDb) => {
-    const t = simdi();
-    for (const [k, v] of Object.entries(veriDb?.iptal ?? {})) if (typeof v === "number" && v > (iptalAni.get(k) ?? 0)) iptalAni.set(k, v);
-    for (const [k, v] of Object.entries(veriDb?.kapali ?? {})) if (typeof v === "number" && v > t && v > (kapaliOturumlar.get(k) ?? 0)) kapaliOturumlar.set(k, v);
-  };
-  /** Reads the record at most every 30 seconds (and at once on the first signed-in request); an unreachable database is tried again in 10. */
-  const iptalYukle = async () => {
-    if (iptalYuklendi && simdi() - iptalYuklendi < 30_000) return;
-    iptalYukleniyor ??= (async () => {
-      let tamam = false;
-      try {
-        const r = await tabloDepo.durumOku(iptalDbOrtami(), OTURUM_DURUMU);
-        if (r.ok) { iptalBirlestir(r.veri); tamam = true; }
-      } catch { /* the memory and the disk copy keep working */ }
-      iptalYuklendi = tamam ? simdi() : simdi() - 20_000;
-    })().finally(() => { iptalYukleniyor = null; });
-    await iptalYukleniyor;
-  };
-  /** Merges what other copies wrote, then writes the lists; the write is refused and read again if somebody wrote in between. */
-  const iptalDbYaz = async () => {
-    if (!ayar().baglanti) return false;
-    for (let deneme = 0; deneme < 3; deneme++) {
-      const r = await tabloDepo.durumOku(iptalDbOrtami(), OTURUM_DURUMU);
-      if (!r.ok) return false;
-      iptalBirlestir(r.veri);
-      const t = simdi();
-      for (const [k, b] of kapaliOturumlar) if (b < t) kapaliOturumlar.delete(k);
-      while (kapaliOturumlar.size > 5000) kapaliOturumlar.delete(kapaliOturumlar.keys().next().value);
-      const y = await tabloDepo.durumYaz(iptalDbOrtami(), OTURUM_DURUMU, { iptal: Object.fromEntries(iptalAni), kapali: Object.fromEntries(kapaliOturumlar) }, r.zaman);
-      if (y.ok) return true;
-      if (y.kod !== "cakisma") return false;
-    }
-    return false;
-  };
-  const iptalKaydet = async () => {
-    const t = simdi();
-    for (const [k, b] of kapaliOturumlar) if (b < t) kapaliOturumlar.delete(k);
-    while (kapaliOturumlar.size > 5000) kapaliOturumlar.delete(kapaliOturumlar.keys().next().value);
-    try {
-      jsonYaz(iptalYolu, { iptal: Object.fromEntries(iptalAni), kapali: Object.fromEntries(kapaliOturumlar) });
-    } catch {
-      /* a read-only disk: the list lives as long as this process */
-    }
-    // the sign-out is answered only after it is in the database (writes are one at a time); a database that cannot be reached is not an error here
-    iptalYazim = iptalYazim.then(iptalDbYaz).catch(() => false);
-    await iptalYazim;
-  };
-  /** Every session of this person issued before now is over. */
-  const oturumlariIptalEt = async (eposta) => {
-    iptalAni.set(kucuk(eposta), simdi());
-    await iptalKaydet();
-  };
-  const oturumGecerliMi = (o) => {
-    if (o.s && kapaliOturumlar.has(o.s)) return false;
-    const sinir = Math.max(iptalAni.get(kucuk(o.e)) ?? 0, Number(process.env.KCD_OTURUM_ONCESI) || 0);
-    // a session issued at or before the moment of the ban is over; one issued after it is new
-    return sinir === 0 || (typeof o.i === "number" && o.i > sinir);
-  };
+  const { iptalYukle, iptalKaydet, oturumlariIptalEt, oturumGecerliMi, kapaliOturumlar } = oturumDeposuKur({ veri, simdi, ayar: () => ayar(), tabloDepo });
   let erisim = null; // { deger, bitis }
   let ekip = null; // { epostalar, bitis }
 
