@@ -3,6 +3,14 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.14 (01.12.2026)
+
+- Düzeltme: tahsilat, masraf, anlaşma, duruşma ve yeni dosya formları artık listenin ilk müvekkilini ya da ilk dosyasını kendiliğinden seçmez. Açık bir dosya ya da müvekkil varsa onunla başlar, yoksa boş açılır; seçene kadar **Kaydet** kapalıdır ve nedenini yazar. Duruşma sonucundan sonra açılan süre ve görev formu dosyayı korur.
+- Düzeltme: yıl sonu için hazırlık. Masraflar her yılın defterinden okunur; kıdem tazminatı tavanı tarihli satırlardan çıkış tarihine göre gelir (kayıtlı tek tavan 01.07.2026 – 31.12.2026 dönemi sayılır); gelir vergisi tarifesi önerisi yıla bağlı değil; tatil uyarısı tablonun gerçek son yılını söyler; Ocak hatırlatması yalnız takvim yılı tablolarına gelir, sonbahar tarifeleri kendi bitiş gününe bakar.
+- Düzeltme: özet kartı kaydın yalnız sıraya girdiğini ya da çakıştığını “Kaydedildi” gibi göstermez; İdari dava süresi bugünün tarihine göre uyarır; ayar sekmesi 500. satırda kesilmez.
+- Güvenlik: ekip üyesi onay, model, Drive yeri ve resmî tablo ayarlarını yazamaz; bakım durumu okunamazsa Drive ve Takvim yazmaları “şimdi yapılamadı” der; anahtar kasası yeni sürümün adı gelmeden eski sürümleri yok etmez; bağlı klasör yokken okuma kopyası kişisel Drive köküne açılmaz.
+- Teknik: `npm run tam` sunucu testlerini de çalıştırır; koda yıl yazılmasını engelleyen `araclar/yilKontrol.mjs` ve `yanit.durum` okumasını tek yere toplayan denetim eklendi; yeni paket, hizmet ya da veri değişikliği yok.
+
 ## 2.13 (29.11.2026)
 
 - Yeni: duruşma hazırlığı, hesap senaryosu karşılaştırma, özel vurgu rengi; sadeleşen takvim, Asistan ve belge panelleri.

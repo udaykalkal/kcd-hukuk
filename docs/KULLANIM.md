@@ -37,8 +37,10 @@ durur; **Yeniden dene** ya da **Vazgeç** deyin.
 ## 3. Dosya açmak
 
 1. Müvekkil yoksa önce **Yeni › Müvekkil**.
-2. **Yeni › Dosya**. Türü seçin (dava, icra, soruşturma, arabuluculuk), müvekkili, mahkemeyi ve esas numarasını yazın.
+2. **Yeni › Dosya**. Türü seçin (dava, icra, soruşturma, arabuluculuk), **müvekkili listeden seçin**, mahkemeyi ve esas numarasını yazın. Program müvekkili sizin yerinize seçmez: bir müvekkil sayfasından ya da o müvekkilin dosyasından açtıysanız o müvekkille başlar, değilse boş gelir ve seçene kadar **Dosyayı kaydet** kapalıdır.
 3. Kaydedin. Dosya numarasını program verir.
+
+Aynı kural tahsilat, masraf, anlaşma ve duruşma formlarında da geçerlidir: müvekkil ya da dosya açık kayıttan gelir, yoksa **sizin seçmeniz** gerekir ("Müvekkil seçin." / "Dosya seçin.").
 4. Dosya sayfasındaki **Bilgiler** sekmesinde **Düzenle** ile diğer alanları tamamlayın ya da düzeltin.
 5. Drive klasörü dosya sayfasından açılır.
 
