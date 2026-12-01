@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { KagitDosya } from "../../../alan/belge/sorgular";
 import type { BelgeKoku } from "../../../oturum/oturum";
@@ -9,6 +9,7 @@ import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { YeniBelgeFormu } from "./YeniBelge";
 import { taslakBul, taslaklariTemizle } from "./taslakDurum";
+import { taslakTarafi } from "./taslakTarafi";
 
 afterEach(() => {
   cleanup();
@@ -105,4 +106,59 @@ describe("16-U-09: the new-document window follows the file", () => {
     // a fact the office never stored stays an open part for the lawyer, never invented
     expect(t[5]).toBe("Baro sicil: [DOLDURULACAK: baro sicil]");
   });
+
+  it("16-U-09b: a dava file with no side: the window asks, offers nothing chosen, and opens no draft until a side is picked", async () => {
+    const a = await kur();
+    a.ciz({ ...DAVALI, sifat: "" });
+    const grup = await screen.findByRole("group", { name: "Müvekkil bu dosyada" });
+    expect(within(grup).getAllByRole("button").map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([["Davacı", "false"], ["Davalı", "false"]]);
+    fireEvent.click(screen.getByRole("button", { name: /^Cevap dilekçesi/ }));
+    const dugme = screen.getByRole("button", { name: "Taslağı başlat" }) as HTMLButtonElement;
+    expect(dugme.disabled).toBe(true);
+    expect(screen.getByText("Önce müvekkilin bu dosyadaki tarafını seçin.")).toBeTruthy();
+    fireEvent.click(dugme);
+    expect(a.onAc).not.toHaveBeenCalled();
+  });
+
+  it("16-U-09b: picking Davalı puts our client under DAVALI with the vekil line directly below, ranks the defence petition first, and the side stays with the draft", async () => {
+    const a = await kur();
+    a.ciz({ ...DAVALI, kayitNo: "D-0002", sifat: "" });
+    fireEvent.click(await screen.findByRole("button", { name: "Davalı" }));
+    expect(adlar("Dava")[0]).toBe("Cevap dilekçesi");
+    fireEvent.click(screen.getByRole("button", { name: /^Cevap dilekçesi/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Taslağı başlat" }));
+    await waitFor(() => expect(a.onAc).toHaveBeenCalled());
+    const t = taslakBul(a.onAc.mock.calls[0]?.[0] as string);
+    const m = t?.paragraflar.map((p) => p.metin) ?? [];
+    const i = m.findIndex((x) => /^DAVALI\b/.test(x));
+    expect(m[i]).toContain("Ayşe Yılmaz");
+    expect(m[i + 1]).toMatch(/^VEKİLİ/);
+    expect(m.find((x) => /^DAVACI\b/.test(x))).toContain("Ali Veli");
+    expect(taslakTarafi(t!)).toBe("Davalı");
+  });
+
+  it("16-U-09b: picking Davacı gives today's layout (our client under DAVACI)", async () => {
+    const a = await kur();
+    a.ciz({ ...DAVALI, kayitNo: "D-0002", sifat: "" });
+    fireEvent.click(await screen.findByRole("button", { name: "Davacı" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Dava dilekçesi/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Taslağı başlat" }));
+    await waitFor(() => expect(a.onAc).toHaveBeenCalled());
+    const m = taslakBul(a.onAc.mock.calls[0]?.[0] as string)?.paragraflar.map((p) => p.metin) ?? [];
+    const i = m.findIndex((x) => /^DAVACI\b/.test(x));
+    expect(m[i]).toContain("Ayşe Yılmaz");
+    expect(m[i + 1]).toMatch(/^VEKİLİ/);
+  });
+
+  it("16-U-09b: soruşturma and arabuluculuk files keep reading their own column: nothing is asked; a file that already has a side is not asked", async () => {
+    const a = await kur();
+    a.ciz({ ...DAVALI, tur: "sorusturma", sifat: "" });
+    await screen.findByText("Soruşturma", { selector: ".belge-grup" });
+    expect(screen.queryByRole("group", { name: "Müvekkil bu dosyada" })).toBeNull();
+    cleanup();
+    a.ciz(DAVALI);
+    await screen.findByText("Dava", { selector: ".belge-grup" });
+    expect(screen.queryByRole("group", { name: "Müvekkil bu dosyada" })).toBeNull();
+  });
 });
+

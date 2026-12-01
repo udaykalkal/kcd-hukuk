@@ -57,6 +57,7 @@ import { useSecimAgent } from "./secimAgentKanca";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { bulguSatiri } from "./bulguMetni";
+import { taslakTarafi } from "./taslakTarafi";
 import { bulguSayilari, canliBulgular, dogrulanacakOku, useDogrulanacak } from "./dogrulanacak";
 import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, Sekmeler, useYanKontrol, YanDugme, YanPanel } from "../../ds";
 import {
@@ -551,7 +552,7 @@ function SerbestBelge({
           secilen: () => kagit.current?.secilen() ?? "",
           odakParagraf: () => sonOdak.current,
           dosyaMetni: Object.values(dosya ?? {}).join(" "),
-          ...(dosya?.sifat ? { kontrolDosyasi: { ...(dosya.kayitNo ? { kayitNo: dosya.kayitNo } : {}), ...(dosya.muvekkil ? { muvekkil: dosya.muvekkil } : {}), sifat: dosya.sifat, ...(dosya.karsi ? { karsi: dosya.karsi } : {}), ...(dosya.mahkeme ? { mahkeme: dosya.mahkeme } : {}), ...(dosya.esas ? { esas: dosya.esas } : {}) } } : {}),
+          ...(dosya && (taslakTarafi(taslak) || dosya.sifat) ? { kontrolDosyasi: { ...(dosya.kayitNo ? { kayitNo: dosya.kayitNo } : {}), ...(dosya.muvekkil ? { muvekkil: dosya.muvekkil } : {}), sifat: taslakTarafi(taslak) || (dosya.sifat ?? ""), ...(dosya.karsi ? { karsi: dosya.karsi } : {}), ...(dosya.mahkeme ? { mahkeme: dosya.mahkeme } : {}), ...(dosya.esas ? { esas: dosya.esas } : {}) } } : {}),
           ...(dosya ? { dosya: { ...(dosya.konu ? { konu: dosya.konu } : {}), ...(dosya.mahkeme ? { mahkeme: dosya.mahkeme } : {}), ...(dosya.tur ? { tur: dosya.tur } : {}), taraflar: [dosya.muvekkil, dosya.karsi].filter((x): x is string => Boolean(x)) } } : {}),
           uygula({ tur, yeni, secili, paragrafId, ne }) {
             if (tur === "ekle") {

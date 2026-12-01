@@ -180,6 +180,8 @@ describe("Yeni: every kind saves through its own command", () => {
     const kapanis = ac(t, "Belge");
     sec("D-0001");
     const f = screen.getByRole("form", { name: "Yeni belge" });
+    // 16-U-09b: the record has no side for a dava, so the lawyer says it first
+    fireEvent.click(within(f).getByRole("button", { name: "Davalı" }));
     fireEvent.click(within(f).getByRole("button", { name: /^Cevap dilekçesi/ }));
     fireEvent.change(within(f).getByLabelText("Kısa talimat"), { target: { value: "Cevap dilekçesi taslağı" } });
     await gonder(f, "Taslağı başlat");
@@ -314,6 +316,9 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
     expect(screen.getByText(/Hiçbir iskelet yok/)).toBeTruthy();
     expect(screen.getByText("İsteğe bağlı. Boş bırakırsanız taslak dosyanın bilgileriyle başlar.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Taslağı başlat" }) as HTMLButtonElement).disabled).toBe(true);
+    // 16-U-09b: the side of the client comes first on a dava file, nothing chosen for the lawyer
+    expect(screen.getByText("Önce müvekkilin bu dosyadaki tarafını seçin.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Davacı" }));
     expect(screen.getByText("Önce belge türünü seçin.")).toBeTruthy();
   });
 
