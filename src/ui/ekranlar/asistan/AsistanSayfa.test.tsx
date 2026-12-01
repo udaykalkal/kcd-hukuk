@@ -113,6 +113,18 @@ describe("Asistan with documents", () => {
     expect(bolme.textContent).toContain("Birinci paragraf metni.");
   });
 
+  it("2.21 a document opened beside the Asistan is signed with the lawyer's short name and the injected clock", async () => {
+    await kur({ sample: async () => ({ text: "Birinci paragraf metni.\n\nİkinci paragraf metni.", model: "sahte" }) }, kaynak());
+    fireEvent.click(screen.getByRole("button", { name: "Yaz" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Dilekçe yaz/ }));
+    await gonder("Bir belge yaz.");
+    fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
+    await screen.findByRole("complementary", { name: "Belge penceresi" });
+    const t = taslaklarOku()[0];
+    expect(t?.surumler[0]?.kim).toBe("AY");
+    expect(t?.surumler[0]?.zaman).toBe(AN.toISOString());
+  });
+
   it("an unreadable document: the request is not sent and the names are listed", async () => {
     const istemler: string[] = [];
     await kur({ sample: async (i) => (istemler.push(i), { text: "x", model: "sahte" }) }, kaynak(["b1"]));

@@ -96,7 +96,8 @@ export function degerArtisKazanci(g: DegerArtisKazanciGirdi): Hesap {
     });
   }
   const artis = Math.round(((g.endeksSatis - g.endeksEdinme) / g.endeksEdinme) * 100_000);
-  const endeksle = artis >= 10_000;
+  // ten percent is tested on the exact ratio (integers), not on the rounded figure shown: 9,9999 % is below it
+  const endeksle = g.endeksSatis * 10 >= g.endeksEdinme * 11;
   const maliyet = endeksle ? oranlaK(g.edinmeBedeli, g.endeksSatis, g.endeksEdinme) : g.edinmeBedeli;
   const kazanc = (g.satisBedeli - maliyet - g.gider) as Kurus;
   const satirlar: Satir[] = [

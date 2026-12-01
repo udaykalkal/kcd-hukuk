@@ -31,7 +31,7 @@ export function Asistan({ simdi }: { simdi: Date }) {
         <AsistanKonusma
           simdi={simdi}
           onTaslakAc={setAcikId}
-          onBelgeAc={(baslik,metin)=>{const t=taslakMetinden(baslik,metin,new Date().toISOString(),oturum.profil?.kisa??"oturum");setAcikId(t.id);return t.id;}}
+          onBelgeAc={(baslik,metin)=>{const t=taslakMetinden(baslik,metin,simdi.toISOString(),oturum.profil?.kisa??"oturum");setAcikId(t.id);return t.id;}}
         />
       </div>
       {belge ? (
@@ -42,7 +42,7 @@ export function Asistan({ simdi }: { simdi: Date }) {
               <button type="button" className="btn ghost sm" onClick={() => { setSonId(acikId); setAcikId(null); }}>Sohbete dön</button>
             </div>
             <div className="as3-belge-ic">
-              <BelgePencere taslak={belge} mode="dock" simdi={bugun(simdi)} kim="oturum" />
+              <BelgePencere taslak={belge} mode="dock" simdi={bugun(simdi)} kim={oturum.profil?.kisa ?? "oturum"} />
             </div>
           </aside>
         </>

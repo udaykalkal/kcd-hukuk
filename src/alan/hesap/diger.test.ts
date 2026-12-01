@@ -268,6 +268,11 @@ describe("tapu harcı, değer artışı kazancı, kamulaştırma faizi", () => {
     expect(d(h, "matrah")).toBe(k(380_000));
     expect(d(h, "vergi")).toBe(k(100_000 * 0.15 + 200_000 * 0.2 + 80_000 * 0.27));
   });
+  it("2.21 the ratio is compared with ten percent before any rounding: 9,9999 % is not ten percent", () => {
+    const h = degerArtisKazanci({ ...g, endeksSatis: 1_099_999 });
+    expect(d(h, "maliyet")).toBe(k(1_000_000));
+    expect(d(degerArtisKazanci({ ...g, endeksSatis: 1_100_000 }), "maliyet")).toBe(k(1_100_000));
+  });
   it("artış on yüzden azsa endeksleme yok", () => {
     const h = degerArtisKazanci({ ...g, endeksSatis: 1_050_000 });
     expect(d(h, "maliyet")).toBe(k(1_000_000));
@@ -408,7 +413,19 @@ describe("vergi ve idare", () => {
     expect(d(h, "indirim")).toBe(k(50_000));
     expect(d(h, "toplam")).toBe(k(150_000));
     expect(ok(h).sonuc.kalemler?.map((x) => x.deger)).toEqual(["100.000,00 TL", "50.000,00 TL", "50.000,00 TL", "150.000,00 TL", "02.09.2024"]);
-    expect(ok(h).satirlar[0]?.ne).toContain("01.06.2024");
+    // 02.05.2024 + 30 days is Saturday 01.06.2024: VUK m.18 moves it to Monday 03.06.2024 (2.21)
+    expect(ok(h).satirlar[0]?.ne).toContain("03.06.2024");
+  });
+  it("2.21 VUK m.18: a last day on a weekend or a holiday moves to the next working day", () => {
+    // 5 Nov 2026 + 30 days = Saturday 5 Dec -> Monday 7 Dec
+    const hs = vergiCezasiIndirimi({ vergi: k(100_000), ceza: k(100_000), tebligat: "2026-11-05" });
+    expect(ok(hs).satirlar[0]?.ne).toContain("son gün 07.12.2026");
+    // 29 Sep 2026 + 30 days = Thursday 29 Oct (Cumhuriyet Bayramı) -> Friday 30 Oct
+    const tatil = vergiCezasiIndirimi({ vergi: k(100_000), ceza: k(100_000), tebligat: "2026-09-29" });
+    expect(ok(tatil).satirlar[0]?.ne).toContain("son gün 30.10.2026");
+    // a working day stays as it is, and the three-month guaranteed-payment day moves the same way
+    expect(ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: "2026-11-07" })).satirlar[0]?.ne).toContain("son gün 07.12.2026");
+    expect(ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: "2026-11-07", vade: "2026-09-05" })).sonuc.kalemler?.at(-1)?.deger).toBe("07.12.2026");
   });
   it("İYUK m.7: vergi mahkemesi otuz gün, hafta sonuna denk gelirse pazartesi", () => {
     expect(ok(idariDavaSuresi({ tur: "vergi", tebligat: "2024-03-01", uets: false, bugun: "2024-03-02" })).sonuc.buyuk).toBe("01.04.2024");
