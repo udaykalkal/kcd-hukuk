@@ -8,6 +8,8 @@ export interface YeniBaglami {
   sablon?: string;
   /** The kind of paper to start from, by its name ("Cevap dilekçesi"): the file's primary button names it. */
   belgeTuru?: string;
+  /** A date the Asistan found in an answer ("GG.AA.YYYY") and the line it stood in: the deadline form starts with the day filled; nothing is chosen for the lawyer. */
+  sure?: { tarih: string; baslik: string };
   /** What a new file or client starts filled in with (from a draft, or from the file it follows on). */
   on?: YeniOn;
 }
