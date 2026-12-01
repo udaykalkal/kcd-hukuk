@@ -24,5 +24,6 @@ export function agentDosyasi(d: KagitDosya) {
     mahkeme: d.merci,
     esas: d.esas,
     konu: d.konu,
+    sifat: d.sifat,
   };
 }

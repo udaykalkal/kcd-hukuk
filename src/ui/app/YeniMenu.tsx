@@ -3,7 +3,8 @@ import { Ikon, type IkonAd } from "./Ikon";
 import { useEffect, useState } from "react";
 import { dosyaBul } from "../../alan/dosya/sorgular";
 import { bugun } from "../../cekirdek/tarih";
-import { ofisIzgara } from "../../oturum/ortak";
+import { ofisFotografi } from "../../oturum/ortak";
+import { izgaraGorunumu } from "../kancalar/izgaraGorunumu";
 import { Pencere } from "../ds";
 import { useOturum, useSorgu } from "../kancalar";
 import { YeniBelgeFormu } from "../ekranlar/belge/YeniBelge";
@@ -109,7 +110,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
   const o = useOturum();
   const yeni = useYeni();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const baglamDosya = baglam?.dosya;
   const baglamMuvekkil = baglam?.muvekkil;
   const kisi = o.profil?.kisa ?? "";

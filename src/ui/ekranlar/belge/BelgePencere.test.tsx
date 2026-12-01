@@ -9,6 +9,7 @@ import type { Oturum } from "../../../oturum/oturum";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
+import { secimBolumu, soruBolumu } from "./istemTest";
 import { bloklar, girdiOlayi, odakla, sec, yaz } from "./kagitTest";
 import { taslakAc, taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
@@ -387,9 +388,11 @@ describe("Agent’a düzelt", () => {
       bitir({ text: "Kısa ve resmî paragraf.", model: "sahte-model" });
     });
     await screen.findByText("Agent önerisi · sahte-model");
-    expect(istemler[0]).toContain('Aşağıdaki paragrafı şu talimata göre yeniden yaz: "daha kısa yaz".');
-    expect(istemler[0]).toContain("Paragraf:\nİkinci paragraf");
-    expect(istemler[0]).toContain("Üçüncü paragraf");
+    // 16-U-07: the question is the instruction only; the paragraph with its neighbours travels as the fenced selection
+    expect(soruBolumu(istemler[0] ?? "")).toContain('"daha kısa yaz"');
+    expect(soruBolumu(istemler[0] ?? "")).not.toContain("İkinci paragraf");
+    expect(secimBolumu(istemler[0] ?? "")).toContain("[SEÇİLİ METİN]\nİkinci paragraf");
+    expect(secimBolumu(istemler[0] ?? "")).toContain("Üçüncü paragraf");
     // the proposal is shown as old / new and nothing is changed yet
     expect(metinler(id)[1]).toBe("İkinci paragraf");
     fireEvent.click(screen.getByRole("button", { name: "Uygula" }));

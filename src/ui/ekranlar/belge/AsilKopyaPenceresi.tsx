@@ -3,7 +3,8 @@ import { muvekkilSatirlari } from "../../../alan/dosya/sorgular";
 import { kurusOku } from "../../../cekirdek/para";
 import { tutarYazi } from "../../../cekirdek/sayiYazi";
 import { bugun } from "../../../cekirdek/tarih";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { asilAlanlar, asilKopya, type Degisiklik } from "../../../servis/asilKopya";
 import { Pencere } from "../../ds";
 import { useSorgu } from "../../kancalar";
@@ -23,7 +24,7 @@ const KAYITTAN: Record<string, string> = { "müvekkil": "ad", "müvekkil adı": 
 
 /** "Müvekkilden doldur": the chosen client's name, address, phone, e-mail and identity number go into the fields of those names. */
 function MuvekkildenDoldur({ onSec }: { onSec: (kayit: Record<string, string>) => void }) {
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const liste = muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli).filter((m) => (m.ad ?? "") !== "").sort((a, b) => (a.ad ?? "").localeCompare(b.ad ?? "", "tr"));
   if (liste.length === 0) return null;
   return (

@@ -11,6 +11,8 @@ import {
   atifListeMetni,
   atifMetni,
   sablonaDuzelt,
+  secimBaglami,
+  secimIstemiAyrik,
   sablonaUygunMu,
   duzMetindenParagraflar,
   kaynakcayaEkle,
@@ -28,7 +30,8 @@ import {
 } from "../../../alan/belge/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { hataMetni } from "../../../cekirdek/hata";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { asistanIste } from "../../../servis/asistanIste";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
 import { disaAktar, type Bicim } from "../../../servis/disaAktar";
@@ -53,6 +56,9 @@ import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
 import { useSecimAgent } from "./secimAgentKanca";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import { Ikon, type IkonAd } from "../../app/Ikon";
+import { bulguSatiri } from "./bulguMetni";
+import { taslakTarafi } from "./taslakTarafi";
+import { bulguSayilari, canliBulgular, dogrulanacakOku, useDogrulanacak } from "./dogrulanacak";
 import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, Sekmeler, useYanKontrol, YanDugme, YanPanel } from "../../ds";
 import {
   agentTaslagiMi,
@@ -109,7 +115,7 @@ function SerbestBelge({
   mode: "dock" | "page";
   simdi: string;
   kim: string;
-  dosya?: { kayitNo?: string; muvekkil?: string; tur?: string; karsi?: string; mahkeme?: string; esas?: string; konu?: string };
+  dosya?: { kayitNo?: string; muvekkil?: string; tur?: string; karsi?: string; mahkeme?: string; esas?: string; konu?: string; sifat?: string };
   /** True where the window sits inside its own dosya's page: the dosya no is then not a link. */
   dosyadayiz?: boolean;
   onKapat?: () => void;
@@ -137,6 +143,10 @@ function SerbestBelge({
   const [adDuzeni, setAdDuzeni] = useState(false);
   const [adYazi, setAdYazi] = useState("");
   const [ileti, setIleti] = useState<{ hata: boolean; metin: string; eylem?: { ad: string; yap: () => void } } | null>(null);
+  // what the program's checker found when the draft came from an answer of the Asistan (shown, never blocking)
+  const dogrulanacakKayit = useDogrulanacak(taslak.id);
+  const bulgular = canliBulgular(taslak, dogrulanacakKayit);
+  const bulguSay = bulguSayilari(bulgular);
   const [silSor, setSilSor] = useState(false);
   const [pencere, setPencere] = useState<"drive" | "sunuldu" | "dosyala" | "sureler" | null>(null);
   const [bicim, setBicim] = useState<Bicim>("docx");
@@ -323,7 +333,9 @@ function SerbestBelge({
     const t = guncel();
     const p = t.paragraflar.find((x) => x.id === id);
     if (!p) return;
-    const soru = `Aşağıdaki paragrafı şu talimata göre yeniden yaz: "${talimat}". Yalnız yeni paragrafı yaz; açıklama, başlık ya da tırnak ekleme.\n\nParagraf:\n${p.metin}`;
+    // the question holds the instruction only; the paragraph (with its neighbours) travels as `secim`, fenced by the request builder
+    const { soru } = secimIstemiAyrik(talimat, p.metin, 1);
+    const secim = secimBaglami(t.paragraflar, [id]);
     const kes = new AbortController();
     durdurucu.current = kes;
     let toplanan = "";
@@ -332,7 +344,7 @@ function SerbestBelge({
     try {
       const s = await asistanIste(
         oturum.islem,
-        { is: "yaz", soru, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}), acikBelge: { ad: t.ad, metin: taslakMetni(t) } },
+        { is: "duzenle", soru, secim, kip: "belge", tekAtim: true, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}) },
         simdi,
         {
           parca: (x) => {
@@ -466,18 +478,26 @@ function SerbestBelge({
     if(sira===atifSira.current) {setAtifSonuc(once===guncel() ? s : null);setAtifBakiliyor(false);}
     return s;
   }
-  /** Before a file leaves (to Drive or the computer) the citations are checked; when one fails the lawyer is told and may go on. */
+  /**
+   * Before a file leaves (to Drive or the computer) the citations are checked and the red findings of the program's checker are
+   * shown; when there is something the lawyer is told and may go on. Nothing is blocked.
+   */
   async function atifOnce(ad: string, devam: () => void) {
+    const kirmiziTum = canliBulgular(guncel(), dogrulanacakOku(taslak.id)).filter((b) => b.seviye === "hata");
+    const kirmiziYaz = (l: typeof kirmiziTum) => (l.length ? `${l.length} kırmızı bulgu var (${bulguSatiri(l[0] as (typeof l)[number])}${l.length > 1 ? " …" : ""})` : "");
     // nothing cited: the file leaves at once
     const once=guncel();
     if (!once.atiflar?.length && !atifKontrolu([],once.paragraflar,new Map()).length) {
-      devam();
+      if (!kirmiziTum.length) devam();
+      else setIleti({ hata: true, metin: `${kirmiziYaz(kirmiziTum)}; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: devam } });
       return;
     }
     const kotu = (await atifKontroluYap()).filter((s) => !s.tamam).length;
     if (once !== guncel()) {setIleti({hata:true,metin:"Belge değişti. Güncel sürümde kontrolü yeniden çalıştırın."});return;}
-    if (!kotu) devam();
-    else setIleti({ hata: true, metin: `${kotu} atıf kontrolden geçmedi; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: () => {if(once===guncel()) devam();else setIleti({hata:true,metin:"Belge değişti. Kontrolü yenileyin."});} } });
+    // one notice for a decision that is not among the supplied ones: the citation check already says it, so the checker's `atif` findings are not said again
+    const kirmizi = kotu ? kirmiziTum.filter((b) => b.tur !== "atif") : kirmiziTum;
+    if (!kotu && !kirmizi.length) devam();
+    else setIleti({ hata: true, metin: `${[kotu ? `${kotu} atıf kontrolden geçmedi` : "", kirmiziYaz(kirmizi)].filter(Boolean).join("; ")}; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: () => {if(once===guncel()) devam();else setIleti({hata:true,metin:"Belge değişti. Kontrolü yenileyin."});} } });
   }
   const atifEkle = (k: SecilenKarar, nokta?: { x: number; y: number }) => karariYaz(k, [{ metin: atifMetni(k) }], "İçtihat atfı eklendi", { bosluk: true, ...(nokta ? { nokta } : {}) });
   const alintiEkle = (k: SecilenKarar, secilen: string) => {
@@ -532,6 +552,7 @@ function SerbestBelge({
           secilen: () => kagit.current?.secilen() ?? "",
           odakParagraf: () => sonOdak.current,
           dosyaMetni: Object.values(dosya ?? {}).join(" "),
+          ...(dosya && (taslakTarafi(taslak) || dosya.sifat) ? { kontrolDosyasi: { ...(dosya.kayitNo ? { kayitNo: dosya.kayitNo } : {}), ...(dosya.muvekkil ? { muvekkil: dosya.muvekkil } : {}), sifat: taslakTarafi(taslak) || (dosya.sifat ?? ""), ...(dosya.karsi ? { karsi: dosya.karsi } : {}), ...(dosya.mahkeme ? { mahkeme: dosya.mahkeme } : {}), ...(dosya.esas ? { esas: dosya.esas } : {}) } } : {}),
           ...(dosya ? { dosya: { ...(dosya.konu ? { konu: dosya.konu } : {}), ...(dosya.mahkeme ? { mahkeme: dosya.mahkeme } : {}), ...(dosya.tur ? { tur: dosya.tur } : {}), taraflar: [dosya.muvekkil, dosya.karsi].filter((x): x is string => Boolean(x)) } } : {}),
           uygula({ tur, yeni, secili, paragrafId, ne }) {
             if (tur === "ekle") {
@@ -576,6 +597,13 @@ function SerbestBelge({
     if (mode === "dock") setGorunum("paper");
     goster(id, true);
   }
+  /** The yellow "Doğrulanacak N" chip: the Kontrol list opens and the paper goes to the first flagged paragraph. */
+  function bulgularaGit() {
+    yan.ac();
+    setGorunum("kontrol");
+    const ilk = bulgular.find((b) => b.paragrafId && b.seviye !== "bilgi");
+    if (ilk?.paragrafId) goster(ilk.paragrafId, true);
+  }
 
   const yabanci = turkceDisiHarf(taslak);
   const bos = bosluklarYeri(taslak);
@@ -600,13 +628,14 @@ function SerbestBelge({
     />
   );
 
+  const izgara = oturum ? izgaraGorunumu(ofisFotografi(oturum.magaza)) : null;
   const emsalBaglami: EmsalBaglami | null =
     oturum && anahtarVar
       ? {
           taslakId: taslak.id,
           taslak: () => ({ ad: guncel().ad, metin: taslakMetni(guncel()) }),
           dosyaNo: taslak.dosyaNo,
-          ozet: taslak.dosyaNo ? (dosyaOzeti(ofisIzgara(oturum.magaza)?.ozetler, taslak.dosyaNo, ofisIzgara(oturum.magaza)?.emekli)?.metin ?? "") : "",
+          ozet: taslak.dosyaNo ? (dosyaOzeti(izgara?.ozetler, taslak.dosyaNo, izgara?.emekli)?.metin ?? "") : "",
           adlar: [dosya?.muvekkil ?? "", dosya?.karsi ?? ""].filter(Boolean),
           bugun: simdi,
           oturum: oturum.islem,
@@ -659,8 +688,14 @@ function SerbestBelge({
             ) : null}
             {panel === "isAkisi" ? <BelgeIsAkisi taslak={taslak} kim={kim} zaman={simdi} /> : null}
             {panel === "kontrol" ? (
-              bos.length || yabanci.length || atifHatalari.length ? (
+              bos.length || yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
+                <>
                 <ul className="lk lk-l bw-kontrol">
+                  {bulgular.filter((b) => !(atifHatalari.length && b.tur === "atif" && b.seviye === "hata")).map((b, i) => (
+                    <li key={`k${i}`}>
+                      <button type="button" className="bw-kt" onClick={() => (b.paragrafId ? git(b.paragrafId) : undefined)}><span className={`kt-ic ${b.seviye === "hata" ? "bad" : b.seviye === "uyari" ? "warn" : "plain"}`} aria-hidden="true" /><span>{bulguSatiri(b)}</span></button>
+                    </li>
+                  ))}
                   {bos.map((b, i) => (
                     <li key={`b${i}`}>
                       <button type="button" className="bw-kt" onClick={() => git(b.paragrafId)}><span className="kt-ic bad" aria-hidden="true" /><span>Boşluk: {b.etiket}</span></button>
@@ -677,6 +712,13 @@ function SerbestBelge({
                     </li>
                   ))}
                 </ul>
+                {dogrulanacakKayit?.notlar.length ? (
+                  <details className="small bw-kontrol-notlari">
+                    <summary>Asistanın kontrol notları ({dogrulanacakKayit.notlar.length})</summary>
+                    <ul>{dogrulanacakKayit.notlar.map((n, i) => <li key={i}>{n}</li>)}</ul>
+                  </details>
+                ) : null}
+                </>
               ) : <div className="empty compact"><p>Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.</p></div>
             ) : null}
             {panel === "alan" ? (
@@ -761,6 +803,10 @@ function SerbestBelge({
           </AcilirMenu>
         </div>
       </div>
+      {bulguSay.dogrulanacak ? (
+        // its own row: the header's meta line has no room for it on a phone
+        <div className="bw-bulgu"><button type="button" className="chip warn" title="Programın kontrolünün işaretlediği yerler" onClick={bulgularaGit}>Doğrulanacak {bulguSay.dogrulanacak}</button></div>
+      ) : null}
       {silSor ? (
         <div className="dw-ask bw-sor">
           <p>Bu taslak silinecek. Drive’a kaydedilmiş dosyalar silinmez.</p>

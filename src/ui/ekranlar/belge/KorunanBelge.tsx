@@ -1,7 +1,7 @@
 import { SablonAlanlari } from "./SablonAlanlari";
 import { BelgeSurumleri } from "./BelgeSurumleri";
 import { useState } from "react";
-import { alanOnerisiOku, type Taslak } from "../../../alan/belge/sorgular";
+import { ALAN_ONERISI_CIKTI, alanOnerisiOku, type Taslak } from "../../../alan/belge/sorgular";
 import { kurusOku } from "../../../cekirdek/para";
 import { tutarYazi } from "../../../cekirdek/sayiYazi";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -82,9 +82,9 @@ export function KorunanBelge({
           o.islem,
           {
             is: "cevap",
-            soru:
-              "Şablonda yalnız seçilen alan için, çevresindeki ifadelerle aynı dilde ve üslupta tek paragraf öner. Yalnız JSON döndür. Alanları durum, metin, gerekce olarak yaz. Kaynak yeterliyse durum=oner ve gerekçede dayanağı belirt. Eksik bilgi varsa durum=eksik, metin boş olsun ve gerekçede gereken bilgiyi sor. Talimat: " +
-              talimat,
+            kip: "yapili",
+            tekAtim: true,
+            soru: `Şablonda yalnız seçilen alan için, çevresindeki ifadelerle aynı dilde ve üslupta tek paragraf öner. Kaynak yeterliyse durum oner olsun ve gerekçede dayanağı belirt. Eksik bilgi varsa durum eksik olsun, metin boş kalsın ve gerekçede gereken bilgiyi sor. ${ALAN_ONERISI_CIKTI} Talimat: ${talimat}`,
             belgeler: kaynaklar,
             dosya: t.dosyaNo,
             acikBelge: { ad: t.ad, metin },

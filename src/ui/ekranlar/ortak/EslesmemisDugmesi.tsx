@@ -15,7 +15,7 @@ const AD: Readonly<Record<Tur, { dugme: string; pencere: string }>> = {
 };
 
 /** How many NEW rows of one kind (dated on or after the office's clean start date) wait for a müvekkil; for a call site whose kind never changes. */
-export const useEslesmemisTurSayisi = (tur: Tur): number => useSorgu((m) => eslesmemisSayilari(eslesmemisListesi(m), tur, temizBaslangic(m)).yeni);
+export const useEslesmemisTurSayisi = (tur: Tur): number => useSorgu((m) => eslesmemisSayilari(eslesmemisListesi(m), tur, temizBaslangic(m)).yeni, [tur]);
 
 /**
  * The one button for rows that wait for a müvekkil: its label, a count in the warning tone, and a pop-up that holds the

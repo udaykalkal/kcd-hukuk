@@ -223,6 +223,28 @@ describe("Agent panel of a dosya", () => {
     expect(await screen.findByRole("button", { name: "Belge düzenleyicisini aç" })).toBeTruthy();
   });
 
+  it("16-U-08: an invented case number raises the chip; a date the lawyer typed does not; the lawyer's checks are not in the draft's body", async () => {
+    const cevap = "Sayın Mahkemeye\n\nDava 25.03.2025 tarihinde açılmıştır. Yargıtay 9. HD, E. 2021/4567 K. 2022/890 sayılı kararı uyarınca talep kabul edilmelidir.\n\n---\nKontrol edilecekler:\n- Karar numarasını doğrulayın";
+    await kur({ model: { sample: async () => ({ text: cevap, model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dilekçe yaz" }));
+    fireEvent.change(kutu(), { target: { value: "Dava 25.03.2025 tarihinde açıldı; cevap dilekçesi yaz." } });
+    await gonder();
+    // under the answer: the red finding is written out, the chip counts it; the typed date raised nothing
+    const kirmizi = await screen.findByRole("list", { name: "Kırmızı bulgular" });
+    expect(kirmizi.textContent).toContain("E. 2021/4567 K. 2022/890");
+    expect(document.body.textContent).toMatch(/Doğrulanacak 1/);
+    expect(document.body.textContent).not.toContain("25.03.2025 · Bu tarih");
+    fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
+    await screen.findByRole("button", { name: /Dosya sohbetine dön/ });
+    const taslak = taslaklarOku()[0];
+    expect(taslak?.paragraflar.map((p) => p.metin).join("\n")).not.toContain("Kontrol edilecekler");
+    expect(taslak?.paragraflar.map((p) => p.metin).join("\n")).not.toContain("Karar numarasını doğrulayın");
+    // the opened draft carries the chip, linked to the paragraph
+    expect(await screen.findByRole("button", { name: /^Doğrulanacak 1$/ })).toBeTruthy();
+  });
+
   it("Kopyala copies the answer and says so", async () => {
     const yazilan: string[] = [];
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (m: string) => void yazilan.push(m) } });

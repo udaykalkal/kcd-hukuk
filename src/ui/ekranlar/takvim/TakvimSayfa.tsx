@@ -8,7 +8,8 @@ import { rehberKur } from "../../../alan/kisi/sorgu";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { bosMetin } from "../../app/bosMetin";
 import { Ikon } from "../../app/Ikon";
 import { KisiAvatar } from "../../app/KisiAvatar";
@@ -53,7 +54,7 @@ const yazIsleyen = (hedef: EventTarget | null): boolean => hedef instanceof HTML
 
 export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu }) {
   const o = useOturum();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const bugunIso = bugun(simdi);
   const dar = useDar();
   const yonetici = useYonetici();

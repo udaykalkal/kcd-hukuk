@@ -11,11 +11,17 @@ const TELEFON = 600;
  * button's position, so a panel that clips its content does not cut it, and never past a screen edge; on a phone it is a
  * sheet at the foot of the screen.
  */
-export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = false, children }: { etiket: string; /** A sign drawn instead of the words; `etiket` is then only the name (the button's and the menu's). */ ikon?: IkonAd; baslik?: string; /** The button's spoken name when the shown text is only a sign. */ ad?: string; sinif?: string; devre?: boolean; children: (kapat: () => void) => ReactNode }) {
+export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = false, children, onKapandi }: { etiket: string; /** Called when the menu has closed (by any way), so a caller can forget what it showed inside. */ onKapandi?: () => void; /** A sign drawn instead of the words; `etiket` is then only the name (the button's and the menu's). */ ikon?: IkonAd; baslik?: string; /** The button's spoken name when the shown text is only a sign. */ ad?: string; sinif?: string; devre?: boolean; children: (kapat: () => void) => ReactNode }) {
   const [konum, setKonum] = useState<{ top?: number; right?: number; sayfa?: true } | null>(null);
   const dugme = useRef<HTMLButtonElement>(null);
   const kutu = useRef<HTMLDivElement>(null);
   const acik = konum !== null;
+  const oncekiAcik = useRef(false);
+  useEffect(() => {
+    if (oncekiAcik.current && !acik) onKapandi?.();
+    oncekiAcik.current = acik;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acik]);
 
   function kapat(odakVer = false) {
     setKonum(null);

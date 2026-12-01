@@ -330,6 +330,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .mi.danger:focus-visible .ic { color: inherit; }
 .mi[aria-checked="true"]::after { content: ""; margin-left: auto; width: 8px; height: 4px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) translateY(-2px); }
 .menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+.menu-bas { padding: 6px 12px 2px; font-size: var(--fs-12); color: var(--ink-3); }
 
 /* ---------- toast (the answer to a command: done, waiting, refused; with Geri al) ---------- */
 .toast {

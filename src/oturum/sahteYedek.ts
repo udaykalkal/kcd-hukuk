@@ -10,6 +10,8 @@ export interface SahteYedekSecenegi {
   durum?: Partial<YedekDurumu>;
   /** The backups already in the folder. */
   dosyalar?: YedekDosyasi[];
+  /** The office is too large to copy before a restore (`?sahte=yonetici,onceyok` in the fake build). */
+  onceAlinamaz?: boolean;
 }
 
 export type SahteYedek = YedekKapisi & {
@@ -17,6 +19,8 @@ export type SahteYedek = YedekKapisi & {
   cagri: string[];
   /** Set one to make that call fail with the code. */
   hata: { al?: HataKodu; indir?: HataKodu; geriYukle?: HataKodu; liste?: HataKodu; durum?: HataKodu };
+  /** The office is too large to copy before a restore: a restore stops with `yedek_once_alinamadi` unless it is asked to go on without the copy. */
+  onceAlinamaz: boolean;
 };
 
 /** An in-memory backup folder that answers like the relay's, for the tests and the fake build. */
@@ -27,6 +31,7 @@ export function yedekSahte(secenek: SahteYedekSecenegi = {}): SahteYedek {
   const KIM = "ayse@example.test";
   const cagri: string[] = [];
   const hata: SahteYedek["hata"] = {};
+  const durumlar = { onceAlinamaz: secenek.onceAlinamaz === true };
   let n = 0;
   const yaz = (once: boolean): YedekKaydi => {
     const zaman = saat().toISOString();
@@ -40,6 +45,12 @@ export function yedekSahte(secenek: SahteYedekSecenegi = {}): SahteYedek {
   return {
     cagri,
     hata,
+    get onceAlinamaz() {
+      return durumlar.onceAlinamaz;
+    },
+    set onceAlinamaz(v: boolean) {
+      durumlar.onceAlinamaz = v;
+    },
     async durum() {
       cagri.push("durum");
       return hata.durum ? red(hata.durum) : tamam(structuredClone(d));
@@ -68,12 +79,14 @@ export function yedekSahte(secenek: SahteYedekSecenegi = {}): SahteYedek {
       d.indirmeGerekli = false;
       return tamam(new Blob([`sahte yedek ${gunMetni(bugun(saat()))}`], { type: "application/zip" }));
     },
-    async geriYukle(dosyaId, onay) {
-      cagri.push(`geri:${dosyaId}:${onay}`);
+    async geriYukle(dosyaId, onay, secenek?: { onceYedeksiz?: boolean }) {
+      const onceYok = secenek?.onceYedeksiz === true;
+      cagri.push(`geri:${dosyaId}:${onay}${onceYok ? ":onceYedeksiz" : ""}`);
       const f = dosyalar.find((x) => x.id === dosyaId);
       if (!f) return red("yedek_yok");
       if (onay !== f.ad) return red("geri_yukleme_onayi");
-      const once = yaz(true).ad ?? null;
+      if (durumlar.onceAlinamaz && !onceYok) return red("yedek_once_alinamadi");
+      const once = durumlar.onceAlinamaz ? null : (yaz(true).ad ?? null);
       const kayit: GeriYukleme = { zaman: saat().toISOString(), kim: KIM, ad: f.ad, once, durum: hata.geriYukle ? "yarim" : "tamam" };
       d.sonGeriYukleme = kayit;
       if (hata.geriYukle) {

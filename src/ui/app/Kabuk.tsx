@@ -9,7 +9,8 @@ import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
 import { taslakDeposu, taslakKisiKoy, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
 import { buroEkipGorunumu } from "../../oturum/ayarVeri";
-import { ofisIzgara } from "../../oturum/ortak";
+import { ofisFotografi } from "../../oturum/ortak";
+import { izgaraGorunumu } from "../kancalar/izgaraGorunumu";
 import { dosyaBul } from "../../alan/dosya/sorgular";
 import { dosyaninMuvekkili } from "../ekranlar/ortak/KayitSecici";import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
 import { KomutBildirimi } from "./KomutBildirimi";
@@ -65,7 +66,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   // the lock signs out where there is a session to end (the hosted program)
   const cikisAdresi = oturum.cikisAdresi;
   const cikis = useMemo(() => (cikisAdresi ? () => void cikisYapVeGit(cikisAdresi, (x) => location.assign(x)) : null), [cikisAdresi]);
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const [yeni, setYeni] = useState(false);
   const [yeniKalem, setYeniKalem] = useState("");
   const [yeniBaglami, setYeniBaglami] = useState<YeniBaglami>({});

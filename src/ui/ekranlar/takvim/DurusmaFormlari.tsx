@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { dosyaSatirlari, durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
@@ -136,7 +137,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
 
 /** "Yeni duruşma" on Takvim: the same fields, with a drop-down of the office's dosyalar above them. */
 export function DurusmaEkleFormu({ onKapat, tarih, dosya: acikDosya }: { onKapat: () => void; tarih?: string; /** The dosya that is open, if any: the form starts on it. Otherwise it starts on nothing. */ dosya?: string }) {
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const dosyalar = okuma ? [...dosyaSatirlari(okuma, "dava"), ...dosyaSatirlari(okuma, "icra"), ...dosyaSatirlari(okuma, "sorusturma")] : [];
   const [dosya, setDosya] = useState(baslangicSecimi(acikDosya));
   return (
@@ -160,7 +161,7 @@ const trGunu = (iso: string): string => iso.split("-").reverse().join(".");
  */
 export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () => void }) {
   const komut = useKomut();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const eski = durusmaSatirlari(okuma?.durusmalar, okuma?.emekli).find((d) => d.kayit === kayitNo);
   const [tur, setTur] = useState<(typeof TURLER)[number]>("Ertelendi");
   const [ozet, setOzet] = useState("");

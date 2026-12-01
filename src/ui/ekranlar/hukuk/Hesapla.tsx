@@ -5,7 +5,7 @@ import { BILIRKISI_KAYNAK, BILIRKISI_MERCILERI } from "../../../servis/hesapla";
 import { RakamlariGuncelle } from "./RakamlariGuncelle";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { digerHesap, isCezaHesabi } from "../../../servis/hesapIsCeza";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
@@ -38,8 +38,23 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
   const [aranan,setAranan]=useState("");
   const anahtar=(v:string)=>v.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu,"").replaceAll("ı","i");
   const uyuyor=(k:{ad:string;ne:string},grup:string)=>anahtar(aranan).trim().split(/\s+/).every(x=>anahtar(k.ad+" "+k.ne+" "+grup).includes(x));
-  const [acik, setAcik] = useState<string | null>(null);
-  const [modul, setModul] = useState<string | null>(null);
+  // an address may name the calculator to open (`#hukuk?s=hesap&modul=icra-dosya&dosya=İ-0007`, from a dosya's İşlemler menu)
+  const adresteki = () => new URLSearchParams(location.hash.split("?")[1] ?? "").get("modul") ?? "";
+  const modulMu = (id: string) => HESAP_MODULLERI.some((m) => m.id === id);
+  const kartMi = (id: string) => id !== "" && !modulMu(id) && (hesapKarti(id) !== undefined || isCezaHesabi(id) !== undefined || digerHesap(id) !== undefined);
+  const [acik, setAcik] = useState<string | null>(() => (kartMi(adresteki()) ? adresteki() : null));
+  const [modul, setModul] = useState<string | null>(() => (modulMu(adresteki()) ? adresteki() : null));
+  useEffect(() => {
+    const dinle = () => {
+      if (!location.hash.startsWith("#hukuk")) return;
+      const id = adresteki();
+      if (modulMu(id)) { setAcik(null); setModul(id); }
+      else if (kartMi(id)) { setModul(null); setAcik(id); }
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const secili = HESAP_MODULLERI.find((m) => m.id === modul);
   if (secili) return <ModulSayfasi modul={secili} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setModul(null)} />;
   const genel = acik ? (isCezaHesabi(acik) ?? digerHesap(acik)) : undefined;

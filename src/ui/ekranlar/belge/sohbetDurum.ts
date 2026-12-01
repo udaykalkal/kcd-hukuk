@@ -1,4 +1,4 @@
-import type { Secim } from "../../../alan/belge/sorgular";
+import type { KontrolBulgusu, Secim } from "../../../alan/belge/sorgular";
 import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 
 /** What sits under an answer: the documents that were read (names, none = nothing is shown) and whether it may become a draft. */
@@ -27,6 +27,10 @@ export interface MesajEk {
   sigmayan?: string[];
   acilabilir: boolean;
   baslik: string;
+  /** The program's own check of the answer (`belgeKontrolu`, run with the lawyer's question as a source): the paper without the lawyer's checks, those checks, and the findings. */
+  kontrol?: { temizMetin: string; kontrolNotlari: string[]; bulgular: KontrolBulgusu[] };
+  /** The office template the answer was written from, so "Belge olarak aç" keeps its pattern. */
+  sablon?: { id: string; ad: string };
 }
 
 export interface Mesaj {

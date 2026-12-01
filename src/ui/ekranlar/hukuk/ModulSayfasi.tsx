@@ -13,7 +13,9 @@ import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { paragraf } from "./paragraf";
 import { OnayIsareti } from "./OnayIsareti";
+import { BekleyenOranUyarisi } from "./oranOzeti";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
+import { useDosyaBaslangici } from "./dosyaGirdisi";
 
 type Hucre = { ad: string; etiket: string; tur: AlanTanimi["tur"]; secenekler?: AlanTanimi["secenekler"] };
 
@@ -77,13 +79,15 @@ export function ModulSayfasi(props: SayfaOzellikleri) {
 function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  const [girdi, setGirdi] = useState<Girdi>(() => senaryo.ilk?.girdi ?? ({ alanlar: baslangic(modul.alanlar), listeler: {} }));
+  // opened from a dosya: the fields the file knows arrive filled, each labelled "Kaynak · Dosya …"
+  const dosyadan = useDosyaBaslangici(modul.alanlar);
+  const [girdi, setGirdi] = useState<Girdi>(() => senaryo.ilk?.girdi ?? ({ alanlar: { ...baslangic(modul.alanlar), ...dosyadan.alanlar }, listeler: {} }));
   const [kayitAcik, setKayitAcik] = useState(false);
   const [not, setNot] = useState("");
   const gunIso = bugunIsoYap(simdi);
   const sonuc = modul.hesapla(girdi, tabloOkuma(gorunum), gunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? {});
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? dosyadan.kaynaklar);
   const kaynakMetni=Object.values(kaynaklar).map(s=>"\nKaynak · "+s).join("");
   const esasMetin = sonuc.ok
     ? paragraf(
@@ -134,6 +138,7 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
           {sonuc.metin} <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button>
         </p>
       ) : null}
+      <BekleyenOranUyarisi tablolar={modul.tablolar} />
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
       <div className="hk-iki">
         <div className="hk-yigin">
@@ -145,7 +150,7 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
                   <Anahtar etiket={f.etiket} acik={girdi.alanlar[f.ad] === "1"} onDegis={(a) => yaz(f.ad, a ? "1" : "")} />
                 </FormSatiri>
               ) : (
-                <FormSatiri key={f.ad} etiket={f.etiket} htmlFor={`hk-${f.ad}`} not={f.not}>
+                <FormSatiri key={f.ad} etiket={f.etiket} htmlFor={`hk-${f.ad}`} not={kaynaklar[f.ad] ? `Kaynak · ${kaynaklar[f.ad]}` : f.not}>
                   <Kontrol id={`hk-${f.ad}`} h={f} deger={girdi.alanlar[f.ad] ?? ""} onDegis={(v) => yaz(f.ad, v)} simdi={simdi} />
                 </FormSatiri>
               ),

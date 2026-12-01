@@ -1,41 +1,54 @@
-import { useState, type FormEvent } from "react";
-import { BELGE_GRUPLARI, sablondanTaslakIcerigi, SABLON_TURLERI, baslatmaEksigi, turlerDosyaIcin, type KagitDosya, type Sablon } from "../../../alan/belge/sorgular";
+import { useMemo, useState, type FormEvent } from "react";
+import { BELGE_GRUPLARI, sablondanTaslakIcerigi, SABLON_TURLERI, baslatmaEksigi, sablonlariSirala, turlerDosyaIcin, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { NedenSatiri } from "../../ds";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 import { tarihMetni } from "./BelgeSecici";
+import { belgeBaglami } from "./belgeBaglami";
 import { useOfisSablonlari } from "./ofisSablonlari";
 import { korunanTaslakAc } from "./korunanTaslak";
-import { taslakAc, taslakSablondan } from "./taslakDurum";
+import { taslakAc, taslakSablondan, taslakYaz } from "./taslakDurum";
+import { TARAF_SECENEKLERI, tarafSorulur, tarafiIsle } from "./taslakTarafi";
 
 const BOS_DOSYA: KagitDosya = { tur: "dava", kayitNo: "", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" };
 
 /** The kind (none chosen at first) and the optional short instruction of a new draft; `yaz` opens the draft, or does nothing while something is missing. */
-function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, onAc: (id: string) => void, sablonBaslangic = "") {
+function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string, onAc: (id: string) => void, sablonBaslangic = "") {
   const o = useOturumOpsiyonel();
   const ofis = useOfisSablonlari();
+  // a dava or icra record does not say which side our client is: the lawyer says it here, for this draft only
+  const [taraf, setTarafIc] = useState("");
+  const taraflar = tarafSorulur(dosyaHam) ? TARAF_SECENEKLERI[dosyaHam.tur] : null;
+  const dosya = dosyaHam && taraflar ? { ...dosyaHam, sifat: taraf } : dosyaHam;
   const [turAd, setTurAd] = useState("");
   const [sablonId, setSablonId] = useState(sablonBaslangic);
   const [talimat, setTalimat] = useState("");
   const [serbest,setSerbest] = useState(false);
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState("");
-  const liste = turlerDosyaIcin(dosya?.tur ?? null);
+  // what the file says (the client's side, the open deadline, the last service, the office) puts the fitting kind and template first and fills the known parts of a template
+  const magaza = o?.magaza ?? null;
+  const baglam = useMemo(() => belgeBaglami(magaza, dosya, zaman.slice(0, 10)), [magaza, dosya, zaman]);
+  const liste = turlerDosyaIcin(dosya?.tur ?? null, baglam.tur);
+  const siraliSablonlar = sablonlariSirala(ofis.kullanilabilir, dosya?.tur ?? null, baglam.tur);
   // a kind chosen earlier that does not apply to the dosya now chosen counts as not chosen
   const tur = sablonId ? undefined : liste.find((t) => t.ad === turAd);
   const sablon = ofis.kullanilabilir.find((x) => x.id === sablonId);
   // an office template needs no dosya: its open parts then stay marked
-  const eksik = sablon ? "" : sablonId && ofis.durum === "yukleniyor" ? "Şablon okunuyor…" : sablonId ? "Seçtiğiniz şablon listede yok." : baslatmaEksigi(tur, dosya !== null);
+  const tarafEksik = taraflar && !taraf ? "Önce müvekkilin bu dosyadaki tarafını seçin." : "";
+  const eksik = tarafEksik || (sablon ? "" : sablonId && ofis.durum === "yukleniyor" ? "Şablon okunuyor…" : sablonId ? "Seçtiğiniz şablon listede yok." : baslatmaEksigi(tur, dosya !== null));
   async function yaz() {
-    if (mesgul) return;
+    if (mesgul || tarafEksik) return;
+    // the side goes with the draft (its first history line), so reopening keeps it
+    const isaretle = (t: Taslak): Taslak => { if (taraflar) taslakYaz(tarafiIsle(t, taraf)); return t; };
     if (sablon && o) {
       setMesgul(true);
       setHata("");
       if (!serbest && (sablon.tur === "docx" || sablon.tur === "udf")) {
         try {
-          const taslak = await korunanTaslakAc(o.islem,sablon,sablon.tur,dosya ?? BOS_DOSYA,zaman,kim,talimat);
-          onAc(taslak.id);
+          const taslak = await korunanTaslakAc(o.islem,sablon,sablon.tur,dosya ?? BOS_DOSYA,zaman,kim,talimat,baglam.ek);
+          onAc(isaretle(taslak).id);
         } catch (e) { setHata(e instanceof Error ? e.message : "Şablon açılamadı."); }
         finally { setMesgul(false); }
         return;
@@ -44,16 +57,16 @@ function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, o
       setMesgul(false);
       if (!m.ok) return setHata(hataMetni(m.kod, m.p));
       if (m.deger.kisaltildi) return setHata(hataMetni("sablon_metin_kisa"));
-      const taslak = taslakSablondan(dosya ?? BOS_DOSYA, sablon.ad, sablondanTaslakIcerigi(m.deger.metin, dosya ?? BOS_DOSYA, zaman), zaman, kim);
-      return onAc(taslak.id);
+      const taslak = taslakSablondan(dosya ?? BOS_DOSYA, sablon.ad, sablondanTaslakIcerigi(m.deger.metin, dosya ?? BOS_DOSYA, zaman, baglam.ek), zaman, kim);
+      return onAc(isaretle(taslak).id);
     }
     if (!tur || eksik) return;
     const taslak = taslakAc(dosya ?? BOS_DOSYA, tur.ad as Sablon, talimat, zaman, kim);
-    onAc(taslak.id);
+    onAc(isaretle(taslak).id);
   }
   return {
-    tur, liste, talimat, setTalimat, serbest, setSerbest, eksik, yaz, mesgul, hata, sablon, sablonId,
-    ofisSablonlari: ofis.kullanilabilir, klasorYok: ofis.kok === null,
+    taraflar, taraf, setTaraf: setTarafIc, tur, liste, talimat, setTalimat, serbest, setSerbest, eksik, yaz, mesgul, hata, sablon, sablonId,
+    ofisSablonlari: siraliSablonlar, klasorYok: ofis.kok === null,
     setTurAd: (ad: string) => { setSablonId(""); setHata(""); setTurAd(ad); },
     setSablonId: (id: string) => { setTurAd(""); setHata(""); setSerbest(false); setSablonId(id); },
   };
@@ -67,6 +80,17 @@ function BelgeAlanlari({ t, dosyaVar }: { t: Taslagi; dosyaVar: boolean }) {
   const eslesir=(ad:string)=>ad.toLocaleLowerCase("tr").includes(arama.trim().toLocaleLowerCase("tr"));
   return (
     <>
+      {t.taraflar ? (
+        <div className="field" role="group" aria-label="Müvekkil bu dosyada">
+          <span className="label">Müvekkil bu dosyada</span>
+          <div className="choices two">
+            {t.taraflar.map((x) => (
+              <button key={x} type="button" className="choice" aria-pressed={t.taraf === x} onClick={() => t.setTaraf(x)}><span className="grow"><span className="t">{x}</span></span></button>
+            ))}
+          </div>
+          <p className="hint">Dosya kaydında bu bilgi yok; seçiminiz yalnız bu taslak için kullanılır, kayda yazılmaz.</p>
+        </div>
+      ) : null}
       <div>
         <label className="field">Belge türü veya şablon ara<input className="input" type="search" value={arama} onChange={e=>setArama(e.target.value)} placeholder="Örn. sözleşme, rapor"/></label>
         {t.ofisSablonlari.some(x=>eslesir(x.ad)) ? (

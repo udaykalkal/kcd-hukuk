@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { dosyaBul } from "../../../alan/dosya/sorgular";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { useSorgu } from "../../kancalar";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
@@ -20,7 +21,7 @@ export function DosyayaKaydet({ baslik, bugun, onKapat, kaydet, ek, dugme = "Kay
   dugme?: string;
 }) {
   const komut = useKomut();
-  const okuma=useSorgu(ofisIzgara);
+  const okuma=izgaraGorunumu(useSorgu(ofisFotografi));
   const [secim, setSecim] = useState<Secim | null>(() => {
     const no = new URLSearchParams(location.hash.split("?")[1]).get("dosya");
     return no && dosyaBul(okuma,no) ? {tur:"dosya",no} : null;

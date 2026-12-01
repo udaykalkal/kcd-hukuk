@@ -3,6 +3,10 @@ import type { ClaudeHost } from "../google/claude";
 const GENEL =
   "Kira bedelinin tespiti davasında, kira sözleşmesindeki artış koşulu ve piyasa rayici birlikte değerlendirilmelidir.\n\nDavalı tarafın itirazı, bilirkişi raporundaki emsal karşılaştırmasına dayanmaktadır; bu nedenle raporun denetime elverişli olup olmadığının ayrıca incelenmesi gerekir.\n\nKaynaklar: dava dilekçesi, kira sözleşmesi.";
 
+/** A paper with an invented decision number, a statute and the lawyer's checks after `---`: asked for by a question that holds the word "kontrollü" (to look at the program's own check). */
+const KONTROLLU =
+  "Sayın Mahkemeye\n\nDavalı vekili olarak sunduğumuz cevaplar aşağıdadır.\n\nYargıtay 9. HD, E. 2021/4567 K. 2022/890 sayılı kararı uyarınca talep reddedilmelidir. TBK m. 117 uyarınca temerrüt koşulları oluşmamıştır.\n\nSaygılarımla,\n\n---\nKontrol edilecekler:\n- Karar numarasını UYAP'tan doğrulayın.\n- Tebliğ tarihini evrakla karşılaştırın.";
+
 /** The made-up answer of the emsal work: two questions, a score for every candidate of a batch, or one summary sentence. */
 function emsalYaniti(istem: string): string {
   if (istem.includes("dayandığı hukuki soruları belirle")) {
@@ -22,5 +26,5 @@ function emsalYaniti(istem: string): string {
  * page never contains this file (docs/MIMARI.md §11).
  */
 export const sahteModel: ClaudeHost = {
-  sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : GENEL, model: "sahte" }),
+  sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : GENEL, model: "sahte" }),
 };
