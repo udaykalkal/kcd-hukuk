@@ -1,7 +1,18 @@
 /* ---- Yeni window: three rows of kinds, the context card, the notice after saving, the sticky footer; the shared money and date fields ---- */
 .yn-sekmeler { display: flex; margin: var(--s-4) var(--s-5) var(--s-3); }
 .yn-sekmeler button { height: calc(var(--h-btn) - 4px); }
-.yn-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: var(--s-2); margin: 0 var(--s-5) var(--s-3); }
+.yn-kutular { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--s-2); }
+/* the grid of Yeni: eleven kinds under three small headings, all at once (19-DS-07) */
+.yn-izgara { display: grid; gap: var(--s-4); padding: var(--s-4) var(--s-5) var(--s-5); }
+.yn-grup { display: grid; gap: var(--s-2); }
+.yn-baslik { margin: 0; font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-3); }
+.yn-kutu { position: relative; min-height: var(--h-touch); }
+.yn-kutu[data-son="true"]::after { content: ""; position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.yn-tur-satiri { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-5) 0; }
+.yn-tur { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-16); font-weight: var(--w-600); }
+.yn-tur .ic { color: var(--accent); }
+.yn-kayit { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--h-row); padding: 0 var(--s-3); border-radius: var(--r-tile); background: var(--fill); font-size: var(--fs-14); }
+.yn-kayit-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yn-kutu { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border: 0; border-radius: var(--r-tile); background: var(--fill); color: var(--ink); font: inherit; font-size: var(--fs-13); cursor: pointer; transition: background var(--t-fast) var(--ease); }
 .yn-kutu .ic { color: var(--accent); width: 22px; height: 22px; }
 @media (hover: hover) and (pointer: fine) {

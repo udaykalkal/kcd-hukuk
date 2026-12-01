@@ -205,7 +205,8 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
     const t = await hazir();
     const kapanis = ac(t, "Görev", { dosya: "D-0001" });
     expect(screen.queryByRole("combobox", { name: "Neyle ilgili?" })).toBeNull();
-    expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText("Kurgu Ltd.")).toBeTruthy();
+    // 19-DS-08: the dosya is one line ("Dosya: Kurgu Ltd. · esas"), not the five-row card
+    expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText(/Dosya: Kurgu Ltd\./)).toBeTruthy();
     const f = screen.getByRole("form", { name: "Yeni görev" });
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Vekâletname getirt" } });
     await gonder(f, "Görevi kaydet");
@@ -245,37 +246,35 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
 });
 
 describe("Yeni: the three rows, the last kind, the notice after saving", () => {
-  it("the kinds sit under three tabs: Takvim, Para, Kayıt", async () => {
+  it("19-DS-07: the kinds sit in one grid under three headings: Takvim, Para, Kayıt (replaces the three tabs)", async () => {
     const t = await hazir();
     ac(t, "");
-    const ad = (g: string) => {
-      fireEvent.click(screen.getByRole("tab", { name: g }));
-      return within(screen.getByRole("group", { name: g })).getAllByRole("button").map((b) => b.textContent);
-    };
+    const ad = (g: string) => within(screen.getByRole("region", { name: g })).getAllByRole("button").map((b) => b.textContent);
     expect(ad("Takvim")).toEqual(["Duruşma", "Süre", "Görev", "Toplantı"]);
     expect(ad("Para")).toEqual(["Tahsilat", "Masraf"]);
     expect(ad("Kayıt")).toEqual(["Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
   });
 
-  it("choosing another tab chooses that group's first kind, and the tab follows the kind chosen", async () => {
+  it("19-DS-07: choosing a tile from another heading goes straight to that kind's form (replaces 'choosing another tab chooses the first kind')", async () => {
     const t = await hazir();
-    ac(t, "Görev");
-    expect(screen.getByRole("tab", { name: "Takvim" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("tab", { name: "Para" }));
-    expect(screen.getByRole("button", { name: "Tahsilat" }).getAttribute("aria-pressed")).toBe("true");
+    ac(t, "");
+    fireEvent.click(screen.getByRole("button", { name: "Görev" }));
+    expect(screen.getByRole("form", { name: "Yeni görev" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Türü değiştir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tahsilat" }));
     expect(screen.getByRole("form", { name: "Tahsilat ekle" })).toBeTruthy();
   });
 
-  it("remembers the last kind per person on this device", async () => {
+  it("19-DS-07: the last kind per person on this device is MARKED in the grid, not chosen for the lawyer (replaces 'remembers the last kind')", async () => {
     const t = await hazir();
     ac(t, "");
-    expect(screen.getByText("Ne eklemek istediğinizi yukarıdan seçin.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Para" }));
+    expect(screen.getByRole("group", { name: "Ne eklenecek" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Masraf" }));
     cleanup();
     ac(t, "");
-    expect(screen.getByRole("button", { name: "Masraf" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByText("Ne eklemek istediğinizi yukarıdan seçin.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Masraf" }).getAttribute("data-son")).toBe("true");
+    expect(screen.getByRole("button", { name: "Tahsilat" }).getAttribute("data-son")).toBeNull();
+    expect(screen.queryByRole("form")).toBeNull();
   });
 
   it("opened from a dosya page the card shows title, court · esas and the next date, and 'değiştir' brings the search box back", async () => {
