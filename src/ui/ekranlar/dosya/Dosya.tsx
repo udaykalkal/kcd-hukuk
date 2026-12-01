@@ -381,7 +381,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             {sekme === "bilgiler" ? (
               <div className="dy-bilgi-sekme">
                 <div className="btn-row"><button type="button" className="btn" disabled={!yazabilir} onClick={() => setDuzenleFormu(true)}>Düzenle</button></div>
-                <DosyaBilgiler no={kayit} bolumler={bilgiBolumleri(tur, satir)} />
+                <DosyaBilgiler no={kayit} bolumler={bilgiBolumleri(tur, satir, gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }))} />
               </div>
             ) : null}
           </div>

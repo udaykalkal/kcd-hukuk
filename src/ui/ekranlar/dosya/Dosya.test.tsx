@@ -146,7 +146,8 @@ describe("Dosya page: Bilgiler panel", () => {
     sekmeAc("Bilgiler");
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).queryByText("Bağlı dosya")).toBeNull();
-    expect(within(panel).getByText("C3 YAPILACAK")).toBeTruthy();
+    // 19-UA-02: the stage is shown by its name, never the imported code
+    expect(within(panel).queryByText("C3 YAPILACAK")).toBeNull();
     expect(within(panel).queryByRole("link", { name: /Drive klasörü/ })).toBeNull();
     expect(panel.textContent).not.toContain("https://drive.google.com");
     fireEvent.click(within(panel).getByRole("button", { name: "Tüm alanları göster" }));

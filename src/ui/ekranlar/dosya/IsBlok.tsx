@@ -61,6 +61,30 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
   const gun = bugun(simdi ?? new Date());
   void surum;
 
+  // the button and Enter do the same; an empty line adds nothing
+  function gorevEkle() {
+    if (komut.calisiyor || gorev.trim() === "") return;
+    if (!yazabilir) {
+      yerelGorevEkle(dosyaNo, gorev);
+      setGorev("");
+      return;
+    }
+    void komut.calistir("gorevEkle", { is: gorev, dosya: dosyaNo }).then((y) => {
+      if (alindi(y)) setGorev("");
+    });
+  }
+  function notEkle() {
+    if (komut.calisiyor || not.trim() === "") return;
+    if (!yazabilir) {
+      yerelNotEkle(dosyaNo, not);
+      setNot("");
+      return;
+    }
+    void komut.calistir("notEkle", { dosya: dosyaNo, metin: not }).then((y) => {
+      if (alindi(y)) setNot("");
+    });
+  }
+
   return (
     <div className="dy-yigin">
       {yazabilir ? null : <p role="status">{KAPALI}</p>}
@@ -76,22 +100,8 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
         )}
         <div className="dy-is-ekle">
           <label className="sr-only" htmlFor="is-gorev">Görev</label>
-          <input id="is-gorev" className="input" value={gorev} onChange={(e) => setGorev(e.target.value)} />
-          <button
-            type="button"
-            className="btn sm"
-            disabled={komut.calisiyor}
-            onClick={() => {
-              if (!yazabilir) {
-                yerelGorevEkle(dosyaNo, gorev);
-                setGorev("");
-                return;
-              }
-              void komut.calistir("gorevEkle", { is: gorev, dosya: dosyaNo }).then((y) => {
-                if (alindi(y)) setGorev("");
-              });
-            }}
-          >
+          <input id="is-gorev" className="input" placeholder="Görev yazın…" value={gorev} onChange={(e) => setGorev(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); gorevEkle(); } }} />
+          <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={gorevEkle}>
             {yazabilir ? "Görevi ekle" : "Görevi tut"}
           </button>
         </div>
@@ -108,22 +118,8 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
         )}
         <div className="dy-is-ekle">
           <label className="sr-only" htmlFor="is-not">Not</label>
-          <input id="is-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
-          <button
-            type="button"
-            className="btn sm"
-            disabled={komut.calisiyor}
-            onClick={() => {
-              if (!yazabilir) {
-                yerelNotEkle(dosyaNo, not);
-                setNot("");
-                return;
-              }
-              void komut.calistir("notEkle", { dosya: dosyaNo, metin: not }).then((y) => {
-                if (alindi(y)) setNot("");
-              });
-            }}
-          >
+          <input id="is-not" className="input" placeholder="Not yazın…" value={not} onChange={(e) => setNot(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); notEkle(); } }} />
+          <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={notEkle}>
             {yazabilir ? "Notu ekle" : "Notu tut"}
           </button>
         </div>

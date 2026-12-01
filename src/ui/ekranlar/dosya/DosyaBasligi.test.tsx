@@ -56,13 +56,14 @@ describe("Dosya page: header and tabs", () => {
     expect(screen.getByText("Dava özeti")).toBeTruthy();
   });
 
-  it("the sheet's raw stage text is only in Bilgiler; the stepper shows a real step", async () => {
+  it("19-UA-02: the sheet's raw stage text is shown nowhere, Bilgiler names the stage; the stepper shows a real step", async () => {
     await kur();
     expect(screen.queryByText("C3 YAPILACAK")).toBeNull();
     expect(screen.getByRole("list", { name: "Aşama: Dilekçeler" })).toBeTruthy();
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     fireEvent.click(screen.getByRole("tab", { name: "Bilgiler" }));
-    expect(screen.getByText("C3 YAPILACAK")).toBeTruthy();
+    expect(screen.queryByText("C3 YAPILACAK")).toBeNull();
+    expect(within(screen.getByRole("tabpanel")).getByText("Dilekçeler")).toBeTruthy();
   });
 
   it("19-UA-01: İşlemler has seven lines (edit sheet, Yazdır, Hesapla, Devam dosyası, birleştir, then after a divider Dosyayı kapat and the removal), and no Yeniden aç", async () => {
