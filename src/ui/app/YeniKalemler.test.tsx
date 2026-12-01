@@ -424,7 +424,6 @@ describe("Yeni: the fields each kind asks, and what they save", () => {
     fireEvent.change(within(f).getByLabelText("Konu"), { target: { value: "Gerekçeli karar" } });
     fireEvent.click(within(f).getByRole("checkbox", { name: "Evraktan kontrol ettim" }));
     fireEvent.change(within(f).getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
-    fireEvent.change(within(f).getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: UETS is the default now
     expect(within(f).getByText("Güvenli son gün")).toBeTruthy();
     await gonder(f, "Tebligatı kaydet");
     await waitFor(() => expect(kapanis.sayi).toBe(1));
