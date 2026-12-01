@@ -15,19 +15,21 @@ export function useAcikTaslak(g: {
   simdi: string;
   /** True while the paper is on screen (always on a page; in the docked view only on its Belge view). */
   gorunur: () => boolean;
+  /** Shows a paragraph and puts the caret in it (what "Git" always did). */
+  git: (paragrafId: string) => void;
   setIleti: (i: Ileti) => void;
   atifEkle: (k: SecilenKarar) => boolean;
   emsalEkle: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined) => boolean;
   onKol: ((kol: AcikTaslak | null) => void) | undefined;
 }) {
-  const { guncel, kagit, kim, simdi, gorunur, setIleti, atifEkle, emsalEkle, onKol } = g;
+  const { guncel, kagit, kim, simdi, gorunur, git, setIleti, atifEkle, emsalEkle, onKol } = g;
   /** "Taslağa uygula": an answer of the Agent goes into the paper (over the selection, else at the caret) as one undo step and one line in Sürümler. */
   const sonUygulama = useRef<Taslak["paragraflar"] | null>(null);
   function belgeBaglami() {
     const t = guncel();
     const secim = kagit.current?.hedef();
     if (!secim) return undefined;
-    return { ad: t.ad, gorunur: gorunur(), sunuldu: Boolean(t.gonderim), kayitliSurum: t.surumler[0]?.no ?? 0, metin: taslakMetni(t), secilen: kagit.current?.secilen() ?? "", hedef: { belge: t.id, surum: icerikSurumu(t.paragraflar), secim } };
+    return { ad: t.ad, gorunur: gorunur(), sunuldu: Boolean(t.gonderim), paragraflar: t.paragraflar.map((p) => ({ id: p.id, metin: p.metin })), kayitliSurum: t.surumler[0]?.no ?? 0, metin: taslakMetni(t), secilen: kagit.current?.secilen() ?? "", hedef: { belge: t.id, surum: icerikSurumu(t.paragraflar), secim } };
   }
   function hedefGecerli(hedef: OneriHedefi) {
     const t = guncel();
@@ -35,6 +37,7 @@ export function useAcikTaslak(g: {
   }
   const acikTaslak = {
     baglam: belgeBaglami,
+    git: (id: string): void => git(id),
     uygula(metin: string, hedef?: OneriHedefi): boolean {
       if (!hedef || !hedefGecerli(hedef)) {
         setIleti({ hata: true, metin: "Bu önerinin dayandığı belge değişti. Güncel metin için yeniden öneri isteyin." });
@@ -62,9 +65,10 @@ export function useAcikTaslak(g: {
   // one handle for the whole life of the window: it always calls the newest closures
   const kolRef = useRef(acikTaslak);
   kolRef.current = acikTaslak;
-  const kol = useMemo<AcikTaslak>(
+  const kol = useMemo<AcikTaslak & { git(paragrafId: string): void }>(
     () => ({
       baglam: () => kolRef.current.baglam(),
+      git: (id) => kolRef.current.git(id),
       uygula: (m, h) => kolRef.current.uygula(m, h),
       geriAl: () => kolRef.current.geriAl(),
       atifEkle: (k) => kolRef.current.atifEkle(k),

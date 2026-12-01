@@ -70,7 +70,7 @@ describe("the Agent in the document window", () => {
     const id = await ac();
     act(() => dosyaMesajiEkle("D-0118", { kim: "model", metin: "Yeni birinci paragraf", at: 2, ek: { baslik: "Öneri", okunan: [], acilabilir: true, hedef: { belge: id, surum: icerikSurumu(taslakBul(id)!.paragraflar), secim: { bas: { p: 0, o: 0 }, son: { p: 0, o: 16 } } } } }));
     sec(1, 0);
-    fireEvent.click(screen.getByRole("button", { name: "Taslağa uygula" }));
+    fireEvent.click(screen.getByRole("button", { name: "İmlece ekle" }));
     expect(metinler(id)).toEqual(["Yeni birinci paragraf", "İkinci paragraf"]);
     expect(bloklar()[0]?.textContent).toBe("Yeni birinci paragraf");
     fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
@@ -84,7 +84,7 @@ describe("the Agent in the document window", () => {
     const id = await ac();
     act(() => dosyaMesajiEkle("D-0118", { kim: "model", metin: "EK", at: 2, ek: { baslik: "Öneri", okunan: [], acilabilir: true, hedef: { belge: id, surum: icerikSurumu(taslakBul(id)!.paragraflar), secim: { bas: { p: 1, o: 6 }, son: { p: 1, o: 6 } } } } }));
     sec(0, 0);
-    fireEvent.click(screen.getByRole("button", { name: "Taslağa uygula" }));
+    fireEvent.click(screen.getByRole("button", { name: "İmlece ekle" }));
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinciEK paragraf"]);
   });
 });
@@ -115,6 +115,18 @@ describe("the handle the composer gets of the open draft (lane A's message 2)", 
     const t = taslakBul(id)!;
     act(() => taslakYaz({ ...t, gonderim: { kanal: "UYAP", tarih: "2026-11-22", kim: "oturum" } as never }));
     expect(sonKol?.baglam?.()).toMatchObject({ gorunur: true, sunuldu: true });
+  });
+});
+
+describe("18-B-06: the handle's Git and the paragraph ids", () => {
+  it("baglam() lists the paragraph ids and git(id) shows that paragraph with the caret in it", async () => {
+    await ac();
+    const b = sonKol?.baglam?.() as unknown as { paragraflar: { id: string; metin: string }[] };
+    expect(b.paragraflar.map((p) => p.metin)).toEqual(["Birinci paragraf", "İkinci paragraf"]);
+    const ikinci = b.paragraflar[1]!.id;
+    act(() => (sonKol as unknown as { git(id: string): void }).git(ikinci));
+    const sel = document.getSelection();
+    expect(sel?.anchorNode && bloklar()[1]?.contains(sel.anchorNode)).toBe(true);
   });
 });
 

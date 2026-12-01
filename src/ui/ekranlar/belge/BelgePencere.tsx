@@ -164,7 +164,7 @@ function SerbestBelge({
   const kayit = useBelgeKayit({ oturum, taslak, simdi, kim, dosya, guncel, setIleti, setPencere });
   const atif = useBelgeAtif({ oturum, ictihatPlug, baglandi, taslak, guncel, kagit, kim, simdi, setIleti });
   const { atifEkle, emsalEkle } = atif;
-  const { acikTaslak } = useAcikTaslak({ guncel, kagit, kim, simdi, gorunur: () => mode === "page" || gorunum === "paper", setIleti, atifEkle, emsalEkle, onKol });
+  const { acikTaslak } = useAcikTaslak({ guncel, kagit, kim, simdi, gorunur: () => mode === "page" || gorunum === "paper", git, setIleti, atifEkle, emsalEkle, onKol });
   /** Asks the paper to scroll to a paragraph, and to put the caret in it when `odakla`. */
   function goster(id: string, odakla: boolean) {
     setOdakIste((o) => ({ id, odakla, n: (o?.n ?? 0) + 1 }));
