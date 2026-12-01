@@ -38,6 +38,7 @@ import { KURULUM_BILDIRIMI, DUGME, GIRIS_SAYFASI, GIZLILIK_SAYFASI, KACIS, KLASO
 import { DURUM_AZAMI, DURUM_OMRU_MS, KAPSAMLAR, OFIS_KAPSAMLARI_EK, OTURUM_BOSTA_MS, OTURUM_MUTLAK_MS, OTURUM_YENILEME_ARASI_MS, adresDenetle, b64, cerezOku, ekipListesi, kaynakUygun, kucuk, olay, oturumAyrinti, oturumImzala } from "./oturum.mjs";
 
 export { KURULUM_BILDIRIMI, kurulumEkle } from "./sayfalar.mjs";
+import { ictihatKur } from "./ictihatYolu.mjs";
 import { modelKur } from "./modeller.mjs";
 import { oranlarKur } from "./oranlar.mjs";
 import { DOSYA_SINIRI, KLASOR, driveKur, udfMetni } from "./drive.mjs";
@@ -66,7 +67,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const ofis = ofisDeposu({ jetonYolu, gizliAd, getir });
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
   // the office database (docs/VERITABANI.md): only the trial environment may be written until the configuration opens the real one
-  const uyku = ictihatUyku({ getir });
   const db = veritabaniKapisi({ getir });
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
@@ -287,6 +287,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
   const { modelIstegi } = modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi });
 
+  const { ictihatIstegi } = ictihatKur({ getir, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin });
+
   async function isle(req, res) {
     const u = new URL(req.url ?? "/", kendi);
     const yol = u.pathname;
@@ -476,94 +478,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (r !== false) return r;
     }
 
-    // ---- case-law search: one machine of the office holds the decisions; this is its only door ----
-    if (yol.startsWith(`${KOK}/ictihat/`)) {
-      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
-      const taban = (process.env.KCD_ICTIHAT_ADRES ?? a.ictihatAdres ?? "").replace(/\/$/, "");
-      const anahtar = process.env.KCD_ICTIHAT_ANAHTARI ?? a.ictihatAnahtari ?? "";
-      if (!taban || !anahtar) return yanit(res, 503, { kod: "ictihat_yok" });
-      // the machine is switched ON and OFF by hand (ictihatUyku.mjs): the heartbeat and `makine` only report; only a person's
-      // press on `makine/ac` or `makine/kapat` starts or stops it. Nothing else here ever touches the machine.
-      if (yol === `${KOK}/ictihat/uyan`) {
-        if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-        return yanit(res, 200, await uyku.durum({ taban, anahtar }));
-      }
-      if (yol === `${KOK}/ictihat/makine`) {
-        if ((req.method ?? "GET") !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
-        return yanit(res, 200, await uyku.durum({ taban, anahtar }));
-      }
-      if (yol === `${KOK}/ictihat/makine/ac` || yol === `${KOK}/ictihat/makine/kapat`) {
-        if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-        // audit R-05: stopping the machine under people who search is the yönetici's; starting it is any member's, a few times each
-        if (yol.endsWith("/kapat")) {
-          if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
-          olay("makine_kapat", kisi, {});
-          return yanit(res, 200, await uyku.durdur({ taban, anahtar }));
-        }
-        const acIzni = kota.makineAcIzni(kisi);
-        if (!acIzni.ok) {
-          olay("kota_red", kisi, { kod: acIzni.kod });
-          return yanit(res, acIzni.durum, { kod: acIzni.kod, bekle: acIzni.bekle });
-        }
-        olay("makine_ac", kisi, {});
-        return yanit(res, 200, await uyku.ac({ taban, anahtar }));
-      }
-      const uc = yol.slice(`${KOK}/ictihat`.length);
-      const yontem = req.method ?? "GET";
-      // members search and read; which sources are loaded is the owner's business
-      const okuma = yontem === "GET" && ["/ara", "/karar", "/durum", "/kaynaklar"].includes(uc);
-      // any member adds a decision (the relay reads a file's text and records who); only the yönetici withdraws one, loads or updates a source
-      const ekleme = yontem === "POST" && uc === "/karar";
-      const yonetim = yontem === "POST" && (["/indir", "/kaldir", "/guncelle"].includes(uc) || /^\/karar\/[A-Za-z0-9_:%-]{1,60}\/arsivle$/.test(uc));
-      if (!okuma && !yonetim && !ekleme) return yanit(res, 404, { kod: "adres_yok" });
-      if (yonetim && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
-      if (yonetim) olay("ictihat_yonetim", kisi, { yol: uc.replace(/\/karar\/[^/]+\/arsivle$/, "/karar/…/arsivle") });
-      try {
-        let govde = yonetim ? await govdeOku(req) : undefined;
-        // who withdraws a decision is the signed-in person, never what the browser says (audit R-14)
-        if (yonetim && /\/arsivle$/.test(uc)) govde = Buffer.from(JSON.stringify({ kim: kisi }));
-        let cikarilan = "";
-        if (ekleme) {
-          let g = null;
-          try {
-            g = JSON.parse((await govdeOku(req)).toString("utf8"));
-          } catch {
-            /* refused below */
-          }
-          if (!g || typeof g !== "object" || Array.isArray(g)) return yanit(res, 400, { kod: "istek_bozuk" });
-          let metin = typeof g.metin === "string" ? g.metin : "";
-          if (!metin.trim()) {
-            if (typeof g.dosyaId === "string" && /^[A-Za-z0-9_-]{10,}$/.test(g.dosyaId)) {
-              const o = await metinOku(g.dosyaId);
-              if (o.kisaltildi) return yanit(res, 422, { kod: "buyuk" });
-              metin = cikarilan = o.metin;
-            } else if (g.dosya && typeof g.dosya.icerik === "string") {
-              // the size is judged before the text is decoded into memory
-              if (g.dosya.icerik.length > Math.ceil((DOSYA_SINIRI * 4) / 3) + 8) throw { kod: "buyuk" };
-              metin = cikarilan = await yuklemedenMetin(Buffer.from(g.dosya.icerik, "base64"), String(g.dosya.ad ?? ""), String(g.dosya.mime ?? ""));
-            }
-          }
-          const kunye = g.kunye && typeof g.kunye === "object" && !Array.isArray(g.kunye) ? g.kunye : {};
-          govde = Buffer.from(JSON.stringify({ metin, kunye, dosyaNo: String(g.dosyaNo ?? "").slice(0, 60), kim: kisi }));
-        }
-        const y = await getir(`${taban}${uc}${u.search}`, { method: yontem, headers: { authorization: `Bearer ${anahtar}`, ...(yonetim || ekleme ? { "content-type": "application/json" } : {}) }, ...(govde && govde.length ? { body: govde } : {}) });
-        let b = Buffer.from(await y.arrayBuffer());
-        // the preview hands the text read from a file back, so the page adds exactly what it showed without reading the file again
-        if (cikarilan && y.status === 200 && u.searchParams.get("onizle") === "1") {
-          try {
-            b = Buffer.from(JSON.stringify({ ...JSON.parse(b.toString("utf8")), metin: cikarilan }));
-          } catch {
-            /* sent as it came */
-          }
-        }
-        res.writeHead(y.status === 401 ? 502 : y.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
-        return res.end(b);
-      } catch (e) {
-        if (e && typeof e.kod === "string") return yanit(res, e.kod === "izin_yok" ? 403 : e.kod === "klasor_yok" ? 400 : e.kod === "okunamadi" || e.kod === "buyuk" ? 422 : 502, { kod: e.kod });
-        // not reachable: the machine is off or still coming up; this only reports, it never starts the machine
-        if (uyku.ayarli() && (await uyku.durum({})).durum !== "bilinmiyor") return yanit(res, 503, { kod: "ictihat_uyuyor" });
-        return yanit(res, 502, { kod: "ictihat_ulasilamadi" });
-      }
+    {
+      const r = await ictihatIstegi({ req, res, u, yol, kisi, a });
+      if (r !== false) return r;
     }
 
     // ---- documents in the office's Drive folders: signed-in members, read only here ----
