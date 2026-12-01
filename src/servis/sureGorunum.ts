@@ -139,7 +139,7 @@ function gridOku(grid: string[][] | null | undefined): { okundu: boolean; salt: 
 /**
  * Open rows from a süre grid already in the read cache, plus the sentence the
  * deadline engine would write. `ek` is a calculation that has not been saved.
- * `grid` holds live rows only (`ofisIzgara`); `geriAlinan` are the retired ones. Nothing here is written.
+ * `grid` holds live rows only (`ofisFotografi`); `geriAlinan` are the retired ones. Nothing here is written.
  */
 export function sureGorunum(
   grid: string[][] | null | undefined,

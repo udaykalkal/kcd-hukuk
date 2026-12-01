@@ -4,7 +4,7 @@ import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
 import { depoSahte as depoSahteYeni } from "../google/depo.sahte";
 import type { CihazMetniDeposu } from "./cihazMetni";
 import { oturumKur, type OturumKaynagi } from "./oturum";
-import { ofisIzgara } from "./ortak";
+import { ofisFotografi } from "./ortak";
 import { SAHTE_BAGLANTI_DOSYASI, sahteOfisKur } from "./sahteOfis";
 
 const BAG = SAHTE_BAGLANTI_DOSYASI;
@@ -68,9 +68,9 @@ describe("session", () => {
     await o.baglan();
     expect(o.al().asama).toBe("bagli");
     expect(adimlar.at(-1)).toBe("7/7");
-    const g = ofisIzgara(o.al().magaza);
+    const g = ofisFotografi(o.al().magaza);
     expect(g?.davalar).toHaveLength(3);
-    expect(g?.emekli).toEqual(["D-0002"]);
+    expect([...(g?.emekli ?? [])]).toEqual(["D-0002"]);
     expect(g?.notlar?.[0]).toEqual(["KCD NO", "TARİH", "KİM", "KAYIT", "KAYIT ADI", "NOT", "TÜR", "AYRINTI", "SON GÜNCELLEME"]);
     // the dosya page needs the deadlines and the saved summaries too: without them it says "Süre listesi okunmadı"
     expect(g?.sureler?.[0]?.length).toBeGreaterThan(3);
@@ -92,7 +92,7 @@ describe("session", () => {
     sheets?.hataVer("baglanti_yok");
     await o.baglan();
     expect(o.al()).toMatchObject({ asama: "ulasilamadi", magaza: null, red: { kod: "baglanti_yok" } });
-    expect(ofisIzgara(o.al().magaza)).toBeNull();
+    expect(ofisFotografi(o.al().magaza)).toBeNull();
   });
 
   it("selects the person after connecting and keeps only e-mail and short name", async () => {
@@ -181,7 +181,7 @@ describe("session", () => {
   });
 
   it("answers an empty grid before any connection", () => {
-    expect(ofisIzgara(null)).toBeNull();
+    expect(ofisFotografi(null)).toBeNull();
   });
 });
 

@@ -10,10 +10,6 @@ export interface CihazBellek {
   gun: string;
 }
 
-export function bosBellek(gun: string): CihazBellek {
-  return { sohbet: [], taslak: [], ocr: [], gelir: [], gun };
-}
-
 /** Çıkış and a profile change drop chats, drafts and OCR text. Gelir waiting rows stay. */
 export function cihazTemizle(bellek: CihazBellek): CihazBellek {
   return { sohbet: [], taslak: [], ocr: [], gelir: [...bellek.gelir], gun: bellek.gun };

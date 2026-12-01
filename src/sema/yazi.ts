@@ -71,7 +71,6 @@ export const T = {
 
 export const KANALLAR = ["UYAP", "E-posta", "Elden"] as const;
 export const AAUT = "AAÜT";
-export const ISTEK_YONTEM = "POST";
 export const ROL_AVUKAT = "AVUKAT";
 export const KANAL_UETS = "UETS";
 export const KANUNI_GECTI = "KANUNİ SON GÜN GEÇMİŞ";

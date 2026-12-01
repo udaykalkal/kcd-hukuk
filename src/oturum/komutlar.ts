@@ -211,9 +211,6 @@ export const MAGAZALI = {
 export type KomutAdi = keyof typeof KOMUTLAR | keyof typeof MAGAZALI;
 export type KomutGirdi<A extends KomutAdi> = A extends keyof typeof KOMUTLAR ? Parameters<(typeof KOMUTLAR)[A]>[1] : A extends keyof typeof MAGAZALI ? Parameters<(typeof MAGAZALI)[A]>[2] : never;
 
-/** The files a command reads and may write, re-read before every command (D-62). */
-export const KOMUT_DOSYALARI: readonly string[] = ["muvekkil", "dosya", "durusma"];
-
 function tabloAl(d: DosyaIcerik | undefined, tur: string): Sonuc<{ t: TabloIcerik; tablo: Tablo }> {
   if (!d || d.hata) return red(d?.hata ?? "dosya_yok");
   const t = d.tablolar.find((x) => x.sekme.tur === tur);
