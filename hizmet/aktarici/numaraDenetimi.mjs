@@ -3,7 +3,11 @@
 // the page passed is never refused: nothing inside a word or an id, and no number joined across two lines.
 const ARA = "[ \\t\\u00a0.\\-–/]*";
 const KUYRUK = `\\(?[2-5]\\d{2}\\)?${ARA}\\d{3}${ARA}\\d{2}${ARA}\\d{2}(?![\\p{L}\\d_])(?![.,]\\d)`;
-const TELEFON = new RegExp(`(?<![\\p{L}\\d_])(?<!\\d[.,])(?:(?:\\+\\s?90|0090|90|\\(?0)${ARA})?${KUYRUK}`, "u");
+// With a prefix (0, +90, 0090, 90) the phone must not be followed by five or more further digits (each with one optional space, "-", "–" or "/"
+// in front): that is a longer number such as a 16-digit company registry number, and the page leaves it alone too (TELEFON_ONEKLI in maske.ts).
+const TELEFON_ONEKLI = new RegExp(`(?<![\\p{L}\\d_])(?<!\\d[.,])(?:\\+\\s?90|0090|90|\\(?0)${ARA}${KUYRUK}(?!(?:[\\s\\-–/]?\\d){5})`, "u");
+const TELEFON_ONEKSIZ = new RegExp(`(?<![\\p{L}\\d_])(?<!\\d[.,])${KUYRUK}`, "u");
+const TELEFON = { test: (t) => TELEFON_ONEKLI.test(t) || TELEFON_ONEKSIZ.test(t) };
 const TCKN = /(?<![\p{L}\d_])(?<!\d[.,])[1-9](?:[ \t .\-–]?\d){10}(?![\p{L}\d_])(?![.,]\d)/gu;
 
 function tcknGecerli(s) {
