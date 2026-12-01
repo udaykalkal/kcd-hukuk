@@ -40,6 +40,7 @@ import { kapanisParasi } from "./kapanisParasi";
 import { kurusMetni } from "../mali/maliDurum";
 import { DosyaCikti } from "./DosyaCikti";
 import { devamYollari } from "./devam";
+import { hesapAdresi, hesapSecenekleri } from "./hesapSecenekleri";
 import { TurPenceresi } from "./TurPenceresi";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
@@ -291,6 +292,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onYazdir: () => setCikti(true),
                 onRapor: () => setRapor(true),
                 onTur: () => setTurFormu(true),
+                hesaplar: hesapSecenekleri(tur, { konu: hucre(satir, "konu") }).map((h) => ({ ...h, adres: hesapAdresi(h.id, kayit) })),
                 devamYollari: devamlar.map((y) => y.etiket),
                 onDevam: (i: number) => { const y = devamlar[i]; if (y) yeniKayit.ac("Dosya", { on: y.on }); },
                 yan: panelVar ? yan : undefined,

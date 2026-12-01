@@ -69,11 +69,22 @@ describe("Dosya page: header and tabs", () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
     const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Sorumluyu değiştir", "Büroyu değiştir", "Durumu değiştir", "Dosyayı birleştir", "Türünü değiştir", "Devam dosyası · İlamlı icra takibi", "Devam dosyası · İstinaf / temyiz takibi", "Müvekkil raporu", "Özeti yazdır", "Kapat", "Yanlış açılan dosyayı kaldır"]);
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Sorumluyu değiştir", "Büroyu değiştir", "Durumu değiştir", "Dosyayı birleştir", "Türünü değiştir", "Devam dosyası · İlamlı icra takibi", "Devam dosyası · İstinaf / temyiz takibi", "Faiz", "Harçlar", "Vekâlet ücreti", "Karşı vekâlet ücreti", "Gider avansı", "Kıdem tazminatı", "İhbar tazminatı", "Fazla mesai", "Müvekkil raporu", "Özeti yazdır", "Kapat", "Yanlış açılan dosyayı kaldır"]);
     // the Geçmiş tab is on the page; the menu no longer repeats it (2.9)
     fireEvent.click(screen.getByRole("tab", { name: "Geçmiş" }));
     expect(screen.getByRole("tab", { name: "Geçmiş" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("Bu dosyada henüz kayıtlı bir hareket yok.")).toBeTruthy();
+  });
+
+  it("16-U-13: the Hesapla group of İşlemler holds at most eight calculators that fit the file; each is a link that opens it with this file", async () => {
+    await kur();
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    const menu = screen.getByRole("menu");
+    expect(within(menu).getByText("Hesapla")).toBeTruthy();
+    const baglantilar = within(menu).getAllByRole("menuitem").filter((m) => m.tagName === "A");
+    expect(baglantilar.length).toBeLessThanOrEqual(8);
+    expect(baglantilar.find((m) => m.textContent === "Kıdem tazminatı")?.getAttribute("href")).toBe("#hukuk?s=hesap&modul=kidem&dosya=D-0001");
+    expect(baglantilar.find((m) => m.textContent === "Harçlar")?.getAttribute("href")).toBe("#hukuk?s=hesap&modul=harc&dosya=D-0001");
   });
 
   it("Dosyayı birleştir opens a window; with no other dosya of the same kind and client it says so and offers nothing to merge", async () => {
