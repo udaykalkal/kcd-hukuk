@@ -334,6 +334,8 @@ const YOLCULUKLAR = [
       const form = async () => {
         await sayfa.getByRole("button", { name: /Yeni kayıt/ }).click();
         const f = sayfa.getByRole("form", { name: "Yeni duruşma" });
+        // the form starts on no dosya (context contract): the lawyer chooses the first one
+        await f.getByLabel("Dosya").selectOption({ index: 1 });
         await f.getByLabel("Tarih").fill(iso);
         await f.getByLabel("Saat").fill("10:30");
         return f;

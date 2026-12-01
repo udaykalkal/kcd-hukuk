@@ -9,6 +9,8 @@ import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniBitti, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { MakbuzOku } from "./MakbuzOku";
+import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
+import { SecimAlani } from "../ortak/SecimAlani";
 
 export interface Secenek {
   kayit: string;
@@ -39,23 +41,17 @@ function FormKabi({ baslik, onGonder, onBasari, children, mesgul, dugme, hata, d
   );
 }
 
-function Cerceve({ baslik, onKapat, onGonder, children, mesgul, dugme, hata }: { baslik: string; onKapat: () => void; onGonder: () => Promise<boolean>; children: ReactNode; mesgul: boolean; dugme: string; hata: string }) {
+function Cerceve({ baslik, onKapat, onGonder, children, mesgul, dugme, hata, devre, ipucu }: { baslik: string; onKapat: () => void; onGonder: () => Promise<boolean>; children: ReactNode; mesgul: boolean; dugme: string; hata: string; devre?: boolean; ipucu?: string }) {
   return (
     <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false}>
-      <FormKabi baslik={baslik} onGonder={async () => ((await onGonder()) ? { etkinlik: null, bekliyor: false } : null)} onBasari={onKapat} mesgul={mesgul} dugme={dugme} hata={hata} onKapat={onKapat}>{children}</FormKabi>
+      <FormKabi baslik={baslik} onGonder={async () => ((await onGonder()) ? { etkinlik: null, bekliyor: false } : null)} onBasari={onKapat} mesgul={mesgul} dugme={dugme} hata={hata} {...(devre !== undefined ? { devre } : {})} {...(ipucu ? { ipucu } : {})} onKapat={onKapat}>{children}</FormKabi>
     </Pencere>
   );
 }
 
+/** The client drop-down of a money form: it starts on the open client (or empty) and never on the first of the list. */
 function MuvekkilSecimi({ id, muvekkiller, deger, onDegis }: { id: string; muvekkiller: Secenek[]; deger: string; onDegis: (v: string) => void }) {
-  return (
-    <>
-      <label className="small" htmlFor={id}>Müvekkil</label>
-      <select id={id} className="select" value={deger || (muvekkiller[0]?.kayit ?? "")} onChange={(e) => onDegis(e.target.value)}>
-        {muvekkiller.map((x) => <option key={x.kayit} value={x.kayit}>{gorunenTaraf(x.ad)} · {x.kayit}</option>)}
-      </select>
-    </>
-  );
+  return <SecimAlani id={id} etiket="Müvekkil" bos="Müvekkil seçin" secenekler={muvekkiller.map((x) => ({ deger: x.kayit, ad: `${gorunenTaraf(x.ad)} · ${x.kayit}` }))} deger={deger} onDegis={onDegis} />;
 }
 
 /** The typed amount as kuruş, or the words that say why not. */
@@ -76,11 +72,12 @@ const YONTEM = [["", "Belirtilmedi"], ["havale", "Havale / EFT"], ["nakit", "Nak
 
 /** "Tahsilat ekle", and "Ödendi" of one instalment (the same sheet, pre-filled): the lawyer picks the date and the way. */
 export function TahsilatFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller: Secenek[]; bugun: string; on?: TahsilatOn; onKapat: () => void }) {
-  const [m, setM] = useState(on?.muvekkil ?? "");
+  const [m, setM] = useState(baslangicSecimi(on?.muvekkil));
   return (
     <Pencere baslik="Tahsilat ekle" onKapat={onKapat} disKapatir={false}>
       <TahsilatFormuGovde
-        muvekkil={m || (muvekkiller[0]?.kayit ?? "")}
+        muvekkil={m}
+        eksikNeden={SECIM_ISTEGI.muvekkil}
         bugun={bugun}
         {...(on ? { on } : {})}
         ust={
@@ -97,7 +94,7 @@ export function TahsilatFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller
 }
 
 /** The fields of "Tahsilat ekle" for one müvekkil (and one dosya, when the payment is for it): amount, day, way, note. */
-export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, onKapat, ardisik, onArdisik }: { muvekkil: string; dosya?: string; bugun: string; on?: TahsilatOn } & YeniFormOz) {
+export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, onKapat, ardisik, onArdisik, eksikNeden = "Önce müvekkili veya dosyayı seçin." }: { muvekkil: string; dosya?: string; bugun: string; on?: TahsilatOn; /** The sentence shown while no client is chosen. */ eksikNeden?: string } & YeniFormOz) {
   const komut = useKomut();
   const [tarih, setTarih] = useState(bugun);
   const [tutar, setTutar] = useState(on?.tutar ?? "");
@@ -125,6 +122,7 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
     if (x) setTutar(liraMetni(x.tutar));
   }
   async function gonder(): Promise<YeniBitti | null> {
+    if (secimEksik("muvekkil", muvekkil)) return null;
     const t = tutarOku(tutar);
     if ("hata" in t) {
       setHata(t.hata);
@@ -144,7 +142,7 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
     return formSonucu(y);
   }
   return (
-    <FormKabi baslik="Tahsilat ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Tahsilatı kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
+    <FormKabi baslik="Tahsilat ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Tahsilatı kaydet" hata={hata} devre={!muvekkil} ipucu={eksikNeden} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
       {ust}
       {bekleyen.length > 0 ? (
         <>
@@ -188,15 +186,16 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
 const ANLASMA_TURU = [["dosya", "Dosya ücreti"], ["aylik", "Aylık danışmanlık"], ["basari", "Başarı / karşı vekâlet"], ["diger", "Arabuluculuk / diğer"]] as const;
 
 /** "Anlaşma ekle": the total, the kind, and an even split into monthly instalments (the first one takes the extra kuruş). */
-export function AnlasmaFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Secenek[]; bugun: string; onKapat: () => void }) {
+export function AnlasmaFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller: Secenek[]; bugun: string; on?: { muvekkil?: string }; onKapat: () => void }) {
   const komut = useKomut();
-  const [m, setM] = useState("");
+  const [m, setM] = useState(baslangicSecimi(on?.muvekkil));
   const [tutar, setTutar] = useState("");
   const [tur, setTur] = useState<string>("dosya");
   const [adet, setAdet] = useState("1");
   const [ilk, setIlk] = useState(ayEkle(bugun, 1));
   const [hata, setHata] = useState("");
   async function gonder(): Promise<boolean> {
+    if (secimEksik("muvekkil", m)) return false;
     const t = tutarOku(tutar);
     if ("hata" in t) {
       setHata(t.hata);
@@ -209,12 +208,12 @@ export function AnlasmaFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sec
     }
     const paylar = bol(t.kurus, n);
     const taksitler = paylar.map((tutarPay, i) => ({ vade: ayEkle(ilk, i), tutar: tutarPay }));
-    const y = await komut.calistir("anlasmaKaydet", { muvekkil: m || (muvekkiller[0]?.kayit ?? ""), tutar: t.kurus, tur, taksitler });
+    const y = await komut.calistir("anlasmaKaydet", { muvekkil: m, tutar: t.kurus, tur, taksitler });
     setHata("");
     return alindi(y);
   }
   return (
-    <Cerceve baslik="Anlaşma ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Anlaşmayı kaydet" hata={hata}>
+    <Cerceve baslik="Anlaşma ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Anlaşmayı kaydet" hata={hata} devre={m === ""} ipucu={SECIM_ISTEGI.muvekkil}>
       <MuvekkilSecimi id="ah-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />
       <label className="small" htmlFor="ah-tur">Tür</label>
       <select id="ah-tur" className="select" value={tur} onChange={(e) => setTur(e.target.value)}>
@@ -237,17 +236,17 @@ export function AnlasmaFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sec
 }
 
 /** "Masraf ekle": an expense or an advance of one client. */
-export function MasrafFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Secenek[]; bugun: string; onKapat: () => void }) {
-  const [m, setM] = useState("");
+export function MasrafFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller: Secenek[]; bugun: string; on?: { muvekkil?: string }; onKapat: () => void }) {
+  const [m, setM] = useState(baslangicSecimi(on?.muvekkil));
   return (
     <Pencere baslik="Masraf ekle" onKapat={onKapat} disKapatir={false}>
-      <MasrafFormuGovde muvekkil={m || (muvekkiller[0]?.kayit ?? "")} bugun={bugun} ust={<MuvekkilSecimi id="mh-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />} onBitti={onKapat} onKapat={onKapat} />
+      <MasrafFormuGovde muvekkil={m} eksikNeden={SECIM_ISTEGI.muvekkil} bugun={bugun} ust={<MuvekkilSecimi id="mh-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />} onBitti={onKapat} onKapat={onKapat} />
     </Pencere>
   );
 }
 
 /** The fields of "Masraf ekle" for one müvekkil (and one dosya, when the expense is for it): nevi, day, amount, note. */
-export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat, ardisik, onArdisik }: { muvekkil: string; dosya?: string; bugun: string } & YeniFormOz) {
+export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat, ardisik, onArdisik, eksikNeden = "Önce müvekkili veya dosyayı seçin." }: { muvekkil: string; dosya?: string; bugun: string; /** The sentence shown while no client is chosen. */ eksikNeden?: string } & YeniFormOz) {
   const komut = useKomut();
   const [tarih, setTarih] = useState(bugun);
   const [nevi, setNevi] = useState("Masraf");
@@ -260,6 +259,7 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
   const o = useOturum();
   const odeyenler = o.magaza?.baglanti ? masrafOdeyenleri(o.magaza.baglanti) : [];
   async function gonder(): Promise<YeniBitti | null> {
+    if (secimEksik("muvekkil", muvekkil)) return null;
     const t = tutarOku(tutar);
     if ("hata" in t) {
       setHata(t.hata);
@@ -277,7 +277,7 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
     return formSonucu(y);
   }
   return (
-    <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Masrafı kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
+    <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Masrafı kaydet" hata={hata} devre={!muvekkil} ipucu={eksikNeden} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
       {ust}
       <MakbuzOku bugun={bugun} onTarih={setTarih} onTutar={(t) => { setTutar(t); setBelge("Var"); }} />
       <label className="small" htmlFor="mh-nevi">Nevi</label>

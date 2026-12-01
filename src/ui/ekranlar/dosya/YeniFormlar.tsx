@@ -9,6 +9,8 @@ import { useBildirim, useKomut, useOturum, useSorgu } from "../../kancalar";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { YazimNotu } from "../ortak/YazimNotu";
 import { KisiSecimi } from "../ortak/KisiSecimi";
+import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
+import { SecimAlani } from "../ortak/SecimAlani";
 
 const TURLER = [
   ["dava", "Dava", "Mahkeme"],
@@ -49,8 +51,8 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
   const okuma = useSorgu(ofisIzgara);
   const muvekkiller = muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli).filter((m) => !pasifMi(m.durum ?? ""));
   const [tur, setTur] = useState<(typeof TURLER)[number][0]>(TURLER.find((t) => t[0] === on?.tur)?.[0] ?? "dava");
-  const [m, setM] = useState(on?.muvekkil ?? "");
-  const adayMi = muvekkiller.find((x) => x.kayit === (m || (muvekkiller[0]?.kayit ?? "")))?.durum?.trim() === "Aday";
+  const [m, setM] = useState(baslangicSecimi(on?.muvekkil));
+  const adayMi = muvekkiller.find((x) => x.kayit === m)?.durum?.trim() === "Aday";
   const [mahkeme, setMahkeme] = useState(on?.mahkeme ?? "");
   const [esas, setEsas] = useState(on?.esas ?? "");
   const [karsi, setKarsi] = useState(on?.karsi ?? "");
@@ -65,7 +67,8 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m: m || (muvekkiller[0]?.kayit ?? ""), mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
+    if (secimEksik("muvekkil", m)) return;
+    const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m, mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
     const y = await komut.calistir("dosyaAc", girdi);
     if (!y) return;
     setOnay(onayIste(y.yanit));
@@ -103,10 +106,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
       <select id="yd-tur" className="select" value={tur} onChange={(e) => setTur(e.target.value as typeof tur)}>
         {TURLER.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
       </select>
-      <label className="small" htmlFor="yd-m">Müvekkil</label>
-      <select id="yd-m" className="select" value={m || (muvekkiller[0]?.kayit ?? "")} onChange={(e) => setM(e.target.value)}>
-        {muvekkiller.map((x) => <option key={x.kayit} value={x.kayit}>{x.ad} · {x.kayit}</option>)}
-      </select>
+      <SecimAlani id="yd-m" etiket="Müvekkil" bos="Müvekkil seçin" secenekler={muvekkiller.map((x) => ({ deger: x.kayit ?? "", ad: `${x.ad} · ${x.kayit}` }))} deger={m} onDegis={setM} />
       <label className="small" htmlFor="yd-merci">{merci}</label>
       <input id="yd-merci" className="input" value={mahkeme} onChange={(e) => setMahkeme(e.target.value)} />
       <YazimNotu tur="dosya" alan="merci" deger={mahkeme} dosyaTuru={tur} />
@@ -122,7 +122,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin}</label>
       ) : null}
       {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
-      <FormAlt dugme="Dosyayı kaydet" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} ipucu="Devam etmek için yukarıdaki kutuyu işaretleyin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme="Dosyayı kaydet" mesgul={komut.calisiyor || klasorde} devre={m === "" || (onay !== null && !onayli)} ipucu={m === "" ? SECIM_ISTEGI.muvekkil : "Devam etmek için yukarıdaki kutuyu işaretleyin."} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
     </form>
   );
 }

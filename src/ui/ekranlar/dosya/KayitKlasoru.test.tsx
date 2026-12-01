@@ -50,6 +50,7 @@ function menu(t: { oturum: Parameters<typeof OturumSaglayici>[0]["oturum"] }, ba
 
 async function dosyaAc() {
   const f = screen.getByRole("form", { name: "Yeni dosya" });
+  fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // the form starts on no client
   fireEvent.change(within(f).getByLabelText("Mahkeme"), { target: { value: "İst. 5. Asliye Ticaret" } });
   fireEvent.change(within(f).getByLabelText("Esas no"), { target: { value: "2026/77" } });
   await act(async () => {

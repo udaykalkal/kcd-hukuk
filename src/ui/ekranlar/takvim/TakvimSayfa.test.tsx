@@ -32,6 +32,7 @@ const ac = (t: SahteOturum) =>
 async function yeniDurusma(tarih: string, saat: string) {
   fireEvent.click(await screen.findByRole("button", { name: /Yeni kayıt/ }));
   const f = await screen.findByRole("form", { name: "Yeni duruşma" });
+  fireEvent.change(within(f).getByLabelText("Dosya"), { target: { value: "D-0001" } }); // the form starts on no dosya: it is chosen
   fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: tarih } });
   fireEvent.change(within(f).getByLabelText("Saat"), { target: { value: saat } });
   await act(async () => {

@@ -96,6 +96,7 @@ describe("Yeni", () => {
     menu(t, () => undefined, "Dosya");
     const f = screen.getByRole("form", { name: "Yeni dosya" });
     const doldur = () => {
+      fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // the form starts on no client
       fireEvent.change(within(f).getByLabelText("Mahkeme"), { target: { value: "İst. 5. Asliye Ticaret" } });
       fireEvent.change(within(f).getByLabelText("Esas no"), { target: { value: "2026/77" } });
     };
@@ -107,6 +108,7 @@ describe("Yeni", () => {
     cleanup();
     menu(t, () => undefined, "Dosya");
     const g = screen.getByRole("form", { name: "Yeni dosya" });
+    fireEvent.change(within(g).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
     fireEvent.change(within(g).getByLabelText("Mahkeme"), { target: { value: "İst. 5. Asliye Ticaret" } });
     fireEvent.change(within(g).getByLabelText("Esas no"), { target: { value: "2026/77" } });
     await act(async () => {

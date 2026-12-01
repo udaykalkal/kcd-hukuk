@@ -44,6 +44,7 @@ describe("Mali", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
     const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
+    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
     fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
     await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
@@ -56,6 +57,7 @@ describe("Mali", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
     const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
+    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "abc" } });
     fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
     expect(await within(f).findByRole("alert")).toBeTruthy();
@@ -68,6 +70,7 @@ describe("Mali", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Anlaşmalar" }));
     fireEvent.click(screen.getByRole("button", { name: /Anlaşma ekle/ }));
     const f = await screen.findByRole("dialog", { name: "Anlaşma ekle" });
+    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
     fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
     fireEvent.change(within(f).getByLabelText("Taksit sayısı"), { target: { value: "3" } });
     fireEvent.click(within(f).getByRole("button", { name: "Anlaşmayı kaydet" }));
@@ -90,6 +93,7 @@ describe("Mali", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Masraf" }));
     fireEvent.click(screen.getByRole("button", { name: /Masraf ekle/ }));
     const f = await screen.findByRole("dialog", { name: "Masraf ekle" });
+    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "450,00" } });
     fireEvent.click(within(f).getByRole("button", { name: "Masrafı kaydet" }));
     await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.masraf ?? "", "MASRAF DEFTERİ")).toHaveLength(3));
@@ -101,6 +105,7 @@ describe("Mali", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
     const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
+    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
     fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
     await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));

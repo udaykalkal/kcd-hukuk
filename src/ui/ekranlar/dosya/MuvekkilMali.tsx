@@ -361,8 +361,8 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
       {detay?.tahsilat ? <TahsilatDetay t={detay.tahsilat} onKapat={() => setDetay(null)} /> : null}
       {detay?.masraf ? <MasrafDetay m={detay.masraf} onKapat={() => setDetay(null)} /> : null}
       {form === "tahsilat" ? <TahsilatFormu muvekkiller={secenekler} bugun={bugun} on={{ muvekkil: no }} onKapat={() => setForm(null)} /> : null}
-      {form === "masraf" ? <MasrafFormu muvekkiller={secenekler} bugun={bugun} onKapat={() => setForm(null)} /> : null}
-      {form === "anlasma" ? <AnlasmaFormu muvekkiller={secenekler} bugun={bugun} onKapat={() => setForm(null)} /> : null}
+      {form === "masraf" ? <MasrafFormu muvekkiller={secenekler} bugun={bugun} on={{ muvekkil: no }} onKapat={() => setForm(null)} /> : null}
+      {form === "anlasma" ? <AnlasmaFormu muvekkiller={secenekler} bugun={bugun} on={{ muvekkil: no }} onKapat={() => setForm(null)} /> : null}
     </div>
   );
 }

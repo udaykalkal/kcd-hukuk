@@ -10,7 +10,8 @@ import { bellekDustu } from "../../servis/acik";
 import { taslakDeposu, taslakKisiKoy, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
 import { buroEkipGorunumu } from "../../oturum/ayarVeri";
 import { ofisIzgara } from "../../oturum/ortak";
-import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
+import { dosyaBul } from "../../alan/dosya/sorgular";
+import { dosyaninMuvekkili } from "../ekranlar/ortak/KayitSecici";import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
 import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
@@ -73,7 +74,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   // "Yeni" opened from a dosya or müvekkil page starts with that record chosen
   const kay = yer === "dosyalar" || yer === "muvekkiller" ? kayitOku(adres) : null;
   const rotaBaglami = useRef<YeniBaglami>({});
-  rotaBaglami.current = kay ? (kay.tur === "dosya" ? { dosya: kay.no } : { muvekkil: kay.no }) : {};
+  // an open dosya brings its müvekkil too, so a form that asks for the client starts on it (context contract, R 8-A)
+  const acikDosyaMuvekkili = kay?.tur === "dosya" ? dosyaninMuvekkili(dosyaBul(okuma, kay.no)?.satir) : "";
+  rotaBaglami.current = kay ? (kay.tur === "dosya" ? { dosya: kay.no, ...(acikDosyaMuvekkili ? { muvekkil: acikDosyaMuvekkili } : {}) } : { muvekkil: kay.no }) : {};
   const yeniAc = useCallback((kalem = "", baglam?: YeniBaglami) => {
     setYeniKalem(kalem);
     setYeniBaglami(baglam ?? rotaBaglami.current);

@@ -140,6 +140,9 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   const dosyaSatiri = dosyaBul(okuma, dosyaNo);
   const muvekkilNo = secim?.tur === "muvekkil" ? secim.no : dosyaninMuvekkili(dosyaSatiri?.satir);
 
+  // a new dosya starts on the müvekkil of the open record (the open müvekkil, or the one of the open dosya), else on none
+  const yeniDosyaMuvekkili = baglamMuvekkil ?? (baglamDosya ? dosyaninMuvekkili(dosyaBul(okuma, baglamDosya)?.satir) : "");
+
   function kalemSec(ad: string) {
     setKalem(ad);
     setArdisik(false);
@@ -208,7 +211,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
           <KayitSecici dosya={s.dosya} muvekkil={s.muvekkil} deger={secim} onSec={setSecim} bugun={bugun(gun)} />
         </div>
       ) : null}
-      {yazabilir && kalem === "Dosya" ? <YeniDosyaFormu {...ortak} {...(baglam?.on ? { on: baglam.on } : {})} /> : null}
+      {yazabilir && kalem === "Dosya" ? <YeniDosyaFormu {...ortak} on={{ ...(yeniDosyaMuvekkili ? { muvekkil: yeniDosyaMuvekkili } : {}), ...baglam?.on }} /> : null}
       {yazabilir && kalem === "Müvekkil" ? <YeniMuvekkilFormu {...ortak} {...(baglam?.on?.ad ? { adOn: baglam.on.ad } : {})} /> : null}
       {yazabilir && kalem === "Duruşma" ? <DurusmaFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
       {yazabilir && kalem === "Görev" ? <GorevFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}

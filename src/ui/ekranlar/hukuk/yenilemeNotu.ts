@@ -1,6 +1,5 @@
-import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { bilirkisiDonemi } from "../../../alan/hukuk/bilirkisiTarife";
-import { ucretDonemi } from "../../../alan/hukuk/ucretDonemi";
+import { ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
+import { bilirkisiDonemi } from "../../../servis/hesapla";
 
 /** Tables the office enters once a year. */
 const YILLIK = new Set(["yasal-faiz", "ttk-1530", "gecikme-zammi", "gelir-vergisi", "gelir-vergisi-ucret-disi", "harclar", "icra-harclari"]); // katman: baslik-degil

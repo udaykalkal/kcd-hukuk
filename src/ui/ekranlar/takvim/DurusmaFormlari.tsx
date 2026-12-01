@@ -10,6 +10,8 @@ import { YazimNotu } from "../ortak/YazimNotu";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { KisilerSecimi } from "../ortak/KisilerSecimi";
 import { useYeni } from "../../app/yeniBaglam";
+import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
+import { SecimAlani } from "../ortak/SecimAlani";
 
 /** What the edit forms of a duruşma start from. */
 export interface DurusmaIlk {
@@ -36,7 +38,7 @@ function kendimEkle(d: TakvimDegeri, kisa: string): TakvimDegeri {
   return kisa && !d.kisiler.includes(kisa) ? { ...d, kisiler: [kisa, ...d.kisiler] } : d;
 }
 
-export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi?: Date; ilk?: DurusmaIlk; duzenle?: { kayitNo: string; mod: "tarih" | "alan" }; onTarih?: () => void } & YeniFormOz) {
+export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti, onKapat, ardisik, onArdisik, eksikNeden = "Önce hangi dosya olduğunu seçin." }: { dosya: string; simdi?: Date; ilk?: DurusmaIlk; duzenle?: { kayitNo: string; mod: "tarih" | "alan" }; onTarih?: () => void; /** The sentence shown while no dosya is chosen. */ eksikNeden?: string } & YeniFormOz) {
   const komut = useKomut();
   const [tarih, setTarih] = useState(ilk?.tarih ?? "");
   const [saat, setSaat] = useState(ilk?.saat ?? "");
@@ -59,6 +61,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
+    if (!duzenle && secimEksik("dosya", dosya)) return;
     if (duzenle) {
       const y = duzenle.mod === "tarih"
         ? await komut.calistir("durusmaTasi", { kayitNo: duzenle.kayitNo, tarih, saat, ...(onayla ? { kuskuOnay: true } : {}) })
@@ -126,29 +129,22 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
       ) : null}
       {takvimGoster ? <TakvimSecimi tur="durusma" yeni={!duzenle} dosya={dosya} gun={tarih || "x"} sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /> : null}
       {sor ? <label className="small"><input type="checkbox" checked={onayla} onChange={(e) => setOnayla(e.target.checked)} /> Yine de kaydet</label> : null}
-      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı kaydet"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={sor && !onayla ? "Devam etmek için “Yine de kaydet” kutusunu işaretleyin." : duzenle ? "Yeni günü yazın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı kaydet"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={sor && !onayla ? "Devam etmek için “Yine de kaydet” kutusunu işaretleyin." : duzenle ? "Yeni günü yazın." : eksikNeden} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }
 
 /** "Yeni duruşma" on Takvim: the same fields, with a drop-down of the office's dosyalar above them. */
-export function DurusmaEkleFormu({ onKapat, tarih }: { onKapat: () => void; tarih?: string }) {
+export function DurusmaEkleFormu({ onKapat, tarih, dosya: acikDosya }: { onKapat: () => void; tarih?: string; /** The dosya that is open, if any: the form starts on it. Otherwise it starts on nothing. */ dosya?: string }) {
   const okuma = useSorgu(ofisIzgara);
   const dosyalar = okuma ? [...dosyaSatirlari(okuma, "dava"), ...dosyaSatirlari(okuma, "icra"), ...dosyaSatirlari(okuma, "sorusturma")] : [];
-  const [dosya, setDosya] = useState("");
-  const secili = dosya || (dosyalar[0]?.kayit ?? "");
+  const [dosya, setDosya] = useState(baslangicSecimi(acikDosya));
   return (
     <DurusmaFormu
-      dosya={secili}
+      dosya={dosya}
+      eksikNeden={SECIM_ISTEGI.dosya}
       {...(tarih ? { ilk: { tarih, saat: "", sekil: "", yer: "", not: "" } } : {})}
-      ust={
-        <>
-          <label className="small" htmlFor="dk-dosya">Dosya</label>
-          <select id="dk-dosya" className="select" value={secili} onChange={(e) => setDosya(e.target.value)}>
-            {dosyalar.map((d) => <option key={d.kayit} value={d.kayit}>{d.kayit} · {gorunenMahkeme(d.merci ?? "")}</option>)}
-          </select>
-        </>
-      }
+      ust={<SecimAlani id="dk-dosya" etiket="Dosya" bos="Dosya seçin" secenekler={dosyalar.map((d) => ({ deger: d.kayit ?? "", ad: `${d.kayit} · ${gorunenMahkeme(d.merci ?? "")}` }))} deger={dosya} onDegis={setDosya} />}
       onBitti={onKapat}
       onKapat={onKapat}
     />
