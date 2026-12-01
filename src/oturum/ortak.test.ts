@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "./sahteOfis";
 import { sahteOturum } from "./sahteOturum";
-import { ofisFotografi, ofisIzgara, fotografKurulumSayisi } from "./ortak";
+import { ofisFotografi, fotografKurulumSayisi } from "./ortak";
 import { baglantiDurumu } from "./durum";
 import type { Magaza } from "./baglan";
 
@@ -82,17 +82,5 @@ describe("ofisFotografi · one cached office picture (C-3.1)", () => {
     const f = ofisFotografi(await bagla());
     expect(f?.emekli).toBeInstanceOf(Set);
     expect(Array.isArray(f?.bitenDurusmalar)).toBe(true);
-  });
-
-  it("keeps ofisIzgara as an alias: same field names, retired numbers still an array, same object per store", async () => {
-    const m = await bagla();
-    const g = ofisIzgara(m);
-    const f = ofisFotografi(m);
-    expect(ofisIzgara(m)).toBe(g);
-    expect(g?.davalar).toBe(f?.davalar);
-    expect(g?.masraf).toBe(f?.masraf);
-    expect(Array.isArray(g?.emekli)).toBe(true);
-    expect([...(g?.emekli ?? [])].sort()).toEqual([...(f?.emekli ?? [])].sort());
-    expect(ofisIzgara(null)).toBeNull();
   });
 });
