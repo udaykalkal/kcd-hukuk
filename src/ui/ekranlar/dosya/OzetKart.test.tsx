@@ -51,3 +51,15 @@ describe("Dava özeti: what the card says after Kaydet (result contract)", () =>
     expect(screen.queryByText("Kaydedildi.")).toBeNull();
   });
 });
+
+describe("the card is named after the kind of file (2.9)", () => {
+  it.each([["dava", "Dava özeti"], ["icra", "Takip özeti"], ["sorusturma", "Soruşturma özeti"], ["arabuluculuk", "Arabuluculuk özeti"]] as const)("%s → %s", async (tur, baslik) => {
+    const t = await hazir();
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <OzetKart dosyaNo="D-0001" klasor="" okunan={null} simdi={new Date("2026-11-24T07:00:00Z")} tur={tur} />
+      </OturumSaglayici>,
+    );
+    expect(screen.getByRole("region", { name: baslik })).toBeTruthy();
+  });
+});

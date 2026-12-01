@@ -286,7 +286,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onKaldir: () => setKaldirFormu(true),
                 onDurum: () => setDurumFormu({}),
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
-                onGecmis: () => setSekme("gecmis"),
                 onYazdir: () => setCikti(true),
                 onRapor: () => setRapor(true),
                 onTur: () => setTurFormu(true),
