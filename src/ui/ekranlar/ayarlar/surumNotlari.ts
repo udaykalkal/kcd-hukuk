@@ -14,7 +14,7 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     maddeler: [
       "Yapay zekâya gitmeden önce gizlenen numaralar genişledi: eğik çizgili telefonlar, yabancı telefonlar, her ülkenin IBAN'ı ve vergi numaraları. Esas numarası ve tutarlar bozulmaz.",
       "Modele gitmeyen bir istek için gerçek neden gösterilir ve nedene uyan tek bir düğme çıkar.",
-      "Vergi cezası indiriminde son gün tatile denk gelirse ilk iş gününe kayar; iki süre ekranı aynı tebliğ türüyle başlar.",
+      "Süre ekranlarında tebliğ türünü siz seçersiniz, seçene kadar son gün hesaplanmaz; vergi cezası indiriminde tatile denk gelen son gün ilk iş gününe kayar ve güvenli gün de gösterilir; Yİ-ÜFE'de edinme tarafı edinmeden önceki ayın endeksidir.",
       "Asistan Sor · Yaz · İncele ile açılır; Emsal sohbetin yanında açılır; Bugün'de uyarılar tek şerittedir; Anlaşmalar sekmesinde arama vardır.",
       "UYAP'ta ödeme emri, icra emri, haciz ihbarnamesi, istinaf, temyiz ve muhtıra türleri tanınır. “Karşı tarafa cevap” kaldırıldı.",
     ],
