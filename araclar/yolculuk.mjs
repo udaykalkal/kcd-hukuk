@@ -306,7 +306,6 @@ const YOLCULUKLAR = [
       await sayfa.goto(u.toString());
       await sayfa.getByRole("button", { name: "Yeni", exact: true }).click();
       const menu = sayfa.getByRole("dialog", { name: "Yeni" });
-      await menu.getByRole("tab", { name: "Kayıt" }).click();
       await menu.getByRole("button", { name: "Müvekkil", exact: true }).click();
       const form = menu.getByRole("form", { name: "Yeni müvekkil" });
       await form.getByLabel("Ad / unvan").fill("Mavi Gıda A.Ş.");
