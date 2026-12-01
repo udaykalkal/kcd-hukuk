@@ -2,6 +2,7 @@ import type { Taslak } from "../../../alan/belge/sorgular";
 import type { Kanal } from "../../../alan/belge/sorgular";
 import type { Bicim } from "../../../servis/disaAktar";
 import type { IctihatPlug } from "../../../servis/ictihat";
+import { NedenSatiri } from "../../ds";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
 import type { Pencere } from "./belgeSekmeler";
@@ -41,6 +42,8 @@ export function BelgePencereleri({
           plug={ictihatPlug}
           onKapat={() => setIctihatAcik(false)}
           eylemler={(k) => (
+            <>
+            {k.secilen.trim() ? null : <NedenSatiri neden="Önce karardan bir bölüm seçin." />}
             <button
               type="button"
               className="btn sm primary"
@@ -51,6 +54,7 @@ export function BelgePencereleri({
             >
               Dilekçeye ekle
             </button>
+            </>
           )}
         />
       ) : null}

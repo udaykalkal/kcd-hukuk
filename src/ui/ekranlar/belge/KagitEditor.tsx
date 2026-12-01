@@ -20,9 +20,10 @@ import {
   type Paragraf,
   type Secim,
 } from "../../../alan/belge/sorgular";
-import { AgentKarti, ParagrafYan, SablonSatiri } from "./BelgeParagraf";
+import { ParagrafYan, SablonSatiri } from "./BelgeParagraf";
 import { KARAR_SURUKLE } from "./BelgeIctihat";
-import { SecimCubugu, SecimKarti } from "./SecimAgent";
+import { SecimBalon, SecimKarti } from "./SecimAgent";
+import { balonYeri, type BalonYeri } from "./secimBalonYeri";
 import { KagitAraclari } from "./KagitAraclari";
 import { KagitDock } from "./KagitDock";
 import { beforeInputIsle, disaridanEkle as disaridanEkleIsle, kopyalaIsle, secilenMetin as secilenMetinIsle, secimiDegistir as secimiDegistirIsle, yapistirIsle, type KagitBaglami } from "./kagitGirdi";
@@ -39,19 +40,13 @@ export type { KagitIslemleri } from "./kagitYardim";
 export function KagitEditor({
   taslakId,
   paragraflar,
-  oneri,
   duzenlenebilir,
   modelli,
-  akisId,
-  akis,
-  hata,
-  islem,
   onDegis,
   onOdak,
   odakIste,
   islemRef,
   onKararBirak,
-  talimatGecmisi,
   sablon,
   ek,
   asistanAlani,
@@ -65,30 +60,20 @@ export function KagitEditor({
   const sonSecim = useRef<Secim | null>(null);
   const [secim, setSecim] = useState<Secim | null>(null);
   const [yanId, setYanId] = useState<string | null>(null);
-  const [soru, setSoru] = useState<string | null>(null);
   const sarmaRef = useRef<HTMLDivElement>(null);
   const [cubukAcik, setCubukAcik] = useState(false);
-  const [cubukYeri, setCubukYeri] = useState<{ top: number; left: number } | null>(null);
+  const [cubukYeri, setCubukYeri] = useState<BalonYeri | null>(null);
   const [, yenile] = useReducer((n: number) => n + 1, 0);
 
   // the latest props for the listeners that are attached once
-  const son = useRef({ duzenlenebilir, onDegis, onOdak, oneri });
-  son.current = { duzenlenebilir, onDegis, onOdak, oneri };
-
-  function hedefIsaretle() {
-    const kok = kokRef.current;
-    if (!kok) return;
-    const o = son.current.oneri;
-    const hedef = o && o.model !== undefined ? o.paragrafId : null;
-    for (const b of Array.from(kok.children)) b.classList.toggle("target", hedef !== null && b.getAttribute("data-id") === hedef);
-  }
+  const son = useRef({ duzenlenebilir, onDegis, onOdak });
+  son.current = { duzenlenebilir, onDegis, onOdak };
 
   /** Draws the paragraphs on the page and puts the selection back. */
   function ciz(par: readonly Paragraf[], s: Secim | null) {
     const kok = kokRef.current;
     if (!kok) return;
     kok.innerHTML = htmlOlustur(par, { bosluk: true, onek: `bw-${taslakId}-`, varsayilanHiza: true });
-    hedefIsaretle();
     if (s) secimYaz(kok, s);
   }
 
@@ -97,8 +82,6 @@ export function KagitEditor({
     // only when the page is first made
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(hedefIsaretle, [oneri]);
 
   // a change that did not come from here: the Agent's proposal applied, a version restored, a field filled, a quotation added
   useEffect(() => {
@@ -113,15 +96,28 @@ export function KagitEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paragraflar]);
 
-  /** The bar hangs just under the selected words, inside the paper's column. */
+  /** The bubble hangs just under the selected words and stays inside the paper (`balonYeri`). */
   function cubukKonumla(kok: HTMLElement) {
     const sarma = sarmaRef.current;
     const sel = window.getSelection();
     if (!sarma || !sel || typeof sel.getRangeAt !== "function" || sel.rangeCount === 0 || sel.isCollapsed) return;
     const r = sel.getRangeAt(0).getBoundingClientRect?.();
-    const k = sarma.getBoundingClientRect();
     if (!r || !kok.contains(sel.anchorNode)) return;
-    setCubukYeri({ top: Math.max(r.bottom - k.top + 8, 0), left: Math.min(Math.max(r.left - k.left, 0), Math.max(k.width - 580, 0)) });
+    setCubukYeri(balonYeri(r, sarma.getBoundingClientRect(), kok.getBoundingClientRect()));
+  }
+
+  /** The paragraph's handle and Ctrl+J: the whole paragraph is selected and the same bubble opens over it. */
+  function paragrafiDuzelt(id: string | null) {
+    const kok = kokRef.current;
+    const i = id === null ? 0 : parRef.current.findIndex((p) => p.id === id);
+    const p = parRef.current[i];
+    if (!kok || !p || p.metin.trim() === "") return;
+    const s: Secim = { bas: { p: i, o: 0 }, son: { p: i, o: p.metin.length } };
+    secimYaz(kok, s);
+    sonSecim.current = s;
+    setSecim(s);
+    setCubukAcik(true);
+    cubukKonumla(kok);
   }
 
   useEffect(() => {
@@ -269,7 +265,7 @@ export function KagitEditor({
     else if (k === "u" || kod === "KeyU") eylem(() => isaretDegistir("a"));
     else if (k === "z" || kod === "KeyZ") eylem(e.shiftKey ? ileri : geri);
     else if (k === "y" || kod === "KeyY") eylem(ileri);
-    else if ((k === "j" || kod === "KeyJ") && modelli && akis === null) eylem(() => setSoru(yanId ?? parRef.current[0]?.id ?? null));
+    else if ((k === "j" || kod === "KeyJ") && modelli && secimAgent && !secimAgent.durum.akis) eylem(() => paragrafiDuzelt(yanId ?? parRef.current[0]?.id ?? null));
   }
 
   const kopyala = (e: ReactClipboardEvent<HTMLElement>, kes: boolean) => kopyalaIsle(baglam, e, kes);
@@ -278,43 +274,19 @@ export function KagitEditor({
   const p0 = secim ? paragraflar[secim.bas.p] : undefined;
   const isaret = secim ? isaretDurumu(paragraflar, secim) : { k: false, i: false, a: false };
   const hiza = p0?.hiza ?? (secim ? (rolHizalari(paragraflar)[secim.bas.p] ?? "sol") : "sol");
-  const hedef = oneri && oneri.model !== undefined ? oneri : null;
-  const kartId = soru ?? akisId ?? hata?.id ?? hedef?.paragrafId ?? null;
-  const kartSira = kartId === null ? -1 : paragraflar.findIndex((p) => p.id === kartId);
-  const kartParagraf = kartSira >= 0 ? paragraflar[kartSira] : undefined;
-
-  const kartGorunur = kartId !== null && !!kartParagraf && (soru !== null || !!akis || !!hata || !!hedef);
-  const dockVar = kartGorunur || !!ek;
+  const dockVar = !!ek;
   const [dockAcik, setDockAcik] = useState(false);
-  // every draft starts with the dock closed; only the button or a proposal opens it, never a resize
+  // every draft starts with the dock closed; only the button opens it, never a resize
   useEffect(() => {
     setDockAcik(false);
   }, [taslakId]);
-  useEffect(() => {
-    if (kartGorunur) setDockAcik(true);
-  }, [kartGorunur, kartId]);
-
-  const kart = kartId !== null && kartParagraf && (soru !== null || akis || hata || hedef) ? (
-        <AgentKarti
-          key={`${taslakId}-${kartId}`}
-          id={kartId}
-          gecmis={talimatGecmisi ?? []}
-          ozet={`Paragraf ${kartSira + 1}: ${kartParagraf.metin.slice(0, 50)}${kartParagraf.metin.length > 50 ? "…" : ""}`}
-          soruAcik={soru === kartId}
-          akis={akisId === kartId ? akis : null}
-          hata={hata?.id === kartId ? hata.metin : ""}
-          oneri={hedef?.paragrafId === kartId ? hedef : null}
-          islem={islem}
-          onSoruKapat={() => setSoru(null)}
-        />
-      ) : null;
-  const secimKarti = secimAgent && (secimAgent.durum.akis || secimAgent.durum.hata || secimAgent.durum.oneri) ? <SecimKarti durum={secimAgent.durum} islem={secimAgent.islem} /> : null;
-  const panelGerekli = kartGorunur || Boolean(secimKarti);
+  const secimKarti = secimAgent && (secimAgent.durum.akis || secimAgent.durum.hata || secimAgent.durum.red || secimAgent.durum.oneri) ? <SecimKarti durum={secimAgent.durum} islem={secimAgent.islem} /> : null;
+  const panelGerekli = Boolean(secimKarti);
   useEffect(() => {
     if (panelGerekli && asistanAlani !== undefined) onAsistan?.();
-  }, [panelGerekli, kartId]);
+  }, [panelGerekli]);
   return (
-    <div className="bw-kab" onKeyDown={(e) => { if (e.key === "Escape" && secimAgent) { setCubukAcik(false); if (secimAgent.durum.oneri || secimAgent.durum.hata) secimAgent.islem.vazgec(); } }} data-dock={dockVar ? (dockAcik ? "acik" : "kapali") : "yok"} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); setCubukAcik(false); son.current.onOdak(null); } }}>
+    <div className="bw-kab" onKeyDown={(e) => { if (e.key === "Escape" && secimAgent) { setCubukAcik(false); if (secimAgent.durum.oneri || secimAgent.durum.hata || secimAgent.durum.red) secimAgent.islem.vazgec(); } }} data-dock={dockVar ? (dockAcik ? "acik" : "kapali") : "yok"} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); setCubukAcik(false); son.current.onOdak(null); } }}>
       {duzenlenebilir ? (
         <KagitAraclari g={{ p0, isaret, hiza, gerilebilir: gecmis.current.geri.length > 0, yinelenebilir: gecmis.current.ileri.length > 0, uygula, isaretDegistir, hizala, geri, ileri }} />
       ) : null}
@@ -347,7 +319,7 @@ export function KagitEditor({
               sira={yanSira}
               adet={paragraflar.length}
               modelli={modelli}
-              agentMesgul={akis !== null}
+              mesgul={Boolean(secimAgent?.durum.akis)}
               onTasi={(yon) => {
                 const par = [...parRef.current];
                 const a = par[yanSira];
@@ -362,12 +334,12 @@ export function KagitEditor({
                 const par = parRef.current.filter((_, i) => i !== yanSira);
                 degistir(par, imlec(Math.min(yanSira, par.length - 1), 0), "yapi");
               }}
-              onAgent={() => setSoru(yanId)}
+              onDuzelt={() => paragrafiDuzelt(yanId)}
             />
           </div>
         ) : null}
-        {secimAgent && duzenlenebilir && modelli && cubukAcik && secim && !secimBosMu(secimDuzelt(paragraflar, secim)) && !secimAgent.durum.akis && !secimAgent.durum.oneri && !secimAgent.durum.hata ? (
-          <SecimCubugu
+        {secimAgent && duzenlenebilir && modelli && cubukAcik && secim && !secimBosMu(secimDuzelt(paragraflar, secim)) && !secimAgent.durum.akis && !secimAgent.durum.oneri && !secimAgent.durum.hata && !secimAgent.durum.red ? (
+          <SecimBalon
             konum={cubukYeri}
             gecmis={secimAgent.durum.gecmis}
             onIste={(talimat, adet, tumBelge) => {
@@ -381,9 +353,9 @@ export function KagitEditor({
       {sablon ? <SablonSatiri sapma={sablon.sapma} donuldu={sablon.donuldu} notlar={sablon.notlar} onDuzelt={sablon.onDuzelt} onGeriAl={sablon.onGeriAl} /> : null}
       {asistanAlani === undefined ? secimKarti : null}
       </div>
-      {asistanAlani && (kart || secimKarti) ? createPortal(<>{kart}{secimKarti}</>, asistanAlani) : null}
+      {asistanAlani && secimKarti ? createPortal(secimKarti, asistanAlani) : null}
       {asistanAlani === undefined && dockVar ? (
-        <KagitDock dockAcik={dockAcik} setDockAcik={setDockAcik} kart={kart} ek={ek} />
+        <KagitDock dockAcik={dockAcik} setDockAcik={setDockAcik} kart={null} ek={ek} />
       ) : null}
     </div>
   );

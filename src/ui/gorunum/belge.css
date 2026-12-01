@@ -539,7 +539,7 @@
 
 .sk-sablon-yan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 
-/* the Agent over selected words: a small bar under the words, and the alternatives under the paper */
+/* the Asistan over selected words or a paragraph: one bubble under the words (inside the paper), and the alternatives under the paper */
 
 .bw-sc { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: 4px; width: min(520px, calc(100% - 56px)); box-sizing: border-box; padding: 6px; font-family: var(--font-ui); background: var(--surface); border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); box-shadow: var(--shadow-overlay); animation: toast-in var(--t-mid) var(--ease); }
 
@@ -547,7 +547,14 @@
 
 .bw-sc-sira .input { flex: 1 1 180px; min-width: 0; }
 
-.bw-sc-coklu { color: var(--accent); font-weight: 600; }
+.bw-sc-anahtar { justify-content: space-between; }
+
+.bw-sc-coklu[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent); }
+
+/* the last instructions show only while the free line is in use */
+.bw-sc-gecmis { display: none; }
+
+.bw-sc:focus-within .bw-sc-gecmis { display: flex; }
 
 .bw-sc-chip { border: 0; border-radius: 999px; padding: 3px 10px; background: var(--accent-wash); color: var(--accent); font-size: var(--fs-13); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 
@@ -567,8 +574,8 @@
 
 .bw-sk .diff-h .grow { flex: 1; }
 
-@media (max-width: 1199px) {
-  .bw-sc { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: 132px; width: auto; }
+@media (max-width: 599px) {
+  .bw-sc { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: 132px; width: auto !important; }
   .bw-sk { bottom: 132px; }
 }
 

@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { SECENEK_VARSAYILAN, SECIM_EYLEMLERI, type Secim } from "../../../alan/belge/sorgular";
-import { Ikon } from "../../app/Ikon";
+import { SECIM_EYLEMLERI, type Secim } from "../../../alan/belge/sorgular";
+import type { HataKodu } from "../../../cekirdek/hata";
+import { ModelHataKarti } from "../ortak/ModelHataKarti";
+import type { BalonYeri } from "./secimBalonYeri";
 
-/** The Agent's alternatives for the words the lawyer selected, and what was done with them. */
+/** The Asistan's alternatives for the words the lawyer selected, and what was done with them. */
 export interface SecimOneri {
   /** Where the words are now (they move when an alternative is put in). */
   aralik: Secim;
@@ -27,6 +29,8 @@ export interface SecimOneri {
 export interface SecimDurum {
   akis: { akan: string; dusunuyor: boolean; gecen: number; coklu: boolean } | null;
   hata: string;
+  /** The model could not answer: the one error card shows the real reason. */
+  red?: { kod: HataKodu; p?: Record<string, string> | undefined } | null;
   oneri: SecimOneri | null;
   /** The lawyer's recent instructions for this draft, newest first. */
   gecmis: readonly string[];
@@ -40,42 +44,57 @@ export interface SecimIslemleri {
   vazgec(): void;
 }
 
-/** The small bar over selected words: five quick actions, "3 seçenek", and a box to tell the Agent anything. */
-export function SecimCubugu({ konum, gecmis, onIste }: { konum: { top: number; left: number } | null; gecmis: readonly string[]; onIste(talimat: string, adet: number, tumBelge: boolean): void }) {
+/** The four presets of the bubble: a name the lawyer reads, and the instruction the model gets (the office's own wording of the engine's list). */
+const HAZIRLAR: readonly { ad: string; talimat: string }[] = [
+  { ad: "Sadeleştir", talimat: hazirTalimat("Sadeleştir") },
+  { ad: "Güçlendir", talimat: hazirTalimat("Güçlendir") },
+  { ad: "Kısalt", talimat: hazirTalimat("Kısalt") },
+  { ad: "Resmî dile çevir", talimat: hazirTalimat("Hukuki dili düzelt") },
+];
+function hazirTalimat(ad: string): string {
+  return SECIM_EYLEMLERI.find((e) => e.ad === ad)?.talimat ?? ad;
+}
+
+/**
+ * The one bubble over the selected words or the current paragraph: four presets, a free line, and two quiet switches
+ * ("3 seçenek", "Tüm belgeyle"). It hangs under the words and never leaves the paper (`balonYeri`).
+ */
+export function SecimBalon({ konum, gecmis, onIste }: { konum: BalonYeri | null; gecmis: readonly string[]; onIste(talimat: string, adet: number, tumBelge: boolean): void }) {
   const [yazi, setYazi] = useState("");
   const [tumBelge, setTumBelge] = useState(false);
+  const [uc, setUc] = useState(false);
   const tut = (e: { preventDefault(): void }) => e.preventDefault();
-  const gonder = (talimat: string, adet: number) => {
-    onIste(talimat, adet, tumBelge);
+  const gonder = (talimat: string) => {
+    onIste(talimat, uc ? 3 : 1, tumBelge);
     setYazi("");
   };
   return (
-    <div className="bw-sc" role="toolbar" aria-label="Seçili metin için Agent" style={konum ? { top: konum.top, left: konum.left } : undefined}>
+    <div className="bw-sc" role="toolbar" aria-label="Seçili metin için Asistan" style={konum ? { top: konum.top, left: konum.left, width: konum.width } : undefined}>
       <div className="bw-sc-sira">
-        {SECIM_EYLEMLERI.map((e) => (
-          <button key={e.ad} type="button" className="btn ghost sm" onMouseDown={tut} onClick={() => gonder(e.talimat, 1)}>{e.ad}</button>
+        {HAZIRLAR.map((e) => (
+          <button key={e.ad} type="button" className="btn ghost sm" onMouseDown={tut} onClick={() => gonder(e.talimat)}>{e.ad}</button>
         ))}
-        <button type="button" className="btn ghost sm bw-sc-coklu" onMouseDown={tut} onClick={() => gonder(yazi.trim() || SECENEK_VARSAYILAN, 3)}>
-          <Ikon ad="spark" sm />3 seçenek
-        </button>
       </div>
       <form
         className="bw-sc-sira"
         onSubmit={(e) => {
           e.preventDefault();
-          if (yazi.trim()) gonder(yazi.trim(), 1);
+          if (yazi.trim()) gonder(yazi.trim());
         }}
       >
-        <input className="input" aria-label="Agent’a söyle" placeholder="Agent’a söyle…" value={yazi} onChange={(e) => setYazi(e.target.value)} />
+        <input className="input" aria-label="Asistana söyle" placeholder="Ne yapılsın?" value={yazi} onChange={(e) => setYazi(e.target.value)} />
         <button type="submit" className="btn sm" disabled={!yazi.trim()}>Gönder</button>
       </form>
-      <label className="small muted bw-sc-tum" onMouseDown={tut} title="Seçili metinle birlikte belgenin tamamı modele gönderilir; kapalıyken yalnız seçim ve çevresindeki paragraflar gider.">
-        <input type="checkbox" checked={tumBelge} onChange={(e) => setTumBelge(e.target.checked)} /> Tüm belgeyle
-      </label>
+      <div className="bw-sc-sira bw-sc-anahtar">
+        <button type="button" className="btn ghost sm bw-sc-coklu" aria-pressed={uc} onMouseDown={tut} onClick={() => setUc(!uc)}>3 seçenek</button>
+        <label className="small muted bw-sc-tum" onMouseDown={tut} title="Seçili metinle birlikte belgenin tamamı modele gönderilir; kapalıyken yalnız seçim ve çevresindeki paragraflar gider.">
+          <input type="checkbox" checked={tumBelge} onChange={(e) => setTumBelge(e.target.checked)} /> Tüm belgeyle
+        </label>
+      </div>
       {gecmis.length ? (
         <div className="bw-sc-sira bw-sc-gecmis">
           {gecmis.slice(0, 3).map((t) => (
-            <button key={t} type="button" className="btn ghost sm bw-sc-chip" onMouseDown={tut} onClick={() => gonder(t, 1)} title={`Aynı talimatı yeniden ver: ${t}`}>{t.length > 40 ? `${t.slice(0, 40).trimEnd()}…` : t}</button>
+            <button key={t} type="button" className="btn ghost sm bw-sc-chip" onMouseDown={tut} onClick={() => gonder(t)} title={`Aynı talimatı yeniden ver: ${t}`}>{t.length > 40 ? `${t.slice(0, 40).trimEnd()}…` : t}</button>
           ))}
         </div>
       ) : null}
@@ -85,9 +104,9 @@ export function SecimCubugu({ konum, gecmis, onIste }: { konum: { top: number; l
 
 /** Below the paper: the waiting, an error, or the alternatives as old / new, each with Uygula; Geri al once one is in. */
 export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIslemleri }) {
-  const { akis, hata, oneri } = durum;
+  const { akis, hata, oneri, red } = durum;
   return (
-    <div className="bw-agent bw-sk" aria-label="Agent önerileri">
+    <div className="bw-agent bw-sk" aria-label="Asistan önerileri">
       {akis ? (
         <div className="diff bw-akis">
           {/* the half-written text is not shown as the new text: only the status line and Durdur (2.12) */}
@@ -96,6 +115,12 @@ export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIs
             <span className="grow" />
             <button type="button" className="btn sm" onClick={islem.durdur}>Durdur</button>
           </div>
+        </div>
+      ) : null}
+      {red ? (
+        <div className="diff">
+          <ModelHataKarti kod={red.kod} p={red.p} />
+          <div className="btn-row"><button type="button" className="btn ghost sm" onClick={islem.vazgec}>Tamam</button></div>
         </div>
       ) : null}
       {hata ? (
@@ -107,7 +132,7 @@ export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIs
       {oneri ? (
         <div className="diff">
           <div className="diff-h">
-            <span>{oneri.model ? `Agent önerisi · ${oneri.model}` : "Agent önerisi"}</span>
+            <span>{oneri.model ? `Asistan önerisi · ${oneri.model}` : "Asistan önerisi"}</span>
             <span className="grow" />
             {oneri.adimlar.length ? <button type="button" className="btn sm" aria-label="Öneriyi geri al" onClick={islem.geriAl}>Geri al</button> : null}
             <button type="button" className="btn ghost sm" onClick={islem.vazgec}>Vazgeç</button>

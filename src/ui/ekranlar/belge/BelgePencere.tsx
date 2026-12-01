@@ -31,7 +31,6 @@ import { SEKME, SEKME_AD, SEKME_IKON, type BelgeAgent, type BelgeDosyaBilgisi, t
 import { useAcikTaslak } from "./useAcikTaslak";
 import { useBelgeAtif } from "./useBelgeAtif";
 import { useBelgeKayit } from "./useBelgeKayit";
-import { useParagrafOnerisi } from "./useParagrafOnerisi";
 import { agentTaslagiMi, adDegistir, kararAlintisiEkle, metniDegistir, surumEkle, taslakBul, taslakMetni, taslakYaz } from "./taslakDurum";
 import { oneriSil } from "../../../alan/belge/sorgular";
 
@@ -135,23 +134,27 @@ function SerbestBelge({
     if (s !== t) taslakYaz({ ...s, degisti: saat() });
   }
 
-  const secimAgent = useSecimAgent({ taslakId: taslak.id, oturum: oturum?.islem ?? null, guncel, kagit, simdi, kim });
+  const secimAgent = useSecimAgent({
+    taslakId: taslak.id,
+    oturum: oturum?.islem ?? null,
+    guncel,
+    kagit,
+    simdi,
+    kim,
+    kisi: oturum?.profil?.eposta ?? "",
+    // the Şablon check starts with the first alternative put in
+    uygulandi: () => {
+      if (guncel().kalip) {
+        setSablonNotlari([]);
+        setSablonDenetimi("var");
+      }
+    },
+  });
 
   const kayit = useBelgeKayit({ oturum, taslak, simdi, kim, dosya, guncel, setIleti, setPencere });
   const atif = useBelgeAtif({ oturum, ictihatPlug, baglandi, taslak, guncel, kagit, kim, simdi, setIleti });
   const { atifEkle, emsalEkle } = atif;
   const { acikTaslak } = useAcikTaslak({ guncel, kagit, kim, simdi, setIleti, atifEkle, emsalEkle, onKol });
-  const { agent, agentHata, akis, islem, talimatlar } = useParagrafOnerisi({
-    oturum,
-    simdi,
-    guncel,
-    degistir,
-    sablonBasla: () => {
-      setSablonNotlari([]);
-      setSablonDenetimi("var");
-    },
-  });
-
   /** Asks the paper to scroll to a paragraph, and to put the caret in it when `odakla`. */
   function goster(id: string, odakla: boolean) {
     setOdakIste((o) => ({ id, odakla, n: (o?.n ?? 0) + 1 }));
@@ -353,20 +356,14 @@ function SerbestBelge({
           <KagitEditor
             taslakId={taslak.id}
             paragraflar={taslak.paragraflar}
-            oneri={taslak.oneri}
             duzenlenebilir={!taslak.gonderim}
             modelli={modelli}
-            akisId={agent?.id ?? null}
-            akis={akis}
-            hata={agentHata}
-            islem={islem}
             onDegis={paragraflarDegisti}
             onOdak={(id) => {
               if (id) sonOdak.current = id;
             }}
             odakIste={odakIste}
             islemRef={kagit}
-            talimatGecmisi={talimatlar}
             sablon={sablonKarti}
             ek={agentAyar ? undefined : senaryo}
             asistanAlani={agentAyar ? asistanAlani : undefined}

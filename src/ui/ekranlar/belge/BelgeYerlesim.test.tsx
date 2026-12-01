@@ -101,14 +101,12 @@ describe("editor layout: the paper is the hero", () => {
     expect(dock.getAttribute("data-acik")).toBe("kapali");
   });
 
-  it("an Agent proposal opens the dock and renders inside it, not under the paper", async () => {
+  it("the paragraph door opens the bubble inside the paper's column, not the dock", async () => {
     await ac();
     odakla("Birinci paragraf");
-    fireEvent.click(await screen.findByRole("button", { name: "Agent’a düzelt" }));
-    const dock = document.querySelector(".bw-dock") as HTMLElement;
-    expect(dock.getAttribute("data-acik")).toBe("acik");
-    expect(dock.querySelector('[aria-label="Agent"]')).toBeTruthy();
-    expect(document.querySelector(".bw-kaydir")?.querySelector('[aria-label="Agent"]')).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Paragrafı düzelt" }));
+    expect(screen.getByRole("toolbar", { name: "Seçili metin için Asistan" }).closest(".bw-sarma")).toBeTruthy();
+    expect((document.querySelector(".bw-dock") as HTMLElement).getAttribute("data-acik")).toBe("kapali");
   });
 });
 
