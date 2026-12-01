@@ -80,7 +80,7 @@ export function BelgeYanIcerik(p: {
         {agentAyar ? (
           <div className="ag-sar dw-agent" hidden={panel !== "agent"}>
             <div ref={setAsistanAlani} />
-            <AsistanKonusma {...(onTaslakAc ? {onTaslakAc} : {})} simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={(ad,metin)=>{const yeni=taslakMetinden(ad,metin,simdi,kim,taslak.dosyaNo);if(onTaslakAc)onTaslakAc(yeni.id);else location.hash=(yeni.dosyaNo ? "#dosyalar?k="+encodeURIComponent(yeni.dosyaNo)+"&b=" : "#belgeler?b=")+encodeURIComponent(yeni.id);return yeni.id;}} taslak={acikTaslak} {...(istem ? { istem } : {})} />
+            <AsistanKonusma yer="belge" {...(onTaslakAc ? {onTaslakAc} : {})} simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={(ad,metin)=>{const yeni=taslakMetinden(ad,metin,simdi,kim,taslak.dosyaNo);if(onTaslakAc)onTaslakAc(yeni.id);else location.hash=(yeni.dosyaNo ? "#dosyalar?k="+encodeURIComponent(yeni.dosyaNo)+"&b=" : "#belgeler?b=")+encodeURIComponent(yeni.id);return yeni.id;}} taslak={acikTaslak} {...(istem ? { istem } : {})} />
           </div>
         ) : null}
         <div className="dw-panel-b" role="tabpanel" hidden={panel === "agent"}>

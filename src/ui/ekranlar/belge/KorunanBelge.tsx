@@ -158,7 +158,7 @@ export function KorunanBelge({
   return (
     <section className="card bw-form korunan-belge" aria-label="Korunan şablon">
       <header>
-        <a className="btn ghost sm bw-geri-yazili" href={t.dosyaNo ? `#dosyalar?k=${encodeURIComponent(t.dosyaNo)}` : "#dosyalar"}>← Dosyaya dön</a>
+        <a className="btn ghost sm bw-geri-yazili" href={t.dosyaNo ? `#dosyalar?k=${encodeURIComponent(t.dosyaNo)}` : "#dosyalar"}>‹ {t.dosyaNo || "Dosyalar"}</a>
         <h2>{t.ad}</h2>
         <p>
           {t.dosyaNo} · {asil.tur.toUpperCase()} · Korunan şablon ·{" "}

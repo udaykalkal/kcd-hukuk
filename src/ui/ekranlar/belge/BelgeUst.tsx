@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import { BekleSatiri, NedenSatiri, YanDugme, type useYanKontrol } from "../../ds";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
-import { Ikon } from "../../app/Ikon";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import type { Bicim } from "../../../servis/disaAktar";
 import { BICIMLER } from "./belgeYardim";
@@ -12,11 +11,13 @@ import { taslakSil } from "./taslakDurum";
 
 /** The top of the document window: the way back, the name, the buttons, the notices and (docked) the view tabs. */
 export function BelgeUst({
-  mode, taslak, dosyadayiz, baglandi, kaydediyor, yan, panelVar, ictihatVar, dogrulanacak, ileti, gorunum,
+  mode, taslak, dosyaAdi, dosyadayiz, baglandi, kaydediyor, yan, panelVar, ictihatVar, dogrulanacak, ileti, gorunum,
   setIleti, setGorunum, setPencere, setIctihatAcik, setIsaretHata, onAd, onBulgulara, onKapat, onIndir, onYazdir, atifOnce,
 }: {
   mode: "dock" | "page";
   taslak: Taslak;
+  /** The name of the place the back link goes to. */
+  dosyaAdi: string;
   dosyadayiz: boolean;
   baglandi: boolean;
   kaydediyor: boolean;
@@ -71,10 +72,10 @@ export function BelgeUst({
     <>
       <div className="dw-h bw-h">
         {mode === "page" ? (
-          <a className="btn ghost icon bw-geri" href={taslak.dosyaNo ? dosyaAdresi : "#dosyalar"} aria-label="Dosyaya dön" title="Dosyaya dön"><Ikon ad="chevL" /></a>
+          <a className="btn ghost icon bw-geri" href={taslak.dosyaNo ? dosyaAdresi : "#dosyalar"} aria-label={`Dosyaya dön: ${dosyaAdi}`} title={`Dosyaya dön: ${dosyaAdi}`}>‹ {dosyaAdi}</a>
         ) : taslak.dosyaNo && !dosyadayiz ? (
           // the docked view has the same way back as the page (2.11)
-          <a className="btn ghost sm bw-geri-yazili" href={dosyaAdresi}>← Dosyaya dön</a>
+          <a className="btn ghost sm bw-geri-yazili" href={dosyaAdresi}>‹ {dosyaAdi}</a>
         ) : null}
         <div className="dw-name">
           {adDuzeni ? (

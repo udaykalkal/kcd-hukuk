@@ -6,7 +6,7 @@ export const DRIVE_IZI = "Drive'a kaydedildi";
 export const SEKME = ["kontrol", "alan", "surum", "isAkisi"] as const;
 export type PanelSekme = (typeof SEKME)[number] | "agent" | "ictihat";
 export type Sekme = PanelSekme | "paper";
-export const SEKME_AD: Record<PanelSekme, string> = { agent: "Agent", ictihat: "İçtihat", kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler", isAkisi: "İş akışı" };
+export const SEKME_AD: Record<PanelSekme, string> = { agent: "Asistan", ictihat: "İçtihat", kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler", isAkisi: "İş akışı" };
 export const SEKME_IKON: Record<PanelSekme, IkonAd> = { agent: "spark", ictihat: "ictihat", kontrol: "check", alan: "note", surum: "file", isAkisi: "check" };
 
 /** The Agent that works on this draft with the lawyer: the dosya's own conversation, the same one the dosya page shows. */

@@ -107,7 +107,9 @@ describe("editor layout, round 2: phone room, pill, header", () => {
     expect(document.body.classList.contains("belge-acik")).toBe(true);
     const geri = document.querySelector(".bw-h .bw-geri") as HTMLAnchorElement;
     expect(geri.getAttribute("href")).toBe("#dosyalar?k=D-0118");
-    expect(geri.getAttribute("aria-label")).toBe("Dosyaya dön");
+    expect(geri.getAttribute("aria-label")).toBe("Dosyaya dön: D-0118");
+    expect(geri.textContent).toBe("‹ D-0118");
+    expect(document.title).toContain("Dilekçe");
     expect(CSS).toMatch(/@media \(max-width: 599px\) \{[^}]*body\.belge-acik \.topbar \{ display: none; \}/);
     expect(CSS).toMatch(/body\.belge-acik \.tabbar \{ display: none; \}/);
     expect(CSS).toMatch(/body\.belge-acik \.view[^{]*\{ padding-bottom: 0; \}/);
@@ -150,7 +152,7 @@ describe("2.11 the document window: one name for its panel, a way back everywher
     taslakYaz(t);
     const o = sahteOturum();
     render(<OturumSaglayici oturum={o.oturum}><BelgePencere taslak={t} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} /></OturumSaglayici>);
-    const a = screen.getByRole("link", { name: "← Dosyaya dön" });
+    const a = screen.getByRole("link", { name: "‹ D-0118" });
     expect(a.getAttribute("href")).toBe("#dosyalar?k=D-0118");
   });
 
@@ -158,8 +160,8 @@ describe("2.11 the document window: one name for its panel, a way back everywher
     const t = taslakMetinden("Dilekçe", "Bir", "2026-11-22T10:00:00Z", "oturum", "D-0118");
     const o = sahteOturum();
     const { rerender } = render(<OturumSaglayici oturum={o.oturum}><BelgePencere taslak={t} mode="dock" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} /></OturumSaglayici>);
-    expect(screen.getByRole("link", { name: "← Dosyaya dön" }).getAttribute("href")).toBe("#dosyalar?k=D-0118");
+    expect(screen.getByRole("link", { name: "‹ D-0118" }).getAttribute("href")).toBe("#dosyalar?k=D-0118");
     rerender(<OturumSaglayici oturum={o.oturum}><BelgePencere taslak={t} mode="dock" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} dosyadayiz /></OturumSaglayici>);
-    expect(screen.queryByRole("link", { name: "← Dosyaya dön" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "‹ D-0118" })).toBeNull();
   });
 });

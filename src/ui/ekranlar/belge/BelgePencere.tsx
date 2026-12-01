@@ -151,6 +151,16 @@ function SerbestBelge({
     },
   });
 
+  // the back link names the place it goes to; the page's title is the document's name
+  const dosyaAdi = (agentAyar?.dosya.baslik && agentAyar.dosya.baslik !== taslak.dosyaNo ? agentAyar.dosya.baslik : taslak.dosyaNo) || "Dosyalar";
+  useEffect(() => {
+    if (mode !== "page") return;
+    const onceki = document.title;
+    document.title = `${taslak.ad} · KCD Hukuk`;
+    return () => {
+      document.title = onceki;
+    };
+  }, [mode, taslak.ad]);
   const kayit = useBelgeKayit({ oturum, taslak, simdi, kim, dosya, guncel, setIleti, setPencere });
   const atif = useBelgeAtif({ oturum, ictihatPlug, baglandi, taslak, guncel, kagit, kim, simdi, setIleti });
   const { atifEkle, emsalEkle } = atif;
@@ -330,6 +340,7 @@ function SerbestBelge({
       <BelgeUst
         mode={mode}
         taslak={taslak}
+        dosyaAdi={dosyaAdi}
         dosyadayiz={dosyadayiz}
         baglandi={baglandi}
         kaydediyor={kayit.kaydediyor}
