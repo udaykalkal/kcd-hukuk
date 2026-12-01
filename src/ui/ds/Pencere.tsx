@@ -2,7 +2,10 @@ import { odagiSinirla } from "./pencereOdagi";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../app/Ikon";
 
-/** S 480 · M 640 · L 880 · XL 1120. */
+/**
+ * The two sizes of a window: S 480 and M 640, centred; a long picker uses the side sheet (`kenar`, 480). L 880 and XL 1120 are
+ * the old sizes: they still work so no screen breaks, but a screen that is touched moves to S, M or `kenar` (19-DS-03).
+ */
 export type PencereBoyutu = "S" | "M" | "L" | "XL";
 const BOYUT_SINIFI: Record<PencereBoyutu, string> = { S: "pw-s", M: "pw-m", L: "pw-l", XL: "pw-xl" };
 
@@ -15,7 +18,7 @@ const ACIK_PENCERELER: symbol[] = [];
  * click outside close it; `disKapatir={false}` keeps a half-filled form open on a stray click. `alt` is a footer that
  * stays at the bottom of the window (the buttons of a tool that belong to the whole window).
  */
-export function Pencere({ baslik, altBaslik, ikon, onKapat, children, boyut = "M", disKapatir = true, alt, sinif }: { baslik: string; altBaslik?: string; /** The kind the window is about (from `ikonHaritasi`), drawn before the title. */ ikon?: IkonAd; onKapat: () => void; children: ReactNode; boyut?: PencereBoyutu; disKapatir?: boolean; alt?: ReactNode; sinif?: string }) {
+export function Pencere({ baslik, altBaslik, ikon, onKapat, children, boyut = "M", kenar = false, disKapatir = true, alt, sinif }: { baslik: string; altBaslik?: string; /** The kind the window is about (from `ikonHaritasi`), drawn before the title. */ ikon?: IkonAd; onKapat: () => void; children: ReactNode; boyut?: PencereBoyutu; /** A side sheet from the right edge (480, full height) for a long picker or a long form; `boyut` is ignored. */ kenar?: boolean; disKapatir?: boolean; alt?: ReactNode; sinif?: string }) {
   const kutu = useRef<HTMLDivElement>(null);
   const kapat = useRef(onKapat);
   kapat.current = onKapat;
@@ -39,8 +42,8 @@ export function Pencere({ baslik, altBaslik, ikon, onKapat, children, boyut = "M
     };
   }, []);
   return (
-    <div className="scrim" onClick={disKapatir ? onKapat : undefined}>
-      <div ref={kutu} tabIndex={-1} className={`cmd pencere ${BOYUT_SINIFI[boyut]}${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
+    <div className={`scrim${kenar ? " scrim-kenar" : ""}`} onClick={disKapatir ? onKapat : undefined}>
+      <div ref={kutu} tabIndex={-1} className={`cmd pencere ${kenar ? "pencere-kenar" : BOYUT_SINIFI[boyut]}${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
         <header className="pencere-h">
           {ikon ? <span className="pencere-ikon"><Ikon ad={ikon} /></span> : null}
           <h2>{baslik}{altBaslik ? <span className="sub">{altBaslik}</span> : null}</h2>
@@ -50,5 +53,29 @@ export function Pencere({ baslik, altBaslik, ikon, onKapat, children, boyut = "M
         {alt ? <footer className="pencere-a">{alt}</footer> : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The footer of every window (pass it as `alt`): "Vazgeç" first, then the one filled action, both on the right. The action is
+ * filled blue, or red when it removes something (`tehlike`, and its words say the thing it does: "Dosyayı kapat", never plain
+ * "Kapat"). `form` is the id of the form the action sends, so a button in the footer can send a form in the body. A window with
+ * no action of its own (a viewer) passes only `vazgec` and gets one quiet button.
+ */
+export function PencereAlt({ onVazgec, vazgec = "Vazgeç", eylem, onEylem, form, tehlike = false, devreDisi = false, calisiyor = false }: { onVazgec: () => void; vazgec?: string; eylem?: string; onEylem?: () => void; form?: string; tehlike?: boolean; devreDisi?: boolean; calisiyor?: boolean }) {
+  return (
+    <>
+      <button type="button" className="btn" onClick={onVazgec}>{vazgec}</button>
+      {eylem ? (
+        <button
+          type={form ? "submit" : "button"}
+          className={`btn ${tehlike ? "danger dolu" : "primary"}`}
+          {...(form ? { form } : {})}
+          disabled={devreDisi || calisiyor}
+          aria-busy={calisiyor || undefined}
+          {...(onEylem ? { onClick: onEylem } : {})}
+        >{eylem}</button>
+      ) : null}
+    </>
   );
 }

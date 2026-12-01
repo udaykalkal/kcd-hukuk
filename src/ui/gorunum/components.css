@@ -28,6 +28,7 @@
   .btn.ghost:hover { background: var(--hover); color: var(--ink); }
 }
 .btn.danger { background: var(--bad-wash); color: var(--bad); }
+.btn.danger.dolu { background: var(--bad-fill); color: var(--on-fill); font-weight: var(--w-600); }
 @media (hover: hover) and (pointer: fine) {
   .btn.danger:hover { background: var(--bad-wash); }
 }
@@ -467,3 +468,9 @@ h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible, main[tabindex=
 p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }
 
 /* a whole row, card, chip or button that is a link is never underlined on hover: it gets a soft tint instead (only running-text links underline) */
+
+/* the side sheet of a long picker or form: 480 wide from the right edge, full height (19-DS-03) */
+.scrim.scrim-kenar { justify-items: end; align-items: stretch; padding: 8px; }
+.scrim.scrim-kenar > .cmd.pencere-kenar { width: min(480px, 100%); max-height: none; height: 100%; min-width: 0; animation-name: kenar-in; }
+@keyframes kenar-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@media (max-width: 599px) { .scrim.scrim-kenar { padding: 0; } .scrim.scrim-kenar > .cmd.pencere-kenar { border-radius: 0; height: 100%; animation-name: sheet-in; } }
