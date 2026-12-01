@@ -11,6 +11,8 @@ import {
   atifListeMetni,
   atifMetni,
   sablonaDuzelt,
+  secimBaglami,
+  secimIstemiAyrik,
   sablonaUygunMu,
   duzMetindenParagraflar,
   kaynakcayaEkle,
@@ -324,7 +326,9 @@ function SerbestBelge({
     const t = guncel();
     const p = t.paragraflar.find((x) => x.id === id);
     if (!p) return;
-    const soru = `Aşağıdaki paragrafı şu talimata göre yeniden yaz: "${talimat}". Yalnız yeni paragrafı yaz; açıklama, başlık ya da tırnak ekleme.\n\nParagraf:\n${p.metin}`;
+    // the question holds the instruction only; the paragraph (with its neighbours) travels as `secim`, fenced by the request builder
+    const { soru } = secimIstemiAyrik(talimat, p.metin, 1);
+    const secim = secimBaglami(t.paragraflar, [id]);
     const kes = new AbortController();
     durdurucu.current = kes;
     let toplanan = "";
@@ -333,7 +337,7 @@ function SerbestBelge({
     try {
       const s = await asistanIste(
         oturum.islem,
-        { is: "yaz", soru, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}), acikBelge: { ad: t.ad, metin: taslakMetni(t) } },
+        { is: "duzenle", soru, secim, kip: "belge", tekAtim: true, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}) },
         simdi,
         {
           parca: (x) => {

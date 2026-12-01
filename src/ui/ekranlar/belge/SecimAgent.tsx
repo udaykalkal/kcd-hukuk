@@ -33,7 +33,7 @@ export interface SecimDurum {
 }
 
 export interface SecimIslemleri {
-  iste(secim: Secim, eski: string, talimat: string, adet: number): void;
+  iste(secim: Secim, eski: string, talimat: string, adet: number, tumBelge?: boolean): void;
   durdur(): void;
   uygula(i: number): void;
   geriAl(): void;
@@ -41,11 +41,12 @@ export interface SecimIslemleri {
 }
 
 /** The small bar over selected words: five quick actions, "3 seçenek", and a box to tell the Agent anything. */
-export function SecimCubugu({ konum, gecmis, onIste }: { konum: { top: number; left: number } | null; gecmis: readonly string[]; onIste(talimat: string, adet: number): void }) {
+export function SecimCubugu({ konum, gecmis, onIste }: { konum: { top: number; left: number } | null; gecmis: readonly string[]; onIste(talimat: string, adet: number, tumBelge: boolean): void }) {
   const [yazi, setYazi] = useState("");
+  const [tumBelge, setTumBelge] = useState(false);
   const tut = (e: { preventDefault(): void }) => e.preventDefault();
   const gonder = (talimat: string, adet: number) => {
-    onIste(talimat, adet);
+    onIste(talimat, adet, tumBelge);
     setYazi("");
   };
   return (
@@ -68,6 +69,9 @@ export function SecimCubugu({ konum, gecmis, onIste }: { konum: { top: number; l
         <input className="input" aria-label="Agent’a söyle" placeholder="Agent’a söyle…" value={yazi} onChange={(e) => setYazi(e.target.value)} />
         <button type="submit" className="btn sm" disabled={!yazi.trim()}>Gönder</button>
       </form>
+      <label className="small muted bw-sc-tum" onMouseDown={tut} title="Seçili metinle birlikte belgenin tamamı modele gönderilir; kapalıyken yalnız seçim ve çevresindeki paragraflar gider.">
+        <input type="checkbox" checked={tumBelge} onChange={(e) => setTumBelge(e.target.checked)} /> Tüm belgeyle
+      </label>
       {gecmis.length ? (
         <div className="bw-sc-sira bw-sc-gecmis">
           {gecmis.slice(0, 3).map((t) => (

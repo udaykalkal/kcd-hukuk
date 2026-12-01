@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
+import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemiAyrik, gozlemleriOku, guclendirIstemiAyrik, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type AyrikIstem, type Gozlem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -166,12 +166,16 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   const hedefMetin = (): string => secili || b.taslak().paragraflar.find((p) => p.id === paragrafId)?.metin || "";
 
   /** Sends one prompt through the model the selection Agent uses. Returns the answer text, or sets the error line. */
-  async function sor(istem: Istem, bu: number, taslagiEkle = true): Promise<{ metin: string; model: string } | null> {
+  async function sor(istem: AyrikIstem, bu: number, isAdi: "emsal" | "gozden", taslagiEkle = true): Promise<{ metin: string; model: string } | null> {
     const kes = new AbortController();
     durdurucu.current = kes;
     setDurum("soruyor");
     try {
-      const s = await asistanIste(b.oturum, { is: "emsal", soru: istem.soru, belgeler: [], dosya:b.taslak().dosyaNo, ...(taslagiEkle ? { acikBelge: { ad: b.taslak().ad, metin: b.taslak().paragraflar.map((p) => p.metin).join("\n") } } : {}), ekKaynaklar: istem.ekKaynaklar }, b.simdi, { sinyal: kes.signal });
+      // the question holds the instruction only: the selected claim travels as `secim`, the numbered draft of a review as the open document
+      const taslak = b.taslak();
+      const metinler = taslak.paragraflar.map((p) => p.metin);
+      const belge = isAdi === "gozden" ? { ad: taslak.ad, metin: istem.metin } : taslagiEkle ? { ad: taslak.ad, metin: metinler.join("\n") } : null;
+      const s = await asistanIste(b.oturum, { is: isAdi, soru: istem.soru, kip: "yapili", tekAtim: true, belgeler: [], dosya: taslak.dosyaNo, ...(isAdi === "emsal" && istem.metin ? { secim: istem.metin } : {}), ...(belge ? { acikBelge: belge } : {}), ekKaynaklar: istem.ekKaynaklar }, b.simdi, { sinyal: kes.signal });
       if (bu !== sira.current) return null;
       if (s.durum === "yanit") return { metin: s.metin, model: s.model };
       setHata(s.durum === "okunamadi" ? "Belge okunamadı; istek gönderilmedi." : hataSatiri(s.kod, s.p));
@@ -237,10 +241,10 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     else if (genisletildi) setIleti(`Sorgu genişletildi: ${genis}`);
   }
 
-  async function sonuclandir(istem: Istem, ek: readonly string[], bu: number, not = "") {
+  async function sonuclandir(istem: AyrikIstem, ek: readonly string[], bu: number, not = "") {
     const taban=b.taslak().paragraflar;
     oneriTabani.current=taban;
-    const y = await sor(istem, bu);
+    const y = await sor(istem, bu, "emsal");
     if (!y) {
       if (bu === sira.current) setDurum(kararlar.length ? "karar" : "bos");
       return;
@@ -320,7 +324,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     }
     if (not) setIleti(not);
     const t = b.taslak();
-    const istem = guclendirIstemi({ secili: hedef, kararlar: okunan.map(({ k, pasaj }) => ({ ...k.parca, pasaj: pasaj.metin })), sablonlu: Boolean(t.kalip) });
+    const istem = guclendirIstemiAyrik({ secili: hedef, kararlar: okunan.map(({ k, pasaj }) => ({ ...k.parca, pasaj: pasaj.metin })), sablonlu: Boolean(t.kalip) });
     await sonuclandir(istem, [...okunan.map(({ k }) => k.parca.kunye), hedef], bu, not);
   }
 
@@ -329,8 +333,8 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     setHata("");
     setIleti("");
     const t = b.taslak();
-    // the numbered draft is already in the question: it is not sent a second time as an open document (2.22)
-    const y = await sor(gozdenGecirIstemi({ taslak: t.paragraflar.map((p) => p.metin), tur: t.sablon }), bu, false);
+    // the numbered draft is the open document of this request, apart from the question (it is not sent a second time)
+    const y = await sor(gozdenGecirIstemiAyrik({ taslak: t.paragraflar.map((p) => p.metin), tur: t.sablon }), bu, "gozden", false);
     if (!y) {
       if (bu === sira.current) setDurum("bos");
       return;

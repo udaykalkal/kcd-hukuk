@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
+import { secimBolumu, soruBolumu, acikBelgeBolumu } from "./istemTest";
 import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
 import { odakla, sec } from "./kagitTest";
@@ -534,3 +535,43 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
   });
 });
 
+
+describe("16-U-07 · no question holds the text of the paper", () => {
+  it("the review question is the instruction only: the numbered draft is the open document", async () => {
+    const istemler: string[] = [];
+    const o = await modelli(async (istem) => {
+      istemler.push(istem);
+      return { text: JSON.stringify({ gozlemler: [] }), model: "m" };
+    });
+    ac(o);
+    fireEvent.click(dugme("Taslağı gözden geçir"));
+    await act(async () => {
+      fireEvent.click(dugme("Gözden geçir"));
+    });
+    await waitFor(() => expect(istemler).toHaveLength(1));
+    expect(soruBolumu(istemler[0] ?? "")).not.toContain("Süre geçmiştir.");
+    expect(soruBolumu(istemler[0] ?? "")).not.toContain("12.500,00");
+    expect(acikBelgeBolumu(istemler[0] ?? "")).toContain("[3] Süre geçmiştir.");
+  });
+
+  it("the strengthen question does not hold the selected claim: it is the fenced selection", async () => {
+    const istemler: string[] = [];
+    const o = await modelli(async (istem) => {
+      istemler.push(istem);
+      return { text: json(["Davacı 12.500,00 TL ödemiştir (Yargıtay 9. HD, 12.03.2024, E. 2023/1, K. 2024/2)."]), model: "m" };
+    });
+    ac(o, plugVeren([KARAR(1)]));
+    sec(1, 0, 1, 32);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    await act(async () => {
+      fireEvent.click(dugme("Ara"));
+    });
+    await screen.findByRole("group", { name: "Kullanılacak kararlar" });
+    await act(async () => {
+      fireEvent.click(dugme("Güçlendirilmiş sürümleri iste"));
+    });
+    await waitFor(() => expect(istemler).toHaveLength(1));
+    expect(soruBolumu(istemler[0] ?? "")).not.toContain("Davacı 12.500,00 TL ödedi.");
+    expect(secimBolumu(istemler[0] ?? "")).toContain("Davacı 12.500,00 TL ödedi.");
+  });
+});

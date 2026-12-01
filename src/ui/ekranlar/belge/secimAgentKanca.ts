@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { secimDegistirilmis, sablonaUygunMu, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemi, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
+import { secimDegistirilmis, sablonaUygunMu, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemiAyrik, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
 import type { KagitIslemleri } from "./KagitEditor";
 import type { SecimDurum, SecimIslemleri, SecimOneri } from "./SecimAgent";
-import { surumEkle, taslakMetni, taslakYaz } from "./taslakDurum";
+import { secimBaglamiKur } from "./secimBaglamiKur";
+import { surumEkle, taslakYaz } from "./taslakDurum";
 
 /** The lawyer's recent instructions per draft, kept while the page is open. */
 const GECMISLER = new Map<string, string[]>();
@@ -46,7 +47,7 @@ export function useSecimAgent({
     return () => clearInterval(t);
   }, [akis !== null]);
 
-  async function iste(secim: Secim, eski: string, talimat: string, adet: number) {
+  async function iste(secim: Secim, eski: string, talimat: string, adet: number, tumBelge = false) {
     if (!oturum || akis || !eski.trim()) return;
     const t = guncel();
     const liste = talimatGecmisi(GECMISLER.get(taslakId) ?? [], isEylem(talimat) || talimat === SECENEK_VARSAYILAN ? "" : talimat);
@@ -59,9 +60,11 @@ export function useSecimAgent({
     let toplanan = "";
     setAkis({ akan: "", dusunuyor: false, coklu: adet > 1 });
     try {
+      // the question holds the instruction only; the selected words (with their neighbours, or the whole paper) go as `secim`
+      const { soru } = secimIstemiAyrik(talimat, eski, adet);
       const s = await asistanIste(
         oturum,
-        { is: "yaz", soru: secimIstemi(talimat, eski, adet), belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}), acikBelge: { ad: t.ad, metin: taslakMetni(t) } },
+        { is: "duzenle", soru, secim: secimBaglamiKur(t.paragraflar, secim, eski, tumBelge), kip: adet > 1 ? "yapili" : "belge", tekAtim: true, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}) },
         simdi,
         {
           parca: (x) => {
@@ -136,7 +139,7 @@ export function useSecimAgent({
   return {
     durum: { akis: akis ? { ...akis, gecen } : null, hata, oneri, gecmis },
     islem: {
-      iste: (s, e, t, a) => void iste(s, e, t, a),
+      iste: (s, e, t, a, w) => void iste(s, e, t, a, w),
       durdur: () => kes.current?.abort(),
       uygula,
       geriAl,

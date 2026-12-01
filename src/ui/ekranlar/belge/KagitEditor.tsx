@@ -624,10 +624,10 @@ export function KagitEditor({
           <SecimCubugu
             konum={cubukYeri}
             gecmis={secimAgent.durum.gecmis}
-            onIste={(talimat, adet) => {
+            onIste={(talimat, adet, tumBelge) => {
               const s = secimAl();
               const eski = s ? secimMetni(parRef.current, s) : "";
-              if (s && eski) secimAgent.islem.iste(secimDuzelt(parRef.current, s), eski, talimat, adet);
+              if (s && eski) secimAgent.islem.iste(secimDuzelt(parRef.current, s), eski, talimat, adet, tumBelge);
             }}
           />
         ) : null}
