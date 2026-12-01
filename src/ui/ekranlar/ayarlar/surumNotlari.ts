@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.15",
+    tarih: "2026-12-01",
+    maddeler: [
+      "Yapay zekâya gitmeden önce gizlenen numaralar genişledi: eğik çizgili telefonlar, yabancı telefonlar, her ülkenin IBAN'ı ve vergi numaraları. Esas numarası ve tutarlar bozulmaz.",
+      "Modele gitmeyen bir istek için gerçek neden gösterilir ve nedene uyan tek bir düğme çıkar.",
+      "Vergi cezası indiriminde son gün tatile denk gelirse ilk iş gününe kayar; iki süre ekranı aynı tebliğ türüyle başlar.",
+      "Asistan Sor · Yaz · İncele ile açılır; Emsal sohbetin yanında açılır; Bugün'de uyarılar tek şerittedir; Anlaşmalar sekmesinde arama vardır.",
+      "UYAP'ta ödeme emri, icra emri, haciz ihbarnamesi, istinaf, temyiz ve muhtıra türleri tanınır. “Karşı tarafa cevap” kaldırıldı.",
+    ],
+  },
+  {
     surum: "2.14",
     tarih: "2026-12-01",
     maddeler: [
