@@ -329,7 +329,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
                   const acik = gazeteAcik.has(o.kimlik);
                   return (
                     <li key={`g-${o.kimlik}`} className="bg-grup">
-                      <button type="button" className="bg-gba bg-grup-dugme" aria-expanded={acik} onClick={() => setGazeteAcik((a) => { const y = new Set(a); if (y.has(o.kimlik)) y.delete(o.kimlik); else y.add(o.kimlik); return y; })}>
+                      <button type="button" className="btn ghost bg-grup-dugme" aria-expanded={acik} onClick={() => setGazeteAcik((a) => { const y = new Set(a); if (y.has(o.kimlik)) y.delete(o.kimlik); else y.add(o.kimlik); return y; })}>
                         <span className="bg-gic"><span className="bg-gtur">Yargı</span><span className="bg-gbas">{o.ad} · {o.sayi} karar</span></span>
                         <span className={`bg-dis${acik ? " acik" : ""}`} aria-hidden="true"><Ikon ad="chevD" sm /></span>
                       </button>

@@ -73,19 +73,19 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
         <Sayi ad={`Açık taksitlerin tümü · ${ozet.taksit.acik.adet}`} deger={ozet.taksit.acik.tutar} acik={ac("Açık taksitler", { hedef: "taksitAcik" })} />
       </Grup>
       ) : null}
-      {t.tahsilatAdet + t.masrafAdet > 0 ? (
-        <p className="small mali-not">
-          <b>{t.tahsilatAdet + t.masrafAdet} kayıtta tarih okunamadı</b> ({t.tahsilatAdet} tahsilat, {t.masrafAdet} masraf). Yalnız “Tümü” döneminde sayılırlar.{" "}
-          <button type="button" className="btn link" onClick={ac("Tarihi okunamayan kayıtlar", { hedef: "tarihsiz" })}>Göster</button>
-        </p>
+      {t.tahsilatAdet + t.masrafAdet > 0 || ozet.sayilmayan > 0 || ozet.esmmKesilmemis.adet > 0 ? (
+        <div className="mali-serit" role="group" aria-label="Dikkat">
+          {t.tahsilatAdet + t.masrafAdet > 0 ? (
+            <button type="button" className="chip warn" title="Yalnız “Tümü” döneminde sayılırlar." onClick={ac("Tarihi okunamayan kayıtlar", { hedef: "tarihsiz" })}>{t.tahsilatAdet + t.masrafAdet} kayıtta tarih okunamadı</button>
+          ) : null}
+          {ozet.esmmKesilmemis.adet > 0 ? (
+            <button type="button" className="chip" onClick={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })}>Makbuz takibi · {ozet.esmmKesilmemis.adet} tahsilat</button>
+          ) : null}
+          {ozet.sayilmayan > 0 ? (
+            <button type="button" className="chip" title="Silinmiş, iptal ya da iade edilmiş kayıtlar hiçbir rakamda sayılmaz." onClick={ac("Sayılmayan kayıtlar", { hedef: "sayilmayan" })}>{ozet.sayilmayan} kayıt sayılmıyor</button>
+          ) : null}
+        </div>
       ) : null}
-      {ozet.sayilmayan > 0 ? (
-        <p className="small muted">
-          {ozet.sayilmayan} kayıt silinmiş, iptal ya da iade; hiçbir rakamda sayılmaz. <button type="button" className="btn link" onClick={ac("Sayılmayan kayıtlar", { hedef: "sayilmayan" })}>Göster</button>
-        </p>
-      ) : null}
-
-      {ozet.esmmKesilmemis.adet > 0 ? <p className="small"><button type="button" className="btn link" onClick={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })}>Makbuz takibi: {ozet.esmmKesilmemis.adet} tahsilatta e-SMM işaretlenmemiş</button></p> : null}
       <div className="mali-grafikler">
         <AylikTahsilat girdi={girdi} secenek={secenek} onSec={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} />
         <Kart baslik="Sorumluya göre" aciklama="Kaydın kendi sorumlusu, yoksa müvekkilinin sorumlusu." etiket="Sorumluya göre">
