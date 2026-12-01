@@ -69,22 +69,37 @@ describe("Dosya page: header and tabs", () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
     const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Sorumluyu değiştir", "Büroyu değiştir", "Durumu değiştir", "Dosyayı birleştir", "Türünü değiştir", "Devam dosyası · İlamlı icra takibi", "Devam dosyası · İstinaf / temyiz takibi", "Faiz", "Harçlar", "Vekâlet ücreti", "Karşı vekâlet ücreti", "Gider avansı", "Kıdem tazminatı", "İhbar tazminatı", "Fazla mesai", "Müvekkil raporu", "Özeti yazdır", "Kapat", "Yanlış açılan dosyayı kaldır"]);
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Sorumluyu değiştir", "Büroyu değiştir", "Durumu değiştir", "Dosyayı birleştir", "Türünü değiştir", "Devam dosyası · İlamlı icra takibi", "Devam dosyası · İstinaf / temyiz takibi", "Hesapla", "Müvekkil raporu", "Özeti yazdır", "Kapat", "Yanlış açılan dosyayı kaldır"]);
     // the Geçmiş tab is on the page; the menu no longer repeats it (2.9)
     fireEvent.click(screen.getByRole("tab", { name: "Geçmiş" }));
     expect(screen.getByRole("tab", { name: "Geçmiş" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("Bu dosyada henüz kayıtlı bir hareket yok.")).toBeTruthy();
   });
 
-  it("16-U-13: the Hesapla group of İşlemler holds at most eight calculators that fit the file; each is a link that opens it with this file", async () => {
+  it("16-U-13b: the menu has exactly one line named Hesapla; pressing it shows the calculators that fit the file as a second list; the first line goes back; Esc closes", async () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
-    const menu = screen.getByRole("menu");
-    expect(within(menu).getByText("Hesapla")).toBeTruthy();
-    const baglantilar = within(menu).getAllByRole("menuitem").filter((m) => m.tagName === "A");
+    const menu = () => screen.getByRole("menu");
+    expect(within(menu()).getAllByRole("menuitem").filter((m) => m.textContent === "Hesapla")).toHaveLength(1);
+    fireEvent.click(within(menu()).getByRole("menuitem", { name: "Hesapla" }));
+    const baglantilar = within(menu()).getAllByRole("menuitem").filter((m) => m.tagName === "A");
+    expect(baglantilar.length).toBeGreaterThan(0);
     expect(baglantilar.length).toBeLessThanOrEqual(8);
     expect(baglantilar.find((m) => m.textContent === "Kıdem tazminatı")?.getAttribute("href")).toBe("#hukuk?s=hesap&modul=kidem&dosya=D-0001");
     expect(baglantilar.find((m) => m.textContent === "Harçlar")?.getAttribute("href")).toBe("#hukuk?s=hesap&modul=harc&dosya=D-0001");
+    // the keyboard: the first line has the focus, the arrow moves on
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Hesapla"));
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
+    expect(document.activeElement?.textContent).toBe("Faiz");
+    // the first line goes back to the menu
+    fireEvent.click(within(menu()).getAllByRole("menuitem")[0] as HTMLElement);
+    expect(within(menu()).getByRole("menuitem", { name: "Müvekkili değiştir" })).toBeTruthy();
+    // Esc closes it, and the next opening starts on the menu again
+    fireEvent.click(within(menu()).getByRole("menuitem", { name: "Hesapla" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    expect(within(menu()).getByRole("menuitem", { name: "Müvekkili değiştir" })).toBeTruthy();
   });
 
   it("Dosyayı birleştir opens a window; with no other dosya of the same kind and client it says so and offers nothing to merge", async () => {

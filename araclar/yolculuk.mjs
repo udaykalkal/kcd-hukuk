@@ -556,9 +556,9 @@ YOLCULUKLAR.push({
     await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
     await sayfa.getByRole("button", { name: "İşlemler" }).click();
     const menu = sayfa.getByRole("menu");
-    await menu.getByText("Hesapla", { exact: true }).waitFor();
+    await menu.getByRole("menuitem", { name: "Hesapla", exact: true }).click();
     const baglantilar = await menu.locator("a[role=menuitem]").count();
-    bekle(baglantilar > 0 && baglantilar <= 8, `Hesapla grubunda en çok sekiz satır: ${baglantilar}`);
+    bekle(baglantilar > 0 && baglantilar <= 8, `Hesapla listesinde en çok sekiz satır: ${baglantilar}`);
     await menu.getByRole("menuitem", { name: "Harçlar" }).click();
     await sayfa.getByRole("region", { name: "Harçlar" }).waitFor();
     const hash = await sayfa.evaluate(() => location.hash);

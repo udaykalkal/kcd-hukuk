@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { KisiEtiketi } from "../../app/KisiAvatar";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { derdestMi, durumTonu } from "../../../alan/dosya/sorguListe";
@@ -70,6 +71,11 @@ export interface DosyaBasligiGirdi {
  * under it, the chips, the stepper, the next date and the actions. The tabs sit directly under it (the page draws them).
  */
 export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
+  const [hesapAcik, setHesapAcik] = useState(false);
+  // after the list opens, the first line has the focus (the menu only focuses its first line when it opens)
+  useEffect(() => {
+    if (hesapAcik) document.querySelector<HTMLElement>(".bw-pop [role=\"menuitem\"]")?.focus();
+  }, [hesapAcik]);
   const yeni = useYeni();
   const klasor = useKlasoruAc({ dosya: g.kayit });
   const h = (alan: string): string => g.satir[alan] ?? "";
@@ -121,8 +127,15 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         <div className="dyh-araclar">
           {drive ? <a className="btn dyh-drive" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
           {g.yan ? <YanDugme kontrol={g.yan} /> : null}
-          <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha">
-            {(kapat) => (
+          <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha" onKapandi={() => setHesapAcik(false)}>
+            {(kapat) => hesapAcik ? (
+              // the second small list: the calculators that fit this file; the first line goes back
+              <>
+                <MenuOgesi ikon="chevL" onClick={() => setHesapAcik(false)}>Hesapla</MenuOgesi>
+                <MenuAyirac />
+                {g.hesaplar?.map((h) => <MenuOgesi key={h.id} ikon="hesap" href={h.adres} onClick={() => kapat()}>{h.ad}</MenuOgesi>)}
+              </>
+            ) : (
               <>
                 <MenuOgesi ikon={EYLEM_IKONU.bagla} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onMuvekkilDegistir(); }}>Müvekkili değiştir</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onSorumlu(); }}>Sorumluyu değiştir</MenuOgesi>
@@ -135,14 +148,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                 <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>
                 {g.onTur ? <MenuOgesi ikon={EYLEM_IKONU.yenile} devre={!g.yazabilir || g.kapali} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onTur?.(); }}>Türünü değiştir</MenuOgesi> : null}
                 {g.onDevam ? ((g.devamYollari?.length ?? 0) > 1 ? g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(i); }}>{`Devam dosyası · ${etiket}`}</MenuOgesi>) : <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(0); }}>Devam dosyası aç</MenuOgesi>) : null}
-                {g.hesaplar?.length ? (
-                  <>
-                    <MenuAyirac />
-                    <div className="menu-bas" role="presentation">Hesapla</div>
-                    {g.hesaplar.map((h) => <MenuOgesi key={h.id} ikon="hesap" href={h.adres} onClick={() => kapat()}>{h.ad}</MenuOgesi>)}
-                    <MenuAyirac />
-                  </>
-                ) : null}
+                {g.hesaplar?.length ? <MenuOgesi ikon="hesap" onClick={() => setHesapAcik(true)}>Hesapla</MenuOgesi> : null}
                 {g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}
                 {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
                 <MenuAyirac />
