@@ -2,10 +2,9 @@
 
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
-## What runs today (28.11.2026)
-- Live: version 2.10, `kcd-hukuk-00167-men` (commit `96926fd`), published 29.11.2026; before it 2.9
-  (`kcd-hukuk-00164-mok`). Belgium (europe-west1). Last backup: 28.11.2026 23:57, verified. Open work: `docs/denetim/` on
-  the owner's computer. Last backup: 28.11.2026 21:24, verified. The office's
+## What runs today (01.12.2026)
+- Live: version 2.16, `kcd-hukuk-00185` (commit `97c9a77`), published 01.12.2026; before it 2.15 (`kcd-hukuk-00182`). Belgium
+  (europe-west1). Last backup: 28.11.2026 23:57, verified. Open work: `docs/denetim/` on the owner's computer. The office's
   records are in the Firestore folder `ortam/canli`: the page reads and writes it, the server reads its settings from it and
   backs it up. The old spreadsheets are no longer updated.
 - The records were moved from `ortam/deneme` on 28.11.2026 and cleaned the same day (BAKIM §9a, §9b): test records out,
@@ -30,6 +29,7 @@ revision name from Google Cloud › Cloud Run › kcd-hukuk. Do not go back to a
 write backups without checking that their folder is alive. Publish a fix instead of going back where possible.
 
 ## Open items (later)
+Next is release 2.17: not started, it waits for the owner's word. Its plan folder is `docs/denetim/plan/` on the owner's computer.
 Calculators (lawyer): the cases the tools now refuse (`src/alan/hesap/gizli.ts` and its callers) need the signed rule before
 they answer again; still unblocked from the audit: traffic limits by vehicle group, support loss split, one-tenth rounding, 360/365-day
 custody year. The two annual TÜFE rows were corrected on 28.11.2026 to the TCMB page's 32,61 and 31,51. The new rent-difference calculator waits for a lawyer.

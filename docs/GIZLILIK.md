@@ -49,7 +49,16 @@ Gönderilmeden önce şunların yerine etiket konur; yanıtta gerçek değerler 
 Ayrıca 11 haneli numaralar ve belgelerde geçen büro gelir tutarları gizlenir. Sorunuzda kendi yazdığınız tutar
 gider.
 
-**Gizlenmeyenler:** adlar, adresler, plaka, olayın anlatımı, mahkeme ve esas numarası ve metindeki diğer her şey.
+Taraf adlarını da gizlemek için asistandaki **Taraf adlarını maskele** kutusunu işaretleyin: dosyadaki tarafların adları
+etiketle değişir; birden çok sözcüklü adların tek başına yazılmış, büyük harfle başlayan sözcükleri de (üç harf ve üstü)
+maskelenir. Kutu işaretli değilse adlar olduğu gibi gider.
+
+**Asistan dosya hakkında şunu bilir:** dosyanın konusu ve türü, açık süreler, gelecek duruşmalar, sonucu yazılmış geçmiş
+duruşmalar (son üçü, "Geçmiş duruşma" diye işaretli) ve bugünün tarihi. Dosyanın kayıtlı özeti, notları, açık görevleri ve
+klasördeki belgelerin ad listesi de gider; **müvekkile gidecek işlerde (e-posta ve Durum raporu) bunlar hiç gönderilmez**,
+büro içi kayıt kodu da gönderilmez. Ücret tutarları gizlenir; ama sorunuza kendiniz bir tutar yazarsanız o gider.
+
+**Gizlenmeyenler:** adlar (yukarıdaki kutu işaretli değilse), adresler, plaka, olayın anlatımı, mahkeme ve esas numarası ve metindeki diğer her şey.
 Tanıma kurala dayanır; alışılmadık yazılmış bir numara kaçabilir. Göndermeden önce neyi seçtiğinize bakın.
 
 - Seçmediğiniz belge gönderilmez.
