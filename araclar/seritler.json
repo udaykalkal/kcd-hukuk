@@ -78,7 +78,10 @@
           "src/denetim/**",
           "araclar/ornekler/asistan-degerlendirme.json",
           "src/servis/asistanKapsam.test.ts",
-          "src/servis/belgeIstegi.ts"
+          "src/servis/belgeIstegi.ts",
+          "src/google/aktarici.ts",
+          "src/oturum/model.test.ts",
+          "src/servis/belgeGuven.test.ts"
         ],
         "haric": []
       },
