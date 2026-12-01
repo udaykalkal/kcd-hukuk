@@ -110,7 +110,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         {yaziyor ? <BekleyenYanit akan={akan} dusunuyor={false} gecen={gecen} onDurdur={() => durdurucu.current?.abort()} /> : null}
         {hataKodu ? <ModelHataKarti kod={hataKodu.kod} p={hataKodu.p} onYeniden={() => void asistanlaYaz()} /> : null}
         {not ? <p className="small" role="status">{not}</p> : null}
-        {satir && !yaziyor ? <div className="as2-alt"><OkunanSatiri adlar={satir.okunan} /><span className="as2-kapsam">{[satir.rol, `${satir.sn} sn`].filter(Boolean).join(" · ")}</span></div> : null}
+        {satir && !yaziyor ? <div className="as2-alt"><OkunanSatiri adlar={satir.okunan} /><span className="as2-kapsam">{[...(satir.okunan.length === 0 ? ["Yalnız raporun kendi bilgileri gitti"] : []), satir.rol, `${satir.sn} sn`].filter(Boolean).join(" · ")}</span></div> : null}
         {liste.map((b) => (
           <div key={b.id}>
             <label className="small">

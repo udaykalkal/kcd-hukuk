@@ -106,7 +106,7 @@ describe("Özeti yaz uses the assistant's own door (18-C-01)", () => {
     const t = await ozetiYaz({ sample: async () => ({ text: "Uyuşmazlık kira alacağıdır.", model: "sahte" }) });
     const kutu = (await screen.findByRole("textbox", { name: "Dava özeti" })) as HTMLTextAreaElement;
     expect(kutu.value).toBe("Uyuşmazlık kira alacağıdır.");
-    expect(document.body.textContent).toMatch(/\d+ sn/);
+    expect(document.body.textContent).toMatch(/Yalnız dosya bilgilerine bakıldı · \d+ sn/);
     expect(document.body.textContent).not.toMatch(/Agent/);
     expect(t.oturum.al().bekleyen).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));

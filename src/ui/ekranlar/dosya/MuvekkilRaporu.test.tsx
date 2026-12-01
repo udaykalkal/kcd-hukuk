@@ -59,7 +59,7 @@ describe("the client report uses the assistant's shared cards (18-C-02)", () => 
     ac(async () => ({ metin: "@@DURUM: Dosya derdesttir.", rol: "Hızlı" }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Asistanla yaz" })); });
     expect((screen.getByRole("textbox", { name: "Dosyanın Güncel Durumu" }) as HTMLTextAreaElement).value).toBe("Dosya derdesttir.");
-    expect(screen.getByText(/Hızlı · \d+ sn/)).toBeTruthy();
+    expect(screen.getByText(/Yalnız raporun kendi bilgileri gitti · Hızlı · \d+ sn/)).toBeTruthy();
   });
 });
 

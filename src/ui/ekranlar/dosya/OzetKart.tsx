@@ -156,7 +156,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
               </div>
             ) : null}
             {notlar.map((n) => <p key={n} className="small dy-not">{n}</p>)}
-            {bilgi ? <div className="as2-alt"><OkunanSatiri adlar={bilgi.okunan} kesik={bilgi.kesik} sigmayan={bilgi.sigmayan} /><span className="as2-kapsam">{[bilgi.rol, `${bilgi.sn} sn`].filter(Boolean).join(" · ")}</span></div> : null}
+            {bilgi ? <div className="as2-alt"><OkunanSatiri adlar={bilgi.okunan} kesik={bilgi.kesik} sigmayan={bilgi.sigmayan} /><span className="as2-kapsam">{[...(bilgi.okunan.length === 0 ? ["Yalnız dosya bilgilerine bakıldı"] : []), bilgi.rol, `${bilgi.sn} sn`].filter(Boolean).join(" · ")}</span></div> : null}
             <label className="sr-only" htmlFor="dy-ozet-giris">{baslik}</label>
             <textarea autoFocus id="dy-ozet-giris" className="textarea" rows={10} maxLength={OZET_SINIRI} value={metin} onChange={(e) => setMetin(e.target.value)} />
             <div className="dy-duzen-alt">
