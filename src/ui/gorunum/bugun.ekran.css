@@ -74,3 +74,8 @@
 
 .bg-serit .chip { cursor: pointer; text-decoration: none; }
 
+
+/* 19-UB-02: a court's decisions of the day, grouped; the group opens on a press */
+.bg-grup-dugme { width: 100%; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; }
+.bg-dis.acik { transform: rotate(180deg); }
+.bg-grup-ic { margin-left: var(--s-4); }
