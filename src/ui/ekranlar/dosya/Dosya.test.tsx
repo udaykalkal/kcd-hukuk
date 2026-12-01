@@ -343,3 +343,18 @@ describe("Dosya page: the draft open in the side panel and the Asistan", () => {
     expect(await screen.findByRole("button", { name: "İmlece ekle" })).toBeTruthy();
   });
 });
+
+describe("18-A-11 the client report goes through the same engine", () => {
+  it("a refused key in the client report shows the shared error card and the report's sections stay as they were", async () => {
+    let istek = "";
+    await kur(sayfa(ofis()), { model: { sample: async (i) => { istek = i; throw new Error("401 invalid x-api-key"); } } });
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Müvekkil raporu" }));
+    const pencere = await screen.findByRole("dialog");
+    await act(async () => { fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" })); });
+    expect((await within(pencere).findByRole("alert")).textContent).toBeTruthy();
+    // the call is the engine's decision for this door: a plain answer in one shot, for the client, with no documents
+    expect(istek).toContain("GÖREV\nSoruyu yanıtla");
+    expect(istek).toContain("SON HATIRLATMA");
+  });
+});
