@@ -405,7 +405,7 @@ function cokluUstveri(govde) {
  * Every request the relay sends to Drive must be one of the shapes the program
  * really uses; anything else is refused (owner's rule: nothing deletes, moves, shares or overwrites). The allowed shapes:
  * read a file's details, list a folder, export or download a file, create a folder or a file (one parent), copy a file into
- * the reading cache, upload a NEW file (multipart). Query keys are allow-listed too, so a
+ * the reading cache, upload a NEW file (multipart, or a resumable session: opened with plain JSON details, then the bytes). Query keys are allow-listed too, so a
  * `trashed`, `addParents`, `removeParents` or `permissions` can ride in neither the address nor the body.
  */
 export function driveIstegiDenetle(adres, init = {}) {
@@ -435,7 +435,16 @@ export function driveIstegiDenetle(adres, init = {}) {
     return guvenli(y === "POST" && sorguTamam(["ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(jsonOku(init.body)));
   }
   if (yol === "/upload/drive/v3/files") {
-    return guvenli(y === "POST" && u.searchParams.get("uploadType") === "multipart" && sorguTamam(["uploadType", "ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(cokluUstveri(init.body)));
+    const tur = u.searchParams.get("uploadType");
+    if (y === "POST" && tur === "resumable") {
+      // opens an upload session for ONE NEW file (the details are plain JSON, one parent); no session id may be named here
+      return guvenli(!u.searchParams.has("upload_id") && sorguTamam(["uploadType", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(jsonOku(init.body)));
+    }
+    if (y === "PUT" && tur === "resumable") {
+      // sends the bytes into a session this relay opened: the session was made for a new file, the path names no file id
+      return guvenli(/^[A-Za-z0-9_-]{8,300}$/.test(u.searchParams.get("upload_id") ?? "") && sorguTamam(["uploadType", "upload_id", "fields", "supportsAllDrives"]));
+    }
+    return guvenli(y === "POST" && tur === "multipart" && sorguTamam(["uploadType", "ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(cokluUstveri(init.body)));
   }
   return DRIVE_RET;
 }
@@ -463,6 +472,9 @@ export const KOTA = {
 };
 
 const EFOR_SIRASI = ["low", "medium", "high", "xhigh", "max"];
+/** Jobs of the assistant's engine that are short edits or questions: medium unless the person chose an effort. Everything else is high. */
+const ORTA_ISLER = new Set(["duzenle", "emsal", "takvim", "cevap", "eposta", "arastir"]);
+const isEforu = (is) => (typeof is === "string" && ORTA_ISLER.has(is) ? "medium" : "high");
 
 export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
   const dakika = new Map(); // person → times (ms) of the calls of the last minute
@@ -470,9 +482,11 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
   const kisiAktif = new Map();
   let genel = 0;
   const makine = new Map(); // person → times of "Aç"
-  const gunuYaz = (t) => new Date(t).toISOString().slice(0, 10);
+  // the day of the limit is the office's day: it turns over at Istanbul midnight (UTC+3 all year), not at UTC midnight
+  const istanbulGunu = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
+  const gunuYaz = (t) => istanbulGunu.format(t);
   return {
-    /** Asks to start one model call. { ok: true, birak } (call `birak` when it ends) or { ok: false, durum, kod, bekle? }. */
+    /** Asks to start one model call. { ok: true, birak, geriVer } (call `birak` when it ends; `geriVer` gives the minute and day counts back when the provider failed before any text) or { ok: false, durum, kod, bekle? }. */
     modelIzni({ kisi, istemBayt = 0 }) {
       const t = simdi();
       const ret = (durum, kod, bekle) => ({ ok: false, durum, kod, ...(bekle ? { bekle } : {}) });
@@ -480,7 +494,7 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
       const bugun = gunuYaz(t);
       for (const [k, v] of gun) if (v.gun !== bugun) gun.delete(k);
       const g = gun.get(kisi) ?? { gun: bugun, n: 0 };
-      if (g.n >= sinirlar.gunAzami) return ret(429, "kota_gun", Math.max(1, Math.ceil((Date.parse(`${bugun}T00:00:00Z`) + 86_400_000 - t) / 1000)));
+      if (g.n >= sinirlar.gunAzami) return ret(429, "kota_gun", Math.max(1, Math.ceil((Date.parse(`${bugun}T00:00:00+03:00`) + 86_400_000 - t) / 1000)));
       const son = (dakika.get(kisi) ?? []).filter((x) => t - x < 60_000);
       if (son.length >= sinirlar.dakikaAzami) return ret(429, "kota_dakika", Math.max(1, Math.ceil((son[0] + 60_000 - t) / 1000)));
       if ((kisiAktif.get(kisi) ?? 0) >= sinirlar.kisiEszamanli) return ret(429, "mesgul", 5);
@@ -491,8 +505,19 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
       kisiAktif.set(kisi, (kisiAktif.get(kisi) ?? 0) + 1);
       genel += 1;
       let birakildi = false;
+      let verildi = false;
       return {
         ok: true,
+        /** The provider failed before any text was sent: this call is not counted against the person. Safe to call twice. */
+        geriVer() {
+          if (verildi) return;
+          verildi = true;
+          const liste = dakika.get(kisi);
+          const i = liste ? liste.indexOf(t) : -1;
+          if (i >= 0) liste.splice(i, 1);
+          const gg = gun.get(kisi);
+          if (gg && gg.gun === bugun && gg.n > 0) gg.n -= 1;
+        },
         birak() {
           if (birakildi) return;
           birakildi = true;
@@ -503,10 +528,11 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
         },
       };
     },
-    /** The effort a person's call may run at: a member never above the cap; nothing or an unknown name means the highest allowed. */
-    eforSinirla(efor, yonetici) {
+    /** The effort a person's call may run at: a member never above the cap; nothing or an unknown name means the job's default. */
+    eforSinirla(efor, yonetici, is) {
       const tavan = yonetici ? "max" : sinirlar.uyeEforTavani;
-      const istenen = EFOR_SIRASI.includes(efor) ? efor : "max";
+      // a chosen effort always wins; otherwise the job decides (never "max" by itself, 16-S-02)
+      const istenen = EFOR_SIRASI.includes(efor) ? efor : isEforu(is);
       return EFOR_SIRASI.indexOf(istenen) > EFOR_SIRASI.indexOf(tavan) ? tavan : istenen;
     },
     /** A press on "Aç" of the case-law machine. */

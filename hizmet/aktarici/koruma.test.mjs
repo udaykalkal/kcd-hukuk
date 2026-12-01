@@ -77,6 +77,9 @@ test("R-04: Drive istekleri izin listesiyle: programın kullandığı biçimler 
     [`${D}/1AbCdEfGhIjKl/copy?ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", body: JSON.stringify({ name: "okuma 1", mimeType: "application/vnd.google-apps.document", parents: ["1AbCdEfGhIjKl"] }) }],
     [`${U}?uploadType=multipart&fields=id,name,mimeType,webViewLink&supportsAllDrives=true`, { method: "POST", body: coklu({ name: "dilekçe.pdf", parents: ["1AbCdEfGhIjKl"] }) }],
     [`${U}?uploadType=multipart&ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", body: coklu({ name: "okuma x", mimeType: "application/vnd.google-apps.document", parents: ["1AbCdEfGhIjKl"] }) }],
+    // 16-S-07: a resumable upload of a NEW file: the session is opened with plain JSON details, then the bytes go into it
+    [`${U}?uploadType=resumable&fields=id&supportsAllDrives=true`, { method: "POST", body: JSON.stringify({ name: "KCD Yedek.zip", mimeType: "application/zip", parents: ["1AbCdEfGhIjKl"] }) }],
+    [`${U}?uploadType=resumable&supportsAllDrives=true&fields=id&upload_id=AEnB2UoABCdef_123-xyz`, { method: "PUT", body: Buffer.from("zip") }],
   ];
   for (const [adres, init] of izinli) assert.deepEqual(K.driveIstegiDenetle(adres, init), { ok: true }, `${init.method ?? "GET"} ${adres}`);
   const yasak = [
@@ -102,6 +105,13 @@ test("R-04: Drive istekleri izin listesiyle: programın kullandığı biçimler 
     ["another Google API", "https://www.googleapis.com/gmail/v1/users/me/messages", {}],
     ["a Sheets write through the Drive door", "https://sheets.googleapis.com/v4/spreadsheets/ABC/values/A1?valueInputOption=RAW", { method: "PUT", body: "{}" }],
     ["upload with an unknown uploadType", `${U}?uploadType=resumable`, { method: "POST", body: coklu({ name: "x", parents: ["1AbCdEfGhIjKl"] }) }],
+    ["a resumable session that moves or trashes", `${U}?uploadType=resumable`, { method: "POST", body: JSON.stringify({ name: "x", parents: ["1AbCdEfGhIjKl"], trashed: true }) }],
+    ["a resumable session without a parent", `${U}?uploadType=resumable`, { method: "POST", body: JSON.stringify({ name: "x" }) }],
+    ["a resumable session that names a session id", `${U}?uploadType=resumable&upload_id=AEnB2UoABCdef_123`, { method: "POST", body: JSON.stringify({ name: "x", parents: ["1AbCdEfGhIjKl"] }) }],
+    ["a resumable PUT without a session id", `${U}?uploadType=resumable`, { method: "PUT", body: Buffer.from("x") }],
+    ["a resumable PUT onto a file id (an overwrite)", `${U}/1AbCdEfGhIjKl?uploadType=resumable&upload_id=AEnB2UoABCdef_123`, { method: "PUT", body: Buffer.from("x") }],
+    ["a resumable PUT that moves a file", `${U}?uploadType=resumable&upload_id=AEnB2UoABCdef_123&addParents=1Yeni`, { method: "PUT", body: Buffer.from("x") }],
+    ["a media PUT", `${U}?uploadType=media&upload_id=AEnB2UoABCdef_123`, { method: "PUT", body: Buffer.from("x") }],
     ["multipart metadata that moves", `${U}?uploadType=multipart`, { method: "POST", body: coklu({ name: "x", parents: ["1AbCdEfGhIjKl"], trashed: true }) }],
     ["a path trick", `${D}/1AbCdEfGhIjKl/../permissions`, {}],
   ];
@@ -159,8 +169,8 @@ test("R-05: kota: dakikada ve günde en fazla, istem boyu, eş zamanlı çağrı
 
 test("R-05: efor sınırı: üye en çok xhigh, yönetici max; bilinmeyen değer varsayılana düşer", () => {
   const k = K.kotaKur({});
-  assert.deepEqual(["max", "xhigh", "high", "low", undefined, "xx"].map((e) => k.eforSinirla(e, false)), ["xhigh", "xhigh", "high", "low", "xhigh", "xhigh"]);
-  assert.deepEqual(["max", "xhigh", "low", undefined].map((e) => k.eforSinirla(e, true)), ["max", "xhigh", "low", "max"]);
+  assert.deepEqual(["max", "xhigh", "high", "low", undefined, "xx"].map((e) => k.eforSinirla(e, false)), ["xhigh", "xhigh", "high", "low", "high", "high"]);
+  assert.deepEqual(["max", "xhigh", "low", undefined].map((e) => k.eforSinirla(e, true)), ["max", "xhigh", "low", "high"]);
 });
 
 test("R-05: makine/ac kişi başına on dakikada en çok üç kez", () => {
@@ -387,4 +397,46 @@ test("M3: üye yönetici ayarlarının anahtarını adıyla da, satırının üz
   const okunamaz = async () => { throw new Error("okunamadi"); };
   assert.equal((await K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "AYARLAR!B2", degerler: [["x"]] }], yonetici: false, kisi: "a@b.test", oku: okunamaz })).ok, false);
   assert.equal((await K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "AYARLAR!B2", degerler: [["x"]] }], yonetici: true, kisi: "a@b.test", oku: okunamaz })).ok, true);
+});
+
+// ---------- 16-S-03: limits that are fair ----------
+
+test("16-S-03: the daily limit turns over at Istanbul midnight, not UTC", () => {
+  let t = Date.UTC(2026, 10, 26, 20, 59, 0); // 23:59 in Istanbul on 26 Nov
+  const k = K.kotaKur({ simdi: () => t, sinirlar: { ...K.KOTA, gunAzami: 1, dakikaAzami: 50 } });
+  const bir = k.modelIzni({ kisi: "a@x" });
+  assert.equal(bir.ok, true);
+  bir.birak();
+  // 00:01 in Istanbul on 27 Nov (still 26 Nov in UTC): a new day has begun, the call is allowed
+  t = Date.UTC(2026, 10, 26, 21, 1, 0);
+  const iki = k.modelIzni({ kisi: "a@x" });
+  assert.equal(iki.ok, true);
+  iki.birak();
+  // 03:30 in Istanbul on 27 Nov (00:30 UTC on 27 Nov): the same Istanbul day, the limit holds; the wait runs to Istanbul midnight
+  t = Date.UTC(2026, 10, 26, 23, 30, 0);
+  const uc = k.modelIzni({ kisi: "a@x" });
+  assert.deepEqual([uc.ok, uc.kod], [false, "kota_gun"]);
+  assert.equal(uc.bekle, (Date.UTC(2026, 10, 27, 21, 0, 0) - t) / 1000);
+  // a call at 23:30 UTC on day D counts on Istanbul day D+1: still counted at 02:00 Istanbul, forgotten at midnight after
+  t = Date.UTC(2026, 10, 27, 20, 0, 0); // 23:00 Istanbul on 27 Nov: same day as the call at 23:30 UTC on 26 Nov
+  assert.equal(k.modelIzni({ kisi: "a@x" }).kod, "kota_gun");
+  t = Date.UTC(2026, 10, 27, 21, 0, 1); // 00:00:01 Istanbul on 28 Nov
+  assert.equal(k.modelIzni({ kisi: "a@x" }).ok, true);
+});
+
+test("16-S-03: a failure before any text gives the counts back; a call that was answered keeps them", () => {
+  const t = Date.UTC(2026, 10, 26, 10, 0, 0);
+  const k = K.kotaKur({ simdi: () => t, sinirlar: { ...K.KOTA, gunAzami: 3, dakikaAzami: 2 } });
+  for (let i = 0; i < 6; i++) {
+    const izin = k.modelIzni({ kisi: "a@x" });
+    assert.equal(izin.ok, true, `call ${i}`);
+    izin.geriVer();
+    izin.birak();
+    izin.geriVer(); // asking twice never gives back twice
+  }
+  const a = k.modelIzni({ kisi: "a@x" }), b = k.modelIzni({ kisi: "a@x" });
+  assert.deepEqual([a.ok, b.ok], [true, true]);
+  a.birak();
+  b.birak();
+  assert.equal(k.modelIzni({ kisi: "a@x" }).kod, "kota_dakika");
 });

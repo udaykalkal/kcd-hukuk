@@ -143,10 +143,11 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), sinir
       if (y.status !== 200) {
         const g = await y.json().catch(() => null);
         const durumAdi = g?.error?.status;
-        if (y.status === 409 || durumAdi === "FAILED_PRECONDITION" || durumAdi === "ABORTED" || durumAdi === "ALREADY_EXISTS") {
-          yazilan -= writes.length; // a refused precondition wrote nothing, and the counter in the database did not move either
-          return { ok: false, kod: "cakisma", durum: y.status };
-        }
+        // a refused commit wrote nothing and the counter in the database did not move either: the in-memory count is given back
+        // for 400, 401, 403, 409 and 429 (never for 503 or a lost answer: those may have been written)
+        const onsuz = y.status === 409 || durumAdi === "FAILED_PRECONDITION" || durumAdi === "ABORTED" || durumAdi === "ALREADY_EXISTS";
+        if (onsuz || [400, 401, 403, 429].includes(y.status)) yazilan = Math.max(0, yazilan - writes.length);
+        if (onsuz) return { ok: false, kod: "cakisma", durum: y.status };
         return { ok: false, kod: y.status === 403 ? "db_yetki_yok" : y.status === 429 ? "db_kota" : "db_hata", durum: y.status };
       }
       const g = await y.json().catch(() => null);

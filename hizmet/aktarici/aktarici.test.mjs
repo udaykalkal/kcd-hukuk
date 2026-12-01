@@ -16,7 +16,9 @@ const KLASOR_BASLIK = ["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YA
 
 test("Google'a geçit yoktur: eski geçit ve numara adresleri yöneticiye de 404 verir, hiçbir çağrı çıkmaz", async () => {
   let cagri = 0;
-  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, async () => {
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, async (adres) => {
+    // the office database (the record of ended sessions, 16-S-06) is not a Google gate: only a call to Google's own APIs counts here
+    if (/^https:\/\/firestore\.googleapis\.com\/|^http:\/\/metadata\.google\.internal\//.test(String(adres))) return new Response("{}", { status: 404 });
     cagri++;
     return new Response("{}");
   });
@@ -369,12 +371,12 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   const y = await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model", efor: "xhigh" });
   assert.deepEqual(await y.json(), { text: "Uyumlu yanıt", model: "a-model" });
   assert.deepEqual(disari.at(-1), { adres: "https://integrate.api.nvidia.com/v1/chat/completions", yetki: `Bearer ${N}`, govde: { model: "a-model", messages: [{ role: "user", content: "Soru" }], max_tokens: 8000, reasoning_effort: "high" } });
-  // nothing chosen in the dropdown: the highest effort, on both kinds of provider
+  // nothing chosen in the dropdown: the job's default (high without a job), on both kinds of provider
   await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model" });
   assert.equal(disari.at(-1).govde.reasoning_effort, "high");
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba" });
-  // audit R-05: the highest a member may use is xhigh; a yönetici's stays max (guvenlik.test.mjs)
-  assert.equal(cagrilar.at(-1).efor, "xhigh");
+  // 16-S-02: nothing chosen and no job: high (the cap of audit R-05 still holds for what a member chooses)
+  assert.equal(cagrilar.at(-1).efor, "high");
 
   // a model that refuses the effort field is asked again without it
   assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "efor-sevmez", efor: "low" })).status, 200);
@@ -747,7 +749,7 @@ test("yanıt vermeyen model süre dolunca kesilir ve bunu söyler", async () => 
   await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: async () => { throw new Error("ağ"); }, sure: 30 }), (e) => e.kod === "ulasilamadi");
 });
 
-test("düşünen model boş yanıt verirse efor olmadan bir kez daha sorulur; sağlayıcı hatası ve boş yanıt adıyla söylenir", async () => {
+test("düşünen model boş yanıt verirse tek çağrıyla bos_yanit döner (16-S-02: gizli ikinci çağrı yok); sağlayıcı hatası ve boş yanıt adıyla söylenir", async () => {
   const govdeler = [];
   const bos = { choices: [{ message: { content: null, reasoning_content: "…" }, finish_reason: "length" }] };
   const dolu = { choices: [{ message: { content: "taslak" }, finish_reason: "stop" }], model: "m" };
@@ -757,10 +759,8 @@ test("düşünen model boş yanıt verirse efor olmadan bir kez daha sorulur; sa
     return new Response(JSON.stringify(g), { status: durum });
   };
   const ortak = { taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", sure: 1000 };
-  const r = await uyumluCagir({ ...ortak, getir: sirayla([200, bos], [200, dolu]) });
-  assert.equal(r.text, "taslak");
-  assert.equal("reasoning_effort" in govdeler[1], false);
-  await assert.rejects(() => uyumluCagir({ ...ortak, getir: sirayla([200, bos], [200, bos]) }), (e) => e.kod === "bos_yanit");
+  await assert.rejects(() => uyumluCagir({ ...ortak, getir: sirayla([200, bos], [200, dolu]) }), (e) => e.kod === "bos_yanit");
+  assert.equal(govdeler.length, 1);
   await assert.rejects(() => uyumluCagir({ ...ortak, getir: sirayla([500, {}], [503, {}]) }), (e) => e.kod === "saglayici_hata");
   // one stumble of the provider is tried again
   assert.equal((await uyumluCagir({ ...ortak, getir: sirayla([502, {}], [200, dolu]) })).text, "taslak");
@@ -1285,8 +1285,11 @@ test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 han
   const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
   const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/oran/${yol}`, { method: "POST", headers: h(kim), body: JSON.stringify(govde ?? {}) });
-  assert.equal((await fetch(`${a.taban}/aktarici/oran/durum`, { headers: h("uye@example.test") })).status, 403);
+  // 16-S-01: a member may read the summary of pending figures (replaces the old 403 on this one route); every other route stays administrator-only
+  assert.equal((await fetch(`${a.taban}/aktarici/oran/durum`, { headers: h("uye@example.test") })).status, 200);
   assert.equal((await gonder("anahtar", "uye@example.test", { anahtar: "ABCDEFGH1234" })).status, 403);
+  assert.equal((await gonder("kontrol", "uye@example.test")).status, 403);
+  assert.equal((await gonder("durum", "uye@example.test")).status, 403);
   // without a key the central bank's public pages are read
   const acik = await (await gonder("kontrol", "sahip@example.test")).json();
   assert.deepEqual([acik.acik, acik.anahtarli, acik.okunan], [true, false, []]);
@@ -1377,4 +1380,33 @@ test("Resmî Gazete (2.20): a sayı kendi tarihi altında saklanır; bugünün s
   an += 11 * 60_000;
   assert.deepEqual(await al("2026-11-25"), ["2026-11-25", "<html>bugun</html>"]);
   await new Promise((r) => sunucu.close(r));
+});
+
+test("16-S-01: a member reads only the summary of pending official rates; the administrator's answer keeps its shape", async (t) => {
+  const eskiSeri = process.env.KCD_EVDS_TUFE_SERISI;
+  process.env.KCD_EVDS_TUFE_SERISI = "TP.FG.J0";
+  t.after(() => { if (eskiSeri === undefined) delete process.env.KCD_EVDS_TUFE_SERISI; else process.env.KCD_EVDS_TUFE_SERISI = eskiSeri; });
+  const getir = async (adres) => String(adres).includes("evds2.tcmb.gov.tr")
+    ? new Response(JSON.stringify({ items: [{ Tarih: "2026-10", TP_FG_J0: "3150.1" }] }))
+    : new Response("{}");
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  t.after(a.kapat);
+  const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
+  const durum = (kim, ek = "") => fetch(`${a.taban}/aktarici/oran/durum${ek}`, { headers: h(kim) });
+  await fetch(`${a.taban}/aktarici/oran/anahtar`, { method: "POST", headers: h("sahip@example.test"), body: JSON.stringify({ anahtar: "ABCDEFGH1234" }) });
+  await fetch(`${a.taban}/aktarici/oran/kontrol`, { method: "POST", headers: h("sahip@example.test"), body: "{}" });
+  const yonetici = await (await durum("sahip@example.test")).json();
+  assert.ok(yonetici.acik && Array.isArray(yonetici.oneriler) && "son4" in yonetici, "administrator answer unchanged");
+  const y = await durum("uye@example.test");
+  assert.equal(y.status, 200);
+  const g = await y.json();
+  assert.deepEqual(Object.keys(g), ["ozet"]);
+  assert.deepEqual(Object.keys(g.ozet).sort(), ["sonKontrol", "tablolar"]);
+  const tufe = g.ozet.tablolar.find((x) => x.ad === "tufe");
+  assert.ok(tufe && tufe.bekleyen >= 1 && Object.keys(tufe).sort().join() === "ad,bekleyen");
+  assert.equal(g.ozet.sonKontrol, yonetici.sonKontrol);
+  const metin = JSON.stringify(g);
+  assert.equal(/ABCDEFGH|1234|son4|anahtar|oneriler|yayinlar/.test(metin), false);
+  // "kesin=1" is an administrator's switch: for a member it changes nothing
+  assert.equal((await durum("uye@example.test", "?kesin=1")).status, 200);
 });
