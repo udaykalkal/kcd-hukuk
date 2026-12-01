@@ -25,7 +25,7 @@ function SurenDosya({ r, tur, sonraki }: { r: Record<string, string>; tur: Dosya
   const karsi = tarafKisa(r.karsi ?? "");
   const mahkemeEsas = [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? "")].filter((x) => x !== "").join(" · ");
   // no other side and no subject: the court and esas lead, so the row is never empty
-  const ilk = karsi ? `– ${karsi}` : (r.konu ?? "").trim() || mahkemeEsas || "Ayrıntı girilmemiş";
+  const ilk = karsi || (r.konu ?? "").trim() || mahkemeEsas || "Ayrıntı girilmemiş";
   const alt = ilk === mahkemeEsas ? "" : mahkemeEsas;
   const tarih = sonraki ? (sonraki.bekliyor ? "Sonuç bekleniyor" : `${sonraki.tur === "sure" ? "Süre " : ""}${sonraki.zaman}`) : "";
   return (

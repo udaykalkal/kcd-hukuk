@@ -30,7 +30,9 @@ export function Serit({ ozet, mali, masraf, onSec }: { ozet: MuvekkilOzeti; mali
   // one currency in the large figure (the lira first); the others go to the small line, so an amount never runs out of its card
   const [buYil = "—", ...digerBirim] = paraMetni(mali?.buYil.grup?.tahsilat ?? {}).split(" · ");
   const buYilTumu = [buYil, ...digerBirim].join(" · ");
-  const kanun = [ozet.kanunYolunda > 0 ? `${ozet.kanunYolunda} kanun yolunda` : "", ozet.kapanan > 0 ? `${ozet.kapanan} kapanan` : ""].filter(Boolean).join(" · ");
+  // the Dosyalar tab counts every dosya; this card counts the running ones and says the total (19-UA-08)
+  const toplam = ozet.dosyalar.length;
+  const kanun = [toplam > ozet.surenDosya ? `toplam ${toplam} dosya` : "", ozet.kanunYolunda > 0 ? `${ozet.kanunYolunda} kanun yolunda` : "", ozet.kapanan > 0 ? `${ozet.kapanan} kapanan` : ""].filter(Boolean).join(" · ");
   // nothing open and no money: the Genel tab says it in one line; five zero tiles say nothing (19-UA-06)
   if (ozet.surenDosya === 0 && ozet.yaklasanDurusma === 0 && ozet.acikGorev + ozet.acikSure === 0 && toplamMetni === "—" && buYil === "—" && bakiye === 0) return null;
   return (

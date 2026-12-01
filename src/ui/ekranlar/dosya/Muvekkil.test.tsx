@@ -208,7 +208,7 @@ describe("Müvekkil page: tabs", () => {
     // the strip counts the same: one running, and the rest named under it
     const kart = within(screen.getByRole("group", { name: "Özet" })).getByRole("button", { name: /Süren dosya/ });
     expect(kart.querySelector(".muv-kart-sayi")?.textContent).toBe("1");
-    expect(kart.querySelector(".muv-kart-alt")?.textContent).toBe("2 kanun yolunda · 2 kapanan");
+    expect(kart.querySelector(".muv-kart-alt")?.textContent).toBe("toplam 5 dosya · 2 kanun yolunda · 2 kapanan");
   });
 
   it("İş shows this client's görev and not, and not another client's", () => {
