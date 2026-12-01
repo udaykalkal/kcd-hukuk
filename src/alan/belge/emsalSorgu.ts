@@ -6,6 +6,8 @@
  * other words instead; when nothing usable is found the query is empty and the screen asks the lawyer to type.
  */
 
+import { katla } from "../../cekirdek/katla";
+
 /** What the draft says around the selected words. Everything is optional; an absent part simply adds nothing. */
 export interface EmsalBaglami {
   /** The paper type ("Dilekçe", "İhtarname"…). */
@@ -38,14 +40,8 @@ export interface EmsalSorgusu {
   genis: string;
 }
 
-const TR = new Map<string, string>(Object.entries({ ı: "i", İ: "i", ş: "s", Ş: "s", ğ: "g", Ğ: "g", ü: "u", Ü: "u", ö: "o", Ö: "o", ç: "c", Ç: "c", â: "a", Â: "a", î: "i", Î: "i", û: "u", Û: "u" }));
-
-/** The way the service folds: Turkish letters flattened, lower case, same length. */
-export function katla(t: string): string {
-  let s = "";
-  for (const c of t) s += TR.get(c) ?? c;
-  return s.toLowerCase();
-}
+/** The way the service folds: moved to `cekirdek/katla` (one helper for the whole program); re-exported where it was. */
+export { katla };
 
 const HD9 = "Yargıtay 9. Hukuk Dairesi";
 const HD2 = "Yargıtay 2. Hukuk Dairesi";
