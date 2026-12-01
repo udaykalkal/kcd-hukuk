@@ -25,6 +25,18 @@ const tanim = (isCezaHesabi(kart.id) ?? digerHesap(kart.id)) as NonNullable<Retu
 const alan = tanim.alanlar.find((a) => a.tur === "para") ?? tanim.alanlar[0];
 const NOT = [`${kart.ad} hesabı`, "Sonuç: 100.000,00 TL", `${alan?.etiket} = 50.000,00`, "Dayanak: x"].join("\n");
 
+describe("19-UB-05: the calculators' index carries no colour of its own", () => {
+  it("every row has the neutral rail: a field of law is a heading, not a colour", async () => {
+    location.hash = "#hukuk";
+    render(<OturumSaglayici oturum={sahteOturum().oturum}><Kabuk simdi={new Date("2026-11-23T07:00:00Z")} /></OturumSaglayici>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    await screen.findByRole("region", { name: "İş hukuku" });
+    const raylar = [...document.querySelectorAll(".hk-indeks .ls-cubuk")].map((e) => [...e.classList].find((c) => c.startsWith("t-")));
+    expect(raylar.length).toBeGreaterThan(5);
+    expect(new Set(raylar)).toEqual(new Set(["t-tas"]));
+  });
+});
+
 describe("19-UB-16: Yeni oranla karşılaştır", () => {
   it("reads the inputs and the saved result back from the note's own text; another note gives null", () => {
     const k = kayitliHesabiCoz(NOT);

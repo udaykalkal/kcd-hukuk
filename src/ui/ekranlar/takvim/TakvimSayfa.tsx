@@ -298,6 +298,12 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       {cikti ? <TakvimCikti baslik={liste ? "Ajanda listesi" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
       {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
+      {/* the one legend of the colour rails: kind. Drawn once, for the kinds on this page. */}
+      {(liste ? listeOgeleri : ogeler).length > 0 ? (
+        <ul className="tkv-aciklama" aria-label="Renklerin anlamı">
+          {TUR_SIRASI.filter((tur) => (liste ? listeOgeleri : ogeler).some((x) => x.tur === tur)).map((tur) => <li key={tur} className={`tkv-t-${tur}`}><span className="tkv-nokta" />{TUR_ADI[tur]}</li>)}
+        </ul>
+      ) : null}
 
       {cak.length > 0 && !liste ? (
         <button type="button" className="tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}><span className="tkv-uyari" aria-hidden="true">!</span>{cak.length} çakışma</button>

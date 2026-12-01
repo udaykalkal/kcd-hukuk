@@ -304,6 +304,17 @@ describe("Bugün", () => {
     expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-sure");
   });
 
+  it("19-UB-05: the kind rail has one legend above the agenda, naming only the kinds on the page", async () => {
+    const t = await hazir();
+    await t.oturum.komut("gorevEkle", { komutId: "g9", is: "Cevap dilekçesini hazırla", dosya: "D-0001", son: "2026-11-24" });
+    ac(t);
+    const lejant = await screen.findByRole("list", { name: "Renklerin anlamı" });
+    const adlar = within(lejant).getAllByRole("listitem").map((x) => x.textContent);
+    expect(adlar).toContain("Görev");
+    expect(new Set(adlar).size).toBe(adlar.length);
+    expect(screen.getAllByRole("list", { name: "Renklerin anlamı" })).toHaveLength(1);
+  });
+
   it("19-UB-02: a court's decisions of the day are one line that opens on a press", async () => {
     const aym = (id: string) => ({ id, tarih: "2026-11-23", baslik: `Anayasa Mahkemesinin ${id} sayılı kararı`, bolum: "Yargı" as const, tur: "AYM kararı", konular: [] });
     vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [aym("2026/1"), aym("2026/2"), aym("2026/3"), { id: "y1", tarih: "2026-11-23", baslik: "Yargıtay ilamı", bolum: "Yargı", tur: "Yargıtay", konular: [] }] });

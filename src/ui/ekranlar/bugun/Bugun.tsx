@@ -283,6 +283,11 @@ export function Bugun({ simdi }: { simdi: Date }) {
             {eskiler.length > eskiSayi ? <button type="button" className="btn link" onClick={() => setEskiSayi((n) => n + SAYFA_ESIK)}>Daha fazla</button> : null}
             </>
           ) : null}
+          {dolu.length > 0 ? (
+            <ul className="bg-aciklama" aria-label="Renklerin anlamı">
+              {(["durusma", "arabuluculuk", "toplanti", "sure", "gorev"] as const).filter((t) => dolu.some((g) => g.satirlar.some((x) => x.tur === t))).map((t) => <li key={t} className={`t-${t}`}><span className="bg-nokta" />{TUR_ETIKET[t]}</li>)}
+            </ul>
+          ) : null}
           <section className="bg-ajanda" aria-label="Ajanda">
             {dolu.length === 0 ? <p className="bg-bos-tum">Önümüzdeki iki haftada iş yok.</p> : null}
             {dolu.length > 0
