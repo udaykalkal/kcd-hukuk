@@ -461,7 +461,7 @@ const YOLCULUKLAR = [
       // the score is the sum of the rubric's parts, the side is named, the estimate is labelled
       await kart.getByText("85", { exact: true }).waitFor();
       bekle((await kart.getByText("Lehe", { exact: true }).count()) === 1, "lehe kapsülü");
-      bekle((await sayfa.getByText(/Puan Agent’ın tahminidir/).count()) === 1, "tahmin notu");
+      bekle((await sayfa.getByText(/Puan Asistan’ın tahminidir/).count()) === 1, "tahmin notu");
       await kart.getByText("Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5").click();
       const karar = sayfa.getByRole("dialog", { name: "Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5" });
       await karar.getByText("İlgili bölüm 1 / 1").waitFor();
