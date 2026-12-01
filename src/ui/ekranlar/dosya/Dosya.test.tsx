@@ -284,7 +284,9 @@ describe("Dosya page: Dava özeti", () => {
     });
     const kutu = (await within(kart).findByRole("textbox")) as HTMLTextAreaElement;
     expect(kutu.value).toBe("Taslak özet.");
-    expect(within(kart).getByText("Agent yazdı · 2 belge okundu. Okuyup düzeltin, sonra Kaydet.")).toBeTruthy();
+    // the shared answer line: the draft is only for review, and what was read can be opened
+    expect(within(kart).getByText("Okuyup düzeltin, sonra Kaydet.")).toBeTruthy();
+    expect(within(kart).getByRole("button", { name: "2 belge okundu" })).toBeTruthy();
     expect(k.okunan.sort()).toEqual(["f1", "f2"]);
     expect(JSON.stringify(t.sheets.hucreler(SAHTE_DOSYA.uygulama as string, "ÖZET"))).not.toContain("Taslak özet.");
   });
@@ -307,15 +309,52 @@ describe("Dosya page: Dava özeti", () => {
   });
 });
 
-describe("Dosya page: the draft open in the side panel and the Agent", () => {
-  it("the Asistan view can write into the dosya's draft (its handle is passed), with the paper kept open behind it", async () => {
+describe("Dosya page: the draft open in the side panel and the Asistan", () => {
+  const sor = async (metin: string) => {
+    fireEvent.change(screen.getByLabelText("Asistana yazın"), { target: { value: metin } });
+    fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
+  };
+
+  it("E03: an old draft of the file with the editor closed is no target: a question gets a plain answer with Kopyala and no Taslağa uygula", async () => {
     taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
     await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
-    // the paper is open behind the Agent view, not thrown away
+    await sor("Bir paragraf öner.");
+    expect(await screen.findByText("Önerilen paragraf.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kopyala" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Taslağa uygula" })).toBeNull();
+    expect(document.querySelector(".ag-sar[hidden] .docwin")).toBeNull();
+  });
+
+  it("a draft the lawyer opened is the target (its handle is passed), with the paper kept open behind the conversation", async () => {
+    taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
+    fireEvent.click(screen.getByRole("tab", { name: "Belgeler" }));
+    fireEvent.click(await screen.findByText("Cevap dilekçesi"));
+    fireEvent.click(await screen.findByRole("button", { name: /Sohbete dön/ }));
     expect(document.querySelector(".ag-sar[hidden] .docwin")).not.toBeNull();
-    fireEvent.change(screen.getByLabelText("Asistana yazın"), { target: { value: "Bir paragraf öner." } });
-    fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
-    // "Taslağa uygula" exists only when the Agent holds the open draft's handle
-    expect(await screen.findByRole("button", { name: "Taslağa uygula" })).toBeTruthy();
+    // a plain question is still only an answer; a paper job's answer can go in at the caret
+    await sor("Bir paragraf öner.");
+    expect(await screen.findByText("Önerilen paragraf.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Taslağa uygula|İmlece ekle/ })).toBeNull();
+    const kutu = screen.getByLabelText("Asistana yazın");
+    fireEvent.change(kutu, { target: { value: "/dilekçe" } });
+    fireEvent.keyDown(kutu, { key: "Enter" });
+    await sor("Cevap paragrafı yaz.");
+    expect(await screen.findByRole("button", { name: "İmlece ekle" })).toBeTruthy();
+  });
+});
+
+describe("18-A-11 the client report goes through the same engine", () => {
+  it("a refused key in the client report shows the shared error card and the report's sections stay as they were", async () => {
+    let istek = "";
+    await kur(sayfa(ofis()), { model: { sample: async (i) => { istek = i; throw new Error("401 invalid x-api-key"); } } });
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Müvekkil raporu" }));
+    const pencere = await screen.findByRole("dialog");
+    await act(async () => { fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" })); });
+    expect((await within(pencere).findByRole("alert")).textContent).toBeTruthy();
+    // the call is the engine's decision for this door: a plain answer in one shot, for the client, with no documents
+    expect(istek).toContain("GÖREV\nSoruyu yanıtla");
+    expect(istek).toContain("SON HATIRLATMA");
   });
 });

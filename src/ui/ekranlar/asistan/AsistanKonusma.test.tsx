@@ -7,7 +7,7 @@ import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
-import { sohbetDeposu } from "../belge/sohbetDurum";
+import { dosyaMesajiEkle, sohbetDeposu } from "../belge/sohbetDurum";
 import { taslaklariTemizle, taslaklarOku } from "../belge/taslakDurum";
 import { DosyaSayfa } from "../dosya/Dosya";
 
@@ -305,5 +305,194 @@ describe("the Asistan panel of a dosya", () => {
     expect(screen.queryByRole("complementary", { name: "Dosya paneli" })).toBeNull();
     expect(screen.queryByLabelText("Asistana yazın")).toBeNull();
     expect(document.body.textContent).not.toMatch(/model|anahtar/i);
+  });
+});
+
+describe("18-A-04 the folder's documents are said before anything is read", () => {
+  it("E04: /eksik in a file proposes the folder's documents, ticked; nothing is fetched until Send, then they are read", async () => {
+    const istemler: string[] = [];
+    const k = kaynak();
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Eksikler listesi", model: "sahte" }) }, belgeler: k });
+    await agentAc();
+    komut("eksik");
+    const baslik = await screen.findByRole("button", { name: /Dosya klasöründen 3 belge okunacak/ });
+    expect(k.okunan).toEqual([]);
+    fireEvent.click(baslik);
+    for (const ad of ["Dava dilekçesi.pdf", "Cevap.pdf", "Vekalet.pdf"]) expect((screen.getByRole("checkbox", { name: new RegExp(ad) }) as HTMLInputElement).checked).toBe(true);
+    expect(k.okunan).toEqual([]);
+    await gonder();
+    expect(await screen.findByText("Eksikler listesi")).toBeTruthy();
+    expect([...new Set(k.okunan)].sort()).toEqual(["f1", "f2", "f3"]);
+    expect(istemler[0]).toContain("metin f1");
+    expect(istemler[0]).toContain("metin f3");
+  });
+
+  it("F10: unticking all shows 'Yalnız kayıt bilgilerine bakılacak' and the job runs on the record alone", async () => {
+    const istemler: string[] = [];
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Kayıttan eksikler", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    komut("eksik");
+    fireEvent.click(await screen.findByRole("button", { name: /Dosya klasöründen 3 belge okunacak/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Hiçbiri — yalnız kayıt bilgileri" }));
+    expect(screen.getAllByText("Yalnız kayıt bilgilerine bakılacak").length).toBeGreaterThan(0);
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(false);
+    await gonder();
+    await screen.findByText("Kayıttan eksikler");
+    expect(istemler[0]).not.toContain("metin f1");
+  });
+
+  it("a job that needs documents is off when all are unticked, and says so beside the send button", async () => {
+    await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    komut("özetle");
+    fireEvent.click(await screen.findByRole("button", { name: /Dosya klasöründen 3 belge okunacak/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Hiçbiri — yalnız kayıt bilgileri" }));
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Tümünü seç" }));
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("plain questions and e-mails never propose the folder", async () => {
+    await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    komut("müvekkil");
+    await waitFor(() => expect(screen.getByRole("button", { name: "İşi kaldır: Müvekkile yazı" })).toBeTruthy());
+    expect(screen.queryByRole("button", { name: /Dosya klasöründen/ })).toBeNull();
+  });
+});
+
+describe("18-A-05 the empty file panel", () => {
+  it("shows three suggestions for the file; pressing 'Dosyayı özetle' sends a turn reading the folder's documents", async () => {
+    const istemler: string[] = [];
+    const k = kaynak();
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Özet yanıtı", model: "sahte" }) }, belgeler: k });
+    await agentAc();
+    const liste = await screen.findByRole("list", { name: "Öneriler" });
+    expect(within(liste).getAllByRole("button").map((b) => b.textContent)).toEqual(["Dosyayı özetle", "Eksikleri bul", "Tarih ve süreleri çıkar"]);
+    expect(k.okunan).toEqual([]);
+    await new Promise((r) => setTimeout(r, 50));
+    await act(async () => { fireEvent.click(within(liste).getByRole("button", { name: "Dosyayı özetle" })); });
+    expect(await screen.findByText("Özet yanıtı")).toBeTruthy();
+    expect(istemler[0]).toContain("GÖREV\nDosya ve belgeleri özetle");
+    expect(istemler[0]).toContain("metin f1");
+    expect(kutu().value).toBe("");
+  });
+});
+
+describe("18-A-06 waiting, and the line under the answer", () => {
+  const PLAN = "@@PLAN\n@@BELGE_TURU: Cevap dilekçesi\n@@BOLUMLER: Açıklamalar";
+
+  it("a two-step draft says its steps: 1/2, then 2/2, then the text; seconds and Durdur stay", async () => {
+    const bekleyen: ((y: { text: string; model: string }) => void)[] = [];
+    await kur({ model: { sample: () => new Promise((coz) => bekleyen.push(coz)) }, belgeler: kaynak() });
+    await agentAc();
+    komut("dilekçe");
+    klasoruAc();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Dava dilekçesi.pdf" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Cevap.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
+    fireEvent.change(kutu(), { target: { value: "Cevap dilekçesi yaz." } });
+    await gonder();
+    expect((await screen.findByText("1/2 Olgular çıkarılıyor…")).getAttribute("role")).toBe("status");
+    expect(screen.getByRole("button", { name: "Durdur" })).toBeTruthy();
+    await act(async () => { bekleyen[0]?.({ text: PLAN, model: "sahte" }); });
+    expect(await screen.findByText("2/2 Taslak yazılıyor…")).toBeTruthy();
+    await act(async () => { bekleyen[1]?.({ text: "Sayın Mahkeme, cevaplarımız aşağıdadır.", model: "sahte" }); });
+    expect(await screen.findByText(/cevaplarımız aşağıdadır/)).toBeTruthy();
+    expect(screen.queryByText("2/2 Taslak yazılıyor…")).toBeNull();
+  });
+
+  it("the waiting line says how many documents are being read", async () => {
+    let coz: (y: { text: string; model: string }) => void = () => undefined;
+    await kur({ model: { sample: () => new Promise((c) => (coz = c)) }, belgeler: kaynak() });
+    await agentAc();
+    klasoruAc();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Dava dilekçesi.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
+    fireEvent.change(kutu(), { target: { value: "Özetle." } });
+    await gonder();
+    expect(await screen.findByText("1 belge okunuyor…")).toBeTruthy();
+    await act(async () => { coz({ text: "Bitti.", model: "sahte" }); });
+    await screen.findByText("Bitti.");
+  });
+
+  it("the line under the answer names what was read, the office role and the seconds, never a provider or a model id", async () => {
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "Cevap metni", model: "claude-sonnet-4-5" }) }, belgeler: kaynak(), anahtarlar: { kendi: [{ anahtar: "kendi-anahtar-123456789012" }], modeller: ["claude-sonnet-4-5"] } });
+    const satirNo = (t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR").length || 1) + 1;
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 1, "asistanModelleri");
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 2, JSON.stringify({ hizli: { anahtar: "ofis:1", model: "claude-haiku-4-5" }, ayrintili: { anahtar: "ofis:1", model: "claude-sonnet-4-5" } }));
+    await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
+    render(<OturumSaglayici oturum={t.oturum}><DosyaSayfa no="D-0001" okuma={ofis()} simdi={AN} /></OturumSaglayici>);
+    await act(async () => { await t.oturum.ac(); });
+    await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Bir soru." } });
+    await gonder();
+    await screen.findByText("Cevap metni");
+    const satir = document.querySelector(".as2-sessiz") as HTMLElement;
+    expect(satir.textContent).toMatch(/Ayrıntılı · \d+ sn/);
+    expect(satir.textContent).not.toMatch(/claude|anthropic/i);
+  });
+});
+
+describe("18-A-07 errors are cards; the question comes back", () => {
+  it("a refused key leaves the thread unchanged, shows one card with its button, and the question is back in the box", async () => {
+    await kur({ model: { sample: async () => { throw new Error("401 invalid x-api-key"); } }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Kira bedeli ne olur?" } });
+    await gonder();
+    const kart = await screen.findByRole("alert");
+    expect(kart.textContent).toBeTruthy();
+    expect(document.querySelectorAll(".as2-mesaj").length).toBe(0);
+    expect(kutu().value).toBe("Kira bedeli ne olur?");
+    expect(document.body.textContent).not.toContain("anahtarınızı girin");
+  });
+
+  it("the job comes back with the question; the thread keeps earlier answers untouched", async () => {
+    let say = 0;
+    await kur({ model: { sample: async () => { if (say++ === 0) return { text: "İlk yanıt", model: "sahte" }; throw new Error("401 invalid x-api-key"); } }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Birinci" } });
+    await gonder();
+    await screen.findByText("İlk yanıt");
+    komut("dilekçe");
+    fireEvent.change(kutu(), { target: { value: "Cevap dilekçesi yaz." } });
+    await gonder();
+    await screen.findByRole("alert");
+    expect(screen.getByText("İlk yanıt")).toBeTruthy();
+    expect(screen.queryByText("Cevap dilekçesi yaz.", { selector: ".as2-ben p" })).toBeNull();
+    expect(kutu().value).toBe("Cevap dilekçesi yaz.");
+    expect(screen.getByRole("button", { name: "İşi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
+  });
+});
+
+describe("18-A-08 one memory per file", () => {
+  it("F8: the history sent is the last six turns of the file's conversation, whatever document each was said about", async () => {
+    const istemler: string[] = [];
+    const t = Date.now();
+    dosyaMesajiEkle("D-0001", { kim: "ben", metin: "Birinci taslak sorusu", at: t - 9, belge: "b1" });
+    dosyaMesajiEkle("D-0001", { kim: "model", metin: "Birinci taslak yanıtı", at: t - 8, belge: "b1" });
+    dosyaMesajiEkle("D-0001", { kim: "ben", metin: "İkinci taslak sorusu", at: t - 7, belge: "b2" });
+    dosyaMesajiEkle("D-0001", { kim: "model", metin: "İkinci taslak yanıtı", at: t - 6 });
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yeni yanıt", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Yeni soru" } });
+    await gonder();
+    await screen.findByText("Yeni yanıt");
+    for (const parca of ["Birinci taslak sorusu", "Birinci taslak yanıtı", "İkinci taslak sorusu", "İkinci taslak yanıtı"]) expect(istemler[0]).toContain(parca);
+  });
+
+  it("only the last six turns are sent", async () => {
+    const istemler: string[] = [];
+    const t = Date.now();
+    for (let i = 0; i < 10; i++) dosyaMesajiEkle("D-0001", { kim: i % 2 ? "model" : "ben", metin: `satir-${i}`, at: t - 100 + i });
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yeni yanıt", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Yeni soru" } });
+    await gonder();
+    await screen.findByText("Yeni yanıt");
+    expect(istemler[0]).not.toContain("satir-3");
+    expect(istemler[0]).toContain("satir-4");
+    expect(istemler[0]).toContain("satir-9");
   });
 });

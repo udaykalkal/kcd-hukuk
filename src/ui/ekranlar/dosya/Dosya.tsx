@@ -12,6 +12,7 @@ import { Bolum, BolumBos, ListeSatiri, Pencere, Sekmeler, useYanKontrol, YanPane
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
+import { sureAdiTemizle } from "../asistan/yanitYeri";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { sahteIctihatKur } from "../belge/sahteIctihat";
@@ -46,6 +47,8 @@ import { hesapAdresi, hesapSecenekleri } from "./hesapSecenekleri";
 import { TurPenceresi } from "./TurPenceresi";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
+import { turKur } from "../../../alan/asistan/sorgular";
+import { asistanModelAdi } from "../../../oturum/asistanModeller";
 import { asistanIste } from "../../../servis/asistanIste";
 import { hataMetni } from "../../../cekirdek/hata";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
@@ -66,7 +69,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     setSekmeIc(s);
     sekmeYaz(DOSYA_SEKMELERI, s);
   };
-  // the right panel is the Agent's; a draft opened from it takes the panel until it is closed
+  // the right panel is the Asistan's; a draft opened from it takes the panel until it is closed
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [cikti, setCikti] = useState(false);
@@ -155,12 +158,12 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     else if (e.tur === "hazirlik") setSekme("hazirlik");
     else if (e.tur === "devam") { const y = devamlar[0]; if (y) yeniKayit.ac("Dosya", { on: y.on }); }
   }
-  const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit) ?? taslaklarDosya(kayit)[0];
+  const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit);
   const yazilanlar = taslaklarDosya(kayit);
   const drive = hucre(satir, "drive");
   const durum = hucre(satir, "durum");
   const acikIs = dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((g) => !KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"))).length;
-  // what "Emsal bul" of the Agent reads when no draft is open: the dosya's fields, its saved Dava özeti and its latest notes
+  // what "Emsal bul" of the Asistan reads when no draft is open: the dosya's fields, its saved Dava özeti and its latest notes
   const emsalOkuma = {
     metin: dosyaEmsalMetni({
       alanlar: [["Dosya türü", tur], ["Konu", hucre(satir, "konu")], ["Mahkeme", hucre(satir, "merci")], ["Aşama", asama], ["Durum", durum]],
@@ -169,6 +172,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     }),
     adlar: [hucre(satir, "muvekkil"), hucre(satir, "karsi")].filter(Boolean),
   };
+  // what the Asistan suggests in an empty conversation: a hearing within days, the nearest open deadline
+  const durusmaGun = sira.filter((r) => r.tur === "durusma" && !r.bekliyor).map((r) => r.gun).sort((a, b) => a - b)[0] ?? null;
+  const sureAdi = sureAdiTemizle(sira.find((r) => r.tur === "sure")?.ne ?? "") || null;
   const acikSure = sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit).length;
   const kalanlar = [durusmalar.length ? `${durusmalar.length} gelecek duruşma` : "", acikSure ? `${acikSure} açık süre` : "", acikIs ? `${acikIs} açık görev` : ""].filter(Boolean);
   // the money is read only while the closing window is open
@@ -245,9 +251,13 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             bugunMetni={gunMetni(gun)}
             onKapat={() => setRapor(false)}
             {...(o.modelli ? { yazdirt: async (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => {
-              // the question carries the report's own facts only: the file's fields (with the office's notes) are not sent
-              const s = await asistanIste(o.islem, { is: "cevap", soru, kip: "yapili", tekAtim: true, disMetin: true, belgeler: [] }, gun, akis);
-              return s.durum === "yanit" ? { metin: s.metin } : s.durum === "red" ? { hata: hataMetni(s.kod, s.p), kod: s.kod, ...(s.p ? { p: s.p } : {}) } : { hata: "Belge okunamadı." };
+              // the question carries the report's own facts only: the file's fields (with the office's notes) are not sent.
+              // What the turn is comes from the one function that decides every turn; this only carries it out.
+              const k = turKur({ yer: "muvekkilRaporu", dosya: { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "sor", kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, sabitEfor: "", yazi: soru });
+              if (!k.izinli) return { hata: k.eksik };
+              const s = await asistanIste(o.islem, { is: k.motorIs, soru: k.soru, kip: k.kip, tekAtim: k.tekAtim, disMetin: k.disMetin, belgeler: [] }, gun, akis);
+              const rol = s.durum === "yanit" ? asistanModelAdi(o.magaza, s.model) : null;
+              return s.durum === "yanit" ? { metin: s.metin, ...(rol ? { rol } : {}), okunan: [] } : s.durum === "red" ? { hata: hataMetni(s.kod, s.p), kod: s.kod, ...(s.p ? { p: s.p } : {}) } : { hata: "Belge okunamadı." };
             } } : {})}
           />
         );
@@ -402,7 +412,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             {...(taslakKol ? { taslak: taslakKol } : {})}
             {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
             simdi={simdi}
-            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma }}
+            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma, oneri: { durusmaGunSonra: durusmaGun, acikSure: sureAdi } }}
             onTaslakAc={editoruAc}
             onBelgeAc={(baslik, metin) => {
               const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);
@@ -412,7 +422,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           />
         </div>
         {taslak && !editorAcik ? (
-          // kept open behind the Agent view, so "Taslağa ekle" of "Emsal bul" can still write into the paper
+          // kept open behind the Asistan view, so "Taslağa ekle" of "Emsal bul" can still write into the paper
           <div className="ag-sar" hidden={panel !== "belge"}>
             <BelgePencere taslak={taslak} mode="dock" simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} onKol={setTaslakKol} />
           </div>

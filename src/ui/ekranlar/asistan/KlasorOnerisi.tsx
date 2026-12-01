@@ -1,0 +1,40 @@
+import { useState } from "react";
+import type { OnerilenBelge } from "../../../alan/asistan/sorgular";
+import { Ikon } from "../../app/Ikon";
+import { tarihMetni } from "../belge/BelgeSecici";
+
+/**
+ * "Dosya klasöründen N belge okunacak ▾": the folder's documents the job proposes to read, in the order of their weight, each
+ * with a tick. Nothing has been fetched; what is ticked when Send is pressed is what is read. "Hiçbiri" leaves only the file's own
+ * record to the model.
+ */
+export function KlasorOnerisi({ belgeler, secili, onDegis, kapali }: { belgeler: readonly OnerilenBelge[]; secili: ReadonlySet<string>; onDegis: (s: ReadonlySet<string>) => void; kapali: boolean }) {
+  const [acik, setAcik] = useState(false);
+  const say = belgeler.filter((b) => secili.has(b.id)).length;
+  return (
+    <div className="bst-oneri">
+      <button type="button" className="btn ghost sm bst-oneri-baslik" aria-expanded={acik} onClick={() => setAcik(!acik)}>
+        {say > 0 ? `Dosya klasöründen ${say} belge okunacak` : "Yalnız kayıt bilgilerine bakılacak"} <Ikon ad={acik ? "chevD" : "chevR"} sm />
+      </button>
+      {acik ? (
+        <div className="bst-oneri-liste">
+          <ul>
+            {belgeler.map((b) => (
+              <li key={b.id}>
+                <label>
+                  <input type="checkbox" checked={secili.has(b.id)} disabled={kapali} onChange={(e) => { const y = new Set(secili); if (e.target.checked) y.add(b.id); else y.delete(b.id); onDegis(y); }} />
+                  <span>{b.ad}</span>
+                  {b.tarih ? <span className="bst-oneri-tarih">{tarihMetni(b.tarih)}</span> : null}
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className="bst-oneri-alt">
+            <button type="button" className="btn ghost sm" disabled={kapali} onClick={() => onDegis(new Set(belgeler.map((b) => b.id)))}>Tümünü seç</button>
+            <button type="button" className="btn ghost sm" disabled={kapali} onClick={() => onDegis(new Set())}>Hiçbiri — yalnız kayıt bilgileri</button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

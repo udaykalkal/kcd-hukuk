@@ -56,10 +56,6 @@
   .as-ctx .mm-ekran .select { flex: 1 1 140px; max-width: 100%; }
 }
 
-/* under a card's text: a quiet line that says what the list is */
-
-.mm-alt { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); min-width: 0; }
-
 /* Asistan eklemeleri (as2-) */
 
 .as2-mesaj { min-width: 0; overflow-wrap: anywhere; }
@@ -262,3 +258,38 @@
   .bst-komutlar { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); z-index: 60; }
   .bst-menu { right: var(--s-3); }
 }
+
+/* a paper the assistant wrote, drawn as a card (title, first lines, the lawyer's checks folded) */
+.as-belgekart { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; min-width: 0; padding: var(--s-3); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); }
+.as-belgekart-baslik { font-weight: var(--w-600); overflow-wrap: anywhere; }
+.as-belgekart-kontrol { color: var(--ink-2); font-size: var(--fs-13); }
+.as-belgekart-kontrol summary { cursor: pointer; }
+
+/* the folder's proposed documents, said before anything is read */
+.bst-oneri { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.bst-oneri-baslik { height: auto; padding: 0; color: var(--ink-2); font-size: var(--fs-13); font-weight: var(--w-400); white-space: normal; text-align: left; }
+.bst-oneri-liste { align-self: stretch; margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); max-height: 240px; overflow: auto; }
+.bst-oneri-liste ul { margin: 0; padding: 0; list-style: none; }
+.bst-oneri-liste label { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) 0; min-width: 0; overflow-wrap: anywhere; }
+.bst-oneri-tarih { margin-left: auto; color: var(--ink-3); font-size: var(--fs-13); flex: none; }
+.bst-oneri-alt { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* the three suggestions of an empty conversation, and the quiet hint of another job */
+.bst-oneriler { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.bst-oneriler-dugme { height: auto; min-height: 32px; padding: var(--s-1) var(--s-3); color: var(--accent); text-align: left; white-space: normal; }
+.bst-bos > p { margin: 0; }
+.bst-niyet { align-self: flex-start; height: auto; min-height: 28px; padding: 0 var(--s-1); color: var(--accent); white-space: normal; text-align: left; }
+
+/* the one quiet line under an answer: what was read, which role answered, seconds */
+.as2-sessiz { margin: 0 0 var(--s-2); color: var(--ink-3); }
+
+.bst-kaynak-degisti { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; color: var(--ink-2); font-size: var(--fs-13); }
+
+/* "Dilekçe ya da belge yaz": the kind, then an empty start or an office template */
+.bst-yaz { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
+.bst-sablonlar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s-1); margin: 0; padding: 0; list-style: none; max-height: 120px; overflow: auto; }
+.bst-sablonlar .btn[aria-pressed="true"] { background: var(--tint); color: var(--accent); }
+
+/* the dates of a takvim answer, each with "Süre olarak ekle" */
+.as-sureler { margin: var(--s-2) 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s-1); }
+.as-sureler li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }

@@ -36,8 +36,6 @@ export interface BesteciProps {
   ek: BilgisayardanEk;
   /** The lines of the ＋ menu; a line that is absent is not drawn. */
   kaynakMenusu: { dosyadanSec?: () => void; dosyadanSecAd?: string; bilgisayardanEkle: boolean; ictihatEkle?: () => void };
-  /** A job-specific small action beside the chips (choose a template). */
-  jobEylemi?: ReactNode;
   /** The panel the `/model` command opens, drawn above the text box. */
   panel?: ReactNode;
   onPanelKapat?: () => void;
@@ -50,6 +48,10 @@ export interface BesteciProps {
   gonder: () => void;
   /** The context line above the box. */
   baglam: ReactNode;
+  /** What the job proposes to read from the file's folder, drawn under the context line. */
+  oneri?: ReactNode;
+  /** The quiet suggestion of another job for what is typed; pressing sets the chip. */
+  niyet?: { etiket: string; sec: () => void } | undefined;
   /** The privacy line under the box. */
   gizlilik: string;
   /** Raised each time the box should take the caret at the end of the text. */
@@ -166,6 +168,8 @@ export function Besteci(p: BesteciProps) {
   return (
     <div className="bst-kok" ref={kok}>
       <div className="bst-baglam">{p.baglam}</div>
+      {p.oneri}
+      {p.niyet ? <button type="button" className="btn ghost sm bst-niyet" onClick={p.niyet.sec}>Öneri: {p.niyet.etiket} olarak çalıştır</button> : null}
       <div className="bst-kutu">
         {p.panel ? (
           <div className="bst-panel">
@@ -183,7 +187,6 @@ export function Besteci(p: BesteciProps) {
                 {p.raporlar.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             ) : null}
-            {p.jobEylemi}
             {p.cipler.map((c) => (
               <span key={c.anahtar} className="chip">{c.ad}<button type="button" className="as2-x" aria-label={c.kaldirEtiketi} onClick={c.kaldir}>×</button></span>
             ))}

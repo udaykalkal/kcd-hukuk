@@ -1,5 +1,7 @@
 import type { KontrolBulgusu, Secim } from "../../../alan/belge/sorgular";
 import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
+import { ortakMi } from "../../../oturum/ortakBilgisayar";
+import { sohbetOku as kayitliOku, sohbetSakla, type SohbetKaydi } from "../asistan/sohbetKalici";
 
 /** What sits under an answer: the documents that were read (names, none = nothing is shown) and whether it may become a draft. */
 export interface OneriHedefi {
@@ -26,6 +28,13 @@ export interface MesajEk {
   kesik?: string[];
   sigmayan?: string[];
   acilabilir: boolean;
+  /** The answer is a paper: it is drawn as a document card (title, first lines, the lawyer's checks folded). */
+  kart?: boolean;
+  /** The answer of "Tarih ve süreleri çıkar": each date gets "Süre olarak ekle". */
+  takvim?: boolean;
+  /** Under the answer: the office role that answered ("Hızlı", "Ayrıntılı") and the seconds it took. */
+  rol?: string;
+  sn?: number;
   baslik: string;
   /** The program's own check of the answer (`belgeKontrolu`, run with the lawyer's question as a source): the paper without the lawyer's checks, those checks, and the findings. */
   kontrol?: { temizMetin: string; kontrolNotlari: string[]; bulgular: KontrolBulgusu[] };
@@ -44,15 +53,99 @@ export interface Mesaj {
 }
 
 let liste: readonly Mesaj[] = [];
-/** The conversations of the dosyas' Agent, by kayıt no: the dosya page and the document window of that dosya show the same one. */
+/** The conversations of the dosyas' Asistan, by kayıt no: the dosya page and the document window of that dosya show the same one. */
 let dosyalar: ReadonlyMap<string, readonly Mesaj[]> = new Map();
 const BOS: readonly Mesaj[] = [];
 const dinleyici = new Set<() => void>();
 
-function yayin(sonraki: readonly Mesaj[], dosyaSonraki: ReadonlyMap<string, readonly Mesaj[]> = dosyalar) {
+function yayin(sonraki: readonly Mesaj[], dosyaSonraki: ReadonlyMap<string, readonly Mesaj[]> = dosyalar, kaydet = true) {
   liste = sonraki;
   dosyalar = dosyaSonraki;
   for (const fn of dinleyici) fn();
+  if (kaydet) saklamaPlanla();
+}
+
+// ---- kept on this device for the person (18-A-08): written a moment after a change, encrypted, never on a shared computer
+export const SOHBET_SAKLAMA_MS = 1000;
+let kisi = "";
+let saklama: Storage | null = null;
+let saat: ReturnType<typeof setTimeout> | null = null;
+let nesil = 0;
+let yukleme: Promise<void> = Promise.resolve();
+let yazma: Promise<void> = Promise.resolve();
+export const sohbetYuklemeBekle = (): Promise<void> => yukleme;
+export const sohbetYazmaBekle = (): Promise<void> => yazma;
+
+function cihazDeposu(): Storage | null {
+  if (saklama) return saklama;
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function paket(): SohbetKaydi[] {
+  const son = (l: readonly Mesaj[]) => l[l.length - 1]?.at ?? 0;
+  return [{ anahtar: "", guncel: son(liste), mesajlar: liste }, ...[...dosyalar].map(([anahtar, mesajlar]) => ({ anahtar, guncel: son(mesajlar), mesajlar }))].filter((k) => k.mesajlar.length > 0);
+}
+
+function simdiSakla(): void {
+  if (saat !== null) clearTimeout(saat);
+  saat = null;
+  const depo = cihazDeposu();
+  if (!kisi || !depo || ortakMi(depo)) return;
+  const [sahip, kayitlar] = [kisi, paket()];
+  yazma = yazma.then(() => sohbetSakla(depo, sahip, kayitlar).then(() => undefined)).catch(() => undefined);
+}
+
+function saklamaPlanla(): void {
+  if (!kisi || saat !== null) return;
+  const bu = nesil;
+  saat = setTimeout(() => { saat = null; if (bu === nesil) void yukleme.then(() => (bu === nesil ? simdiSakla() : undefined)); }, SOHBET_SAKLAMA_MS);
+}
+
+function saklamaPlaniniBirak(): void {
+  nesil += 1;
+  if (saat !== null) clearTimeout(saat);
+  saat = null;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => { if (saat !== null) simdiSakla(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saat !== null) simdiSakla(); });
+}
+
+/** The person at the keyboard: their conversations come back from this device (nothing on a shared computer). The same person again: nothing. */
+export function sohbetKisiKoy(eposta: string, simdi: Date = new Date(), depo?: Storage): void {
+  if (depo) saklama = depo;
+  const yeni = eposta.trim().toLowerCase();
+  if (yeni === kisi) return;
+  saklamaPlaniniBirak();
+  kisi = yeni;
+  if (!yeni) return;
+  const secili = cihazDeposu();
+  if (!secili || ortakMi(secili)) return;
+  yukleme = yukleme.then(async () => {
+    const kayitlar = await kayitliOku(secili, yeni, simdi);
+    if (kayitlar.length === 0 || kisi !== yeni) return;
+    const d = new Map(dosyalar);
+    let genel = liste;
+    for (const k of kayitlar) {
+      if (k.anahtar === "") { if (genel.length === 0) genel = k.mesajlar; }
+      else if (!d.has(k.anahtar)) d.set(k.anahtar, k.mesajlar);
+    }
+    yayin(genel, d, false);
+  }).catch(() => undefined);
+}
+
+/** "Yeni sohbet": this conversation goes from the memory and, a moment later, from the device. */
+export function sohbetiSil(kayitNo?: string): void {
+  if (kayitNo === undefined) { if (liste.length) yayin([]); return; }
+  if (!dosyalar.has(kayitNo)) return;
+  const k = new Map(dosyalar);
+  k.delete(kayitNo);
+  yayin(liste, k);
 }
 
 export function dosyaSohbetiOku(kayitNo: string): readonly Mesaj[] {
@@ -70,6 +163,13 @@ export function dosyaSohbetiniTemizle(kayitNo: string): void {
   yayin(liste, k);
 }
 
+/** An error is no message of the thread: the lawyer's last words come out again (they go back into the box). */
+export function sonMesajiKaldir(kayitNo?: string): void {
+  if (kayitNo === undefined) { if (liste.length) yayin(liste.slice(0, -1)); return; }
+  const l = dosyaSohbetiOku(kayitNo);
+  if (l.length) yayin(liste, new Map(dosyalar).set(kayitNo, l.slice(0, -1)));
+}
+
 export function sohbetDinle(fn: () => void) {
   dinleyici.add(fn);
   return () => void dinleyici.delete(fn);
@@ -85,9 +185,12 @@ export function mesajEkle(kim: Mesaj["kim"], metin: string, at: number, ek?: Mes
 
 /** The chat as a device-text store. It lives in memory only (MIMARI §8); the session also clears it on Çıkış and after 30 days. */
 export const sohbetDeposu: CihazMetniDeposu = {
+  // Çıkış or another person: what was said is written under the person's key first, then the memory is emptied
   temizle() {
     const n = liste.length + [...dosyalar.values()].reduce((t, l) => t + l.length, 0);
-    if (n) yayin([], new Map());
+    if (n) simdiSakla();
+    saklamaPlaniniBirak();
+    if (n) yayin([], new Map(), false);
     return n;
   },
   yasliTemizle(simdi, gun) {

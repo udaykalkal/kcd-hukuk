@@ -4,7 +4,8 @@ import type { OneriHedefi } from "../belge/sohbetDurum";
 
 /** An open draft the Asistan may write into: "Taslağa uygula" puts an answer into the paper, "Geri al" takes the last one back. */
 export interface AcikTaslak {
-  baglam?(): { ad: string; metin: string; secilen: string; kayitliSurum?: number; hedef: OneriHedefi } | undefined;
+  /** `gorunur`: the paper is on screen (absent = yes); `sunuldu`: it is filed (absent = no). */
+  baglam?(): { ad: string; metin: string; secilen: string; kayitliSurum?: number; hedef: OneriHedefi; gorunur?: boolean; sunuldu?: boolean } | undefined;
   uygula(metin: string, hedef?: OneriHedefi): boolean;
   geriAl(): boolean | void;
   /** "Taslağa ekle" on an emsal candidate: the künye goes in at the caret. */
@@ -20,6 +21,8 @@ export interface KonusmaDosyasi {
   klasor: string;
   /** What "Emsal bul" reads when no draft is open: the dosya's fields, saved Dava özeti and latest notes as one text, and the names that never go into a search. */
   emsal?: { metin: string; adlar: readonly string[] };
+  /** What the empty conversation suggests: days to the next hearing (0 = today) and the name of the nearest open deadline. */
+  oneri?: { durusmaGunSonra: number | null; acikSure: string | null };
 }
 
 /** Where the conversation is drawn: the Asistan page, a file's panel, or the document window's side panel. */
