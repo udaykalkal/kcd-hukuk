@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { cikti, oku, oranlaK, red, tabloYok, tlMetni, trTarih, yilEkle, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
-import { dilimliVergi, donemFaizi, oranSatirlari, PARA, SECIM, TABLO_ORAN, TABLO_PARA, TARIH } from "../ortakDiger";
+import { dilimliVergi, donemFaizi, oranSatirlari, PARA, SECIM, TABLO_ORAN, TABLO_PARA, TARIH, YIUFE_NOTU } from "../ortakDiger";
 
 // ---------------------------------------------------------------- tapu harcı
 
@@ -70,7 +70,7 @@ export interface DegerArtisKazanciGirdi {
   satisBedeli: Kurus;
   /** Edinme ve satış giderleri. */
   gider: Kurus;
-  /** Yİ-ÜFE of the edinme month and of the month before the sale, in thousandths. */
+  /** Yİ-ÜFE of the month before the edinme and of the month before the sale, in thousandths. */
   endeksEdinme: number;
   endeksSatis: number;
   istisna: Kurus;
@@ -121,7 +121,7 @@ export function degerArtisKazanci(g: DegerArtisKazanciGirdi): Hesap {
     dayanak: ["193 sayılı GVK mük. m.80 (kazanç), m.81 (endeksleme), m.103 (tarife)", "Gelir vergisi tarifesi (ücret dışı), değer artışı kazancı istisnası tabloları; Yİ-ÜFE endeksleri girilir"],
     uyarilar: [
       "Endeksleme edinme bedeline uygulanmıştır; edinme ve satış giderleri endekslenmeden düşülmüştür. Giderlerin kapsamını mali müşavirle denetleyin.",
-      "Satış tarafı: satıştan önceki ayın Yİ-ÜFE endeksi (GVK mük. m.81: elden çıkarıldığı ay hariç). Edinme ayının endeksi için hangi ayın alınacağı mali müşavirle teyit edilmelidir; endeksler TÜİK yayımıdır.",
+      YIUFE_NOTU,
       "Arsa ve arazi satışları ile istisna ve beyan koşulları ayrıca incelenmelidir; vergi ödeme zamanı ve beyan süreleri bu hesaba dahil değildir.",
     ],
     deger: { maliyet, kazanc, matrah, vergi },
@@ -142,8 +142,8 @@ export const degerArtisKazanciTanim: HesapTanim = {
     PARA("edinmeBedeli", "Edinme bedeli"),
     PARA("satisBedeli", "Satış bedeli"),
     PARA("gider", "Edinme ve satış giderleri", { istege: true }),
-    { ad: "endeksEdinme", etiket: "Edinme ayının Yİ-ÜFE endeksi", tur: "sayi", not: "TÜİK endeksi, örnek 1.234,56 yerine 1234,56" },
-    { ad: "endeksSatis", etiket: "Satıştan önceki ayın Yİ-ÜFE endeksi", tur: "sayi" },
+    { ad: "endeksEdinme", etiket: "Edinmeden önceki ayın Yİ-ÜFE endeksi", tur: "sayi", not: YIUFE_NOTU },
+    { ad: "endeksSatis", etiket: "Satıştan önceki ayın Yİ-ÜFE endeksi", tur: "sayi", not: "Örnek 1.234,56 yerine 1234,56 yazın" },
     TABLO_PARA("istisna", "Yıllık değer artışı kazancı istisnası", "deger-artis-istisna", "Değer artışı kazancı istisnası", "Yıllık istisna tutarı"),
     PARA("diger", "Aynı yılın diğer gelir vergisi matrahı", { istege: true, not: "Tarifenin üst dilimini belirler" }),
     TABLO_PARA("s1", "1. dilim üst sınırı", GV, GVB, "1. dilim üst sınırı"),

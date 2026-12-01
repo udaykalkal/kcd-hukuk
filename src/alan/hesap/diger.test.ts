@@ -451,6 +451,23 @@ describe("vergi ve idare", () => {
     const g = { edinme: "2022-01-10", satis: "2024-06-20", edinmeBedeli: k(1_000_000), satisBedeli: k(2_000_000), gider: k(20_000), endeksEdinme: 1_000_000, endeksSatis: 1_500_000, siniri: [k(100_000), k(300_000), k(800_000), k(2_000_000)], oran: [15_000, 20_000, 27_000, 35_000, 40_000], istisna: k(100_000), diger: sifir };
     expect(ok(degerArtisKazanci(g)).satirlar.map((x) => x.ne).join(" ")).toContain("satış ayından önceki ayın endeksi (GVK mük. m.81, elden çıkarıldığı ay hariç)");
   });
+  it("2.23b both Yİ-ÜFE labels and the note are the same in both calculators (the month before the acquisition, the month before the sale)", () => {
+    const EDINME = "Edinmeden önceki ayın Yİ-ÜFE endeksi";
+    const SATIS = "Satıştan önceki ayın Yİ-ÜFE endeksi";
+    const NOT = "Her iki endeks de bir önceki ayındır: satıştan önceki ay ve edinmeden önceki ay (GVK mük. m.81; Gelir İdaresi değer artışı kazancı rehberi). Endeksler TÜİK yayımıdır.";
+    const tas = (ad: string) => degerArtisKazanciTanim.alanlar.find((a) => a.ad === ad);
+    const pay = (ad: string) => payDevri.alanlar.find((a) => a.ad === ad);
+    expect(tas("endeksEdinme")?.etiket).toBe(EDINME);
+    expect(pay("onceEndeks")?.etiket).toBe(EDINME);
+    expect(tas("endeksSatis")?.etiket).toBe(SATIS);
+    expect(pay("sonEndeks")?.etiket).toBe(SATIS);
+    expect(tas("endeksEdinme")?.not).toBe(NOT);
+    expect(pay("onceEndeks")?.not).toBe(NOT);
+    const g = { edinme: "2022-01-10", satis: "2024-06-20", edinmeBedeli: k(1_000_000), satisBedeli: k(2_000_000), gider: k(20_000), endeksEdinme: 1_000_000, endeksSatis: 1_500_000, siniri: [k(100_000), k(300_000), k(800_000), k(2_000_000)], oran: [15_000, 20_000, 27_000, 35_000, 40_000], istisna: k(100_000), diger: sifir };
+    const uyari = ok(degerArtisKazanci(g)).uyarilar.join(" ");
+    expect(uyari).toContain(NOT);
+    expect(uyari).not.toContain("mali müşavirle teyit");
+  });
   it("İYUK m.7: vergi mahkemesi otuz gün, hafta sonuna denk gelirse pazartesi", () => {
     expect(ok(idariDavaSuresi({ tur: "vergi", tebligat: "2024-03-01", uets: false, bugun: "2024-03-02" })).sonuc.buyuk).toBe("01.04.2024");
   });

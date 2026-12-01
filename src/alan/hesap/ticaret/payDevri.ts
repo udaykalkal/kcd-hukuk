@@ -11,7 +11,7 @@ import {
   type HesapTanim,
   type Satir,
 } from "../isCezaKit";
-import { PARA, SECIM, TABLO_PARA, TARIH } from "../ortakDiger";
+import { PARA, SECIM, TABLO_PARA, TARIH, YIUFE_NOTU } from "../ortakDiger";
 import { gelirVergisiTanim } from "../vergi/vergiHesap";
 
 const tl = (n: number) => tlMetni(n as Kurus);
@@ -33,7 +33,7 @@ export const payDevri: HesapTanim = {
       TARIH("satisGun", "Devir tarihi"),
       PARA("alis", "İktisap bedeli", sec),
       PARA("satis", "Satış bedeli", sec),
-      { ad: "onceEndeks", etiket: "İktisaptan önceki ay Yİ-ÜFE", tur: "sayi", ...sec },
+      { ad: "onceEndeks", etiket: "Edinmeden önceki ayın Yİ-ÜFE endeksi", tur: "sayi", ...sec, not: YIUFE_NOTU },
       { ad: "sonEndeks", etiket: "Satıştan önceki ayın Yİ-ÜFE endeksi", tur: "sayi", ...sec },
       PARA("gider", "GVK mük.81 kapsamında indirilebilir satıcı gideri", sec),
       TABLO_PARA(

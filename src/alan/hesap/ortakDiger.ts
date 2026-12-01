@@ -80,6 +80,8 @@ export function donemFaizi(ana: Kurus, bas: string, bit: string, oranlar: readon
 // ---------------------------------------------------------------- field shorthands
 
 export const PARA = (ad: string, etiket: string, ek: Partial<Alan> = {}): Alan => ({ ad, etiket, tur: "para", ...ek });
+/** One note under the two Yİ-ÜFE fields of the value-increase calculators: both indexes are of the month before (2.15). */
+export const YIUFE_NOTU = "Her iki endeks de bir önceki ayındır: satıştan önceki ay ve edinmeden önceki ay (GVK mük. m.81; Gelir İdaresi değer artışı kazancı rehberi). Endeksler TÜİK yayımıdır.";
 export const TARIH = (ad: string, etiket: string, ek: Partial<Alan> = {}): Alan => ({ ad, etiket, tur: "tarih", ...ek });
 export const ORAN = (ad: string, etiket: string, ek: Partial<Alan> = {}): Alan => ({ ad, etiket, tur: "yuzde", ...ek });
 export const SECIM = (ad: string, etiket: string, secenekler: readonly [string, string][], ek: Partial<Alan> = {}): Alan => ({
