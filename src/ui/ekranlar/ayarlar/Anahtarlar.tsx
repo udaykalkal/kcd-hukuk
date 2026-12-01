@@ -7,6 +7,7 @@ import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { gunMetni } from "../../../cekirdek/tarih";
 import { roller as rolleriOku } from "../../../oturum/asistanModeller";
 import { anahtarSagligi, hizmetRolleri, saglikMetni } from "./anahtarSaglik";
+import { ModelEkleme } from "./ModelEkleme";
 import { ModelSecici } from "./ModelSecici";
 
 type Kapsam = "kendi" | "ofis";
@@ -24,6 +25,8 @@ export function Anahtarlar() {
   const [ileti, setIleti] = useState("");
   const [tazele, setTazele] = useState(0);
   const [ekle, setEkle] = useState<Kapsam | null>(null);
+  // after a new office key: its models, in the same flow
+  const [modeller, setModeller] = useState<string | null>(null);
   const [form, setForm] = useState(BOS_FORM);
   const [hata, setHata] = useState("");
   const [mesgul, setMesgul] = useState(false);
@@ -66,6 +69,7 @@ export function Anahtarlar() {
     setForm(BOS_FORM);
     setEkle(null);
     setIleti("Anahtar eklendi. Bir daha gösterilmez. ⋯ menüsünden “Dene” ile deneyin.");
+    if (ekle === "ofis" && s.deger?.id) setModeller(`ofis:${s.deger.id}`);
     await yukle();
     setTazele((n) => n + 1);
   }
@@ -158,6 +162,7 @@ export function Anahtarlar() {
       {ileti ? <p role="status" className="small muted ay-not">{ileti}</p> : null}
       <p className="small muted ay-not">{yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler."}</p>
       <ModelSecici tazele={tazele} ofisAdlandirma={yonetici} />
+      {modeller ? <ModelEkleme anahtar={modeller} onKapat={() => { setModeller(null); setTazele((n) => n + 1); }} /> : null}
       {ekle ? (
         <Pencere baslik={ekle === "ofis" ? "Ofis anahtarı ekle" : "Anahtar ekle"} onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">
           <form className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>

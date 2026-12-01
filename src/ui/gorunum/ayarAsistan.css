@@ -46,3 +46,16 @@
 .rol-aday-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rol-sil { justify-self: start; }
 .bg-anahtar-uyari { margin: 0; color: var(--ink-2); }
+
+/* 19-UB-07: the models of a new key, then the roles */
+.me-govde { display: grid; gap: var(--s-3); }
+.me-liste, .me-parcalar { list-style: none; margin: 0; padding: 0; display: grid; max-height: 40vh; overflow: auto; }
+.me-satir, .me-parca { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px solid var(--line); }
+.me-satir:last-child, .me-parca:last-child { border-bottom: 0; }
+.me-ad { flex: 1; min-width: 0; }
+.me-parca { cursor: grab; }
+.me-roller { display: grid; gap: var(--s-2); }
+.me-rol { display: grid; gap: var(--s-1); padding: var(--s-2) var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.me-rol.hedef { background: var(--hover); }
+.me-yeni { display: flex; gap: var(--s-2); }
+.me-yeni .input { flex: 1; }
