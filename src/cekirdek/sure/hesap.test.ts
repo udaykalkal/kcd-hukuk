@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hataMetni } from "../hata";
 import { adimMetni, hesapMi, kuralBul, SURE_KURALLARI, sureHesapla, type Birim, type TebligTuru } from "./index";
-import { kapali, TATIL_VERISI } from "./tatiller";
+import { arifeMi, kapali, TATIL_VERISI, tatilMi } from "./tatiller";
 import { gunEkle, haftaGunu } from "./takvim";
 
 const VARSAYILAN = "2026-11-01";
@@ -89,6 +89,21 @@ describe("takvim", () => {
       expect(kodlar(s), bas).not.toContain("tatil_yili_eksik");
     }
     const s = calistir({ kural: "iik_itiraz", bas: "2031-01-28" });
+    expect(kodlar(s)).toContain("tatil_yili_eksik");
+  });
+
+  it("17-K-05 after the last complete year the fixed national days are still holidays (the bayram days are unknown and still warn)", () => {
+    for (const g of ["2031-01-01", "2031-04-23", "2031-05-01", "2031-05-19", "2031-07-15", "2031-08-30", "2031-10-29", "2040-10-29"]) expect(tatilMi(g, TATIL_VERISI), g).toBe(true);
+    expect(arifeMi("2031-10-28", TATIL_VERISI)).toBe(true);
+    // an ordinary day, and a day of a bayram of an unlisted year, are not guessed
+    expect(tatilMi("2031-03-12", TATIL_VERISI)).toBe(false);
+    expect(arifeMi("2031-03-12", TATIL_VERISI)).toBe(false);
+    // before the first complete year nothing changes (no rule is made up for old years)
+    expect(tatilMi("2024-10-29", TATIL_VERISI)).toBe(false);
+    // 2031-10-29 is a Wednesday: a period ending on it ends on the next open day, and the table still says it is incomplete
+    const s = calistir({ kural: "hmk_istinaf", bas: "2031-10-15" });
+    if (!hesapMi(s)) throw new Error("red");
+    expect(s).toMatchObject({ ham: "2031-10-29", kanuni: "2031-10-30" });
     expect(kodlar(s)).toContain("tatil_yili_eksik");
   });
 
