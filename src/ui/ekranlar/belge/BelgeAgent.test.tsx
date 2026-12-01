@@ -130,6 +130,22 @@ describe("18-B-06: the handle's Git and the paragraph ids", () => {
   });
 });
 
+describe("18-B-07: the selection reaches the composer in the docked window", () => {
+  it("in the docked view the handle carries the selected words, which the composer's /emsal and other jobs read", async () => {
+    const t = sahteOturum({ model: { sample: async () => ({ text: "x", model: "m" }) } });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    const taslak = taslakMetinden("Cevap", "Birinci paragraf\n\nİkinci paragraf", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    let kol: AcikTaslak | null = null;
+    render(<OturumSaglayici oturum={t.oturum}><BelgePencere taslak={taslak} mode="dock" simdi="2026-11-22" kim="oturum" dosyadayiz onKol={(k) => { kol = k; }} /></OturumSaglayici>);
+    sec(1, 0, 1, 6);
+    const b = (kol as AcikTaslak | null)?.baglam?.();
+    expect(b?.secilen).toBe("İkinci");
+    expect(b?.gorunur).toBe(true);
+  });
+});
+
 describe("the right panel control of the document window", () => {
   it("has a header button that folds the panel to a strip with its icons, and shows it again", async () => {
     await ac();
