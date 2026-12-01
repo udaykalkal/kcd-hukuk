@@ -7,6 +7,9 @@ export interface AcikTaslak {
   /** `gorunur`: the paper is on screen (absent = yes); `sunuldu`: it is filed (absent = no). */
   baglam?(): { ad: string; metin: string; secilen: string; kayitliSurum?: number; hedef: OneriHedefi; gorunur?: boolean; sunuldu?: boolean } | undefined;
   uygula(metin: string, hedef?: OneriHedefi): boolean;
+  /** Contract with lane B (18-B-06): the ids of the paragraphs in order, and a jump to one of them. Absent on a handle that cannot jump. */
+  paragrafIdleri?(): readonly string[];
+  git?(paragrafId: string): void;
   geriAl(): boolean | void;
   /** "Taslağa ekle" on an emsal candidate: the künye goes in at the caret. */
   atifEkle?(k: SecilenKarar): boolean;
