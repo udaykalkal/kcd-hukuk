@@ -60,7 +60,7 @@ const A2: KapaliDaireSatiri = {
   kaynak: "Yargıtay’ın 2020–2021 yeniden yapılanması (hangi dairelerin ve hangi tarihten itibaren kapandığı doğrulanmalı)",
   enAz: 13,
   enCok: 23,
-  yil: 2022,
+  yil: 2022, // yil-izinli: row A2, the year from which a decision of a closed chamber is suspect (a legal fact awaiting a lawyer confirmation, not a calendar year of the program)
   ...BEKLEYEN,
 };
 
