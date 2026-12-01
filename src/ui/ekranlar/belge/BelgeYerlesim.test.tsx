@@ -184,3 +184,30 @@ describe("editor layout, round 2: phone room, closed dock, pill, dock footer, he
     expect(readFileSync(resolve(process.cwd(), "src/ui/gorunum/shell.css"), "utf8")).toContain(".choices.two { grid-template-columns: 1fr; }");
   });
 });
+
+describe("2.11 the document window: one name for its panel, a way back everywhere", () => {
+  it("the side-panel button is named for what it holds", async () => {
+    await ac();
+    expect(screen.getByRole("button", { name: /^Belge panelini (göster|gizle)$/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Agent'ı/ })).toBeNull();
+  });
+
+  it("the protected template has a text link back to the file", async () => {
+    const t = { ...taslakMetinden("Şablon", "Alan bir", "2026-11-22T10:00:00Z", "oturum", "D-0118"), asil: { id: "x", tur: "docx" as const, oz: "", alanlar: ["Alan bir"] } };
+    const { taslakYaz } = await import("./taslakDurum");
+    taslakYaz(t);
+    const o = sahteOturum();
+    render(<OturumSaglayici oturum={o.oturum}><BelgePencere taslak={t} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} /></OturumSaglayici>);
+    const a = screen.getByRole("link", { name: "← Dosyaya dön" });
+    expect(a.getAttribute("href")).toBe("#dosyalar?k=D-0118");
+  });
+
+  it("the docked view has the way back too, unless it already is on the file's page", async () => {
+    const t = taslakMetinden("Dilekçe", "Bir", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    const o = sahteOturum();
+    const { rerender } = render(<OturumSaglayici oturum={o.oturum}><BelgePencere taslak={t} mode="dock" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} /></OturumSaglayici>);
+    expect(screen.getByRole("link", { name: "← Dosyaya dön" }).getAttribute("href")).toBe("#dosyalar?k=D-0118");
+    rerender(<OturumSaglayici oturum={o.oturum}><BelgePencere taslak={t} mode="dock" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} dosyadayiz /></OturumSaglayici>);
+    expect(screen.queryByRole("link", { name: "← Dosyaya dön" })).toBeNull();
+  });
+});
