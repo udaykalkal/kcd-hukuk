@@ -197,11 +197,12 @@ export const idariDavaTanim: HesapTanim = {
     TARIH("tebligat", "Tebliğ ya da bildirim tarihi"),
     { ad: "uets", etiket: "Elektronik tebligat (UETS)", tur: "evet", not: "Evet ise tebliğ, adrese ulaşmanın beşinci günü sayılır" },
   ],
-  hesapla(g) {
+  hesapla(g, _aylik, bugun) {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
-    return idariDavaSuresi({ tur: d.sec("tur") as IdariDavaTuru, tebligat: d.tarih("tebligat"), uets: d.evet("uets"), bugun: "1900-01-01" });
+    // today is the lawyer's own, given by the page; without it the day of service stands in, so no past-due warning is invented
+    return idariDavaSuresi({ tur: d.sec("tur") as IdariDavaTuru, tebligat: d.tarih("tebligat"), uets: d.evet("uets"), bugun: bugun ?? d.tarih("tebligat") });
   },
 };
 

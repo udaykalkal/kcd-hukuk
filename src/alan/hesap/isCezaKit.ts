@@ -75,7 +75,8 @@ export interface HesapTanim {
   ad: string;
   ne: string;
   alanlar: readonly Alan[];
-  hesapla: (g: Ham, aylikAsgari?: readonly Kurus[]) => Hesap;
+  /** `bugun`: the lawyer's today (ISO), for calculators that warn about days already past; without it they give no such warning. */
+  hesapla: (g: Ham, aylikAsgari?: readonly Kurus[], bugun?: string) => Hesap;
 }
 
 /** milli-units: "7,5" → 7500, "15" → 15000 (up to three decimals). */

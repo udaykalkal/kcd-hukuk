@@ -111,7 +111,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
   const ham: Record<string, string> = {};
   for (const a of tanim.alanlar) ham[a.ad] = deger(a);
   const gorunenAlanlar=tanim.alanlar.filter(a=>!a.gorunur || a.gorunur(ham));
-  const sonuc = tarihli && (!ayKurus || ayKurus.length !== 12) ? {ok:false as const, metin:"Seçilen bordro yılı için tüm aylarda geçerli onaylı brüt tutar gerekli."} : tanim.hesapla(ham, ayKurus);
+  const sonuc = tarihli && (!ayKurus || ayKurus.length !== 12) ? {ok:false as const, metin:"Seçilen bordro yılı için tüm aylarda geçerli onaylı brüt tutar gerekli."} : tanim.hesapla(ham, ayKurus, gunIso);
   const tablolar = tabloSatirlari({ ...tanim, alanlar: gorunenAlanlar }, gorunum, deger, gunIso).map(t => {
     const overrides = gorunenAlanlar.filter(a => a.tablo?.ad === t.ad && Object.hasOwn(girdi, a.ad) && deger(a) !== "");
     if (!overrides.length && yillikVergiTablosu(t.ad)) {
