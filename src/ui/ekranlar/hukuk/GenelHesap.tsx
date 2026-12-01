@@ -46,7 +46,11 @@ function tabloSatirlari(tanim: HesapTanim, gorunum: readonly TabloGorunumu[] | n
     const kayit = gorunum?.find((g) => g.tanim.ad === a.tablo?.ad);
     const var_ = kayit?.tanim.tur === "oran" ? kayit.satirlar.length > 0 : hepsi.every((x) => deger(x).trim() !== "");
     if (!var_) {
-      sonuc.push({ ad: a.tablo.ad, var: false, satir: `${a.tablo.baslik} ${yil} girilmedi`, not: "" });
+      // a table read by a day on the form (the severance ceiling by the termination day) names that day, not the current year
+      const donemAlani = a.tablo.donem ? tanim.alanlar.find((x) => x.ad === a.tablo?.donem) : undefined;
+      const isoGun = donemAlani ? deger(donemAlani).trim() : "";
+      const donemMetni = a.tablo.ad === "kidem-tavani" && /^\d{4}-\d{2}-\d{2}$/.test(isoGun) ? `${trGun(isoGun)} tarihi için` : yil;
+      sonuc.push({ ad: a.tablo.ad, var: false, satir: `${a.tablo.baslik} ${donemMetni} girilmedi`, not: "" });
       continue;
     }
     const t = gorunum?.find((g) => g.tanim.ad === a.tablo?.ad);

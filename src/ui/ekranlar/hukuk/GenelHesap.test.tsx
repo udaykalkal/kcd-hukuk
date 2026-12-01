@@ -65,6 +65,13 @@ describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
     expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
   });
 
+  it("severance: a termination day with no ceiling row names that day, not the current year", async () => {
+    await hesapla(/^Kıdem tazminatı/);
+    fireEvent.change(screen.getByLabelText("İşten çıkış tarihi"), { target: { value: "10.03.2027" } });
+    expect(await screen.findByText(/Kıdem tazminatı tavanı 10\.03\.2027 tarihi için girilmedi · Resmî tablolar'dan yönetici girer/)).toBeTruthy();
+    expect(screen.queryByText(/Kıdem tazminatı tavanı 2026 girilmedi/)).toBeNull();
+  });
+
   it("a typed table value gives the result; a sentence from the law is shown with its article", async () => {
     await hesapla(/^Ayrımcılık tazminatı/);
     fireEvent.change(screen.getByLabelText("Aylık ücret"), { target: { value: "20000" } });
