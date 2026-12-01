@@ -40,6 +40,9 @@ const VARSAYILAN_KIP: Partial<Record<string, YonergeKipi>> = {
   gozden: "yapili",
 };
 
+/** The mode a job runs in when the caller does not say (`yonerge` and the closing reminder of the request agree on it). */
+export const varsayilanKip = (is: string): YonergeKipi => VARSAYILAN_KIP[is] ?? "duz";
+
 /** Jobs whose own block is still printed in `yapili` mode (the others are asked for their format by the caller). */
 const YAPILI_ISLER = new Set(["emsal", "takvim", "gozden"]);
 
@@ -179,7 +182,7 @@ const KENDI = [
 
 /** The lines for one job, in the order the model reads them. `is` is a job of `ISLER`; an unknown one gets the general rules only. */
 export function yonerge(is: string, rapor: string | undefined, b: YonergeBaglami): string {
-  const kip: YonergeKipi = b.kip ?? VARSAYILAN_KIP[is] ?? "duz";
+  const kip: YonergeKipi = b.kip ?? varsayilanKip(is);
   const kaynakVar = b.belgeVar || Boolean(b.acikBelgeVar);
   const satir = [
     ...CEKIRDEK,
