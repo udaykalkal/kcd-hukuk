@@ -49,4 +49,21 @@ describe("the made-up office with its show layer", () => {
     sahteOfisKur(f, [], true);
     expect(await f.okuCok(SAHTE_DOSYA.uygulama ?? "", ["'NOTLAR'!A1:Z50"]).then((x) => JSON.stringify(x))).not.toContain("N-0101");
   });
+
+  it("17-K-07: the show layer has the client's side on a few dava and icra files and leaves the others empty", async () => {
+    const f = sheetsSahte();
+    sahteOfisKur(f, [], true, new Date(2026, 10, 25));
+    const oku = async (sekme: string) => ((await f.okuCok(SAHTE_DOSYA.dosya ?? "", [`'${sekme}'!A1:AZ50`])) as { ok: true; deger: string[][][] }).deger[0] ?? [];
+    const yan = (g: string[][]) => {
+      const i = (g[0] ?? []).indexOf("MÜVEKKİLİN SIFATI");
+      return Object.fromEntries(g.slice(1).filter((r) => r[0]).map((r) => [r[0], i >= 0 ? (r[i] ?? "") : "?"]));
+    };
+    const dava = yan(await oku("DAVALAR"));
+    const icra = yan(await oku("İCRA"));
+    expect(dava["D-0007"]).toBe("Davalı");
+    expect(dava["D-0003"]).toBe("Davacı");
+    expect(dava["D-0004"]).toBe("");
+    expect(icra["İ-0002"]).toBe("Borçlu");
+    expect(icra["İ-0001"]).toBe("Alacaklı");
+  });
 });
