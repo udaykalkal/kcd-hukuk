@@ -59,10 +59,10 @@ async function kur(secenek: Secenek = {}, drive = "klasor12345") {
 }
 
 async function agentAc() {
-  await screen.findByLabelText("Agent’a yazın");
+  await screen.findByLabelText("Asistana yazın");
 }
 
-const kutu = () => screen.getByLabelText("Agent’a yazın") as HTMLTextAreaElement;
+const kutu = () => screen.getByLabelText("Asistana yazın") as HTMLTextAreaElement;
 
 async function gonder() {
   await act(async () => {
@@ -70,13 +70,26 @@ async function gonder() {
   });
 }
 
-describe("Agent panel: the office's two model names", () => {
-  it("offers the office's two models by name, on Hızlı, and Ayrıntılı can be chosen (publish 2.8)", async () => {
-    const modeller = { hizli: { anahtar: "ofis:1", model: "claude-haiku-4-5" }, ayrintili: { anahtar: "ofis:1", model: "claude-sonnet-4-5" } };
+/** Types a slash word and chooses the first line of the list with Enter. */
+function komut(ad: string) {
+  fireEvent.change(kutu(), { target: { value: `/${ad}` } });
+  fireEvent.keyDown(kutu(), { key: "Enter" });
+}
+
+/** ＋ → the file's folder: the list of its documents opens above the box. */
+function klasoruAc() {
+  fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Dosya klasöründen seç" }));
+}
+
+describe("the Asistan's /model: the office's two model names", () => {
+  const modeller = (hizli: string, ayrintili: string) => ({ hizli: { anahtar: "ofis:1", model: hizli }, ayrintili: { anahtar: "ofis:1", model: ayrintili } });
+
+  async function ofisleKur(m: ReturnType<typeof modeller>) {
     const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "Cevap", model: "claude-sonnet-4-5" }) }, belgeler: kaynak(), anahtarlar: { kendi: [{ anahtar: "kendi-anahtar-123456789012" }], modeller: ["claude-sonnet-4-5"] } });
     const satirNo = (t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR").length || 1) + 1;
     t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 1, "asistanModelleri");
-    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 2, JSON.stringify(modeller));
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 2, JSON.stringify(m));
     await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
     render(<OturumSaglayici oturum={t.oturum}><DosyaSayfa no="D-0001" okuma={ofis()} simdi={AN} /></OturumSaglayici>);
     await act(async () => {
@@ -84,56 +97,69 @@ describe("Agent panel: the office's two model names", () => {
     });
     await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
+  }
+
+  it("offers Hızlı and Ayrıntılı by name, on Hızlı, and Ayrıntılı can be chosen; no model name is shown", async () => {
+    await ofisleKur(modeller("claude-haiku-4-5", "claude-sonnet-4-5"));
+    komut("model");
     const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
-    const sec = (await within(panel).findByRole("combobox", { name: "Model" })) as HTMLSelectElement;
-    expect(sec.selectedOptions[0]?.textContent).toBe("Hızlı (varsayılan)");
+    const grup = await within(panel).findByRole("group", { name: "Model" });
+    const dugme = (ad: string) => within(grup).getByRole("button", { name: ad });
+    expect(dugme("Hızlı").getAttribute("aria-pressed")).toBe("true");
     expect(panel.textContent).not.toContain("claude-");
-    fireEvent.change(sec, { target: { value: "ofis:1|claude-sonnet-4-5" } });
-    await waitFor(() => expect(sec.selectedOptions[0]?.textContent).toBe("Ayrıntılı"));
+    fireEvent.click(dugme("Ayrıntılı"));
+    await waitFor(() => expect(dugme("Ayrıntılı").getAttribute("aria-pressed")).toBe("true"));
+    expect(dugme("Hızlı").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("F15: when both names point to one model, the one pressed is still the one shown", async () => {
+    await ofisleKur(modeller("claude-sonnet-4-5", "claude-sonnet-4-5"));
+    komut("model");
+    const grup = await screen.findByRole("group", { name: "Model" });
+    fireEvent.click(within(grup).getByRole("button", { name: "Ayrıntılı" }));
+    await waitFor(() => expect(within(grup).getByRole("button", { name: "Ayrıntılı" }).getAttribute("aria-pressed")).toBe("true"));
+    expect(within(grup).getByRole("button", { name: "Hızlı" }).getAttribute("aria-pressed")).toBe("false");
   });
 });
 
-describe("Agent panel of a dosya", () => {
-  it("lets the model be chosen in the panel, without effort levels, and keeps document actions in Araçlar", async () => {
+describe("the Asistan panel of a dosya", () => {
+  it("has only the composer: no model list, no effort list, no card bar; the ten jobs are commands", async () => {
     await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak(), anahtarlar: { kendi: [{ anahtar: "kendi-anahtar-123456789012" }], modeller: ["claude-sonnet-4-5"] } });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
     const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
-    expect(await within(panel).findByRole("combobox", { name: "Model" })).toBeTruthy();
+    expect(within(panel).queryByRole("combobox", { name: "Model" })).toBeNull();
     expect(within(panel).queryByRole("combobox", { name: "Efor" })).toBeNull();
-    expect(within(panel).queryByRole("button", { name: "Hızlı işler" })).toBeNull();
-    const alt = kutu().closest(".ag-yazim") as HTMLElement;
-    for (const ad of ["Dilekçe yaz", "Şablonla yaz", "Belgeleri özetle", "Süreleri çıkar", "Eksikleri bul", "Müvekkile yaz"]) expect(within(alt).getByRole("button", { name: ad })).toBeTruthy();
-    expect(within(panel).queryByRole("combobox", { name: "İş" })).toBeNull();
+    expect(within(panel).queryByRole("group", { name: "Hızlı işler" })).toBeNull();
+    for (const yok of ["Araçlar", "Şablonla yaz", "Hesap aç"]) expect(within(panel).queryByRole("button", { name: yok })).toBeNull();
+    fireEvent.change(kutu(), { target: { value: "/" } });
+    const liste = await screen.findByRole("listbox", { name: "Görevler" });
+    const adlar = within(liste).getAllByRole("option").map((o) => o.querySelector(".bst-komut-ad")?.textContent);
+    expect(adlar).toEqual(["Özetle", "Karşılaştır", "Tarih ve süreleri çıkar", "Eksikleri bul", "Belgelerde ara", "Taslağı gözden geçir", "Emsal bul", "Dilekçe ya da belge yaz", "Müvekkile yazı", "Rapor", "Model ve ayrıntı", "Taraf adlarını maskele", "Yeni sohbet"]);
+    expect(within(panel).getByRole("heading", { name: "Asistan" })).toBeTruthy();
   });
 
-  it("a quick action fills the box, sets the job and sends nothing", async () => {
+  it("a command sets one chip for one turn, writes nothing into the box and sends nothing", async () => {
     const istemler: string[] = [];
     const model: Model = { sample: async (i) => (istemler.push(i), { text: "x", model: "sahte" }) };
     await kur({ model, belgeler: kaynak() });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Süreleri çıkar" }));
-    expect(kutu().value).toMatch(/süreleri ve tarihleri çıkar: $/);
+    komut("süreler");
+    expect(kutu().value).toBe("");
     expect(screen.getByRole("button", { name: "İşi kaldır: Tarih ve süreleri çıkar" })).toBeTruthy();
-    expect(document.activeElement).toBe(kutu());
-    expect(kutu().selectionStart).toBe(kutu().value.length);
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Dilekçe yaz" }));
+    komut("dilekçe");
     expect(screen.getByRole("button", { name: "İşi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "İşi kaldır: Tarih ve süreleri çıkar" })).toBeNull();
+    expect(kutu().value).toBe("");
     expect(istemler).toHaveLength(0);
   });
 
-  it("Yeni sohbet clears the conversation", async () => {
+  it("/yeni clears the conversation", async () => {
     await kur({ model: { sample: async () => ({ text: "İlk yanıt", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
-    expect(screen.queryByRole("button", { name: "Yeni sohbet" })).toBeNull();
     fireEvent.change(kutu(), { target: { value: "Özetle." } });
     await gonder();
     expect(await screen.findByText("İlk yanıt")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Yeni sohbet" }));
+    komut("yeni");
     expect(screen.queryByText("İlk yanıt")).toBeNull();
     expect(screen.queryByText("Özetle.")).toBeNull();
   });
@@ -142,7 +168,6 @@ describe("Agent panel of a dosya", () => {
     const istemler: string[] = [];
     await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yanıt geldi", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
     fireEvent.change(kutu(), { target: { value: "Özetle." } });
     fireEvent.keyDown(kutu(), { key: "Enter", shiftKey: true });
     fireEvent.keyDown(kutu(), { key: "Enter", isComposing: true });
@@ -159,11 +184,10 @@ describe("Agent panel of a dosya", () => {
     const k = kaynak();
     await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Özet metni", model: "sahte" }) }, belgeler: k });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
-    fireEvent.click(screen.getByText("Dosya klasörü", { selector: "summary" }));
+    klasoruAc();
     fireEvent.click(await screen.findByRole("checkbox", { name: "Dava dilekçesi.pdf" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Cevap.pdf" }));
-    expect(screen.getByText("Dosya klasörü · 2 seçili")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
     fireEvent.change(kutu(), { target: { value: "Özetle." } });
     await gonder();
     expect(await screen.findByText("Özet metni")).toBeTruthy();
@@ -175,8 +199,8 @@ describe("Agent panel of a dosya", () => {
     expect(istemler[0]).toContain("metin f1");
     expect(istemler[0]).not.toContain("metin f3");
     expect(document.body.textContent).not.toMatch(/ağ çağrısı/i);
-    // the conversation folds the helpers away and survives a tab switch
-    expect(screen.getByText("Belgeler (2)")).toBeTruthy();
+    // the ticked documents stay as chips and the conversation survives a tab switch
+    expect(screen.getByRole("button", { name: "Kaldır: Dava dilekçesi.pdf" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Bilgiler" }));
     expect(screen.getByText("Özet metni")).toBeTruthy();
   });
@@ -194,7 +218,6 @@ describe("Agent panel of a dosya", () => {
       belgeler: kaynak(),
     });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
     fireEvent.change(kutu(), { target: { value: "Dilekçe yaz." } });
     await gonder();
     await screen.findByText("Yanıt bekleniyor…");
@@ -212,8 +235,8 @@ describe("Agent panel of a dosya", () => {
   it("'Belge olarak aç' opens the draft of this dosya in the editor and returns to the conversation", async () => {
     await kur({ model: { sample: async () => ({ text: "Birinci paragraf.\n\nİkinci paragraf.", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Dilekçe yaz" }));
+    komut("dilekçe");
+    fireEvent.change(kutu(), { target: { value: "Kira alacağı için dilekçe yaz." } });
     await gonder();
     fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
     const geri = await screen.findByRole("button", { name: /Dosya sohbetine dön/ });
@@ -227,8 +250,7 @@ describe("Agent panel of a dosya", () => {
     const cevap = "Sayın Mahkemeye\n\nDava 25.03.2025 tarihinde açılmıştır. Yargıtay 9. HD, E. 2021/4567 K. 2022/890 sayılı kararı uyarınca talep kabul edilmelidir.\n\n---\nKontrol edilecekler:\n- Karar numarasını doğrulayın";
     await kur({ model: { sample: async () => ({ text: cevap, model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Dilekçe yaz" }));
+    komut("dilekçe");
     fireEvent.change(kutu(), { target: { value: "Dava 25.03.2025 tarihinde açıldı; cevap dilekçesi yaz." } });
     await gonder();
     // under the answer: the red finding is written out, the chip counts it; the typed date raised nothing
@@ -250,7 +272,6 @@ describe("Agent panel of a dosya", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (m: string) => void yazilan.push(m) } });
     await kur({ model: { sample: async () => ({ text: "Kopyalanacak yanıt", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
     fireEvent.change(kutu(), { target: { value: "Soru" } });
     await gonder();
     await act(async () => {
@@ -263,9 +284,8 @@ describe("Agent panel of a dosya", () => {
   it("without a Drive folder only the picker link and the note show", async () => {
     await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak() }, "");
     await agentAc();
-    fireEvent.click(screen.getByRole("button", { name: "Araçlar" }));
+    klasoruAc();
     const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
-    fireEvent.click(within(panel).getByText("Dosya klasörü", { selector: "summary" }));
     expect(within(panel).getByText("Bu dosyaya Drive klasörü bağlanmamış.")).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "Başka klasörden seç" })).toBeTruthy();
   });
@@ -275,7 +295,7 @@ describe("Agent panel of a dosya", () => {
     expect(await screen.findByText(/^Bu dosya için model seçin/)).toBeTruthy();
     expect(screen.getByText(/^Bu dosya için model seçin/).textContent).toBe("Bu dosya için model seçin: Ayarlar › Asistan");
     expect(screen.getByRole("link", { name: "Ayarlar › Asistan" }).getAttribute("href")).toBe("#ayarlar?g=asistan");
-    expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
+    expect(screen.queryByLabelText("Asistana yazın")).toBeNull();
     expect(document.body.textContent).not.toMatch(/ağ çağrısı|anahtar|Model:/i);
   });
 
@@ -283,7 +303,7 @@ describe("Agent panel of a dosya", () => {
     await kur();
     await waitFor(() => expect(screen.getByRole("tab", { name: "Özet" })).toBeTruthy());
     expect(screen.queryByRole("complementary", { name: "Dosya paneli" })).toBeNull();
-    expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
+    expect(screen.queryByLabelText("Asistana yazın")).toBeNull();
     expect(document.body.textContent).not.toMatch(/model|anahtar/i);
   });
 });

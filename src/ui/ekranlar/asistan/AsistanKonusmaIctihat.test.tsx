@@ -41,8 +41,13 @@ async function kur(secenek: Secenek, ictihat?: Awaited<ReturnType<typeof hazirSe
   return istemler;
 }
 
+const ictihatSatiri = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+  return screen.queryByRole("menuitem", { name: "İçtihat ekle" });
+};
+
 async function kararEkle() {
-  fireEvent.click(screen.getByRole("button", { name: "İçtihat" }));
+  fireEvent.click(ictihatSatiri()!);
   const pencere = await screen.findByRole("dialog", { name: "İçtihat" });
   fireEvent.change(within(pencere).getByLabelText("Ne arıyorsunuz"), { target: { value: "kira bedelinin" } });
   fireEvent.click(within(pencere).getByRole("button", { name: "Ara" }));
@@ -62,12 +67,12 @@ async function gonder(soru: string) {
 }
 
 describe("İçtihat in the conversation composer", () => {
-  it("the button is there only when the session has the case-law service", async () => {
+  it("the + menu line is there only when the session has the case-law service", async () => {
     await kur({});
-    expect(screen.queryByRole("button", { name: "İçtihat" })).toBeNull();
+    expect(ictihatSatiri()).toBeNull();
     cleanup();
     await kur({ kimlik: "ayse@example.test" });
-    expect(screen.getByRole("button", { name: "İçtihat" })).toBeTruthy();
+    expect(ictihatSatiri()).toBeTruthy();
   });
 
   it("Sohbete ekle adds a chip and the next request carries the decision's text as a source; × takes it away again", async () => {

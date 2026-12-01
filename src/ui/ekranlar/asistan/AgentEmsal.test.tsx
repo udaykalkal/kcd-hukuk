@@ -92,6 +92,13 @@ async function ac(secenek: { anahtarsiz?: boolean } = {}) {
   return { m, s, emsaller };
 }
 
+/** `/emsal` and Enter: the precedent steps open beside the conversation. */
+async function emsalKomutu() {
+  const kutu = await screen.findByLabelText("Asistana yazın");
+  fireEvent.change(kutu, { target: { value: "/emsal" } });
+  fireEvent.keyDown(kutu, { key: "Enter" });
+}
+
 beforeEach(() => {
   localStorage.clear();
   emsalTemizle();
@@ -101,8 +108,7 @@ afterEach(cleanup);
 describe("Emsal bul in the Agent panel of a dosya", () => {
   it("states the questions from the dosya, saves a candidate to the dosya's Emsal list with the question and side, and goes back to the conversation", async () => {
     const { m, emsaller } = await ac();
-    fireEvent.click(await screen.findByRole("button", { name: "Araçlar" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+    await emsalKomutu();
     // no draft is open: the questions come from the dosya's fields, Dava özeti and notes
     fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
     const soru = (await screen.findByLabelText("1. hukuki soru")) as HTMLTextAreaElement;
@@ -126,7 +132,7 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
     expect(within(pencere).queryByRole("button", { name: "Dilekçeye ekle" })).toBeNull();
     fireEvent.click(within(pencere).getByRole("button", { name: "Pencereyi kapat" }));
     fireEvent.click(screen.getByRole("button", { name: "Konuşmaya dön" }));
-    expect(await screen.findByLabelText("Agent’a yazın")).toBeTruthy();
+    expect(await screen.findByLabelText("Asistana yazın")).toBeTruthy();
   });
 
   it("with a draft of this dosya open a candidate can go into it", async () => {
@@ -144,8 +150,7 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
       await t.oturum.ac();
     });
     await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
-    fireEvent.click(await screen.findByRole("button", { name: "Araçlar" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+    await emsalKomutu();
     fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
     await screen.findByLabelText("1. hukuki soru");
     fireEvent.click(screen.getByRole("button", { name: "Ara ve puanla" }));
@@ -157,8 +162,7 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
 
   it("without a model key it is the plain search with the dosya's subject already written in, and one line saying why", async () => {
     const { s } = await ac({ anahtarsiz: true });
-    fireEvent.click(await screen.findByRole("button", { name: "Araçlar" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+    await emsalKomutu();
     expect(await screen.findByText(/Emsal bul için bir model anahtarı gerekir/)).toBeTruthy();
     expect(await screen.findByDisplayValue("Kira bedelinin tespiti")).toBeTruthy();
     await waitFor(() => expect(s.aranan).toContain("Kira bedelinin tespiti"));
@@ -170,13 +174,12 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
 describe("2.14 Emsal beside the chat, not instead of it", () => {
   it("the messages stay in the document while the Emsal search is open", async () => {
     await ac();
-    fireEvent.change(screen.getByLabelText("Agent’a yazın"), { target: { value: "Merhaba, kira tespiti hakkında bilgi ver" } });
+    fireEvent.change(screen.getByLabelText("Asistana yazın"), { target: { value: "Merhaba, kira tespiti hakkında bilgi ver" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
     });
     expect(await screen.findByText("Merhaba, kira tespiti hakkında bilgi ver")).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: "Araçlar" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+    await emsalKomutu();
     expect(await screen.findByRole("region", { name: "Emsal araması" })).toBeTruthy();
     expect(screen.getByText("Merhaba, kira tespiti hakkında bilgi ver")).toBeTruthy();
   });

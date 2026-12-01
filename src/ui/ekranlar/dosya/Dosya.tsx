@@ -388,16 +388,17 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         </div>
       </div>
       {panelVar ? (
-      <YanPanel etiket="Dosya paneli" baslik={panel==="belge"?"Belge":"Dosya asistanı"} baslikEylemi={editoreGit} sinif="dock insp panel" kontrol={yan}>
+      <YanPanel etiket="Dosya paneli" baslik={panel==="belge"?"Belge":"Asistan"} baslikEylemi={editoreGit} sinif="dock insp panel" kontrol={yan}>
         {(yan.yanYana || panel==="belge") && <div className="panel-h ag-panel-baslik">
           {panel==="belge"
             ? <button type="button" className="btn ghost sm" onClick={()=>setPanel("agent")}>‹ Sohbete dön</button>
-            : <h3 className="insp-t">Dosya asistanı</h3>}
+            : <h3 className="insp-t">Asistan</h3>}
           {yan.yanYana && editoreGit}
         </div>}
         <div className="ag-sar" hidden={panel !== "agent"}>
           <AsistanKonusma
             key={kayit}
+            yer="dosya"
             {...(taslakKol ? { taslak: taslakKol } : {})}
             {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
             simdi={simdi}
