@@ -26,6 +26,7 @@ import { Besteci, type BestecideCip, type BestecideEksik } from "./Besteci";
 import { useBilgisayardanEk } from "./BilgisayardanEk";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
 import { type KomutKimligi } from "./komutlar";
+import { turGirdisi } from "./turGirdisi";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
 import { ModelPaneli } from "./ModelPaneli";
 import { BekleyenYanit, MesajKarti } from "./YanitKartlari";
@@ -159,24 +160,11 @@ export function AsistanKonusma({
   // ---- what this turn is: asked of `turKur`, never decided here
   const baglam = taslak?.baglam?.();
   const sablonKorunan = sablon !== null && ["docx", "udf"].includes(sablonTuru(sablon.ad, sablon.mime ?? "") ?? "");
-  const karar: TurKarari = turKur({
-    yer: yerAdi,
-    dosya: dosya ? { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 } : null,
-    belge: baglam ? { gorunur: true, sunuldu: false, korunan: false, sablonlu: false } : null,
-    secimVar: Boolean(baglam?.secilen),
-    is,
-    ...(is === "rapor" ? { raporTuru: rapor } : {}),
-    kaynak: {
-      secilen: belgeler.length,
-      ek: ek.ekler.length,
-      kararlar: kararlar.length,
-      kaynakKarakter: ek.ekler.reduce((t, e) => t + e.metin.length, 0) + kararlar.reduce((t, k) => t + k.metin.length, 0),
-      kesikAdlar: kesik,
-    },
-    sablon: sablon ? (sablonKorunan ? "korunan" : "duz") : null,
-    sabitEfor: "",
-    yazi,
+  const girdi = (j: TurIs, y: string) => turGirdisi({
+    yer: yerAdi, dosya: dosya ? { klasor: "bagli_degil", sayi: 0 } : null, baglam, is: j, rapor, secilen: belgeler.length, ek: ek.ekler, kararlar, kesik,
+    sablon: sablon ? (sablonKorunan ? "korunan" : "duz") : null, yazi: y,
   });
+  const karar: TurKarari = turKur(girdi(is, yazi));
   const gonderilebilir = modelli && !gonderiliyor && karar.izinli;
 
   function belgeSecAc() {
@@ -259,6 +247,9 @@ export function AsistanKonusma({
     if (yeni === "emsal") { setEmsalAcik(true); return; }
     setIs(yeni);
     if (yeni !== "dilekce") setSablon(null);
+    // a job that needs documents opens the picker first (in a file: the folder's list), never a message in the thread
+    const k = turKur(girdi(yeni, ""));
+    if (!k.izinli && belgeli && (k.eylem === "dosyaSec" || k.eylem === "belgeSec" || k.eylem === "ikiBelgeSec")) belgeSecAc();
   }
   function ayarKomutu(k: "model" | "maskele" | "yeni") {
     if (k === "yeni") yeniSohbet();
