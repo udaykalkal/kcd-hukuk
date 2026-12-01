@@ -248,8 +248,8 @@
 .bst-bos { margin: 0; padding: var(--s-4); color: var(--ink-3); }
 
 @media (max-width: 899px) {
-  .bst-dugme, .bst-denetim .btn.send { width: 44px; height: 44px; }
-  .bst-oge, .bst-komut { min-height: 44px; }
+  .bst-dugme, .bst-denetim .btn.send { width: var(--h-touch); height: var(--h-touch); }
+  .bst-oge, .bst-komut { min-height: var(--h-touch); }
 }
 
 @media (max-width: 599px) {

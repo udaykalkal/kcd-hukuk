@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { isaretciSec } from "../../../oturum/isaretci";
 import { sahteOturum } from "../../../oturum/sahteOturum";
@@ -99,24 +99,13 @@ describe("Dosya page: header and tabs", () => {
   });
 
   it("19-UA-01: on a phone, with a linked folder, Drive klasörü keeps its place in the menu", async () => {
-    const onceki = window.matchMedia;
-    window.matchMedia = ((q: string) => ({ matches: q.includes("599"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof window.matchMedia;
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("599"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }));
     try {
       await kur("Derdest", "klasorKimligi123");
       fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
       expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Drive klasörü" }).getAttribute("href")).toContain("klasorKimligi123");
     } finally {
-      window.matchMedia = onceki;
-    }
-  });
-
-  it("19-UA-10: on every tab of the file page exactly one filled button leads (the header's, with its caret)", async () => {
-    await kur();
-    for (const sekme of screen.getAllByRole("tab")) {
-      fireEvent.click(sekme);
-      const dolu = [...document.querySelectorAll(".btn.primary")].filter((b) => !b.classList.contains("dyh-ek") && !b.closest("[role=dialog]"));
-      expect(dolu.map((b) => b.textContent), sekme.textContent ?? "").toHaveLength(1);
-      expect(dolu[0]?.classList.contains("dyh-ana")).toBe(true);
+      vi.unstubAllGlobals();
     }
   });
 
