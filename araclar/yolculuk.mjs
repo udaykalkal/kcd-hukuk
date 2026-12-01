@@ -547,6 +547,27 @@ YOLCULUKLAR.push({
   },
 });
 
+// 16-U-13: a calculator opens from the file's İşlemler menu, named in the address, with the file in it
+YOLCULUKLAR.push({
+  ad: "Dosya sayfası: İşlemler › Hesapla grubundan hesap aracı dosyayla açılır",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+    await baglanVeKisi(sayfa);
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+    await sayfa.getByRole("button", { name: "İşlemler" }).click();
+    const menu = sayfa.getByRole("menu");
+    await menu.getByText("Hesapla", { exact: true }).waitFor();
+    const baglantilar = await menu.locator("a[role=menuitem]").count();
+    bekle(baglantilar > 0 && baglantilar <= 8, `Hesapla grubunda en çok sekiz satır: ${baglantilar}`);
+    await menu.getByRole("menuitem", { name: "Harçlar" }).click();
+    await sayfa.getByRole("region", { name: "Harçlar" }).waitFor();
+    const hash = await sayfa.evaluate(() => location.hash);
+    bekle(hash.includes("modul=harc") && hash.includes("dosya=D-0001"), `adres hesabı ve dosyayı adlandırır: ${hash}`);
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 YOLCULUKLAR.push({
   ad: "erişilebilirlik (axe): Bugün, Dosyalar, dosya sayfası, Takvim, Mali, Ayarlar'da ciddi ya da kritik ihlal yok",
   async calis(tarayici, adres) {
