@@ -1438,9 +1438,16 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // ---- official rates: the yönetici adds the key and may ask now; proposals are never written into a table here ----
     if (yol === `${KOK}/oran/yayin-incele` || yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
-      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       const yontem = req.method ?? "GET";
+      // Contract C-3.6: a member may read a summary of the pending figures (table names and counts, last check), nothing else.
+      const sadeceOzet = !yoneticiMi(kisi) && yol === `${KOK}/oran/durum` && yontem === "GET";
+      if (!sadeceOzet && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       try { if (!oran.calisiyor) await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
+      if (sadeceOzet) {
+        const sayac = new Map();
+        for (const x of oran.oneriler) sayac.set(x.tablo, (sayac.get(x.tablo) ?? 0) + 1);
+        return yanit(res, 200, { ozet: { tablolar: [...sayac].map(([ad, bekleyen]) => ({ ad, bekleyen })), sonKontrol: oran.sonKontrol ?? "" } });
+      }
       const durum = async () => {
         const o = await anahtarlar.ozet(ORAN_ANAHTARI);
         const okunan = [...new Set(oran.oneriler.map(x => x.tablo))];

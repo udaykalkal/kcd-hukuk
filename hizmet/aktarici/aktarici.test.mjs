@@ -1285,8 +1285,11 @@ test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 han
   const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
   const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/oran/${yol}`, { method: "POST", headers: h(kim), body: JSON.stringify(govde ?? {}) });
-  assert.equal((await fetch(`${a.taban}/aktarici/oran/durum`, { headers: h("uye@example.test") })).status, 403);
+  // 16-S-01: a member may read the summary of pending figures (replaces the old 403 on this one route); every other route stays administrator-only
+  assert.equal((await fetch(`${a.taban}/aktarici/oran/durum`, { headers: h("uye@example.test") })).status, 200);
   assert.equal((await gonder("anahtar", "uye@example.test", { anahtar: "ABCDEFGH1234" })).status, 403);
+  assert.equal((await gonder("kontrol", "uye@example.test")).status, 403);
+  assert.equal((await gonder("durum", "uye@example.test")).status, 403);
   // without a key the central bank's public pages are read
   const acik = await (await gonder("kontrol", "sahip@example.test")).json();
   assert.deepEqual([acik.acik, acik.anahtarli, acik.okunan], [true, false, []]);
@@ -1377,4 +1380,33 @@ test("Resmî Gazete (2.20): a sayı kendi tarihi altında saklanır; bugünün s
   an += 11 * 60_000;
   assert.deepEqual(await al("2026-11-25"), ["2026-11-25", "<html>bugun</html>"]);
   await new Promise((r) => sunucu.close(r));
+});
+
+test("16-S-01: a member reads only the summary of pending official rates; the administrator's answer keeps its shape", async (t) => {
+  const eskiSeri = process.env.KCD_EVDS_TUFE_SERISI;
+  process.env.KCD_EVDS_TUFE_SERISI = "TP.FG.J0";
+  t.after(() => { if (eskiSeri === undefined) delete process.env.KCD_EVDS_TUFE_SERISI; else process.env.KCD_EVDS_TUFE_SERISI = eskiSeri; });
+  const getir = async (adres) => String(adres).includes("evds2.tcmb.gov.tr")
+    ? new Response(JSON.stringify({ items: [{ Tarih: "2026-10", TP_FG_J0: "3150.1" }] }))
+    : new Response("{}");
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  t.after(a.kapat);
+  const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
+  const durum = (kim, ek = "") => fetch(`${a.taban}/aktarici/oran/durum${ek}`, { headers: h(kim) });
+  await fetch(`${a.taban}/aktarici/oran/anahtar`, { method: "POST", headers: h("sahip@example.test"), body: JSON.stringify({ anahtar: "ABCDEFGH1234" }) });
+  await fetch(`${a.taban}/aktarici/oran/kontrol`, { method: "POST", headers: h("sahip@example.test"), body: "{}" });
+  const yonetici = await (await durum("sahip@example.test")).json();
+  assert.ok(yonetici.acik && Array.isArray(yonetici.oneriler) && "son4" in yonetici, "administrator answer unchanged");
+  const y = await durum("uye@example.test");
+  assert.equal(y.status, 200);
+  const g = await y.json();
+  assert.deepEqual(Object.keys(g), ["ozet"]);
+  assert.deepEqual(Object.keys(g.ozet).sort(), ["sonKontrol", "tablolar"]);
+  const tufe = g.ozet.tablolar.find((x) => x.ad === "tufe");
+  assert.ok(tufe && tufe.bekleyen >= 1 && Object.keys(tufe).sort().join() === "ad,bekleyen");
+  assert.equal(g.ozet.sonKontrol, yonetici.sonKontrol);
+  const metin = JSON.stringify(g);
+  assert.equal(/ABCDEFGH|1234|son4|anahtar|oneriler|yayinlar/.test(metin), false);
+  // "kesin=1" is an administrator's switch: for a member it changes nothing
+  assert.equal((await durum("uye@example.test", "?kesin=1")).status, 200);
 });
