@@ -105,7 +105,9 @@
         "izinli": [
           "src/ui/**",
           "araclar/yolculuk.mjs",
-          "src/cekirdek/hata.ts"
+          "src/cekirdek/hata.ts",
+          "src/oturum/sahteOfis.json",
+          "src/oturum/sahte*.ts"
         ],
         "haric": []
       }
