@@ -2,7 +2,8 @@
 import { useSyncExternalStore } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { red, tamam } from "../../../cekirdek/yanit";
@@ -92,7 +93,7 @@ async function ac(modelli = true) {
   const tk = taslakMetinden("Cevap dilekçesi", "Kira bedelinin tespiti\n\nDavacı Ayşe Yılmaz kiracıdır.", "2026-11-22T10:00:00Z", "oturum", "D-0001");
   render(<OturumSaglayici oturum={t.oturum}><Bagli id={tk.id} plug={s.plug} /></OturumSaglayici>);
   fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
-  const emsaller = () => (ofisIzgara(t.oturum.al().magaza)?.emsaller ?? []).slice(1).map((r) => r.join("|"));
+  const emsaller = () => (izgaraGorunumu(ofisFotografi(t.oturum.al().magaza))?.emsaller ?? []).slice(1).map((r) => r.join("|"));
   return { m, s, id: tk.id, emsaller };
 }
 

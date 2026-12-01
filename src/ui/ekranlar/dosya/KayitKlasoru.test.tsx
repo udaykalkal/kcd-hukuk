@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { dosyaBul } from "../../../alan/dosya/sorgular";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { belgeKlasorDeposuSahte, sahteOturum } from "../../../oturum/sahteOturum";
 import { KomutBildirimi } from "../../app/KomutBildirimi";
@@ -115,7 +116,7 @@ describe("Yeni dosya / Yeni müvekkil open the Drive folder by themselves", () =
 describe("Klasörü şimdi aç", () => {
   /** The dosya's Belgeler list as the page builds it: the folder comes from the row's own Drive cell. */
   function Liste({ no }: { no: string }) {
-    const okuma = useSorgu(ofisIzgara);
+    const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
     return <DriveListesi klasor={dosyaBul(okuma, no)?.satir.drive ?? ""} dosya={no} />;
   }
 
