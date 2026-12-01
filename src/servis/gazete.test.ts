@@ -114,3 +114,34 @@ describe("2.20 a cut list says how many titles it cut", () => {
     expect(sonuc).toMatchObject({ ok: true, kesilen: 3 });
   });
 });
+
+describe("19-K-02 Gündem stops crying wolf (titles of 01.12.2026)", () => {
+  const SAYFA_1_12 = `<h2>YARGI BÖLÜMÜ</h2>
+<a href="a1.htm">Anayasa Mahkemesinin 2025/118 Esas ve 2026/77 Karar Sayılı Kararı</a>
+<a href="a2.htm">Anayasa Mahkemesinin Bireysel Başvuruya İlişkin Hak İhlali Kararı</a>
+<h2>YÜRÜTME VE İDARE BÖLÜMÜ</h2>
+<a href="b1.htm">Kira Sözleşmelerinde Uygulanacak Hukuk Usulü Tebliğde Değişiklik Yapılmasına Dair Tebliğ</a>`;
+  const DOSYALAR = [
+    { kayitNo: "D-0001", konu: "Hukuk davası", tur: "dava", durum: "Derdest" },
+    { kayitNo: "D-0002", konu: "Mahkeme kararının icrası", tur: "dava", durum: "Derdest" },
+    { kayitNo: "D-0003", konu: "Anayasa şikayeti", tur: "dava", durum: "Derdest" },
+    { kayitNo: "D-0004", konu: "Kira alacağı", tur: "dava", durum: "Derdest" },
+  ];
+  it("no Constitutional Court line matches a file on a general word", () => {
+    const m = gazeteAyikla(SAYFA_1_12, "2026-12-01").filter((x) => x.tur === "AYM kararı");
+    expect(m).toHaveLength(2);
+    for (const x of m) expect(gundemIlgili({ konular: x.konular }, DOSYALAR)).toEqual([]);
+  });
+  it("general words are not kept as subject words, a specific one is", () => {
+    const k = gazeteAyikla(SAYFA_1_12, "2026-12-01").flatMap((x) => x.konular);
+    for (const g of ["mahkemesinin", "anayasa", "kararı", "hukuk", "esas", "değişiklik"]) expect(k, g).not.toContain(g);
+    expect(k).toContain("kira");
+  });
+  it("a rows already stored with general words does not match either (the matcher has the same stop list)", () => {
+    expect(gundemIlgili({ konular: ["mahkemesinin", "anayasa", "hukuk", "dava"] }, DOSYALAR)).toEqual([]);
+  });
+  it("at most three files are named", () => {
+    const cok = ["a", "b", "c", "d", "e"].map((_x, i) => ({ kayitNo: `D-10${i}`, konu: "Kira alacağı", tur: "dava", durum: "Derdest" }));
+    expect(gundemIlgili({ konular: ["kira"] }, cok)).toHaveLength(3);
+  });
+});

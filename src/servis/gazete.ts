@@ -1,4 +1,5 @@
 import { baslikNorm } from "../cekirdek/metin";
+import { genelKonuMu } from "../alan/hukuk/sorgular";
 
 export interface GazeteMadde {
   id: string;
@@ -69,7 +70,7 @@ function kelimeler(baslik: string): string[] {
   for (const parca of baslik.toLocaleLowerCase("tr").split(/[^a-zçğıöşü0-9]+/i)) {
     const k = parca.trim();
     if (k.length < 4) continue;
-    if (ATLA.has(anahtar(k).toLocaleLowerCase("tr"))) continue;
+    if (ATLA.has(anahtar(k).toLocaleLowerCase("tr")) || genelKonuMu(k)) continue;
     bulunan.add(k);
   }
   return [...bulunan].slice(0, 12);
