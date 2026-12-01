@@ -4,13 +4,14 @@ import { Anahtar, Kart, Pencere } from "../../ds";
 import { taslakSaklamayiSil } from "../belge/taslakDurum";
 
 /** "Bu cihaz" (Ayarlar › Ben): "Ortak bilgisayar" and removing this person's drafts from the device. There is no screen lock. */
-export function BuCihazKarti() {
+export function BuCihazKarti({ altta }: { altta?: boolean } = {}) {
   const [silSor, silSorKoy] = useState(false);
   const [silindi, silindiKoy] = useState(false);
   const [ortak, ortakKoy] = useState(() => (typeof localStorage === "undefined" ? false : ortakMi(localStorage)));
   return (
     <>
       <Kart
+        altta={altta}
         baslik="Bu cihaz"
         aciklama="Kaydedilmemiş taslaklarınız çıkışta bu cihazda yalnız sizin için saklanır, 30 gün sonra silinir; başka bir yere gönderilmez. Program ekranı kendiliğinden kilitlemez: bilgisayarın başından ayrılırken kilitleyin."
         durum={silindi ? "Taslaklarınızın bu cihazdaki kopyaları silindi. Drive dosyalarına dokunulmadı." : undefined}

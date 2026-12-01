@@ -9,7 +9,18 @@ import { YoneticiIsareti } from "./Liste";
  */
 
 /** A card of Ayarlar. `isik` puts the green or red light of a connection before the title. */
-export function Kart({ baslik, aciklama, durum, isik, etiket, dugmeler, yalnizYonetici, children }: { baslik: string; aciklama: string; durum?: ReactNode; isik?: "iyi" | "kotu"; etiket?: string; /** Marks a card only a yönetici sees. */ yalnizYonetici?: boolean; dugmeler?: ReactNode; children?: ReactNode }) {
+export function Kart({ baslik, aciklama, durum, isik, etiket, dugmeler, yalnizYonetici, altta, children }: { baslik: string; /** A part inside another card: a quieter heading, no card of its own (Ayarlar › Ben groups its settings this way). */ altta?: boolean | undefined; aciklama: string; durum?: ReactNode; isik?: "iyi" | "kotu"; etiket?: string; /** Marks a card only a yönetici sees. */ yalnizYonetici?: boolean; dugmeler?: ReactNode; children?: ReactNode }) {
+  if (altta) {
+    return (
+      <section className="ayar-alt" aria-label={etiket ?? baslik}>
+        <h4 className="ayar-alt-t">{baslik}</h4>
+        <p className="small muted">{aciklama}</p>
+        {durum ? <p className="small ayar-durum">{durum}</p> : null}
+        {children}
+        {dugmeler ? <div className="btn-row">{dugmeler}</div> : null}
+      </section>
+    );
+  }
   return (
     <section className="card ayar-kart" aria-label={etiket ?? baslik}>
       <div className="ayar-kart-ust">
