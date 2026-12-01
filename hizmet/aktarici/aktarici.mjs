@@ -349,6 +349,8 @@ function jsonYaz(yol, deger) {
  * restart, so it is a secret in Secret Manager, read and written with the service's own identity (no key file anywhere).
  */
 /** The secret store could not be read or written: nothing was changed. */
+/** The name Secret Manager gives a new version: projects/<project>/secrets/<secret>/versions/<number>. */
+const ADLI_SURUM = /^projects\/[^/]+\/secrets\/[^/]+\/versions\/\d+$/;
 const kasaHatasi = () => Object.assign(new Error("anahtar_kasasi"), { kod: "anahtar_kasasi" });
 
 /** One secret in Google's Secret Manager, read and written with the service's own identity. The newest version is the value. */
@@ -375,14 +377,35 @@ function gizliKasa(gizliAd, getir) {
       const y = await cagir(":addVersion", { method: "POST", body: JSON.stringify({ payload: { data: Buffer.from(deger).toString("base64") } }) });
       if (y.status !== 200) throw kasaHatasi();
       const yeni = (await y.json().catch(() => ({}))).name ?? "";
-      // an older version would still hold a key someone replaced or removed: destroy every version but the new one
-      const l = await cagir("/versions?filter=state:ENABLED&pageSize=50");
-      if (l.status === 200) {
-        for (const v of (await l.json()).versions ?? []) {
-          if (v.name && v.name !== yeni) await cagir(`/versions/${v.name.split("/").pop()}:destroy`, { method: "POST", body: "{}" });
-        }
+      // only an answer that names the new version lets anything older be destroyed: an empty or odd name destroys NOTHING
+      // (otherwise every version, the one just written included, would be taken for "older")
+      if (!ADLI_SURUM.test(yeni)) {
+        bellek = undefined; // what the vault now holds is not known: the next read asks it again
+        console.error("anahtar kasası: yeni sürümün adı okunamadı, eski sürümlere dokunulmadı");
+        throw kasaHatasi();
       }
+      // an older version would still hold a key someone replaced or removed: destroy every version but the new one, all pages
+      const yokEdilemeyen = [];
+      let sayfa = "";
+      for (let tur = 0; tur < 50; tur++) {
+        const l = await cagir(`/versions?filter=state:ENABLED&pageSize=100${sayfa ? `&pageToken=${encodeURIComponent(sayfa)}` : ""}`);
+        if (l.status !== 200) {
+          yokEdilemeyen.push("liste");
+          break;
+        }
+        const g = await l.json();
+        for (const v of g.versions ?? []) {
+          if (!v.name || v.name === yeni) continue;
+          const d = await cagir(`/versions/${v.name.split("/").pop()}:destroy`, { method: "POST", body: "{}" });
+          if (d.status !== 200) yokEdilemeyen.push(v.name);
+        }
+        sayfa = g.nextPageToken ?? "";
+        if (!sayfa) break;
+      }
+      // a failed destroy is never ignored: it is logged (no key is in the line) and handed back to the caller
+      if (yokEdilemeyen.length) console.error(`anahtar kasası: ${yokEdilemeyen.length} eski sürüm yok edilemedi (${yokEdilemeyen.join(", ")})`);
       bellek = deger;
+      return { yokEdilemeyen };
     },
   };
 }

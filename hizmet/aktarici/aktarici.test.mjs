@@ -180,8 +180,9 @@ test("bulutta ofis onayı gizli kasada durur: hizmetin kendi kimliğiyle okunur 
     if (adres.endsWith("/versions/latest:access")) return kasa === null ? new Response("{}", { status: 404 }) : new Response(JSON.stringify({ payload: { data: Buffer.from(kasa).toString("base64") } }));
     if (adres.endsWith(":addVersion")) {
       kasa = Buffer.from(JSON.parse(init.body).payload.data, "base64").toString("utf8");
-      return new Response("{}");
+      return new Response(JSON.stringify({ name: "projects/proje-1/secrets/kcd-ofis/versions/1" })); // the answer names the new version
     }
+    if (adres.includes("/versions?filter")) return new Response("{}");
     return new Response("{}", { status: 500 });
   };
   const d = ofisDeposu({ jetonYolu: "/yok/jeton.json", gizliAd: "kcd-ofis", getir });
@@ -191,6 +192,59 @@ test("bulutta ofis onayı gizli kasada durur: hizmetin kendi kimliğiyle okunur 
   assert.equal(await ofisDeposu({ jetonYolu: "/yok", gizliAd: "kcd-ofis", getir }).oku(), "yenileme-1");
   const gizli = istekler.filter((x) => x.adres.includes("secretmanager"));
   assert.ok(gizli.every((x) => x.adres.startsWith("https://secretmanager.googleapis.com/v1/projects/proje-1/secrets/kcd-ofis") && x.yetki === "Bearer hizmet-jetonu"));
+});
+
+/** Secret Manager that answers a new version with `ad`, lists `sayfalar` of old versions and destroys with `yokDurumu`. */
+function surumKasasi({ ad, sayfalar = [[]], yokDurumu = 200 }) {
+  const yokEdilen = [];
+  const getir = async (adres, init = {}) => {
+    if (adres.includes("metadata.google.internal")) return new Response(adres.endsWith("project-id") ? "p" : JSON.stringify({ access_token: "T" }));
+    if (adres.endsWith(":addVersion")) return new Response(JSON.stringify(ad === undefined ? {} : { name: ad }));
+    if (adres.includes(":destroy")) {
+      yokEdilen.push(adres.split("/versions/")[1].replace(":destroy", ""));
+      return new Response("{}", { status: yokDurumu });
+    }
+    if (adres.includes("/versions?filter")) {
+      const jeton = new URL(adres).searchParams.get("pageToken");
+      const i = jeton ? Number(jeton) : 0;
+      return new Response(JSON.stringify({ versions: (sayfalar[i] ?? []).map((n) => ({ name: `projects/p/secrets/kcd-ofis/versions/${n}` })), ...(i + 1 < sayfalar.length ? { nextPageToken: String(i + 1) } : {}) }));
+    }
+    return new Response("{}", { status: 500 });
+  };
+  return { getir, yokEdilen };
+}
+
+test("anahtar kasası: yeni sürümün adı yoksa ya da bozuksa hiçbir sürüm yok edilmez ve yazma hata verir", async () => {
+  for (const ad of [undefined, "", "versions/2", "projects/p/secrets/kcd-ofis/versions/abc", "projects/p/secrets/kcd-ofis/versions/"]) {
+    const k = surumKasasi({ ad, sayfalar: [[1, 2]] });
+    const d = ofisDeposu({ jetonYolu: "/yok", gizliAd: "kcd-ofis", getir: k.getir });
+    await assert.rejects(d.yaz("yenileme"), (e) => e.kod === "anahtar_kasasi", String(ad));
+    assert.deepEqual(k.yokEdilen, [], `nothing destroyed for ${ad}`);
+  }
+});
+
+test("anahtar kasası: eski sürümlerin hepsi okunur (sayfa sayfa), yenisi kalır", async () => {
+  const k = surumKasasi({ ad: "projects/p/secrets/kcd-ofis/versions/7", sayfalar: [[1, 2, 3], [4, 5], [6, 7]] });
+  const d = ofisDeposu({ jetonYolu: "/yok", gizliAd: "kcd-ofis", getir: k.getir });
+  const s = await d.yaz("yenileme");
+  assert.deepEqual(k.yokEdilen.sort(), ["1", "2", "3", "4", "5", "6"]);
+  assert.deepEqual(s.yokEdilemeyen, []);
+});
+
+test("anahtar kasası: yok edilemeyen sürüm kaydedilir ve bildirilir, yazma yine de tamamlanır", async () => {
+  const k = surumKasasi({ ad: "projects/p/secrets/kcd-ofis/versions/3", sayfalar: [[1, 2]], yokDurumu: 403 });
+  const d = ofisDeposu({ jetonYolu: "/yok", gizliAd: "kcd-ofis", getir: k.getir });
+  const gunluk = [];
+  const eski = console.error;
+  console.error = (...a) => gunluk.push(a.join(" "));
+  try {
+    const s = await d.yaz("yenileme");
+    assert.equal(s.yokEdilemeyen.length, 2);
+  } finally {
+    console.error = eski;
+  }
+  assert.ok(gunluk.some((x) => /2 eski sürüm yok edilemedi/.test(x)));
+  assert.ok(!gunluk.some((x) => x.includes("yenileme")), "the key is never written to the log");
 });
 
 test("bulut adresi verilince dönüş adresi ve çerez o adrese göredir", async () => {
