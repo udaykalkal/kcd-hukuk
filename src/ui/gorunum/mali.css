@@ -36,6 +36,7 @@
 .mali-toplam td.mali-ilk { z-index: 3; }
 .mali-sayilmaz td { text-decoration: line-through; color: var(--ink-3); }
 .mali-sayilmaz td a { color: inherit; }
+.mali-silindi { text-decoration: line-through; color: var(--ink-3); }
 .mali-tablo .btn.link { white-space: nowrap; }
 
 /* bar charts: colours from the tokens, sizes from SVG attributes */

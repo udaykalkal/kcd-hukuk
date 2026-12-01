@@ -220,14 +220,22 @@ describe("Mali › Müvekkile göre", () => {
     expect(es).toContain("500,00 TL");
   });
 
-  it("sorts by a column header and keeps the order in the address", async () => {
+  it("19-UB-12: it is the shared table: a row header per row, and pressing anywhere on a client's row opens the client", async () => {
     const t = await tablo();
-    fireEvent.click(within(t).getByRole("button", { name: "Masraf" }));
-    expect(location.hash).toContain("o=masraf");
-    expect(within(t).getByRole("columnheader", { name: /Masraf/ }).getAttribute("aria-sort")).toBe("descending");
-    fireEvent.click(within(t).getByRole("button", { name: /Masraf/ }));
-    expect(within(t).getByRole("columnheader", { name: /Masraf/ }).getAttribute("aria-sort")).toBe("ascending");
-    expect(location.hash).toContain("y=a");
+    expect(t.classList.contains("ayar-tablo")).toBe(true);
+    const satir = within(t).getAllByRole("row").slice(1).find((r) => (r.textContent ?? "").includes("Kurgu Ltd")) as HTMLElement;
+    expect(within(satir).getAllByRole("rowheader")).toHaveLength(1);
+    fireEvent.click(satir.querySelectorAll("td")[0] as HTMLElement);
+    expect(location.hash).toContain("m=M-0001");
+  });
+
+  it("sorts from the list bar (the shared table has no header buttons) and keeps the order in the address", async () => {
+    const t = await tablo();
+    fireEvent.change(screen.getByRole("combobox", { name: "Sırala" }), { target: { value: "masraf" } });
+    await waitFor(() => expect(location.hash).toContain("o=masraf"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Sırala" }), { target: { value: "ad" } });
+    await waitFor(() => expect(location.hash).toContain("y=a")); // a name sorts upward
+    expect(within(t).getAllByRole("columnheader").map((h) => h.textContent)).toContain("Masraf");
   });
 
   it("filters by search and by chip: borçlu keeps the client who owes, alacaklı drops it", async () => {
@@ -317,7 +325,7 @@ describe("Mali › Özet: no card that repeats another or has no value (U26)", (
 });
 
 describe("Mali › Masraf: the ledger list follows the period like the figures above it (17-K-04 R7, question L3)", () => {
-  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("td")?.textContent);
+  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("th, td")?.textContent);
 
   it("with a period set the list keeps only the rows of that period; with the whole year both rows are there", async () => {
     const t = await hazir([], true);
