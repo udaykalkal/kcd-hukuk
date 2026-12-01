@@ -3,6 +3,15 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.17 (02.12.2026)
+
+- Yeni: dava ve icra dosyasında “Müvekkilin sıfatı” dosyanın kendi alanıdır (Davacı · Davalı · Müdahil, Alacaklı · Borçlu). Yeni dosya ve düzenleme penceresinde seçilir; yeni belge penceresi yalnız boşsa sorar ve “Dosyaya kaydet” ile saklar; dosya başlığında müvekkilin yanında görünür. Eski kayıtlar değiştirilmez: alan ilk kaydedildiğinde eklenir.
+- Yeni: dosya başlığındaki ana düğme dosyanın durumuna göre seçilir (sonucu bekleyen duruşma, yedi gün içindeki süre, üç gün içindeki duruşma, karar ya da anlaşamama sonrası devam dosyası); Bugün ve Takvim satırlarında da küçük bir düğme vardır.
+- Yeni: yönetici, Resmî Gazete incelemesinde “Metinden tablo adaylarını çıkar” ile kıdem tavanı için aday rakamları kaynak cümlesiyle birlikte görür; Onayla denmeden hiçbir şey yazılmaz. Diğer tebliğler için okuyucu sonraki sürümdedir.
+- Düzeltme: Masraf defteri listesi dönem ve büro süzgecine uyar. Tatil çizelgesinin son tam yılından sonra sabit resmî tatiller (ve 28 Ekim yarım günü) tatil sayılır; dinî bayramlar tahmin edilmez.
+- Düzeltme: ekip fotoğrafı kendi kaydından da okunur (yazma sonraki sürümde); fotoğraf yüklenene kadar baş harfler görünür.
+- Teknik: yeni paket ya da ücretli hizmet yok. Sunucu modüllere ayrıldı (davranış aynı); tablo parçaları için sürüm işaretçisi okunur ve olağan yazma işaretçiyi izler (yeni sürümü yalnız 2.19 yazacak); `GET /aktarici/foto/<id>` ve `POST /aktarici/oran/metinden-adaylar` eklendi. Veri: DAVALAR ve İCRA sekmelerine isteğe bağlı `MÜVEKKİLİN SIFATI` başlığı, ilk gereken kayıtta son sütun olarak eklenir. Geri dönüş: 2.16 (00185).
+
 ## 2.16 (01.12.2026)
 
 - Güvenlik: yeni belgede vekil satırı artık her dosya türünde müvekkilimizin altına yazılır (müvekkil davalı, alacaklı ya da müşteki iken karşı tarafın altına düşebiliyordu); şüpheli ve sanık için “MÜDAFİİ” yazılır. Dava ve icra dosyalarında müvekkilin tarafı kayıtta bulunmadığı için yeni belge penceresi “Müvekkil bu dosyada: Davacı · Davalı” (icrada Alacaklı · Borçlu) diye sorar; seçmeden taslak açılmaz, seçim yalnız o taslak için kullanılır.

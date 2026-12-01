@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.17",
+    tarih: "2026-12-02",
+    maddeler: [
+      "Dava ve icra dosyasında “Müvekkilin sıfatı” artık dosyanın kendi alanıdır: bir kez seçilir, yeni belge ve Asistan onu kullanır; boşsa program yine sorar.",
+      "Dosya başlığındaki ana düğme dosyanın durumuna göre değişir: sonucu bekleyen duruşma, yaklaşan süre, yaklaşan duruşma ya da devam dosyası.",
+      "Masraf defteri listesi, üstündeki rakamlarla aynı dönem ve büro süzgecine uyar.",
+      "Tatil çizelgesinden sonraki yıllarda sabit resmî tatiller de sayılır; dinî bayramlar tahmin edilmez, uyarı sürer.",
+      "Yönetici, Resmî Gazete incelemesinde metinden oran adaylarını çıkarabilir; onaylamadan hiçbir şey yazılmaz.",
+    ],
+  },
+  {
     surum: "2.16",
     tarih: "2026-12-01",
     maddeler: [
