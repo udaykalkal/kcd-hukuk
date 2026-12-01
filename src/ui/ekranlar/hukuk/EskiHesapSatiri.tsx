@@ -1,6 +1,6 @@
-import { hesapDonemiEskidiMi } from "../../../alan/hukuk/hesapDonemi";
 import { depoKur } from "../../../oturum/komutlar";
 import { useOturum } from "../../kancalar";
+import { eskiyenTablo } from "./hesapDonemiUi";
 import { hesapAktarYaz, kayitliHesabiCoz, tabloAdi } from "./kayitliHesap";
 
 /** The quiet line under a saved calculation whose table period was replaced; pressing it opens the calculator with the same inputs and today's row. Nothing is overwritten. */
@@ -22,6 +22,6 @@ export function EskiHesapSatiri({ not }: { not: { tur: string; metin: string } }
   const o = useOturum();
   if (!not.tur.startsWith("hesap|") || !o.magaza) return null;
   const d = depoKur(o.magaza);
-  const e = d.ok ? hesapDonemiEskidiMi(d.deger, not) : null;
-  return e ? <EskiHesapSatiriGorunum tablo={e.tablo} metin={not.metin} /> : null;
+  const tablo = d.ok ? eskiyenTablo(d.deger, not.tur) : null;
+  return tablo ? <EskiHesapSatiriGorunum tablo={tablo} metin={not.metin} /> : null;
 }

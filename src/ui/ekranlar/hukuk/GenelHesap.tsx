@@ -19,7 +19,7 @@ import { OnayIsareti } from "./OnayIsareti";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { donemSatiri, sonDonemMetni } from "./tabloDonemi";
 import { BekleyenOranUyarisi } from "./oranOzeti";
-import { hesapTuru, type HesapOkuma } from "../../../alan/hukuk/hesapDonemi";
+import { hesapTuru, type Okuma } from "./hesapDonemiUi";
 import { hesapAktarOku, hesapAktarSil } from "./kayitliHesap";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
@@ -301,7 +301,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
           onKapat={() => setKayitAcik(false)}
           kaydet={async (dosya) => {
             // the period of each dated table this calculation read goes with the note (no column added), so a later change of that period can be told
-            const okumalar: HesapOkuma[] = kidemDonem && !kidemDonem.sonrasi && /^\d{4}-\d{2}-\d{2}$/.test(kidemGun) ? [{ tablo: "kidem-tavani", gun: kidemGun, bas: kidemDonem.donem.bas, ...(kidemDonem.donem.bit ? { bit: kidemDonem.donem.bit } : {}) }] : [];
+            const okumalar: Okuma[] = kidemDonem && !kidemDonem.sonrasi && /^\d{4}-\d{2}-\d{2}$/.test(kidemGun) ? [{ tablo: "kidem-tavani", gun: kidemGun, bas: kidemDonem.donem.bas, ...(kidemDonem.donem.bit ? { bit: kidemDonem.donem.bit } : {}) }] : [];
             const y = await komut.calistir("notEkle", { dosya, metin, tur: hesapTuru(okumalar) });
             const tamam = alindi(y);
             if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
