@@ -1003,7 +1003,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const s = await (alt === "yedek" ? yedekler.al(ortam, { kim: kisi, otomatik: g.otomatik === true })
       : alt === "yedek-durum" ? yedekler.durum(ortam)
       : alt === "yedek-liste" ? yedekler.liste(ortam)
-      : alt === "geri-yukle" ? yedekler.geriYukle(ortam, kisi, dosyaId, g.onay)
+      : alt === "geri-yukle" ? yedekler.geriYukle(ortam, kisi, dosyaId, g.onay, { onceYedeksiz: g.onceYedeksiz === true })
       : yedekler.bakim(ortam, kisi, g.acik));
     if (alt === "geri-yukle" || alt === "bakim") olay(alt === "bakim" ? "bakim" : "geri_yukleme", kisi, { sonuc: s.ok ? "tamam" : s.kod });
     const { ok, ...gerisi } = s;

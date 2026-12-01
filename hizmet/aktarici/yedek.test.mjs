@@ -67,8 +67,10 @@ test("a backup is one ZIP of plain JSON files with a note: date, program version
   assert.deepEqual(sayfa.satirlar[2], ["D-0002", "=1+1"]);
   assert.equal(sayfa.satirlar[1][2], 125000);
   assert.equal([...icerik.keys()].length, 6);
-  assert.ok(o.drive.cagrilar.every((c) => c.yontem === "GET" || c.yontem === "POST"));
+  // the file goes up as a resumable upload: one POST opens the session, one PUT sends the bytes into it
+  assert.ok(o.drive.cagrilar.every((c) => c.yontem === "GET" || c.yontem === "POST" || (c.yontem === "PUT" && /uploadType=resumable&.*upload_id=/.test(c.adres))));
   assert.equal(o.drive.cagrilar.filter((c) => c.yontem === "POST").length, 1);
+  assert.equal(o.drive.cagrilar.filter((c) => c.yontem === "PUT").length, 1);
 });
 
 test("old accounts and key tabs never enter a backup, and a workbook of only such tabs is left out", async () => {
@@ -185,12 +187,29 @@ test("Drive failures and a missing folder are recorded as failed backups; the la
   assert.equal((await al(bos)).kod, "yedek_bos");
 });
 
-test("a backup larger than Drive takes in one piece is refused aloud, never cut", async () => {
+test("16-S-07: a backup above 5 MB goes up by a resumable upload and is read back whole; one above the limit is refused aloud, never cut", async () => {
   const satirlar = Array.from({ length: 2600 }, () => [randomBytes(2400).toString("base64")]);
   const o = await kur({ kitaplar: [[BAG, AYAR()], [VERI, kitap("Büyük", [[1, "B", satirlar]])]] });
   const r = await al(o);
-  assert.equal(r.ok, false);
-  assert.equal(r.kod, "yedek_cok_buyuk");
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.ok(sonDosya(o).icerik.length > 5_000_000, "the zip is above the old 5 MB limit");
+  assert.equal(r.son.durum, "tamam");
+  assert.equal(o.drive.dosyalar.size, 1);
+  // the limit itself (lowered here so the test stays small): refused with its own code, nothing sent
+  const kucuk = await kur({ kitaplar: [[BAG, AYAR()], [VERI, kitap("Büyük", [[1, "B", satirlar.slice(0, 300)]])]] });
+  const dar = yedekHizmeti({ depo: kucuk.depo, drive: yedekDrive({ iste: kucuk.drive.iste, bekle: async () => {}, sinir: 100_000 }), klasor: async () => YEDEK_KLASORU, baglanti: () => BAG, saat: () => new Date(kucuk.saat.t) });
+  const red = await dar.al("deneme", { kim: "ayse@example.test" });
+  assert.deepEqual([red.ok, red.kod], [false, "yedek_cok_buyuk"]);
+  assert.equal(kucuk.drive.dosyalar.size, 0);
+  assert.equal(kucuk.drive.cagrilar.some((c) => c.yontem === "POST" || c.yontem === "PUT"), false);
+});
+
+test("16-S-07: a resumable upload that fails says why and is never sent twice", async () => {
+  const o = await kur();
+  o.drive.durum.yukleBayt = 500; // the session opens, the bytes are refused
+  const r = await al(o);
+  assert.deepEqual([r.ok, r.kod], [false, "baglanti_yok"]);
+  assert.equal(o.drive.cagrilar.filter((c) => c.yontem === "PUT").length, 1, "no second attempt");
   assert.equal(o.drive.dosyalar.size, 0);
 });
 
@@ -299,7 +318,7 @@ test("restore brings the records back, keeps who may sign in and the number coun
   const d = await o.hizmet.durum("deneme");
   assert.deepEqual([d.bakim.acik, d.sonGeriYukleme.durum, d.sonGeriYukleme.ad], [false, "tamam", yedek.ad]);
   assert.ok(o.f.commitler().length > oncekiYazmalar);
-  assert.ok(o.drive.cagrilar.every((c) => c.yontem === "GET" || c.yontem === "POST"));
+  assert.ok(o.drive.cagrilar.every((c) => c.yontem === "GET" || c.yontem === "POST" || (c.yontem === "PUT" && /uploadType=resumable&.*upload_id=/.test(c.adres))));
 });
 
 test("restore of an ordinary office is one single commit: all of it or none of it", async () => {
@@ -354,6 +373,31 @@ test("if the state before the restore cannot be saved, nothing is restored and w
   assert.deepEqual([r.ok, r.kod, r.neden, r.yarim], [false, "yedek_once_alinamadi", "yedek_yazilamadi", undefined]);
   assert.equal((await oku(o, VERI, "'DAVALAR'!B2"))[0][0], "SONRADAN");
   assert.equal((await yaz(o, VERI, "'DAVALAR'!B2", [["açık"]])).ok, true);
+});
+
+test("16-S-07: a current office too big for the pre-restore copy no longer blocks a restore: the administrator is told and must accept", async () => {
+  const { o, yedek } = await degismis();
+  // the copy of what is there now would be above the limit of this door (lowered here so the test stays small)
+  const dar = (a) => yedekHizmeti({ depo: o.depo, drive: yedekDrive({ iste: o.drive.iste, bekle: async () => {}, sinir: 1500 }), klasor: async () => YEDEK_KLASORU, baglanti: () => BAG, saat: () => new Date(o.saat.t), ...a });
+  const once = o.drive.dosyalar.size;
+  // without the acceptance: nothing is restored, the reason is plain, writing is open again
+  const red = await dar().geriYukle("deneme", "a", yedek.dosyaId, yedek.ad);
+  assert.deepEqual([red.ok, red.kod, red.neden, red.yarim], [false, "yedek_once_alinamadi", "yedek_cok_buyuk", undefined]);
+  assert.equal((await oku(o, VERI, "'DAVALAR'!B2"))[0][0], "SONRADAN");
+  assert.equal((await o.depo.bakimOku("deneme")).acik, false);
+  assert.equal(o.drive.dosyalar.size, once);
+  // another reason for a failed pre-restore copy is never skipped, even when the administrator accepted
+  o.drive.durum.yukle = 403;
+  const baska = await o.hizmet.geriYukle("deneme", "a", yedek.dosyaId, yedek.ad, { onceYedeksiz: true });
+  assert.deepEqual([baska.ok, baska.kod, baska.neden], [false, "yedek_once_alinamadi", "yedek_yazilamadi"]);
+  o.drive.durum.yukle = 200;
+  // with it: the pre-restore copy is skipped, the restore is done and checked, and the answer says so
+  const ok = await dar().geriYukle("deneme", "a", yedek.dosyaId, yedek.ad, { onceYedeksiz: true });
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.deepEqual([ok.onceYedekAtlandi, ok.once], [true, undefined]);
+  assert.equal((await oku(o, VERI, "'DAVALAR'!B2"))[0][0], "Alacak");
+  assert.equal(o.drive.dosyalar.size, once);
+  assert.equal((await o.depo.bakimOku("deneme")).acik, false);
 });
 
 test("a restore the day's write ceiling cannot carry is refused before the first write", async () => {
@@ -418,7 +462,11 @@ test("merge: an empty or missing team today does not lock anyone out; sheet numb
 
 test("GÜVENLİK: the backup writer has no way to delete, rename or overwrite a Drive file", () => {
   const kaynak = readFileSync(fileURLToPath(new URL("./yedek.mjs", import.meta.url)), "utf8").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.equal(/DELETE|PATCH|PUT\b|\.delete\(|\bdelete\s+[\w$]|trashed:\s*true|trash\(|\/trash/.test(kaynak), false);
+  assert.equal(/DELETE|PATCH|\.delete\(|\bdelete\s+[\w$]|trashed:\s*true|trash\(|\/trash/.test(kaynak), false);
+  // 16-S-07: one PUT exists, only to send bytes into a resumable session of a NEW file; the relay's guarded door allows it for nothing else
+  assert.equal(kaynak.match(/PUT\b/g)?.length, 1);
+  assert.match(kaynak, /const OTURUMA_BAYT = "PUT"/);
+  assert.equal((kaynak.match(/OTURUMA_BAYT/g) ?? []).length, 3);
   assert.equal(/fetch\(/.test(kaynak), false, "every request goes through the relay's guarded door");
   assert.equal(/secretmanager|anahtarDeposu|spreadsheets|sheets\.googleapis/i.test(kaynak), false);
 });

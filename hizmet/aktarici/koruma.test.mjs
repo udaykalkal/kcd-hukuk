@@ -77,6 +77,9 @@ test("R-04: Drive istekleri izin listesiyle: programın kullandığı biçimler 
     [`${D}/1AbCdEfGhIjKl/copy?ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", body: JSON.stringify({ name: "okuma 1", mimeType: "application/vnd.google-apps.document", parents: ["1AbCdEfGhIjKl"] }) }],
     [`${U}?uploadType=multipart&fields=id,name,mimeType,webViewLink&supportsAllDrives=true`, { method: "POST", body: coklu({ name: "dilekçe.pdf", parents: ["1AbCdEfGhIjKl"] }) }],
     [`${U}?uploadType=multipart&ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", body: coklu({ name: "okuma x", mimeType: "application/vnd.google-apps.document", parents: ["1AbCdEfGhIjKl"] }) }],
+    // 16-S-07: a resumable upload of a NEW file: the session is opened with plain JSON details, then the bytes go into it
+    [`${U}?uploadType=resumable&fields=id&supportsAllDrives=true`, { method: "POST", body: JSON.stringify({ name: "KCD Yedek.zip", mimeType: "application/zip", parents: ["1AbCdEfGhIjKl"] }) }],
+    [`${U}?uploadType=resumable&supportsAllDrives=true&fields=id&upload_id=AEnB2UoABCdef_123-xyz`, { method: "PUT", body: Buffer.from("zip") }],
   ];
   for (const [adres, init] of izinli) assert.deepEqual(K.driveIstegiDenetle(adres, init), { ok: true }, `${init.method ?? "GET"} ${adres}`);
   const yasak = [
@@ -102,6 +105,13 @@ test("R-04: Drive istekleri izin listesiyle: programın kullandığı biçimler 
     ["another Google API", "https://www.googleapis.com/gmail/v1/users/me/messages", {}],
     ["a Sheets write through the Drive door", "https://sheets.googleapis.com/v4/spreadsheets/ABC/values/A1?valueInputOption=RAW", { method: "PUT", body: "{}" }],
     ["upload with an unknown uploadType", `${U}?uploadType=resumable`, { method: "POST", body: coklu({ name: "x", parents: ["1AbCdEfGhIjKl"] }) }],
+    ["a resumable session that moves or trashes", `${U}?uploadType=resumable`, { method: "POST", body: JSON.stringify({ name: "x", parents: ["1AbCdEfGhIjKl"], trashed: true }) }],
+    ["a resumable session without a parent", `${U}?uploadType=resumable`, { method: "POST", body: JSON.stringify({ name: "x" }) }],
+    ["a resumable session that names a session id", `${U}?uploadType=resumable&upload_id=AEnB2UoABCdef_123`, { method: "POST", body: JSON.stringify({ name: "x", parents: ["1AbCdEfGhIjKl"] }) }],
+    ["a resumable PUT without a session id", `${U}?uploadType=resumable`, { method: "PUT", body: Buffer.from("x") }],
+    ["a resumable PUT onto a file id (an overwrite)", `${U}/1AbCdEfGhIjKl?uploadType=resumable&upload_id=AEnB2UoABCdef_123`, { method: "PUT", body: Buffer.from("x") }],
+    ["a resumable PUT that moves a file", `${U}?uploadType=resumable&upload_id=AEnB2UoABCdef_123&addParents=1Yeni`, { method: "PUT", body: Buffer.from("x") }],
+    ["a media PUT", `${U}?uploadType=media&upload_id=AEnB2UoABCdef_123`, { method: "PUT", body: Buffer.from("x") }],
     ["multipart metadata that moves", `${U}?uploadType=multipart`, { method: "POST", body: coklu({ name: "x", parents: ["1AbCdEfGhIjKl"], trashed: true }) }],
     ["a path trick", `${D}/1AbCdEfGhIjKl/../permissions`, {}],
   ];

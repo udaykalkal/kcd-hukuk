@@ -9,13 +9,16 @@
 //    guarded door (`driveIste`). Old backups are only LISTED as surplus; removing them is a person's work in Drive.
 //  • The model keys live in Secret Manager and are never read here; an old accounts tab, should one exist, is left out.
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { zipAc, zipYaz } from "./zip.mjs";
 
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const YUKLE = "https://www.googleapis.com/upload/drive/v3/files";
-/** Drive takes a file together with its details only up to 5 MB. A larger backup is refused aloud, never cut. */
-export const ZIP_SINIRI = 5_000_000;
+/**
+ * A backup goes up as a resumable upload (the details first, then the bytes), so Drive's 5 MB limit of a file sent together with
+ * its details no longer holds it. The zip is built in memory, so a backup above this is still refused aloud, never cut.
+ */
+export const ZIP_SINIRI = 50_000_000;
 /** `KCD Yedek 2026-11-26 10.00.00 (canli) geri yükleme öncesi.zip`: day, time (not on the day's first), environment (not on old names), pre-restore mark. */
 export const YEDEK_DESENI = /^KCD Yedek (\d{4}-\d{2}-\d{2})(?: (\d{2}\.\d{2}\.\d{2}))?(?: \(([a-z0-9_-]+)\))?( geri yükleme öncesi)?\.zip$/;
 /**
@@ -239,18 +242,20 @@ export function fazlaYedekler(dosyalar, bugun) {
 // ---------- Drive, through the relay's guarded door ----------
 
 const uyku = (ms) => new Promise((coz) => setTimeout(coz, ms));
+/** The only non-GET/POST method of this file: bytes into the session of a NEW file that this same call just opened (the guarded door allows nothing else). */
+const OTURUMA_BAYT = "PUT";
 
 /** `iste(adres, init)` is the relay's guarded Drive call. Only reads are asked again; a file is never sent twice. */
-export function yedekDrive({ iste, bekle = uyku }) {
-  const cagir = async (adres, init = {}) => {
+export function yedekDrive({ iste, bekle = uyku, sinir = ZIP_SINIRI }) {
+  const cagir = async (adres, init = {}, sure = 120_000) => {
     for (let deneme = 0; ; deneme++) {
       let y;
       try {
-        y = await iste(adres, { ...init, signal: AbortSignal.timeout(120_000) });
+        y = await iste(adres, { ...init, signal: AbortSignal.timeout(sure) });
       } catch (e) {
         throw at(typeof e?.kod === "string" ? e.kod : "baglanti_yok");
       }
-      if (y.status === 200) return y;
+      if (y.status === 200 || (y.status === 201 && init.method === OTURUMA_BAYT)) return y;
       if ((init.method ?? "GET") === "GET" && (y.status === 429 || y.status >= 500) && deneme < 2) {
         await bekle(2000 * (deneme + 1));
         continue;
@@ -274,16 +279,18 @@ export function yedekDrive({ iste, bekle = uyku }) {
       } while (sayfa);
       return cikti;
     },
-    /** A NEW file in the folder; answers its id. */
+    /** A NEW file in the folder (a resumable upload: the session first, then the bytes); answers its id. Never sent twice. */
     async yukle(klasor, ad, zip) {
-      if (zip.length > ZIP_SINIRI) throw at("yedek_cok_buyuk");
-      const sinir = `kcd-${randomBytes(12).toString("hex")}`;
-      const govde = Buffer.concat([
-        Buffer.from(`--${sinir}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: ad, mimeType: "application/zip", parents: [klasor] })}\r\n--${sinir}\r\nContent-Type: application/zip\r\n\r\n`, "utf8"),
-        zip,
-        Buffer.from(`\r\n--${sinir}--`, "utf8"),
-      ]);
-      const g = await (await cagir(`${YUKLE}?uploadType=multipart&fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": `multipart/related; boundary=${sinir}` }, body: govde })).json();
+      if (zip.length > sinir) throw at("yedek_cok_buyuk");
+      const ac = await cagir(`${YUKLE}?uploadType=resumable&fields=id&supportsAllDrives=true`, {
+        method: "POST",
+        headers: { "content-type": "application/json; charset=UTF-8", "x-upload-content-type": "application/zip", "x-upload-content-length": String(zip.length) },
+        body: JSON.stringify({ name: ad, mimeType: "application/zip", parents: [klasor] }),
+      });
+      const oturum = ac.headers.get("location") ?? "";
+      // the session address must be Google's own upload address: the guarded door would refuse any other, and no byte is sent there
+      if (!oturum.startsWith(`${YUKLE}?`)) throw at("baglanti_yok");
+      const g = await (await cagir(oturum, { method: OTURUMA_BAYT, headers: { "content-type": "application/zip" }, body: zip }, 600_000)).json();
       if (typeof g?.id !== "string") throw at("baglanti_yok");
       return g.id;
     },
@@ -428,8 +435,11 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
       });
     },
 
-    /** `onay` must be the exact name of the file: the person has seen which backup comes back. */
-    geriYukle(ortam, kim, dosyaId, onay) {
+    /**
+     * `onay` must be the exact name of the file: the person has seen which backup comes back. `onceYedeksiz`: the administrator
+     * accepts that what is there now is NOT saved first, which is asked only when that copy is above the size limit (16-S-07).
+     */
+    geriYukle(ortam, kim, dosyaId, onay, { onceYedeksiz = false } = {}) {
       return sonuc(async () => {
         const k = await klasor();
         if (!k) throw at("yedek_klasoru_yok");
@@ -456,6 +466,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
         let once = null;
         let simdi = null;
         let yazmaBasladi = false;
+        let onceAtlandi = false;
         try {
           simdi = izinliOlanlar(await depo.anlik(ortam), izinliListe);
           const yazilacak = geriYukBirlestir(simdi, geriDosyalar, baglanti());
@@ -463,7 +474,11 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
           if (simdi.size > 0) {
             once = await uret(ortam, kim, { once: true });
             if (once.dosyaId) await durumDegistir(ortam, (v) => ({ ...v, gecmis: gecmiseEkle(v, once) }));
-            if (once.durum !== "tamam") throw at("yedek_once_alinamadi", { neden: once.hata });
+            if (once.durum !== "tamam") {
+              // only a copy that is too big may be skipped, and only on the administrator's word; any other failure still stops the restore
+              if (onceYedeksiz && once.hata === "yedek_cok_buyuk") { once = null; onceAtlandi = true; }
+              else throw at("yedek_once_alinamadi", { neden: once.hata });
+            }
           }
           yazmaBasladi = true;
           const y = await depo.geriYaz(ortam, kim, yazilacak);
@@ -482,7 +497,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
           } else await durumDegistir(ortam, (v) => ({ ...v, sonGeriYukleme: { zaman: saat().toISOString(), kim, ad: f.ad, once: once?.ad, durum: "yarim", hata: kod } })).catch(() => undefined);
           throw at(kod, { ...(e?.ek ?? {}), ...(yarim || yarimKaldi ? { yarim: true, once: once?.ad } : {}) });
         }
-        const kayit = { zaman: saat().toISOString(), kim, ad: f.ad, once: once?.ad, durum: "tamam" };
+        const kayit = { zaman: saat().toISOString(), kim, ad: f.ad, once: once?.ad, durum: "tamam", ...(onceAtlandi ? { onceYedekAtlandi: true } : {}) };
         await durumDegistir(ortam, (v) => ({ ...v, sonGeriYukleme: kayit })).catch(() => undefined);
         // maintenance a person had switched on stays on; the restore's own is switched off
         const kalsin = onceki.acik && onceki.neden === "elle";

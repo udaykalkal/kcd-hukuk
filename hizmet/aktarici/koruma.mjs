@@ -405,7 +405,7 @@ function cokluUstveri(govde) {
  * Every request the relay sends to Drive must be one of the shapes the program
  * really uses; anything else is refused (owner's rule: nothing deletes, moves, shares or overwrites). The allowed shapes:
  * read a file's details, list a folder, export or download a file, create a folder or a file (one parent), copy a file into
- * the reading cache, upload a NEW file (multipart). Query keys are allow-listed too, so a
+ * the reading cache, upload a NEW file (multipart, or a resumable session: opened with plain JSON details, then the bytes). Query keys are allow-listed too, so a
  * `trashed`, `addParents`, `removeParents` or `permissions` can ride in neither the address nor the body.
  */
 export function driveIstegiDenetle(adres, init = {}) {
@@ -435,7 +435,16 @@ export function driveIstegiDenetle(adres, init = {}) {
     return guvenli(y === "POST" && sorguTamam(["ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(jsonOku(init.body)));
   }
   if (yol === "/upload/drive/v3/files") {
-    return guvenli(y === "POST" && u.searchParams.get("uploadType") === "multipart" && sorguTamam(["uploadType", "ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(cokluUstveri(init.body)));
+    const tur = u.searchParams.get("uploadType");
+    if (y === "POST" && tur === "resumable") {
+      // opens an upload session for ONE NEW file (the details are plain JSON, one parent); no session id may be named here
+      return guvenli(!u.searchParams.has("upload_id") && sorguTamam(["uploadType", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(jsonOku(init.body)));
+    }
+    if (y === "PUT" && tur === "resumable") {
+      // sends the bytes into a session this relay opened: the session was made for a new file, the path names no file id
+      return guvenli(/^[A-Za-z0-9_-]{8,300}$/.test(u.searchParams.get("upload_id") ?? "") && sorguTamam(["uploadType", "upload_id", "fields", "supportsAllDrives"]));
+    }
+    return guvenli(y === "POST" && tur === "multipart" && sorguTamam(["uploadType", "ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(cokluUstveri(init.body)));
   }
   return DRIVE_RET;
 }
