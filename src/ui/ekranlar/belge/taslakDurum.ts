@@ -7,6 +7,8 @@ import { dogrulanacakSil, dogrulanacakTemizle } from "./dogrulanacak";
 import { taslakDepodanSil, taslakOku, taslakSakla } from "./taslakKalici";
 
 let liste: Taslak[] = [];
+/** Blank pages that were opened but not yet written on: held in memory only, never listed, never stored (contract C-A5). */
+const bekleyen = new Map<string, { taslak: Taslak; ad: string }>();
 let sira = 0;
 /** When each draft was opened on this computer. The draft itself carries no clock. */
 const acildi = new Map<string, number>();
@@ -32,7 +34,7 @@ export function taslaklarOku(): readonly Taslak[] {
 export const kayitsizMi = (t: Taslak): boolean => !t.gonderim && (!t.drive || Boolean(t.degisti));
 
 export function taslakBul(id: string): Taslak | undefined {
-  return liste.find((t) => t.id === id);
+  return liste.find((t) => t.id === id) ?? bekleyen.get(id)?.taslak;
 }
 
 export function taslaklarDosya(no: string): Taslak[] {
@@ -68,6 +70,8 @@ export function taslakSablondan(dosya: KagitDosya, sablonAdi: string, icerik: Sa
 /** An unsaved draft whose body is the given text: paragraphs are the blocks between blank lines, the first one heads the paper. */
 /** The first line of the history of a draft that an answer of the Agent made. */
 const AGENT_SURUMU = "Asistan yanıtı · taslak";
+/** The first line of the history of a blank page: what made it is the empty page itself. */
+const BOS_SAYFA_SURUMU = "Boş sayfadan başlandı";
 
 /** The draft was made from an answer of the Agent (the window then opens on the Agent tab). */
 export function agentTaslagiMi(t: Taslak): boolean {
@@ -97,7 +101,51 @@ export function devamTaslagi(t:Taslak,ad:string,kim:string,zaman:string):Taslak 
   const dal=surumEkle(yeni,kim,"Önceki belgeden yeni çalışma",zaman);
   acildi.set(dal.id,Date.now());degistir([dal,...liste]);return dal;
 }
+/** True while a blank page still holds nothing the lawyer typed or inserted: no text, the name it was given, nothing attached. */
+function bosKaldiMi(t: Taslak, ad: string): boolean {
+  return t.ad === ad && t.paragraflar.every((p) => p.metin.trim() === "") && !t.atiflar?.length && !t.oneri && !t.gonderim && !t.drive;
+}
+
+/** "01.12 13:05" in Istanbul time. */
+function kisaZaman(d: Date): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p["day"]}.${p["month"]} ${p["hour"]}:${p["minute"]}`;
+}
+
+/**
+ * A blank page for a dosya, held in memory only. It is not in the list and not on the device until the first typed character
+ * or inserted text reaches `taslakYaz`; opening the editor and leaving stores nothing. An existing draft is never touched:
+ * every call is a new draft with its own id. Found by `taslakBul` meanwhile (a window needs it), never by `taslaklarOku`.
+ */
+export function bosTaslakAc(dosyaNo: string, kim = "oturum", simdi: Date = new Date()): Taslak {
+  sira += 1;
+  const ad = `Adsız taslak · ${kisaZaman(simdi)}`;
+  const taslak: Taslak = {
+    id: `b${sira}`,
+    dosyaNo,
+    ad,
+    sablon: "Şablonsuz",
+    talimat: "",
+    paragraflar: [{ id: "p1", rol: "govde", metin: "" }],
+    surumler: [{ no: 1, kim, ne: BOS_SAYFA_SURUMU, zaman: simdi.toISOString() }],
+  };
+  bekleyen.set(taslak.id, { taslak, ad });
+  return taslak;
+}
+
 export function taslakYaz(taslak: Taslak) {
+  const b = bekleyen.get(taslak.id);
+  if (b && !liste.some((t) => t.id === taslak.id)) {
+    if (bosKaldiMi(taslak, b.ad)) {
+      bekleyen.set(taslak.id, { ...b, taslak });
+      return;
+    }
+    // the first typed character or inserted text: the draft now exists, here and on the device
+    bekleyen.delete(taslak.id);
+    acildi.set(taslak.id, Date.now());
+    degistir([taslak, ...liste]);
+    return;
+  }
   degistir(liste.map((t) => (t.id === taslak.id ? taslak : t)));
 }
 
@@ -105,6 +153,7 @@ export function taslakYaz(taslak: Taslak) {
 export function taslaklariTemizle(): void {
   saklamaPlaniniBirak();
   sira = 0;
+  bekleyen.clear();
   acildi.clear();
   dogrulanacakTemizle();
   yayin([]);
@@ -269,6 +318,7 @@ export const taslakDeposu: CihazMetniDeposu = {
 };
 
 export function taslakSil(id: string): boolean {
+  if (bekleyen.delete(id)) return true;
   if (!liste.some((t) => t.id === id)) return false;
   dogrulanacakSil(id);
   degistir(liste.filter((t) => t.id !== id));
