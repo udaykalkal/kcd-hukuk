@@ -354,3 +354,34 @@ export function hataMetni(kod: HataKodu, p: Record<string, string> = {}): string
   if (kod === "anahtar_red" && p["kaynak"] === "kendi") return "Anahtarınız kabul edilmedi.";
   return HATA_METNI[kod].replace(/\{(\w+)\}/g, (_, ad: string) => p[ad] ?? `{${ad}}`);
 }
+
+/** What a field is called on the form (the label a lawyer reads). Unknown internal names are not here, so they are never shown. */
+const ALAN_ETIKETI: Readonly<Record<string, string>> = {
+  sorumlu: "Sorumlu", son: "Son gün", saat: "Saat", is: "Ne yapılacak", dosya: "Dosya", tur: "Tür", bitis: "Bitiş", not: "Not", neden: "Neden", tarih: "Tarih",
+  ad: "Ad", kanal: "Kanal", tutar: "Tutar", metin: "Metin", konu: "Konu", baslik: "Başlık", m: "Müvekkil", muvekkil: "Müvekkil", mahkeme: "Mahkeme",
+  makbuz: "Makbuz", kunye: "Künye", kayitNolar: "Kayıtlar", dosyalar: "Dosyalar", klasorId: "Klasör", driveId: "Drive klasörü", anahtar: "Anahtar", takvimKimligi: "Takvim", kisaAd: "Kısa ad",
+};
+/** Fields the lawyer picks from a list or a search, not types: their line ends "seçin". */
+const SECILEN_ALAN = new Set(["sorumlu", "dosya", "m", "muvekkil", "tur", "kanal", "mahkeme", "klasorId", "driveId", "dosyalar", "kayitNolar", "takvimKimligi"]);
+
+/** The visible label of an internal field name, or null when the program has none (then nothing internal is shown). */
+export const alanEtiketi = (ad: string): string | null => ALAN_ETIKETI[ad] ?? null;
+
+/** "Neden yazın" / "Sorumlu seçin": each named field once, by its label. Without a known label: the plain sentence. */
+export function zorunluAlanMetni(alanlar: readonly string[]): string {
+  const parcalar = [...new Set(alanlar)].flatMap((a) => {
+    const e = alanEtiketi(a);
+    return e ? [`${e} ${SECILEN_ALAN.has(a) ? "seçin" : "yazın"}`] : [];
+  });
+  return parcalar.length ? parcalar.join(", ") : hataMetni("zorunlu_alan");
+}
+
+/**
+ * The words for a refused command: a missing required field is named by its label; any other code is its sentence, with
+ * `{alan}` filled by the labels of the named fields. Internal field names never reach the screen.
+ */
+export function reddedilenMetni(kod: HataKodu, alanlar: readonly string[] | undefined, p: Record<string, string> = {}): string {
+  if (kod === "zorunlu_alan") return zorunluAlanMetni(alanlar ?? []);
+  const etiketler = (alanlar ?? []).flatMap((a) => alanEtiketi(a) ?? []);
+  return hataMetni(kod, { ...(etiketler.length ? { alan: etiketler.join(", ") } : {}), ...p });
+}

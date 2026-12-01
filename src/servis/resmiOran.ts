@@ -197,3 +197,34 @@ export function yoksayilanEkle(anahtar: string): Set<string> {
   }
   return s;
 }
+
+/** One row the relay read out of a source's text, with the words it was read from (contract C-4.6). */
+export interface MetindenAday {
+  tablo: string;
+  satir: { a: string; b: number };
+  kaynakMetni: string;
+  kaynakAdresi: string;
+}
+
+/**
+ * Asks the relay what rows the text of one source holds (moved here from `MetindenAdaylar.tsx`, 19-K-05). `null`: no usable
+ * answer (not a yönetici, no relay, a broken answer); `[]`: the source has no reader or the reader is not sure. Nothing is written.
+ */
+export async function metindenAdaylar(getir: Getir, tablo: string): Promise<MetindenAday[] | null> {
+  try {
+    const y = await getir("/aktarici/oran/metinden-adaylar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tablo }) }); // katman: baslik-degil
+    if (y.status !== 200) return null;
+    const g = (await y.json()) as unknown;
+    if (!Array.isArray(g)) return null;
+    return g.flatMap((x): MetindenAday[] => {
+      const r = x as Partial<MetindenAday> | null;
+      const a = r?.satir?.a;
+      const b = r?.satir?.b;
+      return r && typeof r.tablo === "string" && typeof a === "string" && typeof b === "number" && Number.isFinite(b) && typeof r.kaynakMetni === "string"
+        ? [{ tablo: r.tablo, satir: { a, b }, kaynakMetni: r.kaynakMetni, kaynakAdresi: typeof r.kaynakAdresi === "string" ? r.kaynakAdresi : "" }]
+        : [];
+    });
+  } catch {
+    return null;
+  }
+}

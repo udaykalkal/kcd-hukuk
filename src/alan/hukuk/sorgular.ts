@@ -17,9 +17,21 @@ function katla(s: string): string {
   return s.trim().toLocaleLowerCase("tr");
 }
 
-/** Open files whose subject or kind contains a subject word. Party names are never read. */
+/** The most files a gazette item is tied to: more than this is noise, not a match. */
+export const GUNDEM_EN_COK_DOSYA = 3;
+
+/** Stems of words every court or law title has; they say nothing about a file's subject (19-K-02). */
+const GENEL_KOKLER = ["mahkeme", "anayasa", "karar", "dava", "hukuk", "kanun", "yönetmeli", "teblig", "tebliğ", "esas", "başvuru", "bireysel", "sayılı", "değişiklik", "uygulama", "ilişkin", "genel", "usul", "madde", "dair", "hakkında", "yapılma", "ilgili", "kurul", "başkanlı", "bakanlı", "cumhurbaşkan", "yürürlük", "sözleşme"];
+
+/** True for a title word too general to tie a publication to a file ("mahkemesinin", "kararı", "hukuk"). */
+export const genelKonuMu = (kelime: string): boolean => {
+  const k = katla(kelime);
+  return GENEL_KOKLER.some((g) => k.startsWith(g));
+};
+
+/** Open files whose subject or kind contains a specific subject word (general words are skipped), at most three. Party names are never read. */
 export function gundemIlgili(madde: GundemMadde, dosyalar: readonly GundemDosya[]): string[] {
-  const kelimeler = madde.konular.map(katla).filter((k) => k.length > 0);
+  const kelimeler = madde.konular.map(katla).filter((k) => k.length > 0 && !genelKonuMu(k));
   if (kelimeler.length === 0) return [];
   const sonuc: string[] = [];
   for (const dosya of dosyalar) {
@@ -27,6 +39,7 @@ export function gundemIlgili(madde: GundemMadde, dosyalar: readonly GundemDosya[
     const konu = katla(dosya.konu ?? "");
     const tur = katla(dosya.tur);
     if (kelimeler.some((k) => konu.includes(k) || tur.includes(k))) sonuc.push(dosya.kayitNo);
+    if (sonuc.length === GUNDEM_EN_COK_DOSYA) break;
   }
   return sonuc;
 }

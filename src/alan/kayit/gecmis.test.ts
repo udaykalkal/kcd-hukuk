@@ -181,3 +181,11 @@ describe("denetimKaydi", () => {
     expect(denetimKaydi(satirlar(), { arama: "emsal" }).map((s) => s.kayit)).toEqual(["EM-0001-k2"]);
   });
 });
+
+describe("dosyaGecmisi · a calculation note (19-K-05)", () => {
+  it("shows 'Hesap', never the stored period data, as the note's detail", () => {
+    const not = (tur: string) => dosyaGecmisi(depo({ notlar: [{ kayitNo: kayitNo("N-0002-k7"), tarih: "2026-11-23 09:00", kim: "AY", kayit: kayitNo("D-0118"), kayitAdi: "x", metin: "Kıdem hesabı", tur }] }), "D-0118", "notlar")[0]!.satirlar[0]!;
+    expect(not('hesap|[{"tablo":"kidem-tavani","gun":"2026-03-01","bas":"2026-01-01","bit":"2026-06-30"}]').ayrinti).toBe("Hesap");
+    expect(not("not").ayrinti).toBeUndefined();
+  });
+});
