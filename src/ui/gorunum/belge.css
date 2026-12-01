@@ -388,7 +388,7 @@
 
 .bw .bw-h .dw-meta > * { flex: none; white-space: nowrap; }
 
-.bw .bw-geri { display: none; flex: none; }
+.bw .bw-geri { display: inline-flex; flex: none; }
 
 @media (max-width: 899px) { .bw .durum-uzun { display: none; } }
 
@@ -399,10 +399,12 @@
 .bw .bw-acts .neden-satiri { display: none; }
 
 @media (max-width: 599px) {
-  .bw .bw-h { min-height: 0; padding-left: var(--s-3); padding-right: var(--s-3); }
-  .bw .bw-h .dw-name { flex-direction: column; align-items: stretch; gap: 2px; }
+  /* two rows: the way back, the title and the status; then the buttons (nothing is cut: 19-UA-12) */
+  .bw .bw-h { min-height: 0; padding-left: var(--s-3); padding-right: var(--s-3); flex-wrap: wrap; }
+  .bw .bw-h .dw-name { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; }
+  .bw .bw-acts { flex: 1 1 100%; justify-content: flex-end; }
+  .bw .bw-acts .btn.primary { flex: 1 1 auto; }
   .bw .bw-h .dw-meta { flex: none; }
-  .bw .bw-geri { display: inline-flex; }
   .bw .bw-h { align-items: center; }
   .bw .bw-dosyachip { display: none; }
 }

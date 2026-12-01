@@ -186,3 +186,14 @@ describe("19-UA-03 the document window's panel and menu", () => {
     expect(sira).toEqual(["İndir", "Yazdır", "|", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
   });
 });
+
+describe("19-UA-12 / 19-UA-03c the header of the document window", () => {
+  it("the way back is shown at every width; on a phone the header wraps so the title and the Taslak badge keep their room", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/ui/gorunum/belge.css"), "utf8");
+    expect(css).not.toMatch(/\.bw \.bw-geri \{ display: none/);
+    const telefon = [...css.matchAll(/@media \(max-width: 599px\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
+    expect(telefon).toMatch(/\.bw \.bw-h \{[^}]*flex-wrap: wrap/);
+    expect(telefon).toMatch(/\.bw \.bw-acts \{[^}]*flex: 1 1 100%/);
+    expect(telefon).toMatch(/\.bw \.bw-h \.dw-name \{[^}]*min-width: 0/);
+  });
+});
