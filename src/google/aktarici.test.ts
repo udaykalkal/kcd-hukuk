@@ -63,6 +63,16 @@ describe("model and keys through the relay", () => {
     expect(istekler).toEqual([{ url: "/aktarici/model", govde: { istem: "Soru", model: "claude-opus-5-5" }, basliklar: { "content-type": "application/json" } }]);
   });
 
+  it("the job name goes to the relay as `is`, and no job sends no `is` field (C-3.7)", async () => {
+    const govdeler: Record<string, unknown>[] = [];
+    const getir: Getir = async (_url, init) => (govdeler.push(JSON.parse(init.body ?? "{}")), yanit(200, { text: "Yanıt" }));
+    await sor(temizYap("Soru"), { modelTier: "default" }, modelAktarici(getir), undefined, "duzenle");
+    await sor(temizYap("Soru"), { modelTier: "default" }, modelAktarici(getir));
+    expect(govdeler[0]).toEqual({ istem: "Soru", is: "duzenle" });
+    expect(govdeler[1]).toEqual({ istem: "Soru" });
+    expect("is" in (govdeler[1] ?? {})).toBe(false);
+  });
+
   it("an unclean body never reaches the relay", async () => {
     let cagri = 0;
     const s = await sor("ham metin", { modelTier: "default" }, modelAktarici(async () => (cagri++, yanit(200, {}))));

@@ -11,12 +11,16 @@ export {
   KANALLAR,
   SABLONLAR,
 } from "./kagit";
-export { BELGE_GRUPLARI, BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, turlerDosyaIcin } from "./belgeTurleri";
-export type { BelgeGrubu, BelgeTuru } from "./belgeTurleri";
+export { BELGE_GRUPLARI, BELGE_TURLERI, BELGE_TURLERI_TUMU, YENI_BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, sablonlariSirala, turlerDosyaIcin } from "./belgeTurleri";
+export type { BelgeGrubu, BelgeTuru, TurBaglami } from "./belgeTurleri";
+export { bilinenAlanlar, isaretliSablonBirlestir, isaretliSablonHazirla, sablonUslubuCikar } from "./sablonKilidi";
+export type { EkSablonBaglami, SablonSlotPlani } from "./sablonKilidi";
+export { belgeKontrolu } from "./belgeKontrolu";
+export type { KontrolBulgusu, KontrolDosyasi, KontrolGirdisi, KontrolSonucu, KontrolTuru } from "./belgeKontrolu";
 export { sablonaDuzelt, sablonaGeriDon, sablonaUygunMu } from "./sablonUyum";
 export type { Sapma, SablonSonucu } from "./sablonUyum";
-export { ekEtiketleriniAc, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, guvenilirKaynaklar, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, YETERSIZ, yanitiCoz } from "./agentIstem";
-export type { Gozlem, Istem, KararParca } from "./agentIstem";
+export { ekEtiketleriniAc, gozdenGecirIstemi, gozdenGecirIstemiAyrik, gozlemleriOku, guclendirIstemi, guclendirIstemiAyrik, guvenilirKaynaklar, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, YETERSIZ, yanitiCoz } from "./agentIstem";
+export type { AyrikIstem, Gozlem, Istem, KararParca } from "./agentIstem";
 export { ilgiliParca, pasajSiniri, PASAJ_AZAMI, PASAJ_TOPLAM_AZAMI } from "./kararParca";
 export type { PasajSonucu } from "./kararParca";
 export { emsalSorgusu } from "./emsalSorgu";
@@ -80,7 +84,7 @@ export type { Anlik, Gecmis } from "./gecmis";
 export { maddeFarklari } from "./maddeFarki";
 export { AKISLAR, belgeAilesi, akisIcerigi } from "./isAkisi";
 export type { BelgeAilesi } from "./isAkisi";
-export { alanOnerisiOku } from "./alanOnerisi";
+export { ALAN_ONERISI_CIKTI, alanOnerisiOku } from "./alanOnerisi";
 export { acikParcalar, sablonTuru, sablondanTaslakIcerigi, SABLON_TURLERI } from "./sablonBelge";
 export type { AcikParca, SablonIcerigi, SablonTuru } from "./sablonBelge";
-export { korunanlar, kaybolanBilgi, sabitBolumler, SECENEK_AZAMI, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimDegistirilmis, secimIstemi, secimMetni, talimatGecmisi } from "./secimAgent";
+export { korunanlar, kaybolanBilgi, sabitBolumler, SECENEK_AZAMI, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimBaglami, secimDegistirilmis, secimIstemi, secimIstemiAyrik, secimMetni, talimatGecmisi } from "./secimAgent";

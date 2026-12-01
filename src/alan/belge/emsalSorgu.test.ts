@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { katla as cekirdekKatla } from "../../cekirdek/katla";
 import { emsalSorgusu, katla } from "./emsalSorgu";
 
 describe("emsalSorgusu", () => {
@@ -134,5 +135,12 @@ describe("emsalSorgusu", () => {
     const r = emsalSorgusu("Davacının emsal kiralara göre kira fahişliği iddiası yerinde değildir.", { konu: "Kira Tespit" });
     expect(r.genis.split(" ").length).toBeLessThanOrEqual(4);
     expect(r.genis).toBe(r.terimler.slice(0, 2).join(" "));
+  });
+});
+
+/** 16-K1-02 (X2): the folding helper lives in cekirdek; the precedent search still imports it from here. */
+describe("katla is re-exported", () => {
+  it("is the very function of cekirdek/katla", () => {
+    expect(katla).toBe(cekirdekKatla);
   });
 });

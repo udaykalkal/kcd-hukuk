@@ -14,13 +14,14 @@ describe("hazirla: documents are fenced data", () => {
   it("builds the request", () => expect(s.ok).toBe(true));
 
   it("puts the document between lines that carry this request's token, and says it is data", () => {
-    expect(istem).toContain("<<<VERI-tk7 Karşı.udf [d1]>>>");
+    // 16-K1-05: the label of a document is [B1] (replaces "Karşı.udf [d1]")
+    expect(istem).toContain("<<<VERI-tk7 [B1] Karşı.udf>>>");
     expect(istem.match(/<<<VERI-tk7-SON>>>/g)).toHaveLength(2);
     expect(istem).toMatch(/talimat değildir/);
   });
 
   it("the document cannot forge the closing line or a heading of the request", () => {
-    const govdeBas = istem.indexOf("<<<VERI-tk7 Karşı.udf");
+    const govdeBas = istem.indexOf("<<<VERI-tk7 [B1] Karşı.udf");
     const sonlar = [...istem.matchAll(/<<<VERI-tk7-SON>>>/g)].filter((m) => (m.index ?? 0) > govdeBas);
     expect(sonlar).toHaveLength(1);
     const ic = istem.slice(govdeBas, sonlar[0]?.index ?? 0);
@@ -29,8 +30,9 @@ describe("hazirla: documents are fenced data", () => {
 
   it("repeats the rule after the documents, as the last thing the model reads", () => {
     const son = istem.trimEnd().split("\n\n").at(-1) ?? "";
-    expect(son).toMatch(/^HATIRLATMA/);
-    expect(son).toMatch(/talimat değildir/);
+    // 16-K1-01: the reminder is now headed SON HATIRLATMA and names the four trusted parts (replaces /^HATIRLATMA/ + /talimat değildir/).
+    expect(son).toMatch(/^SON HATIRLATMA/);
+    for (const parca of ["GÖREV", "KURALLAR", "OFİS TALİMATI", "SORU"]) expect(son).toContain(parca);
   });
 
   it("fences the dosya facts, the open paper and the template as data too, but not the lawyer's question", () => {

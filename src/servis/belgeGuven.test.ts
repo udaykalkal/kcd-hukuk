@@ -1,16 +1,17 @@
 import { expect, it } from "vitest";
-import { belgeButcesi } from "../gizlilik/hazirla";
+import { belgeButcesiAdil } from "../gizlilik/kes";
 import { disaAktar, zipYap } from "./disaAktar";
 import { udfMetni } from "./uyapOku";
 import { wordMetni } from "./asilKopya";
 import { sablonaAykiri } from "../alan/belge/agentIstem";
 
-it("reads the last clause in two 200,000-character sources", () => {
+// 16-K1-12c: replaces "reads the last clause in two 200,000-character sources" (first-come budget) with the fair-budget behaviour
+it("reads the last clause of two long sources, and of a third that the old budget would have left out", () => {
   const metin = "a".repeat(199_995) + "SONUÇ";
-  expect(belgeButcesi(["a", "b"].map((id) => ({ id, metin }))).alinan.map((x) => x.metin.endsWith("SONUÇ"))).toEqual([
-    true,
-    true,
-  ]);
+  const r = belgeButcesiAdil(["a", "b", "c"].map((id) => ({ id, metin })));
+  expect(r.alinan.map((x) => x.metin.endsWith("SONUÇ"))).toEqual([true, true, true]);
+  expect(r.atlanan).toEqual([]);
+  expect(r.alinan.every((x) => x.kisaltildi)).toBe(true);
 });
 it("round trips XML CDATA terminators in UDF", async () => {
   const r = disaAktar([{ metin: "Bir ]]> iki" }], "udf");

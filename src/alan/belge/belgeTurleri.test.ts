@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, turlerDosyaIcin } from "./belgeTurleri";
-import { alanlar, kagitKur, type KagitDosya } from "./kagit";
+import { BELGE_TURLERI, BELGE_TURLERI_TUMU, YENI_BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, sablonlariSirala, tarafParagraflari, turlerDosyaIcin } from "./belgeTurleri";
+import { alanlar, kagitKur, mahkemeBasligi, taraflar, type KagitDosya } from "./kagit";
 import { sablonaUygunMu } from "./sablonUyum";
 
 const DOSYA = (tur: KagitDosya["tur"], ek: Partial<KagitDosya> = {}): KagitDosya => ({
@@ -147,5 +147,154 @@ describe("the Şablona uygun check works for every structured kind", () => {
     expect(t.kalip?.[0]?.metin).toBe("İHTARNAME");
     const duzelt = t.paragraflar.map((p, i) => (i === 0 ? { ...p, metin: "İHTAR" } : p));
     expect(sablonaUygunMu(t.kalip!, duzelt).uygun).toBe(false);
+  });
+});
+
+// ── 16-K1-08 (G1): counsel directly under our own client, in every skeleton, on every side ──────────────────────────
+const BAGLAM = (d: KagitDosya) => ({ dosya: d, taraf: taraflar(d), mahkeme: "X", bos: (e: string) => `[DOLDURULACAK: ${e}]`, dolu: (v: string, e: string) => (v.trim() ? v : `[DOLDURULACAK: ${e}]`), esas: "1" });
+const SATIRLAR = (d: KagitDosya): string[] => tarafParagraflari(BAGLAM(d)).map((x) => x.metin);
+
+/** Every kind of file with every side our client can have: [file kind, side, label of ours, label of the other side, counsel word]. */
+const YANLAR: readonly (readonly [KagitDosya["tur"], string, string, string, string])[] = [
+  ["dava", "Davacı", "DAVACI", "DAVALI", "VEKİLİ"],
+  ["dava", "Davalı", "DAVALI", "DAVACI", "VEKİLİ"],
+  ["icra", "Alacaklı", "ALACAKLI", "BORÇLU", "VEKİLİ"],
+  ["icra", "Borçlu", "BORÇLU", "ALACAKLI", "VEKİLİ"],
+  ["sorusturma", "Müşteki", "MÜŞTEKİ", "ŞÜPHELİ", "VEKİLİ"],
+  ["sorusturma", "Şüpheli", "ŞÜPHELİ", "MÜŞTEKİ", "MÜDAFİİ"],
+  ["sorusturma", "Sanık", "SANIK", "MÜŞTEKİ", "MÜDAFİİ"],
+  ["arabuluculuk", "Başvuran", "BAŞVURAN", "KARŞI TARAF", "VEKİLİ"],
+  ["arabuluculuk", "Karşı taraf", "KARŞI TARAF", "BAŞVURAN", "VEKİLİ"],
+];
+
+describe("counsel under our own client, every file kind and side", () => {
+  it.each(YANLAR)("%s / %s: our client is labelled %s, the other side %s, and the line %s sits directly under our client", (tur, sifat, bizEtiket, karsiEtiket, vekilSozu) => {
+    const d = DOSYA(tur, { sifat, muvekkil: "Bizim Müvekkil", karsi: "Öbür Taraf", sorumlu: "Av. Can" });
+    const s = SATIRLAR(d);
+    expect(s).toHaveLength(3);
+    const biz = s.findIndex((x) => x.startsWith(`${bizEtiket}: Bizim Müvekkil`));
+    const karsi = s.findIndex((x) => x.startsWith(`${karsiEtiket}: Öbür Taraf`));
+    const vekil = s.findIndex((x) => x.startsWith(`${vekilSozu}: Av. Can`));
+    expect([biz, karsi, vekil].every((i) => i >= 0), JSON.stringify(s)).toBe(true);
+    expect(vekil, JSON.stringify(s)).toBe(biz + 1);
+  });
+
+  it("the unvan of the signature names our side too: counsel of a suspect or accused is 'müdafii'", () => {
+    expect(taraflar(DOSYA("sorusturma", { sifat: "Şüpheli" })).unvan).toBe("Şüpheli müdafii");
+    expect(taraflar(DOSYA("sorusturma", { sifat: "Sanık" })).unvan).toBe("Sanık müdafii");
+    expect(taraflar(DOSYA("sorusturma", { sifat: "Müşteki" })).unvan).toBe("Müşteki vekili");
+    expect(taraflar(DOSYA("arabuluculuk", { sifat: "Karşı taraf" })).unvan).toBe("Karşı taraf vekili");
+    expect(taraflar(DOSYA("icra", { sifat: "Borçlu" })).unvan).toBe("Borçlu vekili");
+  });
+
+  it("the side words: sanık, karşı taraf, aleyhine, ihbar olunan, borçlu, davalı, şüpheli all mean the other side of the court", () => {
+    for (const s of ["Davalı", "davalı", "Borçlu", "Şüpheli", "ŞÜPHELİ", "Sanık", "sanık", "Karşı taraf", "Karşı Taraf", "X aleyhine", "İhbar olunan", "ihbar olunan"]) {
+      expect(taraflar(DOSYA("dava", { sifat: s })).adIki, s).toBe("Ayşe Yılmaz");
+    }
+    for (const s of ["Davacı", "Alacaklı", "Müşteki", "Başvuran", "", "Mağdur"]) expect(taraflar(DOSYA("dava", { sifat: s })).adBir, s).toBe("Ayşe Yılmaz");
+  });
+
+  it("every skeleton with parties puts the counsel line under our client (defendant and suspect files)", () => {
+    const kontrol = (ad: string, d: KagitDosya, bizEtiket: string) => {
+      const p = kur(ad, d).paragraflar.map((x) => x.metin);
+      const i = p.findIndex((x) => x.startsWith(`${bizEtiket}: Ayşe Yılmaz`));
+      expect(i, `${ad} ${JSON.stringify(p.slice(0, 7))}`).toBeGreaterThanOrEqual(0);
+      expect(p[i + 1], ad).toMatch(/^(VEKİLİ|MÜDAFİİ): /);
+    };
+    kontrol("Dava dilekçesi", DOSYA("dava", { sifat: "Davalı" }), "DAVALI");
+    kontrol("Cevap dilekçesi", DOSYA("dava", { sifat: "Davalı" }), "DAVALI");
+    kontrol("Cevap dilekçesi", DOSYA("dava", { sifat: "Davacı" }), "DAVACI");
+    kontrol("İtiraz dilekçesi", DOSYA("icra", { sifat: "Alacaklı" }), "ALACAKLI");
+    kontrol("İtiraz dilekçesi", DOSYA("icra", { sifat: "Borçlu" }), "BORÇLU");
+    kontrol("Soruşturma dilekçesi", DOSYA("sorusturma", { sifat: "Müşteki" }), "MÜŞTEKİ");
+    kontrol("Soruşturma dilekçesi", DOSYA("sorusturma", { sifat: "Şüpheli" }), "ŞÜPHELİ");
+    kontrol("Soruşturma dilekçesi", DOSYA("sorusturma", { sifat: "Sanık" }), "SANIK");
+    kontrol("İstinaf dilekçesi", DOSYA("dava", { sifat: "Davalı" }), "DAVALI");
+    kontrol("Temyiz dilekçesi", DOSYA("sorusturma", { sifat: "Sanık" }), "SANIK");
+    kontrol("Bilirkişi raporuna itiraz", DOSYA("icra", { sifat: "Borçlu" }), "BORÇLU");
+    expect(kur("Soruşturma dilekçesi", DOSYA("sorusturma", { sifat: "Şüpheli" })).paragraflar.map((x) => x.metin).join("\n")).not.toContain("VEKİLİ:");
+  });
+});
+
+describe("the court header: the vowel is fixed, the apostrophe stays (D9)", () => {
+  const D = (tur: KagitDosya["tur"], merci: string) => mahkemeBasligi(DOSYA(tur, { merci }));
+  it("front vowels take 'NE', back vowels 'NA', in every kind of file", () => {
+    expect(D("dava", "Ankara 3. Asliye Hukuk Mahkemesi")).toBe("ANKARA 3. ASLİYE HUKUK MAHKEMESİ’NE");
+    expect(D("icra", "Ankara 5. İcra Dairesi")).toBe("ANKARA 5. İCRA DAİRESİ’NE");
+    expect(D("icra", "Ankara İcra Müdürlüğü")).toBe("ANKARA İCRA MÜDÜRLÜĞÜ’NE");
+    expect(D("sorusturma", "Ankara Cumhuriyet Başsavcılığı")).toBe("ANKARA CUMHURİYET BAŞSAVCILIĞI’NA");
+    expect(D("sorusturma", "Ankara Sulh Ceza Hakimliği")).toBe("ANKARA SULH CEZA HAKİMLİĞİ’NE");
+    expect(D("arabuluculuk", "Ankara Arabuluculuk Bürosu")).toBe("ANKARA ARABULUCULUK BÜROSU’NA");
+  });
+  it("a name that already ends in the suffix is left as it is; an empty one is a gap", () => {
+
+    expect(D("dava", "ANKARA MAHKEMESİ’NE")).toBe("ANKARA MAHKEMESİ’NE");
+    expect(D("arabuluculuk", "")).toBe("[DOLDURULACAK: arabuluculuk bürosu]");
+    expect(D("icra", "")).toBe("[DOLDURULACAK: icra dairesi]");
+    expect(D("dava", "")).toBe("[DOLDURULACAK: mahkeme]");
+  });
+});
+
+describe("the three new skeletons", () => {
+  it("are kept beside the dialog's list, which stays as it was; the full list has them after Soruşturma dilekçesi", () => {
+    expect(YENI_BELGE_TURLERI.map((t) => t.ad)).toEqual(["İstinaf dilekçesi", "Temyiz dilekçesi", "Bilirkişi raporuna itiraz"]);
+    expect(BELGE_TURLERI.some((t) => YENI_BELGE_TURLERI.includes(t))).toBe(false);
+    const adlar = BELGE_TURLERI_TUMU.map((t) => t.ad);
+    expect(adlar).toHaveLength(16);
+    expect(adlar.slice(4, 8)).toEqual(["Soruşturma dilekçesi", "İstinaf dilekçesi", "Temyiz dilekçesi", "Bilirkişi raporuna itiraz"]);
+    expect(new Set(BELGE_TURLERI_TUMU.map((t) => t.id)).size).toBe(16);
+    expect(belgeTuruBul("istinaf-dilekcesi")?.ad).toBe("İstinaf dilekçesi");
+  });
+  it("İstinaf dilekçesi: the appeal court, the decision, the parties, the grounds, the request, nothing legal invented", () => {
+    const t = kur("İstinaf dilekçesi");
+    const y = t.paragraflar.map((p) => p.metin).join("\n");
+    for (const s of ["[DOLDURULACAK: istinaf mahkemesi dairesi]", "KARARI VEREN MAHKEME: Ankara 3. Asliye Hukuk Mahkemesi", "DAVACI: Ayşe Yılmaz", "VEKİLİ: Av. Can", "DAVALI: Ali Veli", "İSTİNAF NEDENLERİ", "SONUÇ VE İSTEM"]) expect(y).toContain(s);
+    expect(t.sablon).toBe("İstinaf dilekçesi");
+    expect(t.kalip?.length).toBeGreaterThan(5);
+  });
+  it("Temyiz dilekçesi and Bilirkişi raporuna itiraz", () => {
+    const y = yazi("Temyiz dilekçesi");
+    for (const s of ["[DOLDURULACAK: yargıtay dairesi]", "TEMYİZ NEDENLERİ", "SONUÇ VE İSTEM", "VEKİLİ: Av. Can"]) expect(y).toContain(s);
+    const b = yazi("Bilirkişi raporuna itiraz");
+    for (const s of ["ANKARA 3. ASLİYE HUKUK MAHKEMESİ’NE", "BİLİRKİŞİ RAPORUNA İTİRAZLARIMIZ", "1. [DOLDURULACAK: itiraz]", "SONUÇ VE İSTEM"]) expect(b).toContain(s);
+  });
+  it("the three build with no dosya data: gaps only, nothing invented", () => {
+    for (const ad of ["İstinaf dilekçesi", "Temyiz dilekçesi", "Bilirkişi raporuna itiraz"]) {
+      const y = yazi(ad, BOS);
+      expect(y, ad).toContain("[DOLDURULACAK:");
+      expect(y, ad).not.toMatch(/undefined|null/);
+    }
+  });
+});
+
+describe("turlerDosyaIcin with a context (16-K1-09): first = best fit", () => {
+  const ad = (l: readonly { ad: string }[]) => l.map((t) => t.ad);
+  it("without the second argument it answers exactly as before (the 13)", () => {
+    expect(turlerDosyaIcin("dava")).toHaveLength(11);
+    expect(turlerDosyaIcin(null)).toHaveLength(13);
+  });
+  it("a Davalı client in a dava sees the cevap dilekçesi first, a Davacı client the dava dilekçesi", () => {
+    expect(ad(turlerDosyaIcin("dava", { taraf: "Davalı" }))[0]).toBe("Cevap dilekçesi");
+    expect(ad(turlerDosyaIcin("dava", { taraf: "Davacı" }))[0]).toBe("Dava dilekçesi");
+    const davali = ad(turlerDosyaIcin("dava", { taraf: "Davalı" }));
+    expect(davali.indexOf("Dava dilekçesi")).toBeGreaterThan(davali.indexOf("Cevap dilekçesi"));
+  });
+  it("an icra file: the debtor sees the itiraz dilekçesi first", () => {
+    expect(ad(turlerDosyaIcin("icra", { taraf: "Borçlu" }))[0]).toBe("İtiraz dilekçesi");
+    expect(ad(turlerDosyaIcin("icra", { taraf: "Alacaklı" }))[0]).toBe("Beyan dilekçesi");
+  });
+  it("an open deadline outranks the side, and the three appeal kinds can come first", () => {
+    expect(ad(turlerDosyaIcin("dava", { taraf: "Davacı", acikSure: "İstinaf süresi" }))[0]).toBe("İstinaf dilekçesi");
+    expect(ad(turlerDosyaIcin("dava", { taraf: "Davalı", acikSure: "Temyiz süresi" }))[0]).toBe("Temyiz dilekçesi");
+    expect(ad(turlerDosyaIcin("dava", { acikSure: "Bilirkişi raporuna itiraz" }))[0]).toBe("Bilirkişi raporuna itiraz");
+  });
+  it("only the kinds that fit the file kind are listed, in a stable order for the rest", () => {
+    const l = ad(turlerDosyaIcin("arabuluculuk", { taraf: "Başvuran" }));
+    expect(l).toEqual(["İhtarname", "Sözleşme", "Rapor / görüş", "Karşılaştırma", "Delil incelemesi", "Ek dosyası", "Yazışma", "Boş sayfa"]);
+  });
+  it("office templates are ranked by the same words in their names", () => {
+    const sablonlar = [{ ad: "Dava dilekçesi 2024" }, { ad: "Genel mektup" }, { ad: "Cevap örneği" }];
+    expect(sablonlariSirala(sablonlar, "dava", { taraf: "Davalı" }).map((s) => s.ad)).toEqual(["Cevap örneği", "Genel mektup", "Dava dilekçesi 2024"]);
+    expect(sablonlariSirala(sablonlar, "dava").map((s) => s.ad)).toEqual(["Dava dilekçesi 2024", "Genel mektup", "Cevap örneği"]);
   });
 });

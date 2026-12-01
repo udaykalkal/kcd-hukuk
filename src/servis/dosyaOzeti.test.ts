@@ -41,17 +41,69 @@ describe("dosya özeti: the Agent's draft from the dosya's Drive folder", () => 
     const { oturum, istemler } = await kur(k);
     const s = await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "klasor1" }, BUGUN);
     expect(s).toMatchObject({ durum: "yanit", metin: "Özet metni" });
-    expect(k.listelenen).toEqual(["klasor1"]);
+    // 16-K1-12: the sub-folder "alt" is listed too (two levels), so the list holds both folders (replaces toEqual(["klasor1"]))
+    expect(k.listelenen).toEqual(["klasor1", "alt"]);
     expect(k.okunan.sort()).toEqual(["b02", "b03", "b04", "b05", "b06", "b07", "b08", "b09", "b10", "b11", "b12", "b13"]);
     expect(istemler[0]).toContain(ozetSorusu());
     expect(istemler[0]).toContain("D-0001");
     expect(istemler[0]).not.toContain("Önceki özet aşağıda");
   });
 
-  it("appends the previous summary when updating", async () => {
+  // 16-K1-12: replaces "appends the previous summary when updating" (the earlier summary no longer rides inside the question)
+  it("the earlier summary travels as the open document, not inside the question", async () => {
     const { oturum, istemler } = await kur(kaynak([dosya("b1", "2026-11-01T10:00:00Z")]));
     await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k", onceki: "Eski özet cümlesi." }, BUGUN);
-    expect(istemler[0]).toContain("Önceki özet aşağıda. Yalnız değişen ve eklenen bilgiyi güncelle, doğru olan cümleleri koru.\n\nEski özet cümlesi.");
+    const istem = istemler[0] ?? "";
+    expect(istem).toContain("AÇIK BELGE");
+    expect(istem).toContain("Eski özet cümlesi.");
+    const soru = istem.slice(istem.indexOf("SORU\n"));
+    expect(soru).not.toContain("Eski özet cümlesi.");
+    expect(soru).toContain("Önceki özet açık belgede verilmiştir");
+    expect(ozetSorusu("x")).not.toContain("x\n");
+  });
+
+  it("the job is the summary job in one shot, and the folder list goes with the request as names and dates", async () => {
+    const { oturum, istemler } = await kur(kaynak([dosya("b1", "2026-11-01T10:00:00Z")]));
+    await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN);
+    expect(istemler[0]).toContain("Dosya ve belgeleri özetle");
+    expect(istemler[0]).toContain("b1.pdf · 01.11.2026");
+  });
+
+  it("reads sub-folders two levels deep, never a third, and a sub-folder that cannot be listed does not stop the summary", async () => {
+    const agac: Record<string, BelgeOgesi[]> = {
+      k: [dosya("ust1", "2026-11-05T10:00:00Z"), { id: "a1", ad: "Alt bir", tur: "klasor", mime: "", boyut: 0, degisti: "" }, { id: "a2", ad: "Alt iki", tur: "klasor", mime: "", boyut: 0, degisti: "" }],
+      a1: [dosya("alt1", "2026-11-04T10:00:00Z"), { id: "u1", ad: "Üçüncü seviye", tur: "klasor", mime: "", boyut: 0, degisti: "" }],
+      u1: [dosya("derin", "2026-11-03T10:00:00Z")],
+    };
+    const listelenen: string[] = [];
+    const okunan: string[] = [];
+    const k: BelgeKaynagi = {
+      kokler: async () => ({ ok: true, deger: [] }),
+      liste: async (id) => (listelenen.push(id), agac[id] ? { ok: true, deger: { klasor: { id, ad: "K", ust: null, kok: { id, ad: "Kök", rol: "dosya", buro: "", yazma: true } }, ogeler: agac[id]! } } : { ok: false, kod: "klasor_yok" }),
+      ara: async () => ({ ok: true, deger: [] }),
+      metin: async (id) => (okunan.push(id), { ok: true, deger: { id, ad: id, metin: `metin ${id}`, kisaltildi: false } }),
+    };
+    const { oturum } = await kur(k);
+    const s = await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN);
+    expect(s.durum).toBe("yanit");
+    expect(listelenen.sort()).toEqual(["a1", "a2", "k"]);
+    expect(okunan.sort()).toEqual(["alt1", "ust1"]);
+  });
+
+  it("orders the documents by legal weight, newest first inside a weight, and keeps twelve", async () => {
+    const ogeler: BelgeOgesi[] = [
+      ...Array.from({ length: 12 }, (_, i) => ({ ...dosya(`m${i}`, `2026-11-${String(10 + i).padStart(2, "0")}T10:00:00Z`), ad: `Makbuz ${i}.pdf` })),
+      { ...dosya("karar", "2026-01-01T10:00:00Z"), ad: "Gerekçeli karar.pdf" },
+      { ...dosya("dilekce", "2026-01-02T10:00:00Z"), ad: "Dava dilekçesi.udf" },
+    ];
+    const k = kaynak(ogeler);
+    const { oturum } = await kur(k);
+    await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN);
+    expect(k.okunan).toHaveLength(12);
+    expect(k.okunan).toContain("karar");
+    expect(k.okunan).toContain("dilekce");
+    expect(k.okunan).not.toContain("m0");
+    expect(k.okunan).not.toContain("m1");
   });
 
   it("asks with no documents when the folder holds no file", async () => {
@@ -60,7 +112,9 @@ describe("dosya özeti: the Agent's draft from the dosya's Drive folder", () => 
     const s = await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN);
     expect(s).toMatchObject({ durum: "yanit", okunan: [] });
     expect(k.okunan).toEqual([]);
-    expect(istemler[0]).toContain("Sana belge verilmedi");
+    // 16-K1-04: with the file's own record there is a source, so the "no documents" wording is gone (replaces toContain("Sana belge verilmedi"))
+    expect(istemler[0]).not.toContain("Sana belge verilmedi");
+    expect(istemler[0]).toContain("Dosya bilgileri (taraflar");
   });
 
   it("passes the streaming callback through", async () => {

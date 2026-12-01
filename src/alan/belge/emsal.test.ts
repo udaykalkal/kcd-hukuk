@@ -5,6 +5,7 @@ import {
   aramaSozuTemizle,
   dosyaEmsalMetni,
   DOSYA_SORU_ISTEMI,
+  SORU_ISTEMI,
   atifKontrolu,
   atifiKaydet,
   aynenAl,
@@ -12,6 +13,7 @@ import {
   gorunurAdaylar,
   ilgiliBolumler,
   ozetiOku,
+  ozetIstemi,
   ozetliAtif,
   puanDenetle,
   puanIstemi,
@@ -167,6 +169,50 @@ describe("dosyaEmsalMetni", () => {
   it("asks about the dosya, not about a draft", () => {
     expect(DOSYA_SORU_ISTEMI).toContain("Dosyanın dayandığı hukuki soruları belirle");
     expect(DOSYA_SORU_ISTEMI).not.toContain("taslağını");
-    expect(DOSYA_SORU_ISTEMI).toContain('{"sorular"');
+    expect(DOSYA_SORU_ISTEMI).toContain("@@SORU");
+  });
+});
+
+describe("the readers speak the one format (16-K1-10)", () => {
+  const JSON_SORU = '{"sorular":[{"soru":"Kira tespiti","sozler":"kira tespit TBK 344"},{"soru":"Zamanaşımı","sozler":"zamanaşımı TBK 146"}]}';
+  const BEKLENEN = [{ soru: "Kira tespiti", sozler: "kira tespit TBK 344" }, { soru: "Zamanaşımı", sozler: "zamanaşımı TBK 146" }];
+
+  it("sorulariOku: bare JSON, fenced JSON, the @@ form, and prose around JSON", () => {
+    expect(sorulariOku(JSON_SORU)).toEqual(BEKLENEN);
+    expect(sorulariOku("```json\n" + JSON_SORU + "\n```")).toEqual(BEKLENEN);
+    expect(sorulariOku("@@KAYIT\n@@SORU: Kira tespiti\n@@SOZLER: kira tespit TBK 344\n@@KAYIT\n@@SORU: Zamanaşımı\n@@SOZLER: zamanaşımı TBK 146")).toEqual(BEKLENEN);
+    expect(sorulariOku("İşte sorular: " + JSON_SORU + " Umarım yardımcı olur {x}.")).toEqual(BEKLENEN);
+    expect(sorulariOku("anlamadım")).toEqual([]);
+  });
+
+  it("puanlariOku: the @@ form with Turkish tag names, JSON, and a repeated or unknown label", () => {
+    const at = "@@KAYIT\n@@ID: A1\n@@SORU: 40\n@@OLAY: 25\n@@MAHKEME: 15\n@@GÜNCEL: 10\n@@GEREKÇE: 10\n@@NEDEN: Aynı soru.\n@@YON: aleyhe\n@@ALINTI: bir cümle\n@@KAYIT\n@@ID: A9\n@@SORU: 1\n@@OLAY: 1\n@@MAHKEME: 1\n@@GUNCEL: 1\n@@GEREKCE: 1";
+    const m = puanlariOku(at, ["A1", "A2"]);
+    expect([...m.keys()]).toEqual(["A1"]);
+    expect(m.get("A1")?.toplam).toBe(100);
+    expect(m.get("A1")?.yon).toBe("aleyhe");
+    expect(m.get("A1")?.alinti).toBe("bir cümle");
+    const json = '{"puanlar":[{"id":"A1","soru":40,"olay":25,"mahkeme":15,"guncel":10,"gerekce":10}]}';
+    expect(puanlariOku(json, ["A1"]).get("A1")?.toplam).toBe(100);
+    expect(puanlariOku("```json\n" + json + "\n```", ["A1"]).size).toBe(1);
+  });
+
+  it("puanlariOku: records without @@KAYIT lines between them are still told apart by their first key", () => {
+    const at = "@@ID: A1\n@@SORU: 40\n@@OLAY: 25\n@@MAHKEME: 15\n@@GUNCEL: 10\n@@GEREKCE: 10\n@@ID: A2\n@@SORU: 1\n@@OLAY: 1\n@@MAHKEME: 1\n@@GUNCEL: 1\n@@GEREKCE: 1";
+    expect([...puanlariOku(at, ["A1", "A2"]).keys()]).toEqual(["A1", "A2"]);
+  });
+
+  it("ozetiOku: the @@ line, bare JSON, fenced JSON", () => {
+    expect(ozetiOku("@@OZET: Kiracı \"haklı\" bulundu.")).toBe("Kiracı haklı bulundu.");
+    expect(ozetiOku('{"ozet":"Kiracı haklı bulundu."}')).toBe("Kiracı haklı bulundu.");
+    expect(ozetiOku('```json\n{"ozet":"Kiracı haklı bulundu."}\n```')).toBe("Kiracı haklı bulundu.");
+    expect(ozetiOku("düz yazı")).toBe("");
+  });
+
+  it("the requests ask for the @@ lines, not for JSON", () => {
+    expect(SORU_ISTEMI).toContain("@@SORU");
+    expect(SORU_ISTEMI).not.toContain('{"sorular"');
+    expect(puanIstemi({ soru: "Kira", sozler: "k" }, [{ etiket: "A1", kunye: "K", parca: "p" }]).soru).toContain("@@ID: A1");
+    expect(ozetIstemi("Kira")).toContain("@@OZET");
   });
 });

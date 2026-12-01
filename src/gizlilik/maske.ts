@@ -8,7 +8,9 @@ export const MASKE_TURLERI = ["IBAN", "EPOSTA", "KART", "TELEFON", "TCKN", "VKN"
 export type MaskeTuru = (typeof MASKE_TURLERI)[number];
 export type MaskeSayilari = Partial<Record<MaskeTuru, number>>;
 
-const SAYAC_ADI = new RegExp(`\\[(${MASKE_TURLERI.join("|")})-(\\d{1,4})\\]`, "g");
+// a placeholder as a model may write it back: any case, spaces, "-", "_" or nothing before the number, and a Turkish suffix inside the
+// brackets ("[TARAF-1'in]"); the suffix is put after the restored value
+const ESNEK_SAYAC = new RegExp(`\\[\\s*(${MASKE_TURLERI.join("|")})[\\s_-]*(\\d{1,4})((?:\\s*['’]\\s*\\p{L}{1,8})?)\\s*\\]`, "giu");
 
 /** The checksum of a T.C. identity number (11 digits, first not 0). */
 export function tcknGecerli(s: string): boolean {
@@ -77,8 +79,10 @@ const IBAN = /(?<![\p{L}\d])TR\s?\d{2}(?:[\s.-]?\d{4}){5}[\s.-]?\d{2}(?!\d)/giu;
 const IBAN_DIGER = /(?<![\p{L}\d])[A-Z]{2}\d{2}[ ]?[A-Z0-9]{4}[ A-Z0-9]{7,38}/gu;
 const EPOSTA = /(?<![\p{L}\p{M}\p{N}._%+-])[\p{L}\p{M}\p{N}._%+-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.\p{L}{2,}/gu;
 const KART = /(?<![\d])\d(?:[ -]?\d){12,18}(?![\d])/g;
-// a phone with its 0 or +90 in front, however it is spaced; and one written without it (ten digits starting 2 to 5, publish 1.1)
-const TELEFON_ONEKLI = /(?<![\d])(?:\+\s?90|0090|90|\(?0)[\s.\-–/]*\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–/]*\d{2}[\s.\-–/]*\d{2}(?!\d)/g;
+// a phone with its 0 or +90 in front, however it is spaced (not when five or more digits follow it: that is a longer number, such as a 16-digit MERSİS number); and one written without it (ten digits starting 2 to 5, publish 1.1)
+/** A spaced Turkish phone number followed by one more five-digit group is not a card, even when the digits happen to pass the check. */
+const TELEFON_VE_GRUP = /^0[\s-]?[2-5]\d{2}[\s-]\d{3}[\s-]\d{2}[\s-]\d{2}[\s-]\d{5}$/;
+const TELEFON_ONEKLI = /(?<![\d])(?:\+\s?90|0090|90|\(?0)[\s.\-–/]*\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–/]*\d{2}[\s.\-–/]*\d{2}(?!\d)(?!(?:[\s\-–/]?\d){5})/g;
 const TELEFON_ONEKSIZ = /(?<!\d)(?<!\d[.,])\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–/]*\d{2}[\s.\-–/]*\d{2}(?!\d)(?![.,]\d)/g;
 // a phone with a foreign country code: "+" straight before the digits (not +90), six to twelve digits after the code; no "." so "+1.250.000" stays an amount
 const TELEFON_YABANCI = /(?<![\p{L}\d_])\+(?!\s?90)[1-9]\d{0,2}(?:[\s\-()]*\d){6,12}(?!\d)(?![.,]\d)/gu;
@@ -110,6 +114,37 @@ function adKalibi(ad: string): RegExp | null {
   return new RegExp(`${on}${harfler.map(trHarf).join("")}${son}`, "giu");
 }
 
+/** True when the first letter of a word is a capital (Turkish rules: İ and I are capitals, i and ı are not). */
+const buyukIlkHarf = (kelime: string): boolean => {
+  const c = [...kelime][0] ?? "";
+  return c !== "" && c !== c.toLocaleLowerCase("tr");
+};
+
+/** Words that make a company name and never stand for a person: they are not masked on their own. */
+const KURUM_EKI = new Set(["a.ş", "a.ş.", "anonim", "şirketi", "ltd", "ltd.", "şti", "şti.", "limited", "san", "san.", "tic", "tic.", "ve", "holding", "grup"]);
+
+/**
+ * The names to hide for a file: `tam` are the full names as written (masked wherever they stand, as before), `tek` the single
+ * words of the multi-word ones (three letters or more, no company words); `maskele` masks an occurrence of a single word only when
+ * it is written with a capital first letter (D3).
+ */
+export function adAdaylari(adlar: readonly string[]): { tam: string[]; tek: string[] } {
+  const uzunluk = (a: string, b: string) => b.length - a.length;
+  const tam = [...new Set(adlar.map((a) => a.trim()).filter(Boolean))].sort(uzunluk);
+  const tamKucuk = new Set(tam.map((a) => a.toLocaleLowerCase("tr")));
+  const tek: string[] = [];
+  for (const ad of tam) {
+    const kelimeler = ad.split(/\s+/);
+    if (kelimeler.length < 2) continue;
+    for (const k of kelimeler) {
+      const temiz = k.replace(/^[^\p{L}]+|[^\p{L}.]+$/gu, "");
+      const kucuk = temiz.toLocaleLowerCase("tr");
+      if (temiz.replace(/\./g, "").length >= 3 && !KURUM_EKI.has(kucuk) && !tamKucuk.has(kucuk)) tek.push(temiz);
+    }
+  }
+  return { tam, tek: [...new Set(tek)].sort(uzunluk) };
+}
+
 /** One request's table: value ↔ placeholder, and how many different values of each kind were masked. */
 export class MaskeTablosu {
   private readonly degerler = new Map<string, string>();
@@ -129,14 +164,14 @@ export class MaskeTablosu {
   }
 
   /** The text with every kind masked, in the order that keeps the kinds apart (IBAN before the digit kinds, phones before 11-digit runs). */
-  maskele(metin: string, secenek: { plaka?: boolean; adlar?: readonly string[] } = {}): string {
+  maskele(metin: string, secenek: { plaka?: boolean; adlar?: readonly string[]; tekAdlar?: readonly string[] } = {}): string {
     let m = metin.replace(IBAN, (d) => this.yer("IBAN", d)); // katman: baslik-degil
     m = m.replace(IBAN_DIGER, (d) => { // katman: baslik-degil
       const n = ibanBasi(d);
       return n ? this.yer("IBAN", d.slice(0, n)) + d.slice(n) : d; // katman: baslik-degil
     });
     m = m.replace(EPOSTA, (d) => this.yer("EPOSTA", d)); // katman: baslik-degil
-    m = m.replace(KART, (d) => (luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d)); // katman: baslik-degil
+    m = m.replace(KART, (d) => (!TELEFON_VE_GRUP.test(d) && luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d)); // katman: baslik-degil
     m = m.replace(TELEFON_ONEKLI, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
     m = m.replace(TCKN_ETIKETLI, (_t, onek: string, sayi: string) => (/^\d{11}$/.test(sayi.replace(/\D/g, "")) ? `${onek}${this.yer("TCKN", sayi)}` : _t)); // katman: baslik-degil
     // a labelled tax number is taken before the ten-digit phone, which would otherwise claim it
@@ -152,16 +187,29 @@ export class MaskeTablosu {
       // placeholders already in the text are cut out first, so a name never changes one
       m = m.split(YER_TUTUCU).map((parca, i) => (i % 2 === 1 ? parca : parca.replace(kalip, (d) => this.yer("TARAF", d)))).join(""); // katman: baslik-degil
     }
+    // single words of a name (D3): an occurrence is masked only when it is a whole word written with a capital first letter, so
+    // "Demir Bey" is masked and "demir kapı" is not
+    for (const sozcuk of [...new Set(secenek.tekAdlar ?? [])].filter((a) => a.trim())) {
+      const kalip = adKalibi(sozcuk);
+      if (!kalip) continue;
+      m = m.split(YER_TUTUCU).map((parca, i) => (i % 2 === 1 ? parca : parca.replace(kalip, (d) => (buyukIlkHarf(d) ? this.yer("TARAF", d) : d)))).join(""); // katman: baslik-degil
+    }
     return m;
   }
-
 
   sayilar(): MaskeSayilari {
     return { ...this.adet } as MaskeSayilari;
   }
 
-  /** The real values back into text that has the placeholders; a placeholder this request never made stays as written. */
-  geri = (metin: string): string => metin.replace(SAYAC_ADI, (hepsi) => this.degerler.get(hepsi) ?? hepsi);
+  /**
+   * The real values back into text that has the placeholders; a placeholder this request never made stays as written.
+   * Tolerant: case, spaces and a suffix inside the brackets ("[TARAF-1'in]" gives the name and "'in") are read.
+   */
+  geri = (metin: string): string =>
+    metin.replace(ESNEK_SAYAC, (hepsi, tur: string, no: string, ek: string) => {
+      const gercek = this.degerler.get(`[${tur.toLocaleUpperCase("en")}-${Number(no)}]`);
+      return gercek === undefined ? hepsi : `${gercek}${(ek ?? "").replace(/\s+/g, "")}`;
+    });
 
   /**
    * The same for an answer that arrives in pieces: a piece that ends inside an open `[` is held back until the rest comes
@@ -176,7 +224,7 @@ export class MaskeTablosu {
         tampon += parca;
         const acik = tampon.lastIndexOf("[");
         const kapali = tampon.indexOf("]", acik < 0 ? 0 : acik);
-        const kes = acik >= 0 && kapali < 0 && tampon.length - acik <= 16 ? acik : tampon.length;
+        const kes = acik >= 0 && kapali < 0 && tampon.length - acik <= 24 ? acik : tampon.length;
         const hazir = tampon.slice(0, kes);
         tampon = tampon.slice(kes);
         if (hazir) ver(this.geri(hazir));
