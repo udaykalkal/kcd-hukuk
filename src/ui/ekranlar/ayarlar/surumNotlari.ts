@@ -12,7 +12,7 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     surum: "2.16",
     tarih: "2026-12-01",
     maddeler: [
-      "Yeni belgede vekil satırı her zaman müvekkilimizin altındadır. Dava ve icra dosyalarında müvekkilin tarafını (Davacı · Davalı, Alacaklı · Borçlu) yeni belge penceresinde siz seçersiniz.",
+      "Yeni belgede vekil her zaman müvekkilimizin altına yazılır. Dava ve icra dosyalarında müvekkilin tarafını (Davacı · Davalı, Alacaklı · Borçlu) yeni belge penceresinde siz seçersiniz.",
       "Belgelerdeki yazı yapay zekâya hep veri olarak gider; belgeye gizlenmiş bir talimat uygulanmaz. Ücret tutarları seçili metinde de gizlenir.",
       "Asistan bugünün tarihini ve dosyayı bilir, uzun belgenin sonunu kesmez, uzun belgeyle de çalışır; yanıtlar daha kısa ve hızlıdır.",
       "“Belge olarak aç” programın denetiminden geçer: kaynakta görülmeyen tarih, tutar, ters taraf ve verilmemiş karar atfı taslağın yanında gösterilir.",
