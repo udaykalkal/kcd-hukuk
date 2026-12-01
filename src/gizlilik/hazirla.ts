@@ -118,31 +118,6 @@ const TUR_BAS = 900;
 const TUR_SON = 600;
 const VARSAYILAN_BUTCE = { toplam: 360_000, her: 200_000 };
 
-/**
- * The first-come-first-served budget the callers outside the gate still use (`asistanIste`, `belgeIstegi`) to say what was cut. The
- * gate itself no longer uses it: it shares the budget fairly (`belgeButcesiAdil`, no ticked document dropped). Callers move over
- * to the fair one; until then this keeps their answers and tests as they were.
- */
-export function belgeButcesi(
-  belgeler: readonly { id: string; metin: string }[],
-  toplam = 400_000,
-  her = 200_000,
-): { alinan: { id: string; metin: string; kisaltildi: boolean }[]; atlanan: string[] } {
-  const alinan: { id: string; metin: string; kisaltildi: boolean }[] = [];
-  const atlanan: string[] = [];
-  let kalan = toplam;
-  for (const belge of belgeler) {
-    if (kalan < 501) {
-      atlanan.push(belge.id);
-      continue;
-    }
-    const pay = Math.min(her, kalan, belge.metin.length);
-    alinan.push({ id: belge.id, metin: belge.metin.slice(0, pay), kisaltildi: pay < belge.metin.length });
-    kalan -= pay;
-  }
-  return { alinan, atlanan };
-}
-
 /** A date written 2026-12-04 (or 2026-12-04T…) as 04.12.2026; anything else as it came. */
 const trTarih = (s: string): string => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s.trim());

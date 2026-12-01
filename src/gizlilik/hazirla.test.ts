@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Kurus } from "../cekirdek/para";
 import { temizMi } from "../cekirdek/temiz";
-import { belgeButcesi, hazirla, type Istek, type IstekDosya } from "./hazirla";
+import { hazirla, type Istek, type IstekDosya } from "./hazirla";
+import { belgeButcesiAdil } from "./kes";
 
 const k = (n: number) => n as Kurus;
 
@@ -185,56 +186,33 @@ describe("hazirla", () => {
   });
 });
 
-// The old budget (belgeButcesi, first come first served, 400,000) stays for the callers that have not moved yet; the fair one is
-// belgeButcesiAdil, tested in kes.test.ts. These tests are the old function's, unchanged.
-describe("belgeButcesi", () => {
+// 16-K1-12c: the old first-come budget `belgeButcesi` is gone. Its four tests ("uses the expanded budget for three medium documents",
+// "skips the rest when fewer than 501 characters remain", "gives the remainder to the next document…", "returns empty lists for no
+// documents") are replaced by the same situations against the fair budget `belgeButcesiAdil`.
+describe("belgeButcesiAdil, the situations of the old first-come budget", () => {
   const metin = (n: number) => "a".repeat(n);
 
-  it("uses the expanded budget for three medium documents", () => {
-    const sonuc = belgeButcesi([
-      { id: "a", metin: metin(30_000) },
-      { id: "b", metin: metin(30_000) },
-      { id: "c", metin: metin(60_000) },
-    ]);
+  it("three medium documents go whole", () => {
+    const sonuc = belgeButcesiAdil([{ id: "a", metin: metin(30_000) }, { id: "b", metin: metin(30_000) }, { id: "c", metin: metin(60_000) }]);
     expect(sonuc.atlanan).toEqual([]);
-    expect(sonuc.alinan.map((b) => [b.id, b.metin.length, b.kisaltildi])).toEqual([
-      ["a", 30_000, false],
-      ["b", 30_000, false],
-      ["c", 60_000, false],
-    ]);
+    expect(sonuc.alinan.map((b) => [b.id, b.metin.length, b.kisaltildi])).toEqual([["a", 30_000, false], ["b", 30_000, false], ["c", 60_000, false]]);
   });
 
-  it("skips the rest when fewer than 501 characters remain", () => {
-    const sonuc = belgeButcesi(
-      [
-        { id: "a", metin: metin(10_000) },
-        { id: "b", metin: metin(10_000) },
-        { id: "c", metin: metin(10_000) },
-      ],
-      20_400,
-    );
-    expect(sonuc.atlanan).toEqual(["c"]);
-    expect(sonuc.alinan.map((b) => b.kisaltildi)).toEqual([false, false]);
+  it("nobody is dropped for a small budget: each document gets a share, shortened", () => {
+    const sonuc = belgeButcesiAdil([{ id: "a", metin: metin(10_000) }, { id: "b", metin: metin(10_000) }, { id: "c", metin: metin(10_000) }], 20_400);
+    expect(sonuc.atlanan).toEqual([]);
+    expect(sonuc.alinan.map((b) => b.kisaltildi)).toEqual([true, true, true]);
+    expect(sonuc.alinan.reduce((t, b) => t + b.metin.length, 0)).toBeLessThanOrEqual(20_400);
   });
 
-  it("gives the remainder to the next document when the remainder still fits", () => {
-    const sonuc = belgeButcesi(
-      [
-        { id: "a", metin: metin(30_000) },
-        { id: "b", metin: metin(10_000) },
-      ],
-      30_000,
-      25_000,
-    );
-    expect(sonuc.alinan.map((b) => [b.metin.length, b.kisaltildi])).toEqual([
-      [25_000, true],
-      [5_000, true],
-    ]);
-    expect(sonuc.atlanan).toEqual([]);
+  it("the remainder goes to the longer document; a share under 500 characters is named, not read", () => {
+    const sonuc = belgeButcesiAdil([{ id: "a", metin: metin(30_000) }, { id: "b", metin: metin(10_000) }], 30_000, 25_000);
+    expect(sonuc.alinan.map((b) => [b.id, b.metin.length <= 25_000, b.kisaltildi])).toEqual([["a", true, true], ["b", true, false]]);
+    expect(belgeButcesiAdil([{ id: "a", metin: metin(10_000) }, { id: "b", metin: metin(10_000) }], 600).atlanan).toEqual(["a", "b"]);
   });
 
   it("returns empty lists for no documents", () => {
-    expect(belgeButcesi([])).toEqual({ alinan: [], atlanan: [] });
+    expect(belgeButcesiAdil([])).toEqual({ alinan: [], atlanan: [] });
   });
 });
 
