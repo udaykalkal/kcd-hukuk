@@ -47,9 +47,9 @@ const A1: KanunSatiri = {
   kural: "Kanun numarası ile kısa adı eşleşir: 6098 TBK · 4721 TMK · 6100 HMK · 2004 İİK · 5237 TCK · 5271 CMK · 6102 TTK · 4857 İş K. · 2577 İYUK · 6325 HUAK · 6502 TKHK. “6100 sayılı TBK” bir hatadır.",
   kaynak: "Kanunların kendileri",
   kanunlar: [
-    { no: "6098", kisa: "TBK" }, { no: "4721", kisa: "TMK" }, { no: "6100", kisa: "HMK" }, { no: "2004", kisa: "İİK" },
-    { no: "5237", kisa: "TCK" }, { no: "5271", kisa: "CMK" }, { no: "6102", kisa: "TTK" }, { no: "4857", kisa: "İş K." },
-    { no: "2577", kisa: "İYUK" }, { no: "6325", kisa: "HUAK" }, { no: "6502", kisa: "TKHK" },
+    { no: "6098", kisa: "TBK" }, { no: "4721", kisa: "TMK" }, { no: "6100", kisa: "HMK" }, { no: "2004", kisa: "İİK" }, // katman: baslik-degil
+    { no: "5237", kisa: "TCK" }, { no: "5271", kisa: "CMK" }, { no: "6102", kisa: "TTK" }, { no: "4857", kisa: "İş K." }, // katman: baslik-degil
+    { no: "2577", kisa: "İYUK" }, { no: "6325", kisa: "HUAK" }, { no: "6502", kisa: "TKHK" }, // katman: baslik-degil
   ],
   ...BEKLEYEN,
 };
