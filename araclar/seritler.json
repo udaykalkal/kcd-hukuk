@@ -86,7 +86,8 @@
           "src/alan/hukuk/**",
           "src/servis/resmiOran.ts",
           "src/veri/**",
-          "src/oturum/komutKos.ts"
+          "src/oturum/komutKos.ts",
+          "src/alan/hesap/**"
         ],
         "haric": [
           "src/alan/hukuk/kontrolKurallari.ts",
