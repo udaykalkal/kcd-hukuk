@@ -32,9 +32,6 @@ export const DOSYA_SEKMELERI: SekmeTablosu = {
   sekmeler: ["ozet", "hazirlik", "belgeler", "is", "mali", "gecmis", "bilgiler"].map((id) => ({ id, ad: id })),
 };
 
-/** The parameters other places already use for their tabs (their own readers stay): one list, so no two places clash. */
-export const BASKA_SEKME_PARAMETRELERI = { mali: "s", muvekkil: "s", ayarlar: "g" } as const;
-
 /** The tab an address names, or null when it names none (or one that does not exist). */
 export function sekmeOku(hash: string, t: SekmeTablosu): string | null {
   const id = new URLSearchParams(hash.split("?")[1] ?? "").get(t.param);

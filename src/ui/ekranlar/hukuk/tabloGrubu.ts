@@ -15,3 +15,9 @@ export function tabloGrubu(ad: string): TabloGrubu {
   for (const [grup, adlar] of Object.entries(GRUP_ADLARI)) if (adlar.has(ad)) return grup as TabloGrubu;
   return "Diğer";
 }
+
+/**
+ * The two flat tariff tables (AAÜT, arabuluculuk): no calculation or form reads them any more (the dated tariff tables
+ * replaced them), so the administrator's list does not offer them. Their stored data stays untouched in the connection file.
+ */
+export const LISTEDE_GIZLI: ReadonlySet<string> = new Set(["aaut", "arabuluculuk"]);
