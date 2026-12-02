@@ -69,6 +69,53 @@
 /* 19-UB-10: a rule no lawyer has confirmed yet: one amber line above the date */
 .hk-onay-uyari { margin: 0 0 var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--warn-wash); color: var(--warn); font-size: var(--fs-13); }
 
+/* 20-UB-04 / 20-UB-10: the decision sheet for rate proposals (side sheet) */
+.ok-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); }
+.ok-ileti { margin: 0 0 var(--s-3); color: var(--ink-2); }
+.ok-bos { margin: var(--s-6) 0; text-align: center; color: var(--ink-2); }
+.ok-grup { margin-bottom: var(--s-6); }
+.ok-gb { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
+.ok-gb h3, .ok-kb { margin: 0; font-size: var(--fs-14); font-weight: var(--w-600); }
+.ok-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ok-satir, .ok-liste > li { padding: var(--s-3) 0; border-top: 1px solid var(--line); min-width: 0; }
+.ok-liste > li:first-child { border-top: 0; }
+.ok-ust1 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.ok-donem { font-weight: var(--w-600); overflow-wrap: anywhere; }
+.ok-degisim { color: var(--ink); white-space: nowrap; }
+.ok-kaynakmetni { margin: var(--s-1) 0 0; overflow-wrap: anywhere; }
+.ok-hesap { margin-top: var(--s-1); }
+.ok-hesap summary { cursor: pointer; font-size: var(--fs-13); color: var(--ink-2); }
+.ok-eylem, .ok-duzelt .btn-row { display: flex; gap: var(--s-2); margin-top: var(--s-2); flex-wrap: wrap; }
+.ok-duzelt { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+.ok-kaynak { margin-bottom: var(--s-6); }
+.ok-kb { margin-bottom: var(--s-2); }
+.ok-tik { display: flex; align-items: flex-start; gap: var(--s-3); cursor: pointer; }
+.ok-tik input { margin-top: var(--s-1); }
+.ok-metin { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex: 1; flex-wrap: wrap; min-width: 0; }
+.ok-alinti { display: block; margin: var(--s-1) 0 0 calc(var(--s-3) + 16px); overflow-wrap: anywhere; }
+.rt-alt { display: flex; gap: var(--s-4); margin: 0; }
+
+/* 20-UB-05: the one table editor (side sheet) */
+.ty-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
+.ty-b { margin: 0; font-size: var(--fs-14); font-weight: var(--w-600); }
+.ty-liste { list-style: none; margin: 0 0 var(--s-6); padding: 0; }
+.ty-satir { padding: var(--s-3) 0; border-top: 1px solid var(--line); display: grid; gap: var(--s-2); min-width: 0; }
+.ty-liste > .ty-satir:first-child { border-top: 0; }
+.ty-satir-ust { display: flex; align-items: baseline; gap: var(--s-3); }
+.ty-satir-ust .ty-ad { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ty-ad { overflow-wrap: anywhere; }
+.ty-duzelt { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.ty-duzelt .input { width: 8rem; }
+.ty-bos { color: var(--ink-2); margin: var(--s-4) 0 var(--s-6); }
+.ty-form { display: grid; gap: var(--s-3); border-top: 1px solid var(--line); padding-top: var(--s-4); margin-top: var(--s-4); }
+.ty-iki { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+@media (max-width: 599px) { .ty-iki { grid-template-columns: 1fr; } }
+.ty-deger { display: flex; align-items: center; gap: var(--s-3); }
+.ty-deger .input { flex: 1; min-width: 0; }
+.ty-onizleme { margin: 0; color: var(--ink-2); }
+.ty-alt { margin: var(--s-4) 0 0; }
+.ot-neden { margin: var(--s-1) 0 0 calc(var(--s-3) + 16px); color: var(--ink-2); }
+.ot-metin { margin: var(--s-1) 0 0 calc(var(--s-3) + 16px); overflow-wrap: anywhere; }
 /* 20-UB-01: the file on a calculator: one quiet line, opened only when asked */
 .hb-seridi { display: grid; gap: var(--s-2); justify-items: start; }
 .hb-ipucu { margin: 0; }

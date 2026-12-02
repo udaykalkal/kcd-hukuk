@@ -337,8 +337,8 @@ describe("Bugün", () => {
     ac(t);
     const gundem = await screen.findByRole("complementary", { name: "Hukuki gündem" });
     expect(await within(gundem).findByText("Hukuk Muhakemeleri Kanunu değişikliği")).toBeTruthy();
-    expect(gundem.textContent).toContain("Resmî Gazete · 23.11.2026");
-    const basliklar = within(gundem).getAllByRole("listitem").map((x) => x.textContent ?? "");
+    expect(gundem.textContent).toContain("23.11.2026"); // 20-UB-09: each title sits under its day
+    const basliklar = within(gundem).getAllByRole("listitem").map((x) => x.textContent ?? "").filter((x) => !/^\d{2}\.\d{2}\.\d{4}$/.test(x));
     expect(basliklar[0]).toContain("Yargıtay ilamı");
     expect(within(gundem).getByRole("link", { name: "Tümü" }).getAttribute("href")).toBe("#hukuk");
   });
@@ -372,14 +372,14 @@ describe("Bugün", () => {
     expect(within(gundem).queryByText(/Üniversitesi/)).toBeNull();
   });
 
-  it("Hukuki gündem says 'Bugün ilgili yayın yok' when nothing matches", async () => {
+  it("Hukuki gündem says the one-line empty state when nothing matches in two weeks (was: Bugün ilgili yayın yok)", async () => {
     vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [{ id: "m0", tarih: "2026-11-23", baslik: "Üniversitesi Önlisans ve Lisans Eğitim-Öğretim Yönetmeliği", bolum: "Yürütme ve idare", tur: "Yönetmelik", konular: [] }] });
     const t = await hazir();
     ac(t);
-    expect(await screen.findByText("Bugün ilgili yayın yok")).toBeTruthy();
+    expect(await screen.findByText("Son iki haftada büroyu ilgilendiren yayın yok")).toBeTruthy();
   });
 
-  it("Hukuki gündem says the service's own sentence when the gazette cannot be read, and 'Bugün ilgili yayın yok' when empty", async () => {
+  it("Hukuki gündem says the service's own sentence when the gazette cannot be read, and the one-line empty state when empty", async () => {
     vi.mocked(gazeteGetir).mockResolvedValue({ ok: false, metin: "Resmî Gazete şu an okunamadı." });
     const t = await hazir();
     ac(t);
@@ -387,7 +387,7 @@ describe("Bugün", () => {
     cleanup();
     vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [] });
     ac(t);
-    expect(await screen.findByText("Bugün ilgili yayın yok")).toBeTruthy();
+    expect(await screen.findByText("Son iki haftada büroyu ilgilendiren yayın yok")).toBeTruthy();
   });
 
   it("the data-findings line is shown to the yönetici only", async () => {

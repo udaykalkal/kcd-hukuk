@@ -2,20 +2,18 @@ import { selam } from "../../../cekirdek/selam";
 import { AnahtarUyarisi } from "./AnahtarUyarisi";
 import { gazeteGrupla } from "./gazeteGruplari";
 import { MakineKarti } from "./MakineKarti";
-import { OranBildirimi } from "./OranBildirimi";
+import { GUNDEM_BOS, useGundem14 } from "../hukuk/gundem14";
 import { OranOzetiSatiri } from "../hukuk/oranOzeti";
 import { VekaletUyarisi } from "./VekaletUyarisi";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
 import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
-import { gundemSirala } from "../../../alan/hukuk/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
-import { sahteGazeteAcik, sahteGazeteGetir } from "../../../oturum/sahteGazete";
-import { gazeteGetir, maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
+import { maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
@@ -53,10 +51,6 @@ function eylemTuru(x: Satir): EylemTuru {
 }
 
 const TUR_ETIKET: Record<Satir["tur"], string> = { durusma: "Duruşma", sure: "Süre", toplanti: "Toplantı", gorev: "Görev", arabuluculuk: "Arabuluculuk" };
-type Gazete =
-  | { faz: "okunuyor" }
-  | { faz: "hata"; metin: string }
-  | { faz: "hazir"; tarih: string; maddeler: GazeteMadde[] };
 
 /**
  * The morning page: what I have today and in the next two weeks (durusma, süre, meeting, görev), what is overdue, and
@@ -77,7 +71,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const [gecikenAcik, setGecikenAcik] = useState(false);
   const [gozdenAcik, setGozdenAcik] = useState(false);
   const [eskiSayi, setEskiSayi] = useState(SAYFA_ESIK);
-  const [gazete, setGazete] = useState<Gazete>({ faz: "okunuyor" });
+  const gazete = useGundem14(simdi);
   const [gazeteAcik, setGazeteAcik] = useState<ReadonlySet<string>>(new Set());
   // what was finished on this page stays on it, struck through, until the page is left; then it leaves the open lists
   const [yapilan, setYapilan] = useState<Readonly<Record<string, { satir: Satir; bolum: string; gun: string; sira: number }>>>({});
@@ -93,19 +87,6 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const p = { simdi, filtre, gorulen, rehber, baslangic };
   const gunIso = bugunIso(simdi);
 
-  useEffect(() => {
-    let iptal = false;
-    setGazete({ faz: "okunuyor" });
-    // The made-up office build has no relay and no network: the service answers with its own refusal instead of a failed request.
-    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? (sahteGazeteAcik(location.search) ? sahteGazeteGetir(gunIso) : () => Promise.reject(new Error("no network"))) : fetch;
-    void gazeteGetir(gunIso, import.meta.env.DEV, getir).then((s) => {
-      if (iptal) return;
-      setGazete(s.ok ? { faz: "hazir", tarih: s.tarih, maddeler: s.maddeler } : { faz: "hata", metin: s.metin });
-    });
-    return () => {
-      iptal = true;
-    };
-  }, [gunIso]);
 
   const secimDegis = (f: "benim" | "herkes") => {
     setFiltre(f);
@@ -153,7 +134,15 @@ export function Bugun({ simdi }: { simdi: Date }) {
   bosKapat();
 
   // what the office's practice areas make relevant, by the one function Hukuk › Gündem also uses
-  const gundemSirali = gazete.faz === "hazir" ? gundemSirala(gazete.maddeler).filter((x) => x.ilgili).slice(0, GUNDEM_SINIR).map((x) => x.madde) : [];
+  // 20-UB-09: today and the last two weeks, newest day first, the titles that concern the office; the card holds at most GUNDEM_SINIR of them
+  const gundemGunleri = (() => {
+    let kalan = GUNDEM_SINIR;
+    return gazete.gunler.flatMap((d) => {
+      const m = d.maddeler.slice(0, Math.max(0, kalan));
+      kalan -= m.length;
+      return m.length > 0 ? [{ gun: d.gun, maddeler: m }] : [];
+    });
+  })();
 
   const hatirla = (x: Satir, bolum: string, sira: number) => (r: EylemSonucu) =>
     setYapilan((m) => {
@@ -223,7 +212,6 @@ export function Bugun({ simdi }: { simdi: Date }) {
       <VekaletUyarisi bugun={gunIso} />
       <MakineKarti />
       {yonetici && o.magaza ? <AnahtarUyarisi /> : null}
-      {yonetici && o.magaza ? <OranBildirimi /> : null}
       {!yonetici && o.magaza ? <OranOzetiSatiri /> : null}
       {kartlar.length > 0 ? (
         <RakamKarti etiket="Özet">
@@ -301,11 +289,11 @@ export function Bugun({ simdi }: { simdi: Date }) {
           <div className="card-b">
             {gazete.faz === "okunuyor" ? <p className="small muted">Okunuyor…</p> : null}
             {gazete.faz === "hata" ? <p className="small muted" role="status">{gazete.metin}</p> : null}
-            {gazete.faz === "hazir" ? <p className="small muted">Resmî Gazete · {trGun(gazete.tarih)}</p> : null}
-            {gazete.faz === "hazir" && gundemSirali.length === 0 ? <p className="small muted">Bugün ilgili yayın yok</p> : null}
-            {gundemSirali.length > 0 ? (
-              <ul className="bg-gl">
-                {gazeteGrupla(gundemSirali).map((o) => {
+            {gazete.faz === "hazir" && gundemGunleri.length === 0 ? <p className="small muted">{GUNDEM_BOS}</p> : null}
+            {gundemGunleri.map((gunluk) => (
+              <ul className="bg-gl" key={gunluk.gun} aria-label={`Resmî Gazete ${trGun(gunluk.gun)}`}>
+                <li className="bg-gun small muted">{trGun(gunluk.gun)}</li>
+                {gazeteGrupla(gunluk.maddeler).map((o) => {
                   const satir = (m: GazeteMadde) => {
                     const adres = maddeBaglantisi(m);
                     const ic = (
@@ -338,7 +326,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
                   );
                 })}
               </ul>
-            ) : null}
+            ))}
           </div>
         </aside>
       </div>

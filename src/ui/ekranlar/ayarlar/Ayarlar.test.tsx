@@ -103,7 +103,7 @@ describe("Ayarlar: the four pages", () => {
   it("Ofis: team, office profile, the Drive folders, the calendar and the office's tools", async () => {
     await ac();
     git(/Ofis/);
-    await waitFor(() => expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Toplu içe aktar"]));
+    await waitFor(() => expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Avukat onayları", "Toplu içe aktar"]));
     expect(kartlar()).toEqual(OFIS_KARTLARI);
     const drive = within(screen.getByRole("region", { name: "Drive" }));
     expect(drive.getByText("Yazılır")).toBeTruthy();
@@ -116,7 +116,7 @@ describe("Ayarlar: the four pages", () => {
     git(/Ofis/);
     await screen.findByRole("region", { name: "Ofis araçları" });
     await new Promise((r) => setTimeout(r, 20));
-    expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları"]);
+    expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Avukat onayları"]);
     expect(screen.queryByText("Toplu içe aktar")).toBeNull();
   });
 
@@ -309,7 +309,7 @@ describe("Veri ve bakım: the state of the records", () => {
 });
 
 describe("Ayarlar: Görünüm", () => {
-  it("offers the five looks, marks the chosen one and hands the new choice up", async () => {
+  it("offers the six looks (Klasik mavi after Gökyüzü, R-DS-1), marks the chosen one and hands the new choice up", async () => {
     const secilen: Tercih[] = [];
     const k = await kur({}, undefined, { yonetici: true, dava: kirli });
     render(
@@ -319,7 +319,7 @@ describe("Ayarlar: Görünüm", () => {
     );
     const grup = await screen.findByRole("group", { name: "Görünüm" });
     const dugmeler = within(grup).getAllByRole("button");
-    expect(dugmeler.map((b) => b.querySelector(".ad")?.textContent)).toEqual(["Gökyüzü", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
+    expect(dugmeler.map((b) => b.querySelector(".ad")?.textContent)).toEqual(["Gökyüzü", "Klasik mavi", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
     expect(within(grup).getByRole("button", { name: /Lagün/ }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(grup).getByRole("button", { name: /Zümrüt/ }));
     expect(secilen.at(-1)?.palet).toBe("zumrut");

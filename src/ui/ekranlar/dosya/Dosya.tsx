@@ -28,6 +28,8 @@ import { DosyaDuzenleSayfasi } from "./DosyaDuzenleSayfasi";
 import { DurumPenceresi } from "./DurumPenceresi";
 import { DosyaGecmis } from "./DosyaGecmis";
 import { DosyaMali } from "./DosyaMali";
+import { BorcluOdemeleri } from "./BorcluOdemeleri";
+import { duzNotlar } from "./notSuzgeci";
 import { DriveListesi } from "./DriveListesi";
 import { IsBlok, KAPALI_DURUM } from "./IsBlok";
 import { DosyaBirlestir } from "./DosyaBirlestir";
@@ -80,6 +82,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [cikti, setCikti] = useState(false);
+  const [borcluForm, setBorcluForm] = useState(false);
   const [rapor, setRapor] = useState(false);
   const yeniKayit = useYeni();
   const [birlestirFormu, setBirlestirFormu] = useState(false);
@@ -173,7 +176,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     metin: dosyaEmsalMetni({
       alanlar: [["Dosya türü", tur], ["Konu", hucre(satir, "konu")], ["Mahkeme", hucre(satir, "merci")], ["Aşama", asama], ["Durum", durum]],
       ozet: dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)?.metin ?? "",
-      notlar: dosyaNotlari(okuma?.notlar, kayit, okuma?.emekli).map((n) => n.metin),
+      notlar: duzNotlar(dosyaNotlari(okuma?.notlar, kayit, okuma?.emekli)).map((n) => n.metin),
     }),
     adlar: [hucre(satir, "muvekkil"), hucre(satir, "karsi")].filter(Boolean),
   };
@@ -279,7 +282,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           durusmalar={durusmalar}
           sureler={sureGorunum(sureler, kayit, gun, sureli, null, tur).acik}
           gorevler={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr")))}
-          notlar={dosyaNotlari(okuma?.notlar, kayit, okuma?.emekli).slice(-3)}
+          notlar={duzNotlar(dosyaNotlari(okuma?.notlar, kayit, okuma?.emekli)).slice(-3)}
           para={o.magaza && muvNo ? kapanisParasi(muvekkilMalisi(o.magaza, muvNo, gun), kayit) : []}
           ozet={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)?.metin ?? ""}
           bugunMetni={gunMetni(gun)}
@@ -334,6 +337,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 ozette: sekme === "ozet",
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
+                ...(tur === "icra" ? { onBorcluOdemesi: () => { setSekme("mali"); setBorcluForm(true); } } : {}),
                 akilli,
                 onAkilli: akilliAc,
               }}
@@ -397,7 +401,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             ) : null}
               </div>
             ) : null}
-            {sekme === "mali" ? <DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} /> : null}
+            {sekme === "mali" ? <><DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} />{tur === "icra" ? <BorcluOdemeleri dosya={kayit} simdi={simdi} acik={borcluForm} onAc={() => setBorcluForm(true)} onKapat={() => setBorcluForm(false)} /> : null}</> : null}
             {sekme === "gecmis" ? <DosyaGecmis kayitNo={kayit} /> : null}
             {sekme === "bilgiler" ? (
               <div className="dy-bilgi-sekme">
