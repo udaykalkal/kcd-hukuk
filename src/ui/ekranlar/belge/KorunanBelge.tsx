@@ -188,12 +188,16 @@ export function KorunanBelge({
         </p>
       </header>
       <div className="btn-row">
-        <button className="btn" aria-pressed={!isAkisi} onClick={() => setIsAkisi(false)}>
-          Alanları düzenle
-        </button>
-        <button className="btn" aria-pressed={isAkisi} onClick={() => setIsAkisi(true)}>
-          İş akışı ve sürümler
-        </button>
+        {/* one quiet link to the other view; the fields come first (point 9) */}
+        {isAkisi ? (
+          <button className="btn link" onClick={() => setIsAkisi(false)}>
+            Alanları düzenle
+          </button>
+        ) : (
+          <button className="btn link" onClick={() => setIsAkisi(true)}>
+            İş akışı ve sürümler
+          </button>
+        )}
         {onKapat && (
           <button className="btn ghost" onClick={onKapat}>
             Kapat
