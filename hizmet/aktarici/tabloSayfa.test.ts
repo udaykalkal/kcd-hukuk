@@ -155,6 +155,21 @@ describe("the session on the database plug (the same behaviours as the session t
     expect(r.firestore.commitler().length).toBeGreaterThan(0); // the seeding only: reading writes nothing
   });
 
+  it("19-S-04: after a restore and a second whole import (the versioned path) the page session reads the same office, saves, and a fresh session sees it", async () => {
+    const a = await dbOturumu();
+    const once = await a.goruntu();
+    // a restore writes every workbook of the store back whole; a second import does the same for one of them
+    const anlik = await a.r.depo.anlik("canli");
+    expect((await a.r.depo.geriYaz("canli", "yonetici", anlik)).ok).toBe(true);
+    expect((await a.r.depo.dosyaYaz("canli", SAHTE_DOSYA.dosya as string, "yonetici", anlik.get(SAHTE_DOSYA.dosya as string))).ok).toBe(true);
+    expect(await a.goruntu()).toEqual(once);
+    expect((await a.o.komut("dosyaAlanDuzenle", { komutId: "r1", dosya: "D-0118", alan: "karsi", deger: "R Ltd." })).yanit.durum).toBe("yazildi");
+    const taze = sheetsDb(a.r.baskaGetir());
+    const sutun = ((await a.tab(SAHTE_DOSYA.dosya as string, "DAVALAR"))[0] ?? []).indexOf("KARŞI TARAF");
+    const t = await taze.oku(SAHTE_DOSYA.dosya as string, "'DAVALAR'");
+    expect(t.ok && (t.deger as Deger[][])[1]?.[sutun]).toBe("R Ltd.");
+  });
+
   it("connecting in database mode is at most 3 relay calls (it was 14)", async () => {
     const { r } = await dbOturumu();
     expect(r.istekSayisi()).toBeGreaterThan(0);
