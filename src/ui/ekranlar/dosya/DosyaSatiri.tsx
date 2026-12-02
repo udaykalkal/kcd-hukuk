@@ -98,8 +98,7 @@ export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bu
     </>
   );
   const href = adres(r, false);
-  const serit = dosyaSerit(r.durum);
-  const sinif = `dd-kart t-${serit ?? "tas"}${serit ? "" : " ls-serit-yok"}`;
+  const sinif = "dd-kart t-tas ls-serit-yok";
   return href ? <a className={sinif} href={href}>{ic}</a> : <div className={sinif}>{ic}</div>;
 }
 

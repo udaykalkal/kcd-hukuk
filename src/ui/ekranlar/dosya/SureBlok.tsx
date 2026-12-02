@@ -36,7 +36,10 @@ export function SureBlok({
   tur = "dava",
   kapaliBasla = false,
   geriAlinan,
+  akilliGizle = false,
 }: {
+  /** The file page already has the smart button in its header: the row does not repeat it. */
+  akilliGizle?: boolean;
   /** On the dosya page the calculator stays folded until the lawyer asks for it ("Süre ekle"). */
   kapaliBasla?: boolean;
   dosyaNo: string;
@@ -81,7 +84,7 @@ export function SureBlok({
                   baslik={s.baslik}
                   alt={<><span className="num">{gunYaz(s.guvenli)}</span>{s.guvenli === s.sonGun ? " · Son gün aynı" : ` · Son gün ${gunYaz(s.sonGun)}`}</>}
                   sag={<Kapsul ton="sure">{s.kalanGun < 0 ? `${-s.kalanGun} gün geçti` : s.kalanGun === 0 ? "Bugün son gün" : `${s.kalanGun} gün kaldı`}</Kapsul>}
-                  eylemler={s.kayitNo ? <KayitEylemleri tur="sure" kayitNo={s.kayitNo} baslik={s.baslik} dosya={dosyaNo} simdi={simdi} onDegisti={(r) => r === "tamam" && setYapilan((m) => ({ ...m, [s.kayitNo]: { baslik: s.baslik, gun } }))} /> : null}
+                  eylemler={s.kayitNo ? <KayitEylemleri tur="sure" akilliEylemiGizle={akilliGizle} kayitNo={s.kayitNo} baslik={s.baslik} dosya={dosyaNo} simdi={simdi} onDegisti={(r) => r === "tamam" && setYapilan((m) => ({ ...m, [s.kayitNo]: { baslik: s.baslik, gun } }))} /> : null}
                 />
               ))}
               {Object.entries(yapilan).filter(([no]) => !gorunum.acik.some((s) => s.kayitNo === no)).map(([no, y]) => (
