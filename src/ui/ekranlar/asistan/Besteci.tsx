@@ -123,6 +123,26 @@ export function Besteci(p: BesteciProps) {
     return () => document.removeEventListener("mousedown", disarida);
   }, [menuAcik]);
 
+  // Escape closes the innermost layer of the box (the list, else the documents behind the count) and is told to the page as handled,
+  // so a side sheet's own Escape does not also close the whole panel; the list is drawn outside the panel, so the panel cannot see it
+  useEffect(() => {
+    if (!menuAcik && !kaynakGoster) return;
+    const tus = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const hedef = e.target as Element | null;
+      const icinde = !hedef || hedef === document.body || hedef === document.documentElement || (kok.current?.contains(hedef) ?? false) || (hedef.closest?.(".bst-katman") ?? null) !== null;
+      if (!icinde) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (menuAcik) menuKapat();
+      else setKaynakGoster(false);
+    };
+    document.addEventListener("keydown", tus, true);
+    return () => document.removeEventListener("keydown", tus, true);
+    // `menuKapat` only sets state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuAcik, kaynakGoster]);
+
   /** The typed slash word leaves the text when a line is chosen (the rest of the text stays as typed). */
   function slashiTemizle() {
     if (!anahtar) return;

@@ -84,6 +84,19 @@ describe("18-A-01 the composer", () => {
     fireEvent.keyDown(document, { key: "Escape" });
   });
 
+  it("20-UA-05: Escape pressed while the focus is on ＋ closes the list and nothing else (a side sheet's own Escape is told it was handled)", async () => {
+    await kur();
+    const arti = screen.getByRole("button", { name: "Kaynak ekle" });
+    fireEvent.click(arti);
+    expect(screen.getByRole("menu", { name: "Kaynak ekle" })).toBeTruthy();
+    arti.focus();
+    // `fireEvent` answers false when the page cancelled the key: that is what keeps a panel's own Escape from closing the whole panel
+    expect(fireEvent.keyDown(arti, { key: "Escape" })).toBe(false);
+    expect(screen.queryByRole("menu", { name: "Kaynak ekle" })).toBeNull();
+    // with no layer open the key is left alone
+    expect(fireEvent.keyDown(arti, { key: "Escape" })).toBe(true);
+  });
+
   it("/ozetle and /özetle offer the same commands; arrows move and Esc closes leaving the text", async () => {
     await kur();
     yaz("/ozetle");

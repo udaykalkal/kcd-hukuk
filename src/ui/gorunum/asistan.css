@@ -257,7 +257,7 @@
 /* the folder's proposed documents, said before anything is read */
 .bst-oneri { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .bst-oneri-baslik { height: auto; padding: 0; color: var(--ink-2); font-size: var(--fs-13); font-weight: var(--w-400); white-space: normal; text-align: left; }
-.bst-oneri-liste { align-self: stretch; margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); max-height: 240px; overflow: auto; }
+.bst-oneri-liste { align-self: stretch; margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); max-height: clamp(96px, calc(100dvh - 420px), 240px); overflow: auto; }
 .bst-oneri-liste ul { margin: 0; padding: 0; list-style: none; }
 .bst-oneri-liste label { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) 0; min-width: 0; overflow-wrap: anywhere; }
 .bst-oneri-tarih { margin-left: auto; color: var(--ink-3); font-size: var(--fs-13); flex: none; }
@@ -332,3 +332,6 @@
 .as2-kaynak-metin { margin: var(--s-1) 0 0; padding: 0; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
 
 .as2-kaynak-metin mark { padding: 0 1px; border-radius: var(--r-xs); background: var(--accent-wash); color: var(--ink); }
+
+/* 2.20-UA-05: with the documents behind the count open, the box is as tall as it needs and never scrolls inside itself (its privacy line was cut); the list of documents is the part that scrolls */
+.ag-sade:has(.bst-kaynaklar) .ag-yazim.ag-yazim { max-height: none; overflow: visible; }
