@@ -1,6 +1,5 @@
 import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
-import { digerHesap, isCezaHesabi } from "../../../servis/hesapIsCeza";
-import { HESAP_GRUPLARI } from "./katalog";
+import { hesapNotunuCoz } from "../../../servis/hesapSonuc";
 
 /** A calculation read back from the note it was saved as. */
 export interface KayitliHesap {
@@ -10,29 +9,16 @@ export interface KayitliHesap {
   girdi: Record<string, string>;
   /** The saved result line ("Sonuç: …"), kept to stand beside the new one. */
   eskiSonuc: string;
+  /** The rows of the module forms' lists, when the opener has them (a note keeps none). */
+  listeler?: Record<string, string[][]>;
 }
 
 /**
- * The note GenelHesap saves is plain text: "<name> hesabı", "Sonuç: …", then one "<label> = <value>" line per input. This reads
- * those lines back, so the same calculator can be opened with the same inputs. Another kind of note gives null; nothing is guessed.
+ * A saved calculation read back from its note (all 74 calculators, the one format of `hesapNotu`): the calculator and the
+ * typed fields. Another kind of note gives null; nothing is guessed. Switches written "evet" start as yes.
  */
 export function kayitliHesabiCoz(metin: string): KayitliHesap | null {
-  const satirlar = metin.split("\n");
-  const ilk = (satirlar[0] ?? "").trim();
-  if (!ilk.endsWith(" hesabı")) return null;
-  const ad = ilk.slice(0, -" hesabı".length);
-  const kart = HESAP_GRUPLARI.flatMap((g) => g.var).find((k) => k.ad === ad);
-  const tanim = kart ? (isCezaHesabi(kart.id) ?? digerHesap(kart.id)) : undefined;
-  if (!kart || !tanim) return null;
-  const girdi: Record<string, string> = {};
-  for (const s of satirlar.slice(1)) {
-    const i = s.indexOf(" = ");
-    if (i < 1) continue;
-    const alan = tanim.alanlar.find((a) => a.etiket === s.slice(0, i).trim());
-    if (alan) girdi[alan.ad] = s.slice(i + 3).trim();
-  }
-  if (Object.keys(girdi).length === 0) return null;
-  return { id: kart.id, girdi, eskiSonuc: (satirlar.find((s) => s.startsWith("Sonuç: ")) ?? "").slice("Sonuç: ".length) };
+  return hesapNotunuCoz(metin);
 }
 
 export const tabloAdi = (tablo: string): string => RESMI_TABLOLAR.find((t) => t.ad === tablo)?.baslik ?? "Resmî tablo";

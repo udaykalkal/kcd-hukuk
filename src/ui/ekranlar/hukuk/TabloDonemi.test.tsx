@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
@@ -58,6 +58,7 @@ describe("16-U-04 · dated tables on the result card", () => {
     await kidemAc(t, "15.09.2026");
     fireEvent.change(screen.getByLabelText("Aylık giydirilmiş brüt ücret"), { target: { value: "30000" } });
     fireEvent.change(screen.getByLabelText("İşe giriş tarihi"), { target: { value: "01.01.2020" } });
+    fireEvent.click(within(screen.getByText("Damga vergisi oranı (%)").closest(".fk-s") as HTMLElement).getByRole("button", { name: "Bu hesapta farklı değer kullan" }));
     fireEvent.change(screen.getByLabelText("Damga vergisi oranı (%)"), { target: { value: "0,759" } });
     fireEvent.click(await screen.findByRole("button", { name: "Paragraf olarak kopyala" }));
     await waitFor(() => expect(yaz).toHaveBeenCalled());
