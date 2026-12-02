@@ -67,6 +67,13 @@ describe.each(PALETLER)("palette %s", (ad) => {
       }
     });
 
+    it("19-SON-02: keeps the accent's text readable on its own 12 % tint (the secondary button), over the canvas and the surface", () => {
+      const dolgu = al(blk, "--accent-fill");
+      for (const zemin of [canvas, yuzey]) {
+        for (const oran of [0.12]) expect(karsit(al(blk, "--accent"), karisim(dolgu, zemin, oran)), `accent on ${oran} tint over ${zemin}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
     it("keeps the filled button's text at 4.5:1 on the accent", () => {
       expect(karsit(al(ORTAK, "--on-accent"), al(blk, "--accent"))).toBeGreaterThanOrEqual(4.5);
     });

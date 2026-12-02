@@ -204,7 +204,7 @@
 
 /* Lagün */
 :root[data-palet="lagun"], [data-palet="lagun"]:not(:root) {
-  --accent: light-dark(#00788D, #5DE6FF);  --accent-fill: light-dark(#30B0C7, #40C8E0);
+  --accent: light-dark(#007185, #5DE6FF);  --accent-fill: light-dark(#30B0C7, #40C8E0);
   --accent-solid: light-dark(#078096, #40C8E0);
   --ton-deniz: light-dark(#0071A4, #70D7FF);  --ton-deniz-fill: light-dark(#32ADE6, #64D2FF);
   --ton-kiremit: light-dark(#D30F45, #FF6482);  --ton-kiremit-fill: light-dark(#FF2D55, #FF375F);
@@ -216,7 +216,7 @@
 
 /* Zümrüt */
 :root[data-palet="zumrut"], [data-palet="zumrut"]:not(:root) {
-  --accent: light-dark(#207C37, #30DB5B);  --accent-fill: light-dark(#34C759, #30D158);
+  --accent: light-dark(#1F7735, #30DB5B);  --accent-fill: light-dark(#34C759, #30D158);
   --accent-solid: light-dark(#22843A, #30D158);
   --ton-deniz: light-dark(#00788D, #5DE6FF);  --ton-deniz-fill: light-dark(#30B0C7, #40C8E0);
   --ton-kiremit: light-dark(#D70015, #FF6961);  --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
@@ -228,7 +228,7 @@
 
 /* Alacakaranlık */
 :root[data-palet="alacakaranlik"], [data-palet="alacakaranlik"]:not(:root) {
-  --accent: light-dark(#3634A3, #7D7AFF);  --accent-fill: light-dark(#5856D6, #5E5CE6);
+  --accent: light-dark(#3634A3, #8481FF);  --accent-fill: light-dark(#5856D6, #5E5CE6);
   --accent-solid: light-dark(#5856D6, #7D7AFF);
   --ton-deniz: light-dark(#3634A3, #7D7AFF);  --ton-deniz-fill: light-dark(#5856D6, #5E5CE6);
   --ton-kiremit: light-dark(#D70015, #FF6961);  --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
