@@ -166,10 +166,10 @@ describe("Müvekkil page: header and numbers", () => {
     expect(sekme(/^Takvim/).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("the next date is said under the name", () => {
+  it("19-F1-05 (point 9): the next date is said once, in Yaklaşanlar and the Yaklaşan duruşma tile; no strip repeats it under the name", () => {
     ac("M-0001");
-    expect(document.querySelector(".dyh-siradaki")?.textContent).toContain("25.11.2026");
-    expect(document.querySelector(".dyh-siradaki")?.textContent).toContain("D-0001");
+    expect(document.querySelector(".dyh-siradaki")).toBeNull();
+    expect(document.querySelector('ul[aria-label="Yaklaşanlar"]')?.textContent).toContain("25.11.2026");
   });
 
   it("an unknown number says so and leads back to the list", () => {

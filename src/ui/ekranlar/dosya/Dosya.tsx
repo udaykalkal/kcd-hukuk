@@ -322,6 +322,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 simdi,
                 onKapatAc: () => setForm(kapali ? "ac" : "kapat"),
                 onDuzenle: () => setSayfaFormu(true),
+                onBilgiDuzenle: () => setDuzenleFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
                 onKaldir: () => setKaldirFormu(true),
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
@@ -399,7 +400,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             {sekme === "gecmis" ? <DosyaGecmis kayitNo={kayit} /> : null}
             {sekme === "bilgiler" ? (
               <div className="dy-bilgi-sekme">
-                <div className="btn-row"><button type="button" className="btn" disabled={!yazabilir} onClick={() => setDuzenleFormu(true)}>Düzenle</button></div>
                 <DosyaBilgiler no={kayit} bolumler={bilgiBolumleri(tur, satir, gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }))} />
               </div>
             ) : null}

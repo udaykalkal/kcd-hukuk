@@ -136,7 +136,6 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
     history.replaceState(null, "", muvekkilAdresi(no, "mali", d));
   };
   const bekleyen = ozet.takvim.find((x) => x.bekliyor);
-  const siradaki = ozet.takvim.find((x) => !x.bekliyor);
 
   return (
     <div className="split dosya-split muv-page">
@@ -220,11 +219,6 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           {bekleyen ? (
             <ListeKarti etiket="Sıradaki" sinif="dyh-sira">
               <ListeSatiri sinif="dyh-siradaki dyh-bekliyor" ton="durusma" baslik={bekleyen.ne} alt={`${bekleyen.zaman} · ${bekleyen.dosya}`} href={`#dosyalar?k=${encodeURIComponent(bekleyen.dosya)}`} />
-            </ListeKarti>
-          ) : null}
-          {siradaki ? (
-            <ListeKarti etiket="Sıradaki" sinif="dyh-sira">
-              <ListeSatiri sinif="dyh-siradaki" ton={siradaki.tur === "durusma" ? "durusma" : "sure"} baslik={`Sıradaki: ${siradaki.ne}`} alt={siradaki.dosya} sag={<Kapsul ton={siradaki.tur === "durusma" ? "durusma" : "sure"}>{siradaki.zaman}</Kapsul>} href={`#dosyalar?k=${encodeURIComponent(siradaki.dosya)}`} />
             </ListeKarti>
           ) : null}
           </div>
