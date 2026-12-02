@@ -38,6 +38,7 @@ describe("the model choice on a screen", () => {
     expect(css).toMatch(/\.mm-ekran \.select \{[^}]*width: auto;[^}]*max-width: 220px;/);
     // the office's look: a capsule in the soft accent, like the buttons beside it
     expect(css).toMatch(/\.mm-ekran \.select \{[^}]*border-radius: var\(--r-pill\);[^}]*background-color: var\(--tint\);[^}]*color: var\(--accent\);/);
-    expect(css).toMatch(/@media \(max-width: 599px\) \{[^@]*\.as-ctx \.mm-ekran \{[^}]*flex-basis: 100%;/);
+    // 19-SON-06: the `.as-ctx` phone rule is gone with the markup that carried it (nothing in src/ui uses it)
+    expect(css).not.toMatch(/\.as-ctx/);
   });
 });

@@ -3,8 +3,10 @@ import { maddeFarklari, type Taslak } from "../../../alan/belge/sorgular";
 import { ekOku } from "../../../servis/ekOku";
 import { belgeOzu } from "../../../servis/belgeOzu";
 import { taslakBul, taslakMetinden, taslakYaz } from "./taslakDurum";
+import { DosyaAlani } from "../../ds";
+import { BolumKabi } from "./BolumKabi";
 
-export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zaman: string }) {
+export function DosyaIncelemesi({ t, kim, zaman, bolum }: { t: Taslak; kim: string; zaman: string; /** Only this part, drawn plainly (it has a window of its own); absent: both, folded. */ bolum?: "karsilastir" | "notlar" }) {
   const [eski, setEski] = useState<File | null>(null),
     [yeni, setYeni] = useState<File | null>(null);
   const [mesaj, setMesaj] = useState(""),
@@ -73,19 +75,19 @@ export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zam
   }
   return (
     <>
-      <details>
-        <summary>İki belgeyi karşılaştır</summary>
+      {!bolum || bolum === "karsilastir" ? (
+      <BolumKabi baslik="İki belgeyi karşılaştır" duz={bolum !== undefined}>
         <p className="hint">
           Seçilen dosyaların okunabilen metni karşılaştırılır. Taranmış sayfaları ve görsel ekleri ayrıca inceleyin.
         </p>
-        <label>
-          Önceki sürüm
-          <input type="file" accept=".docx,.udf,.pdf,.txt" onChange={(e) => setEski(e.target.files?.[0] ?? null)} />
-        </label>
-        <label>
-          Yeni sürüm
-          <input type="file" accept=".docx,.udf,.pdf,.txt" onChange={(e) => setYeni(e.target.files?.[0] ?? null)} />
-        </label>
+        <div>
+          <span className="small">Önceki sürüm</span>
+          <DosyaAlani id="di-eski" etiket="Önceki sürüm" dosya={eski} onDegis={setEski} kabul=".docx,.udf,.pdf,.txt" />
+        </div>
+        <div>
+          <span className="small">Yeni sürüm</span>
+          <DosyaAlani id="di-yeni" etiket="Yeni sürüm" dosya={yeni} onDegis={setYeni} kabul=".docx,.udf,.pdf,.txt" />
+        </div>
         <button className="btn" disabled={!eski || !yeni || busy} onClick={() => void karsilastir()}>
           Farkları göster
         </button>
@@ -163,9 +165,10 @@ export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zam
             </button>
           </>
         )}
-      </details>
-      <details>
-        <summary>Kaynaklı inceleme notları</summary>
+      </BolumKabi>
+      ) : null}
+      {!bolum || bolum === "notlar" ? (
+      <BolumKabi baslik="Kaynaklı inceleme notları" duz={bolum !== undefined}>
         <label>
           Kayıt türü
           <select value={tur} onChange={(e) => setTur(e.target.value)}>
@@ -242,7 +245,8 @@ export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zam
             Çizelgeyi belgeye dönüştür
           </button>
         )}
-      </details>
+      </BolumKabi>
+      ) : null}
     </>
   );
 }

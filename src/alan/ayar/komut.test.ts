@@ -33,6 +33,9 @@ describe("ayarYaz: asistanModelleri", () => {
     expect(yaz({ hizli: { anahtar: "", model: "a" } })).toBe("deger_gecersiz");
     expect(yaz({ orta: { anahtar: "ofis:1", model: "a" } })).toBe("deger_gecersiz");
     expect(yaz("x")).toBe("deger_gecersiz");
+    // 19-K-01: the roles form is taken too
+    expect(yaz({ roller: [{ id: "hizli", ad: "Hızlı", varsayilanEfor: "low", adaylar: [{ saglayici: "anthropic", model: "m", ucretli: false }] }] })).toBe("plan");
+    expect(yaz({ roller: [{ id: "x y", ad: "Hızlı", varsayilanEfor: "low", adaylar: [] }] })).toBe("deger_gecersiz");
   });
 });
 

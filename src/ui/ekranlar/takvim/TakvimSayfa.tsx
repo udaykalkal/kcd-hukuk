@@ -11,7 +11,6 @@ import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { bosMetin } from "../../app/bosMetin";
-import { Ikon } from "../../app/Ikon";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
@@ -37,16 +36,16 @@ const GORUNUMLER: readonly { id: TakvimGorunumu; ad: string }[] = [
 ];
 
 /** A phone is 599 px and under: the week becomes an agenda and the month shows dots. */
-function useDar(): boolean {
-  const oku = () => typeof matchMedia === "function" && matchMedia("(max-width: 599px)").matches;
+function useDar(sinir = 599): boolean {
+  const oku = () => typeof matchMedia === "function" && matchMedia(`(max-width: ${sinir}px)`).matches;
   const [dar, setDar] = useState(oku);
   useEffect(() => {
     if (typeof matchMedia !== "function") return;
-    const m = matchMedia("(max-width: 599px)");
+    const m = matchMedia(`(max-width: ${sinir}px)`);
     const dinle = () => setDar(m.matches);
     m.addEventListener("change", dinle);
     return () => m.removeEventListener("change", dinle);
-  }, []);
+  }, [sinir]);
   return dar;
 }
 
@@ -57,6 +56,8 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const bugunIso = bugun(simdi);
   const dar = useDar();
+  // 19-F2-05: on a tablet (up to 899 px) the seven-day grid would cut its last days: the week is the agenda there too
+  const haftaDar = useDar(899);
   const yonetici = useYonetici();
   const [d, setD] = useState<TakvimDurumu>(() => adresOku(location.hash, bugunIso));
   const [form, setForm] = useState<{ tur: "ekle"; tarih?: string } | { tur: "sonuc"; kayitNo: string } | null>(null);
@@ -184,7 +185,6 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [veri, liste, bugunIso, simdi, listeTurleri.join("|")],
   );
-  const turSayilari = TUR_SIRASI.filter((t) => listeTurleri.includes(t)).map((t) => ({ tur: t, sayi: listeOgeleri.filter((x) => x.tur === t).length }));
 
   // one card per month, the month as its heading
   const listeAylari = useMemo(() => {
@@ -212,7 +212,6 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       {liste ? (
         <>
           <span className="tkv-aralik">Ajanda listesi</span>
-          <span className="tkv-hafta-no small faint num" role="status" aria-label="Türlere göre kayıt sayısı">{turSayilari.map((x) => `${x.sayi} ${TUR_ADI[x.tur].toLocaleLowerCase("tr")}`).join(" · ")}</span>
         </>
       ) : (
         <>
@@ -222,16 +221,21 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       )}
     </div>
   );
+  // 19-F2-02: the person scope lives in the Filtre sheet (one control for scope and filters); the line says so only when it is not the default
   const kimin = liste ? null : (
-    <div className="seg tkv-kimin" role="group" aria-label="Kimin kayıtları">
-      {([["benim", "Benim"], ["herkes", "Herkes"]] as const).map(([id, ad]) => (
-        <button key={id} type="button" aria-pressed={d.sorumlular.length === 0 && d.k === id} onClick={() => degistir({ k: id, sorumlular: [] })}>{ad}</button>
-      ))}
+    <div className="tkv-ek-grup">
+      <span className="tkv-ek-b">Kimin kayıtları</span>
+      <div className="seg tkv-kimin" role="group" aria-label="Kimin kayıtları">
+        {([["benim", "Benim"], ["herkes", "Herkes"]] as const).map(([id, ad]) => (
+          <button key={id} type="button" aria-pressed={d.sorumlular.length === 0 && d.k === id} onClick={() => degistir({ k: id, sorumlular: [] })}>{ad}</button>
+        ))}
+      </div>
     </div>
   );
   // the kinds and the weekend switch live in the Filtre sheet, so the line above stays short
   const sheetEk = (
     <>
+      {kimin}
       <div className="tkv-ek-grup">
         <span className="tkv-ek-b">Kayıt türleri</span>
         <div className="tkv-turler" role="group" aria-label="Kayıt türleri">
@@ -240,7 +244,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
           ))}
         </div>
       </div>
-      {d.g === "hafta" && !dar ? (
+      {d.g === "hafta" && !haftaDar ? (
         <button type="button" className="btn tkv-hs-dugme" title={haftaSonuGizli && hsKayit > 0 ? `Hafta sonunda ${hsKayit} kayıt var` : undefined} onClick={haftaSonuDegistir}>{haftaSonuGizli ? "Hafta sonunu göster" : "Hafta sonu gizle"}</button>
       ) : null}
     </>
@@ -275,32 +279,27 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       )}
     </AcilirMenu>
   );
-  const yeniDugme = (
-    <button type="button" className="btn icon tkv-arti" aria-label="Yeni kayıt" disabled={!yazabilir} title={yazabilir ? "Yeni kayıt" : YAZMA_YOK_NEDENI} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" /></button>
-  );
 
   const kapsam=(<div className="tkv-suzgec">
-          {kimin}
           {suzgecPaneli}
           <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{liste ? listeOgeleri.length : ogeler.length} kayıt</span>
+          {!liste && d.sorumlular.length === 0 && d.k === "herkes" ? <span className="small faint tkv-kimin-not">Herkesin kayıtları</span> : null}
         </div>);
   return (
     <div className="page tk tkv">
       <div className="tkv-bar" role="toolbar" aria-label="Takvim araçları">
-        <div className="tkv-donem">{baslik}{gezinti}<div className="tkv-sag">{menu}{yeniDugme}</div></div>
+        <div className="tkv-donem">{baslik}{gezinti}<div className="tkv-sag">{menu}</div></div>
         <div className="tkv-secimler">{gorunumSecici}
           {kapsam}
 
-          <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />
         </div>
       </div>
       {takvimUyarisi}
       {cikti ? <TakvimCikti baslik={liste ? "Ajanda listesi" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
       {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
-
       {cak.length > 0 && !liste ? (
-        <button type="button" className="tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}><span className="tkv-uyari" aria-hidden="true">!</span>{cak.length} çakışma</button>
+        <button type="button" className="chip warn tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}>{cak.length} çakışma · Göster</button>
       ) : null}
       {yukleniyor ? <p role="status" className="small muted tkv-yukleniyor">Takvim okunuyor…</p> : null}
 
@@ -318,11 +317,12 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
                   <ListeSatiri
                     key={x.id}
                     ton={x.tur}
+                    sinif="ls-serit-yok"
                     baslik={baslik}
                     alt={alt}
-                    sag={<>{x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />)}<Kapsul ton={x.tur}>{TUR_ADI[x.tur]}</Kapsul></>}
+                    sag={<>{d.k === "herkes" || d.sorumlular.length > 0 ? x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />) : null}<Kapsul ton={x.tur}>{TUR_ADI[x.tur]}</Kapsul></>}
                     href={x.dosyaNo ? `#dosyalar?k=${encodeURIComponent(x.dosyaNo)}` : undefined}
-                    eylemler={<KayitEylemleri tur={x.kayitTur} kayitNo={x.kayitNo} baslik={baslik} dosya={x.dosyaNo} simdi={simdi} />}
+                    eylemler={<KayitEylemleri sade tur={x.kayitTur} kayitNo={x.kayitNo} baslik={baslik} dosya={x.dosyaNo} simdi={simdi} />}
                   />
                 );
               })}
@@ -331,8 +331,8 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         )
       ) : (
         <>
-          {d.g === "hafta" && dar ? <HaftaGundemi gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} onAc={ogeAc} /> : null}
-          {d.g === "hafta" && !dar ? <HaftaGorunumu gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} simdi={simdi} onAc={ogeAc} haftaSonuGizli={haftaSonuGizli} simdiyeGit={simdiyeGit} onGun={(gun, l) => setGunPen({ gun, ogeler: l })} /> : null}
+          {d.g === "hafta" && haftaDar ? <HaftaGundemi gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} onAc={ogeAc} /> : null}
+          {d.g === "hafta" && !haftaDar ? <HaftaGorunumu gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} simdi={simdi} onAc={ogeAc} haftaSonuGizli={haftaSonuGizli} simdiyeGit={simdiyeGit} onGun={(gun, l) => setGunPen({ gun, ogeler: l })} /> : null}
           {d.g === "ay" ? (
             <AyGorunumu t={d.t} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} dar={dar} onAc={ogeAc} onGun={(gun, l) => setGunPen({ gun, ogeler: l })} onYeni={yeniOnGun} onGit={(gun) => degistir({ t: gun })} />
           ) : null}
@@ -340,6 +340,8 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         </>
       )}
 
+      {/* 19-F2 item 2: the notice of hearings still waiting for a result sits after the calendar, not among the controls above it */}
+      <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />
       {sonucsuzAcik ? <SonucsuzPenceresi sonuc={sonucsuz} yazabilir={yazabilir} buYil={bugunIso.slice(0, 4)} onSonuc={(no) => setForm({ tur: "sonuc", kayitNo: no })} onKapat={() => setSonucsuzAcik(false)} /> : null}
       {form ? (
         <Pencere baslik={form.tur === "ekle" ? "Takvim kaydı" : "Duruşma sonucu"} onKapat={() => setForm(null)} disKapatir={false}>

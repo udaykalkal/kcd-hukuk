@@ -146,6 +146,21 @@ describe("Yeni: every kind saves through its own command", () => {
     expect(satir).toContain("M-0001");
   });
 
+  it("19-SB-03 Anlaşma: the müvekkil comes from the chosen dosya; the total is split into instalments and reaches TAKSİTLER", async () => {
+    const t = await hazir();
+    const kapanis = ac(t, "Anlaşma");
+    sec("D-0001");
+    const f = screen.getByRole("form", { name: "Anlaşma ekle" });
+    fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
+    fireEvent.change(within(f).getByLabelText("Taksit sayısı"), { target: { value: "3" } });
+    await gonder(f, "Anlaşmayı kaydet");
+    await waitFor(() => expect(kapanis.sayi).toBe(1));
+    const taksitler = sayfa(t, "gelir", "TAKSİTLER");
+    expect(taksitler).toHaveLength(4);
+    // the müvekkil reached the agreement through the chosen dosya
+    expect(sayfa(t, "gelir", "KCD Anlaşmalar").flat().join("|")).toContain("M-0001");
+  });
+
   it("Masraf: the expense reaches MASRAF DEFTERİ", async () => {
     const t = await hazir();
     const kapanis = ac(t, "Masraf");
@@ -200,12 +215,13 @@ describe("Yeni: every kind saves through its own command", () => {
   });
 });
 
-describe("Yeni: the record, the card and 'bir tane daha'", () => {
+describe("Yeni: the record, the card and the notice", () => {
   it("opened from a dosya page, that dosya is already chosen with its card, and the form saves without choosing again", async () => {
     const t = await hazir();
     const kapanis = ac(t, "Görev", { dosya: "D-0001" });
     expect(screen.queryByRole("combobox", { name: "Neyle ilgili?" })).toBeNull();
-    expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText("Kurgu Ltd.")).toBeTruthy();
+    // 19-DS-08: the dosya is one line ("Dosya: Kurgu Ltd. · esas"), not the five-row card
+    expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText(/Dosya: Kurgu Ltd\./)).toBeTruthy();
     const f = screen.getByRole("form", { name: "Yeni görev" });
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Vekâletname getirt" } });
     await gonder(f, "Görevi kaydet");
@@ -223,59 +239,49 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
     expect(screen.getByRole("combobox", { name: "Neyle ilgili?" })).toBeTruthy();
   });
 
-  it("'Kaydedince bir tane daha ekle' keeps the window open on the same kind and record, empties the words and says what was made", async () => {
+  it("19-SB-04: the form's first screen has no 'bir tane daha' switch; one save closes the window and the notice after it offers 'Bir tane daha'", async () => {
     const t = await hazir();
     const kapanis = ac(t, "Görev", { dosya: "D-0001" });
     const f = screen.getByRole("form", { name: "Yeni görev" });
-    const kutu = within(f).getByRole("switch", { name: "Kaydedince bir tane daha ekle" }) as HTMLInputElement;
-    expect(kutu.checked).toBe(false);
-    fireEvent.click(kutu);
+    expect(within(f).queryByRole("switch", { name: /bir tane daha/i })).toBeNull();
+    expect(screen.queryByText(/Kaydedince bir tane daha ekle/)).toBeNull();
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Birinci" } });
-    fireEvent.change(within(f).getByLabelText("Son gün"), { target: { value: "02.12.2026" } });
     await gonder(f, "Görevi kaydet");
-    await waitFor(() => expect(screen.getByText(/^Görev .*eklendi\.$/)).toBeTruthy());
-    expect(kapanis.sayi).toBe(0);
-    expect((within(f).getByLabelText("Ne yapılacak?") as HTMLInputElement).value).toBe("");
-    expect((within(f).getByLabelText("Son gün") as HTMLInputElement).value).toBe("02.12.2026");
-    expect(screen.getByRole("region", { name: "Neyle ilgili?" })).toBeTruthy();
-    fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "İkinci" } });
-    await gonder(f, "Görevi kaydet");
-    await waitFor(() => expect(sayfa(t, "uygulama", "GÖREVLER")).toHaveLength(3));
+    await waitFor(() => expect(kapanis.sayi).toBe(1));
+    expect(sayfa(t, "uygulama", "GÖREVLER")).toHaveLength(2);
   });
 });
 
 describe("Yeni: the three rows, the last kind, the notice after saving", () => {
-  it("the kinds sit under three tabs: Takvim, Para, Kayıt", async () => {
+  it("19-DS-07: the kinds sit in one grid under three headings: Takvim, Para, Kayıt (replaces the three tabs)", async () => {
     const t = await hazir();
     ac(t, "");
-    const ad = (g: string) => {
-      fireEvent.click(screen.getByRole("tab", { name: g }));
-      return within(screen.getByRole("group", { name: g })).getAllByRole("button").map((b) => b.textContent);
-    };
+    const ad = (g: string) => within(screen.getByRole("region", { name: g })).getAllByRole("button").map((b) => b.textContent);
     expect(ad("Takvim")).toEqual(["Duruşma", "Süre", "Görev", "Toplantı"]);
-    expect(ad("Para")).toEqual(["Tahsilat", "Masraf"]);
+    expect(ad("Para")).toEqual(["Tahsilat", "Masraf", "Anlaşma"]);
     expect(ad("Kayıt")).toEqual(["Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
   });
 
-  it("choosing another tab chooses that group's first kind, and the tab follows the kind chosen", async () => {
+  it("19-DS-07: choosing a tile from another heading goes straight to that kind's form (replaces 'choosing another tab chooses the first kind')", async () => {
     const t = await hazir();
-    ac(t, "Görev");
-    expect(screen.getByRole("tab", { name: "Takvim" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("tab", { name: "Para" }));
-    expect(screen.getByRole("button", { name: "Tahsilat" }).getAttribute("aria-pressed")).toBe("true");
+    ac(t, "");
+    fireEvent.click(screen.getByRole("button", { name: "Görev" }));
+    expect(screen.getByRole("form", { name: "Yeni görev" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Türü değiştir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tahsilat" }));
     expect(screen.getByRole("form", { name: "Tahsilat ekle" })).toBeTruthy();
   });
 
-  it("remembers the last kind per person on this device", async () => {
+  it("19-DS-07: the last kind per person on this device is MARKED in the grid, not chosen for the lawyer (replaces 'remembers the last kind')", async () => {
     const t = await hazir();
     ac(t, "");
-    expect(screen.getByText("Ne eklemek istediğinizi yukarıdan seçin.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Para" }));
+    expect(screen.getByRole("group", { name: "Ne eklenecek" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Masraf" }));
     cleanup();
     ac(t, "");
-    expect(screen.getByRole("button", { name: "Masraf" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByText("Ne eklemek istediğinizi yukarıdan seçin.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Masraf" }).getAttribute("data-son")).toBe("true");
+    expect(screen.getByRole("button", { name: "Tahsilat" }).getAttribute("data-son")).toBeNull();
+    expect(screen.queryByRole("form")).toBeNull();
   });
 
   it("opened from a dosya page the card shows title, court · esas and the next date, and 'değiştir' brings the search box back", async () => {
@@ -313,7 +319,8 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
     const t = await hazir();
     ac(t, "Belge", { dosya: "D-0001" });
     expect(screen.queryByText("Ofis şablonu")).toBeNull();
-    expect(screen.getByText(/Hiçbir iskelet yok/)).toBeTruthy();
+    // 19-F1-05 (point 9): a kind's description shows only on the chosen card, not under every card
+    expect(screen.queryByText(/Hiçbir iskelet yok/)).toBeNull();
     expect(screen.getByText("İsteğe bağlı. Boş bırakırsanız taslak dosyanın bilgileriyle başlar.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Taslağı başlat" }) as HTMLButtonElement).disabled).toBe(true);
     // 16-U-09b: the side of the client comes first on a dava file, nothing chosen for the lawyer
@@ -404,20 +411,15 @@ describe("Yeni: the fields each kind asks, and what they save", () => {
     expect(son).toContain("Var");
   });
 
-  it("Masraf: 'bir tane daha' keeps the kind and the dosya, empties the amount", async () => {
+  it("19-SB-04 Masraf: no switch on the form; one save writes the expense and closes", async () => {
     const t = await hazir();
     const kapanis = ac(t, "Masraf", { dosya: "D-0001" });
     const f = screen.getByRole("form", { name: "Masraf ekle" });
-    fireEvent.click(within(f).getByRole("switch", { name: "Kaydedince bir tane daha ekle" }));
+    expect(within(f).queryByRole("switch", { name: /bir tane daha/i })).toBeNull();
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "100,00" } });
     await gonder(f, "Masrafı kaydet");
     await waitFor(() => expect(sayfa(t, "masraf", "MASRAF DEFTERİ")).toHaveLength(3));
-    expect(kapanis.sayi).toBe(0);
-    expect((within(f).getByLabelText("Tutar (TL)") as HTMLInputElement).value).toBe("");
-    expect(screen.getByRole("region", { name: "Neyle ilgili?" }).textContent).toContain("D-0001");
-    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "200,00" } });
-    await gonder(f, "Masrafı kaydet");
-    await waitFor(() => expect(sayfa(t, "masraf", "MASRAF DEFTERİ")).toHaveLength(4));
+    expect(kapanis.sayi).toBe(1);
   });
 
   it("Tebligat: the day plus a chosen rule proposes the süre with its arithmetic, and one save writes both rows", async () => {

@@ -1,5 +1,6 @@
 import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
+import { SenaryoMenusu } from "./SenaryoMenusu";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
@@ -7,7 +8,7 @@ import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { tabloOkuma, type AlanTanimi, type Girdi, type HesapModulu, type ListeTanimi } from "../../../servis/hesapModul";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { Anahtar, Bolum, FormKarti, FormSatiri, ParaAlani, TarihAlani } from "../../ds";
+import { Anahtar, Bolum, FormKarti, FormSatiri, ParaAlani, TarihAlani, useToast } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
@@ -83,7 +84,7 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
   const dosyadan = useDosyaBaslangici(modul.alanlar);
   const [girdi, setGirdi] = useState<Girdi>(() => senaryo.ilk?.girdi ?? ({ alanlar: { ...baslangic(modul.alanlar), ...dosyadan.alanlar }, listeler: {} }));
   const [kayitAcik, setKayitAcik] = useState(false);
-  const [not, setNot] = useState("");
+  const bildir = useToast();
   const gunIso = bugunIsoYap(simdi);
   const sonuc = modul.hesapla(girdi, tabloOkuma(gorunum), gunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
@@ -99,7 +100,6 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
 
   function yaz(ad: string, deger: string) {
     setKaynaklar(k=>Object.fromEntries(Object.entries(k).filter(([key])=>key!==ad)));
-    setNot("");
     setGirdi((once) => ({ ...once, alanlar: { ...once.alanlar, [ad]: deger } }));
   }
 
@@ -115,9 +115,9 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
   async function kopyala() {
     try {
       await navigator.clipboard.writeText(metin);
-      setNot("Paragraf kopyalandı.");
+      bildir({ metin: "Paragraf kopyalandı.", tur: "tamam" });
     } catch {
-      setNot("Kopyalanamadı. Metni seçip kopyalayın.");
+      bildir({ metin: "Kopyalanamadı. Metni seçip kopyalayın.", tur: "hata" });
     }
   }
 
@@ -130,8 +130,9 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
         <h3 className="hk-baslik">{modul.ad}</h3>
         <span className="small muted">{modul.grup}</span>
         <OnayIsareti id={modul.id} />
-      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,kaynaklar })}>İki senaryoyu karşılaştır</button>}
+      <span className="grow" />
       <HesapGecisi sonuca/>
+      {!senaryo.acik && <SenaryoMenusu onBaslat={() => senaryo.baslat({ girdi,kaynaklar })} />}
       </div>
       {!sonuc.ok && sonuc.eksikTablo ? (
         <p className="hk-tablo hk-tablo-eksik small" role="status">
@@ -190,7 +191,6 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
                   <HesapRaporu baslik={modul.ad} metin={metin} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
-                {not ? <p className="small muted" role="status">{not}</p> : null}
               </>
             ) : sonuc.eksikTablo ? (
               <p className="hk-bos muted">Bu hesap için resmî tablo girilince sonuç burada adım adım görünür.</p>
@@ -211,7 +211,7 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
           kaydet={async (dosya) => {
             const y = await komut.calistir("notEkle", { dosya, metin });
             const tamam = alindi(y);
-            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
+            if (tamam) bildir({ metin: kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`, tur: kaydedildi(y) ? "tamam" : "bilgi" });
             return tamam;
           }}
         />

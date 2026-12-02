@@ -6,6 +6,7 @@ import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
 import type { OranGetir, YayinFarki } from "../../../servis/resmiOran";
 import { OturumSaglayici, useOturum } from "../../kancalar";
+import { ToastSaglayici } from "../../ds";
 import { MetindenAdaylar } from "./MetindenAdaylar";
 import { YayinIncelemesi } from "./YayinIncelemesi";
 
@@ -30,7 +31,7 @@ function Sayfa({ getir, kapsayici = false }: { getir: OranGetir; kapsayici?: boo
   const o = useOturum();
   const g = o.magaza ? resmiTabloGorunumu(o.magaza) : null;
   if (!g) return null;
-  return kapsayici ? <YayinIncelemesi yayin={YAYIN} incele={async () => undefined} adaylar={{ getir, gorunum: g }} /> : <MetindenAdaylar yayin={YAYIN} getir={getir} gorunum={g} />;
+  return <ToastSaglayici>{kapsayici ? <YayinIncelemesi yayin={YAYIN} incele={async () => undefined} adaylar={{ getir, gorunum: g }} /> : <MetindenAdaylar yayin={YAYIN} getir={getir} gorunum={g} />}</ToastSaglayici>;
 }
 const ac = (t: SahteOturum, getir: OranGetir, kapsayici = false) => render(<OturumSaglayici oturum={t.oturum}><Sayfa getir={getir} kapsayici={kapsayici} /></OturumSaglayici>);
 

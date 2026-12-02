@@ -31,7 +31,7 @@ const SOZ: Record<EylemTuru, { duzenle: string; kaldir: string; soru: string; no
   toplanti: { duzenle: "Toplantıyı düzenle", kaldir: "Toplantıyı kaldır", soru: "Bu toplantı kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
   not: { duzenle: "Notu düzenle", kaldir: "Notu kaldır", soru: "Bu not kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
   sure: { duzenle: "Süreyi düzenle", kaldir: "Süreyi kaldır", soru: "Bu süre kaldırılsın mı?", not: "İptal edildi diye işaretlenir; kayıt silinmez. Hemen \"Geri al\" ile döndürebilirsiniz." },
-  durusma: { duzenle: "Duruşmayı düzenle", kaldir: "Duruşmayı iptal et", soru: "Bu duruşma iptal edilsin mi?", not: "Arşive taşınır; kayıt silinmez." },
+  durusma: { duzenle: "Duruşmayı düzenle", kaldir: "Duruşmayı iptal et", soru: "Bu duruşma iptal edilsin mi?", not: "Duruşma listeden çıkar ve arşive taşınır; silinmez. Yalnız takvimden çıkarmak istiyorsanız vazgeçip menüden “Yalnız takvimden çıkar”ı seçin." },
 };
 
 /** A reason is needed for a süre and a duruşma (three letters at least); for the rest it may stay empty. */
@@ -52,7 +52,7 @@ const kapaliMi = (d: string | undefined): boolean => /^(tamam|yapıld|iptal)/i.t
  * or "Sonucu gir"), and under "⋯" correct it ("Düzenle", with the same form "Yeni" uses), move a hearing's day, or remove it.
  * Removing never destroys the record: it goes to the archive tab with who, when and why (a süre is marked cancelled).
  */
-export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = "", yapildi = false, simdi, onDegisti }: { tur: EylemTuru; kayitNo: string; baslik?: string; dosya?: string; durum?: string; yapildi?: boolean; simdi?: Date | undefined; onDegisti?: (s: EylemSonucu) => void }) {
+export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = "", yapildi = false, simdi, onDegisti, akilliEylemiGizle = false, sade = false }: { /** The quiet row (Bugün, Takvim list): only the completion circle of a task or deadline and ⋯ stay on the row; the smart action, "Yapıldı" of a meeting, "Sonucu gir" and the calendar mark are lines of ⋯. Default false. */ sade?: boolean; /** True on a page whose header already offers the row's smart action (a file page): the row then shows no copy of it. Default false (Bugün, Takvim keep it). */ akilliEylemiGizle?: boolean; tur: EylemTuru; kayitNo: string; baslik?: string; dosya?: string; durum?: string; yapildi?: boolean; simdi?: Date | undefined; onDegisti?: (s: EylemSonucu) => void }) {
   const o = useOturum();
   const komut = useKomut();
   const yeni = useYeni();
@@ -153,11 +153,15 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         onChange={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}
       />
     );
-  } else if (tur === "toplanti") {
+  } else if (tur === "toplanti" && !sade) {
     tamamla = (
       <button type="button" className={`btn ghost sm ke-yap${tamam ? " ke-bitti" : ""}`} disabled={!yazabilir || komut.calisiyor} aria-pressed={tamam} title={yazabilir ? (tamam ? "Yapıldı; geri almak için tıklayın" : undefined) : YAZMA_YOK_NEDENI} aria-label={`${ad} yapıldı`} onClick={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}>
         Yapıldı
       </button>
+    );
+  } else if (tur === "sure" && sade) {
+    tamamla = (
+      <input type="checkbox" className="bg-onay ke-onay" checked={tamam} disabled={!yazabilir || tamam} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} aria-label={`${ad} yapıldı`} onChange={ac("yapildi")} />
     );
   } else if (tur === "sure") {
     tamamla = (
@@ -165,7 +169,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         Yapıldı
       </button>
     );
-  } else if (sonucIstenir) {
+  } else if (sonucIstenir && !sade) {
     tamamla = (
       <button type="button" className="chip warn sm ke-sonuc" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={ac("sonuc")}>
         Sonucu gir
@@ -175,7 +179,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
 
   // the small primary action of the row (17-U-03): a deadline within seven days names its paper, a hearing within three days its preparation
   const satirDosyasi = tur === "sure" ? (sure?.dosyaNo ?? dosya) : dosya;
-  const satirIsi = tur === "sure" || tur === "durusma" ? satirEylemi({
+  const satirIsi = !akilliEylemiGizle && (tur === "sure" || tur === "durusma") ? satirEylemi({
     tur,
     dosyaTur: satirDosyasi ? dosyaBul(okuma, satirDosyasi)?.tur : undefined,
     baslik: sure?.tur ?? "",
@@ -190,12 +194,12 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
     <span className="ke-eylem">
       <BeklemeIsareti kayitNo={kayitNo} />
       {tamamla}
-      {satirIsi?.tur === "belge" ? (
+      {!sade && satirIsi?.tur === "belge" ? (
         <button type="button" className="btn sm ke-akilli" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={() => yeni.ac("Belge", { dosya: satirDosyasi, belgeTuru: satirIsi.belgeTuru })}>{satirIsi.etiket}</button>
-      ) : satirIsi?.tur === "hazirlik" && satirDosyasi ? (
+      ) : !sade && satirIsi?.tur === "hazirlik" && satirDosyasi ? (
         <a className="btn sm ke-akilli" href={`#dosyalar?k=${encodeURIComponent(satirDosyasi)}&s=hazirlik`}>{satirIsi.etiket}</a>
       ) : null}
-      {takvimIsareti === "hata" ? (
+      {sade ? null : takvimIsareti === "hata" ? (
         <button type="button" className="ke-takvim ke-takvim-hata" title={isaretMetni} aria-label={isaretMetni} onClick={() => void o.islem.takvimiOnar()}><Ikon ad="calendar" sm /></button>
       ) : takvimIsareti ? (
         <span className={`ke-takvim ke-takvim-${takvimIsareti}`} role="img" title={isaretMetni} aria-label={isaretMetni}><Ikon ad="calendar" sm /></span>
@@ -203,18 +207,23 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} baslik={yazabilir ? "Diğer işlemler" : YAZMA_YOK_NEDENI} sinif="btn ghost sm ke-menu" devre={!yazabilir}>
         {(menuKapat) => (
           <>
+            {sade && satirIsi?.tur === "belge" ? <MenuOgesi ikon={KAYIT_IKONU.belge} devre={!yazabilir} onClick={() => { menuKapat(); yeni.ac("Belge", { dosya: satirDosyasi, belgeTuru: satirIsi.belgeTuru }); }}>{satirIsi.etiket}</MenuOgesi> : null}
+            {sade && satirIsi?.tur === "hazirlik" && satirDosyasi ? <MenuOgesi ikon={KAYIT_IKONU.durusma} href={`#dosyalar?k=${encodeURIComponent(satirDosyasi)}&s=hazirlik`} onClick={() => menuKapat()}>{satirIsi.etiket}</MenuOgesi> : null}
+            {sade && sonucIstenir ? <MenuOgesi ikon={KAYIT_IKONU.durusma} devre={!yazabilir} onClick={() => { menuKapat(); ac("sonuc")(); }}>Sonucu gir</MenuOgesi> : null}
+            {sade && tur === "toplanti" ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir || komut.calisiyor} onClick={() => { menuKapat(); void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam")); }}>{tamam ? "Yapıldı; geri al" : "Yapıldı"}</MenuOgesi> : null}
             <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { menuKapat(); ac("duzenle")(); }}>Düzenle</MenuOgesi>
             {tur === "durusma" && tasinamaz === "" ? (
               <MenuOgesi ikon={EYLEM_IKONU.tarihDegistir} onClick={() => { menuKapat(); ac("tasi")(); }}>Tarihi değiştir</MenuOgesi>
             ) : null}
             {takvimli && (takvimde || !gunYok) ? (
-              <MenuOgesi ikon={KAYIT_IKONU.takvim} onClick={() => { menuKapat(); void takvimSec(takvimde ? "yok" : "ekle"); }}>{takvimde ? "Takvimden çıkar" : "Takvime ekle"}</MenuOgesi>
+              <MenuOgesi ikon={KAYIT_IKONU.takvim} onClick={() => { menuKapat(); void takvimSec(takvimde ? "yok" : "ekle"); }}>{takvimde ? "Yalnız takvimden çıkar" : "Takvime ekle"}</MenuOgesi>
             ) : null}
             {tur === "durusma" && sonucluMu ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { menuKapat(); ac("duzelt")(); }}>Sonucu düzelt</MenuOgesi> : null}
             {tur === "durusma" ? <MenuOgesi ikon={EYLEM_IKONU.bagla} onClick={() => { menuKapat(); ac("bagla")(); }}>Dosyaya bağla</MenuOgesi> : null}
+            {sade && takvimIsareti === "hata" ? <MenuOgesi ikon={KAYIT_IKONU.takvim} onClick={() => { menuKapat(); void o.islem.takvimiOnar(); }}>{isaretMetni}</MenuOgesi> : null}
             {tur === "sure" && /^(yapıldı|tamamland)/i.test((sure?.durum ?? "").trim().toLocaleLowerCase("tr")) ? <MenuOgesi ikon={EYLEM_IKONU.yenile} onClick={() => { menuKapat(); void komut.calistir("sureGeriAc", { kayitNo }); }}>Yeniden aç</MenuOgesi> : null}
             <MenuAyirac />
-            <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "İptal et" : "Kaldır"}</MenuOgesi>
+            <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "Duruşmayı iptal et" : "Kaldır"}</MenuOgesi>
           </>
         )}
       </AcilirMenu>
@@ -274,7 +283,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
             <label className="small" htmlFor="ke-neden">{gerekli ? "Neden" : "Neden (isteğe bağlı)"}</label>
             <input id="ke-neden" className="input" value={neden} onChange={(e) => setNeden(e.target.value)} />
             <div className="btn-row">
-              <button type="submit" className="btn primary" disabled={komut.calisiyor || !nedenYeter} title={nedenYeter ? undefined : "Nedeni yazın (en az 3 harf)."}>{tur === "durusma" ? "İptal et" : "Kaldır"}</button>
+              <button type="submit" className="btn danger dolu" disabled={komut.calisiyor || !nedenYeter} title={nedenYeter ? undefined : "Nedeni yazın (en az 3 harf)."}>{tur === "durusma" ? soz.kaldir : "Kaldır"}</button>
               <button type="button" className="btn ghost" onClick={kapat}>Vazgeç</button>
               {nedenYeter ? null : <NedenSatiri neden="Nedeni yazın (en az 3 harf)." />}
             </div>

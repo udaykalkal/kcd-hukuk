@@ -1,7 +1,6 @@
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { useState, type ReactNode } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
-import type { Ton } from "../../../alan/dosya/sorguListe";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
 import { ayrik } from "../dosya/DosyaSatiri";
 import { ListeKarti, ListeSatiri } from "../../ds";
@@ -12,7 +11,6 @@ import { BelgeDurum, type BelgeDurumu } from "./BelgeDurum";
 import { belgeBasligi, belgeMeta } from "./belgeBaslik";
 import { BelgeKayitPenceresi, type BelgeEylem } from "./BelgeKayitFormlari";
 
-const TON: Record<BelgeSatiri["durum"], Ton> = { Kaydedilmedi: "kum", Taslak: "deniz", Gönderildi: "yaprak" };
 
 /** The session's draft a row stands for: an unsaved row is its draft; a saved row is the draft last saved under that file name. */
 function satirinTaslagi(s: BelgeSatiri, taslaklar: readonly Taslak[]): Taslak | undefined {
@@ -49,10 +47,11 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, 
           return (
             <ListeSatiri
               key={s.kayitNo ?? s.taslakId}
-              ton={TON[s.durum]}
+              ton="tas"
+              sinif="ls-serit-yok"
               baslik={kayitli ? belgeBasligi(s.ad, s.muvekkil) : s.ad}
               alt={ayrik([...(kayitli ? belgeMeta(s) : [s.dosyaEtiketi, s.muvekkil, s.tur]), s.neZaman ? gun(s.neZaman) : ""])}
-              sag={<>{s.kim ? <KisiAvatar kisi={s.kim} boyut="sm" /> : null}<BelgeDurum d={satirDurumu(s, t)} /></>}
+              sag={<>{s.kim ? <KisiAvatar kisi={s.kim} boyut="sm" /> : null}{s.durum === "Taslak" ? null : <BelgeDurum d={satirDurumu(s, t)} />}</>}
               href={pencere || (onizleme ? undefined : drive) || undefined}
               yeniSekme={!pencere && !onizleme && Boolean(drive)}
               onClick={pencere ? undefined : onizleme}

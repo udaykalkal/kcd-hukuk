@@ -4,6 +4,11 @@ import type { AnahtarDurumu, AnahtarOzeti } from "../../../oturum/oturum";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
+import { gunMetni } from "../../../cekirdek/tarih";
+import { roller as rolleriOku } from "../../../oturum/asistanModeller";
+import { anahtarSagligi, hizmetRolleri, saglikMetni } from "./anahtarSaglik";
+import { AnahtarYenile } from "./AnahtarYenile";
+import { ModelEkleme } from "./ModelEkleme";
 import { ModelSecici } from "./ModelSecici";
 
 type Kapsam = "kendi" | "ofis";
@@ -21,10 +26,13 @@ export function Anahtarlar() {
   const [ileti, setIleti] = useState("");
   const [tazele, setTazele] = useState(0);
   const [ekle, setEkle] = useState<Kapsam | null>(null);
+  // after a new office key: its models, in the same flow
+  const [modeller, setModeller] = useState<string | null>(null);
   const [form, setForm] = useState(BOS_FORM);
   const [hata, setHata] = useState("");
   const [mesgul, setMesgul] = useState(false);
   const [onay, setOnay] = useState("");
+  const [yenilenen, setYenilenen] = useState<{ kapsam: Kapsam; o: AnahtarOzeti } | null>(null);
   const [sonuc, setSonuc] = useState<Record<string, Sonuc>>({});
   const kimlik = useId();
 
@@ -63,6 +71,7 @@ export function Anahtarlar() {
     setForm(BOS_FORM);
     setEkle(null);
     setIleti("Anahtar eklendi. Bir daha gösterilmez. ⋯ menüsünden “Dene” ile deneyin.");
+    if (ekle === "ofis" && s.deger?.id) setModeller(`ofis:${s.deger.id}`);
     await yukle();
     setTazele((n) => n + 1);
   }
@@ -87,19 +96,26 @@ export function Anahtarlar() {
     setSonuc((x) => ({ ...x, [r]: s.ok ? { durum: "iyi", metin: "Çalışıyor" } : { durum: "kotu", metin: hataMetni(s.kod, parametre(s.p)) } }));
   }
 
+  const rolleri = rolleriOku(oturum.magaza);
   const adi = (id: string) => durum?.saglayicilar.find((x) => x.id === id)?.ad ?? id;
   const satir = (kapsam: Kapsam, o: AnahtarOzeti, yonet: boolean) => {
     const r = ref(kapsam, o);
     const s = sonuc[r];
     const ad = o.ad || adi(o.saglayici);
+    // what the relay last learned about an office key, and the roles that lean on it
+    const saglik = kapsam === "ofis" ? saglikMetni(anahtarSagligi(o)) : null;
+    const hizmet = kapsam === "ofis" ? hizmetRolleri(o, rolleri).map((x) => x.ad) : [];
+    const ton = s ? (s.durum === "iyi" ? "yaprak" : s.durum === "kotu" ? "kiremit" : "tas") : (saglik?.ton ?? "tas");
+    const zaman = saglik?.zaman ? `Son deneme ${saglik.zaman}` : "";
+    const altSatir = [zaman, hizmet.length ? `Roller: ${hizmet.join(", ")}` : ""].filter(Boolean).join(" · ");
     return (
       <ListeSatiri
         key={r}
-        ton={s?.durum === "iyi" ? "yaprak" : s?.durum === "kotu" ? "kiremit" : "tas"}
+        ton={ton}
         baslik={ad}
-        alt={`${adi(o.saglayici)} · …${o.son4} · ${o.tarih}${kapsam === "ofis" ? " · Ofis" : ""}`}
-        sag={s ? <Kapsul ton={s.durum === "iyi" ? "yaprak" : s.durum === "kotu" ? "kiremit" : "tas"}>{s.durum === "iyi" ? "Çalışıyor" : s.durum === "kotu" ? "Hata" : "Deneniyor…"}</Kapsul> : undefined}
-        ek={s?.durum === "kotu" ? <p role="status" className="small an-sonuc">{s.metin}</p> : undefined}
+        alt={`${adi(o.saglayici)} · …${o.son4} · ${gunMetni(o.tarih)}${kapsam === "ofis" ? " · Ofis" : ""}`}
+        sag={s ? <Kapsul ton={ton}>{s.durum === "iyi" ? "Çalışıyor" : s.durum === "kotu" ? "Hata" : "Deneniyor…"}</Kapsul> : saglik ? <Kapsul ton={saglik.ton}>{saglik.ad}</Kapsul> : undefined}
+        ek={s?.durum === "kotu" ? <p role="status" className="small an-sonuc">{s.metin}</p> : altSatir ? <p className="small muted an-sonuc">{altSatir}</p> : undefined}
         eylemler={
           !yonet ? undefined : onay === r ? (
             <>
@@ -112,6 +128,7 @@ export function Anahtarlar() {
               {(kapat) => (
                 <>
                   <MenuOgesi ikon="onay" devre={s?.durum === "deneniyor"} onClick={() => { kapat(); void dene(kapsam, o); }}>Dene</MenuOgesi>
+                  {o.id ? <MenuOgesi ikon="yenile" onClick={() => { kapat(); setYenilenen({ kapsam, o }); }}>Anahtarı yenile</MenuOgesi> : null}
                   <MenuAyirac />
                   <MenuOgesi ikon="kapat" tehlikeli onClick={() => { kapat(); setOnay(r); }}>Kaldır</MenuOgesi>
                 </>
@@ -135,7 +152,6 @@ export function Anahtarlar() {
         bilgi={
           <>
             <button type="button" className="btn sm" onClick={() => ac("kendi")}>Anahtar ekle</button>
-            {yonetici ? <button type="button" className="btn sm" onClick={() => ac("ofis")}>Ofis anahtarı ekle</button> : null}
           </>
         }
       >
@@ -146,11 +162,23 @@ export function Anahtarlar() {
         {ofis.map((o) => satir("ofis", o, yonetici))}
       </ListeKarti>
       {ileti ? <p role="status" className="small muted ay-not">{ileti}</p> : null}
-      <p className="small muted ay-not">{yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler."}</p>
+      {/* the sentence after adding already says the key is never shown again: it is not said twice */}
+      {ileti ? null : <p className="small muted ay-not">{yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler."}</p>}
       <ModelSecici tazele={tazele} ofisAdlandirma={yonetici} />
+      {yenilenen ? <AnahtarYenile kapsam={yenilenen.kapsam} anahtar={yenilenen.o} ad={yenilenen.o.ad || adi(yenilenen.o.saglayici)} onKapat={() => setYenilenen(null)} onYenilendi={async () => { setYenilenen(null); setIleti("Anahtar yenilendi. Ad, sağlayıcı ve roller aynı kaldı; anahtar bir daha gösterilmez."); await yukle(); setTazele((n) => n + 1); }} /> : null}
+      {modeller ? <ModelEkleme anahtar={modeller} onKapat={() => { setModeller(null); setTazele((n) => n + 1); }} /> : null}
       {ekle ? (
-        <Pencere baslik={ekle === "ofis" ? "Ofis anahtarı ekle" : "Anahtar ekle"} onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">
+        <Pencere baslik="Anahtar ekle" onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">
           <form className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
+            {yonetici ? (
+              <div className="field">
+                <span className="label">Kimin anahtarı?</span>
+                <div className="seg" role="group" aria-label="Kimin anahtarı?">
+                  <button type="button" aria-pressed={ekle === "kendi"} onClick={() => setEkle("kendi")}>Benim</button>
+                  <button type="button" aria-pressed={ekle === "ofis"} onClick={() => setEkle("ofis")}>Ofisin</button>
+                </div>
+              </div>
+            ) : null}
             <div className="field">
               <label htmlFor={`${kimlik}-a`}>Anahtar</label>
               <input id={`${kimlik}-a`} className="input" type="password" autoComplete="off" value={form.anahtar} onChange={(e) => setForm({ ...form, anahtar: e.target.value })} />

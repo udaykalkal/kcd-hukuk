@@ -88,8 +88,8 @@ describe("17-U-06 (a): the new-file form", () => {
 describe("17-U-06 (a): the edit window", () => {
   it("offers the side on a dava file even where the stored table has no such column; the first save adds it and the file then says it", async () => {
     const t = await sayfa(null);
-    fireEvent.click(screen.getByRole("tab", { name: "Bilgiler" }));
-    fireEvent.click(screen.getByRole("button", { name: "Düzenle" }));
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Bilgileri düzenle…" }));
     const pencere = screen.getByRole("form", { name: "Dosya bilgilerini düzenle" });
     const sec = within(pencere).getByLabelText("Müvekkilin sıfatı") as HTMLSelectElement;
     expect([...sec.options].map((o) => o.textContent)).toEqual(["—", "Davacı", "Davalı", "Müdahil"]);

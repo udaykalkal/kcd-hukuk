@@ -24,7 +24,8 @@ export interface Antet {
  * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** A later model of the role answered. */ yedek?: boolean; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+  const [ayrinti, setAyrinti] = useState(false);
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
   // the name under "Saygılarımızla": the file's lawyer to start with, any other, or whatever is typed (empty leaves it out)
@@ -40,7 +41,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   const [hataKodu, setHataKodu] = useState<{ kod: HataKodu; p?: Record<string, string> } | null>(null);
   const [akan, setAkan] = useState("");
   const [gecen, setGecen] = useState(0);
-  const [satir, setSatir] = useState<{ rol: string | null; okunan: readonly string[]; sn: number } | null>(null);
+  const [satir, setSatir] = useState<{ rol: string | null; yedek: boolean; okunan: readonly string[]; sn: number } | null>(null);
   const durdurucu = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
     if (Object.keys(yeni).length === 0) return setNot("Yanıt bölümlere ayrılamadı. Yeniden deneyin.");
     setOnceki(liste);
     setListe(liste.map((b) => (yeni[b.id] ? { ...b, metin: yeni[b.id] as string, acik: true } : b)));
-    setSatir({ rol: y.rol ?? null, okunan: y.okunan ?? [], sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
+    setSatir({ rol: y.rol ?? null, yedek: y.yedek === true, okunan: y.okunan ?? [], sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
     setNot("Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.");
   }
   const bitti = useCallback(() => setYazdir(false), []);
@@ -92,7 +93,8 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         <label className="small" htmlFor="mr-hitap">Kime (hitap)</label>
         <input id="mr-hitap" className="input" value={hitap} onChange={(e) => setHitap(e.target.value)} />
         <div className="mr-sira" role="group" aria-label="Hitap seçenekleri">
-          {secenekler.map((x) => <button key={x} type="button" className="btn ghost sm" aria-pressed={hitap === x} onClick={() => setHitap(x)}>{x.replace(/,$/, "")}</button>)}
+          {/* the greeting is chosen once: one quiet link offers the other form (point 9) */}
+          {secenekler.filter((x) => x !== hitap).slice(0, 1).map((x) => <button key={x} type="button" className="btn link" onClick={() => setHitap(x)}>{x.replace(/,$/, "")}</button>)}
         </div>
         <label className="small" htmlFor="mr-antet">Antet</label>
         <select id="mr-antet" className="select" value={antetTuru} onChange={(e) => setAntetTuru(e.target.value as "buro" | "profil")}>
@@ -100,7 +102,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
           <option value="profil">Büro profilindeki yazı</option>
         </select>
         {antetTuru === "profil" && antet.satirlar.length === 0 ? <p className="small bad">Antet boş: Ayarlar › Ofis’te büro profiline ad ve adres yazın.</p> : null}
-        <p className="small muted">Göndermeden önce her bölümü okuyun. Kapalı ya da boş bölüm kâğıda yazılmaz. İç notlar, görevler ve dava özeti rapora girmez.</p>
+        <p className="small muted">Göndermeden önce her bölümü okuyun. <button type="button" className="btn link" aria-expanded={ayrinti} onClick={() => setAyrinti(!ayrinti)}>Ayrıntı</button>{ayrinti ? " Kapalı ya da boş bölüm kâğıda yazılmaz. İç notlar, görevler ve dava özeti rapora girmez." : null}</p>
         {yazdirt ? (
           <div className="mr-sira">
             <button type="button" className="btn" disabled={yaziyor} onClick={() => void asistanlaYaz()}>Asistanla yaz</button>
@@ -110,7 +112,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         {yaziyor ? <BekleyenYanit akan={akan} dusunuyor={false} gecen={gecen} onDurdur={() => durdurucu.current?.abort()} /> : null}
         {hataKodu ? <ModelHataKarti kod={hataKodu.kod} p={hataKodu.p} onYeniden={() => void asistanlaYaz()} /> : null}
         {not ? <p className="small" role="status">{not}</p> : null}
-        {satir && !yaziyor ? <YanitSatiri okunan={satir.okunan} rol={satir.rol ?? ""} sn={satir.sn} bos="Yalnız raporun kendi bilgileri gitti" /> : null}
+        {satir && !yaziyor ? <YanitSatiri okunan={satir.okunan} rol={satir.rol ?? ""} yedek={satir.yedek} sn={satir.sn} bos="Yalnız raporun kendi bilgileri gitti" /> : null}
         {liste.map((b) => (
           <div key={b.id}>
             <label className="small">
@@ -128,7 +130,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         ) : null}
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={giden.length === 0}>Yazdır / PDF</button>
-          <button type="button" className="btn ghost" onClick={onKapat}>Kapat</button>
+          <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
       {yazdir ? (

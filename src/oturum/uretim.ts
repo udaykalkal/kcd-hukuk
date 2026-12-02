@@ -1,4 +1,4 @@
-import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, takvimAktarici } from "../google/aktarici";
+import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, anahtarYenile, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, takvimAktarici } from "../google/aktarici";
 import { eskiSirlariSil } from "./eskiKalinti";
 import type { TarayiciDepo } from "../google/depo";
 import { uretimDeposu } from "./uretimDepo";
@@ -70,6 +70,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
             durum: () => anahtarDurumu(getir),
             koy: (a: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }) => anahtarKoy(getir, a, kapsam, secenek ?? {}),
             sil: (kapsam: "kendi" | "ofis", id?: string) => anahtarSil(getir, kapsam, id),
+            yenile: (id: string, a: string, kapsam: "kendi" | "ofis") => anahtarYenile(getir, id, a, kapsam),
             modeller: () => modelSecenekleri(getir),
             dene: (secim: { anahtar?: string; model?: string; efor?: string }) => anahtarDene(getir, secim),
           },

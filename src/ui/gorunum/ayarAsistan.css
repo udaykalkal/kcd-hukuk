@@ -5,7 +5,7 @@
 /* the status capsule stays beside the ⋯ menu on a phone */
 .an-karti .ls:has(.ls-e) .ls-sag { display: inline-flex; }
 /* the chosen model's name is shown in full: it wraps inside its row */
-.ay-model .ls-a { white-space: normal; overflow-wrap: anywhere; }
+.ay-model .ls-a { white-space: normal; overflow-wrap: break-word; }
 .ay-model .ls-sag, .ay-efor .ls-sag { max-width: none; }
 .ay-model .ls-sag .input { width: 220px; max-width: 100%; }
 .ay-yon { color: var(--ink-3); font-size: var(--fs-20); line-height: 1; }
@@ -35,4 +35,40 @@
 @media (max-width: 599px) {
   .scrim .pencere-form.tkd .tkd-satir { grid-template-columns: minmax(0, 1fr); }
   .tkd-kayit { flex-direction: column; gap: var(--s-1); }
+}
+
+/* 19-UB-06/07: a role's window: name, effort, the models in the order they are tried */
+.rol-form { display: grid; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); overflow: auto; }
+.rol-adaylar { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.rol-aday { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px solid var(--line); cursor: grab; }
+.rol-aday:last-child { border-bottom: 0; }
+.rol-aday.tasiniyor { opacity: .5; }
+.rol-aday-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rol-sil { justify-self: start; }
+.bg-anahtar-uyari { margin: 0; color: var(--ink-2); }
+
+/* 19-UB-07: the models of a new key, then the roles */
+.me-govde { display: grid; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); overflow: auto; }
+.me-liste, .me-parcalar { list-style: none; margin: 0; padding: 0; display: grid; max-height: 40vh; overflow: auto; }
+.me-satir, .me-parca { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px solid var(--line); }
+.me-satir:last-child, .me-parca:last-child { border-bottom: 0; }
+.me-ad { flex: 1; min-width: 0; }
+.me-parca { cursor: grab; }
+.me-roller { display: grid; gap: var(--s-2); }
+.me-rol { display: grid; gap: var(--s-1); padding: var(--s-2) var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-sm); }
+.me-rol.hedef { background: var(--hover); }
+.me-yeni { display: flex; gap: var(--s-2); }
+.me-yeni .input { flex: 1; }
+
+/* a key row's second line may take two lines: the date is never cut with an ellipsis */
+.an-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
+
+.ft-karti .ls-t, .ft-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* 19-F2 item 4 (point 7): on a phone "Ayrıntı düzeyi" keeps its whole name; the four levels go on the line under it */
+@media (max-width: 599px) {
+  .ay-efor .ls-ana { flex-wrap: wrap; }
+  .ay-efor .ls-orta { flex: 1 0 100%; }
+  .ay-efor .ls-t { overflow: visible; text-overflow: clip; white-space: normal; }
+  .ay-efor .ls-sag { max-width: 100%; flex: 1 0 100%; justify-content: flex-start; }
 }

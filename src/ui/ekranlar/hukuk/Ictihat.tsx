@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { ictihatAktarici, ictihatRest, type IctihatAyar, type IctihatPlug } from "../../../servis/ictihat";
 import { IctihatArama, useKaynaklar } from "./IctihatArama";
+import { useToast } from "../../ds";
 import { KararEkle } from "./KararEkle";
 import { KaynakOzetleri } from "./KaynakOzetleri";
 import { MakineDugmesi } from "./MakineDugmesi";
@@ -50,7 +51,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
   const { kaynaklar, hata, yenile, sifirla } = useKaynaklar(plug);
   const [ekleAcik, setEkleAcik] = useState(false);
   const [kaynakAcik, setKaynakAcik] = useState(false);
-  const [bilgi, setBilgi] = useState("");
+  const bildir = useToast();
   if (!plug) {
     return <section className="card sh"><div className="card-b"><Baglan onBaglan={(a) => { ayarYaz(a); setAyar(a); }} /></div></section>;
   }
@@ -67,10 +68,9 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
         </span>
       </div>
       <div className="card-b ic-ekran">
-        {bilgi ? <p className="small" role="status">{bilgi}</p> : null}
         <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} />
         {kaynakAcik ? <KaynakOzetleri plug={plug} yonetici={false} onKapat={() => setKaynakAcik(false)} /> : null}
-        {ekleAcik ? <KararEkle plug={plug} onKapat={() => setEkleAcik(false)} onEklendi={(k) => { setBilgi(`Karar eklendi: ${k}. Aramada hemen çıkar.`); void yenile(); }} /> : null}
+        {ekleAcik ? <KararEkle plug={plug} onKapat={() => setEkleAcik(false)} onEklendi={(k) => { bildir({ metin: `Karar eklendi: ${k}. Aramada hemen çıkar.`, tur: "tamam" }); void yenile(); }} /> : null}
       </div>
     </section>
   );

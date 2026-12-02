@@ -120,6 +120,12 @@ describe("karar ekleme through the relay", () => {
     expect(await yap(403, { kod: "yonetici_degil" }).guncelle("yargitay")).toEqual({ ok: false, kod: "yonetici_degil" });
   });
 
+  it("19-F1-01: an empty answer body (null) gives an empty list, never a crash", async () => {
+    const p = ictihatAktarici(async () => ({ status: 200, json: async () => null }));
+    expect(await p.durum()).toEqual({ ok: true, deger: [] });
+    expect(await p.kaynaklar()).toEqual({ ok: true, deger: [] });
+  });
+
   it("withdraws and updates through their own routes, and reads the source list", async () => {
     const adresler: string[] = [];
     const p = ictihatAktarici(async (url) => {

@@ -1,23 +1,26 @@
 import { selam } from "../../../cekirdek/selam";
+import { AnahtarUyarisi } from "./AnahtarUyarisi";
+import { gazeteGrupla } from "./gazeteGruplari";
+import { MakineKarti } from "./MakineKarti";
 import { OranBildirimi } from "./OranBildirimi";
 import { OranOzetiSatiri } from "../hukuk/oranOzeti";
 import { VekaletUyarisi } from "./VekaletUyarisi";
 import { useEffect, useMemo, useState } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
-import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, gunOzeti, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
+import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
 import { gundemSirala } from "../../../alan/hukuk/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
+import { sahteGazeteAcik, sahteGazeteGetir } from "../../../oturum/sahteGazete";
 import { gazeteGetir, maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
 import { KisiAvatar } from "../../app/KisiAvatar";
-import { MakineKarti } from "./MakineKarti";
 import { Kapsul, ListeKarti, ListeSatiri, RakamKarti, RakamKutusu } from "../../ds";
 
 const SAYFA_ESIK = 50;
@@ -75,6 +78,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const [gozdenAcik, setGozdenAcik] = useState(false);
   const [eskiSayi, setEskiSayi] = useState(SAYFA_ESIK);
   const [gazete, setGazete] = useState<Gazete>({ faz: "okunuyor" });
+  const [gazeteAcik, setGazeteAcik] = useState<ReadonlySet<string>>(new Set());
   // what was finished on this page stays on it, struck through, until the page is left; then it leaves the open lists
   const [yapilan, setYapilan] = useState<Readonly<Record<string, { satir: Satir; bolum: string; gun: string; sira: number }>>>({});
   const veri = useMemo(() => {
@@ -93,7 +97,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     let iptal = false;
     setGazete({ faz: "okunuyor" });
     // The made-up office build has no relay and no network: the service answers with its own refusal instead of a failed request.
-    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? () => Promise.reject(new Error("no network")) : fetch;
+    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? (sahteGazeteAcik(location.search) ? sahteGazeteGetir(gunIso) : () => Promise.reject(new Error("no network"))) : fetch;
     void gazeteGetir(gunIso, import.meta.env.DEV, getir).then((s) => {
       if (iptal) return;
       setGazete(s.ok ? { faz: "hazir", tarih: s.tarih, maddeler: s.maddeler } : { faz: "hata", metin: s.metin });
@@ -175,12 +179,12 @@ export function Bugun({ simdi }: { simdi: Date }) {
       <ListeSatiri
         key={`${x.tur}-${x.kayitNo}`}
         ton={x.tur}
-        sinif={yapildi ? "bitti" : undefined}
+        sinif={yapildi ? "bitti ls-serit-yok" : "ls-serit-yok"}
         baslik={!ince && x.saat ? `${x.saat} · ${x.baslik}` : x.baslik}
         alt={alt}
         sag={<>{kim ? <KisiAvatar kisi={kim} boyut="sm" /> : null}{bekliyor ? <Kapsul ton="kum">Sonuç bekleniyor</Kapsul> : <Kapsul ton={x.tur}>{TUR_ETIKET[x.tur]}</Kapsul>}</>}
         href={x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : undefined}
-        eylemler={<KayitEylemleri tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />}
+        eylemler={<KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />}
       />
     );
   }
@@ -210,7 +214,6 @@ export function Bugun({ simdi }: { simdi: Date }) {
         <KisiAvatar kisi={o.profil?.kisa ?? ""} boyut="lg" sinif="bg-selam-av" />
         <div className="grow">
           <h2>{selam(simdi)}, {veri.ad}</h2>
-          <p>{gunOzeti(h)}</p>
         </div>
         <div className="seg" role="group" aria-label="Kimin işleri">
           <button type="button" aria-pressed={filtre === "benim"} onClick={() => secimDegis("benim")}>Benim</button>
@@ -218,13 +221,14 @@ export function Bugun({ simdi }: { simdi: Date }) {
         </div>
       </div>
       <VekaletUyarisi bugun={gunIso} />
+      <MakineKarti />
+      {yonetici && o.magaza ? <AnahtarUyarisi /> : null}
       {yonetici && o.magaza ? <OranBildirimi /> : null}
       {!yonetici && o.magaza ? <OranOzetiSatiri /> : null}
-      <MakineKarti yonetici={yonetici} />
       {kartlar.length > 0 ? (
         <RakamKarti etiket="Özet">
           {kartlar.map((k) => (
-            <RakamKutusu key={k.id} ad={k.ad} deger={k.birim ? `${k.sayi} ${k.birim}` : String(k.sayi)} alt={k.alt} ton={k.acil ? "bad" : undefined} baslik={k.alt} onClick={() => kaydir(k.git)} />
+            <RakamKutusu key={k.id} ad={k.ad} deger={k.birim ? <>{k.sayi}<span className="rk-birim"> {k.birim}</span></> : String(k.sayi)} alt={k.alt} ton={k.acil ? "bad" : undefined} baslik={k.alt} onClick={() => { if (k.id === "geciken" && gozdenVar) { setGozdenAcik(true); window.setTimeout(() => kaydir(k.git), 0); } else kaydir(k.git); }} />
           ))}
         </RakamKarti>
       ) : null}
@@ -247,15 +251,14 @@ export function Bugun({ simdi }: { simdi: Date }) {
               </ListeKarti>
             </div>
           ) : null}
-          {gozdenVar || h.eskiDurusma > 0 || (yonetici && h.veriBulgu > 0) ? (
+          {h.eskiDurusma > 0 || (yonetici && h.veriBulgu > 0) ? (
             <div className="bg-serit" role="group" aria-label="Dikkat">
-              {gozdenVar ? <button type="button" id="bg-gozden" className="chip warn" aria-expanded={gozdenAcik} onClick={() => setGozdenAcik((a) => !a)}><strong>Gözden geçir</strong> · duruşması geçmiş gecikmiş işler</button> : null}
               {h.eskiDurusma > 0 ? <button type="button" className="chip" aria-expanded={eskiAcik} onClick={() => setEskiAcik((a) => !a)}>{h.eskiDurusma} eski duruşmanın sonucu girilmemiş</button> : null}
               {yonetici && h.veriBulgu > 0 ? <a className="chip" href="#ayarlar?g=veri">{h.veriBulgu} veri bulgusu · Ayarlar › Veri ve bakım</a> : null}
             </div>
           ) : null}
-          {gozdenAcik ? (
-            <ListeKarti etiket="Gözden geçir">{yapilanlarla("gozden", h.gozdenGecir).map((y, i) => satirGor(y.satir, "gozden", y.yapildi, i))}</ListeKarti>
+          {gozdenAcik && gozdenVar ? (
+            <div id="bg-gozden"><ListeKarti baslik="Gözden geçir" bilgi={<><span className="small muted">duruşması geçmiş gecikmiş işler</span> <button type="button" className="btn link" onClick={() => setGozdenAcik(false)}>Gizle</button></>} etiket="Gözden geçir">{yapilanlarla("gozden", h.gozdenGecir).map((y, i) => satirGor(y.satir, "gozden", y.yapildi, i))}</ListeKarti></div>
           ) : null}
           {/* the hearings that still wait for a result sit beside the overdue items, not at the foot of the page */}
           {eskiAcik && eskiler.length > 0 ? (
@@ -302,22 +305,35 @@ export function Bugun({ simdi }: { simdi: Date }) {
             {gazete.faz === "hazir" && gundemSirali.length === 0 ? <p className="small muted">Bugün ilgili yayın yok</p> : null}
             {gundemSirali.length > 0 ? (
               <ul className="bg-gl">
-                {gundemSirali.map((m) => {
-                  const adres = maddeBaglantisi(m);
-                  const ic = (
-                    <>
-                      <span className="bg-gtur">{m.bolum === "Yargı" ? "Yargı" : m.tur}</span>
-                      <span className="bg-gbas">{m.baslik}</span>
-                    </>
-                  );
+                {gazeteGrupla(gundemSirali).map((o) => {
+                  const satir = (m: GazeteMadde) => {
+                    const adres = maddeBaglantisi(m);
+                    const ic = (
+                      <>
+                        <span className="bg-gtur">{m.bolum === "Yargı" ? "Yargı" : m.tur}</span>
+                        <span className="bg-gbas">{m.baslik}</span>
+                      </>
+                    );
+                    return (
+                      <li key={m.id}>
+                        {adres ? (
+                          <a className="bg-gba" href={adres} target="_blank" rel="noopener noreferrer" aria-label={`${m.baslik} (yeni sekmede açılır)`}>
+                            <span className="bg-gic">{ic}</span>
+                            <span className="bg-dis" aria-hidden="true"><Ikon ad="disBaglanti" sm /></span>
+                          </a>
+                        ) : ic}
+                      </li>
+                    );
+                  };
+                  if (o.tur === "madde") return satir(o.madde);
+                  const acik = gazeteAcik.has(o.kimlik);
                   return (
-                    <li key={m.id}>
-                      {adres ? (
-                        <a className="bg-gba" href={adres} target="_blank" rel="noopener noreferrer" aria-label={`${m.baslik} (yeni sekmede açılır)`}>
-                          <span className="bg-gic">{ic}</span>
-                          <span className="bg-dis" aria-hidden="true"><Ikon ad="disBaglanti" sm /></span>
-                        </a>
-                      ) : ic}
+                    <li key={`g-${o.kimlik}`} className="bg-grup">
+                      <button type="button" className="btn ghost bg-grup-dugme" aria-expanded={acik} onClick={() => setGazeteAcik((a) => { const y = new Set(a); if (y.has(o.kimlik)) y.delete(o.kimlik); else y.add(o.kimlik); return y; })}>
+                        <span className="bg-gic"><span className="bg-gtur">Yargı</span><span className="bg-gbas">{o.ad} · {o.sayi} karar</span></span>
+                        <span className={`bg-dis${acik ? " acik" : ""}`} aria-hidden="true"><Ikon ad="chevD" sm /></span>
+                      </button>
+                      {acik ? <ul className="bg-gl bg-grup-ic">{o.maddeler.map(satir)}</ul> : null}
                     </li>
                   );
                 })}

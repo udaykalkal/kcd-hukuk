@@ -114,12 +114,12 @@ describe("phone bar and profile (U16, U17)", () => {
 });
 
 describe("⌘K create commands (2.8)", () => {
-  it("offers all eleven kinds of the Yeni window as commands", () => {
+  it("offers all twelve kinds of the Yeni window as commands", () => {
     ac(oturum());
     fireEvent.keyDown(window, { key: "k", metaKey: true });
     fireEvent.change(screen.getByRole("combobox", { name: /komut ara/ }), { target: { value: "Yeni " } });
     const adlar = screen.getAllByRole("option").map((x) => x.textContent ?? "");
-    for (const k of ["duruşma", "süre", "görev", "toplantı", "tahsilat", "masraf", "not", "tebligat", "belge", "dosya", "müvekkil"]) {
+    for (const k of ["duruşma", "süre", "görev", "toplantı", "tahsilat", "masraf", "anlaşma", "not", "tebligat", "belge", "dosya", "müvekkil"]) {
       expect(adlar.some((a) => a.includes(`Yeni ${k}`)), `Yeni ${k}`).toBe(true);
     }
   });
@@ -138,6 +138,9 @@ describe("2.26 one + Yeni per screen", () => {
     location.hash = "#mali?s=masraf";
     ac(oturum());
     fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
-    expect((await screen.findByRole("button", { name: "Masraf", pressed: true })).getAttribute("aria-pressed")).toBe("true");
+    // 19-DS-07: the kind of the tab goes straight to its form (replaces the pressed tile of the old window)
+    await screen.findByRole("dialog", { name: "Yeni" });
+    expect(document.querySelector(".yn-tur")?.textContent).toBe("Masraf");
+    expect(screen.queryByRole("group", { name: "Ne eklenecek" })).toBeNull();
   });
 });

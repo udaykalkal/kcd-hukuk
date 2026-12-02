@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ictihatSahte } from "../../../servis/ictihat";
+import { ToastSaglayici } from "../../ds";
 import { Ictihat } from "./Ictihat";
 
 afterEach(() => {
@@ -150,7 +151,7 @@ describe("İçtihat: the office's own decisions and the sources view", () => {
   const BASLIK = "T.C. YARGITAY 3. Hukuk Dairesi 2022/5678 E., 2023/910 K. 03.05.2023 tarihli karar. Kiracının tahliyesi istenmiştir.";
 
   it("Karar ekle: paste, read the künye, add; the decision is found at once and marked as the office's", async () => {
-    render(<Ictihat plug={await hazir()} />);
+    render(<ToastSaglayici><Ictihat plug={await hazir()} /></ToastSaglayici>);
     fireEvent.click(await screen.findByRole("button", { name: "Karar ekle" }));
     const pencere = await screen.findByRole("dialog", { name: "Karar ekle" });
     fireEvent.change(within(pencere).getByLabelText("Karar metni"), { target: { value: BASLIK } });

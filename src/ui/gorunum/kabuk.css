@@ -71,7 +71,6 @@
 
 .pencere-g > p.yn-son { padding: var(--s-3) var(--s-5) 0; }
 
-.scrim .btn-row > .yn-bir-daha { margin: 0 auto 0 0; }
 
 .ks { display: flex; flex-direction: column; gap: 6px; }
 
@@ -121,7 +120,7 @@
 
 .ts-satir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0; }
 
-.ts-liste { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); border: 0; box-shadow: var(--card-shadow); background: var(--surface); border-radius: 8px; padding: var(--s-2) var(--s-3); margin: 0; }
+.ts-liste { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); border: 0; box-shadow: var(--card-shadow); background: var(--surface); border-radius: var(--r-ctl); padding: var(--s-2) var(--s-3); margin: 0; }
 
 .ts-dugme { margin-left: auto; }
 

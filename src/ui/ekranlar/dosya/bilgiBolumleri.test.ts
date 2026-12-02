@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { dosyaAltSatiri } from "../../../alan/dosya/sorguListe";
 import { bilgiBolumleri } from "./bilgiBolumleri";
 
-const tum = (tur: Parameters<typeof bilgiBolumleri>[0], satir: Record<string, string>) =>
-  bilgiBolumleri(tur, satir).flatMap((b) => b.alanlar).filter((a) => a.deger);
+const tum = (tur: Parameters<typeof bilgiBolumleri>[0], satir: Record<string, string>, asama = "") =>
+  bilgiBolumleri(tur, satir, asama).flatMap((b) => b.alanlar).filter((a) => a.deger);
 
 describe("2.10 the subject is shown (icra and arabuluculuk have two fields)", () => {
   it("an icra file shows Konu (konuMetni) and Takip türü (konu)", () => {
@@ -31,5 +31,21 @@ import { eslesir } from "../../../alan/dosya/sorguListe";
 describe("2.10 the list search finds the subject text", () => {
   it("an icra row is found by the words of its konuMetni", () => {
     expect(eslesir({ kayit: "I-1", konu: "İlamsız takip", konuMetni: "Kira alacağı" }, "kira")).toBe(true);
+  });
+});
+
+describe("19-UA-02 (b)(c) Bilgiler shows names, not imported codes or capitals", () => {
+  it("the stage is the stage's name, never the sheet's code", () => {
+    const a = tum("dava", { asama: "C2 YAPILACAK" }, "Dilekçeler");
+    // 19-F1-05 (point 9): the stage is not repeated in Bilgiler at all; the sheet's code is shown nowhere
+    expect(a.some((x) => x.etiket === "Hangi aşamada")).toBe(false);
+    expect(JSON.stringify(a)).not.toContain("C2 YAPILACAK");
+  });
+  it("the client and the other side are in sentence case, as everywhere else; the stored value is not changed", () => {
+    const satir = { muvekkil: "AKKA AKSESUAR", karsi: "ÇELİKLER ALÜMİNYUM-PLASTİK" };
+    const a = tum("dava", satir);
+    expect(a.find((x) => x.etiket === "Müvekkil")?.deger).toBe("Akka Aksesuar");
+    expect(a.find((x) => x.etiket.startsWith("Karşı"))?.deger).toBe("Çelikler Alüminyum-Plastik");
+    expect(satir.muvekkil).toBe("AKKA AKSESUAR");
   });
 });

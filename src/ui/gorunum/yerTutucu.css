@@ -2,12 +2,12 @@
 .yt-baslik { height: 28px; width: 180px; border-radius: var(--r-ctl); background: var(--fill); margin: var(--s-3) 0 var(--s-4); }
 .yt-satir { display: flex; align-items: center; gap: var(--s-3); min-height: 56px; padding-right: var(--pad-row-x); }
 .yt-satir + .yt-satir { border-top: var(--hair) solid var(--line); }
-.yt-cubuk { flex: none; width: 4px; height: 28px; border-radius: 2px; background: var(--fill); }
+.yt-cubuk { flex: none; width: 4px; height: 28px; border-radius: var(--r-xs); background: var(--fill); }
 .yt-orta { flex: 1; min-width: 0; display: grid; gap: 8px; }
-.yt-t, .yt-a, .yt-sag { display: block; border-radius: 6px; background: var(--fill); }
+.yt-t, .yt-a, .yt-sag { display: block; border-radius: var(--r-sm); background: var(--fill); }
 .yt-t { height: 14px; }
 .yt-a { height: 11px; }
-.yt-sag { flex: none; width: 72px; height: 22px; border-radius: 11px; }
+.yt-sag { flex: none; width: 72px; height: 22px; border-radius: var(--r-pill); }
 @media (prefers-reduced-motion: no-preference) {
   .yt-baslik, .yt-cubuk, .yt-t, .yt-a, .yt-sag { animation: yt-nabiz 1.4s ease-in-out infinite; }
 }

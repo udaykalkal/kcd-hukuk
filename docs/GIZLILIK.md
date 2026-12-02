@@ -12,6 +12,8 @@ avukatları onaylar.
 | Yapay zekâ anahtarları ve ofis Google onayı | sunucunun gizli anahtar kasası, Belçika |
 | İçtihat araması ve büronun eklediği kararlar | büronun arama makinesi, Belçika |
 | Belgeler, şablonlar, **yedekler** | büronun Google Drive'ı |
+| Yedeklerin **ikinci kopyası** (yalnız büro açarsa; varsayılan kapalı) | büronun Google Cloud depolama kovası, Belçika (europe-west1) |
+| Ekip fotoğrafları | programın veritabanı, Belçika; kendi kaydında durur, yalnız giriş yapmış üyelere gösterilir |
 | Takvim kayıtları (başlıklarında müvekkil adı olabilir) | Google Takvim |
 
 Drive ve Takvim Google hizmetleridir; verinin hangi ülkede durduğunu program belirlemez.
@@ -31,11 +33,21 @@ Yedek dosyası **büro kayıtlarının tamamını, müvekkil bilgileri dahil,** 
 yazılır. Yapay zekâ anahtarları yedeğe girmez. Dosya parola ile korunmaz: klasöre erişen ya da dosyayı indiren herkes
 okuyabilir. Klasörün paylaşımını dar tutun; indirilen kopyayı güvenli yerde saklayın.
 
+**İkinci kopya (kapalıdır).** Büro isterse, Drive'a yazılan ve doğrulanan aynı yedek dosyası bir de büronun Belçika'daki depolama kovasına
+yazılır. Dosyanın içeriği aynıdır: müvekkil bilgileri dahil, parolasız. Program oraya yalnız **yeni dosya ekleyebilir**; okuyamaz, üzerine yazamaz,
+silemez. Kopya alınamazsa Drive yedeği bundan etkilenmez; "ikinci kopya alınamadı" notu düşülür. Ayar boşsa hiçbir şey gitmez.
+
 ## Yapay zekâya ne gider
 
 Asistan kullanıldığında, sorunuz, konuşmanın son altı mesajı, seçtiğiniz belgeler, açık taslak ve gerekli dosya bilgileri seçtiğiniz
 **yapay zekâ sağlayıcısına** gönderilir. Sağlayıcılar yurt dışında olabilir; sakladıkları süre kendi koşullarına
 bağlıdır.
+
+**Roller ve yedek model.** Büronun yöneticisi her rol için (örneğin Hızlı, Ayrıntılı) bir model listesi verir. Soru önce listenin ilk modeline gider; o
+yanıt veremezse (anahtar reddedildi, sınır doldu, sağlayıcı yanıt vermedi ya da kısa süre hiçbir şey yazmadı) **aynı listedeki** sıradaki modele gider.
+Yani bir soru, ilk model yanıt yazmaya başlamadan başarısız olursa, büronun listesindeki **başka bir sağlayıcıya** da gönderilmiş olabilir; ama listede
+olmayan bir modele hiçbir zaman gitmez. Yanıt yazılmaya başladıktan sonra başka modele geçilmez. Yanıtın altında rolün adı, yedek model yanıtladıysa
+**yedek model** yazar. Roller büronun anahtarlarını kullanır; kişinin kendi anahtarı ayrı kalır.
 
 Gönderilmeden önce şunların yerine etiket konur; yanıtta gerçek değerler size geri gösterilir:
 
@@ -68,7 +80,8 @@ Tanıma kurala dayanır; alışılmadık yazılmış bir numara kaçabilir. Gön
 ## Anahtarlar
 
 Yapay zekâ anahtarı bir kez girilir, sunucuda saklanır ve tarayıcıya geri verilmez. Ekranda yalnız son dört hanesi
-görünür.
+görünür. Büronun anahtarlarının çalışıp çalışmadığı, anahtar eklenince ve yönetici günün ilk girişini yapınca sağlayıcıdan **model listesini isteyerek**
+bakılır; bu denemede sizin sorunuz, belgeniz ya da dosya bilgisi gitmez. Sonuç (çalışıyor, reddedildi, limit dolu) yalnız sunucunun belleğinde durur.
 
 ## Diğer dış bağlantılar
 
@@ -94,6 +107,8 @@ Program kullanılmayınca oturumu kendisi kapatır (varsayılan 15 dakika; Ayarl
 
 ## Silme
 
-Program hiçbir Drive dosyasını silmez, kayıt satırı da silmez: kaldırılan kayıt arşivlenir. Bir kişinin verisinin
+Program hiçbir Drive dosyasını silmez, kayıt satırı da silmez: kaldırılan kayıt arşivlenir. Tek istisna içeridedir: büyük bir yazma (geri yükleme gibi) tabloların
+numaralı eski iç kopyalarını bıraktığında, program yalnız bunları, en son iki sürüm dışında, veritabanından kaldırır; bunlar büronun kayıtları değil,
+aynı kayıtların eski teknik kopyalarıdır. Program yedek kovasına silme isteği de gönderemez. Bir kişinin verisinin
 gerçekten silinmesi gerekiyorsa bunu bakım sorumlusu, büro karar verdikten sonra, elle yapar. Eski yedeklerde veri
 kalır.

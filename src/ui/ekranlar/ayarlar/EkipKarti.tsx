@@ -6,7 +6,6 @@ import { Alan, Cerceve } from "./FormPenceresi";
 import { alindi } from "../../../oturum/kayitSonucu";
 
 const ROLLER = ["Avukat", "Ortak", "Stajyer", "Sekreter"];
-const ALANLAR = [["ad", "Ad"], ["rol", "Rol"], ["buro", "Büro"], ["eposta", "E-posta"], ["gelirKisaltmasi", "Gelir kısaltması"]] as const;
 
 type Acik = { tur: "ekle" } | { tur: "duzenle"; kisa: string } | { tur: "pasif"; kisa: string } | null;
 
@@ -33,18 +32,35 @@ function EkipEkleFormu({ burolar, onKapat }: { burolar: BuroProfili[]; onKapat: 
   );
 }
 
-function EkipDuzenleFormu({ kisa, onKapat }: { kisa: string; onKapat: () => void }) {
+/** One form with the person's own values; only what was changed is written (each field is its own command, the first refusal stops). */
+function EkipDuzenleFormu({ satir, burolar, onKapat }: { satir: EkipSatiri; burolar: BuroProfili[]; onKapat: () => void }) {
   const komut = useKomut();
-  const [alan, setAlan] = useState<string>("ad");
-  const [deger, setDeger] = useState("");
+  const [ad, setAd] = useState(satir.ad);
+  const [rol, setRol] = useState(satir.rol);
+  const [buro, setBuro] = useState(satir.buro);
+  const [eposta, setEposta] = useState(satir.eposta);
+  // the sheet's own column is not carried to the page: blank means "leave it as it is"
+  const [gelir, setGelir] = useState("");
+  const roller = ROLLER.includes(satir.rol) || !satir.rol ? ROLLER : [...ROLLER, satir.rol];
+  const kodlar = burolar.some((b) => b.kod === satir.buro) || !satir.buro ? burolar.map((b) => b.kod) : [...burolar.map((b) => b.kod), satir.buro];
   return (
-    <Cerceve baslik={`${kisa} · düzenle`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
-      const y = await komut.calistir("ekipDuzenle", { kisaAd: kisa, alan, deger });
-      return alindi(y);
+    <Cerceve baslik={`${satir.kisa} · düzenle`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
+      const degisen: [string, string][] = [["ad", ad], ["rol", rol], ["buro", buro], ["eposta", eposta]].filter(([k, v]) => v !== (satir[k as "ad" | "rol" | "buro" | "eposta"] ?? "")) as [string, string][];
+      if (gelir.trim()) degisen.push(["gelirKisaltmasi", gelir]);
+      if (degisen.length === 0) return true;
+      for (const [alan, deger] of degisen) {
+        const y = await komut.calistir("ekipDuzenle", { kisaAd: satir.kisa, alan, deger });
+        if (!alindi(y)) return false;
+      }
+      return true;
     }}>
-      <label className="small" htmlFor="ed-alan">Alan</label>
-      <select id="ed-alan" className="select" value={alan} onChange={(e) => setAlan(e.target.value)}>{ALANLAR.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}</select>
-      <Alan id="ed-deger" ad="Yeni değer" deger={deger} onDegis={setDeger} />
+      <Alan id="ed-ad" ad="Ad" deger={ad} onDegis={setAd} />
+      <label className="small" htmlFor="ed-rol">Rol</label>
+      <select id="ed-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{roller.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+      <label className="small" htmlFor="ed-buro">Büro</label>
+      <select id="ed-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{kodlar.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+      <Alan id="ed-eposta" ad="E-posta" deger={eposta} onDegis={setEposta} />
+      <Alan id="ed-gelir" ad="Gelir kısaltması (boşsa değişmez)" deger={gelir} onDegis={setGelir} />
     </Cerceve>
   );
 }
@@ -102,7 +118,7 @@ export function EkipKarti() {
         ))}
       </div>
       {acik?.tur === "ekle" ? <EkipEkleFormu burolar={g.burolar} onKapat={kapat} /> : null}
-      {acik?.tur === "duzenle" ? <EkipDuzenleFormu kisa={acik.kisa} onKapat={kapat} /> : null}
+      {acik?.tur === "duzenle" ? (() => { const satir = g.ekip.find((x) => x.kisa === acik.kisa); return satir ? <EkipDuzenleFormu satir={satir} burolar={g.burolar} onKapat={kapat} /> : null; })() : null}
       {acik?.tur === "pasif" ? <PasifFormu kisa={acik.kisa} ekip={g.ekip} onKapat={kapat} /> : null}
     </section>
   );

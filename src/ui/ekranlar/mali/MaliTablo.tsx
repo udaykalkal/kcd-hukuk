@@ -4,10 +4,10 @@ import { ayaGore, grupla, paraBirlestir } from "../../../alan/mali/sorgular";
 import type { AyaSatiri, GrupSatiri, MaliGirdi, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
 import { csvMetni } from "../../../cekirdek/csv";
 import { FiltreCipleri, etkinFiltreler } from "../ortak/FiltrePaneli";
-import { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, Tablo, type ListeTon, type TabloSutun } from "../../ds";
 import { useDar } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
-import { DonemSecici, MaliFiltre, MaliKilit, SatirlarPenceresi, Tutar, csvIndir, filtreGruplari, muvAdresi } from "./MaliOrtak";
+import { DonemSecici, MaliFiltre, SatirlarPenceresi, Tutar, csvIndir, filtreGruplari, muvAdresi } from "./MaliOrtak";
 import { ayAdi, kurusMetni, lira, paraMetni, sonMetni, type ChipId, type GorunumId, type MaliDurum } from "./maliDurum";
 
 type Ozel = "toplam" | "bos" | undefined;
@@ -37,6 +37,8 @@ interface Gorunum<R> {
   ad: (r: R) => string;
   bosAdi: string;
 }
+interface TabloSatiri { r: unknown; ozel: Ozel; k: string }
+
 interface Acik {
   baslik: string;
   secim: Secim;
@@ -176,13 +178,14 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
 
   const daraldi = gorunenler.length !== gorunum.satirlar.length;
   const gruplar = filtreGruplari(girdi, durum);
-  const sirala = (id: string) => guncelle(durum.sira === id ? { azalan: !durum.azalan } : { sira: id, azalan: id !== "ad" && id !== "ay" });
   const csv = () => {
     const satir = (r: unknown, ozel?: Ozel) => kolonlar.map((k, i) => (i === 0 && ozel === "toplam" ? "Toplam" : k.csv(r)));
     const hepsi = [...gorunenler.map((r) => satir(r)), ...(gorunum.bos ? [satir(gorunum.bos)] : []), satir(gorunum.toplam, "toplam")];
     csvIndir(`mali-${g}.csv`, csvMetni(kolonlar.map((k) => k.ad), hepsi));
   };
-  const satirHucreleri = (r: unknown, ozel: Ozel) => kolonlar.map((k, i) => <td key={k.id} className={`${k.sag ? "r " : ""}${i === 0 ? "mali-ilk" : ""}`}>{k.hucre(r, ozel)}</td>);
+  // the shared table: the rows, then the one that has no date (if any), then the total as the last row
+  const tabloSatirlari: TabloSatiri[] = [...gorunenler.map((r) => ({ r, ozel: undefined as Ozel, k: gorunum.anahtar(r) })), ...(gorunum.bos ? [{ r: gorunum.bos, ozel: "bos" as Ozel, k: "bos" }] : []), { r: gorunum.toplam, ozel: "toplam" as Ozel, k: "toplam" }];
+  const tabloSutunlari: TabloSutun<TabloSatiri>[] = kolonlar.map((k, i) => ({ id: k.id, baslik: k.ad, sag: !!k.sag, satirBasi: i === 0, hucre: (x) => k.hucre(x.r, x.ozel) }));
 
   return (
     <div className="mali-tabloyer">
@@ -193,7 +196,7 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
         onSorgu={(ara) => guncelle({ ara })}
         filtre={(ek) => <MaliFiltre girdi={girdi} durum={durum} guncelle={guncelle} ek={ek} />}
         sira={{ deger: kolon?.id ?? "", secenekler: kolonlar.map((k) => ({ id: k.id, ad: `Sırala: ${k.ad}` })), onDegis: (id) => guncelle({ sira: id, azalan: id !== "ad" && id !== "ay" }) }}
-        yaninda={<div className="mali-ekstra"><DonemSecici durum={durum} guncelle={guncelle} /><MaliKilit /></div>}
+        yaninda={<div className="mali-ekstra"><DonemSecici durum={durum} guncelle={guncelle} /></div>}
         ekstra={
           <div className="mali-ekstra">
             <select className="select sm" aria-label="Görünüm" value={g} onChange={(e) => { const y = e.target.value as GorunumId; guncelle({ gorunum: y, sira: y === "ay" ? "ay" : "tahsilat", azalan: y !== "ay", chip: "hepsi" }); }}>
@@ -220,25 +223,15 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
           })}
         </ListeKarti>
       ) : (
-        <div className="grid-box mali-tablo mali-uzun">
-          <table className="grid" aria-label={SIRA_ADI[g]}>
-            <thead>
-              <tr>
-                {kolonlar.map((k, i) => (
-                  <th key={k.id} className={`${k.sag ? "r " : ""}${i === 0 ? "mali-ilk" : ""}`} aria-sort={kolon?.id === k.id ? (durum.azalan ? "descending" : "ascending") : undefined}>
-                    <button type="button" className="th" onClick={() => sirala(k.id)}>{k.ad}{kolon?.id === k.id ? <span aria-hidden="true">{durum.azalan ? " ↓" : " ↑"}</span> : null}</button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {gorunenler.map((r) => (
-                <tr key={gorunum.anahtar(r)} className={g === "muvekkil" ? "acilir" : ""} onClick={g === "muvekkil" ? () => { location.hash = muvAdresi((r as GrupSatiri).muvekkilNo || (r as GrupSatiri).anahtar); } : undefined}>{satirHucreleri(r, undefined)}</tr>
-              ))}
-              {gorunum.bos ? <tr key="bos" className="mali-es-satir">{satirHucreleri(gorunum.bos, "bos")}</tr> : null}
-            </tbody>
-            <tfoot><tr className="mali-toplam">{satirHucreleri(gorunum.toplam, "toplam")}</tr></tfoot>
-          </table>
+        <div className="mali-tablo">
+          <Tablo
+            ad={`mali-${g}`}
+            etiket={SIRA_ADI[g]}
+            sutunlar={tabloSutunlari}
+            satirlar={tabloSatirlari}
+            anahtar={(x) => x.k}
+            {...(g === "muvekkil" ? { satirAc: (x: TabloSatiri) => { if (x.ozel === undefined) location.hash = muvAdresi((x.r as GrupSatiri).muvekkilNo || (x.r as GrupSatiri).anahtar); }, satirEylemi: "Müvekkili aç" } : {})}
+          />
         </div>
       )}
       {daraldi ? <p className="small muted">{gorunenler.length} {SAYIM_ADI[g]} gösteriliyor; Toplam dönemin tümünü sayar.</p> : null}

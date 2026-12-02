@@ -48,7 +48,7 @@ export function MakineDugmesi({ getir = SAYFA_GETIR, yalnizDurum = false }: { ge
         {durum === "hazir" || durum === "baslatiliyor" || durum === "isiniyor" ? <span className="small muted mk-not">Açık kaldığı sürece ücretlendirilir.</span> : null}
       </span>
       {yalnizDurum ? null : dugme ? (
-        <button type="button" className={durum === "kapali" ? "btn primary sm" : "btn ghost sm"} disabled={isliyor} onClick={() => (durum === "kapali" ? void basildi(makineAc) : setSoruyor(true))}>{dugme}</button>
+        <button type="button" className={durum === "kapali" ? "btn sm" : "btn ghost sm"} disabled={isliyor} onClick={() => (durum === "kapali" ? void basildi(makineAc) : setSoruyor(true))}>{dugme}</button>
       ) : (
         <button type="button" className="btn ghost sm" disabled>{durum === "bilinmiyor" ? "Aç" : "Bekleyin"}</button>
       )}

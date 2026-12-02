@@ -7,10 +7,11 @@ import { cihazIdAl } from "./uretim";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 import { DENEME_KISISI } from "./denemeKisisi";
 import { isaretciOku, isaretciSec } from "./isaretci";
-import { sahteModel } from "./sahteModel";
+import { sahteModel, sahteModelRed } from "./sahteModel";
 import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 import { yedekSahte } from "./sahteYedek";
-import { sahteBelgeler } from "./sahteBelgeler";
+import type { YedekKaydi } from "../google/yedek";
+import { sahteBelgeler, sahteSablonDrive } from "./sahteBelgeler";
 import { sahteTakvimKatmani } from "./sahteTakvimKatmani";
 
 function tarayici(): TarayiciDepo | null {
@@ -21,6 +22,16 @@ function tarayici(): TarayiciDepo | null {
   }
 }
 
+/** The made-up office's keys: one the provider accepted, one it refused, one the relay has not tried yet (values are not real keys). */
+const OFIS_ANAHTARLARI = [
+  { ad: "Ofis NVIDIA", saglayici: "nvidia", anahtar: "sahte-nvidia-anahtar-0001-AB12", saglik: { durum: "calisiyor" as const, zaman: "2026-11-24T08:30:00Z" } },
+  { ad: "Ofis Claude", saglayici: "anthropic", anahtar: "sahte-claude-anahtar-0002-CD34", saglik: { durum: "reddedildi" as const, zaman: "2026-11-24T08:30:00Z" } },
+  { ad: "Ofis OpenAI", saglayici: "openai", anahtar: "sahte-openai-anahtar-0003-EF56", saglik: null },
+];
+
+/** The last backup of the made-up office carries a second-copy state, as the relay writes it when that feature is on. */
+const IKINCI_KOPYALI_YEDEK: YedekKaydi = { gun: "2026-11-23", zaman: "2026-11-23T03:00:00Z", kim: "ayse@example.test", durum: "tamam", ad: "KCD Yedek 2026-11-23.zip", bayt: 48_000, ikinciKopya: { durum: "tamam", ad: "KCD Yedek 2026-11-23.zip", zaman: "2026-11-23T03:02:00Z" } };
+
 const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
@@ -28,10 +39,12 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * device's real browser storage, so a reload keeps the pointer and the person. The published page never contains
  * this file (docs/MIMARI.md §11). The address controls the weather, for the browser journeys:
  * `?sahte=ulasilamaz` Google down · `kaynakYok` nobody can serve Sheets · `haric:gelir` a file Google cannot find ·
- * `yavas` every read waits 300 ms · `model` a made-up model answers · `yonetici` the person is a yönetici (the marked cards of Ayarlar show; with `onceyok` too the office is too large to copy before a restore) · `takvim` the office's real calendars attached read-only, with hand entries (for "Takvimleri değiştir") · `kisisiz` nobody is chosen after connecting (otherwise the made-up person is) · `buyuk` (with `vitrin`) adds 400 dosya, 250 müvekkil and 800 tahsilat for timing the lists · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
+ * `yavas` every read waits 300 ms · `model` a made-up model answers (with `modelred` it refuses its key) · `yonetici` the person is a yönetici (the marked cards of Ayarlar show; with `onceyok` too the office is too large to copy before a restore) · `takvim` the office's real calendars attached read-only, with hand entries (for "Takvimleri değiştir") · `kisisiz` nobody is chosen after connecting (otherwise the made-up person is) · `buyuk` (with `vitrin`) adds 400 dosya, 250 müvekkil and 800 tahsilat for timing the lists · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
  * `kcd2:sahte:yazHatasi` = `1` makes every write fail with "no network"; `kcd2:sahte:elle` = a JSON list of
  * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
+const sahteDriveNesnesi = sahteSablonDrive();
+
 export function sahteKaynak(arama: string): OturumKaynagi {
   const secenek = (new URLSearchParams(arama).get("sahte") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
   const haric = secenek.filter((x) => x.startsWith("haric:")).map((x) => SAHTE_DOSYA[x.slice(6)] ?? "");
@@ -82,9 +95,9 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),
     takvim: async () => (secenek.includes("kaynakYok") ? null : takvim),
     ...(secenek.includes("kimlikli") ? { kimlik: async () => DENEME_KISISI.eposta } : {}),
-    ...(secenek.includes("vitrin") ? { belgeler: sahteBelgeler() } : {}),
-    ...(secenek.includes("model") ? { model: () => sahteModel } : {}),
-    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok") }) } : {}),
+    ...(secenek.includes("vitrin") ? { belgeler: sahteBelgeler(), drive: async () => sahteDriveNesnesi } : {}),
+    ...(secenek.includes("model") ? { model: () => (secenek.includes("modelred") ? sahteModelRed : sahteModel) } : {}),
+    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true, azami: 8, ofis: OFIS_ANAHTARLARI }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok"), ikinciKopya: true, durum: { son: IKINCI_KOPYALI_YEDEK } }) } : {}),
   };
 }
 

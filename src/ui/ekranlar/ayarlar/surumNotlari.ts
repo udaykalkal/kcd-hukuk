@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.19",
+    tarih: "2026-12-02",
+    maddeler: [
+      "Asistan yalnız bir kutudur: ＋ ile belge eklenir ya da görev seçilir, seçtiğiniz görev kutunun içinde tek bir bilgi olarak durur. Örnek düğmeler, açılır listeler ve etiketler kalktı.",
+      "Dosyada işlemler yedi başlıktır ve “Dosyayı düzenle…” tek penceredir. “Dosyayı kapat” kırmızıdır, açık duruşma ve süreyi söyler; hiçbir şey yanlışlıkla kapanmaz.",
+      "Her ekranda bir şey bir kez söylenir: yinelenen renkli şeritler, etiketler ve düğmeler kalktı; telefonda sekmeler kesilmez, grafik ayları gizlemez.",
+      "Müvekkil, dosya ve tarih alanları her formda aynıdır ve aranabilir. “Yeni” tek adımdır; eksik alan, alanın yanında sözle söylenir.",
+      "Yönetici için: modeller adlı görevlere bağlanır, bir model yanıt vermezse büronun listesindeki sıradaki denenir; anahtarların durumu görünür.",
+    ],
+  },
+  {
     surum: "2.18",
     tarih: "2026-12-02",
     maddeler: [
@@ -155,7 +166,7 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     tarih: "2026-11-28",
     maddeler: [
       "Dosyalar’da “Toplu değiştir”: seçilen dosyalara bir seferde sorumlu avukat ve durum verilir; büro da değiştirilir.",
-      "Asistana ve Agent’a bilgisayardan belge sürüklenir; telefon ve T.C. kimlik numaraları yapay zekâya gitmeden gizlenir.",
+      "Asistana ve Asistan’a bilgisayardan belge sürüklenir; telefon ve T.C. kimlik numaraları yapay zekâya gitmeden gizlenir.",
       "Duruşma sonucu tek pencerede, birden çok katılımcıyla girilir; belgeler dosyaya eklenir ve başka dosyaya taşınır.",
       "Yeni: kira farkı hesabı, asıl belgeden sözleşme kopyası, “Rakamları güncelle”, emsalde “Kararı aç”, makbuzdan masraf.",
       "Kapatırken ödenmemiş ücret ve masraf yazılır; kısmi tahsilat taksiti böler; iptal ve iade edilen tutar toplanmaz.",

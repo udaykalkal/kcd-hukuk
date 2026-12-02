@@ -54,6 +54,7 @@ function duzenle(metin: string, yeni: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
 });
 afterEach(() => {
   for (const t of [...taslaklarOku()]) taslakSil(t.id);
@@ -78,7 +79,9 @@ describe("belge penceresi başlık ve durum", () => {
 
   it("the dosya no is a link, except inside its own dosya", () => {
     const { rerender } = render(<BelgePencere taslak={TASLAK} mode="page" simdi="2026-11-22" kim="oturum" />);
-    expect(screen.getByRole("link", { name: "D-0118" }).getAttribute("href")).toBe("#dosyalar?k=D-0118");
+    // point 9: the page's way back carries the code once; no second chip
+    expect(screen.getAllByRole("link", { name: /D-0118/ })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /D-0118/ }).getAttribute("href")).toBe("#dosyalar?k=D-0118");
     rerender(<BelgePencere taslak={TASLAK} mode="dock" simdi="2026-11-22" kim="oturum" dosyadayiz />);
     expect(screen.queryByRole("link", { name: "D-0118" })).toBeNull();
     expect(screen.getByText("D-0118")).toBeTruthy();
@@ -86,19 +89,20 @@ describe("belge penceresi başlık ve durum", () => {
 
   it("renames in place: Enter saves, Escape cancels, an empty name changes nothing", () => {
     const id = ac();
-    fireEvent.click(screen.getByRole("button", { name: "Cevap dilekçesi" }));
+    // 19-F1 (point 9): the page's title is the shell's; the name changes from the ⋯ menu
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Adı değiştir" }));
     const kutu = screen.getByLabelText("Belge adı");
     fireEvent.change(kutu, { target: { value: "Kira cevabı" } });
     fireEvent.keyDown(kutu, { key: "Enter" });
     expect(taslakBul(id)?.ad).toBe("Kira cevabı");
-    expect(screen.getByRole("button", { name: "Kira cevabı" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Kira cevabı" }));
+    const ac2 = () => { fireEvent.click(screen.getByRole("button", { name: "⋯" })); fireEvent.click(screen.getByRole("menuitem", { name: "Adı değiştir" })); };
+    ac2();
     fireEvent.change(screen.getByLabelText("Belge adı"), { target: { value: "Vazgeçilen" } });
     fireEvent.keyDown(screen.getByLabelText("Belge adı"), { key: "Escape" });
     expect(taslakBul(id)?.ad).toBe("Kira cevabı");
 
-    fireEvent.click(screen.getByRole("button", { name: "Kira cevabı" }));
+    ac2();
     fireEvent.change(screen.getByLabelText("Belge adı"), { target: { value: "   " } });
     fireEvent.blur(screen.getByLabelText("Belge adı"));
     expect(taslakBul(id)?.ad).toBe("Kira cevabı");
@@ -533,10 +537,20 @@ describe("yan panel", () => {
   it("Kontrol lists a gap and a foreign-script word; a button opens that paragraph", () => {
     const t = taslakMetinden("Dilekçe", "Başlık\n\nTarih [DOLDURULACAK: olay tarihi] gelmedi.\n\nDavalı 한국어 yazdı.", "2026-11-22T10:00:00Z", "oturum", "D-0118");
     render(<Bagli id={t.id} />);
-    fireEvent.click(screen.getByRole("button", { name: /Boşluk: olay tarihi/ }));
+    fireEvent.click(screen.getByRole("button", { name: "olay tarihi" }));
     expect(document.getSelection()?.anchorNode?.parentElement?.closest("p")).toBe(bloklar()[1]);
     fireEvent.click(screen.getByRole("button", { name: /Türkçe dışı harf: 한국어/ }));
     expect(document.getSelection()?.anchorNode?.parentElement?.closest("p")).toBe(bloklar()[2]);
+  });
+
+  it("19-F1 (point 9): every open gap is ONE row (name + input); a kind with three places says '(3 yer)'; no capitals heading, one apply button", () => {
+    const t = taslakMetinden("Dilekçe", "Başlık\n\n1. [DOLDURULACAK: cevap]\n\n2. [DOLDURULACAK: cevap]\n\n3. [DOLDURULACAK: cevap]\n\nTarih [DOLDURULACAK: olay tarihi]", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    render(<Bagli id={t.id} />);
+    expect(screen.queryByText(/^Boşluk:/)).toBeNull();
+    expect(screen.queryByText("Alanlar", { selector: "h3" })).toBeNull();
+    expect(screen.getByRole("button", { name: "cevap (3 yer)" })).toBeTruthy();
+    expect(document.querySelectorAll('input[id$="-cevap"]')).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Alanları metne uygula" })).toHaveLength(1);
   });
 
   it("Kontrol says so when there is nothing to check; Sürümler takes a version on request", () => {
@@ -544,14 +558,16 @@ describe("yan panel", () => {
     expect(screen.getByText("Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
     const once = taslakBul(id)?.surumler.length ?? 0;
+    // 19-F1: one quiet action asks for the optional name in place, then saves
     fireEvent.click(screen.getByRole("button", { name: "Sürüm al" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
     expect(taslakBul(id)?.surumler.length).toBe(once + 1);
   });
 
-  it("the tabs are Kontrol, Alanlar and Sürümler; in the dock they sit above the paper", () => {
+  it("19-UA-03: the tabs are Metin, Kontrol and Belge; in the dock they sit above the paper", () => {
     ac("dock");
     const sekmeler = screen.getAllByRole("tab").map((s) => s.textContent);
-    expect(sekmeler).toEqual(["Belge", "Kontrol", "Alanlar", "Sürümler", "İş akışı"]);
+    expect(sekmeler).toEqual(["Metin", "Kontrol", "Sürümler"]);
   });
 });
 
@@ -559,9 +575,11 @@ describe("işlemler", () => {
   it("İndir lists the three formats and PDF opens the print renderer", () => {
     ac();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent).slice(0, 3)).toEqual(["İndir · Word (.docx)", "İndir · UYAP (.udf)", "İndir · PDF"]);
+    // 19-UA-03: İndir is one line that opens a second list with the three formats
+    fireEvent.click(screen.getByRole("menuitem", { name: "İndir" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["İndir", "Word (.docx)", "UYAP (.udf)", "PDF"]);
     const yazdir = vi.spyOn(window,"print").mockImplementation(()=>{});
-    fireEvent.click(screen.getByRole("menuitem", { name: "İndir · PDF" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "PDF" }));
     expect(screen.queryByRole("menu")).toBeNull();
     expect(yazdir).toHaveBeenCalledOnce();
     yazdir.mockRestore();
@@ -573,7 +591,7 @@ describe("işlemler", () => {
     expect(screen.queryByRole("button", { name: "Yazdır" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     const adlar = screen.getAllByRole("menuitem").map((m) => m.textContent);
-    expect(adlar).toEqual(["İndir · Word (.docx)", "İndir · UYAP (.udf)", "İndir · PDF", "Yazdır", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "Tam sayfa", "Taslağı sil"]);
+    expect(adlar).toEqual(["İndir", "Yazdır", "Başka dosyaya taşı", "Belge işlemleri", "Sunuldu olarak işaretle", "Tam sayfa", "Taslağı sil"]);
   });
 
   it("a menu closes on Escape and on an outside click, and the arrow keys move between items", () => {

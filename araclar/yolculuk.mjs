@@ -21,7 +21,7 @@ const AXE_SAYFALARI = [
   ["#mali", /Mali/],
   ["#belgeler", /Belgeler/],
   ["#hukuk", /Süre hesabı/],
-  ["#asistan", /Nasıl yardımcı olabilirim/],
+  ["#asistan", /Gelir tutarları, telefon|Soru gönderilmez/],
   ["#ayarlar", /Ayarlar/],
   ["#ayarlar?g=ofis", /Ofis araçları/],
   ["#ayarlar?g=asistan", /Model ve içtihat/],
@@ -96,10 +96,10 @@ async function dosyayiKapat(sayfa, adres, neden) {
   u.hash = "#dosyalar?k=D-0001";
   await sayfa.goto(u.toString());
   await sayfa.getByRole("button", { name: "İşlemler" }).click();
-  await sayfa.getByRole("menuitem", { name: "Kapat", exact: true }).click();
+  await sayfa.getByRole("menuitem", { name: "Dosyayı kapat", exact: true }).click();
   const form = sayfa.getByRole("dialog", { name: "Dosyayı kapat" });
   await form.getByLabel("Neden").fill(neden);
-  await form.getByRole("button", { name: "Kapat", exact: true }).click();
+  await form.getByRole("button", { name: "Dosyayı kapat", exact: true }).click();
 }
 
 /** A made-up UYAP paper (.udf): a zip with one stored entry, content.xml, its text in CDATA. No real names. */
@@ -306,7 +306,6 @@ const YOLCULUKLAR = [
       await sayfa.goto(u.toString());
       await sayfa.getByRole("button", { name: "Yeni", exact: true }).click();
       const menu = sayfa.getByRole("dialog", { name: "Yeni" });
-      await menu.getByRole("tab", { name: "Kayıt" }).click();
       await menu.getByRole("button", { name: "Müvekkil", exact: true }).click();
       const form = menu.getByRole("form", { name: "Yeni müvekkil" });
       await form.getByLabel("Ad / unvan").fill("Mavi Gıda A.Ş.");
@@ -335,10 +334,13 @@ const YOLCULUKLAR = [
       while (gun.getUTCDay() === 0 || gun.getUTCDay() === 6) gun.setUTCDate(gun.getUTCDate() + 1);
       const iso = gun.toISOString().slice(0, 10);
       const form = async () => {
-        await sayfa.getByRole("button", { name: /Yeni kayıt/ }).click();
-        const f = sayfa.getByRole("form", { name: "Yeni duruşma" });
-        // the form starts on no dosya (context contract): the lawyer chooses the first one
-        await f.getByLabel("Dosya").selectOption({ index: 1 });
+        // the page has no add button of its own (19-UB-11): the shell's "Yeni", the Duruşma tile, then the dosya is chosen ("Neyle ilgili?")
+        await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
+        const pen = sayfa.getByRole("dialog", { name: "Yeni" });
+        await pen.getByRole("button", { name: "Duruşma", exact: true }).click();
+        await pen.getByRole("combobox", { name: "Neyle ilgili?" }).fill("D-0001");
+        await pen.getByRole("listbox").getByRole("option").first().click();
+        const f = pen.getByRole("form", { name: "Yeni duruşma" });
         await f.getByLabel("Tarih").fill(iso);
         await f.getByLabel("Saat").fill("10:30");
         return f;
@@ -409,26 +411,34 @@ const YOLCULUKLAR = [
         const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
         await dosya.fill("D-0001"); await dosya.press("Enter");
         await form.getByRole("button",{name:"Davacı",exact:true}).click(); // 16-U-09b: a dava record does not say our side
-        await form.getByRole("button",{name:/Sözleşme Taraflar/}).click();
+        await form.getByRole("button",{name:/^Sözleşme/}).click();
         await form.getByRole("button",{name:"Taslağı başlat"}).click();
         await sayfa.setViewportSize({width:390,height:844});
         const panel = sayfa.getByRole("dialog",{name:"Belge paneli"});
-        await sayfa.locator(".docwin .yan-dugme").click();
-        await panel.getByRole("tab",{name:"İş akışı",exact:true}).click();
-        await panel.getByText("İki belgeyi karşılaştır",{exact:true}).click();
-        const koy = (ad,isim,metin) => panel.getByLabel(ad,{exact:true}).setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
+        // 19-F1: the comparison is a sheet of the ⋯ menu's "Belge işlemleri", not a folded part of a tab
+        await sayfa.locator(".docwin .bw-diger").click();
+        await sayfa.getByRole("menuitem",{name:"Belge işlemleri"}).click();
+        await sayfa.getByRole("menuitem",{name:"İki belgeyi karşılaştır…"}).click();
+        const sayfaKutu = sayfa.getByRole("dialog",{name:"İki belgeyi karşılaştır"});
+        // 19-SON-05: the pickers are the program's own drop areas; the browser input sits behind each (id + "-girdi")
+        const koy = (ad,isim,metin) => sayfaKutu.locator(ad === "Önceki sürüm" ? "#di-eski-girdi" : "#di-yeni-girdi").setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
         await koy("Önceki sürüm","orijinal.txt","1. Bedel 30 gün.\n2. Teslim Ankara.");
         await koy("Yeni sürüm","teklif.txt","2. Teslim Ankara.\n1. Bedel 60 gün.");
-        await panel.getByRole("button",{name:"Farkları göster"}).click();
-        await panel.getByText("2 metin farkı",{exact:true}).waitFor();
-        await panel.getByText(/Değişti ·/).click();
-        await panel.getByLabel("İnceleme kararı").first().selectOption("Müzakere gerekli");
-        await panel.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
-        await sayfa.getByRole("heading",{name:"Karşılaştırma raporu",exact:true}).first().waitFor();
-        if (!await panel.isVisible()) await sayfa.locator(".docwin .yan-dugme").click();
-        await panel.getByRole("tab",{name:"Sürümler",exact:true}).click();
-        await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
+        await sayfaKutu.getByRole("button",{name:"Farkları göster"}).click();
+        await sayfaKutu.getByText("2 metin farkı",{exact:true}).waitFor();
+        await sayfaKutu.getByText(/Değişti ·/).click();
+        await sayfaKutu.getByLabel("İnceleme kararı").first().selectOption("Müzakere gerekli");
+        await sayfaKutu.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
+        // the page title is the shell's now (the window no longer repeats it): wait for the new draft by its name
+        await sayfa.locator(".docwin .paper, .docwin [contenteditable]").first().waitFor();
+        await sayfa.waitForFunction(() => /Karşılaştırma raporu/.test(document.body.innerText));
+        const belgeSekmesi = panel.getByRole("tab",{name:"Sürümler",exact:true});
+        await sayfa.waitForTimeout(600);
+        if (!(await belgeSekmesi.isVisible())) await sayfa.locator(".docwin .yan-dugme").click();
+        await belgeSekmesi.click();
         await panel.getByRole("button",{name:"Sürüm al",exact:true}).click();
+        await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
+        await panel.getByRole("button",{name:"Kaydet",exact:true}).click();
         await panel.getByRole("button",{name:"v2 ile karşılaştır"}).click();
         await panel.getByText("Paragraf metinleri aynı.").waitFor();
         await panel.getByRole("button",{name:"v2 içeriğini yeni sürüm olarak geri yükle"}).click();
@@ -462,7 +472,7 @@ const YOLCULUKLAR = [
       // the score is the sum of the rubric's parts, the side is named, the estimate is labelled
       await kart.getByText("85", { exact: true }).waitFor();
       bekle((await kart.getByText("Lehe", { exact: true }).count()) === 1, "lehe kapsülü");
-      bekle((await sayfa.getByText(/Puan Agent’ın tahminidir/).count()) === 1, "tahmin notu");
+      bekle((await sayfa.getByText(/Puan Asistan’ın tahminidir/).count()) === 1, "tahmin notu");
       await kart.getByText("Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5").click();
       const karar = sayfa.getByRole("dialog", { name: "Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5" });
       await karar.getByText("İlgili bölüm 1 / 1").waitFor();
@@ -514,11 +524,11 @@ const YOLCULUKLAR = [
       await kutu.fill("Kira artış oranı nedir?");
       await sayfa.getByRole("button", { name: "Gönder", exact: true }).click();
       await sayfa.getByText("Kaynaklar:").first().waitFor();
-      // three controls only, a command sets one chip and leaves the typed words
-      bekle((await sayfa.getByRole("group", { name: "Yazma denetimleri" }).getByRole("button").count()) === 3, "kutuda üç denetim olmalı");
+      // two controls only (＋ and send), a command sets one chip and leaves the typed words
+      bekle((await sayfa.getByRole("group", { name: "Yazma denetimleri" }).getByRole("button").count()) === 2, "kutuda iki denetim olmalı");
       await kutu.fill("kira alacağı /eksik");
       await kutu.press("Enter");
-      await sayfa.getByRole("button", { name: "İşi kaldır: Eksikleri bul" }).waitFor();
+      await sayfa.getByRole("button", { name: "Görevi kaldır: Eksikleri bul" }).waitFor();
       bekle((await kutu.inputValue()) === "kira alacağı", "yazılan yazı kutuda kalmalı");
       await baglam.close();
       return sorunlar;
@@ -556,14 +566,18 @@ YOLCULUKLAR.push({
     await baglanVeKisi(sayfa);
     await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
     await sayfa.getByRole("tab", { name: "Geçmiş" }).click();
-    const suzgec = sayfa.getByRole("group", { name: "Hareket türü" });
+    // the kinds live behind one "Filtre" entry (point 9)
+    const suzgec = sayfa.getByRole("button", { name: /^Filtre/ });
     await suzgec.waitFor();
-    const adlar = (await suzgec.getByRole("button").allTextContents()).map((t) => t.trim());
-    bekle(adlar.join("|") === "Tümü|Duruşma|Süre|Görev|Belge|Not", `süzgeç düğmeleri: ${adlar.join("|")}`);
+    await suzgec.click();
+    const adlar = (await sayfa.getByRole("menuitem").allTextContents()).map((t) => t.trim());
+    bekle(adlar.join("|") === "Tümü|Duruşma|Süre|Görev|Belge|Not", `süzgeç satırları: ${adlar.join("|")}`);
+    await sayfa.keyboard.press("Escape");
     bekle((await sayfa.getByText("Bu dosyada henüz kayıtlı bir hareket yok.").count()) === 0, "D-0001 için hareketler görünmeli");
     const tumu = await sayfa.locator(".dy-gecmis li.ls").count();
     bekle(tumu > 0, "en az bir hareket satırı");
-    await suzgec.getByRole("button", { name: "Duruşma", exact: true }).click();
+    await suzgec.click();
+    await sayfa.getByRole("menuitem", { name: "Duruşma", exact: true }).click();
     const durusma = await sayfa.locator(".dy-gecmis li.ls").count();
     const bos = await sayfa.getByText("Bu dosyada duruşma kaydı yok.").count();
     bekle(durusma <= tumu && (durusma > 0 || bos === 1), "Duruşma süzgeci hareketleri daraltır; hiç yoksa bunu söyler");
@@ -609,6 +623,8 @@ YOLCULUKLAR.push({
         await axeDenetle(sayfa, hash);
         // a button that is a link must stay readable while the pointer is on it
         if (hash === "#mali") {
+          // the notices are one "Uyarılar (n)" entry now: open it, then the button-links inside are there to hover
+          await sayfa.getByRole("button", { name: /^Uyarılar \(\d+\)$/ }).click();
           await sayfa.locator('a.btn[href*="p=eslesmemis"]').last().hover();
           await sayfa.waitForTimeout(300);
           await axeDenetle(sayfa, hash);
@@ -713,10 +729,56 @@ YOLCULUKLAR.push({
   },
 });
 
+// 19-SON-01: the phone pass. A file's header buttons carry their names, a row's second line and the Mali tables are not cut
+YOLCULUKLAR.push({
+  ad: "Telefon: dosya başlığı adlı düğmelerle, Mali tabloları ve liste altyazıları kesilmeden",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model");
+    await baglanVeKisi(sayfa);
+    await sayfa.setViewportSize({ width: 390, height: 780 });
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0007"; });
+    await sayfa.locator(".dyh-araclar .yan-dugme").waitFor();
+    const adlar = await sayfa.evaluate(() => [...document.querySelectorAll(".dyh-araclar .yan-dugme, .dyh-araclar .dyh-daha")].map((b) => b.textContent.trim()));
+    bekle(adlar.length === 2 && adlar.every((a) => a.length > 0), `başlıktaki işaret düğmeleri adsız: ${JSON.stringify(adlar)}`);
+    await sayfa.evaluate(() => { location.hash = "#mali"; });
+    await sayfa.getByText("Sorumluya göre").first().waitFor();
+    const tasan = await sayfa.evaluate(() => [...document.querySelectorAll(".mali-tablo")].filter((k) => k.scrollWidth > k.clientWidth + 1).map((k) => k.querySelector("table")?.getAttribute("aria-label")));
+    bekle(tasan.length === 0, `Mali özet: kutudan taşan tablo: ${tasan.join(", ")}`);
+    await sayfa.getByRole("tab", { name: "Gelir" }).click();
+    await sayfa.getByText("En çok ödeyen müvekkiller").first().waitFor();
+    const tasan2 = await sayfa.evaluate(() => [...document.querySelectorAll('.mali-tablo:has(table[aria-label="En çok ödeyen müvekkiller"])')].filter((k) => k.scrollWidth > k.clientWidth + 1).length);
+    bekle(tasan2 === 0, "En çok ödeyen müvekkiller tablosu kutudan taşıyor");
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 const TARAYICILAR = [
   ["webkit", webkit],
   ["chromium", chromium],
 ];
+
+YOLCULUKLAR.push({
+  ad: "19-AS-03: sayfa hiçbir geniş pencerede pencereden geniş olmaz (1440, 1680, 2000: Bugün, panel açık dosya sayfası, Asistan)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model");
+    await baglanVeKisi(sayfa);
+    for (const en of [1440, 1680, 2000]) {
+      await sayfa.setViewportSize({ width: en, height: 900 });
+      for (const hash of ["#bugun", "#dosyalar?k=D-0001", "#asistan"]) {
+        const u = new URL(sayfa.url());
+        u.hash = hash;
+        await sayfa.goto(u.toString());
+        await sayfa.locator(".yeni-dugme").waitFor();
+        const o = await sayfa.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth, yeni: document.querySelector(".yeni-dugme")?.getBoundingClientRect().right ?? 0 }));
+        bekle(o.sw === o.w, `${hash} ${en}: sayfa ${o.sw} px, pencere ${o.w} px`);
+        bekle(o.yeni <= o.w, `${hash} ${en}: Yeni düğmesi pencerenin dışına taşıyor (${Math.round(o.yeni)} > ${o.w})`);
+      }
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
 
 async function main() {
   if (!existsSync(join(KOK, "index.html"))) {

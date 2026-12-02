@@ -53,3 +53,16 @@ export function sekmeYaz(t: SekmeTablosu, id: string): void {
   const yeni = sekmeAdresi(location.hash, t, id);
   if (yeni !== location.hash) location.hash = yeni;
 }
+
+/** Writes the open calculator of Hukuk › Hesapla into the address (`&modul=`); null leaves it. */
+export function modulYaz(id: string | null): void {
+  const [yol = "", sorgu = ""] = location.hash.replace(/^#/, "").split("?");
+  const p = new URLSearchParams(sorgu);
+  if (id) {
+    p.set("s", "hesap");
+    p.set("modul", id);
+  } else p.delete("modul");
+  const q = p.toString();
+  const yeni = `#${yol}${q ? `?${q}` : ""}`;
+  if (yeni !== location.hash) location.hash = yeni;
+}

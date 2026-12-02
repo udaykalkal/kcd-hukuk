@@ -73,8 +73,29 @@ describe("the address line uses the name as a person writes it, not the stored c
     expect(goruntuAdi("ÖZKAN VE ORTAKLARI LTD. ŞTİ.")).toBe("Özkan ve Ortakları Ltd. Şti.");
   });
 
+  it("19-UA-05: several clients written with numbers become names joined by 've'; the numbers never reach a letter", () => {
+    expect(goruntuAdi("1-KEMAL AKSOY 2-MARBEL MERMER SAN. VE TİC. LTD. ŞTİ.")).toBe("Kemal Aksoy ve Marbel Mermer San. ve Tic. Ltd. Şti.");
+    expect(goruntuAdi("1-ALİ VELİ 2-AYŞE FATMA 3-CAN DEMİR")).toBe("Ali Veli, Ayşe Fatma ve Can Demir");
+    expect(goruntuAdi("1-Ali Veli 2-Ayşe Fatma")).toBe("Ali Veli ve Ayşe Fatma");
+  });
+
+  it("19-UA-05: the greeting for several clients carries no numbers", () => {
+    ac(async () => ({ metin: "" }), "1-KEMAL AKSOY 2-MARBEL MERMER");
+    expect((screen.getByLabelText("Kime (hitap)") as HTMLInputElement).value).toBe("Sayın Kemal Aksoy ve Marbel Mermer,");
+  });
+
   it("the greeting offers the display name", () => {
     ac(async () => ({ metin: "" }), "AHMET YILMAZ");
     expect((screen.getByLabelText("Kime (hitap)") as HTMLInputElement).value).toBe("Sayın Ahmet Yılmaz,");
+  });
+});
+
+describe("19-F1 point 9: the report window", () => {
+  it("offers the other greeting as ONE quiet link and keeps the long note behind Ayrıntı", () => {
+    ac(async () => ({ ok: true as const, deger: "x" }) as never);
+    expect(document.querySelectorAll('[aria-label="Hitap seçenekleri"] button')).toHaveLength(1);
+    expect(screen.queryByText(/İç notlar, görevler ve dava özeti rapora girmez/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ayrıntı" }));
+    expect(screen.getByText(/İç notlar, görevler ve dava özeti rapora girmez/)).toBeTruthy();
   });
 });

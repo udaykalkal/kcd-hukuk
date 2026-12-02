@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { niyetOner, oneriler, turKur, type Oneri, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
+import { niyetOner, oneriler, turKur, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
 import { sablonTuru } from "../../../alan/belge/sorgular";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
-import { asistanModelAdi } from "../../../oturum/asistanModeller";
+import { yanitRolu } from "./yanitRolu";
 import { asistanIste, kesikBelgeler } from "../../../servis/asistanIste";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { useYeni } from "../../app/yeniBaglam";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
-import { GIZLILIK, RAPORLAR, type AcikTaslak, type KonusmaDosyasi, type KonusmaYeri, type RaporTuru } from "./konusmaTipleri";
+import { GIZLILIK, GIZLILIK_KISA, RAPORLAR, type AcikTaslak, type KonusmaDosyasi, type KonusmaYeri, type RaporTuru } from "./konusmaTipleri";
 import { grupAdresi } from "../ayarlar/gruplar";
 import { type SeciliBelge } from "../belge/BelgeSecici";
 import { dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDinle, sohbetiSil, sohbetKisiKoy, sohbetOku, sonMesajiKaldir, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
@@ -21,11 +21,12 @@ import { belgeAcHazirla } from "./belgeAcHazirla";
 import { Besteci, type BestecideEksik } from "./Besteci";
 import { useBilgisayardanEk } from "./BilgisayardanEk";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
-import { type KomutKimligi } from "./komutlar";
+import { isAdi, type KomutKimligi } from "./komutlar";
 import { useKlasorOnerisi } from "./klasorAgaci";
 import { KlasorOnerisi } from "./KlasorOnerisi";
 import { belgeOlarakAcilabilir } from "./yanitYeri";
-import { YazSecimi, sablonAdi } from "./YazSecimi";
+import { sablonAdi, turuneGore, useSablonlar } from "./YazSecimi";
+import { BELGE_TURLERI } from "../../../alan/belge/sorgular";
 import type { SureSatiri } from "./sureAyikla";
 import { turGirdisi } from "./turGirdisi";
 import { cipListesi } from "./cipler";
@@ -184,12 +185,6 @@ export function AsistanKonusma({
   // would the folder be proposed (whatever is ticked)? asked of the engine with every proposed document counted
   const oneriVar = (() => { const k = turKur(girdi(is, yazi, oneriListesi.length)); return k.izinli && k.klasordenOner; })();
   const oneriListesiBos = oneriler({ dosyaVar: dosya !== undefined, durusmaGunSonra: dosya?.oneri?.durusmaGunSonra ?? null, acikSure: dosya?.oneri?.acikSure ?? null });
-  /** Pressing a suggestion sends a turn at once; when the engine says it lacks something, the job is chosen instead and the need is shown. */
-  function oneriGonder(o: Oneri) {
-    const k = turKur(girdi(o.is, o.soru));
-    if (k.izinli) void gonder({ karar: k, soru: o.soru });
-    else isSec(o.is);
-  }
   // a quiet line when the sentence clearly asks for another job; nothing changes by itself
   const niyet = is === "sor" ? niyetOner(yazi, belgeler.length + ek.ekler.length) : null;
   const gonderilebilir = modelli && !gonderiliyor && karar.izinli;
@@ -252,7 +247,7 @@ export function AsistanKonusma({
         yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
       } else if (s.durum === "yanit") {
         const imlecte = k.imlec && belge !== undefined;
-        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(asistanModelAdi(oturum.magaza, s.model) ? { rol: asistanModelAdi(oturum.magaza, s.model) as string } : {}), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
       } else if (s.durum === "okunamadi") {
         geri();
         setHataKarti({ metin: `Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}` });
@@ -292,14 +287,21 @@ export function AsistanKonusma({
   const komutlar: KomutKimligi[] = ["ozetle", "karsilastir", "takvim", "eksik", "arastir", "gozden", "dilekce", "eposta", "rapor", "model", "maskele", "yeni"];
   if (dosya && ictihatPlug) komutlar.splice(6, 0, "emsal");
 
-  const cipler = cipListesi({ belgeli, belgeler, onBelgeler: setBelgeler, sablon: is === "dilekce" ? sablon : null, onSablon: setSablon, kararlar, onKararlar: setKararlar, adlariGizle, onAdlariGizle: setAdlariGizle });
+  const cipler = cipListesi({ belgeli, belgeler, onBelgeler: setBelgeler, sablon: null, onSablon: setSablon, kararlar, onKararlar: setKararlar, adlariGizle, onAdlariGizle: setAdlariGizle });
 
-  const baglamSatiri = dosya ? (
-    <span className="bst-ad">Dosya: {dosya.baslik && dosya.baslik !== dosya.kayitNo ? `${dosya.baslik} · ${dosya.kayitNo}` : dosya.kayitNo}{baglam ? ` · Belge: ${baglam.ad}` : ""}</span>
-  ) : (
-    <span className="bst-ad">Genel sohbet{baglam ? ` · Belge: ${baglam.ad}` : ""}</span>
-  );
-
+  // the file is named once, in the page's header; only an open document is named here (19-AS-01)
+  const baglamSatiri = baglam ? <span className="bst-ad">Belge: {baglam.ad}</span> : null;
+  // the situation orders the ＋ list (a hearing near, an open deadline); it draws no rows of its own
+  const sureNeden = dosya?.oneri?.sureSonGun ? `son gün ${dosya.oneri.sureSonGun}` : dosya?.oneri?.acikSure?.trim() ?? "";
+  const siralama = oneriListesiBos.map((o) => ({ is: o.is, neden: o.is === "ozetle" && o.etiket.startsWith("Duruşma") ? (dosya?.oneri?.durusmaZamani ?? "duruşma yakın") : o.is === "dilekce" ? sureNeden : "" }));
+  // the ONE line of a chosen task (19-AS-02): kind or task, template, and how many documents will be read
+  const [sablondanAc, setSablondanAc] = useState(sablon !== null);
+  const sablonlar = useSablonlar(is === "dilekce" && sablondanAc);
+  const turAdi = BELGE_TURLERI.find((t) => t.id === yazTuru)?.ad ?? "";
+  const klasorSayisi = oneriVar ? oneriListesi.filter((b) => secili.has(b.id)).length : 0;
+  const belgeSayisi = (belgeli ? belgeler.length : 0) + klasorSayisi + ek.ekler.length;
+  const satirParcalari = is === "sor" ? [] : [is === "dilekce" && turAdi ? turAdi : is === "rapor" ? `${isAdi(is)} · ${rapor}` : isAdi(is), ...(is === "dilekce" && sablon ? [sablonAdi(sablon.ad)] : [])];
+  const belgePaneli = oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} acik /> : null;
   const besteci = (
     <Besteci
       yazi={yazi}
@@ -327,9 +329,13 @@ export function AsistanKonusma({
       kapali={!modelli || gonderiliyor}
       gonder={() => void gonder()}
       baglam={baglamSatiri}
+      siralama={siralama}
       niyet={niyet ? { etiket: niyet.etiket, sec: () => isSec(niyet.is) } : undefined}
-      oneri={<>{is === "dilekce" && modelli ? <YazSecimi tur={yazTuru} onTur={setYazTuru} sablon={sablon} onSablon={(x) => { setSablon(x); setOdak((n) => n + 1); }} kapali={gonderiliyor} /> : null}{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}{oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : null}</>}
-      gizlilik={modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
+      satir={{ parcalar: satirParcalari, belgeSayisi, sayiMetni: belgeSayisi > 0 ? `${belgeSayisi} belge` : oneriVar ? "Yalnız kayıt bilgilerine bakılacak" : null, belgePaneli }}
+      yaz={{ turler: BELGE_TURLERI.filter((t) => t.id !== "bos-sayfa"), tur: yazTuru, onTur: setYazTuru, sablondanAc: setSablondanAc, sablon: { durum: sablonlar.durum, liste: turuneGore(sablonlar.liste, turAdi) }, onSablon: (id) => { setSablon(id === null ? null : (sablonlar.liste.find((x) => x.id === id) ?? null)); setOdak((n) => n + 1); }, sablonAdi }}
+      oneri={<>{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}</>}
+      gizlilik={mesaj.length > 0 || gonderiliyor ? "" : modelli ? GIZLILIK_KISA : "Bu oturumda model yok. Soru gönderilmez."}
+      gizlilikAyrinti={modelli ? GIZLILIK : undefined}
       odak={odak}
       kutuId="as-in"
       etiket="Asistana yazın"
@@ -392,7 +398,6 @@ export function AsistanKonusma({
       ek={ek}
       besteci={besteci}
       konusma={konusma}
-      oneriler={modelli ? <ul className="bst-oneriler" aria-label="Öneriler">{oneriListesiBos.map((o) => <li key={o.etiket}><button type="button" className="btn ghost bst-oneriler-dugme" disabled={gonderiliyor} onClick={() => oneriGonder(o)}>{o.etiket}</button></li>)}</ul> : null}
       secimler={secimler}
       emsal={dosya && emsalAcik && ictihatPlug ? <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} /> : null}
     />

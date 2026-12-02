@@ -1,20 +1,28 @@
-import { useState } from "react";
-import { Pencere } from "../../ds";
+import { useId, useState } from "react";
+import { AlanHatasi, alanHataOzellikleri, Pencere, PencereAlt } from "../../ds";
 
 /**
  * A small form that asks for one reason and hands it to a command (Kapat, Yeniden aç, Pasif yap). It closes when the
  * command was not refused; a refusal leaves it open under the answer so the text can be fixed.
  */
-export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat, uyari, kelime, secim }: { /** A word that has to be typed before the button works (a removal). */ kelime?: string; /** One choice that goes with the reason. */ secim?: { etiket: string; secenekler: readonly string[] }; /** What should be looked at before going on. */ uyari?: string; baslik: string; dugme: string; mesgul: boolean; onGonder: (neden: string, secilen: string) => Promise<boolean>; onKapat: () => void }) {
+export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat, uyari, kelime, secim, tehlike = false }: { /** The action removes or closes something: red, and its words name the thing (19-UA-07). */ tehlike?: boolean; /** A word that has to be typed before the button works (a removal). */ kelime?: string; /** One choice that goes with the reason. */ secim?: { etiket: string; secenekler: readonly string[] }; /** What should be looked at before going on. */ uyari?: string; baslik: string; dugme: string; mesgul: boolean; onGonder: (neden: string, secilen: string) => Promise<boolean>; onKapat: () => void }) {
   const [neden, setNeden] = useState("");
   const [secilen, setSecilen] = useState(secim?.secenekler[0] ?? "");
   const [yazilan, setYazilan] = useState("");
+  const [hata, setHata] = useState<string | null>(null);
+  const formId = useId();
   return (
-    <Pencere baslik={baslik} onKapat={onKapat} boyut="S" disKapatir={false}>
+    <Pencere baslik={baslik} onKapat={onKapat} boyut="S" disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem={dugme} form={formId} tehlike={tehlike} devreDisi={mesgul || (kelime !== undefined && yazilan.trim() !== kelime)} />}>
       <form
+        id={formId}
         aria-label={baslik}
         onSubmit={(e) => {
           e.preventDefault();
+          // an empty reason is told at the field, in words; the command is not asked
+          if (!neden.trim()) {
+            setHata("Neden yazın");
+            return;
+          }
           void onGonder(neden, secilen).then((tamam) => {
             if (tamam) onKapat();
           });
@@ -22,7 +30,8 @@ export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat, uyari, ke
       >
         {uyari ? <p role="alert" className="small bad">{uyari}</p> : null}
         <label className="small" htmlFor="neden-girdi">Neden</label>
-        <input id="neden-girdi" className="input" autoFocus value={neden} onChange={(e) => setNeden(e.target.value)} />
+        <input id="neden-girdi" className="input" autoFocus value={neden} onChange={(e) => { setNeden(e.target.value); setHata(null); }} {...alanHataOzellikleri("neden-girdi", hata)} />
+        <AlanHatasi id="neden-girdi" hata={hata} />
         {secim ? (
           <>
             <label className="small" htmlFor="neden-secim">{secim.etiket}</label>
@@ -37,10 +46,6 @@ export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat, uyari, ke
             <input id="neden-kelime" className="input" autoComplete="off" value={yazilan} onChange={(e) => setYazilan(e.target.value)} />
           </>
         ) : null}
-        <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={mesgul || (kelime !== undefined && yazilan.trim() !== kelime)}>{dugme}</button>
-          <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
-        </div>
       </form>
     </Pencere>
   );

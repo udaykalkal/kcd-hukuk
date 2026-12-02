@@ -15,6 +15,7 @@ afterEach(() => {
   cleanup();
   taslaklariTemizle();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 async function hazir(): Promise<SahteOturum> {
@@ -132,7 +133,9 @@ describe("Belgeler", () => {
     const taslak = within(satir("Yeni taslak")).getByText("Taslak · kaydedilmedi");
     expect(taslak.className).toContain("kapsul");
     expect(taslak.className).toContain("t-kum");
-    expect(within(satir("Cevap")).getByText("Drive'da · v1").className).toContain("t-yaprak");
+    // point 9: "Drive'da" on every row says nothing; only the rows that differ carry a mark (the version stays in the meta line)
+    expect(within(satir("Cevap")).queryByText("Drive'da · v1")).toBeNull();
+    expect(satir("Cevap").textContent).toContain("v1");
     await menu("Cevap v1.docx", "Sunuldu olarak işaretle");
     const f = await screen.findByRole("dialog", { name: "Sunuldu olarak işaretle" });
     fireEvent.change(within(f).getByLabelText("Kanal"), { target: { value: "UYAP" } });
@@ -154,7 +157,7 @@ describe("Belgeler", () => {
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     const grup = screen.getByRole("region", { name: "Kaydedilmemiş taslaklar" });
     expect(within(grup).getByText("Cevap dilekçesi")).toBeTruthy();
-    expect(grup.textContent).toContain("Kişisel cihazda şifreli kurtarma");
+    expect(grup.textContent).toContain("bu bilgisayarda saklanıyor");
     const hepsi = [...document.querySelectorAll("li.ls .ls-t")].map((x) => x.textContent);
     expect(hepsi[0]).toBe("Cevap dilekçesi");
     const baglanti = within(grup).getByText("Cevap dilekçesi").closest("a") as HTMLAnchorElement;
@@ -206,7 +209,7 @@ describe("Belgeler", () => {
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     fireEvent.click(satir("Cevap").querySelector("button.ls-ana") as HTMLElement);
     const pano = await screen.findByRole("dialog", { name: "Cevap" });
-    expect(pano.querySelector("dl.kv")?.textContent).toContain("Dosya adı");
+    expect(pano.querySelector("dl.kv")?.textContent).toContain("Dosya"); // 19-F1 point 9: no "Dosya adı" row repeating the title
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Cevap" })).toBeNull();
   });

@@ -138,7 +138,7 @@ test("17-S-03: the proposals of a source are read from its PDF text on request; 
   assert.deepEqual(await metindenOneriler("belge-yok", getir, 2026), { ok: false, kod: "kaynak_yok" });
   assert.equal(gidenler.length, 1);
   // a source that exists but has no reader (yet): no rows, and the page is not even fetched
-  assert.deepEqual(await metindenOneriler("belge-bilirkisi-2026", getir, 2026), { ok: true, satirlar: [] });
+  assert.deepEqual(await metindenOneriler("belge-damga-2026", getir, 2026), { ok: true, satirlar: [] }); // 19-S-07: bilirkişi now has a reader; damga has none (replaces the source named here)
   assert.equal(gidenler.length, 1);
   // a bad download is an error, not an empty answer
   assert.deepEqual(await metindenOneriler("belge-kidem-2026", async () => new Response("not a PDF", { headers: { "content-type": "application/pdf" } }), 2026), { ok: false, kod: "ulasilamadi" });

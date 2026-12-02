@@ -11,7 +11,7 @@ const udf = zipYap([["content.xml", b('<template><content><![CDATA[Davacı: Eski
 function sec(ad = "dilekce.udf", veri: Uint8Array = udf) {
   const f = new File([veri as BlobPart], ad);
   Object.defineProperty(f, "arrayBuffer", { value: async () => veri.slice().buffer });
-  fireEvent.change(screen.getByLabelText("Asıl belge (Word ya da UDF)"), { target: { files: [f] } });
+  fireEvent.change(document.getElementById("ak-dosya-girdi")!, { target: { files: [f] } });
 }
 const yaz = (eski: string, yeni: string) => {
   fireEvent.change(screen.getByLabelText("1. eski yazı"), { target: { value: eski } });
@@ -47,7 +47,20 @@ describe("Asıl belgeden kopya", () => {
   it("refuses an old Word file", () => {
     render(<AsilKopyaPenceresi onKapat={() => undefined} />);
     sec("eski.doc", b("x"));
-    expect(screen.getByRole("alert").textContent).toContain(".docx");
+    expect(screen.getByRole("alert").textContent).toContain("DOCX");
+  });
+
+  it("19-F1-04: under the refusal an old Word file gets the way on, and a good file takes it away", async () => {
+    render(<AsilKopyaPenceresi onKapat={() => undefined} />);
+    sec("eski.doc", b("x"));
+    expect(screen.getByText(/Farklı kaydet/).textContent).toContain(".docx olarak kaydedin, sonra yeniden seçin");
+    sec("yeni.docx", zipYap([["word/document.xml", b("<w:document/>")]]));
+    await waitFor(() => expect(screen.queryByText(/Farklı kaydet/)).toBeNull());
+  });
+  it("19-F1-04: another refused kind gets no Word advice", () => {
+    render(<AsilKopyaPenceresi onKapat={() => undefined} />);
+    sec("resim.png", b("x"));
+    expect(screen.queryByText(/Farklı kaydet/)).toBeNull();
   });
 });
 

@@ -36,17 +36,20 @@
 .mali-toplam td.mali-ilk { z-index: 3; }
 .mali-sayilmaz td { text-decoration: line-through; color: var(--ink-3); }
 .mali-sayilmaz td a { color: inherit; }
+.mali-silindi { text-decoration: line-through; color: var(--ink-3); }
 .mali-tablo .btn.link { white-space: nowrap; }
 
 /* bar charts: colours from the tokens, sizes from SVG attributes */
 .cb { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; width: 100%; }
-.cb-ust { display: flex; align-items: center; gap: var(--s-3); }
+.cb-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
 .cb-kaydir { overflow-x: auto; max-width: 100%; }
 .cb-svg { display: block; max-width: none; }
 .cb-cubuk { stroke: none; }
 .cb-bu { fill: var(--accent); }
 .cb-bu.cb-uyari { fill: var(--warn); }
-.cb-onceki { fill: var(--grafik-onceki); }
+/* the comparison year is grey (red means "wrong" everywhere else), and the pair is the same in light and dark: the blue of the page's accent and one grey */
+.cb { --grafik-karsilastirma: var(--ink-3); }
+.cb-onceki { fill: var(--grafik-karsilastirma); }
 @media (hover: hover) and (pointer: fine) {
   .cb-cubuk:hover { filter: brightness(0.9); outline: none; }
 }
@@ -57,7 +60,7 @@
 .cb-deger { fill: var(--ink); font-weight: 600; }
 .cb-anahtar { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
 span.cb-anahtar.cb-bu { background: var(--accent); }
-span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
+span.cb-anahtar.cb-onceki { background: var(--grafik-karsilastirma); }
 .cb-tablo { max-height: 320px; overflow: auto; }
 
 .mali-ekstra { display: contents; }
@@ -180,3 +183,56 @@ g:focus-within > .cb-alan, g.cb-secili > .cb-alan { fill: var(--hover); }
 .cb-dugme:hover { background: color-mix(in srgb, var(--hover) 60%, transparent); }
 .cb-dugme:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: color-mix(in srgb, var(--hover) 60%, transparent); }
 .cb-yatay { position: relative; }
+
+/* 19-UB-04: the notices of the summary in one row of chips; the figures flat on the card, a hairline between them */
+.mali-serit { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.mali-serit .chip { cursor: pointer; }
+.mali .rk-kutu { background: none; border-radius: 0; padding: var(--s-2) var(--s-4) var(--s-2) 0; }
+.mali .rk-kutu + .rk-kutu { border-left: 1px solid var(--line); padding-left: var(--s-4); }
+@media (hover: hover) and (pointer: fine) {
+  .mali button.rk-kutu:hover, .mali a.rk-kutu:hover { background: none; }
+  .mali button.rk-kutu:hover .rk-deger, .mali a.rk-kutu:hover .rk-deger { color: var(--accent); }
+}
+/* "Tablo olarak göster" is a button, not a grey word */
+
+/* on a phone the figures sit two to a row: the hairline only belongs between the two, not at the start of a new row */
+@media (max-width: 899px) {
+  .mali .rk-kutu:nth-child(odd) { border-left: 0; padding-left: 0; }
+}
+
+/* 19-SON-01: on a phone the two amounts of a responsible person's row wrap inside their cell instead of running out of the card */
+@media (max-width: 599px) {
+  .mali-tablo .grid[aria-label="Sorumluya göre"] .btn.link { white-space: normal; height: auto; min-height: 0; padding: var(--s-2) 0; text-align: right; line-height: 1.3; }
+  .mali-tablo .grid[aria-label="Sorumluya göre"] td { height: auto; }
+  .mali-tablo .grid[aria-label="Sorumluya göre"] .num { white-space: normal; }
+  .mali-tablo .grid[aria-label="Sorumluya göre"] td, .mali-tablo .grid[aria-label="Sorumluya göre"] th { max-width: none; }
+}
+
+/* 19-SON-01: the share column of "En çok ödeyen müvekkiller" keeps only its percentage on a phone (the bar took the room and the figure was cut) */
+@media (max-width: 599px) {
+  .mpk-pay-b { width: 56px; }
+  .mpk-pay .mpk-cubuk { display: none; }
+  .mali-tablo .grid[aria-label="En çok ödeyen müvekkiller"] { width: 100%; }
+  .mali-tablo .grid[aria-label="En çok ödeyen müvekkiller"] td:first-child .btn.link { white-space: normal; text-align: left; height: auto; min-height: 0; padding: var(--s-2) 0; }
+  .mali-tablo .grid[aria-label="En çok ödeyen müvekkiller"] td:first-child { white-space: normal; overflow-wrap: anywhere; }
+  .mali-tablo .grid[aria-label="En çok ödeyen müvekkiller"] td, .mali-tablo .grid[aria-label="En çok ödeyen müvekkiller"] th .th { padding-left: var(--s-2); padding-right: var(--s-2); }
+}
+
+/* 19-SON-01: the payments table is a list of two-line rows on a phone: the name and the amount on the first line, the day under the name */
+@media (max-width: 599px) {
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] { display: block; min-width: 0; }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] tbody { display: block; }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--s-2); align-items: center; padding: var(--s-2) var(--s-3); border-bottom: var(--hair) solid var(--line); }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] td { display: block; height: auto; max-width: none; padding: 0; border: 0; white-space: normal; overflow: visible; text-overflow: clip; }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-ad { grid-column: 1; grid-row: 1; font-weight: var(--w-600); overflow-wrap: break-word; }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-tarih { grid-column: 1; grid-row: 2; color: var(--ink-3); font-size: var(--fs-13); }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-ek { grid-column: 1; grid-row: 3; color: var(--ink-3); font-size: var(--fs-13); }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-tutar { grid-column: 2; grid-row: 1 / span 2; text-align: right; }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-islem { grid-column: 3; grid-row: 1 / span 2; }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam { background: var(--fill); }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam td { background: none; }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam .gp-toplam-ad { grid-column: 1; grid-row: 1; font-weight: var(--w-600); }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam .gp-toplam-tutar { grid-column: 2; grid-row: 1; text-align: right; font-weight: var(--w-600); }
+  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam .gp-islem { display: none; }
+}

@@ -62,19 +62,19 @@ const donem = (id: string) => fireEvent.change(screen.getByLabelText("Dönem"), 
 describe("Mali › Özet", () => {
   it("shows the cards of the chosen period and changes with it (an AY-only row counts in its month, a removed row nowhere)", async () => {
     ac(await hazir());
-    expect(await kart(/^Tahsilat \(net\).*?27\.600,00 TL/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?27\.600,00 TL/)).toBeTruthy();
     donem("gecenYil");
-    expect(await kart(/^Tahsilat \(net\).*?2\.000,00 TL/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?2\.000,00 TL/)).toBeTruthy();
     donem("tumu");
-    expect(await kart(/^Tahsilat \(net\).*?29\.600,00 TL/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?29\.600,00 TL/)).toBeTruthy();
     donem("buAy");
-    expect(await kart(/^Tahsilat \(net\).*?—/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?—/)).toBeTruthy();
     expect(location.hash).toContain("d=buAy");
   });
 
   it("a card opens the rows behind it, searchable, with the total and a CSV button", async () => {
     ac(await hazir());
-    fireEvent.click(await kart(/Tahsilat \(net\)/));
+    fireEvent.click(await kart(/Net · \d+ kayıt/));
     const p = await screen.findByRole("dialog", { name: "Tahsilat (net)" });
     expect(within(p).getByText("Şubat 2026")).toBeTruthy();
     expect(within(p).getByText("10.03.2026")).toBeTruthy();
@@ -89,6 +89,9 @@ describe("Mali › Özet", () => {
 
   it("the Özet jumps to the Eşleşmemiş pop-up of Gelir and of Masraf instead of listing them", async () => {
     ac(await hazir());
+    // 19-F2-05 (point 9): the notices are ONE entry, "Uyarılar (n)", that opens them; nothing of them is on screen before it is pressed
+    expect(screen.queryByRole("link", { name: /eşleşmemiş · tüm yıllar$/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /^Uyarılar \(\d+\)$/ }));
     const g = await screen.findByRole("link", { name: /^Gelirde \d+ eşleşmemiş · tüm yıllar$/ });
     expect(g.getAttribute("href")).toContain("s=gelir");
     expect(g.getAttribute("href")).toContain("p=eslesmemis");
@@ -100,13 +103,13 @@ describe("Mali › Özet", () => {
   it("the tabs are Özet, Gelir, Masraf, Anlaşmalar, Müvekkile göre; Gelir and Masraf each have their own cards and repeat none of the Özet", async () => {
     ac(await hazir());
     expect(screen.getAllByRole("tab").map((x) => x.textContent)).toEqual(["Özet", "Gelir", "Masraf", "Anlaşmalar", "Müvekkile göre"]);
-    await kart(/Tahsilat \(net\)/);
+    await kart(/Net · \d+ kayıt/);
     fireEvent.click(screen.getByRole("tab", { name: "Gelir" }));
     const g = await screen.findByRole("region", { name: "Gelir kartları" });
     expect(g.textContent).toContain("Tahsilat · bu yıl27.600,00 TL");
-    expect(screen.queryByRole("button", { name: /Tahsilat \(net\)/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Net · \d+ kayıt/ })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Masraf" }));
-    expect(screen.queryByRole("button", { name: /Masraf gideri/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Gider · / })).toBeNull();
   });
 
   it("a Gelir card opens the rows behind it", async () => {
@@ -167,14 +170,14 @@ describe("Mali › Özet", () => {
     donem("aralik");
     fireEvent.change(screen.getByLabelText("Başlangıç günü"), { target: { value: "2020-01-01" } });
     fireEvent.change(screen.getByLabelText("Bitiş günü"), { target: { value: "2020-01-31" } });
-    expect(await screen.findByRole("button", { name: /^Tahsilat \(net\).*?—/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Net · \d+ kayıt.*?—/ })).toBeTruthy();
     expect(location.hash).toContain("bas=2020-01-01");
   });
 
   it("a person the Gelir file is not shared with sees no amount", async () => {
     ac(await hazir([GELIR]));
     expect(await screen.findByText("Gelir tabloları okunamadı")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Tahsilat \(net\)/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Net · \d+ kayıt/ })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Müvekkile göre" }));
     expect(await screen.findByText("Gelir tabloları okunamadı")).toBeTruthy();
     expect(document.body.textContent).not.toContain("27.600,00");
@@ -205,7 +208,7 @@ describe("Mali › Müvekkile göre", () => {
     expect(son.textContent).toContain("27.600,00 TL");
     expect(within(t).getByRole("link", { name: /Eşleşmemiş — eşleştir/ }).getAttribute("href")).toBe("#mali?s=eslesmemis");
     fireEvent.click(screen.getByRole("tab", { name: "Özet" }));
-    expect(await kart(/^Tahsilat \(net\).*?27\.600,00 TL/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?27\.600,00 TL/)).toBeTruthy();
   });
 
   it("a müvekkil's name links to its page on the Mali tab", async () => {
@@ -220,14 +223,22 @@ describe("Mali › Müvekkile göre", () => {
     expect(es).toContain("500,00 TL");
   });
 
-  it("sorts by a column header and keeps the order in the address", async () => {
+  it("19-UB-12: it is the shared table: a row header per row, and pressing anywhere on a client's row opens the client", async () => {
     const t = await tablo();
-    fireEvent.click(within(t).getByRole("button", { name: "Masraf" }));
-    expect(location.hash).toContain("o=masraf");
-    expect(within(t).getByRole("columnheader", { name: /Masraf/ }).getAttribute("aria-sort")).toBe("descending");
-    fireEvent.click(within(t).getByRole("button", { name: /Masraf/ }));
-    expect(within(t).getByRole("columnheader", { name: /Masraf/ }).getAttribute("aria-sort")).toBe("ascending");
-    expect(location.hash).toContain("y=a");
+    expect(t.classList.contains("ayar-tablo")).toBe(true);
+    const satir = within(t).getAllByRole("row").slice(1).find((r) => (r.textContent ?? "").includes("Kurgu Ltd")) as HTMLElement;
+    expect(within(satir).getAllByRole("rowheader")).toHaveLength(1);
+    fireEvent.click(satir.querySelectorAll("td")[0] as HTMLElement);
+    expect(location.hash).toContain("m=M-0001");
+  });
+
+  it("sorts from the list bar (the shared table has no header buttons) and keeps the order in the address", async () => {
+    const t = await tablo();
+    fireEvent.change(screen.getByRole("combobox", { name: "Sırala" }), { target: { value: "masraf" } });
+    await waitFor(() => expect(location.hash).toContain("o=masraf"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Sırala" }), { target: { value: "ad" } });
+    await waitFor(() => expect(location.hash).toContain("y=a")); // a name sorts upward
+    expect(within(t).getAllByRole("columnheader").map((h) => h.textContent)).toContain("Masraf");
   });
 
   it("filters by search and by chip: borçlu keeps the client who owes, alacaklı drops it", async () => {
@@ -307,7 +318,7 @@ describe("Müvekkil page › Mali tab", () => {
 describe("Mali › Özet: no card that repeats another or has no value (U26)", () => {
   it("shows one tahsilat figure while brüt, KDV, stopaj and e-SMM add nothing, and no empty Taksitler group", async () => {
     ac(await hazir());
-    await kart(/Tahsilat \(net\)/);
+    await kart(/Net · \d+ kayıt/);
     expect(screen.queryByRole("button", { name: /Brüt/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /KDV/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Stopaj/ })).toBeNull();
@@ -317,7 +328,7 @@ describe("Mali › Özet: no card that repeats another or has no value (U26)", (
 });
 
 describe("Mali › Masraf: the ledger list follows the period like the figures above it (17-K-04 R7, question L3)", () => {
-  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("td")?.textContent);
+  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("th, td")?.textContent);
 
   it("with a period set the list keeps only the rows of that period; with the whole year both rows are there", async () => {
     const t = await hazir([], true);

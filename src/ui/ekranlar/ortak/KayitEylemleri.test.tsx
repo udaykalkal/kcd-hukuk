@@ -147,11 +147,11 @@ describe("Bugün: toplantı", () => {
       fireEvent.click(within(pencere).getByRole("button", { name: "Kaydet" }));
     });
     expect(satirlar(t, UYG, "GÖREVLER")[0]?.SAAT).toBe("14:30");
-    await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "Müvekkille görüşme yapıldı" }));
-    });
+    // 19-F2: on the quiet row "Yapıldı" of a meeting is a line of ⋯
+    await menudenSec("Müvekkille görüşme", "Yapıldı");
     expect(satirlar(t, UYG, "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı");
-    expect((screen.getByRole("button", { name: "Müvekkille görüşme yapıldı" }) as HTMLButtonElement).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(await screen.findByRole("button", { name: "Müvekkille görüşme işlemleri" }));
+    expect(await screen.findByRole("menuitem", { name: "Yapıldı; geri al" })).toBeTruthy();
   });
 });
 
@@ -305,10 +305,10 @@ describe("Takvim: duruşma", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: / işlemleri$/ }));
     await act(async () => {
-      fireEvent.click(await screen.findByRole("menuitem", { name: "İptal et" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Duruşmayı iptal et" }));
     });
     const iptal = await screen.findByRole("dialog", { name: "Duruşmayı iptal et" });
-    const dugme = within(iptal).getByRole("button", { name: "İptal et" }) as HTMLButtonElement;
+    const dugme = within(iptal).getByRole("button", { name: "Duruşmayı iptal et" }) as HTMLButtonElement;
     expect(dugme.disabled).toBe(true);
     fireEvent.change(within(iptal).getByLabelText("Neden"), { target: { value: "Müvekkil vazgeçti" } });
     await act(async () => {
@@ -329,7 +329,14 @@ describe("Bugün: a hearing of today asks for its result only after its hour (U2
     t.ileri(120_000);
     ac(t, "#bugun");
     await screen.findAllByText(/15:00/);
-    expect(screen.getAllByRole("button", { name: "Sonucu gir" })).toHaveLength(1);
+    // 19-F2: "Sonucu gir" is a line of the row's ⋯ menu; only the 08:00 row has it
+    let adet = 0;
+    for (const dugme of screen.getAllByRole("button", { name: /işlemleri$/ })) {
+      fireEvent.click(dugme);
+      adet += screen.queryAllByRole("menuitem", { name: "Sonucu gir" }).length;
+      fireEvent.keyDown(document, { key: "Escape" });
+    }
+    expect(adet).toBe(1);
   });
 });
 
@@ -447,11 +454,33 @@ describe("17-U-03: the small primary action next to a row's ⋯", () => {
     await t.oturum.komut("sureBelirle", { komutId: "s2", kaynak: "elle", dosya: "D-0001", baslik: "İstinaf süresi", sonGun: "2026-12-20", neden: "Tebliğden" });
     t.ileri(120_000);
     ac(t, "#bugun");
-    const dugme = await screen.findByRole("button", { name: "Cevap dilekçesi aç" });
-    expect(screen.queryByRole("button", { name: "İstinaf dilekçesi aç" })).toBeNull();
+    // 19-F2: the smart action is the first line of the row's ⋯ menu, not a button on the row
+    expect(screen.queryByRole("button", { name: "Cevap dilekçesi aç" })).toBeNull();
+    for (const m of screen.getAllByRole("button", { name: /işlemleri$/ })) fireEvent.click(m);
+    const dugme = await screen.findByRole("menuitem", { name: "Cevap dilekçesi aç" });
+    expect(screen.queryByRole("menuitem", { name: "İstinaf dilekçesi aç" })).toBeNull();
     await act(async () => { fireEvent.click(dugme); });
     expect(await screen.findByRole("dialog", { name: "Yeni belge" })).toBeTruthy();
     expect(document.querySelector(".choice[aria-pressed=\"true\"] .t")?.textContent).toBe("Cevap dilekçesi");
+  });
+
+  it("19-F2 item 3: with akilliEylemiGizle the row shows no copy of the action the page header already offers; by default it is shown", async () => {
+    const t = await hazir();
+    await t.oturum.komut("sureBelirle", { komutId: "s1", kaynak: "elle", dosya: "D-0001", baslik: "Cevap süresi", sonGun: "2026-11-26", neden: "Tebliğden" });
+    t.ileri(120_000);
+    const no = satirlar(t, UYG, "SÜRELER")[0]?.["KCD NO"] ?? "";
+    expect(no).not.toBe("");
+    const sar = (gizle: boolean) => (
+      <OturumSaglayici oturum={t.oturum}>
+        <KayitEylemleri tur="sure" kayitNo={no} dosya="D-0001" simdi={new Date("2026-11-23T07:00:00Z")} akilliEylemiGizle={gizle} />
+      </OturumSaglayici>
+    );
+    const r = render(sar(false));
+    expect(await screen.findByRole("button", { name: "Cevap dilekçesi aç" })).toBeTruthy();
+    r.unmount();
+    render(sar(true));
+    await screen.findByRole("button", { name: /işlemleri/ });
+    expect(screen.queryByRole("button", { name: "Cevap dilekçesi aç" })).toBeNull();
   });
 
   it("a hearing row within three days of a dava offers its preparation as a link to the Hazırlık tab", async () => {
@@ -459,7 +488,8 @@ describe("17-U-03: the small primary action next to a row's ⋯", () => {
     await t.oturum.komut("durusmaEkle", { komutId: "d1", dosya: "D-0001", tarih: "2026-11-25", saat: "10:00", sekil: "Fiziki" });
     t.ileri(120_000);
     ac(t, "#bugun");
-    const baglanti = await screen.findByRole("link", { name: "Duruşma hazırlığı" });
+    fireEvent.click(await screen.findByRole("button", { name: /işlemleri$/ }));
+    const baglanti = await screen.findByRole("menuitem", { name: "Duruşma hazırlığı" });
     expect(baglanti.getAttribute("href")).toBe("#dosyalar?k=D-0001&s=hazirlik");
   });
 });

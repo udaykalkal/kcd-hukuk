@@ -67,13 +67,13 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatir
     <Pencere
       baslik={baslik}
       onKapat={onKapat}
-      boyut="L"
+      boyut="M"
       sinif="ba-onizleme"
       alt={
         <>
-          {drive ? <a className="btn" href={drive} target="_blank" rel="noopener">Drive’da aç</a> : null}
-          <button type="button" className="btn" disabled={!okunur} title={okunur ? undefined : "Asistan’a vermek için Drive okuması gerekir."} onClick={asistanaVer}>Asistan’a ver</button>
-          {satir.kayitNo && satir.durum === "Taslak" ? <button type="button" className="btn" onClick={onSunuldu}>Sunuldu olarak işaretle</button> : null}
+          {satir.kayitNo && satir.durum === "Taslak" ? <button type="button" className="btn ghost" onClick={onSunuldu}>Sunuldu olarak işaretle</button> : null}
+          <button type="button" className="btn ghost" disabled={!okunur} title={okunur ? undefined : "Asistan’a vermek için Drive okuması gerekir."} onClick={asistanaVer}>Asistan’a ver</button>
+          {drive ? <a className="btn primary" href={drive} target="_blank" rel="noopener">Drive’da aç</a> : null}
         </>
       }
     >
@@ -81,16 +81,14 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatir
       <dl className="kv ba-bilgi">
         <dt>Dosya</dt>
         <dd>{[satir.dosyaEtiketi, satir.muvekkil].filter(Boolean).join(" · ")}</dd>
-        {satir.surum ? (<><dt>Sürüm</dt><dd>v{satir.surum}</dd></>) : null}
+        {satir.surum && satir.durum !== "Taslak" ? (<><dt>Sürüm</dt><dd>v{satir.surum}</dd></>) : null}
         {gun ? (<><dt>Tarih</dt><dd>{gun}</dd></>) : null}
         {satir.tur ? (<><dt>Tür</dt><dd>{satir.tur}</dd></>) : null}
         {satir.kim ? (<><dt>Yazan</dt><dd><KisiEtiketi kisi={satir.kim} boyut="sm" /></dd></>) : null}
-        <dt>Dosya adı</dt>
-        <dd className="small muted">{satir.ad}</dd>
       </dl>
       <div className="ba-sayfa" aria-label="İlk sayfa">
         {sayfa.durum === "okunuyor" ? <p className="small muted" role="status">İlk sayfa okunuyor…</p> : null}
-        {sayfa.durum === "yok" ? <p className="small muted">{sayfa.neden}</p> : null}
+        {sayfa.durum === "yok" ? <p className="ba-not" role="status">{sayfa.neden}</p> : null}
         {sayfa.durum === "var" ? (
           <>
             <pre className="ba-kagit">{sayfa.metin}</pre>

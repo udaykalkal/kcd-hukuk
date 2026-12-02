@@ -14,6 +14,7 @@ import { OFIS_ORTAMI, ORTAMLAR, veritabaniKapisi } from "./veritabani.mjs";
 import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
 import { klasorBagla } from "./klasorBagla.mjs";
+import { ikinciKopyaKur } from "./ikinciKopya.mjs";
 
 export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
@@ -43,6 +44,7 @@ import { fotoKur } from "./fotoYolu.mjs";
 import { belgeKur } from "./belgeYolu.mjs";
 import { ictihatKur } from "./ictihatYolu.mjs";
 import { modelKur } from "./modeller.mjs";
+import { rolSatiriniBul } from "./roller.mjs";
 import { oranlarKur } from "./oranlar.mjs";
 import { DOSYA_SINIRI, KLASOR, driveKur, udfMetni } from "./drive.mjs";
 
@@ -75,7 +77,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
   const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true, saat: () => new Date(simdi()) });
   const { DRIVE, ust, driveIste, koklerAl, koklerUnut, takvimlerAl, takvimleriUnut, yedekKlasorleri, bilgiAl, kokuBul, ogeYap, tirnak, yuklemedenMetin, metinOku } = driveKur({ getir, ayar: () => ayar(), tabloDepo, erisimAl: () => erisimAl() });
-  const yedekler = yedekHizmeti({ depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: (ortam) => tabloDepo.izinliListe(ortam, ayar().tablolar), surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
+  const ikinciKopya = ikinciKopyaKur({ getir, kova: () => ayar().yedekKovasi, saat: () => new Date(simdi()) });
+  const yedekler = yedekHizmeti({ ikinci: ikinciKopya, depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: (ortam) => tabloDepo.izinliListe(ortam, ayar().tablolar), surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
   /** While maintenance is on nothing is written for the office, Drive and Calendar included. An unreachable database does not block. */
   /** "acik", "kapali" or "bilinmiyor": a state that cannot be read is NOT "off" (a write must not slip through a restore). */
   const bakimDurumu = async () => {
@@ -136,6 +139,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_DB_ORTAM) a.dbOrtam = e.KCD_DB_ORTAM;
     if (e.KCD_DB_CANLI === "1") a.dbCanli = true; // the real environment opens only by this variable (the data folder of a Cloud Run instance does not persist)
     if (e.KCD_YEDEK_KLASORU) a.yedekKlasoru = e.KCD_YEDEK_KLASORU;
+    // 19-S-06: the bucket of the second backup copy; empty or missing = the feature is off (nothing leaves)
+    if (e.KCD_YEDEK_KOVASI) a.yedekKovasi = e.KCD_YEDEK_KOVASI.trim();
     if (!a.oturumSirri) {
       a.oturumSirri = randomBytes(32).toString("base64url");
       try {
@@ -216,13 +221,21 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
   const { oranIstegi } = oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku, yoneticiMi });
 
-  const { modelIstegi } = modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi });
+  /** The text of the roles row of the office's AYARLAR tab (19-S-01); null when the office set none or it cannot be read. */
+  const rolAyari = async () => {
+    const a = ayar();
+    if (!a.baglanti) return null;
+    const r = await tabloDepo.okuCok(a.dbOrtam ?? OFIS_ORTAMI, a.baglanti, ["'AYARLAR'!A1:B500"]).catch(() => null);
+    return r?.ok ? rolSatiriniBul(r.degerler?.[0]) : null;
+  };
+
+  const { modelIstegi } = modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi, rolAyari, simdi });
 
   const { ictihatIstegi } = ictihatKur({ getir, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin });
 
   const { belgeIstegi } = belgeKur({ getir, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku } });
 
-  const { fotoIstegi } = fotoKur({ tabloDepo, yanit });
+  const { fotoIstegi, fotoDonustur } = fotoKur({ tabloDepo, yanit, govdeOku, yoneticiMi });
 
   async function isle(req, res) {
     const u = new URL(req.url ?? "/", kendi);
@@ -461,7 +474,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (YEDEK_ISLERI.has(alt)) return yedekIstegi(res, { alt, yontem, kisi, govde });
       // record numbers come only from the connection file this relay is set up for: the page cannot point the counter elsewhere
       if (alt === "numara" && (!a.baglanti || govde?.dosya !== a.baglanti)) return yanit(res, 400, { kod: "numara_istegi_gecersiz" });
-      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle, baglanti: a.baglanti ?? null });
+      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle, baglanti: a.baglanti ?? null, yazimDonustur: a.baglanti ? (g) => fotoDonustur({ ...g, baglanti: a.baglanti }) : null });
       if (alt === "masraf-defteri-ac") olay("masraf_defteri_ac", kisi, { yil: Number.isInteger(govde?.yil) ? govde.yil : null, sonuc: s.durum === 200 ? (s.govde?.acildi ? "acildi" : "zaten_var") : (s.govde?.kod ?? s.durum) });
       if (takvimYazimi) {
         // whatever came of it: the next calendar request reads the list again instead of waiting out the five minutes

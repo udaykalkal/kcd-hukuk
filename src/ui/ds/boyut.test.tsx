@@ -77,7 +77,7 @@ function Sayfa({ serit }: { serit?: boolean }) {
   return (
     <>
       <YanDugme kontrol={k} />
-      <YanPanel kontrol={k} etiket="Dosya paneli" baslik="Agent" {...(serit ? { serit: <button type="button">Not</button> } : {})}><p>İçerik</p></YanPanel>
+      <YanPanel kontrol={k} etiket="Dosya paneli" baslik="Asistan" {...(serit ? { serit: <button type="button">Not</button> } : {})}><p>İçerik</p></YanPanel>
     </>
   );
 }
@@ -94,13 +94,13 @@ describe("YanPanel on a narrow window", () => {
     render(<Sayfa />);
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(screen.queryByText("İçerik")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Agent'ı göster" }));
+    fireEvent.click(screen.getByRole("button", { name: "Asistan'ı göster" }));
     const sayfa = screen.getByRole("dialog", { name: "Dosya paneli" });
     expect(sayfa.textContent).toContain("İçerik");
     expect(screen.queryByRole("separator")).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Agent'ı göster" }));
+    fireEvent.click(screen.getByRole("button", { name: "Asistan'ı göster" }));
     fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -110,22 +110,22 @@ describe("YanPanel", () => {
   it("collapses to a strip with its icons and reopens, from the header button and from the strip", () => {
     render(<Sayfa serit />);
     expect(screen.getByText("İçerik")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Agent'ı gizle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Asistan'ı gizle" }));
     expect(screen.queryByText("İçerik")).toBeNull();
     expect(screen.getByRole("button", { name: "Not" })).toBeTruthy();
     expect((screen.getByRole("complementary", { name: "Dosya paneli" }) as HTMLElement).style.width).toBe("40px");
-    expect(screen.getByRole("button", { name: "Agent'ı göster" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Asistan'ı göster" }).getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Dosya paneli panelini aç" }));
     expect(screen.getByText("İçerik")).toBeTruthy();
   });
 
   it("remembers open or closed on this device", () => {
     const { unmount } = render(<Sayfa />);
-    fireEvent.click(screen.getByRole("button", { name: "Agent'ı gizle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Asistan'ı gizle" }));
     unmount();
     render(<Sayfa />);
     expect(screen.queryByText("İçerik")).toBeNull();
-    expect(screen.getByRole("button", { name: "Agent'ı göster" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Asistan'ı göster" })).toBeTruthy();
   });
 
   it("toggles with ⌘⌥0 and with ⌘\\", () => {

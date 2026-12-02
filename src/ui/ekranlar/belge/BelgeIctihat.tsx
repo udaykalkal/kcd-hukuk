@@ -4,7 +4,8 @@ import type { AtifGirdisi, HukukiSoru, Yon } from "../../../alan/belge/sorgular"
 import { atifMetni } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
-import { Anahtar, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { adayDurumu, type EmsalAday } from "./emsalDurum";
 import { EmsalBul, kunyeGirdisi as girdi, type EmsalBaglami } from "./EmsalBul";
 import { EmsalKarar } from "./EmsalKarar";
@@ -32,7 +33,9 @@ export function BelgeIctihat({
   ust,
   onEmsal,
   ilkSorgu,
-  kaynakca,
+  kaynakSatiri,
+  secimVar,
+  taslakId,
   onKaynakca,
   onAtif,
   onAlinti,
@@ -48,7 +51,11 @@ export function BelgeIctihat({
   /** A decision of the emsal work goes into the draft; false when nothing could be put in. */
   onEmsal: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined) => boolean;
   ilkSorgu: string;
-  kaynakca: boolean;
+  /** The one line before anything is read: where the search starts from. */
+  kaynakSatiri: string;
+  /** Text is selected in the paper (with a found decision it lets "Emsalle güçlendir" show). */
+  secimVar: boolean;
+  taslakId: string;
   onKaynakca: (a: boolean) => void;
   onAtif: (k: SecilenKarar) => void;
   /** The chosen passage of the decision's text. */
@@ -65,6 +72,35 @@ export function BelgeIctihat({
   const [anahtarYok, setAnahtarYok] = useState(false);
   const calisma = anahtarYok ? null : emsal;
   const sira = useRef(0);
+  // "Sona kaynakça ekle" is asked at the moment a decision is added, once per draft (never a standing switch)
+  type Bekleyen = { tur: "atif"; k: SecilenKarar };
+  const [bekleyen, setBekleyen] = useState<Bekleyen | null>(null);
+  const [kararVerildi, setKararVerildi] = useState(false);
+  // "Emsalle güçlendir" is drawn when it can act (words selected AND a decision found) and then stays while its work is open
+  const [guclendirGorunur, setGuclendirGorunur] = useState(false);
+  useEffect(() => {
+    if (secimVar && sonuc && sonuc.length > 0) setGuclendirGorunur(true);
+  }, [secimVar, sonuc]);
+  const anahtar = `kcd2:kaynakcaSoruldu:${taslakId}`;
+  const soruldu = (): boolean => { try { return sessionStorage.getItem(anahtar) === "1"; } catch { return false; } };
+  const sorRu = (b: Bekleyen): boolean => { if (soruldu()) return false; setBekleyen(b); return true; };
+  function kaynakcaSec(evet: boolean) {
+    try { sessionStorage.setItem(anahtar, "1"); } catch { /* storage may be unavailable */ }
+    onKaynakca(evet);
+    setKararVerildi(true);
+  }
+  // runs with the fresh props, after the choice has been stored
+  useEffect(() => {
+    if (!kararVerildi || !bekleyen) return;
+    const b = bekleyen;
+    setBekleyen(null);
+    setKararVerildi(false);
+    onAtif(b.k);
+
+    // the stored action runs once, when the choice was made
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kararVerildi]);
+  const atifEkle = (k: SecilenKarar) => { if (!sorRu({ tur: "atif", k })) onAtif(k); };
 
   async function ara(soru: string) {
     const bu = (sira.current += 1);
@@ -80,11 +116,7 @@ export function BelgeIctihat({
     if (r.ok) setSonuc(r.deger);
     else setHata(r.kod === "ictihat_uyuyor" ? "Arama hazırlanıyor; birkaç saniye sonra yeniden arayın." : hataMetni(r.kod, r.p ?? {}));
   }
-  useEffect(() => {
-    void ara(ilkSorgu);
-    // the opening search only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // nothing is searched on opening: the field offers the selected words (or stays empty) and waits for "Ara" / Enter
 
   async function agenteVer(k: SecilenKarar) {
     const r = await plug.karar(k.kimlik);
@@ -100,33 +132,41 @@ export function BelgeIctihat({
     setAcik({ a, soru });
   }
   function emsalEkle(ek: EmsalEki) {
-    if (!acik || !onEmsal(girdi(acik.a.k), ek, acik.soru, acik.a.puan?.yon)) return;
+    if (!acik) return;
+    if (!onEmsal(girdi(acik.a.k), ek, acik.soru, acik.a.puan?.yon)) return;
     if (emsal) adayDurumu(emsal.taslakId, acik.a.k.kimlik, "eklendi");
     setAcik(null);
   }
 
   return (
     <div className="bic">
-      {guclendir}
+      {guclendirGorunur ? guclendir : null}
       {calisma ? <EmsalBul
+          bilgi={kaynakSatiri}
           plug={plug}
           baglam={calisma}
           onAc={kararAc}
           onAnahtarYok={() => setAnahtarYok(true)}
           eylem={(a) => (
             <>
-              <button type="button" className="btn sm ghost" onClick={() => onAtif(girdi(a.k))}>Atıf ekle</button>
+              <button type="button" className="btn sm ghost" onClick={() => atifEkle(girdi(a.k))}>Atıf ekle</button>
               <button type="button" className="btn sm ghost" onClick={() => setAlinti(girdi(a.k))}>Alıntıyla ekle</button>
             </>
           )}
-        /> : <p className="small muted">Emsal bul için bir model anahtarı gerekir (Ayarlar › Asistan). Sözcükle arama çalışır.</p>}
+        /> : <p className="small muted">{kaynakSatiri} · Emsal bul için bir model anahtarı gerekir (Ayarlar › Asistan). Sözcükle arama çalışır.</p>}
       {ust}
       {calisma ? <h3 className="em-ara-b">Sözcükle ara</h3> : null}
       <form className="bic-ara" onSubmit={(e: FormEvent) => { e.preventDefault(); void ara(q); }}>
         <input className="input" type="search" aria-label="İçtihatta ara" placeholder="Karar ara" value={q} onChange={(e) => setQ(e.target.value)} />
         <button type="submit" className="btn sm" disabled={mesgul || !q.trim()}>Ara</button>
       </form>
-      <Anahtar etiket="Sona kaynakça ekle" aciklama="Eklenen kararlar taslağın sonunda “EMSAL KARARLAR” altında toplanır." acik={kaynakca} onDegis={onKaynakca} />
+      {bekleyen ? (
+        <p className="small bic-sor" role="group" aria-label="Kaynakça">
+          Eklenen kararlar taslağın sonunda “Emsal kararlar” altında da toplansın mı?{" "}
+          <button type="button" className="btn link" onClick={() => kaynakcaSec(true)}>Evet</button>{" "}
+          <button type="button" className="btn link" onClick={() => kaynakcaSec(false)}>Hayır</button>
+        </p>
+      ) : null}
       {mesgul ? <p className="small muted" role="status">Aranıyor…</p> : null}
       {hata ? <p className="err" role="alert">{hata}</p> : null}
       {sonuc && sonuc.length === 0 && !mesgul && !hata ? <p className="small muted">Bu sözlerle karar bulunamadı.</p> : null}
@@ -137,24 +177,25 @@ export function BelgeIctihat({
             return (
               <ListeSatiri
                 key={k.kimlik}
-                ton="gok"
-                baslik={<><span className="ic-koken">{kaynakAdi(k.kaynak)}</span>{k.mahkeme || kaynakAdi(k.kaynak)}</>}
-                alt={`${k.tarih ? `${gunMetni(k.tarih)} · ` : ""}E. ${k.esas}, K. ${k.karar}`}
-                sag={k.puan !== undefined ? <Kapsul ton="gok" baslik="Aramanıza uyum">{k.puan}</Kapsul> : undefined}
+                ton="tas"
+                sinif="ls-serit-yok"
+                baslik={`${k.mahkeme || kaynakAdi(k.kaynak)} · E. ${k.esas}, K. ${k.karar}`}
+                alt={[k.tarih ? gunMetni(k.tarih) : "", k.parca].filter(Boolean).join(" · ")}
                 surukle={(e) => {
                   e.dataTransfer.setData(KARAR_SURUKLE, JSON.stringify(g));
                   e.dataTransfer.setData("text/plain", atifMetni(g));
                   e.dataTransfer.effectAllowed = "copy";
                 }}
-                ek={
-                  <>
-                    {k.parca ? <p className="bic-ozet">{k.parca}</p> : null}
-                    <div className="bic-eylem">
-                      <button type="button" className="btn sm" onClick={() => onAtif(g)}>Atıf ekle</button>
-                      <button type="button" className="btn sm" onClick={() => setAlinti(g)}>Alıntıyla ekle</button>
-                      <button type="button" className="btn sm ghost" onClick={() => void agenteVer(g)}>Agent'a ver</button>
-                    </div>
-                  </>
+                eylemler={
+                  <AcilirMenu etiket="Belgeye ekle" sinif="btn link" baslik="Belgeye ekle">
+                    {(kapat) => (
+                      <>
+                        <MenuOgesi ikon="ictihat" onClick={() => { kapat(); atifEkle(g); }}>Atıf ekle</MenuOgesi>
+                        <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setAlinti(g); }}>Alıntıyla ekle</MenuOgesi>
+                        <MenuOgesi ikon="spark" onClick={() => { kapat(); void agenteVer(g); }}>Asistan’a ver</MenuOgesi>
+                      </>
+                    )}
+                  </AcilirMenu>
                 }
               />
             );

@@ -43,6 +43,10 @@ COPY hizmet/aktarici/modeller.mjs ./modeller.mjs
 COPY hizmet/aktarici/ictihatYolu.mjs ./ictihatYolu.mjs
 COPY hizmet/aktarici/belgeYolu.mjs ./belgeYolu.mjs
 COPY hizmet/aktarici/fotoYolu.mjs ./fotoYolu.mjs
+COPY hizmet/aktarici/roller.mjs ./roller.mjs
+COPY hizmet/aktarici/rolCalistir.mjs ./rolCalistir.mjs
+COPY hizmet/aktarici/anahtarSaglik.mjs ./anahtarSaglik.mjs
+COPY hizmet/aktarici/ikinciKopya.mjs ./ikinciKopya.mjs
 COPY hizmet/aktarici/simge ./simge
 COPY --from=derleme /is/dist/index.html ./dist/index.html
 USER node

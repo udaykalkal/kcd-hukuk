@@ -1,5 +1,6 @@
 import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
+import { SenaryoMenusu } from "./SenaryoMenusu";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { BILIRKISI_KAYNAK, BILIRKISI_MERCILERI } from "../../../servis/hesapla";
 import { RakamlariGuncelle } from "./RakamlariGuncelle";
@@ -12,7 +13,8 @@ import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import { donemUcreti, ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
-import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
+import { modulYaz } from "../../app/sekmeAdresi";
+import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, useToast } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
@@ -30,8 +32,6 @@ const BOS: Record<HesapAraci, Record<string, string>> = {
   asgari: { brut: "" },
 };
 
-/** The colour bar of a field of law in the index. */
-const GRUP_TONU: Record<string, ListeTon> = { "Usul ve genel": "deniz", "İcra ve iflas": "kiremit", "İş hukuku": "kum", Ceza: "sure", "Aile ve miras": "gul", "Kira ve taşınmaz": "yaprak", Tazminat: "gorev", Ticaret: "gok", "Vergi ve idare": "tas" };
 
 /** Hesapla: an index by field of law; a card opens that calculator's own page. */
 export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date }) {
@@ -50,16 +50,23 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
       const id = adresteki();
       if (modulMu(id)) { setAcik(null); setModul(id); }
       else if (kartMi(id)) { setModul(null); setAcik(id); }
+      else if (new URLSearchParams(location.hash.split("?")[1] ?? "").get("s") === "hesap") { setModul(null); setAcik(null); }
     };
     window.addEventListener("hashchange", dinle);
     return () => window.removeEventListener("hashchange", dinle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // opening or leaving a calculator shows at once and is written into the address (`&modul=`)
+  const git = (id: string | null) => {
+    setModul(id !== null && modulMu(id) ? id : null);
+    setAcik(id !== null && !modulMu(id) ? id : null);
+    modulYaz(id);
+  };
   const secili = HESAP_MODULLERI.find((m) => m.id === modul);
-  if (secili) return <ModulSayfasi modul={secili} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setModul(null)} />;
+  if (secili) return <ModulSayfasi modul={secili} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => git(null)} />;
   const genel = acik ? (isCezaHesabi(acik) ?? digerHesap(acik)) : undefined;
-  if (genel) return <GenelHesapSayfasi tanim={genel} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setAcik(null)} />;
-  if (acik) return <HesapSayfasi arac={acik as HesapAraci} tablo={tablo} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setAcik(null)} />;
+  if (genel) return <GenelHesapSayfasi tanim={genel} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => git(null)} />;
+  if (acik) return <HesapSayfasi arac={acik as HesapAraci} tablo={tablo} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => git(null)} />;
   return (
     <div className="hk-indeks">
       <div className="btn-row"><RakamlariGuncelle gorunum={gorunum ?? []} /></div>
@@ -68,10 +75,10 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
       {HESAP_GRUPLARI.filter((g) => g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some((m) => m.grup === g.ad && uyuyor(m,g.ad))).map((g) => (
         <ListeKarti key={g.ad} baslik={g.ad} etiket={g.ad}>
           {g.var.filter(k=>uyuyor(k,g.ad)).map((k) => (
-            <ListeSatiri key={k.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => setAcik(k.id)} />
+            <ListeSatiri key={k.id} ton="tas" sinif="ls-serit-yok" baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => git(k.id)} />
           ))}
           {HESAP_MODULLERI.filter((m) => m.grup === g.ad && uyuyor(m,g.ad)).map((m) => (
-            <ListeSatiri key={m.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => setModul(m.id)} />
+            <ListeSatiri key={m.id} ton="tas" sinif="ls-serit-yok" baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => git(m.id)} />
           ))}
         </ListeKarti>
       ))}
@@ -94,7 +101,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
   const komut = useKomut();
   const [girdi, setGirdi] = useState(() => senaryo.ilk?.girdi ?? BOS);
   const [kayitAcik, setKayitAcik] = useState(false);
-  const [not, setNot] = useState("");
+  const bildir = useToast();
   const alan = girdi[arac];
   const gunIso = bugunIsoYap(simdi);
   const [donem, setDonem] = useState<string>(() => senaryo.ilk?.donem ?? gunIso);
@@ -120,7 +127,6 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
 
   function yaz(ad: string, deger: string) {
     setKaynaklar(k=>Object.fromEntries(Object.entries(k).filter(([key])=>key!==ad)));
-    setNot("");
     setGirdi((once) => ({ ...once, [arac]: { ...once[arac], [ad]: deger } }));
   }
 
@@ -134,9 +140,9 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
   async function kopyala() {
     try {
       await navigator.clipboard.writeText(metin);
-      setNot("Paragraf kopyalandı.");
+      bildir({ metin: "Paragraf kopyalandı.", tur: "tamam" });
     } catch {
-      setNot("Kopyalanamadı. Metni seçip kopyalayın.");
+      bildir({ metin: "Kopyalanamadı. Metni seçip kopyalayın.", tur: "hata" });
     }
   }
 
@@ -148,8 +154,9 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
         <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
         <div className="hg-baslik"><h3 className="hk-baslik">{baslik}</h3><OnayIsareti id={arac} /></div>
         <span className="small muted">{hesapGrubu(arac)}</span>
-      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,donem,kaynaklar })}>İki senaryoyu karşılaştır</button>}
+      <span className="grow" />
       <HesapGecisi sonuca/>
+      {!senaryo.acik && <SenaryoMenusu onBaslat={() => senaryo.baslat({ girdi,donem,kaynaklar })} />}
       </div>
       <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
         {resmi ? <p className="small"><a href={BILIRKISI_KAYNAK} target="_blank" rel="noopener">Bilirkişilik Asgari Ücret Tarifesi (2026)</a>{/* yil-izinli: the link names the published 2026 tariff it points to */} · <button type="button" className="btn link" onClick={onTablolar}>Resmî tabloları aç</button></p> : durum.tablolar.map((t) =>
@@ -195,7 +202,6 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
                   <HesapRaporu baslik={baslik} metin={metin} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
-                {not ? <p className="small muted" role="status">{not}</p> : null}
               </>
             ) : (
               <>
@@ -216,7 +222,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
           kaydet={async (dosya) => {
             const y = await komut.calistir("notEkle", { dosya, metin });
             const tamam = alindi(y);
-            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
+            if (tamam) bildir({ metin: kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`, tur: kaydedildi(y) ? "tamam" : "bilgi" });
             return tamam;
           }}
         />

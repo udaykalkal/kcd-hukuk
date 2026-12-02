@@ -50,7 +50,7 @@ function klasorBildir(bildirim: ReturnType<typeof useBildirim>, s: Sonuc<KlasorS
 const secili = (v: string): string | undefined => (v.trim() ? v.trim() : undefined);
 
 /** "Yeni dosya": the four kinds, the client, the court; the rest of the columns are filled later on the dosya page. */
-export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { onKapat: () => void; /** What the form starts filled in with. */ on?: YeniOn } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
+export function YeniDosyaFormu({ onKapat, onBitti, on }: { onKapat: () => void; /** What the form starts filled in with. */ on?: YeniOn } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
   const komut = useKomut();
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const muvekkiller = muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli).filter((m) => !pasifMi(m.durum ?? ""));
@@ -115,12 +115,6 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
         setKlasorde(false);
       }
     }
-    // "bir tane daha": the kind and the müvekkil stay, the court and the parties are asked again
-    if (ardisik) {
-      setMahkeme("");
-      setEsas("");
-      setKarsi("");
-    }
     if (onBitti) onBitti(formSonucu(y));
     else onKapat();
   }
@@ -157,13 +151,13 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { o
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin}</label>
       ) : null}
       {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
-      <FormAlt dugme="Dosyayı kaydet" mesgul={komut.calisiyor || klasorde} devre={m === "" || (onay !== null && !onayli)} ipucu={m === "" ? SECIM_ISTEGI.muvekkil : "Devam etmek için yukarıdaki kutuyu işaretleyin."} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme="Dosyayı kaydet" mesgul={komut.calisiyor || klasorde} devre={m === "" || (onay !== null && !onayli)} ipucu={m === "" ? SECIM_ISTEGI.muvekkil : "Devam etmek için yukarıdaki kutuyu işaretleyin."} onKapat={onKapat} />
     </form>
   );
 }
 
 /** "Yeni müvekkil": name, kind, and the contact lines the lawyer has at hand. */
-export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn = "" }: { onKapat: () => void; adOn?: string } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
+export function YeniMuvekkilFormu({ onKapat, onBitti, adOn = "" }: { onKapat: () => void; adOn?: string } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
   const komut = useKomut();
   const [ad, setAd] = useState(adOn);
   const [tur, setTur] = useState("Gerçek kişi");
@@ -197,12 +191,6 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
         setKlasorde(false);
       }
     }
-    if (ardisik) {
-      setAd("");
-      setTel("");
-      setEposta("");
-      setVkn("");
-    }
     if (onBitti) onBitti(formSonucu(y));
     else onKapat();
   }
@@ -235,7 +223,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin.replace("Bunun aynısı zaten var", "Aynı adlı müvekkil var")}</label>
       ) : null}
       {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
-      <FormAlt dugme="Müvekkili kaydet" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} ipucu="Devam etmek için yukarıdaki kutuyu işaretleyin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme="Müvekkili kaydet" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} ipucu="Devam etmek için yukarıdaki kutuyu işaretleyin." onKapat={onKapat} />
     </form>
   );
 }

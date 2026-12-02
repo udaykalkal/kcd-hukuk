@@ -53,6 +53,45 @@ describe("Hukuk › an address that names a tab", () => {
   });
 });
 
+describe("19-SON-04: addresses, both ways, for every tab and a calculator", () => {
+  const SEKMELER: [string, string][] = [["Süre hesabı", ""], ["UYAP", "uyap"], ["Hesapla", "hesap"], ["İçtihat", "ictihat"], ["Emsal", "emsal"], ["Resmî tablolar", "resmi"], ["Gündem", "gundem"]];
+  const parametre = (ad: string) => new URLSearchParams(location.hash.split("?")[1] ?? "").get(ad);
+
+  it("pressing each tab writes its address; the address of each tab opens it", async () => {
+    ac(sahteOturum());
+    for (const [ad, id] of SEKMELER) {
+      fireEvent.click(await screen.findByRole("tab", { name: ad }));
+      expect(parametre("s") ?? "").toBe(id);
+    }
+    for (const [ad, id] of SEKMELER) {
+      location.hash = id ? `#hukuk?s=${id}` : "#hukuk";
+      fireEvent(window, new HashChangeEvent("hashchange"));
+      await waitFor(() => expect(screen.getByRole("tab", { name: ad }).getAttribute("aria-selected")).toBe("true"));
+    }
+  });
+
+  it("an open calculator has its own address (&modul=); the address without it, or the back link, closes it", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Faiz(?! ·)/ }));
+    await waitFor(() => expect(parametre("modul")).toBeTruthy());
+    expect(parametre("s")).toBe("hesap");
+    expect(screen.queryByRole("region", { name: "Usul ve genel" })).toBeNull();
+    // the address changes under an open calculator: the screen follows
+    location.hash = "#hukuk?s=hesap";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(await screen.findByRole("region", { name: "Usul ve genel" })).toBeTruthy();
+    // another calculator by address
+    location.hash = "#hukuk?s=hesap&modul=icra-dosya";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(await screen.findByRole("region", { name: "İcra dosya hesabı" })).toBeTruthy();
+    // the back link leaves the address too
+    fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
+    await waitFor(() => expect(parametre("modul")).toBeNull());
+    expect(await screen.findByRole("region", { name: "Usul ve genel" })).toBeTruthy();
+  });
+});
+
 describe("Hukuk › Hesapla", () => {
   it("is an index by field of law: built calculators are rows of a list card, the rest one quiet Yakında card", async () => {
     ac(sahteOturum());
@@ -113,6 +152,26 @@ describe("Hukuk › Hesapla", () => {
   });
 });
 
+describe("19-SON-05: passing messages are toasts, not lines that stay on the page", () => {
+  it("copying the paragraph answers in the shared toast (which leaves by itself), not in a line inside the result", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
+    fireEvent.change(screen.getByLabelText("Hesap türü"), { target: { value: "ozel" } });
+    fireEvent.change(screen.getByLabelText("Çalışma saati"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("Taban ücret"), { target: { value: "1.000,00" } });
+    fireEvent.change(screen.getByLabelText("Saat ücreti"), { target: { value: "200,00" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Paragraf olarak kopyala" }));
+    const t = await waitFor(() => {
+      const el = document.querySelector(".toast-yeni");
+      if (!el) throw new Error("no toast");
+      return el;
+    });
+    expect(t.textContent).toMatch(/kopyala/i);
+    expect(document.querySelector(".hukuk .small.muted[role='status']")).toBeNull();
+  });
+});
+
 describe("Hukuk › Dosyaya kaydet", () => {
   it("a worked calculation is saved to the chosen dosya as a note", async () => {
     const t = await hazir();
@@ -134,7 +193,7 @@ describe("Hukuk › Dosyaya kaydet", () => {
 });
 
 describe("Hukuk › Süre hesabı", () => {
-  it("rules are grouped by law, the date is empty with a hint, and Bugün fills it", async () => {
+  it("rules are grouped by law, the date is empty with a hint, and Dün fills it (the one quick choice of a service date)", async () => {
     ac(sahteOturum());
     const secim = (await screen.findByLabelText("Süre")) as HTMLSelectElement;
     const gruplar = Array.from(secim.querySelectorAll("optgroup")).map((g) => g.label);
@@ -143,10 +202,9 @@ describe("Hukuk › Süre hesabı", () => {
     const gun = screen.getByLabelText("Ulaşma günü") as HTMLInputElement;
     expect(gun.value).toBe("");
     expect(gun.placeholder).toBe("GG.AA.YYYY");
-    expect(screen.getByText(/Günü yazın ya da Bugün/)).toBeTruthy();
+    expect(screen.getByText(/Günü yazın ya da takvimden seçin/)).toBeTruthy();
     expect(screen.queryByText(/Yazma kapalı/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Bugün" }));
-    expect(gun.value).toBe("23.11.2026");
+    expect(screen.queryByRole("button", { name: "Bugün" })).toBeNull(); // one quick choice only (19-DS-02)
     fireEvent.click(screen.getByRole("button", { name: "Dün" }));
     expect(gun.value).toBe("22.11.2026");
   }, 20_000); // slow only when the whole suite loads the computer (about 1 s alone)
@@ -190,9 +248,11 @@ describe("Hukuk › Resmî tablolar", () => {
     const faiz = await screen.findByRole("region", { name: "Faiz ve endeksler" });
     const satirlar = within(faiz).getAllByRole("button");
     expect(satirlar[0]?.textContent).toContain("Yasal faiz");
-    expect(within(faiz).getAllByText("Girilmedi").length).toBeGreaterThan(0);
+    // 19-F2-05 (point 9): nothing entered yet: the head line says so once, the rows do not repeat it
+    expect(screen.getByText(/tablo girilmedi/)).toBeTruthy();
+    expect(within(faiz).queryAllByText("Girilmedi")).toHaveLength(0);
     const ucret = screen.getByRole("region", { name: "Ücret tarifeleri" });
-    expect(within(ucret).getByRole("button", { name: "Bilirkişi ücreti" }).textContent).toContain("Girilmedi");
+    expect(within(ucret).getByRole("button", { name: "Bilirkişi ücreti" }).textContent).not.toContain("Girilmedi");
     // 17-U-01: the two flat tariff tables no form reads are not offered any more (their data stays in the connection file)
     expect(within(ucret).queryByRole("button", { name: "AAÜT" })).toBeNull();
     expect(within(ucret).queryByRole("button", { name: "Arabuluculuk ücret tarifesi" })).toBeNull();

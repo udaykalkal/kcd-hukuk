@@ -36,12 +36,13 @@ const ac = (t: SahteOturum) =>
 
 
 describe("Bugün", () => {
-  it("the İçtihat makinesi line sits at the top, once; hidden while the state is unknown", async () => {
+  it("19-UB-02: the case-law machine switch is not on Bugün (it stays in Hukuk › İçtihat and Ayarlar)", async () => {
     uykuYaz("kapali");
     const t = await hazir();
     ac(t);
-    expect(await screen.findAllByText("İçtihat makinesi: Kapalı")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Aç" })).toBeTruthy();
+    await screen.findByText(/Günaydın/);
+    expect(screen.queryByText(/İçtihat makinesi/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
     uykuYaz("bilinmiyor");
   });
 
@@ -56,7 +57,8 @@ describe("Bugün", () => {
     const t = await hazir();
     ac(t);
     expect(await screen.findByText(/Günaydın, Ayşe/)).toBeTruthy();
-    expect(screen.getByText("Pazartesi 23 Kasım")).toBeTruthy();
+    // 19-F2-05 (point 9): the date is said once, in the day card (the greeting line no longer repeats it)
+    expect(screen.queryByText("Pazartesi 23 Kasım")).toBeNull();
     // a card with no value is not drawn: an empty office has no card row
     for (const ad of ["Bugün", "Bu hafta", "Süre · 14 gün", "Gecikmiş iş"]) expect(screen.queryByRole("button", { name: new RegExp(`^${ad}`) })).toBeNull();
     expect(screen.getByText("Önümüzdeki iki haftada iş yok.")).toBeTruthy();
@@ -88,7 +90,8 @@ describe("Bugün", () => {
     const bekleyen = satirlar[0] as HTMLElement;
     expect(within(bekleyen).getByText(/^10:35 · /)).toBeTruthy();
     expect(within(bekleyen).getByText("Sonuç bekleniyor").className).toContain("kapsul");
-    expect(within(bekleyen).getByRole("button", { name: "Sonucu gir" })).toBeTruthy();
+    fireEvent.click(within(bekleyen).getByRole("button", { name: /işlemleri$/ }));
+    expect(await screen.findByRole("menuitem", { name: "Sonucu gir" })).toBeTruthy();
     const sirada = satirlar[1] as HTMLElement;
     expect(within(sirada).getByText(/^17:00 · /)).toBeTruthy();
     expect(within(sirada).queryByText("Sonuç bekleniyor")).toBeNull();
@@ -130,7 +133,8 @@ describe("Bugün", () => {
     expect(screen.getByRole("button", { name: /^Bu hafta/ }).textContent).toBe("Bu hafta2 iş2 duruşma");
     expect((document.querySelector(".rk") as HTMLElement).textContent).not.toMatch(/kayıt/);
     // the line under the greeting
-    expect(screen.getByText("Pazartesi 23 Kasım · 2 duruşma bugün")).toBeTruthy();
+    // 19-F2-05 (point 9): the counts and the date are in the tiles and the day cards, not said again under the greeting
+    expect(screen.queryByText("Pazartesi 23 Kasım · 2 duruşma bugün")).toBeNull();
   });
 
   it("an old hearing with no result is a folded one-line notice; 'Göster' unfolds the rows with 'Sonucu gir' and 'Tamam'", async () => {
@@ -266,9 +270,10 @@ describe("Bugün", () => {
     const gec = await screen.findByRole("region", { name: "Geciken" });
     expect(gec.textContent).toContain("Cevap dilekçesini hazırla");
     expect(gec.textContent).not.toContain("duruşmasına katılım");
-    expect(screen.getByText("Gözden geçir")).toBeTruthy();
+    // one element for the figure and the review: the card; no separate bar
+    expect(screen.queryByRole("button", { name: /^Gözden geçir/ })).toBeNull();
     expect(screen.queryByRole("region", { name: "Gözden geçir" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Gözden geçir/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Gecikmiş iş/ }));
     expect(within(screen.getByRole("region", { name: "Gözden geçir" })).getByText(/duruşmasına katılım/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Gecikmiş iş/ }).textContent).toBe("Gecikmiş iş21 gözden geçir");
   });
@@ -278,7 +283,7 @@ describe("Bugün", () => {
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "17.11.2026 11:15 duruşmasına katılım", dosya: "D-0001", son: "2026-11-17" });
     t.ileri(120_000);
     ac(t);
-    await screen.findByText("Gözden geçir");
+    await screen.findByRole("button", { name: /^Gecikmiş iş/ });
     expect(screen.queryByRole("region", { name: "Geciken" })).toBeNull();
     expect(screen.getByRole("button", { name: /^Gecikmiş iş/ }).textContent).toBe("Gecikmiş iş1gözden geçir");
   });
@@ -300,6 +305,30 @@ describe("Bugün", () => {
     expect(satir.textContent).toContain("HMK istinaf");
     expect(satir.closest("li")?.className).not.toContain("bg-sure-acil");
     expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-sure");
+  });
+
+  it("19-F2-05 (point 9): no legend of the rail colours; each row's capsule already names its kind", async () => {
+    const t = await hazir();
+    await t.oturum.komut("gorevEkle", { komutId: "g9", is: "Cevap dilekçesini hazırla", dosya: "D-0001", son: "2026-11-24" });
+    ac(t);
+    const satir = await screen.findByText("Cevap dilekçesini hazırla");
+    expect(screen.queryByRole("list", { name: "Renklerin anlamı" })).toBeNull();
+    // the capsule names the kind, so the row carries no coloured rail that says it again
+    expect(satir.closest("li")?.className).toContain("ls-serit-yok");
+  });
+
+  it("19-UB-02: a court's decisions of the day are one line that opens on a press", async () => {
+    const aym = (id: string) => ({ id, tarih: "2026-11-23", baslik: `Anayasa Mahkemesinin ${id} sayılı kararı`, bolum: "Yargı" as const, tur: "AYM kararı", konular: [] });
+    vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [aym("2026/1"), aym("2026/2"), aym("2026/3"), { id: "y1", tarih: "2026-11-23", baslik: "Yargıtay ilamı", bolum: "Yargı", tur: "Yargıtay", konular: [] }] });
+    const t = await hazir();
+    ac(t);
+    const gundem = await screen.findByRole("complementary", { name: "Hukuki gündem" });
+    const grup = await within(gundem).findByRole("button", { name: /Anayasa Mahkemesi · 3 karar/ });
+    expect(grup.getAttribute("aria-expanded")).toBe("false");
+    expect(within(gundem).queryByText(/2026\/2 sayılı/)).toBeNull();
+    expect(within(gundem).getByText("Yargıtay ilamı")).toBeTruthy(); // a single decision stays a row
+    fireEvent.click(grup);
+    expect(within(gundem).getByText(/2026\/2 sayılı/)).toBeTruthy();
   });
 
   it("Hukuki gündem lists the day's titles, with Resmî Gazete and its date", async () => {

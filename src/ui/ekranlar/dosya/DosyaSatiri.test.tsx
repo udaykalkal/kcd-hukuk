@@ -33,3 +33,10 @@ describe("Dosyalar row: colour jobs (U10)", () => {
     expect(kapsullar(container)).toEqual([]);
   });
 });
+
+describe("19-F1-05 (point 9): the state is said once, by the capsule; no rail repeats it and no legend explains it", () => {
+  it("no row of the list carries a rail", () => {
+    const { container } = render(<ul><SatirGorunum r={dava({})} sekme="Davalar" bugunIso="2026-11-23" /><SatirGorunum r={dava({ kayit: "D-2", durum: "İstinaf" })} sekme="Davalar" bugunIso="2026-11-23" /></ul>);
+    for (const li of Array.from(container.querySelectorAll("li"))) expect(li.className).toContain("ls-serit-yok");
+  });
+});

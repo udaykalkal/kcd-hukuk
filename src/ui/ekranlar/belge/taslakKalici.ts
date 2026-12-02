@@ -13,7 +13,8 @@ import { yasliMi } from "../../../oturum/cihazMetni";
  * encrypted, or dropped when it cannot be.
  *
  * Rules: older than 30 days (the rule of `cihazMetni`) is dropped on load; at most 25 per person, the oldest dropped;
- * only the last 5 versions of a draft are kept; a draft saved to Drive and unchanged is not copied (Drive holds it).
+ * only the last 5 versions of a draft are kept; every open draft is kept, also one saved to Drive and unchanged (the store does
+ * not track "unchanged", and skipping a draft could lose text; the limits above bound the size).
  */
 export const SAKLAMA_ENFAZLA = 25;
 export const SAKLAMA_SURUM = 5;

@@ -51,7 +51,7 @@
 }
 .ls-ana[aria-current="true"], .ls-ana[aria-pressed="true"] { background: var(--select); margin-left: calc(-1 * var(--pad-row-x)); padding-left: var(--pad-row-x); }
 .ls-ana:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--r-ctl); }
-.ls-cubuk { flex: none; align-self: stretch; width: 4px; min-height: 28px; border-radius: 2px; background: var(--ton-f); }
+.ls-cubuk { flex: none; align-self: stretch; width: 4px; min-height: var(--h-sm); border-radius: var(--r-xs); background: var(--ton-f); }
 .ls-orta { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .ls-t { font-size: var(--fs-16); font-weight: var(--w-600); line-height: 1.3; letter-spacing: var(--ls-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ls-a { font-size: var(--fs-sub); color: var(--ink-3); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -79,6 +79,8 @@
 }
 .rk-ad { font-size: var(--fs-sub); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-deger { font-size: min(var(--fs-figure), 12cqw); font-weight: var(--w-600); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; }
+.rk-birim { font-size: var(--fs-13); font-weight: var(--w-400, 400); color: var(--ink-3); letter-spacing: 0; }
+.bugun .rk-deger { font-size: var(--fs-figure); }
 .rk-deger.bad { color: var(--bad); }
 .rk-deger.good { color: var(--good); }
 .rk-alt { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -87,4 +89,36 @@
   .rk { --fs-figure: 20px; }
   .rk-kutular { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--s-2); }
   .rk-kutu { padding: 10px 12px; }
+}
+
+/* 19-SON-01: on a phone the three tiles of a row are narrow; their words wrap instead of being cut with an ellipsis */
+@media (max-width: 599px) {
+  .rk-ad, .rk-alt { white-space: normal; overflow: visible; text-overflow: clip; }
+  /* the second line of a list row may take two lines before it is cut: a figure or a court is not cut after four words */
+  .ls-a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+}
+
+/* a row whose state is already said by its capsule has no rail (the space stays, so the texts keep their line) */
+.ls.ls-serit-yok .ls-cubuk { background: transparent; }
+
+/* 19-F2 item 3 (point 9). Dosyalar (the page with the Davalar / İcra tabs): the capsule says "Kanun yolu", so neither a rail nor a legend of rails says it again.
+   Belgeler (tab row + list): a blue rail on every row means nothing. Müvekkiller keeps its rails: Aday and Pasif have no capsule. */
+.page.dl2:has(> .tabs[role="tablist"]) .dl2-aciklama { display: none; }
+.page.dl2:has(> .tabs[role="tablist"]) .ls-cubuk, .page.dl2:has(> .tabs-row) .ls-cubuk { background: transparent; }
+.page.dl2:has(> .tabs[role="tablist"]) .dd-kart::before { background: transparent; }
+
+/* 19-F2 item 4 (point 7): on a phone a row's capsules wrap instead of being cut ("Kanun yo", "8 Ara 11:0", "Ofis onayı bekliyo") */
+@media (max-width: 599px) {
+  .ls-sag { flex-wrap: wrap; row-gap: 4px; max-width: 60%; }
+  .ls-sag .kapsul { max-width: none; text-overflow: clip; }
+}
+
+/* the approval line: what is being approved is read in full on a phone, not cut with an ellipsis */
+@media (max-width: 599px) {
+  .go-karti .ls-t, .go-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+
+/* 19-F2 (point 9): on a phone the Bugün tiles show the figure and its name only; the breakdown is the list below (pressing a tile goes there) */
+@media (max-width: 599px) {
+  .bugun .rk-alt { display: none; }
 }

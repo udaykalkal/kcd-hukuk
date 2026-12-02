@@ -6,9 +6,12 @@ import { bugun } from "../../../cekirdek/tarih";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { asilAlanlar, asilKopya, type Degisiklik } from "../../../servis/asilKopya";
-import { Pencere } from "../../ds";
+import { DosyaAlani, Pencere } from "../../ds";
 import { useSorgu } from "../../kancalar";
 import { useOturumOpsiyonel } from "../../kancalar/OturumBaglami";
+
+/** An old Word file (.doc), which the picker does not take. */
+const eskiMi = (f: File | undefined): boolean => /\.doc$/i.test(f?.name ?? "");
 
 type Satir = { eski: string; yeni: string };
 const TURLER = { docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", udf: "application/octet-stream" } as const;
@@ -53,6 +56,8 @@ export function AsilKopyaPenceresi({ onKapat }: { onKapat: () => void }) {
   const [hata, setHata] = useState("");
   const [oldu, setOldu] = useState("");
   const [calisiyor, setCalisiyor] = useState(false);
+  // the shared file field refuses an old Word file in its own short sentence; under it the way on stays here (19-F1-04)
+  const [eskiWord, setEskiWord] = useState(false);
   const tur = /\.udf$/i.test(dosya?.name ?? "") ? "udf" : /\.docx$/i.test(dosya?.name ?? "") ? "docx" : null;
   const model = alanlar.length > 0;
   const yazilacak = (a: string): string => (a.endsWith(TUTAR) ? tutar(degerler[a] ?? "") : (degerler[a] ?? "").trim());
@@ -64,6 +69,7 @@ export function AsilKopyaPenceresi({ onKapat }: { onKapat: () => void }) {
 
   async function sec(f: File | null) {
     temizle();
+    setEskiWord(false);
     setDosya(f);
     setAlanlar([]);
     const t = /\.udf$/i.test(f?.name ?? "") ? "udf" : /\.docx$/i.test(f?.name ?? "") ? "docx" : null;
@@ -115,7 +121,10 @@ export function AsilKopyaPenceresi({ onKapat }: { onKapat: () => void }) {
     <Pencere baslik="Asıl belgeden kopya" onKapat={onKapat} disKapatir={false}>
       <form aria-label="Asıl belgeden kopya" onSubmit={(e) => { e.preventDefault(); if (hazir) void indir(); }}>
         <label className="small" htmlFor="ak-dosya">Asıl belge (Word ya da UDF)</label>
-        <input id="ak-dosya" className="input" type="file" accept=".docx,.udf" onChange={(e) => void sec(e.target.files?.[0] ?? null)} />
+        <div onChangeCapture={(e) => setEskiWord(eskiMi((e.target as HTMLInputElement).files?.[0]))} onDropCapture={(e) => setEskiWord(eskiMi(e.dataTransfer.files[0]))}>
+          <DosyaAlani id="ak-dosya" etiket="Asıl belge" dosya={dosya} onDegis={(f) => void sec(f)} kabul=".docx,.udf" />
+        </div>
+        {eskiWord && !dosya ? <p className="small muted">Eski Word dosyasını Word’de açın, “Farklı kaydet” ile .docx olarak kaydedin, sonra yeniden seçin.</p> : null}
         {dosya && !tur ? <p role="alert" className="small">Yalnız .docx ve .udf dosyaları. Eski .doc dosyasını Word’de bir kez .docx olarak kaydedin.</p> : null}
         {model ? (
           <>

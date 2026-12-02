@@ -90,4 +90,27 @@ describe("Güncel oranlar", () => {
     expect(j.gecmis[0].ne).toMatch(/kaynak TCMB EVDS · TP\.APIFON4 · onaylayan /);
     await waitFor(() => expect(screen.queryByText("Ticari avans faizi · %48,25")).toBeNull());
   });
+
+  it("19-UB-10: many proposals of one table are ONE line; nothing is written until the named window's yes", async () => {
+    const t = await hazir();
+    const oneriler = [1, 2, 3].map((n) => ({ tablo: "ticari-avans", a: `2027-0${n}-01`, b: 40 + n, kaynak: "TCMB EVDS" }));
+    const getir: OranGetir = async () => yanit(200, { acik: true, oneriler });
+    ac(t, getir);
+    const grup = await screen.findByText("Ticari avans faizi · 3 yeni değer");
+    expect(grup).toBeTruthy();
+    expect(screen.queryAllByRole("button", { name: /onayla$/ }).filter((b) => !/hepsini/i.test(b.getAttribute("aria-label") ?? ""))).toHaveLength(0); // the rows are hidden
+    expect(screen.queryAllByRole("button", { name: /yoksay$/ })).toHaveLength(0);
+    const once = ayarlar(t).length;
+    fireEvent.click(screen.getByRole("button", { name: /hepsini onayla$/ }));
+    const pen = await screen.findByRole("dialog", { name: "Ticari avans faizi: hepsini onayla" });
+    expect(pen.textContent).toContain("3 yeni değer");
+    expect(pen.textContent).toContain("TCMB EVDS");
+    expect(ayarlar(t).length).toBe(once); // opening the window wrote nothing
+    fireEvent.click(within(pen).getByRole("button", { name: "Vazgeç" }));
+    expect(ayarlar(t).length).toBe(once);
+    // "Göster" opens the rows, each with its own yes as before
+    fireEvent.click(screen.getByRole("button", { name: /değerlerini göster$/ }));
+    expect(screen.getAllByRole("button", { name: /onayla$/ }).filter((b) => !/hepsini/i.test(b.getAttribute("aria-label") ?? ""))).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /yoksay$/ })).toHaveLength(3);
+  });
 });

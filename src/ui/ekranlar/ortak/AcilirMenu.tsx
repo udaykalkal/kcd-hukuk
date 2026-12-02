@@ -11,7 +11,7 @@ const TELEFON = 600;
  * button's position, so a panel that clips its content does not cut it, and never past a screen edge; on a phone it is a
  * sheet at the foot of the screen.
  */
-export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = false, children, onKapandi }: { etiket: string; /** Called when the menu has closed (by any way), so a caller can forget what it showed inside. */ onKapandi?: () => void; /** A sign drawn instead of the words; `etiket` is then only the name (the button's and the menu's). */ ikon?: IkonAd; baslik?: string; /** The button's spoken name when the shown text is only a sign. */ ad?: string; sinif?: string; devre?: boolean; children: (kapat: () => void) => ReactNode }) {
+export function AcilirMenu({ etiket, baslik, ad, ikon, kisaAd, sinif = "btn", devre = false, children, onKapandi }: { /** The name written beside the sign on a phone only. */ kisaAd?: string; etiket: string; /** Called when the menu has closed (by any way), so a caller can forget what it showed inside. */ onKapandi?: () => void; /** A sign drawn instead of the words; `etiket` is then only the name (the button's and the menu's). */ ikon?: IkonAd; baslik?: string; /** The button's spoken name when the shown text is only a sign. */ ad?: string; sinif?: string; devre?: boolean; children: (kapat: () => void) => ReactNode }) {
   const [konum, setKonum] = useState<{ top?: number; right?: number; sayfa?: true } | null>(null);
   const dugme = useRef<HTMLButtonElement>(null);
   const kutu = useRef<HTMLDivElement>(null);
@@ -104,7 +104,7 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = fa
   return (
     <>
       <button ref={dugme} type="button" className={`${sinif} bw-menu-d`} aria-haspopup="menu" aria-expanded={acik} disabled={devre} {...(ikon ? { "aria-label": ad ?? etiket } : ad ? { "aria-label": ad } : {})} {...(baslik ? { title: baslik } : {})} onClick={() => (acik ? kapat() : ac())}>
-        {ikon ? <Ikon ad={ikon} /> : etiket}
+        {ikon ? <><Ikon ad={ikon} />{kisaAd ? <span className="menu-kisa-ad">{kisaAd}</span> : null}</> : etiket}
       </button>
       {konum ? (
         <div ref={kutu} className={`pop open bw-pop${konum.sayfa ? " bw-sayfa" : ""}`} role="menu" aria-label={baslik ?? etiket} style={konum.sayfa ? {} : { top: konum.top, right: konum.right }} onKeyDown={oklar}>

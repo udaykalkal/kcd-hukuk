@@ -50,12 +50,6 @@
 
 /* the Agent panel: the choice and "Yeni sohbet" share one line */
 
-@media (max-width: 599px) {
-  /* a phone gives the choice its own line (the header of the other screens that carry it) */
-  .as-ctx .mm-ekran { order: 3; flex-basis: 100%; flex-wrap: wrap; }
-  .as-ctx .mm-ekran .select { flex: 1 1 140px; max-width: 100%; }
-}
-
 /* Asistan eklemeleri (as2-) */
 
 .as2-mesaj { min-width: 0; overflow-wrap: anywhere; }
@@ -74,11 +68,7 @@
 
 .as2-okunan-liste { flex-basis: 100%; margin: 0; padding-left: var(--s-4); color: var(--ink-3); font-size: var(--fs-13); }
 
-.as2-secenek, .as2-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-bottom: var(--s-2); }
-
-.as2-secenek .input { width: auto; flex: 0 1 220px; min-width: 0; max-width: 100%; }
-
-.as2-etiket { color: var(--ink-3); font-size: var(--fs-13); }
+.as2-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-bottom: var(--s-2); }
 
 /* Who said what: the lawyer's own words sit in a tinted block on the right, the answer reads as a document. */
 
@@ -135,7 +125,7 @@
 
 /* before the first message the document tree takes the free height down to the composer */
 
-.ag-msgs:empty { flex: none; }
+.ag-msgs:empty { flex: 1; }
 
 .ag-model { margin: 0; min-width: 0; }
 
@@ -183,7 +173,6 @@
 
 .ag-emsal-serit { flex: 1 1 62%; min-height: 0; overflow: auto; }
 
-
 /* ---------- the one composer (bst-): context line, chips, box, three controls ---------- */
 .as-comp { padding: 0 var(--s-4) var(--s-3); }
 
@@ -215,11 +204,11 @@
 
 .bst-eylem { flex: none; color: var(--accent); }
 
-.bst-menu, .bst-komutlar { position: absolute; left: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + 32px + var(--s-2)); z-index: 30; margin: 0; padding: var(--s-1); max-height: 288px; overflow: auto; list-style: none; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); border: var(--hair) solid var(--line); }
+.bst-menu, .bst-komutlar { position: absolute; left: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + 32px + var(--s-2)); z-index: 30; margin: 0; padding: var(--s-1); max-height: 360px; overflow: auto; list-style: none; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); border: var(--hair) solid var(--line); }
 
 .bst-menu { right: auto; min-width: 260px; max-width: calc(100% - 2 * var(--s-3)); }
 
-.bst-oge { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; height: auto; min-height: 32px; padding: var(--s-2) var(--s-3); text-align: left; justify-content: flex-start; }
+.bst-oge { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; height: auto; min-height: 32px; padding: var(--s-2) var(--s-3); text-align: left; }
 
 .bst-oge-alt { color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); }
 
@@ -248,8 +237,8 @@
 .bst-bos { margin: 0; padding: var(--s-4); color: var(--ink-3); }
 
 @media (max-width: 899px) {
-  .bst-dugme, .bst-denetim .btn.send { width: 44px; height: 44px; }
-  .bst-oge, .bst-komut { min-height: 44px; }
+  .bst-dugme, .bst-denetim .btn.send { width: var(--h-touch); height: var(--h-touch); }
+  .bst-oge, .bst-komut { min-height: var(--h-touch); }
 }
 
 @media (max-width: 599px) {
@@ -293,3 +282,22 @@
 /* the dates of a takvim answer, each with "Süre olarak ekle" */
 .as-sureler { margin: var(--s-2) 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s-1); }
 .as-sureler li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+
+/* the ＋ list must never be cut by the panel's own scroll box, and on the Asistan page (the box in the middle) it opens below the box */
+.ag-yazim.ag-yazim:has(.bst-menu), .ag-sade:has(.bst-menu) .ag-yazim.ag-yazim { overflow: visible; max-height: none; }
+.as-start .bst-menu { bottom: auto; top: calc(100% + var(--s-1)); }
+.bst-ayrac { border: 0; border-top: var(--hair) solid var(--line); margin: var(--s-1) 0; }
+
+/* the ONE line of a chosen task, inside the box above the text (19-AS-02) */
+.bst-satir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); padding: 0 var(--s-1); color: var(--ink-2); font-size: var(--fs-14); }
+.bst-satir-ad { color: var(--ink); font-weight: var(--w-600); overflow-wrap: anywhere; }
+.bst-satir .btn.link { font-size: var(--fs-14); }
+.bst-satir .as2-x { margin-left: auto; }
+.bst-kaynaklar { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-1); border-radius: var(--r-tile); background: var(--fill); }
+.bst-geri { color: var(--accent); }
+.bst-not-satir { margin: 0; padding: var(--s-2) var(--s-3); }
+
+/* 19-AS-03: the Asistan page is one centred column of at most 680 px; the box sits in the middle while empty and at the bottom once a conversation exists */
+.as-main.as-main { max-width: 680px; }
+.as-msgs:has(> .as-start) { display: flex; flex-direction: column; justify-content: center; }
+.as3-hello.as-start.as-start { max-width: 680px; width: 100%; margin: 0 auto; padding-top: 0; padding-bottom: 0; }

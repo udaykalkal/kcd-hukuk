@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { DosyaTur, OfisIzgara } from "../../../alan/dosya/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { Bolum, BolumBos, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
@@ -12,7 +13,9 @@ const TON: Record<SiraSatiri["tur"], ListeTon> = { durusma: "durusma", sure: "su
  * The first tab of a dosya: what the case is (Dava özeti), what comes next (Sıradaki) and the deadlines (Süre). Three
  * sections of one kind (a white card, its title and buttons in the card's header), 16 px apart, directly under the tabs.
  */
-export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, sira, bosMetin, onGorev }: {
+export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, sira, bosMetin, onGorev, asama }: {
+  /** The full stage rail (the first card). */
+  asama?: ReactNode;
   kayit: string;
   drive: string;
   okuma: OfisIzgara | null;
@@ -27,6 +30,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
 }) {
   return (
     <div className="dy-yigin">
+      {asama}
       <OzetKart dosyaNo={kayit} klasor={drive} okunan={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)} simdi={simdi} tur={tur} />
       {sira.length || bosMetin ? (
         <Bolum baslik="Sıradaki" etiket="Sıradaki" eylemler={<button type="button" className="btn sm" onClick={onGorev}>Görev</button>}>
@@ -39,7 +43,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
                   baslik={r.ne}
                   alt={r.alt}
                   sag={<Kapsul ton={TON[r.tur]}>{r.zaman}</Kapsul>}
-                  eylemler={r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
+                  eylemler={r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} akilliEylemiGizle kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
                 />
               ))}
             </ul>
@@ -48,7 +52,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
           )}
         </Bolum>
       ) : null}
-      <SureBlok dosyaNo={kayit} sureli={sureli} sureler={sureler} geriAlinan={okuma?.geriAlinanSureler} simdi={simdi} tur={tur} kapaliBasla />
+      <SureBlok akilliGizle dosyaNo={kayit} sureli={sureli} sureler={sureler} geriAlinan={okuma?.geriAlinanSureler} simdi={simdi} tur={tur} kapaliBasla />
     </div>
   );
 }

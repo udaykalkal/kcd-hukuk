@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { YayinIncelemesi } from "./YayinIncelemesi";
+import { sahteOranAcik, sahteOranGetir } from "../../../oturum/sahteOran";
+import { oneriGrupla, type OneriGrubu } from "./oneriGruplari";
 import { oneriDogrula, yayinIncelendi, oneriSatirlari, oranAnahtariKoy, oranDurumuOku, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
-import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { ListeKarti, ListeSatiri, Pencere, PencereAlt, useToast } from "../../ds";
+import { alindi } from "../../../oturum/kayitSonucu";
 import { useKomut } from "../../kancalar";
 
-const SAYFA_GETIR: OranGetir = (u, i) => fetch(u, i);
+const SAYFA_GETIR: OranGetir = import.meta.env.MODE === "sahte" && sahteOranAcik(location.search) ? sahteOranGetir : (u, i) => fetch(u, i);
 
 /** "2026-11-26T09:12:00.000Z" → "26.11.2026 09:12" in the office's time. */
 function sonKontrolMetni(iso: string): string {
@@ -54,6 +57,10 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
   const [yoksayilan, setYoksayilan] = useState<Set<string>>(() => yoksayilanlariOku());
   const [bekliyor, setBekliyor] = useState(false);
   const [ileti, setIleti] = useState("");
+  const bildir = useToast();
+  const [acikGrup, setAcikGrup] = useState<ReadonlySet<string>>(new Set());
+  const [onaySor, setOnaySor] = useState<OneriGrubu | null>(null);
+  const [toplu, setToplu] = useState(false);
   useEffect(() => {
     let canli = true;
     void oranDurumuOku(getir).then((d) => canli && setDurum(d));
@@ -62,7 +69,35 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
     };
   }, [getir]);
   const satirlar = useMemo(() => (durum ? oneriSatirlari(durum.oneriler, gorunum, yoksayilan) : []), [durum, gorunum, yoksayilan]);
+  const gruplar = useMemo(() => oneriGrupla(satirlar, (ad) => gorunum.find((t) => t.tanim.ad === ad)?.tanim.baslik ?? ad), [satirlar, gorunum]);
   if (!durum) return null;
+
+  /** One yes for a whole table: each row is checked at the service again just before it is written, and the first refusal stops the rest. */
+  async function hepsiniOnayla(g: OneriGrubu) {
+    setToplu(true);
+    let yazilan = 0;
+    try {
+      for (const s of g.satirlar) {
+        const kontrol = await oneriDogrula(getir, s);
+        if (kontrol.durum) setDurum(kontrol.durum);
+        if (kontrol.uyari) {
+          setIleti(`${yazilan} değer onaylandı; durdu: ${kontrol.uyari}`);
+          return;
+        }
+        const y = await komut.calistir(s.komut, s.girdi);
+        if (!y || !alindi(y)) {
+          setIleti(`${yazilan} değer onaylandı; biri yazılamadı, kalanlar bekliyor.`);
+          return;
+        }
+        yazilan += 1;
+      }
+      setIleti("");
+      bildir({ metin: `${g.baslik}: ${yazilan} değer onaylandı.`, tur: "tamam" });
+    } finally {
+      setToplu(false);
+      setOnaySor(null);
+    }
+  }
 
   async function onayla(s: OneriSatiri) {
     setBekliyor(true);
@@ -76,28 +111,48 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
 
   return (
     <>
-      <ListeKarti baslik="Güncel oranlar" etiket="Güncel oranlar">
+      <ListeKarti baslik="Güncel oranlar" etiket="Güncel oranlar" sinif="go-karti">
         {durum.acik ? (
-          <ListeSatiri ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Bekleyen tutar önerisi yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<a className="btn sm" href="#hukuk?s=hesap">Hesaplara git</a></>} />
+          <ListeSatiri sinif="ls-serit-yok" ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Bekleyen tutar önerisi yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<a className="btn sm" href="#hukuk?s=hesap">Hesaplara git</a></>} />
         ) : (
-          <ListeSatiri ton="tas" baslik="Kaynak bağlantısı kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
+          <ListeSatiri sinif="ls-serit-yok" ton="tas" baslik="Kaynak bağlantısı kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
         )}
         {durum.eksikKaynaklar?.length ? <p className="small" role="status">Okunamayan kaynaklar · {durum.eksikKaynaklar.map(id=>gorunum.find(t=>t.tanim.ad===id)?.tanim.baslik??id).join(", ")}</p> : null}
         {durum.asgariHata ? <p className="small" role="status">{durum.asgariHata}</p> : null}
-        {satirlar.map((s) => (
-          <ListeSatiri
-            key={s.anahtar}
-            ton="kum"
-            baslik={s.baslik}
-            alt={s.fark + " · " + s.alt}
-            eylemler={
-              <>
-                <button type="button" className="btn sm" disabled={bekliyor || komut.calisiyor} aria-label={`${s.baslik} onayla`} onClick={() => void onayla(s)}>Onayla</button>
-                <button type="button" className="btn sm ghost" aria-label={`${s.baslik} yoksay`} onClick={() => setYoksayilan(yoksayilanEkle(s.anahtar))}>Yoksay</button>
-              </>
-            }
-          />
-        ))}
+        {gruplar.flatMap((g) => {
+          const satirGor = (s: OneriSatiri) => (
+            <ListeSatiri sinif="ls-serit-yok"
+              key={s.anahtar}
+              ton="kum"
+              baslik={s.baslik}
+              alt={s.fark + " · " + s.alt}
+              eylemler={
+                <>
+                  <button type="button" className="btn sm" disabled={bekliyor || toplu || komut.calisiyor} aria-label={`${s.baslik} onayla`} onClick={() => void onayla(s)}>Onayla</button>
+                  <button type="button" className="btn sm ghost" aria-label={`${s.baslik} yoksay`} onClick={() => setYoksayilan(yoksayilanEkle(s.anahtar))}>Yoksay</button>
+                </>
+              }
+            />
+          );
+          // a table with one proposal is one row as before; a table with many is ONE line with its count, its rows on a press
+          if (g.satirlar.length === 1) return g.satirlar.map(satirGor);
+          const acik = acikGrup.has(g.tablo);
+          return [
+            <ListeSatiri sinif="ls-serit-yok"
+              key={`g-${g.tablo}`}
+              ton="kum"
+              baslik={`${g.baslik} · ${g.satirlar.length} yeni değer`}
+              alt={g.kaynak}
+              eylemler={
+                <>
+                  <button type="button" className="btn sm ghost" aria-expanded={acik} aria-label={`${g.baslik} değerlerini ${acik ? "gizle" : "göster"}`} onClick={() => setAcikGrup((a) => { const y = new Set(a); if (y.has(g.tablo)) y.delete(g.tablo); else y.add(g.tablo); return y; })}>{acik ? "Gizle" : "Göster"}</button>
+                  <button type="button" className="btn sm" disabled={bekliyor || toplu || komut.calisiyor} aria-label={`${g.baslik} hepsini onayla`} onClick={() => setOnaySor(g)}>Hepsini onayla</button>
+                </>
+              }
+            />,
+            ...(acik ? g.satirlar.map(satirGor) : []),
+          ];
+        })}
       </ListeKarti>
       {(durum.yayinlar ?? []).filter(y => y.hata || y.acikIs || y.pasaj !== y.kabul).map(y =>
         <YayinIncelemesi key={y.tablo} yayin={y} baslik={gorunum.find(t=>t.tanim.ad===y.tablo)?.tanim.baslik}
@@ -107,6 +162,12 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
           }} />
       )}
       {ileti ? <p className="small hk-uyari" role="status">{ileti}</p> : null}
+      {onaySor ? (
+        <Pencere baslik={`${onaySor.baslik}: hepsini onayla`} boyut="S" onKapat={() => setOnaySor(null)} disKapatir={false} alt={<PencereAlt onVazgec={() => setOnaySor(null)} eylem={`${onaySor.satirlar.length} değeri onayla`} onEylem={() => void hepsiniOnayla(onaySor)} calisiyor={toplu} />}>
+          <p>{onaySor.satirlar.length} yeni değer {onaySor.baslik} tablosuna yazılacak. Kaynak: {onaySor.kaynak}.</p>
+          <p className="small muted">İlk değer: {onaySor.satirlar[0]?.fark}. Son değer: {onaySor.satirlar[onaySor.satirlar.length - 1]?.fark}. Her değer yazılmadan önce kaynakla yeniden denetlenir; biri tutmazsa işlem durur. Yazılmış hiçbir değer silinmez.</p>
+        </Pencere>
+      ) : null}
       {anahtarAcik ? (
         <AnahtarPenceresi
           onKapat={() => setAnahtarAcik(false)}

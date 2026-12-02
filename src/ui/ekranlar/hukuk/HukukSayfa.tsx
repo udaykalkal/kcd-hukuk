@@ -1,3 +1,4 @@
+import { SekmeSeridi } from "../ortak/SekmeSeridi";
 import { KuralIncelemeleri } from "./KuralIncelemeleri";
 import { useEffect, useState } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
@@ -53,11 +54,7 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
   return (
     <KuralIncelemeleri><div className="page hukuk">
       <div className="tabs-row">
-        <div className="tabs" role="tablist">
-          {HUKUK.map((ad) => (
-            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={HUKUK_IKONU[ad]} />{ad}</button>
-          ))}
-        </div>
+        <SekmeSeridi sekmeler={HUKUK.map((ad) => ({ ad, ikon: <Ikon ad={HUKUK_IKONU[ad]} /> }))} secili={sekme} onSec={setSekme} />
       </div>
       {/* kept mounted so what was typed in a calculator survives a look at Resmî tablolar */}
       <div hidden={sekme !== "Hesapla"}><HesaplaKart tablo={tablo} gorunum={gorunum} simdi={simdi} onTablolar={() => setSekme("Resmî tablolar")} /></div>

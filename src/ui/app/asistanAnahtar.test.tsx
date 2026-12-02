@@ -117,7 +117,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     await ekle(ANAHTAR_A, "Benim NVIDIA", "nvidia");
     expect((await screen.findAllByText("Benim NVIDIA")).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Nvidia · …WXYZ · 2026-11-24/)).toBeTruthy();
+    expect(screen.getByText(/Nvidia · …WXYZ · 24.11.2026/)).toBeTruthy();
     expect(screen.queryByLabelText("Anahtar")).toBeNull();
     expect(document.body.textContent).not.toContain("deneme-anahtari");
     expect(JSON.stringify({ ...localStorage })).not.toContain("deneme-anahtari");
@@ -171,13 +171,17 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     expect((await screen.findAllByText("Ofis NVIDIA")).length).toBeGreaterThan(0);
     expect(screen.getByText(/ofis anahtarlarını yönetici ekler/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Ofis NVIDIA işlemleri/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Ofis anahtarı ekle" })).toBeNull();
+    // a member's window has no "whose key" choice: personal only
+    fireEvent.click(screen.getByRole("button", { name: "Anahtar ekle" }));
+    expect(screen.queryByRole("button", { name: "Ofisin" })).toBeNull();
     ekran.unmount();
     cleanup();
     ayarKur({ anahtarlar: { yonetici: true, ofis: [{ ad: "Ofis NVIDIA", anahtar: ANAHTAR_A }] } });
     expect(await screen.findByRole("button", { name: "Ofis NVIDIA işlemleri" })).toBeTruthy();
     expect(screen.queryByText(/ofis anahtarlarını yönetici ekler/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Ofis anahtarı ekle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Anahtar ekle" }));
+    expect(screen.queryByRole("button", { name: "Ofis anahtarı ekle" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Ofisin" }));
     const s = (await screen.findByLabelText("Sağlayıcı")) as HTMLSelectElement;
     fireEvent.change(s, { target: { value: "diger" } });
     expect(await screen.findByLabelText("Sağlayıcı adresi")).toBeTruthy();

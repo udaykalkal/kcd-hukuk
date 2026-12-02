@@ -2,6 +2,7 @@ import { KAYIT_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
 import { useEffect, useState } from "react";
 import { dosyaBul } from "../../alan/dosya/sorgular";
+import { gorunenEsas, gorunenTaraf } from "../../alan/yazim/sorgular";
 import { bugun } from "../../cekirdek/tarih";
 import { ofisFotografi } from "../../oturum/ortak";
 import { izgaraGorunumu } from "../kancalar/izgaraGorunumu";
@@ -12,7 +13,7 @@ import { kagitDosyasi } from "../ekranlar/belge/kagitDosya";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../ekranlar/dosya/IsFormlari";
 import { SureFormu, TebligatFormu } from "../ekranlar/dosya/SureFormlari";
 import { YeniDosyaFormu, YeniMuvekkilFormu } from "../ekranlar/dosya/YeniFormlar";
-import { MasrafFormuGovde, TahsilatFormuGovde } from "../ekranlar/mali/MaliFormlari";
+import { AnlasmaFormuGovde, MasrafFormuGovde, TahsilatFormuGovde } from "../ekranlar/mali/MaliFormlari";
 import type { YeniBitti } from "../ekranlar/ortak/FormAlt";
 import { dosyaninMuvekkili, KayitSecici, type Secim } from "../ekranlar/ortak/KayitSecici";
 import { DurusmaFormu } from "../ekranlar/takvim/DurusmaFormlari";
@@ -26,7 +27,7 @@ interface Secici {
   zorunlu: boolean;
 }
 
-/** The three rows of the window: what lands on the calendar, what is money, what is a record. */
+/** The three headings of the grid: what lands on the calendar, what is money, what is a record. */
 const GRUPLAR = ["Takvim", "Para", "Kayıt"] as const;
 type Grup = (typeof GRUPLAR)[number];
 
@@ -39,6 +40,7 @@ export const KALEMLER: readonly { ad: string; grup: Grup; ikon: IkonAd; secici: 
   { ad: "Toplantı", ikon: KAYIT_IKONU.toplanti, grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: false } },
   { ad: "Tahsilat", ikon: KAYIT_IKONU.tahsilat, grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
   { ad: "Masraf", ikon: KAYIT_IKONU.masraf, grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
+  { ad: "Anlaşma", ikon: "anlasma", grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
   { ad: "Not", ikon: KAYIT_IKONU.not, grup: "Kayıt", secici: { dosya: true, muvekkil: true, zorunlu: true } },
   { ad: "Tebligat", ikon: KAYIT_IKONU.tebligat, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: true } },
   { ad: "Belge", ikon: KAYIT_IKONU.belge, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: false } },
@@ -97,16 +99,27 @@ interface Sonuc {
   baglam: YeniBaglami;
 }
 
+/** The dosya a form is about, in one line: "Dosya: Kurgu Ltd. · 2026/12 E. · Değiştir" (the five-row card is gone, 19-DS-08). */
+function KayitSatiri({ secim, dosya, onDegistir }: { secim: Secim; dosya: Record<string, string> | undefined; onDegistir: () => void }) {
+  const ad = [gorunenTaraf(dosya?.muvekkil ?? ""), gorunenEsas(dosya?.esas ?? "")].filter(Boolean).join(" · ");
+  return (
+    <section className="yn-kayit" aria-label="Neyle ilgili?">
+      <span className="yn-kayit-ad">Dosya: {ad || secim.no} <span className="small muted num">{secim.no}</span></span>
+      <button type="button" className="btn ghost sm" onClick={onDegistir}>Değiştir</button>
+    </section>
+  );
+}
+
 /**
- * "Yeni" on every screen: picks what to make (Takvim, Para, Kayıt), asks what it is about ("Neyle ilgili?"), then shows
- * that kind's own fields. Nothing is written until the form is sent. Opened from a dosya or müvekkil page the record
- * is already chosen and shown as the same card the search gives; the kind used last is remembered for this person on this device.
+ * "Yeni" on every screen, in one step: the eleven kinds in one grid under three small headings (Takvim, Para, Kayıt), the
+ * kind used last marked; one press shows that kind's own fields with the record it is about in one line ("Neyle
+ * ilgili?"). Nothing is written until the form is sent. Opened from a dosya or müvekkil page, or with a kind given, it goes
+ * straight to the form: no grid, and the record is already chosen.
  */
 export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: boolean; baslangic: string; baglam?: YeniBaglami; simdi?: Date; onKapat: () => void }) {
   const [kalem, setKalem] = useState(baslangic);
   const [secim, setSecim] = useState<Secim | null>(null);
-  const [ardisik, setArdisik] = useState(false);
-  const [son, setSon] = useState<Sonuc | null>(null);
+  const [sonKalemAd, setSonKalemAd] = useState("");
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
   const o = useOturum();
   const yeni = useYeni();
@@ -116,13 +129,12 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   const kisi = o.profil?.kisa ?? "";
   useEffect(() => {
     if (!acik) return;
-    const k = baslangic || sonKalem(kisi);
+    const k = baslangic; // the kind used last is only marked in the grid, never chosen for the lawyer
     const b = { ...(baglamDosya ? { dosya: baglamDosya } : {}), ...(baglamMuvekkil ? { muvekkil: baglamMuvekkil } : {}) };
     const c = baglamSecimi(b, secici(k) ?? { dosya: true, muvekkil: true, zorunlu: true });
     setKalem(k);
+    setSonKalemAd(sonKalem(kisi));
     setSecim(c);
-    setArdisik(false);
-    setSon(null);
     setSonuc(null);
   }, [acik, baslangic, baglamDosya, baglamMuvekkil, kisi]);
   // the notice that stays after the window closes goes away by itself
@@ -134,8 +146,8 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
 
   const yazabilir = o.magaza !== null && o.profil !== null;
   const s = secici(kalem);
-  // the tab shown is the group of the chosen kind; before any choice the first group
-  const grup: Grup = KALEMLER.find((k) => k.ad === kalem)?.grup ?? GRUPLAR[0];
+  // opened from a dosya or a müvekkil page the kind and the record are given: straight to the form, no grid
+  const baglamli = Boolean(baglamDosya || baglamMuvekkil);
   const gun = simdi ?? new Date();
   const dosyaNo = secim?.tur === "dosya" ? secim.no : "";
   const dosyaSatiri = dosyaBul(okuma, dosyaNo);
@@ -146,16 +158,14 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
 
   function kalemSec(ad: string) {
     setKalem(ad);
-    setArdisik(false);
-    setSon(null);
-    if (kisi) sonKalemYaz(kisi, ad);
+    if (kisi && ad) sonKalemYaz(kisi, ad);
     if (!uyumlu(secim, secici(ad))) {
       const c = baglamSecimi({ ...(baglamDosya ? { dosya: baglamDosya } : {}), ...(baglamMuvekkil ? { muvekkil: baglamMuvekkil } : {}) }, secici(ad));
       setSecim(c);
       }
   }
 
-  /** A save went through: say what was made with a link; close, or (with "bir tane daha") stay for the next one. */
+  /** A save went through: say what was made with a link; then close (the notice offers "Bir tane daha"). */
   function bitti(b: YeniBitti) {
     const no = yeniNo(b.etkinlik);
     const sonuc: Sonuc = {
@@ -165,12 +175,8 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       baglam: { ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(secim?.tur === "muvekkil" ? { muvekkil: secim.no } : {}) },
     };
     if (kisi) sonKalemYaz(kisi, kalem);
-    if (!ardisik) {
-      setSonuc(sonuc);
-      onKapat();
-      return;
-    }
-    setSon(sonuc);
+    setSonuc(sonuc);
+    onKapat();
   }
 
   if (!acik) {
@@ -185,7 +191,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
     );
   }
 
-  const ortak = { onBitti: bitti, onKapat, ardisik, onArdisik: setArdisik };
+  const ortak = { onBitti: bitti, onKapat };
   const belgeAc = (id: string, no: string) => {
     // a draft without a dosya (İhtarname, Sözleşme, Boş sayfa) opens from the Belgeler list
     location.hash = no ? `dosyalar?k=${encodeURIComponent(no)}&b=${encodeURIComponent(id)}` : `belgeler?b=${encodeURIComponent(id)}`;
@@ -193,23 +199,34 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
 
   return (
     <Pencere baslik={baslangic === "Belge" ? "Yeni belge" : "Yeni"} onKapat={onKapat} disKapatir={false} boyut="M" sinif="yn-pencere">
-      {baslangic !== "Belge" && <><div className="seg yn-sekmeler" role="tablist" aria-label="Ne eklenecek">
-        {GRUPLAR.map((g) => (
-          <button key={g} type="button" role="tab" aria-selected={grup === g} onClick={() => grup !== g && kalemSec(KALEMLER.find((k) => k.grup === g)?.ad ?? "")}>{g}</button>
-        ))}
-      </div>
-      <div className="yn-kutular" role="group" aria-label={grup}>
-        {KALEMLER.filter((k) => k.grup === grup).map((k) => (
-          <button key={k.ad} type="button" className={kalem === k.ad ? "yn-kutu on" : "yn-kutu"} aria-pressed={kalem === k.ad} onClick={() => kalemSec(k.ad)}><Ikon ad={k.ikon} /><span>{k.ad}</span></button>
-        ))}
-      </div></>}
+      {kalem === "" ? (
+        <div className="yn-izgara" role="group" aria-label="Ne eklenecek">
+          {GRUPLAR.map((g) => (
+            <section key={g} className="yn-grup" aria-label={g}>
+              <h3 className="yn-baslik">{g}</h3>
+              <div className="yn-kutular">
+                {KALEMLER.filter((k) => k.grup === g).map((k) => (
+                  <button key={k.ad} type="button" className="yn-kutu" {...(k.ad === sonKalemAd ? { "data-son": "true", "aria-description": "Son kullandığınız" } : {})} onClick={() => kalemSec(k.ad)}><Ikon ad={k.ikon} /><span>{k.ad}</span></button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="yn-tur-satiri">
+          <span className="yn-tur"><Ikon ad={KALEMLER.find((k) => k.ad === kalem)?.ikon ?? "plus"} />{kalem}</span>
+          {!baglamli && baslangic !== "Belge" ? <button type="button" className="btn ghost sm" onClick={() => kalemSec("")}>Türü değiştir</button> : null}
+        </div>
+      )}
       {!yazabilir ? <p role="status" className="small">{YAZMA_YOK_NEDENI}</p> : null}
-      {yazabilir && son ? (
-        <p role="status" className="small muted yn-son">{son.metin}{son.baglanti ? <> <a href={son.baglanti.adres}>{son.baglanti.metin}</a></> : null}</p>
-      ) : null}
-      {yazabilir && s ? (
+      {yazabilir && s && kalem !== "" ? (
         <div className="yn-secici">
-          <KayitSecici dosya={s.dosya} muvekkil={s.muvekkil} deger={secim} onSec={setSecim} bugun={bugun(gun)} />
+          {secim?.tur === "dosya" ? (
+            <KayitSatiri secim={secim} dosya={dosyaSatiri?.satir} onDegistir={() => setSecim(null)} />
+          ) : (
+            // a müvekkil keeps its card: what is waiting to be paid is part of what a payment form needs
+            <KayitSecici dosya={s.dosya} muvekkil={s.muvekkil} deger={secim} onSec={setSecim} bugun={bugun(gun)} />
+          )}
         </div>
       ) : null}
       {yazabilir && kalem === "Dosya" ? <YeniDosyaFormu {...ortak} on={{ ...(yeniDosyaMuvekkili ? { muvekkil: yeniDosyaMuvekkili } : {}), ...baglam?.on }} /> : null}
@@ -221,12 +238,12 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       {yazabilir && kalem === "Not" ? <NotFormu dosya={dosyaNo} muvekkil={secim?.tur === "muvekkil" ? secim.no : ""} {...ortak} /> : null}
       {yazabilir && kalem === "Tahsilat" ? <TahsilatFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Masraf" ? <MasrafFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
+      {yazabilir && kalem === "Anlaşma" ? <AnlasmaFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...ortak} /> : null}
       {yazabilir && kalem === "Tebligat" ? <TebligatFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
       {yazabilir && kalem === "Belge" ? (
         <YeniBelgeFormu {...(baglam?.sablon ? { sablon: baglam.sablon } : {})} {...(baglam?.belgeTuru ? { tur: baglam.belgeTuru } : {})} dosya={dosyaSatiri ? kagitDosyasi(dosyaSatiri.tur, dosyaSatiri.satir) : null} zaman={bugun(gun)} kim={o.profil?.kisa ?? "oturum"} onAc={belgeAc} onBitti={() => onKapat()} onKapat={onKapat} />
       ) : null}
       {dosyaSatiri?.satir.durum === "Kapandı" && ["Görev", "Toplantı", "Süre", "Not", "Duruşma", "Tebligat"].includes(kalem) ? <p className="small bad" role="note">Bu dosya kapalı. Yine de eklemek istediğinizden emin olun.</p> : null}
-      {yazabilir && kalem === "" ? <p className="small">Ne eklemek istediğinizi yukarıdan seçin.</p> : null}
     </Pencere>
   );
 }

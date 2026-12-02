@@ -188,6 +188,26 @@ const gunMu = (g, a, y) => {
 };
 
 /**
+ * The Ministry's real list (a PDF) gives the amounts of its newer rows in a font whose letters are numbered, not written: the text
+ * of such a line is every character moved 29 places down. A row there is `period`, `(**)`, `amount ,` on three lines. It is turned
+ * into the line `period : amount` ONLY when the line after "(**)" decodes to an amount and nothing else; every other line is kept as it was.
+ */
+export function kidemPdfMetniDuzelt(metin) {
+  const satirlar = String(metin ?? "").split("\n");
+  const coz = (l) => [...l].map((c) => (c.charCodeAt(0) < 0x4c ? String.fromCharCode(c.charCodeAt(0) + 29) : c)).join("").trim();
+  const cikti = [];
+  for (let i = 0; i < satirlar.length; i++) {
+    const donem = /^\s*(\d{2}\.\d{2}\.\d{4}) {1,3}- {1,3}(\d{2}\.\d{2}\.\d{4})\s*$/.exec(satirlar[i]);
+    const tutar = donem && /^\(\*+\)\s*$/.test(satirlar[i + 1] ?? "") ? /^((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})[\s,\u0080-\u009f]*$/.exec(coz(satirlar[i + 2] ?? "")) : null;
+    if (donem && tutar) {
+      cikti.push(`${donem[1]} - ${donem[2]} : ${tutar[1]}`);
+      i += 2;
+    } else cikti.push(satirlar[i]);
+  }
+  return cikti.join("\n");
+}
+
+/**
  * The severance ceiling (kıdem tazminatı tavanı) from the text of the Ministry's list: every "period - amount" of this year and
  * the year before, as a row of the dated table (`a` = "<start> – <end>", `b` = the amount) with the exact quoted line. The older
  * history is in the table already. Anything the reader is not sure of withholds ALL rows: a text that does not speak of the
@@ -195,8 +215,9 @@ const gunMu = (g, a, y) => {
  * amounts, periods that overlap. A person approves every row; the amount is read, never worked out.
  */
 export function kidemOnerileri(metin, adres, yil) {
-  const duz = String(metin ?? "").replace(/\s+/g, " ").trim();
-  if (!/k[ıi]dem\s+tazminat/.test(duz.toLocaleLowerCase("tr-TR"))) return [];
+  const duz = kidemPdfMetniDuzelt(String(metin ?? "")).replace(/\s+/g, " ").trim();
+  // the text says what it is, or (the real list's heading is in a font that gives no text) it begins as the Ministry's list does
+  if (!/k[ıi]dem\s+tazminat/.test(duz.toLocaleLowerCase("tr-TR")) && !/12\.09\.1980 - 30\.04\.1981 40\.500/.test(duz)) return [];
   const satirlar = [];
   for (const m of duz.matchAll(/(\d{2})[./](\d{2})[./](\d{4}) ?[-–—] ?(\d{2})[./](\d{2})[./](\d{4}) ?:? ?((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})(?: ?(?:TL|₺))?/g)) {
     if (Number(m[3]) < yil - 1) continue;
@@ -216,8 +237,85 @@ export function kidemOnerileri(metin, adres, yil) {
   return sirali.map((x) => ({ tablo: "kidem-tavani", satir: { a: `${x.bas} – ${x.son}`, b: x.b }, kaynakMetni: x.kaynakMetni, kaynakAdresi: adres }));
 }
 
+// ---------- 19-S-07: readers for notices of the public gazette (www.resmigazete.gov.tr, the notice's own page) ----------
+
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const ENTITE = { nbsp: " ", amp: "&", quot: '"', lt: "<", gt: ">", apos: "'" };
+
+/**
+ * The text of a notice page of the gazette (an HTML page in the Turkish Windows code page): comments, styles and tags dropped,
+ * entities read, every run of white space one space. One line, so a sentence that the page broke across lines is whole again.
+ */
+export function gazeteMetni(bayt) {
+  const html = new TextDecoder("windows-1254").decode(bayt);
+  return html
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&(#\d+|[a-z]+);/gi, (m, k) => (k[0] === "#" ? String.fromCharCode(Number(k.slice(1))) : (ENTITE[k.toLowerCase()] ?? " ")))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** "26 Aralık 2025 CUMA … Sayı : 33119" at the head of a notice page → { gun: "26.12.2025", sayi: "33119" }, or null. */
+function gazeteBasligi(duz) {
+  const g = new RegExp(`(\\d{1,2}) (${AYLAR.join("|")}) (\\d{4}) [A-ZÇĞİÖŞÜ]+ .{0,40}?Sayı : (\\d{4,6})`).exec(duz);
+  return g ? { gun: `${g[1].padStart(2, "0")}.${String(AYLAR.indexOf(g[2]) + 1).padStart(2, "0")}.${g[3]}`, sayi: g[4] } : null;
+}
+
+/** A Turkish amount: "9.000,00" or "5900,00" → 9000 / 5900; anything else null. */
+const tlSayi = (x) => (/^(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}$/.test(x) ? Number(x.replaceAll(".", "").replace(",", ".")) : null);
+const KESME = "[’']";
+
+/** Exactly ONE match of the sentence, or null (none or several is "not sure"). */
+const tekEslesme = (duz, desen) => {
+  const hepsi = [...duz.matchAll(new RegExp(desen, "g"))];
+  return hepsi.length === 1 ? hepsi[0] : null;
+};
+
+/**
+ * The arabuluculuk tariff of this year, from the notice's own page: the two minimum amounts the program's table already has
+ * (article 7, paragraphs 6 and 7). Each is read from its sentence, quoted exactly, and only when the page is this year's tariff
+ * (title and entry into force say the year). A sentence that is not there once, whole, gives no row. Nothing else is read: the
+ * attached tables of the tariff are not in this page.
+ */
+export function arabuluculukOnerileri(metin, adres, yil) {
+  const duz = String(metin ?? "").replace(/\s+/g, " ");
+  if (!duz.toLocaleUpperCase("tr-TR").includes(`${yil} YILI ARABULUCULUK ASGARİ ÜCRET TARİFESİ`) || !duz.includes(`Bu Tarife 1/1/${yil} tarihinde yürürlüğe girer`)) return [];
+  const tutar = "(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+,\\d{2})";
+  const satirlar = [
+    ["Anlaşma halinde asgari ücret", `anlaşma bedeline bakılmaksızın arabuluculuk ücreti ${tutar} TL${KESME}den az olamaz\\.`],
+    ["Anlaşma halinde asgari ücret · ticari ve ortaklığın giderilmesi", `Ortaklığın giderilmesine ilişkin uyuşmazlıklar ile ticari uyuşmazlıklarda, arabuluculuk sürecinin sonunda anlaşma sağlanması halinde, arabuluculuk ücreti bu Tarifenin ikinci kısmına göre belirlenir\\. Ancak bu ücret ${tutar} TL${KESME}den az olamaz\\.`],
+  ];
+  return satirlar.flatMap(([alan, desen]) => {
+    const m = tekEslesme(duz, desen);
+    const b = m ? tlSayi(m[1]) : null;
+    return m && b !== null && b > 0 ? [{ tablo: "arabuluculuk-dilim", satir: { a: alan, b }, kaynakMetni: m[0], kaynakAdresi: adres }] : [];
+  });
+}
+
+/**
+ * The expert-fee tariff of this year, from the notice's own page: the one figure that stands in the text (article 7, the fee for
+ * private-law legal persons). The fees of the courts are a picture in the page and are NOT read. The row is named the way the
+ * program's table names such rows: category | period | source (the gazette's date and number, read from the page head).
+ */
+export function bilirkisiOnerileri(metin, adres, yil) {
+  const duz = String(metin ?? "").replace(/\s+/g, " ");
+  const bas = gazeteBasligi(duz);
+  if (!bas || !duz.toLocaleUpperCase("tr-TR").includes(`${yil} YILI BİLİRKİŞİLİK ASGARİ ÜCRET TARİFESİ`) || !duz.includes(`Bu Tarife 1/1/${yil} tarihinde yürürlüğe girer`)) return [];
+  const m = tekEslesme(duz, "Bu Tarifeye göre özel hukuk tüzel kişilerine 6 ncı maddede belirtilen dava ve işler için (\\d+,\\d{2}|\\d{1,3}(?:\\.\\d{3})+,\\d{2}) TL bilirkişi ücreti verilir\\.");
+  const b = m ? tlSayi(m[1]) : null;
+  if (!m || b === null || b <= 0) return [];
+  return [{ tablo: "bilirkisi", satir: { a: `Özel hukuk tüzel kişisi | ${yil}-01-01 – ${yil}-12-31 | RG ${bas.gun} / ${bas.sayi}`, b }, kaynakMetni: m[0], kaynakAdresi: adres }];
+}
+
 /** The sources that have a text reader. The rest are watched for change (the review) but have no reader yet. */
-const OKUYUCULAR = { "belge-kidem-2026": kidemOnerileri }; // yil-izinli: the id the review already uses for the severance ceiling list
+const OKUYUCULAR = { "belge-kidem-2026": kidemOnerileri, "belge-arabuluculuk-2026": arabuluculukOnerileri, "belge-bilirkisi-2026": bilirkisiOnerileri }; // yil-izinli: the ids the review already uses for these sources
+/** Sources read from the gazette's own page of the notice (HTML), not from the PDF the review watches. A new year's notice needs its address here. */
+const GAZETE_ADRESLERI = {
+  "belge-arabuluculuk-2026": "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-3.htm", // yil-izinli: the address of a published notice (RG 26.12.2025), which is how the document is identified
+  "belge-bilirkisi-2026": "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-4.htm", // yil-izinli: the address of a published notice (RG 26.12.2025), which is how the document is identified
+};
 
 /**
  * On request (never by itself): reads the published PDF of one known source from the address the relay holds for it and
@@ -230,6 +328,13 @@ export async function metindenOneriler(tablo, getir, yil, kaynaklar = DAYANAKLAR
   const oku = OKUYUCULAR[tablo];
   if (!oku) return { ok: true, satirlar: [] };
   try {
+    const gazete = GAZETE_ADRESLERI[tablo];
+    if (gazete) {
+      // the notice's own page on the gazette's public site: a plain GET, no account, nothing paid
+      const response = await getir(gazete, { redirect: "error", signal: AbortSignal.timeout(15000) });
+      if (response.status !== 200) throw Error();
+      return { ok: true, satirlar: oku(gazeteMetni(Buffer.from(await response.arrayBuffer()).subarray(0, 2_000_000)), gazete, yil) };
+    }
     const response = await getir(doc.adres, { redirect: "error", signal: AbortSignal.timeout(15000) });
     const { metin } = await pdfOzeti(response, true);
     return { ok: true, satirlar: oku(metin, doc.adres, yil) };

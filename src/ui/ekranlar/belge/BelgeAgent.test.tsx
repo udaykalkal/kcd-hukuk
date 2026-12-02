@@ -37,6 +37,7 @@ async function ac(sample: (istem: string) => Promise<{ text: string; model: stri
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   sohbetDeposu.temizle();
 });
 afterEach(() => {
@@ -51,7 +52,7 @@ describe("the Agent in the document window", () => {
     await ac();
     expect(document.querySelector(".bw-dock")).toBeNull();
     const sekmeler = within(screen.getByRole("tablist", { name: "Belge paneli" })).getAllByRole("tab");
-    expect(sekmeler.map((s) => s.textContent)).toEqual(["Asistan", "İçtihat", "Kontrol", "Alanlar", "Sürümler", "İş akışı"]);
+    expect(sekmeler.map((s) => s.textContent)).toEqual(["Asistan", "İçtihat", "Kontrol", "Sürümler"]);
     expect(sekmeler[0]?.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByLabelText("Asistana yazın")).toBeTruthy();
     // the composer knows the open document: its context line names it
@@ -74,7 +75,7 @@ describe("the Agent in the document window", () => {
     expect(metinler(id)).toEqual(["Yeni birinci paragraf", "İkinci paragraf"]);
     expect(bloklar()[0]?.textContent).toBe("Yeni birinci paragraf");
     fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
-    expect(screen.getByText(/Agent yanıtı taslağa uygulandı/)).toBeTruthy();
+    expect(screen.getByText(/Asistan yanıtı taslağa uygulandı/)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Asistan" }));
     fireEvent.click(within(screen.getByText("Taslağa uygulandı").parentElement as HTMLElement).getByRole("button", { name: "Geri al" }));
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci paragraf"]);

@@ -92,6 +92,24 @@ describe("Dosya page: a merged dosya", () => {
   });
 });
 
+describe("19-SON-04: the file's tabs and its address", () => {
+  const SEKMELER: [RegExp, string][] = [[/^Özet/, ""], [/^Hazırlık/, "hazirlik"], [/^Belgeler/, "belgeler"], [/^İş/, "is"], [/^Mali/, "mali"], [/^Geçmiş/, "gecmis"], [/^Bilgiler/, "bilgiler"]];
+  const parametre = () => new URLSearchParams(location.hash.split("?")[1] ?? "").get("s") ?? "";
+  it("each tab pressed writes its address; an address that arrives later opens its tab", async () => {
+    location.hash = "#dosyalar?k=D-0001";
+    render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
+    for (const [ad, id] of SEKMELER) {
+      fireEvent.click(screen.getByRole("tab", { name: ad }));
+      expect(parametre()).toBe(id);
+    }
+    for (const [ad, id] of SEKMELER) {
+      location.hash = id ? `#dosyalar?k=D-0001&s=${id}` : "#dosyalar?k=D-0001";
+      fireEvent(window, new HashChangeEvent("hashchange"));
+      await waitFor(() => expect(screen.getByRole("tab", { name: ad }).getAttribute("aria-selected")).toBe("true"));
+    }
+  });
+});
+
 describe("Dosya page: header and dead controls", () => {
   it("shows no control that can never work, and a real Drive link when the folder is bound", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" }))}</OturumSaglayici>);
@@ -106,6 +124,9 @@ describe("Dosya page: header and dead controls", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ sonraki: "24.11.2026 10:30", durum: "İstinaf" }))}</OturumSaglayici>);
     expect(screen.queryByRole("link", { name: "Drive klasörü" })).toBeNull();
     expect(document.querySelector(".kapsul.t-kum")?.textContent).toBe("İstinaf");
+    // 19-F1 (point 9): on Özet the cards say the next thing; the line above the tabs shows on every other tab
+    expect(screen.queryByText(/^Sıradaki:/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Geçmiş" }));
     const satir = screen.getByText(/^Sıradaki:/).closest(".dyh-siradaki");
     expect(satir?.textContent).toContain("24.11.2026 10:30");
   });
@@ -146,7 +167,8 @@ describe("Dosya page: Bilgiler panel", () => {
     sekmeAc("Bilgiler");
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).queryByText("Bağlı dosya")).toBeNull();
-    expect(within(panel).getByText("C3 YAPILACAK")).toBeTruthy();
+    // 19-UA-02: the stage is shown by its name, never the imported code
+    expect(within(panel).queryByText("C3 YAPILACAK")).toBeNull();
     expect(within(panel).queryByRole("link", { name: /Drive klasörü/ })).toBeNull();
     expect(panel.textContent).not.toContain("https://drive.google.com");
     fireEvent.click(within(panel).getByRole("button", { name: "Tüm alanları göster" }));
@@ -170,8 +192,10 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
     sekmeAc("Belgeler");
     expect(screen.getByText("Bu dosyaya Drive klasörü bağlanmamış.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Yeni belge" })).toBeTruthy();
-    expect(screen.getByText("Bu dosyada yazılanlar")).toBeTruthy();
+    // 19-UA-09: inside a card only a small "Ekle"
+    expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Belge ekle" }).textContent).toBe("Ekle");
+    expect(screen.queryByText("Bu dosyada yazılanlar")).toBeNull();
     expect(screen.getByRole("tabpanel").textContent).not.toContain("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
   });
 
@@ -179,17 +203,17 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     const k = kaynak({ klasor12345: [klasor("alt1", "Ekler"), dosya("f1", "Dava dilekçesi.pdf")], alt1: [dosya("f2", "Cevap.pdf")] });
     await kur(sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" })), { belgeler: k });
     sekmeAc("Belgeler");
-    const dilekce = await screen.findByText("Dava dilekçesi.pdf");
+    const dilekce = await screen.findByText("Dava dilekçesi");
     const baglanti = dilekce.closest("a");
     expect(baglanti?.getAttribute("href")).toContain("/file/d/f1");
     expect(baglanti?.getAttribute("target")).toBe("_blank");
     expect(screen.getByText("02.11.2026 · 2 KB")).toBeTruthy();
     expect(document.body.textContent).not.toContain("https://drive.google.com/drive/folders/klasor12345");
     fireEvent.click(screen.getByText("Ekler"));
-    expect(await screen.findByText("Cevap.pdf")).toBeTruthy();
+    expect(await screen.findByText("Cevap")).toBeTruthy();
     expect(k.listelenen).toEqual(["klasor12345", "alt1"]);
     fireEvent.click(screen.getByText("‹ Üst klasör"));
-    expect(await screen.findByText("Dava dilekçesi.pdf")).toBeTruthy();
+    expect(await screen.findByText("Dava dilekçesi")).toBeTruthy();
     expect(screen.queryByText("‹ Üst klasör")).toBeNull();
   });
 
@@ -357,6 +381,7 @@ describe("18-A-11 the client report goes through the same engine", () => {
     let istek = "";
     await kur(sayfa(ofis()), { model: { sample: async (i) => { istek = i; throw new Error("401 invalid x-api-key"); } } });
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Yazdır" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Müvekkil raporu" }));
     const pencere = await screen.findByRole("dialog");
     await act(async () => { fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" })); });

@@ -48,7 +48,7 @@ const YER_TUTUCU: Partial<Record<TurIs, string>> = {
   eposta: "Müvekkile ne söylenecek?",
   rapor: "İsterseniz konuyu yazın",
 };
-export const yerTutucu = (is: TurIs): string => YER_TUTUCU[is] ?? "Sorunuzu yazın · görevler için /";
+export const yerTutucu = (is: TurIs): string => YER_TUTUCU[is] ?? "Sorun ya da / ile görev seçin";
 
 /** The commands that match what was typed after the slash: the word starts with it, or the name contains it. Turkish letters are optional. */
 export function komutSuz(liste: readonly Komut[], sorgu: string): Komut[] {

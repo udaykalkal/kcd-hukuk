@@ -1,6 +1,7 @@
+import { BolumKabi } from "./BolumKabi";
 import { useState } from "react";
 import { ekDosyasiYap } from "../../../servis/ekDosyasi";
-export function EkDosyasi({ dosya }: { dosya: string }) {
+export function EkDosyasi({ dosya, duz = false }: { dosya: string; duz?: boolean }) {
   const [ekler, setEkler] = useState<{ dosya: File; sayfa: string }[]>([]);
   const [mesaj, setMesaj] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,8 +30,7 @@ export function EkDosyasi({ dosya }: { dosya: string }) {
     }
   }
   return (
-    <details>
-      <summary>Ekleri sırala ve paketle</summary>
+    <BolumKabi baslik="Ekleri sırala ve paketle" duz={duz}>
       <p className="hint">
         Sıra ve sayfa bilgisi ek listesine yazılır. Pakette her asıl dosya seçildiği biçimde yer alır.
       </p>
@@ -74,6 +74,6 @@ export function EkDosyasi({ dosya }: { dosya: string }) {
         Ek paketini indir
       </button>
       <p role="status">{mesaj}</p>
-    </details>
+    </BolumKabi>
   );
 }

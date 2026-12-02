@@ -22,6 +22,12 @@ describe("İçtihat makinesi düğmesi", () => {
     expect(screen.getByRole("button", { name: "Bekleyin" }).hasAttribute("disabled")).toBe(true);
   });
 
+  it("19-UB-01: off: Aç is tinted, not filled", () => {
+    uykuYaz("kapali");
+    render(<MakineDugmesi getir={kur("kapali") as never} />);
+    expect(screen.getByRole("button", { name: "Aç" }).className).not.toContain("primary");
+  });
+
   it("ready: Kapat asks first; Vazgeç stops nothing; Kapat in the pop-up stops it", async () => {
     uykuYaz("hazir");
     const getir = kur("kapaniyor");

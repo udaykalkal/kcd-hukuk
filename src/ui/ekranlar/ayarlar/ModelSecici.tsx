@@ -6,7 +6,7 @@ import type { ModelGrubu, ModelSecenekleriOturum } from "../../../oturum/oturum"
 import { ListeKarti, ListeSatiri } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
 import { EFOR_SEVIYELERI, eforDegeri, eforSeviyesi, eforVarMi, type EforSeviyesi } from "./eforSeviye";
-import { AsistanModelleri } from "./AsistanModelleri";
+import { RollerKarti } from "./RollerKarti";
 import { grupAdresi } from "./gruplar";
 import { modelEtiketi } from "./modelEtiket";
 import { modelAdi, ModelPenceresi } from "./ModelPenceresi";
@@ -190,7 +190,7 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
       </ListeKarti>
       {ileti ? <p role="status" className="small muted ay-not">{ileti}</p> : null}
       <p className="small muted ay-not">Seçiminiz yalnız bu cihazda durur.</p>
-      {ofisAdlandirma && gruplar.length ? <AsistanModelleri gruplar={gruplar} /> : null}
+      {ofisAdlandirma && gruplar.length ? <RollerKarti gruplar={gruplar} /> : null}
       {tum}
     </>
   );

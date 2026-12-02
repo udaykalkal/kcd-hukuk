@@ -10,13 +10,13 @@
   /* Apple's two type ramps, one breakpoint (600): macOS sizes here, iOS sizes in the phone block below.
      macOS: caption 11, footnote/subheadline 12, body 13, list-row title and headline 13-14 semibold, section 15-17,
      the page title 17 semibold, a record's large title 24 bold, a figure 22. */
-  --fs-11: clamp(0.6875rem, calc(0.66rem + 0.04vw), 0.72rem);   /* caption (macOS) */
+  --fs-11: var(--fs-12);   /* caption (macOS) */
   --fs-12: clamp(0.6875rem, calc(0.66rem + 0.04vw), 0.72rem);   /* caption: kbd, badges, chart values */
   --fs-13: clamp(0.75rem, calc(0.73rem + 0.04vw), 0.78rem);   /* footnote: capsules, meta */
-  --fs-sub: clamp(0.75rem, calc(0.73rem + 0.04vw), 0.78rem);  /* subheadline: a list row's second line */
+  --fs-sub: var(--fs-13);  /* subheadline: a list row's second line */
   --fs-14: clamp(0.8125rem, calc(0.79rem + 0.04vw), 0.84rem);   /* body */
-  --fs-callout: clamp(0.8125rem, calc(0.79rem + 0.04vw), 0.84rem);
-  --fs-16: clamp(0.8125rem, calc(0.79rem + 0.06vw), 0.875rem);   /* headline: a card title, a list row's title */
+  --fs-callout: var(--fs-14);   /* one body step (19-SB-05): the same value as 14 */
+  --fs-16: var(--fs-14);   /* headline: a card title, a list row's title: body size, told apart by weight (19-SB-05) */
   --fs-title3: clamp(0.875rem, calc(0.79rem + 0.2vw), 1rem);
   --fs-20: clamp(1rem, calc(0.9rem + 0.24vw), 1.125rem);   /* a section title */
   --fs-28: clamp(1.25rem, calc(1.12rem + 0.36vw), 1.5rem);   /* a record's large title */
@@ -33,9 +33,9 @@
   --lh-tight: 1.25;
   --lh: 1.45;
   --w-400: 400;
-  --w-500: 500;
+  --w-500: var(--w-400);   /* two weights: regular and semibold (500 and 700 are the nearest of them) */
   --w-600: 600;
-  --w-700: 700;
+  --w-700: var(--w-600);
 
   /* Fluid type (owner, 26.11): every --fs token is a rem clamp that grows smoothly with the window (desktop 600-1600 px: up to +20 %,
      phone 360-599 px: from -6 % to the iOS size). rem keeps the browser's own text size in charge; kontrol checks the floors. */
@@ -50,6 +50,7 @@
   --s-10: 40px;
 
   /* shape: inset-grouped cards 12, a tile inside a card 10, a field 10, a control 8, a menu 14, a capsule full */
+  --r-xs: 4px;   /* a bar, a thin marker */
   --r-sm: 6px;
   --r-ctl: 8px;
   --r-field: 10px;
@@ -57,6 +58,7 @@
   --r-card: 12px;
   --r-menu: 14px;
   --r-pill: 999px;
+  --h-sm: 28px;      /* a control inside a card or a row; the three control heights are 28 · 32 · 44 */
   --h-ctl: 32px;
   --h-btn: 32px;     /* a button: 32 (small 28) on a computer, 40 (small 36) on a phone */
   --h-field: 32px;   /* a field: 32 on a computer, 44 on a phone */
@@ -113,7 +115,7 @@
   --select: color-mix(in srgb, var(--accent-fill) 14%, var(--surface));
   --good: light-dark(#207C37, #30DB5B);  --good-fill: light-dark(#34C759, #30D158);  --good-wash: color-mix(in srgb, var(--good-fill) 10%, var(--surface));
   --warn: light-dark(#C93400, #FFB340);  --warn-fill: light-dark(#FF9500, #FF9F0A);  --warn-wash: color-mix(in srgb, var(--warn-fill) 10%, var(--surface));
-  --bad: light-dark(#D70015, #FF6961);   --bad-fill: light-dark(#FF3B30, #FF453A);   --bad-wash: color-mix(in srgb, var(--bad-fill) 10%, var(--surface));
+  --bad: light-dark(#D70015, #FF6961);   --bad-fill: light-dark(#FF3B30, #FF453A);   --bad-solid: light-dark(#D70015, #D70015);   --bad-wash: color-mix(in srgb, var(--bad-fill) 10%, var(--surface));
   /* the named tones every screen shares: a status, a kind of case, a stage (the five kinds come from the palette below) */
   --ton-yaprak: light-dark(#207C37, #30DB5B);  --ton-yaprak-fill: light-dark(#34C759, #30D158);  --ton-yaprak-wash: color-mix(in srgb, var(--ton-yaprak-fill) 10%, var(--surface));
   --ton-tas: light-dark(#636366, #AEAEB2);     --ton-tas-fill: light-dark(#8E8E93, #8E8E93);     --ton-tas-wash: color-mix(in srgb, var(--ton-tas-fill) 10%, var(--surface));
@@ -133,7 +135,7 @@
   --on-accent: light-dark(#FFFFFF, #000000);   /* text on the one primary button */
   --fill: light-dark(rgba(118, 118, 128, .12), rgba(118, 118, 128, .24));         /* Apple's tertiary system fill: a quiet button, a field, a segmented track */
   --tint: color-mix(in srgb, var(--accent-fill) 12%, transparent);   /* a secondary button: the accent's text on its own 12 % tint */
-  --tint-hover: color-mix(in srgb, var(--accent-fill) 20%, transparent);
+  --tint-hover: color-mix(in srgb, var(--accent-fill) 14%, transparent); /* 20 % failed 4.5:1 in Lagün and Zümrüt light and Alacakaranlık dark (19-F2-04) */
   --fill-hover: light-dark(rgba(118, 118, 128, .18), rgba(118, 118, 128, .34));
   --lift: 0 1px 3px light-dark(rgba(0, 0, 0, .16), rgba(0, 0, 0, .5)), 0 0 0 .5px light-dark(rgba(0, 0, 0, .05), rgba(255, 255, 255, .06));   /* the chosen segment, the switch knob */
   --on-fill: #FFFFFF;   /* the glyph on a bright system-colour tile (icon tiles of the lists), white in light and dark as on Apple's */
@@ -166,11 +168,15 @@
    title3 20, title2 22, title1 28, large title 34 bold; touch rows of 44 with 11 above and below; a 16 margin */
 @media (max-width: 599px) {
   :root {
-    --fs-11: clamp(0.6875rem, calc(0.66rem + 0.1vw), 0.75rem); --fs-12: clamp(0.6875rem, calc(0.66rem + 0.1vw), 0.75rem); --fs-13: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.8125rem); --fs-sub: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.8125rem); --fs-14: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem); --fs-callout: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem); --fs-16: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem);
+    --fs-11: var(--fs-12); --fs-12: clamp(0.6875rem, calc(0.66rem + 0.1vw), 0.75rem); --fs-13: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.8125rem); --fs-sub: var(--fs-13); --fs-14: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem); --fs-callout: var(--fs-14); --fs-16: var(--fs-14);
     --fs-title3: clamp(1rem, calc(0.95rem + 0.15vw), 1.0625rem); --fs-20: clamp(1.0625rem, calc(1rem + 0.2vw), 1.1875rem); --fs-28: clamp(1.375rem, calc(1.3rem + 0.3vw), 1.5rem); --fs-large: clamp(1.5rem, calc(1.4rem + 0.4vw), 1.75rem); --fs-display: clamp(1.375rem, calc(1.3rem + 0.3vw), 1.625rem); --fs-figure: clamp(1.0625rem, calc(1rem + 0.2vw), 1.25rem);
     --pad-row-y: 11px; --pad-row-x: 16px; --pad-card: 16px; --page-x: 16px;
-    --h-btn: 40px; --h-field: 44px;
   }
+}
+
+/* the three control heights: 28 inside a card or a row, 32 by default, 44 for a finger (768 px and below) */
+@media (max-width: 899px) {
+  :root { --h-sm: var(--h-touch); --h-ctl: var(--h-touch); --h-btn: var(--h-touch); --h-field: var(--h-touch); }
 }
 
 @media (min-resolution: 2dppx) {
@@ -198,7 +204,7 @@
 
 /* Lagün */
 :root[data-palet="lagun"], [data-palet="lagun"]:not(:root) {
-  --accent: light-dark(#00788D, #5DE6FF);  --accent-fill: light-dark(#30B0C7, #40C8E0);
+  --accent: light-dark(#007185, #5DE6FF);  --accent-fill: light-dark(#30B0C7, #40C8E0);
   --accent-solid: light-dark(#078096, #40C8E0);
   --ton-deniz: light-dark(#0071A4, #70D7FF);  --ton-deniz-fill: light-dark(#32ADE6, #64D2FF);
   --ton-kiremit: light-dark(#D30F45, #FF6482);  --ton-kiremit-fill: light-dark(#FF2D55, #FF375F);
@@ -210,7 +216,7 @@
 
 /* Zümrüt */
 :root[data-palet="zumrut"], [data-palet="zumrut"]:not(:root) {
-  --accent: light-dark(#207C37, #30DB5B);  --accent-fill: light-dark(#34C759, #30D158);
+  --accent: light-dark(#1F7735, #30DB5B);  --accent-fill: light-dark(#34C759, #30D158);
   --accent-solid: light-dark(#22843A, #30D158);
   --ton-deniz: light-dark(#00788D, #5DE6FF);  --ton-deniz-fill: light-dark(#30B0C7, #40C8E0);
   --ton-kiremit: light-dark(#D70015, #FF6961);  --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
@@ -222,7 +228,7 @@
 
 /* Alacakaranlık */
 :root[data-palet="alacakaranlik"], [data-palet="alacakaranlik"]:not(:root) {
-  --accent: light-dark(#3634A3, #7D7AFF);  --accent-fill: light-dark(#5856D6, #5E5CE6);
+  --accent: light-dark(#3634A3, #8481FF);  --accent-fill: light-dark(#5856D6, #5E5CE6);
   --accent-solid: light-dark(#5856D6, #7D7AFF);
   --ton-deniz: light-dark(#3634A3, #7D7AFF);  --ton-deniz-fill: light-dark(#5856D6, #5E5CE6);
   --ton-kiremit: light-dark(#D70015, #FF6961);  --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);

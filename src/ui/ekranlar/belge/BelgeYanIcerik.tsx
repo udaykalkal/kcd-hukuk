@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { alanlar, atifKontrolu, atifListeMetni, type AtifSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import type { IctihatPlug } from "../../../servis/ictihat";
-import { ListeKarti, ListeSatiri, Sekmeler } from "../../ds";
+import { ListeKarti, ListeSatiri, Segment } from "../../ds";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
-import { BelgeIsAkisi } from "./BelgeIsAkisi";
 import { BelgeSurumleri } from "./BelgeSurumleri";
 import type { EmsalBaglami } from "./EmsalBul";
 import { SEKME_AD, type PanelSekme, type Sekme } from "./belgeSekmeler";
@@ -34,6 +33,9 @@ export function BelgeYanIcerik(p: {
   ictihatPlug: IctihatPlug | null;
   emsalBaglami: EmsalBaglami | null;
   ictihatSorgusu: () => string;
+  /** The one line that says where the search starts from ("Seçili metinden aranacak" / "Dosyanın konusundan aranacak"). */
+  ictihatKaynagi: () => string;
+  secimVar: () => boolean;
   kaynakca: boolean;
   setKaynakca: (v: boolean) => void;
   emsalEkle: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined) => boolean;
@@ -51,7 +53,7 @@ export function BelgeYanIcerik(p: {
   setAlan: (a: Record<string, string>) => void;
   alanlariUygula: () => void;
 }) {
-  const { mode, taslak, simdi, kim, panel, sekmeler, setGorunum, agentAyar, setAsistanAlani, guclendir, onTaslakAc, acikTaslak, istem, ictihatPlug, emsalBaglami, ictihatSorgusu, kaynakca, setKaynakca, emsalEkle, atifEkle, alintiEkle, agenteVer, bulgular, dogrulanacakKayit, atifSonuc, atifBakiliyor, atifHatalari, atifKontroluYap, git, alan, setAlan, alanlariUygula } = p;
+  const { mode, taslak, simdi, kim, panel, sekmeler, setGorunum, agentAyar, setAsistanAlani, guclendir, onTaslakAc, acikTaslak, istem, ictihatPlug, emsalBaglami, ictihatSorgusu, ictihatKaynagi, secimVar, setKaynakca, emsalEkle, atifEkle, alintiEkle, agenteVer, bulgular, dogrulanacakKayit, atifSonuc, atifBakiliyor, atifHatalari, atifKontroluYap, git, alan, setAlan, alanlariUygula } = p;
   const bosluklar = alanlar(taslak);
   const yabanci = turkceDisiHarf(taslak);
   const bos = bosluklarYeri(taslak);
@@ -73,8 +75,8 @@ export function BelgeYanIcerik(p: {
   <>
         {mode === "page" ? (
           <div className="dw-panel-sekmeleri">
-            <Sekmeler etiket="Belge paneli" secili={panel} sekmeler={sekmeler.map(id => ({ id, ad: SEKME_AD[id] }))}
-              onSec={id => setGorunum(id as PanelSekme)} />
+            <Segment etiket="Belge paneli" deger={panel} secenekler={sekmeler.map((id) => ({ id, ad: SEKME_AD[id] }))}
+              onDegis={(id) => setGorunum(id as PanelSekme)} />
           </div>
         ) : null}
         {agentAyar ? (
@@ -92,26 +94,23 @@ export function BelgeYanIcerik(p: {
               ust={atifBolumu}
               onEmsal={emsalEkle}
               ilkSorgu={ictihatSorgusu()}
-              kaynakca={kaynakca}
+              kaynakSatiri={ictihatKaynagi()}
+              secimVar={secimVar()}
+              taslakId={taslak.id}
               onKaynakca={setKaynakca}
               onAtif={atifEkle}
               onAlinti={alintiEkle}
               onAgent={agenteVer}
             />
           ) : null}
-          {panel === "isAkisi" ? <BelgeIsAkisi taslak={taslak} kim={kim} zaman={simdi} /> : null}
           {panel === "kontrol" ? (
-            bos.length || yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
+            <>
+            {yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
               <>
               <ul className="lk lk-l bw-kontrol">
                 {bulgular.filter((b) => !(atifHatalari.length && b.tur === "atif" && b.seviye === "hata")).map((b, i) => (
                   <li key={`k${i}`}>
                     <button type="button" className="bw-kt" onClick={() => (b.paragrafId ? git(b.paragrafId) : undefined)}><span className={`kt-ic ${b.seviye === "hata" ? "bad" : b.seviye === "uyari" ? "warn" : "plain"}`} aria-hidden="true" /><span>{bulguSatiri(b)}</span></button>
-                  </li>
-                ))}
-                {bos.map((b, i) => (
-                  <li key={`b${i}`}>
-                    <button type="button" className="bw-kt" onClick={() => git(b.paragrafId)}><span className="kt-ic bad" aria-hidden="true" /><span>Boşluk: {b.etiket}</span></button>
                   </li>
                 ))}
                 {yabanci.map((y) => (
@@ -132,22 +131,31 @@ export function BelgeYanIcerik(p: {
                 </details>
               ) : null}
               </>
-            ) : <div className="empty compact"><p>Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.</p></div>
-          ) : null}
-          {panel === "alan" ? (
-            bosluklar.length ? (
-              <div>
-                {bosluklar.map((a) => (
-                  <div key={a} className="field">
-                    <label htmlFor={`alan-${taslak.id}-${a}`}>{a}</label>
-                    <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
-                  </div>
-                ))}
+            ) : bosluklar.length === 0 && bos.length === 0 ? <div className="empty compact"><p>Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.</p></div> : null
+          }
+            {bosluklar.length ? (
+              <section className="bw-bolum" aria-label="Alanlar">
+                {/* each open gap is ONE row: its name (press to go to the place) and its input; places of one kind are numbered */}
+                {bosluklar.map((a) => {
+                  const yerler = bos.filter((b) => b.etiket === a);
+                  return (
+                    <div key={a} className="field">
+                      <label htmlFor={`alan-${taslak.id}-${a}`}>
+                        {yerler[0] ? <button type="button" className="btn link" onClick={() => git(yerler[0]!.paragrafId)}>{yerler.length > 1 ? `${a} (${yerler.length} yer)` : a}</button> : a}
+                        {yerler.length > 1 ? <span className="bw-yerler">{yerler.map((y, i) => <button key={y.paragrafId} type="button" className="btn link" aria-label={`${a}: ${i + 1}. yer`} onClick={() => git(y.paragrafId)}>{i + 1}</button>)}</span> : null}
+                      </label>
+                      <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
+                    </div>
+                  );
+                })}
                 <button type="button" className="btn sm" onClick={alanlariUygula}>Alanları metne uygula</button>
-              </div>
-            ) : <div className="empty compact"><p>Doldurulacak alan yok.</p></div>
+              </section>
+            ) : null}
+            </>
           ) : null}
-          {panel === "surum" && <BelgeSurumleri taslak={taslak} kim={kim} zaman={simdi}/>}
+          {panel === "belge" ? (
+            <BelgeSurumleri taslak={taslak} kim={kim} zaman={simdi} />
+          ) : null}
         </div>
   </>
 

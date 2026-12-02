@@ -133,7 +133,7 @@ describe("Takvime ekle: the line in the forms", () => {
 });
 
 describe("Takvime ekle: the row", () => {
-  it("shows the mark, and 'Takvimden çıkar' cancels the entry, 'Takvime ekle' makes it again", async () => {
+  it("shows the mark, and 'Yalnız takvimden çıkar' cancels the entry, 'Takvime ekle' makes it again", async () => {
     const t = await hazir();
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Dilekçeyi yaz", dosya: "D-0001", son: "2026-11-25", takvim: "ekle" });
     expect(t.takvim.olaylar(GOREV_TAKVIMI)).toHaveLength(1);
@@ -145,10 +145,10 @@ describe("Takvime ekle: the row", () => {
       </OturumSaglayici>,
     );
     const ajanda = await screen.findByRole("region", { name: "Ajanda" });
-    await within(ajanda).findByTitle("Takvimde");
+    await within(ajanda).findByRole("button", { name: "Dilekçeyi yaz işlemleri" });
     fireEvent.click(await screen.findByRole("button", { name: "Dilekçeyi yaz işlemleri" }));
     await act(async () => {
-      fireEvent.click(await screen.findByRole("menuitem", { name: "Takvimden çıkar" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Yalnız takvimden çıkar" }));
     });
     await waitFor(() => expect(t.takvim.olaylar(GOREV_TAKVIMI)).toEqual([]));
     t.ileri(120_000);
@@ -171,9 +171,9 @@ describe("Takvime ekle: the row", () => {
         <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
       </OturumSaglayici>,
     );
-    const dugme = await screen.findByTitle("Takvime yazılamadı · yeniden dene");
+    fireEvent.click(await screen.findByRole("button", { name: "Dilekçeyi yaz işlemleri" }));
     await act(async () => {
-      fireEvent.click(dugme);
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Takvime yazılamadı · yeniden dene" }));
     });
     await waitFor(() => expect(t.takvim.olaylar(GOREV_TAKVIMI)).toHaveLength(1));
   });

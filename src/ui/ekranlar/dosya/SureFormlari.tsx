@@ -63,7 +63,7 @@ function SureDuzenleFormu({ kayitNo, dosya, ilk, onBitti, onKapat }: { kayitNo: 
 }
 
 /** "Yeni süre": the rule and the day of service give the last day, shown with its arithmetic before anything is saved. */
-function SureYeniFormu({ dosya, simdi, sure, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi: Date; sure?: { tarih: string; baslik: string } } & YeniFormOz) {
+function SureYeniFormu({ dosya, simdi, sure, onBitti, onKapat }: { dosya: string; simdi: Date; sure?: { tarih: string; baslik: string } } & YeniFormOz) {
   const komut = useKomut();
   // opened from a date in an answer: the day is filled (and shown with the answer's line); the rule and the way of service stay for the lawyer to choose
   const ilkGun = sure ? tarihCoz(sure.tarih) : "";
@@ -78,7 +78,6 @@ function SureYeniFormu({ dosya, simdi, sure, onBitti, onKapat, ardisik, onArdisi
     if (!girdi) return;
     const y = await komut.calistir("sureBelirle", { ...girdi, ...(sorumlu ? { sorumlu } : {}), takvim: takvimIstegi("sure", takvim, true) as string });
     if (!y || reddedildi(y)) return;
-    if (ardisik) h.sifirla();
     onBitti(formSonucu(y));
   }
 
@@ -92,7 +91,7 @@ function SureYeniFormu({ dosya, simdi, sure, onBitti, onKapat, ardisik, onArdisi
       </div>
       <SureSonucu h={h} />
       <TakvimSecimi tur="sure" dosya={dosya} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
-      <FormAlt dugme="Süreyi kaydet" mesgul={komut.calisiyor} devre={!dosya || !girdi} ipucu={dosya ? (h.tebligEksik ? "Tebliğ türünü seçin." : "Önce son günü hesaplayın.") : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme="Süreyi kaydet" mesgul={komut.calisiyor} devre={!dosya || !girdi} ipucu={dosya ? (h.tebligEksik ? "Tebliğ türünü seçin." : "Önce son günü hesaplayın.") : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} />
     </form>
   );
 }
@@ -107,7 +106,7 @@ const KANALLAR: { ad: string; tur: TebligTuru }[] = [
 ];
 
 /** "Yeni tebligat": the day it arrived, what it is about, the channel; the süre it starts can be calculated in the same go. */
-export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi: Date } & YeniFormOz) {
+export function TebligatFormu({ dosya, simdi, onBitti, onKapat }: { dosya: string; simdi: Date } & YeniFormOz) {
   const komut = useKomut();
   const [tarih, setTarih] = useState("");
   const [konu, setKonu] = useState("");
@@ -130,11 +129,6 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
     e.preventDefault();
     const y = await komut.calistir("tebligatKaydet", { dosya, tebligTarihi: tarih, konu, kanal, evrakKontrol: evrak, ...(sure ? { sure: { ...sure, takvim: takvimIstegi("sure", takvim, true) as string } } : {}) });
     if (!y || reddedildi(y)) return;
-    if (ardisik) {
-      setKonu("");
-      setEvrak(false);
-      h.sifirla();
-    }
     onBitti(formSonucu(y));
   }
 
@@ -172,7 +166,7 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
           ) : null}
         </>
       ) : null}
-      <FormAlt dugme="Tebligatı kaydet" mesgul={komut.calisiyor} devre={eksik !== ""} ipucu={eksik} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme="Tebligatı kaydet" mesgul={komut.calisiyor} devre={eksik !== ""} ipucu={eksik} onKapat={onKapat} />
     </form>
   );
 }

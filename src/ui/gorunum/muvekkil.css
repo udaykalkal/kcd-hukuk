@@ -43,10 +43,11 @@
   .muv-serit { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 599px) {
-  /* one line of compact cards that scrolls sideways, so the tabs are in the first screen */
-  .muv-serit { display: flex; grid-template-columns: none; gap: var(--s-2); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none }
-  .muv-serit::-webkit-scrollbar { display: none; }
-  .muv-kart { flex: none; min-width: 140px; scroll-snap-align: start; padding: var(--s-2) var(--s-3); }
+  /* two columns, nothing scrolls sideways, nothing is cut: a lone last card takes the whole row */
+  .muv-serit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+  .muv-serit > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .muv-kart { padding: var(--s-2) var(--s-3); }
+  .muv-kart-ad, .muv-kart-alt { white-space: normal; overflow: visible; text-overflow: clip; }
   .muv-kart-sayi { font-size: var(--fs-16); }
 }
 
@@ -63,8 +64,7 @@
 .muv-satirlar > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); padding: var(--s-2) 0; border-top: var(--hair) solid var(--line); }
 .muv-satirlar dt { color: var(--ink-2); font-size: var(--fs-13); }
 .muv-satirlar dd { margin: 0; font-weight: var(--w-600); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.muv-mini .cb-kaydir { overflow: visible; }
-.muv-mini .cb-svg { width: 100%; height: auto; max-width: 100%; }
+.muv-mini { min-width: 0; }
 
 /* ---------- Mali tab ---------- */
 .muv-mali { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
@@ -134,3 +134,7 @@
 .muv-borclu { font-weight: var(--w-600); }
 .muv-ilerleme-kutu { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
 .muv-ilerleme-kutu .muv-ilerleme { width: 72px; margin: 0; }
+
+/* the month chart's two controls are quiet text links here: one control row, no tinted button in the card (point 9) */
+.muv-mini .cb-ust .btn { background: none; height: auto; padding: 0; color: var(--accent); font-weight: var(--w-500); }
+.muv-mini .cb-ust { justify-content: flex-end; }

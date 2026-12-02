@@ -30,9 +30,13 @@ const ac = (t: SahteOturum) =>
   );
 
 async function yeniDurusma(tarih: string, saat: string) {
-  fireEvent.click(await screen.findByRole("button", { name: /Yeni kayıt/ }));
+  // the page has no add button of its own (19-UB-11): the shell's "Yeni", then the Duruşma tile
+  fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
+  fireEvent.click(within(await screen.findByRole("dialog", { name: "Yeni" })).getByRole("button", { name: "Duruşma" }));
+  // the window starts on no dosya: it is chosen ("Neyle ilgili?")
+  fireEvent.change(await screen.findByRole("combobox", { name: "Neyle ilgili?" }), { target: { value: "D-0001" } });
+  fireEvent.click(within(screen.getByRole("listbox")).getAllByRole("option")[0] as HTMLElement);
   const f = await screen.findByRole("form", { name: "Yeni duruşma" });
-  fireEvent.change(within(f).getByLabelText("Dosya"), { target: { value: "D-0001" } }); // the form starts on no dosya: it is chosen
   fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: tarih } });
   fireEvent.change(within(f).getByLabelText("Saat"), { target: { value: saat } });
   await act(async () => {
@@ -139,7 +143,8 @@ describe("Takvim: writing", () => {
     await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await t.oturum.baglan();
     ac(t);
-    expect((await screen.findByRole("button", { name: /Yeni kayıt/ })).hasAttribute("disabled")).toBe(true);
+    await screen.findByRole("toolbar", { name: "Takvim araçları" });
+    expect(screen.queryByRole("button", { name: /Yeni kayıt/ })).toBeNull(); // no second add button: the shell's "Yeni" is the one
   });
 });
 
@@ -162,7 +167,7 @@ describe("Takvim: yeniden eşitle", () => {
     cleanup();
     location.hash = "#takvim";
     ac(t);
-    await screen.findByRole("button", { name: /Yeni kayıt/ });
+    await screen.findByRole("toolbar", { name: "Takvim araçları" });
     return t;
   }
 
@@ -193,7 +198,7 @@ describe("Takvim: a calendar the program may not write", () => {
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     ac(t);
-    await screen.findByRole("button", { name: /Yeni kayıt/ });
+    await screen.findByRole("toolbar", { name: "Takvim araçları" });
     // a hearing made without a calendar choice of its own (the form switches the line off for such a calendar)
     await act(async () => {
       await t.oturum.komut("durusmaEkle", { komutId: "d1", dosya: "D-0001", tarih: "2026-11-26", saat: "10:30" });

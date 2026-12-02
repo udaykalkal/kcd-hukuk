@@ -149,3 +149,21 @@ describe("the summary asks the folder once and sends the turn's effort (18-C-03)
     expect(((await screen.findByRole("textbox", { name: "Dava özeti" })) as HTMLTextAreaElement).value).toBe("Özet.");
   });
 });
+
+describe("19-UA-14 the summary draft's line says who answered", () => {
+  it("a backup model's draft says its role and 'yedek model'; with no word from the relay the line has no role", async () => {
+    const t = await hazir({ sample: async () => ({ text: "Özet.", model: "sahte" }) });
+    t.oturum.yanitRolu = () => ({ model: "m2", rolAdi: "Ayrıntılı", yedek: true });
+    render(<OturumSaglayici oturum={t.oturum}><OzetKart dosyaNo="D-0001" klasor="" okunan={null} simdi={AN} /></OturumSaglayici>);
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Özeti yaz" })); });
+    await screen.findByRole("textbox", { name: "Dava özeti" });
+    expect(document.body.textContent).toMatch(/Ayrıntılı · yedek model · \d+ sn/);
+    cleanup();
+    const t2 = await hazir({ sample: async () => ({ text: "Özet.", model: "sahte" }) });
+    t2.oturum.yanitRolu = () => null;
+    render(<OturumSaglayici oturum={t2.oturum}><OzetKart dosyaNo="D-0001" klasor="" okunan={null} simdi={AN} /></OturumSaglayici>);
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Özeti yaz" })); });
+    await screen.findByRole("textbox", { name: "Dava özeti" });
+    expect(document.body.textContent).not.toMatch(/yedek model/);
+  });
+});

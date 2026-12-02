@@ -79,12 +79,12 @@ test("17-S-03: the proposal route is the administrator's POST only; the source m
 });
 
 test("17-S-03: a source with no reader gives an empty list, and a page that cannot be read gives 502 ulasilamadi (never an invented row)", async () => {
-  const bilirkisi = DAYANAKLAR.find((d) => d.tablo === "belge-bilirkisi-2026");
+  const damga = DAYANAKLAR.find((d) => d.tablo === "belge-damga-2026");
   const a = await kur(async () => new Response("bozuk", { headers: { "content-type": "application/pdf" } }), {
     "belge-kidem-2026": { tablo: "belge-kidem-2026", adres: KIDEM.adres },
-    "belge-bilirkisi-2026": { tablo: "belge-bilirkisi-2026", adres: bilirkisi.adres },
+    "belge-damga-2026": { tablo: "belge-damga-2026", adres: damga.adres },
   });
-  const yok = await cagir(a, "sahip@example.test", { tablo: "belge-bilirkisi-2026" });
+  const yok = await cagir(a, "sahip@example.test", { tablo: "belge-damga-2026" });
   assert.deepEqual([yok.status, await yok.json()], [200, []]);
   const bozuk = await cagir(a, "sahip@example.test", { tablo: "belge-kidem-2026" });
   assert.deepEqual([bozuk.status, (await bozuk.json()).kod], [502, "ulasilamadi"]);

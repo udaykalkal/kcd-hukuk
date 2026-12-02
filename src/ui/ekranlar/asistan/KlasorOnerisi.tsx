@@ -8,14 +8,16 @@ import { tarihMetni } from "../belge/BelgeSecici";
  * with a tick. Nothing has been fetched; what is ticked when Send is pressed is what is read. "Hiçbiri" leaves only the file's own
  * record to the model.
  */
-export function KlasorOnerisi({ belgeler, secili, onDegis, kapali }: { belgeler: readonly OnerilenBelge[]; secili: ReadonlySet<string>; onDegis: (s: ReadonlySet<string>) => void; kapali: boolean }) {
-  const [acik, setAcik] = useState(false);
+export function KlasorOnerisi({ belgeler, secili, onDegis, kapali, acik: baslangicAcik = false }: { acik?: boolean; belgeler: readonly OnerilenBelge[]; secili: ReadonlySet<string>; onDegis: (s: ReadonlySet<string>) => void; kapali: boolean }) {
+  const [acik, setAcik] = useState(baslangicAcik);
   const say = belgeler.filter((b) => secili.has(b.id)).length;
   return (
     <div className="bst-oneri">
-      <button type="button" className="btn ghost sm bst-oneri-baslik" aria-expanded={acik} onClick={() => setAcik(!acik)}>
-        {say > 0 ? `Dosya klasöründen ${say} belge okunacak` : "Yalnız kayıt bilgilerine bakılacak"} <Ikon ad={acik ? "chevD" : "chevR"} sm />
-      </button>
+      {baslangicAcik ? null : (
+        <button type="button" className="btn ghost sm bst-oneri-baslik" aria-expanded={acik} onClick={() => setAcik(!acik)}>
+          {say > 0 ? `Dosya klasöründen ${say} belge okunacak` : "Yalnız kayıt bilgilerine bakılacak"} <Ikon ad={acik ? "chevD" : "chevR"} sm />
+        </button>
+      )}
       {acik ? (
         <div className="bst-oneri-liste">
           <ul>

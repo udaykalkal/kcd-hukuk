@@ -44,7 +44,12 @@ export async function aktariciDurumu(getir: Getir, kok = ""): Promise<AktariciDu
  * alive, `{"bitti":true,"model":…}` ends it well, `{"kod":…}` ends it with the reason. A stream that just stops is a
  * lost connection, never a finished answer.
  */
-async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: string) => void): Promise<{ text: string; model?: string }> {
+/** The model that answered and, for a role request, the role's name and whether a later candidate answered: the relay's own last words. */
+function rolBilgisi(o: { model?: unknown; rolAdi?: unknown; yedek?: unknown }): { model?: string; rolAdi?: string; yedek?: boolean } {
+  return { ...(typeof o.model === "string" ? { model: o.model } : {}), ...(typeof o.rolAdi === "string" && o.rolAdi ? { rolAdi: o.rolAdi } : {}), ...(typeof o.yedek === "boolean" ? { yedek: o.yedek } : {}) };
+}
+
+async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: string) => void): Promise<{ text: string; model?: string; rolAdi?: string; yedek?: boolean }> {
   const okur = govde.getReader();
   const coz = new TextDecoder();
   let artan = "";
@@ -57,7 +62,7 @@ async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: st
       const satir = artan.slice(0, i).trim();
       artan = artan.slice(i + 1);
       if (!satir) continue;
-      let o: { p?: unknown; kod?: unknown; bitti?: unknown; model?: unknown; anahtarSahibi?: unknown };
+      let o: { p?: unknown; kod?: unknown; bitti?: unknown; model?: unknown; rolAdi?: unknown; yedek?: unknown; anahtarSahibi?: unknown };
       try {
         o = JSON.parse(satir) as typeof o;
       } catch {
@@ -68,7 +73,7 @@ async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: st
         parcaGeldi(o.p);
       } else if ("d" in o) parcaGeldi("");
       else if (typeof o.kod === "string") throw new Error(o.kod === "anahtar_red" && (o.anahtarSahibi === "ofis" || o.anahtarSahibi === "kendi") ? `anahtar_red:${o.anahtarSahibi}` : o.kod);
-      else if (o.bitti === true) return { text, ...(typeof o.model === "string" ? { model: o.model } : {}) };
+      else if (o.bitti === true) return { text, ...rolBilgisi(o) };
     }
     if (done) throw new Error("ulasilamadi");
   }
@@ -80,7 +85,8 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
       const y = await getir(`${kok}${AKTARICI_YOLU}/model`, {
         method: "post",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}) }),
+        // a role names itself and nothing else: the relay finds the key and the model (a stray model or key is never sent with it)
+        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.rol ? { rol: secenek.rol } : secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.rol ? {} : secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}) }),
         ...(sinyal ? { signal: sinyal } : {}),
       });
       if (y.status === 401 || y.status === 409) {
@@ -93,8 +99,8 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
       // the relay names why (zaman_asimi, bos_yanit, saglayici_hata): the lawyer is told that, not a bare "unreachable"
       if (y.status !== 200) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "ulasilamadi"));
       if (secenek.akis && y.body) return akisOku(y.body, secenek.akis);
-      const g = (await y.json()) as { text?: unknown; model?: unknown };
-      return { text: typeof g.text === "string" ? g.text : "", ...(typeof g.model === "string" ? { model: g.model } : {}) };
+      const g = (await y.json()) as { text?: unknown; model?: unknown; rolAdi?: unknown; yedek?: unknown };
+      return { text: typeof g.text === "string" ? g.text : "", ...rolBilgisi(g) };
     },
   };
 }
@@ -109,6 +115,13 @@ export interface AnahtarOzeti {
   model: string;
   son4: string;
   tarih: string;
+  /** What the relay last learned about an office key; null = never tried; absent = an older relay that does not say. */
+  saglik?: AnahtarSaglik | null;
+}
+export type AnahtarSaglikDurumu = "calisiyor" | "reddedildi" | "limit_dolu" | "ulasilamadi";
+export interface AnahtarSaglik {
+  durum: AnahtarSaglikDurumu;
+  zaman: string;
 }
 export interface AnahtarDurumu {
   /** The first own key and the first office key, kept for old callers. */
@@ -144,9 +157,16 @@ export interface ModelSecenekleri {
 }
 
 const yazi = (x: unknown): string => (typeof x === "string" ? x : "");
+const SAGLIK_DURUMLARI: readonly string[] = ["calisiyor", "reddedildi", "limit_dolu", "ulasilamadi"];
+/** `saglik` as the relay sends it: a known state with its time, null for "never tried"; anything else is left out. */
+const saglikOku = (v: unknown): { saglik?: AnahtarSaglik | null } => {
+  if (v === null) return { saglik: null };
+  const o = v as { durum?: unknown; zaman?: unknown } | undefined;
+  return o && typeof o === "object" && typeof o.durum === "string" && SAGLIK_DURUMLARI.includes(o.durum) ? { saglik: { durum: o.durum as AnahtarSaglikDurumu, zaman: typeof o.zaman === "string" ? o.zaman : "" } } : {};
+};
 const ozetOku = (v: unknown): AnahtarOzeti | null => {
   const o = v as Partial<AnahtarOzeti> | null;
-  return o && typeof o.son4 === "string" && typeof o.tarih === "string" ? { id: typeof o.id === "string" ? o.id : "", ad: typeof o.ad === "string" ? o.ad : "", saglayici: typeof o.saglayici === "string" ? o.saglayici : "", model: typeof o.model === "string" ? o.model : "", son4: o.son4, tarih: o.tarih } : null;
+  return o && typeof o.son4 === "string" && typeof o.tarih === "string" ? { id: typeof o.id === "string" ? o.id : "", ad: typeof o.ad === "string" ? o.ad : "", saglayici: typeof o.saglayici === "string" ? o.saglayici : "", model: typeof o.model === "string" ? o.model : "", son4: o.son4, tarih: o.tarih, ...saglikOku(o.saglik) } : null;
 };
 const ozetListe = (v: unknown): AnahtarOzeti[] => (Array.isArray(v) ? v.flatMap((x) => ozetOku(x) ?? []) : []);
 const dizi = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -194,6 +214,22 @@ export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" 
       const k = await kodu(y);
       return red(k === "anahtar_var" ? "anahtar_var" : k === "anahtar_cok" ? "anahtar_cok" : "baglanti_yok");
     }
+    if (await kasaYok(y)) return red("anahtar_kasasi");
+    if (y.status !== 200) return red("baglanti_yok");
+    return tamam(ozetOku(((await y.json()) as { ozet?: unknown }).ozet));
+  } catch {
+    return red("baglanti_yok");
+  }
+}
+
+/** "Anahtarı yenile": the secret of the key with this id is swapped for a new one; id, name, provider and the roles stay. The new key is never read back. */
+export async function anahtarYenile(getir: Getir, id: string, anahtar: string, kapsam: "kendi" | "ofis" = "ofis", kok = ""): Promise<Sonuc<AnahtarOzeti | null>> {
+  try {
+    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar?kapsam=${kapsam}`, { method: "put", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, anahtar, yenile: true }) });
+    if (y.status === 400) return red((await kodu(y)) === "saglayici_uyumsuz" ? "saglayici_uyumsuz" : "anahtar_red");
+    if (y.status === 401) return red("giris_yok");
+    if (y.status === 403) return red("yonetici_degil");
+    if (y.status === 409) return red((await kodu(y)) === "anahtar_var" ? "anahtar_var" : "anahtar_yok");
     if (await kasaYok(y)) return red("anahtar_kasasi");
     if (y.status !== 200) return red("baglanti_yok");
     return tamam(ozetOku(((await y.json()) as { ozet?: unknown }).ozet));

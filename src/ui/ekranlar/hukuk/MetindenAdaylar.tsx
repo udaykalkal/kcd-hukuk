@@ -1,40 +1,12 @@
 import { useState } from "react";
 import { kurusOku, liraMetni } from "../../../cekirdek/para";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
-import type { OranGetir, YayinFarki } from "../../../servis/resmiOran";
+import { metindenAdaylar, type MetindenAday, type OranGetir, type YayinFarki } from "../../../servis/resmiOran";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { useKomut } from "../../kancalar";
+import { useToast } from "../../ds";
 
-/** One row the relay read out of a source's text, with the words it was read from (contract C-4.6). */
-interface Aday {
-  tablo: string;
-  satir: { a: string; b: number };
-  kaynakMetni: string;
-  kaynakAdresi: string;
-}
-
-/**
- * Asks the relay what rows the text of one source holds. `null`: no usable answer (not a yönetici, no relay, a broken answer);
- * `[]`: the source has no reader or the reader is not sure. Nothing is written here.
- */
-async function adaylariIste(getir: OranGetir, tablo: string): Promise<Aday[] | null> {
-  try {
-    const y = await getir("/aktarici/oran/metinden-adaylar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tablo }) }); // katman: baslik-degil
-    if (y.status !== 200) return null;
-    const g = (await y.json()) as unknown;
-    if (!Array.isArray(g)) return null;
-    return g.flatMap((x): Aday[] => {
-      const r = x as Partial<Aday> | null;
-      const a = r?.satir?.a;
-      const b = r?.satir?.b;
-      return r && typeof r.tablo === "string" && typeof a === "string" && typeof b === "number" && Number.isFinite(b) && typeof r.kaynakMetni === "string"
-        ? [{ tablo: r.tablo, satir: { a, b }, kaynakMetni: r.kaynakMetni, kaynakAdresi: typeof r.kaynakAdresi === "string" ? r.kaynakAdresi : "" }]
-        : [];
-    });
-  } catch {
-    return null;
-  }
-}
+type Aday = MetindenAday;
 
 /** The amount as the table writes it ("53919,68" in, "53.919,68 ₺" out). */
 function tutarMetni(b: number): string {
@@ -51,6 +23,7 @@ export function MetindenAdaylar({ yayin, getir, gorunum }: { yayin: YayinFarki; 
   const [bakiyor, setBakiyor] = useState(false);
   const [adaylar, setAdaylar] = useState<Aday[] | null>(null);
   const [ileti, setIleti] = useState("");
+  const bildir = useToast();
   const [yoksayilan, setYoksayilan] = useState<ReadonlySet<string>>(new Set());
   const anahtar = (x: Aday): string => `${x.tablo}|${x.satir.a}|${x.satir.b}`;
 
@@ -58,14 +31,15 @@ export function MetindenAdaylar({ yayin, getir, gorunum }: { yayin: YayinFarki; 
     setBakiyor(true);
     setIleti("");
     setYoksayilan(new Set());
-    const g = await adaylariIste(getir, yayin.tablo);
+    const g = await metindenAdaylar(getir, yayin.tablo);
     setAdaylar(g);
     setIleti(g === null ? "Aday çıkarılamadı. Yönetici girişi ve kaynak bağlantısı gerekir." : g.length === 0 ? "Bu yayın için otomatik aday çıkarılamıyor. Değeri yayından okuyup Resmî tablolar sayfasından girin." : "");
     setBakiyor(false);
   }
   async function onayla(x: Aday) {
     const y = await komut.calistir("resmiTabloSatirEkle", { tablo: x.tablo, a: x.satir.a, b: x.satir.b.toFixed(2).replace(".", ","), kaynak: `Metinden: “${x.kaynakMetni}”` });
-    setIleti(alindi(y) ? (kaydedildi(y) ? "Onaylanan değer kaydedildi." : "Kayıt yazılmayı bekliyor.") : "Değer kaydedilemedi. Aynı dönem için bir değer zaten kayıtlı olabilir; Resmî tablolar sayfasına bakın.");
+    if (alindi(y)) { setIleti(""); bildir({ metin: kaydedildi(y) ? "Onaylanan değer kaydedildi." : "Kayıt yazılmayı bekliyor.", tur: kaydedildi(y) ? "tamam" : "bilgi" }); }
+    else setIleti("Değer kaydedilemedi. Aynı dönem için bir değer zaten kayıtlı olabilir; Resmî tablolar sayfasına bakın.");
     if (alindi(y)) setYoksayilan((s) => new Set(s).add(anahtar(x)));
   }
   const gorunen = (adaylar ?? []).filter((x) => !yoksayilan.has(anahtar(x)));

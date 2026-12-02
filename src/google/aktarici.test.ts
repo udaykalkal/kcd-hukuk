@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, klasorKimligi, modelAktarici, modelSecenekleri, takvimAktarici } from "./aktarici";
+import { aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, anahtarYenile, belgeAktarici, driveAktarici, klasorKimligi, modelAktarici, modelSecenekleri, takvimAktarici } from "./aktarici";
 import { sor } from "./claude";
 import { temizYap } from "../cekirdek/temiz";
 import type { Getir } from "./oauth";
@@ -73,6 +73,25 @@ describe("model and keys through the relay", () => {
     expect("is" in (govdeler[1] ?? {})).toBe(false);
   });
 
+  it("19-KS-01: a role request names the role and no key or model; without a role the body is exactly today's", async () => {
+    const govdeler: string[] = [];
+    const getir: Getir = async (_u, init) => (govdeler.push(init.body ?? ""), yanit(200, { text: "ok", model: "m-9", rolAdi: "Hızlı", yedek: true }));
+    const s = await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", model: "x", anahtar: "ofis:k1", effort: "low" }, modelAktarici(getir), undefined, "cevap");
+    expect(JSON.parse(govdeler[0] ?? "{}")).toEqual({ istem: "Soru", is: "cevap", rol: "hizli", efor: "low" });
+    expect(s).toEqual({ ok: true, deger: { metin: "ok", model: "m-9", rolAdi: "Hızlı", yedek: true } });
+    // the lawyer's own key / an old key|model setting: byte for byte today's body
+    await sor(temizYap("Soru"), { modelTier: "default", model: "meta/llama-x", effort: "low", anahtar: "kendi:a1" }, modelAktarici(getir));
+    expect(govdeler[1]).toBe('{"istem":"Soru","model":"meta/llama-x","efor":"low","anahtar":"kendi:a1"}');
+  });
+
+  it("19-KS-01: the stream's last line hands the role's name and the spare flag on", async () => {
+    const akis = (...parcalar: string[]): Getir => async () => ({ status: 200, json: async () => ({}), body: new ReadableStream<Uint8Array>({ start(c) { for (const p of parcalar) c.enqueue(new TextEncoder().encode(p)); c.close(); } }) });
+    const s = await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", akis: () => undefined }, modelAktarici(akis('{"p":"Ya"}\n{"bitti":true,"model":"m-2","rolAdi":"Hızlı","yedek":false}\n')));
+    expect(s).toEqual({ ok: true, deger: { metin: "Ya", model: "m-2", rolAdi: "Hızlı" } });
+    const y = await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", akis: () => undefined }, modelAktarici(akis('{"p":"Ya"}\n{"bitti":true,"model":"m-3","rolAdi":"Hızlı","yedek":true}\n')));
+    expect(y).toEqual({ ok: true, deger: { metin: "Ya", model: "m-3", rolAdi: "Hızlı", yedek: true } });
+  });
+
   it("an unclean body never reaches the relay", async () => {
     let cagri = 0;
     const s = await sor("ham metin", { modelTier: "default" }, modelAktarici(async () => (cagri++, yanit(200, {}))));
@@ -110,6 +129,30 @@ describe("model and keys through the relay", () => {
     const eski = await anahtarDurumu(async () => yanit(200, { kendi: { saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" }, ofis: null, yonetici: false, saglayicilar: [] }));
     expect(eski).toMatchObject({ ok: true, deger: { kendiListe: [{ son4: "ABCD", id: "" }], ofisListe: [], azami: 1 } });
     expect(await anahtarDurumu(async () => yanit(401, {}))).toEqual({ ok: false, kod: "giris_yok" });
+  });
+
+  it("19-SB-02: key health comes through typed; a malformed one is dropped, never guessed", async () => {
+    const o = { id: "k1", ad: "A", saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" };
+    const d = await anahtarDurumu(async () => yanit(200, { kendi: null, ofis: null, kendiListe: [], ofisListe: [{ ...o, saglik: { durum: "reddedildi", zaman: "2026-11-24T10:00:00Z" } }, { ...o, id: "k2", saglik: null }, { ...o, id: "k3", saglik: { durum: "bilinmez" } }, { ...o, id: "k4" }], azami: 3, yonetici: true, saglayicilar: [] }));
+    expect(d.ok && d.deger.ofisListe.map((x) => x.saglik)).toEqual([{ durum: "reddedildi", zaman: "2026-11-24T10:00:00Z" }, null, undefined, undefined]);
+  });
+
+  it("19-SB-02: renewing a key swaps the secret by id and says why it was refused", async () => {
+    const istekler: { url: string; yontem: string; govde: unknown }[] = [];
+    const yeniO = { id: "k1", ad: "A", saglayici: "nvidia", model: "", son4: "WXYZ", tarih: "2026-12-02" };
+    const getir: Getir = async (url, init) => {
+      istekler.push({ url, yontem: init.method, govde: init.body ? JSON.parse(init.body) : null });
+      return yanit(200, { kaydedildi: true, id: "k1", ozet: yeniO, liste: [] });
+    };
+    expect(await anahtarYenile(getir, "k1", "yeni-anahtar", "ofis")).toEqual({ ok: true, deger: yeniO });
+    expect(istekler).toEqual([{ url: "/aktarici/anahtar?kapsam=ofis", yontem: "put", govde: { id: "k1", anahtar: "yeni-anahtar", yenile: true } }]);
+    const yen = (status: number, govde: unknown) => anahtarYenile(async () => yanit(status, govde), "k1", "x", "ofis");
+    expect(await yen(400, { kod: "saglayici_uyumsuz" })).toEqual({ ok: false, kod: "saglayici_uyumsuz" });
+    expect(await yen(409, { kod: "anahtar_yok" })).toEqual({ ok: false, kod: "anahtar_yok" });
+    expect(await yen(409, { kod: "anahtar_var" })).toEqual({ ok: false, kod: "anahtar_var" });
+    expect(await yen(403, { kod: "yonetici_degil" })).toEqual({ ok: false, kod: "yonetici_degil" });
+    expect(await yen(401, {})).toEqual({ ok: false, kod: "giris_yok" });
+    expect(await yen(500, {})).toEqual({ ok: false, kod: "baglanti_yok" });
   });
 
   it("adds a key beside the others with its name and provider (or lets the relay recognise it)", async () => {

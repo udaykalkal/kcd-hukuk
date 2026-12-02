@@ -31,3 +31,10 @@ function emsalYaniti(istem: string): string {
 export const sahteModel: ClaudeHost = {
   sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : /tebliğ günlerini ve süre ifadelerini/.test(istem) ? TARIHLER : GENEL, model: "sahte" }),
 };
+
+/** The made-up model that refuses its key (`?sahte=model,modelred`), so the assistant's error card can be looked at in the fake build. */
+export const sahteModelRed: ClaudeHost = {
+  sample: async () => {
+    throw new Error("anahtar_red:ofis");
+  },
+};

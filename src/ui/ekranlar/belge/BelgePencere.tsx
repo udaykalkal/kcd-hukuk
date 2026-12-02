@@ -31,7 +31,7 @@ import { SEKME, SEKME_AD, SEKME_IKON, type BelgeAgent, type BelgeDosyaBilgisi, t
 import { useAcikTaslak } from "./useAcikTaslak";
 import { useBelgeAtif } from "./useBelgeAtif";
 import { useBelgeKayit } from "./useBelgeKayit";
-import { agentTaslagiMi, adDegistir, kararAlintisiEkle, metniDegistir, surumEkle, taslakBul, taslakMetni, taslakYaz } from "./taslakDurum";
+import { adDegistir, kararAlintisiEkle, metniDegistir, surumEkle, taslakBul, taslakMetni, taslakYaz } from "./taslakDurum";
 import { oneriSil } from "../../../alan/belge/sorgular";
 
 export type { BelgeAgent } from "./belgeSekmeler";
@@ -41,6 +41,10 @@ export type { BelgeAgent } from "./belgeSekmeler";
  * Every change of the paper goes to the draft store at once; a version is added when the paper is saved to Drive or
  * when the lawyer takes one.
  */
+const SON_SEKME = "kcd2:belgeYanSekme";
+const sonSekmeOku = (): string | null => { try { return sessionStorage.getItem(SON_SEKME); } catch { return null; } };
+const sonSekmeYaz = (g: string): void => { try { sessionStorage.setItem(SON_SEKME, g); } catch { /* storage may be unavailable */ } };
+
 export function BelgePencere(p:Parameters<typeof SerbestBelge>[0]) {
   return p.taslak.asil ? <KorunanBelge key={p.taslak.id} taslak={p.taslak} kim={p.kim} zaman={p.simdi} onKapat={p.onKapat}/> : <SerbestBelge key={p.taslak.id} {...p}/>;
 }
@@ -82,7 +86,9 @@ function SerbestBelge({
   const [odakIste, setOdakIste] = useState<{ id: string; odakla: boolean; n: number } | null>(null);
   const baglandi = oturum?.magaza != null && oturum.profil != null;
   const modelli = oturum?.modelli === true;
-  const [gorunum, setGorunum] = useState<Sekme>(mode === "dock" ? "paper" : agentAyar && agentTaslagiMi(taslak) ? "agent" : "kontrol");
+  // the panel opens on the tab the lawyer left it on; the first time on the first tab (Asistan when there is one)
+  const [gorunum, setGorunumIc] = useState<Sekme>(() => (mode === "dock" ? "paper" : (sonSekmeOku() as Sekme | null) ?? (agentAyar ? "agent" : "kontrol")));
+  const setGorunum = (g: Sekme) => { setGorunumIc(g); if (mode !== "dock" && g !== "paper") sonSekmeYaz(g); };
   const yan = useYanKontrol("belge-yan");
   const [asistanAlani, setAsistanAlani] = useState<HTMLDivElement | null>(null);
   const kagit = useRef<KagitIslemleri | null>(null);
@@ -98,7 +104,7 @@ function SerbestBelge({
   const [sablonNotlari, setSablonNotlari] = useState<{ yer: string; mevcut: string }[]>([]);
   const ictihatSekmesi = mode === "page" && ictihatPlug !== null;
   const sekmeler: readonly PanelSekme[] = [...(agentAyar ? (["agent"] as const) : []), ...(ictihatSekmesi ? (["ictihat"] as const) : []), ...SEKME];
-  const panel: Sekme = mode === "page" ? (gorunum === "paper" || !sekmeler.includes(gorunum) ? "kontrol" : gorunum) : gorunum;
+  const panel: Sekme = mode === "page" ? (gorunum === "paper" || !sekmeler.includes(gorunum) ? (sekmeler[0] ?? "kontrol") : gorunum) : gorunum;
   const [istem, setIstem] = useState<{ n: number; yazi: string; karar: { ad: string; metin: string } } | undefined>(undefined);
   // "Emsal bul" needs a model key: none with no model at all, none when the office's key list is empty
   const [anahtarVar, setAnahtarVar] = useState(false);
@@ -194,11 +200,8 @@ function SerbestBelge({
     goster(id, false);
   }
 
-  /** The words the İçtihat tab opens searched with: what is selected in the paper, else the dosya's subject and the paragraph under the caret. */
-  const ictihatSorgusu = (): string => {
-    const sorgu = (kagit.current?.secilen().trim() || [dosya?.konu, kagit.current?.imlecMetni().split(/\s+/).slice(0, 10).join(" ")].filter(Boolean).join(" ")).replace(/\s+/g, " ").slice(0, 200);
-    return /^(sözleşme|dilekçe|taraflar|açıklamalar|konu)$/iu.test(sorgu.trim()) ? "" : sorgu;
-  };
+  /** The words the İçtihat field offers when it opens: only what is selected in the paper, never sent until "Ara" (else empty). */
+  const ictihatSorgusu = (): string => (kagit.current?.secilen().trim() ?? "").replace(/\s+/g, " ").slice(0, 200);
 
   const agenteVer = (k: SecilenKarar, metin: string) => {
     setIstem((o) => ({ n: (o?.n ?? 0) + 1, yazi: "Bu kararı dilekçedeki ilgili bölüme uygun şekilde yerleştir: ", karar: { ad: atifListeMetni(k), metin } }));
@@ -316,6 +319,8 @@ function SerbestBelge({
       ictihatPlug={ictihatPlug}
       emsalBaglami={emsalBaglami}
       ictihatSorgusu={ictihatSorgusu}
+      ictihatKaynagi={() => (kagit.current?.secilen().trim() ? "Seçili metinden aranacak" : "Dosyanın konusundan aranacak")}
+      secimVar={() => Boolean(kagit.current?.secilen().trim())}
       kaynakca={atif.kaynakca}
       setKaynakca={atif.setKaynakca}
       emsalEkle={emsalEkle}
@@ -345,7 +350,6 @@ function SerbestBelge({
         baglandi={baglandi}
         kaydediyor={kayit.kaydediyor}
         yan={yan}
-        panelVar={agentAyar !== undefined}
         ictihatVar={ictihatPlug !== null}
         dogrulanacak={bulguSay.dogrulanacak}
         ileti={ileti}
@@ -403,6 +407,7 @@ function SerbestBelge({
       <BelgePencereleri
         taslak={taslak}
         simdi={simdi}
+        kim={kim}
         baglandi={baglandi}
         pencere={pencere}
         setPencere={setPencere}

@@ -96,15 +96,25 @@ test("Google Cloud dışında (geliştiricinin bilgisayarı) veritabanı yok den
   assert.deepEqual(await yazma(db, 1), { ok: false, kod: "db_yok" });
 });
 
-test("GÜVENLİK: veritabanı kapısında silme yoktur", async () => {
-  const kaynak = readFileSync(fileURLToPath(new URL("./veritabani.mjs", import.meta.url)), "utf8");
-  // no DELETE request, no delete write, no batch delete: nothing is ever removed
+test("GÜVENLİK: veritabanı kapısında silme yoktur — tek istisna (19-S-04): bir sekmenin ESKİ SÜRÜMLÜ parçaları, başka hiçbir şey", async () => {
+  const kaynak = readFileSync(fileURLToPath(new URL("./veritabani.mjs", import.meta.url)), "utf8").replace(/\/\/.*$/gm, "");
+  // still no DELETE request and no batch delete; exactly ONE place builds a delete write (`parcaSil`), and it names versioned parts only
   assert.equal(/method:\s*["']DELETE["']/i.test(kaynak), false);
-  assert.equal(/\bdelete\s*:/.test(kaynak), false);
   assert.equal(/:batchDelete|deleteDocument/i.test(kaynak), false);
+  assert.equal((kaynak.match(/\bdelete\s*:/g) ?? []).length, 1);
   const g = sahteGoogle();
   const db = veritabaniKapisi({ getir: g.getir });
-  assert.deepEqual(Object.keys(db).sort(), ["belge", "kota", "kotaTazele", "yazdir"]);
+  assert.deepEqual(Object.keys(db).sort(), ["belge", "kota", "kotaTazele", "parcaSil", "yazdir"]);
   await yazma(db, 1);
   assert.equal(g.istekler.some((i) => i.yontem === "DELETE" || JSON.stringify(i.govde ?? {}).includes('"delete"')), false);
+  // the exception: only versioned part names are accepted; one wrong name refuses the whole call before anything leaves
+  const once = g.istekler.length;
+  for (const kotu of ["ortam/canli/tablo/dosya~10~0", "ortam/canli/tabloDosya/dosya", "ortam/canli/ekipFoto/abcdefgh", "ortam/canli/gecmis/x", "ortam/canli/tabloDurum/surum", "ortam/canli/tablo/dosya~10~v0~0", "ortam/yok/tablo/dosya~10~v1~0", "ortam/canli/tablo/../x~10~v1~0", "ortam/canli/tablo/dosya~10~v1~0/alt/x", "projects/x/documents/ortam/canli/tablo/dosya~10~v1~0"]) {
+    assert.deepEqual(await db.parcaSil(["ortam/canli/tablo/dosya~10~v2~0", kotu]), { ok: false, kod: "silme_yasak" }, kotu);
+  }
+  assert.deepEqual(await db.parcaSil("ortam/canli/tablo/dosya~10~v1~0"), { ok: false, kod: "silme_yasak" });
+  assert.equal(g.istekler.length, once, "a refused removal sends nothing at all");
+  const iyi = await db.parcaSil(["ortam/canli/tablo/dosya~10~v1~0", "ortam/deneme/tablo/dosya~11~v12~3"]);
+  assert.equal(iyi.ok, true);
+  assert.equal(g.istekler.at(-1).govde.writes.filter((w) => w.delete).length, 2);
 });

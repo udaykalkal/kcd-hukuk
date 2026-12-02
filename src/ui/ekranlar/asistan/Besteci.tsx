@@ -18,6 +18,11 @@ export interface BestecideEksik {
   eylem?: { ad: string; calistir: () => void };
 }
 
+/** The most relevant task leads: the ones that carry a reason (a date, an hour) come first, the order the situation gave is kept otherwise. */
+export function oncelikSirasi<T extends { neden: string }>(liste: readonly T[]): T[] {
+  return [...liste.filter((o) => o.neden !== ""), ...liste.filter((o) => o.neden === "")];
+}
+
 export interface BesteciProps {
   yazi: string;
   onYazi: (y: string) => void;
@@ -52,8 +57,16 @@ export interface BesteciProps {
   oneri?: ReactNode;
   /** The quiet suggestion of another job for what is typed; pressing sets the chip. */
   niyet?: { etiket: string; sec: () => void } | undefined;
-  /** The privacy line under the box. */
+  /** The ONE line of a chosen task (19-AS-02): its parts, the count of what will be read, and what the lawyer may untick. */
+  satir: { parcalar: readonly string[]; belgeSayisi: number; /** The words of the count button, when something is read or can be unticked. */ sayiMetni: string | null; belgePaneli: ReactNode };
+  /** The levels of "Dilekçe ya da belge yaz" inside the ＋ list: kind, then blank or template, then the template. */
+  yaz: { turler: readonly { id: string; ad: string }[]; tur: string; onTur: (t: string) => void; sablondanAc: (b: boolean) => void; sablon: { durum: "yukleniyor" | "hazir" | "yok"; liste: readonly { id: string; ad: string }[] }; onSablon: (id: string | null) => void; sablonAdi: (ad: string) => string };
+  /** The privacy line under the box; empty once a conversation exists. */
   gizlilik: string;
+  /** The full sentence, opened from "Ayrıntı" (never always on screen). */
+  gizlilikAyrinti?: string | undefined;
+  /** The jobs the situation makes most relevant, first first, each with its short reason (from `oneriler`; it only orders the list). */
+  siralama?: readonly { is: TurIs; neden: string }[];
   /** Raised each time the box should take the caret at the end of the text. */
   odak: number;
   kutuId?: string;
@@ -74,6 +87,11 @@ export function Besteci(p: BesteciProps) {
   const [odakIndeks, setOdakIndeks] = useState(0);
   const [kaynakAcik, setKaynakAcik] = useState(false);
   const [listeZorla, setListeZorla] = useState(false);
+  const [dahaFazla, setDahaFazla] = useState(false);
+  // the level of the ＋ list: the main list, or one step of a task's own choices (kind → start → template; report kind)
+  const [seviye, setSeviye] = useState<"ana" | "tur" | "baslangic" | "sablon" | "rapor">("ana");
+  const [kaynakGoster, setKaynakGoster] = useState(false);
+  const [ayrintiAcik, setAyrintiAcik] = useState(false);
 
   const anahtar = !sustu ? komutAra(p.yazi, Math.min(imlec, p.yazi.length)) : null;
   const sorgu = anahtar?.sorgu ?? "";
@@ -97,7 +115,7 @@ export function Besteci(p: BesteciProps) {
   useEffect(() => {
     if (!kaynakAcik && !listeAcik) return;
     const disarida = (e: MouseEvent) => {
-      if (kok.current && !kok.current.contains(e.target as Node)) { setKaynakAcik(false); setListeZorla(false); setSustu(true); }
+      if (kok.current && !kok.current.contains(e.target as Node)) { setKaynakAcik(false); setSeviye("ana"); setListeZorla(false); setSustu(true); }
     };
     document.addEventListener("mousedown", disarida);
     return () => document.removeEventListener("mousedown", disarida);
@@ -142,32 +160,46 @@ export function Besteci(p: BesteciProps) {
     void p.ek.al(dosyalar);
   }
 
-  function slashDugmesi() {
-    if (listeAcik) { setListeZorla(false); setSustu(true); return; }
+  /** The ONE list of the ＋ button: sources first, then the tasks, the most relevant first (at most five, then "Diğer görevler"). */
+  const isKomutlari = kullanilabilir.filter((k) => k.kimlik !== "model" && k.kimlik !== "maskele" && k.kimlik !== "yeni");
+  const onde = oncelikSirasi(p.siralama ?? []).flatMap((o) => { const k = isKomutlari.find((x) => x.kimlik === o.is); return k ? [{ k, neden: o.neden }] : []; });
+  const gorevler = [...onde, ...isKomutlari.filter((k) => !onde.some((o) => o.k.kimlik === k.kimlik)).map((k) => ({ k, neden: "" })), ...kullanilabilir.filter((k) => !isKomutlari.includes(k)).map((k) => ({ k, neden: "" }))];
+  const gorunenGorev = dahaFazla ? gorevler : gorevler.slice(0, 5);
+  function menuKapat() {
     setKaynakAcik(false);
-    setSustu(false);
-    const k = kutu.current;
-    const konum = k?.selectionStart ?? p.yazi.length;
-    if (komutAra(p.yazi, konum)) { setListeZorla(true); return; }
-    const once = p.yazi.slice(0, konum);
-    const bosluk = once === "" || /\s$/.test(once) ? "" : " ";
-    const yeni = once + bosluk + "/" + p.yazi.slice(konum);
-    p.onYazi(yeni);
-    const yeniKonum = konum + bosluk.length + 1;
-    setImlec(yeniKonum);
-    requestAnimationFrame(() => { kutu.current?.focus(); kutu.current?.setSelectionRange(yeniKonum, yeniKonum); });
+    setDahaFazla(false);
+    setSeviye("ana");
+    requestAnimationFrame(() => kutu.current?.focus());
   }
+  function gorevSec(k: Komut) {
+    if (k.kimlik === "model" || k.kimlik === "maskele" || k.kimlik === "yeni") { p.onAyarKomutu(k.kimlik); menuKapat(); return; }
+    p.onIs(k.kimlik);
+    // a task with choices of its own goes on one level down; the list closes after the last choice
+    if (k.kimlik === "dilekce") { setSeviye("tur"); return; }
+    if (k.kimlik === "rapor") { setSeviye("rapor"); return; }
+    menuKapat();
+  }
+  function degistir() {
+    setKaynakAcik(true);
+    setSeviye(p.is === "dilekce" ? "tur" : p.is === "rapor" ? "rapor" : "ana");
+  }
+  const geri = (hedef: "ana" | "tur" | "baslangic") => (
+    <button type="button" role="menuitem" className="btn ghost bst-oge bst-geri" onClick={() => setSeviye(hedef)}><span>‹ Geri</span></button>
+  );
+  const seviyeSatiri = (ad: string, calistir: () => void, secili = false) => (
+    <button key={ad} type="button" role="menuitem" className="btn ghost bst-oge" aria-current={secili ? "true" : undefined} onClick={calistir}><span>{ad}</span>{secili ? <span className="bst-oge-alt">seçili</span> : null}</button>
+  );
 
   const m = p.kaynakMenusu;
   const kaynakSatiri = (ad: string, alt: string | undefined, calistir: () => void) => (
-    <button type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => { setKaynakAcik(false); calistir(); }}>
+    <button type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => { setKaynakAcik(false); setSeviye("ana"); calistir(); }}>
       <span>{ad}</span>{alt ? <span className="bst-oge-alt">{alt}</span> : null}
     </button>
   );
 
   return (
     <div className="bst-kok" ref={kok}>
-      <div className="bst-baglam">{p.baglam}</div>
+      {p.baglam ? <div className="bst-baglam">{p.baglam}</div> : null}
       {p.oneri}
       {p.niyet ? <button type="button" className="btn ghost sm bst-niyet" onClick={p.niyet.sec}>Öneri: {p.niyet.etiket} olarak çalıştır</button> : null}
       <div className="bst-kutu">
@@ -177,22 +209,29 @@ export function Besteci(p: BesteciProps) {
             <button type="button" className="btn ghost sm bst-panel-kapat" onClick={p.onPanelKapat}>Tamam</button>
           </div>
         ) : null}
-        {p.is !== "sor" || p.cipler.length > 0 || p.ek.ekler.length > 0 ? (
-          <div className="bst-cipler">
-            {p.is !== "sor" ? (
-              <span className="chip">{isAdi(p.is)}<button type="button" className="as2-x" aria-label={`İşi kaldır: ${isAdi(p.is)}`} disabled={p.gonderiliyor} onClick={() => p.onIs("sor")}>×</button></span>
+        {p.is !== "sor" || p.satir.sayiMetni !== null || p.cipler.length > 0 || p.ek.ekler.length > 0 ? (
+          <div className="bst-satir">
+            <span className="bst-satir-ad">{p.satir.parcalar.join(" · ")}</span>
+            {p.satir.sayiMetni !== null || p.cipler.length > 0 || p.ek.ekler.length > 0 ? (
+              <button type="button" className="btn link" aria-expanded={kaynakGoster} onClick={() => setKaynakGoster(!kaynakGoster)}>{p.satir.sayiMetni ?? "Kaynaklar"}</button>
             ) : null}
-            {p.is === "rapor" ? (
-              <select className="select sm" aria-label="Rapor türü" value={p.rapor} disabled={p.gonderiliyor} onChange={(e) => p.onRapor(e.target.value)}>
-                {p.raporlar.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
+            {p.is !== "sor" ? <button type="button" className="btn link" disabled={p.gonderiliyor} onClick={degistir}>Değiştir</button> : null}
+            {p.is !== "sor" ? <button type="button" className="as2-x" aria-label={`Görevi kaldır: ${isAdi(p.is)}`} disabled={p.gonderiliyor} onClick={() => p.onIs("sor")}>×</button> : null}
+          </div>
+        ) : null}
+        {kaynakGoster ? (
+          <div className="bst-kaynaklar">
+            {p.satir.belgePaneli}
+            {p.cipler.length > 0 || p.ek.ekler.length > 0 ? (
+              <div className="bst-cipler">
+                {p.cipler.map((c) => (
+                  <span key={c.anahtar} className="chip">{c.ad}<button type="button" className="as2-x" aria-label={c.kaldirEtiketi} onClick={c.kaldir}>×</button></span>
+                ))}
+                {p.ek.ekler.map((e) => (
+                  <span key={e.ad} className="chip"><span>{e.ad}</span><button type="button" className="as2-x" aria-label={`Eki kaldır: ${e.ad}`} onClick={() => p.ek.kaldir(e.ad)}>×</button></span>
+                ))}
+              </div>
             ) : null}
-            {p.cipler.map((c) => (
-              <span key={c.anahtar} className="chip">{c.ad}<button type="button" className="as2-x" aria-label={c.kaldirEtiketi} onClick={c.kaldir}>×</button></span>
-            ))}
-            {p.ek.ekler.map((e) => (
-              <span key={e.ad} className="chip"><span>{e.ad}</span><button type="button" className="as2-x" aria-label={`Eki kaldır: ${e.ad}`} onClick={() => p.ek.kaldir(e.ad)}>×</button></span>
-            ))}
           </div>
         ) : null}
         {p.ek.hatalar.length > 0 ? <p className="err small" role="alert">{p.ek.hatalar.join(" ")}</p> : null}
@@ -223,15 +262,53 @@ export function Besteci(p: BesteciProps) {
         ) : null}
         {kaynakAcik ? (
           <div className="bst-menu" role="menu" aria-label="Kaynak ekle">
-            {m.dosyadanSec ? kaynakSatiri(m.dosyadanSecAd ?? "Dosyadan seç", undefined, m.dosyadanSec) : null}
-            {m.bilgisayardanEkle ? kaynakSatiri("Bilgisayardan ekle", "Sürükleyip bırakabilir ya da yapıştırabilirsiniz", () => girdi.current?.click()) : null}
-            {m.ictihatEkle ? kaynakSatiri("İçtihat ekle", undefined, m.ictihatEkle) : null}
+            {seviye === "tur" ? (
+              <>
+                {geri("ana")}
+                <hr className="bst-ayrac" />
+                {seviyeSatiri("Tür belirtmeyin", () => { p.yaz.onTur(""); setSeviye("baslangic"); }, p.yaz.tur === "")}
+                {p.yaz.turler.map((t) => seviyeSatiri(t.ad, () => { p.yaz.onTur(t.id); setSeviye("baslangic"); }, p.yaz.tur === t.id))}
+              </>
+            ) : seviye === "baslangic" ? (
+              <>
+                {geri("tur")}
+                <hr className="bst-ayrac" />
+                {seviyeSatiri("Boş başla", () => { p.yaz.sablondanAc(false); p.yaz.onSablon(null); menuKapat(); })}
+                {seviyeSatiri("Şablondan başla", () => { p.yaz.sablondanAc(true); setSeviye("sablon"); })}
+              </>
+            ) : seviye === "sablon" ? (
+              <>
+                {geri("baslangic")}
+                <hr className="bst-ayrac" />
+                {p.yaz.sablon.durum === "yukleniyor" ? <p className="small muted bst-not-satir">Şablonlar okunuyor…</p>
+                  : p.yaz.sablon.durum === "yok" || p.yaz.sablon.liste.length === 0 ? <p className="small muted bst-not-satir" role="status">Ofis şablonu bulunamadı. Ayarlar › Ofis’ten şablon klasörünü bağlayın.</p>
+                  : p.yaz.sablon.liste.map((s) => seviyeSatiri(p.yaz.sablonAdi(s.ad), () => { p.yaz.onSablon(s.id); menuKapat(); }))}
+              </>
+            ) : seviye === "rapor" ? (
+              <>
+                {geri("ana")}
+                <hr className="bst-ayrac" />
+                {p.raporlar.map((r) => seviyeSatiri(r, () => { p.onRapor(r); menuKapat(); }, p.rapor === r))}
+              </>
+            ) : (
+              <>
+                {m.dosyadanSec ? kaynakSatiri(m.dosyadanSecAd ?? "Dosyadan seç", undefined, m.dosyadanSec) : null}
+                {m.bilgisayardanEkle ? kaynakSatiri("Bilgisayardan ekle", undefined, () => girdi.current?.click()) : null}
+                {m.ictihatEkle ? kaynakSatiri("İçtihat ekle", undefined, m.ictihatEkle) : null}
+                {gorevler.length > 0 ? <hr className="bst-ayrac" /> : null}
+                {gorunenGorev.map(({ k, neden }) => (
+                  <button key={k.kimlik} type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => gorevSec(k)}>
+                    <span>{k.baslik}</span>{neden ? <span className="bst-oge-alt">{neden}</span> : null}
+                  </button>
+                ))}
+                {!dahaFazla && gorevler.length > 5 ? <button type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => setDahaFazla(true)}><span>Diğer görevler ›</span></button> : null}
+              </>
+            )}
           </div>
         ) : null}
         <input ref={girdi} type="file" multiple hidden accept=".docx,.udf,.pdf,.txt" aria-label="Bilgisayardan belge ekle" onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) void p.ek.al(l); }} />
         <div className="bst-denetim" role="group" aria-label="Yazma denetimleri">
-          <button type="button" className="btn ghost icon bst-dugme" aria-label="Kaynak ekle" aria-haspopup="menu" aria-expanded={kaynakAcik} disabled={p.kapali || (!m.dosyadanSec && !m.bilgisayardanEkle && !m.ictihatEkle)} onClick={() => { setListeZorla(false); setSustu(true); setKaynakAcik(!kaynakAcik); }}><Ikon ad="plus" /></button>
-          <button type="button" className="btn ghost icon bst-dugme bst-slash" aria-label="Görevler" aria-haspopup="listbox" aria-expanded={listeAcik} disabled={p.kapali} onClick={slashDugmesi}>/</button>
+          <button type="button" className="btn ghost icon bst-dugme" aria-label="Kaynak ekle" aria-haspopup="menu" aria-expanded={kaynakAcik} disabled={p.kapali || (!m.dosyadanSec && !m.bilgisayardanEkle && !m.ictihatEkle && gorevler.length === 0)} onClick={() => { setListeZorla(false); setSustu(true); setKaynakAcik(!kaynakAcik); }}><Ikon ad="plus" /></button>
           <span className="bst-ihtiyac" role="status">
             {p.eksik ? (
               <>
@@ -243,7 +320,13 @@ export function Besteci(p: BesteciProps) {
           <button type="button" className="btn icon send" aria-label="Gönder" disabled={!p.gonderilebilir} onClick={p.gonder}><Ikon ad="send" /></button>
         </div>
       </div>
-      <p className="bst-gizlilik">{p.gizlilik}</p>
+      {p.gizlilik ? (
+        <p className="bst-gizlilik">
+          {p.gizlilik}
+          {p.gizlilikAyrinti ? <> <button type="button" className="btn link" aria-expanded={ayrintiAcik} onClick={() => setAyrintiAcik(!ayrintiAcik)}>Ayrıntı</button></> : null}
+          {ayrintiAcik && p.gizlilikAyrinti ? <span className="bst-gizlilik-ayrinti"> {p.gizlilikAyrinti}</span> : null}
+        </p>
+      ) : null}
     </div>
   );
 }

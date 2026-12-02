@@ -8,7 +8,7 @@ import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
 import { secimBolumu, soruBolumu } from "./istemTest";
 import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
-import { odakla, sec } from "./kagitTest";
+import { sec } from "./kagitTest";
 import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 type Model = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>;
@@ -50,14 +50,17 @@ const dugme = (ad: string) => bolge().getByRole("button", { name: ad });
 /** Opens the İçtihat tab and presses "Emsalle güçlendir" for the selection (the tab's own opening search is not counted in `istekler`). */
 async function guclendirAc(istekler?: unknown[]) {
   fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+  // nothing is searched on opening: the lawyer searches with the selected words offered in the field
+  fireEvent.submit(screen.getByLabelText("İçtihatta ara").closest("form")!);
   await act(async () => {});
   if (istekler) istekler.length = 0;
-  fireEvent.click(screen.getByRole("button", { name: "Emsalle güçlendir" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Emsalle güçlendir" }));
 }
 const json = (surumler: string[]) => JSON.stringify({ surumler });
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
@@ -82,8 +85,11 @@ describe("18-B-03: Emsalle güçlendir lives in the İçtihat tab, not in a bar 
     const o = await modelli(async () => ({ text: json([]), model: "sahte-model" }));
     const id = ac(o, plugVeren([KARAR(1)]));
     expect(taslakBul(id)?.drive).toBeUndefined();
+    sec(1, 0, 1, 20);
     fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
-    expect(screen.getByRole("button", { name: "Emsalle güçlendir" })).toBeTruthy();
+    fireEvent.submit(screen.getByLabelText("İçtihatta ara").closest("form")!);
+    // 19-F1 (point 9): shown only when it can act: words selected AND a decision found
+    expect(await screen.findByRole("button", { name: "Emsalle güçlendir" })).toBeTruthy();
     expect(taslakBul(id)?.drive).toBeUndefined();
   });
 });
@@ -94,11 +100,10 @@ describe("Emsalle güçlendir", () => {
     const o = await modelli(sample);
     ac(o, plugVeren("kapali"));
     sec(1, 0, 1, 20);
-    await guclendirAc();
-    await act(async () => {
-      fireEvent.click(dugme("Ara"));
-    });
-    expect(await screen.findByText("İçtihat kapalı; önce açın.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+    await act(async () => {});
+    // the search is not there: no decision is found, so the button is not drawn at all and nothing is sent
+    expect(screen.queryByRole("button", { name: "Emsalle güçlendir" })).toBeNull();
     expect(sample).not.toHaveBeenCalled();
   });
 
@@ -145,7 +150,7 @@ describe("Emsalle güçlendir", () => {
   it("shows no version and says why when the model invents every figure", async () => {
     const o = await modelli(async () => ({ text: json(["Davacı 77.000,00 TL ödedi."]), model: "m" }));
     ac(o, plugVeren([KARAR(1)]));
-    odakla("Davacı 12.500,00");
+    sec(1, 0, 1, 16);
     await guclendirAc();
     await act(async () => {
       fireEvent.click(dugme("Ara"));
@@ -206,18 +211,14 @@ describe("Emsalle güçlendir: aranacak ifade", () => {
     expect(kutu.value).toContain("kıdem tazminatı");
   });
 
-  it("works with nothing selected and no caret: the lawyer types, decisions are found, but no version is asked without a paragraph", async () => {
-    const { istekler, plug } = izleyen();
+  it("with nothing selected the button is not drawn", async () => {
+    const { plug } = izleyen();
     const { o, t } = await acKidem();
     render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
-    await guclendirAc(istekler);
-    const kutu = screen.getByLabelText("Aranacak ifade") as HTMLInputElement;
-    fireEvent.change(kutu, { target: { value: "fazla çalışma ücreti ispat" } });
-    await act(async () => {
-      fireEvent.click(dugme("Ara"));
-    });
-    expect(istekler[0]?.q).toBe("fazla çalışma ücreti ispat");
-    expect(await screen.findByRole("group", { name: "Kullanılacak kararlar" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+    await act(async () => {});
+    // 19-F1 (point 9): it is reached from the selection bubble or /emsal, not drawn without a selection
+    expect(screen.queryByRole("button", { name: "Emsalle güçlendir" })).toBeNull();
   });
 
   it("says 'Aranacak ifade bulunamadı; yazın' and focuses the box when nothing could be derived, and sends nothing", async () => {

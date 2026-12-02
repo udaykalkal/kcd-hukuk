@@ -80,11 +80,14 @@ describe("İçtihat in the conversation composer", () => {
     await kararEkle();
     // the window closed and the decision is a chip, like a chosen document
     expect(screen.queryByRole("dialog", { name: "İçtihat" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Kaynaklar" }));
     expect(screen.getByText(`⚖ ${KUNYE}`)).toBeTruthy();
     await gonder("Bu karara göre emsal göster.");
     expect(istemler).toHaveLength(1);
     expect(istemler[0]).toContain("kiracının itirazı yerindedir");
     expect(istemler[0]).toContain(KUNYE);
+    // the box was rebuilt when the conversation began: the sources open again on a press
+    if (!screen.queryByRole("button", { name: `Kararı kaldır: ${KUNYE}` })) fireEvent.click(screen.getByRole("button", { name: "Kaynaklar" }));
     fireEvent.click(screen.getByRole("button", { name: `Kararı kaldır: ${KUNYE}` }));
     expect(screen.queryByText(`⚖ ${KUNYE}`)).toBeNull();
     await gonder("Bir daha sor.");

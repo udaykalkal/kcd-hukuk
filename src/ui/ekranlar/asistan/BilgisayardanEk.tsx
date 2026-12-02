@@ -104,7 +104,7 @@ export function EkListesi({ ek }: { ek: BilgisayardanEk }) {
           {ek.ekler.map((e) => (
             <span key={e.ad} className="chip"><span>{e.ad}</span><button type="button" className="as2-x" aria-label={`Eki kaldır: ${e.ad}`} onClick={() => ek.kaldir(e.ad)}>×</button></span>
           ))}
-          <span className="small muted">Yazısı yapay zekâya gider; telefon ve T.C. numaraları gizlenir.</span>
+          <span className="small muted">Yazısı Asistan’a gider; telefon ve T.C. numaraları gizlenir.</span>
         </div>
       ) : null}
       {ek.hatalar.length > 0 ? <p className="err small" role="alert">{ek.hatalar.join(" ")}</p> : null}

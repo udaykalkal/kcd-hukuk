@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ayIzgarasi, gunAdi, gunEkle, gunMetni, haftaSirasi } from "../../../alan/takvim/sorgular";
-import { TUR_ADI, TUR_SIRASI, type TakvimOgesi } from "../../../alan/takvim/sorgular";
+import { type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { ListeKarti } from "../../ds";
 import { OgeDugmesi, OgeSatiri } from "./TakvimOge";
 
@@ -95,9 +95,6 @@ export function AyGorunumu({ t, ogeler, uyarilar, bugunIso, dar, onAc, onGun, on
           <button type="button" className="tkv-yeni-gun" onClick={() => onYeni(secili)}>Bu güne ekle</button>
         </>
       ) : null}
-      <ul className="tkv-aciklama" aria-label="Renklerin anlamı">
-        {TUR_SIRASI.map((tur) => <li key={tur} className={`tkv-t-${tur}`}><span className="tkv-nokta" />{TUR_ADI[tur]}</li>)}
-      </ul>
     </>
   );
 }

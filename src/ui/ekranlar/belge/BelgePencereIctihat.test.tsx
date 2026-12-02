@@ -50,6 +50,7 @@ function secimKoy(metin: string, dugum: Node | null) {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {

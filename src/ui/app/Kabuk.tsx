@@ -16,7 +16,7 @@ import { dosyaninMuvekkili } from "../ekranlar/ortak/KayitSecici";import { Oturu
 import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
-import { Ayirici, useBolme, useYogunluk, type AracDepo } from "../ds";
+import { Ayirici, ToastSaglayici, useBolme, useYogunluk, type AracDepo } from "../ds";
 import { useIctihatNabzi, useOturum, useSorgu } from "../kancalar";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
 import { tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
@@ -25,6 +25,7 @@ import { SAHTE_YAPI } from "../../cekirdek/yapi";
 import { AraPenceresi, type AraKomut } from "./AraPenceresi";
 import { YER_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
+import { useBelgeAdi } from "./belgeAdi";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { KisiAvatar } from "./KisiAvatar";
 import { Sayfa } from "./Sayfalar";
@@ -73,6 +74,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const kisiOnce = useRef(tercih.kisi);
 
   // "Yeni" opened from a dosya or müvekkil page starts with that record chosen
+  // on a document page the top bar names the document (its page title), not the place
+  const belgeAdi = useBelgeAdi((yer === "dosyalar" || yer === "belgeler") && belgeOku(adres) !== null);
   const kay = yer === "dosyalar" || yer === "muvekkiller" ? kayitOku(adres) : null;
   const rotaBaglami = useRef<YeniBaglami>({});
   // an open dosya brings its müvekkil too, so a form that asks for the client starts on it (context contract, R 8-A)
@@ -85,7 +88,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   }, []);
   const yeniErisimi = useMemo(() => ({ ac: yeniAc }), [yeniAc]);
   // the one "+ Yeni" of a screen (the bar's button and the phone's centre +) starts on the kind the screen is about (2.26)
-  const yerinKalemi = yer === "belgeler" ? "Belge" : yer === "mali" ? (durumOku(adres).sekme === "masraf" ? "Masraf" : "Tahsilat") : "";
+  const yerinKalemi = yer === "belgeler" ? "Belge" : yer === "mali" ? ({ masraf: "Masraf", anlasma: "Anlaşma" } as Record<string, string>)[durumOku(adres).sekme] ?? "Tahsilat" : "";
 
   // Chats and drafts live in memory on this computer; the session clears them on Çıkış, a change of person and after 30 days (B-31).
   const { cihazMetni, zamanKontrolu } = oturum.islem;
@@ -226,6 +229,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
 
   return (
     <YeniBaglam.Provider value={yeniErisimi}>
+      <ToastSaglayici>
       <div className={dar ? "app rail-min" : "app"} style={{ "--rail-w": `${rayBolme.durum.deger}px` } as CSSProperties}>
         <nav className="rail" aria-label="Ana menü">
           <div className="rail-top">
@@ -269,7 +273,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
         <Ayirici bolme={rayBolme} etiket="Menü genişliği" yon="sol" />
         <div className="shell-main">
           <header className="topbar">
-            <h1>{YER_ADI[yer]}</h1>
+            <h1>{belgeAdi || YER_ADI[yer]}</h1>
             <div className="tb-r">
               {cipler.map((c) => (
                 <button key={c.metin} type="button" className={c.uyari ? "chip warn lg sync" : "chip lg sync"} onClick={() => git("ayarlar")}>
@@ -334,6 +338,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       {cikis ? <EkranKilidi cik={cikis} /> : null}
       <KomutBildirimi />
       <YeniMenu acik={yeni} baslangic={yeniKalem} baglam={yeniBaglami} simdi={simdi} onKapat={() => setYeni(false)} />
+      </ToastSaglayici>
     </YeniBaglam.Provider>
   );
 }

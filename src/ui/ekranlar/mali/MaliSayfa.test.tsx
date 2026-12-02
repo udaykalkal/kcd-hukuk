@@ -28,23 +28,45 @@ const ac = (t: SahteOturum) =>
       <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
     </OturumSaglayici>,
   );
+/** The page has no add button of its own (19-UB-13): the shell's Yeni, the kind's tile, then the müvekkil is chosen ("Neyle ilgili?"). */
+async function yeniForm(kalem: string, ad: string): Promise<HTMLElement> {
+  fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
+  const pen = await screen.findByRole("dialog", { name: "Yeni" });
+  // the shell starts on the kind the tab is about (Gelir: Tahsilat, Masraf: Masraf, Anlaşmalar: Anlaşma); otherwise the lawyer presses the tile
+  if (!within(pen).queryByRole("form", { name: ad })) {
+    const degistir = within(pen).queryByRole("button", { name: "Türü değiştir" });
+    if (degistir) fireEvent.click(degistir);
+    fireEvent.click(within(pen).getByRole("button", { name: kalem }));
+  }
+  const kutu = within(pen).getByRole("combobox", { name: "Neyle ilgili?" });
+  fireEvent.change(kutu, { target: { value: "M-0001" } });
+  fireEvent.click(within(await within(pen).findByRole("listbox")).getAllByRole("option")[0] as HTMLElement);
+  return within(pen).getByRole("form", { name: ad });
+}
 const gelirSatirlari = (t: SahteOturum, sekme: string) => t.sheets.hucreler(SAHTE_DOSYA.gelir ?? "", sekme) as string[][];
 
 describe("Mali", () => {
-  it("not connected: the add button is closed with its reason and nothing is invented", () => {
+  it("not connected: the page says so, has no add button of its own, and nothing is invented", () => {
     ac(sahteOturum());
-    const d = screen.getByRole("button", { name: /Tahsilat ekle/ }) as HTMLButtonElement;
-    expect(d.disabled).toBe(true);
-    expect(d.title).toBe("Önce büro kayıtlarına bağlanın");
+    expect(screen.queryByRole("button", { name: /(Tahsilat|Masraf|Anlaşma) ekle/ })).toBeNull();
     expect(screen.getByText("Önce büro kayıtlarına bağlanın.")).toBeTruthy();
+  });
+
+  it("19-SB-03: one add button per page: none of the three tabs has its own, the shell's Yeni is the one", async () => {
+    const t = await hazir();
+    ac(t);
+    for (const sekme of ["Gelir", "Masraf", "Anlaşmalar"]) {
+      fireEvent.click(await screen.findByRole("tab", { name: sekme }));
+      expect(screen.queryByRole("button", { name: /(Tahsilat|Masraf|Anlaşma) ekle/ })).toBeNull();
+    }
+    expect(document.querySelector(".page.mali button[aria-label='Yeni']")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Yeni" }).length).toBeGreaterThan(0);
   });
 
   it("a payment typed as the lawyer reads it is written as kuruş and shows in the ledger", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
-    const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
-    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
+    const f = await yeniForm("Tahsilat", "Tahsilat ekle");
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
     fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
     await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
@@ -55,9 +77,7 @@ describe("Mali", () => {
   it("an amount that is not one stays in the form with the words, and nothing is written", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
-    const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
-    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
+    const f = await yeniForm("Tahsilat", "Tahsilat ekle");
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "abc" } });
     fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
     expect(await within(f).findByRole("alert")).toBeTruthy();
@@ -68,9 +88,7 @@ describe("Mali", () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Anlaşmalar" }));
-    fireEvent.click(screen.getByRole("button", { name: /Anlaşma ekle/ }));
-    const f = await screen.findByRole("dialog", { name: "Anlaşma ekle" });
-    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
+    const f = await yeniForm("Anlaşma", "Anlaşma ekle");
     fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
     fireEvent.change(within(f).getByLabelText("Taksit sayısı"), { target: { value: "3" } });
     fireEvent.click(within(f).getByRole("button", { name: "Anlaşmayı kaydet" }));
@@ -91,9 +109,7 @@ describe("Mali", () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Anlaşmalar" }));
-    fireEvent.click(screen.getByRole("button", { name: /Anlaşma ekle/ }));
-    const f = await screen.findByRole("dialog", { name: "Anlaşma ekle" });
-    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    const f = await yeniForm("Anlaşma", "Anlaşma ekle");
     fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
     fireEvent.change(within(f).getByLabelText("Taksit sayısı"), { target: { value: "3" } });
     fireEvent.click(within(f).getByRole("button", { name: "Anlaşmayı kaydet" }));
@@ -112,9 +128,7 @@ describe("Mali", () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Masraf" }));
-    fireEvent.click(screen.getByRole("button", { name: /Masraf ekle/ }));
-    const f = await screen.findByRole("dialog", { name: "Masraf ekle" });
-    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
+    const f = await yeniForm("Masraf", "Masraf ekle");
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "450,00" } });
     fireEvent.click(within(f).getByRole("button", { name: "Masrafı kaydet" }));
     await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.masraf ?? "", "MASRAF DEFTERİ")).toHaveLength(3));
@@ -124,9 +138,7 @@ describe("Mali", () => {
   it("U26: a ledger row is removed only from its ⋯ menu, the Durum column and the privacy sentence's text are not in the way", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
-    const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
-    fireEvent.change(within(f).getByLabelText("Müvekkil"), { target: { value: "M-0001" } }); // no client is ever chosen for the lawyer
+    const f = await yeniForm("Tahsilat", "Tahsilat ekle");
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
     fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
     await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
@@ -135,8 +147,25 @@ describe("Mali", () => {
     expect(screen.queryByRole("button", { name: "Sil" })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: "Durum" })).toBeNull();
     expect(screen.queryByText("Tutarlar bu ekranda kalır, modele gitmez.")).toBeNull();
-    expect(screen.getByRole("img", { name: "Tutarlar bu ekranda kalır, modele gitmez." })).toBeTruthy();
+    // 19-F2 (point 9): no lone lock icon; the sentence is the period select's hover text
+    expect(screen.queryByRole("img", { name: "Tutarlar bu ekranda kalır, modele gitmez." })).toBeNull();
+    expect(screen.getAllByTitle("Tutarlar bu ekranda kalır, modele gitmez.").length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: /tahsilatı işlemleri$/ })[0] as HTMLElement);
     expect(await screen.findByRole("menuitem", { name: "Sil…" })).toBeTruthy();
+  });
+
+  it("19-SB-06: removing a payment ends in a red button that names the thing (\"Tahsilatı sil\"), not a plain \"Sil\"", async () => {
+    const t = await hazir();
+    ac(t);
+    const f = await yeniForm("Tahsilat", "Tahsilat ekle");
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
+    await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /tahsilatı işlemleri$/ }))[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Sil…" }));
+    const p = await screen.findByRole("dialog", { name: "Tahsilatı sil" });
+    expect(within(p).queryByRole("button", { name: "Sil" })).toBeNull();
+    expect(within(p).getByRole("button", { name: "Tahsilatı sil" }).className).toContain("danger");
   });
 });

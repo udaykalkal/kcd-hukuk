@@ -91,7 +91,8 @@ test("FOTO: ofiste üye kendi fotoğrafını kaydeder ve görür; başkasınınk
   const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "canli", dosya: "bag", araliklar: ["'EKİP'!A1:E3"] })).json()).degerler[0];
   // the page writes the cell as E2:F2
   assert.equal((await yaz("uye@example.test", [{ aralik: "'EKİP'!E2:F2", degerler: [[foto]] }])).status, 200);
-  assert.equal((await oku())[1][4], foto);
+  // 19-S-05: the picture is kept as its own record and the cell holds the reference (this replaces `assert.equal(cell, foto)`)
+  assert.match((await oku())[1][4], /^foto:[A-Za-z0-9_-]{8,40}$/);
   // another person's row, another field, two records, svg: refused, nothing changes
   const once = JSON.stringify(await oku());
   for (const y of [

@@ -86,6 +86,7 @@ describe("Asistan through the session (Y-50)", () => {
       durum: async () => (cagri.push("durum"), { ok: true, deger: { kendi: { id: "k1", ad: "", saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" }, ofis: null, kendiListe: [], ofisListe: [], azami: 3, yonetici: false, saglayicilar: [] } }),
       koy: async (a, k, se) => (cagri.push(`koy:${k}:${a.length}:${se?.saglayici ?? "-"}`), { ok: true, deger: { id: "k2", ad: se?.ad ?? "", saglayici: se?.saglayici ?? "", model: "", son4: a.slice(-4), tarih: "2026-11-24" } }),
       sil: async (k, id) => (cagri.push(`sil:${k}:${id ?? "-"}`), { ok: true, deger: undefined }),
+      yenile: async (id, a, k) => (cagri.push(`yenile:${k}:${id}:${a.length}`), { ok: true, deger: null }),
       modeller: async () => (cagri.push("modeller"), { ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b"], eforlar: ["low", "high"], gruplar: [] } }),
       dene: async (se) => (cagri.push(`dene:${se.model ?? "-"}:${se.efor ?? "-"}`), { ok: true, deger: { model: se.model ?? "" } }),
     };
@@ -93,12 +94,13 @@ describe("Asistan through the session (Y-50)", () => {
     expect(await oturum.anahtarDurumu()).toMatchObject({ ok: true, deger: { kendi: { son4: "ABCD" } } });
     expect(await oturum.anahtarKoy("  sk-ant-deneme-anahtari-0001-WXYZ  ", "kendi", { saglayici: "anthropic" })).toMatchObject({ ok: true, deger: { son4: "WXYZ", saglayici: "anthropic" } });
     expect(await oturum.anahtarSil("ofis", "k2")).toEqual({ ok: true, deger: undefined });
+    expect(await oturum.anahtarYenile("k2", "  yeni-anahtar-0002  ", "ofis")).toEqual({ ok: true, deger: null });
     expect(await oturum.modelSecenekleri()).toMatchObject({ ok: true, deger: { modeller: ["a", "b"] } });
     await oturum.modelSecimiYaz({ model: "b" });
     await oturum.modelSecimiYaz({ efor: "low" });
     expect(oturum.al().modelSecimi).toEqual({ model: "b", efor: "low" });
     await oturum.anahtarDene();
-    expect(cagri).toEqual(["durum", "koy:kendi:32:anthropic", "sil:ofis:k2", "modeller", "dene:b:low"]);
+    expect(cagri).toEqual(["durum", "koy:kendi:32:anthropic", "sil:ofis:k2", "yenile:ofis:k2:17", "modeller", "dene:b:low"]);
     const yok = await kur();
     expect(await yok.oturum.anahtarDurumu()).toEqual({ ok: false, kod: "anahtar_yok" });
   });
@@ -127,6 +129,7 @@ describe("Asistan through the session (Y-50)", () => {
       durum: async () => ({ ok: false, kod: "anahtar_yok" }),
       koy: async () => ({ ok: true, deger: null }),
       sil: async () => ({ ok: true, deger: undefined }),
+      yenile: async () => ({ ok: true, deger: null }),
       modeller: async () => ({ ok: true, deger: { saglayici: "nvidia", varsayilan: "m1", modeller: ["m1"], eforlar: [], gruplar } }),
       dene: async (se) => ({ ok: true, deger: { model: `${se.anahtar}|${se.model}` } }),
     };
@@ -169,5 +172,52 @@ describe("privacy gate through the session (audit M-04)", () => {
     expect(gidenler[0]).not.toContain("0006 1005");
     expect(gidenler[0]).not.toContain("123 45 67");
     expect(s).toEqual({ ok: true, deger: { metin: "Ödeme TR33 0006 1005 1978 6457 8413 26 hesabına, arama 0532 123 45 67 numarasına.", model: expect.any(String) } });
+  });
+});
+
+describe("19-KS-01: the page sends the role (C-rol)", () => {
+  const ROLLER = JSON.stringify({ roller: [{ id: "hizli", ad: "Hızlı", varsayilanEfor: "ise_gore", adaylar: [{ saglayici: "anthropic", model: "claude-a", ucretli: false }] }, { id: "ayrintili", ad: "Ayrıntılı", varsayilanEfor: "high", adaylar: [{ saglayici: "anthropic", model: "claude-b", ucretli: true }] }] });
+  async function kurRol(rolAyari: string | null) {
+    const sheets = sheetsSahte();
+    sahteOfisKur(sheets, []);
+    const depo = depoSahte();
+    await isaretciSec(depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+    const secenekler: Record<string, unknown>[] = [];
+    let n = 0;
+    const oturum = oturumKur({ depo, sheets: async () => sheets, simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => `u${++n}`, cihaz: "test", kimlik: async () => "ayse@example.test", otomatikBaglan: true, model: () => ({ sample: async (_i: string, se: unknown) => (secenekler.push(se as Record<string, unknown>), { text: "ok", model: "claude-b", rolAdi: "Ayrıntılı", yedek: true }) }) });
+    await oturum.ac();
+    if (rolAyari !== null) expect((await oturum.komut("ayarYaz", { komutId: "r1", anahtar: "asistanModelleri", deger: rolAyari })).yanit).toMatchObject({ durum: "yazildi" });
+    return { oturum, secenekler };
+  }
+
+  it("a chosen role is the only thing named; the answer's role name and spare flag are kept for the screen", async () => {
+    const { oturum, secenekler } = await kurRol(ROLLER);
+    await oturum.modelSecimiYaz({ model: "rol:ayrintili", efor: "low", anahtar: "ofis:eski" });
+    const s = await oturum.modelSor({ is: "cevap", soru: "Soru", belgeler: [] });
+    expect(secenekler.at(-1)).toEqual({ modelTier: "default", rol: "ayrintili", effort: "low" });
+    expect(s).toMatchObject({ ok: true, deger: { model: "claude-b", rolAdi: "Ayrıntılı", yedek: true } });
+    if (!s.ok) return;
+    expect(oturum.yanitRolu(s.deger.iz)).toEqual({ model: "claude-b", rolAdi: "Ayrıntılı", yedek: true });
+    expect(oturum.yanitRolu("bilinmeyen")).toBeNull();
+  });
+
+  it("a role the office no longer has is never sent: the first role stands in, and with no roles the old request stays", async () => {
+    const { oturum, secenekler } = await kurRol(ROLLER);
+    await oturum.modelSecimiYaz({ model: "rol:silinmis" });
+    await oturum.modelSor({ is: "cevap", soru: "Soru", belgeler: [] });
+    expect(secenekler.at(-1)).toEqual({ modelTier: "default", rol: "hizli" });
+    const yok = await kurRol(null);
+    await yok.oturum.modelSecimiYaz({ model: "rol:hizli" });
+    await yok.oturum.modelSor({ is: "cevap", soru: "Soru", belgeler: [] });
+    expect(yok.secenekler.at(-1)).toEqual({ modelTier: "default" });
+  });
+
+  it("nothing chosen under the new roles setting uses the first role; the person's own key or model is exactly today's request", async () => {
+    const { oturum, secenekler } = await kurRol(ROLLER);
+    await oturum.modelSor({ is: "cevap", soru: "Soru", belgeler: [] });
+    expect(secenekler.at(-1)).toEqual({ modelTier: "default", rol: "hizli" });
+    await oturum.modelSecimiYaz({ model: "meta/llama-x", anahtar: "kendi:a1", efor: "" });
+    await oturum.modelSor({ is: "cevap", soru: "Soru", belgeler: [] });
+    expect(secenekler.at(-1)).toEqual({ modelTier: "default", model: "meta/llama-x", anahtar: "kendi:a1" });
   });
 });

@@ -1,13 +1,14 @@
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
+import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { paraBicimle } from "../../ds";
 import type { BilgiAlani } from "./DosyaBilgiler";
 import { KARSI, MERCI } from "./dosyaTur";
 
 /**
  * The fields of the Bilgiler tab: only what the header does not already say (kayıt no, the parties' short form, court,
- * esas, durum, büro and sorumlu are up there). The sheet's own stage text stays here, never in the stepper.
+ * esas, durum, büro and sorumlu are up there).
  */
-export function bilgiBolumleri(tur: DosyaTur, satir: Record<string, string>): { baslik: string; alanlar: BilgiAlani[] }[] {
+export function bilgiBolumleri(tur: DosyaTur, satir: Record<string, string>, _asamaAdi: string): { baslik: string; alanlar: BilgiAlani[] }[] {
   const h = (alan: string): string => satir[alan] ?? "";
   const para = (alan: string): string => (h(alan).trim() ? `${paraBicimle(h(alan))} TL` : "");
   return [
@@ -20,7 +21,7 @@ export function bilgiBolumleri(tur: DosyaTur, satir: Record<string, string>): { 
         ...(tur === "icra" || tur === "arabuluculuk"
           ? [{ etiket: tur === "icra" ? "Takip türü" : "Uyuşmazlık türü", deger: h("konu") }, { etiket: "Konu", deger: h("konuMetni") }]
           : [{ etiket: "Konu", deger: h("konu") }]),
-        { etiket: "Hangi aşamada", deger: h("asama") },
+        // the stage is said once, above the tabs and in the Özet rail (point 9): not repeated here
         { etiket: "Süreli iş", deger: h("sureli") },
         { etiket: "Bağlı dosya", deger: h("bagli") },
         { etiket: "Önceki dosya", deger: h("onceki") },
@@ -29,9 +30,9 @@ export function bilgiBolumleri(tur: DosyaTur, satir: Record<string, string>): { 
     {
       baslik: "Taraflar",
       alanlar: [
-        { etiket: "Müvekkil", deger: h("muvekkil"), alan: "muvekkil" },
+        { etiket: "Müvekkil", deger: gorunenTaraf(h("muvekkil")), alan: "muvekkil" },
         { etiket: tur === "arabuluculuk" ? "Sıfat" : "Müvekkilin sıfatı", deger: h("sifat"), alan: "sifat" },
-        { etiket: KARSI[tur], deger: h("karsi"), alan: "karsi", uzun: true },
+        { etiket: KARSI[tur], deger: gorunenTaraf(h("karsi")), alan: "karsi", uzun: true },
         { etiket: "Karşı vekil", deger: h("karsiVekil") },
       ],
     },

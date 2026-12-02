@@ -33,7 +33,16 @@
 .dyh-olgu > .kapsul + span::before { content: none; }
 .dyh-not { margin: 0; }
 
-/* the next action: one list card, one row (the kind's bar, the words, then the capsule or the action); the words wrap, never cut */
+/* the one line above the tabs: the stage as words, then what comes next (the full rail is in the Özet tab) */
+.dyh-satir { margin: 0; color: var(--ink-2); font-size: var(--fs-14); line-height: 1.6; min-width: 0; }
+.dyh-asama { color: var(--ink-3); }
+.dyh-siradaki { display: inline; }
+.dyh-siradaki .kapsul, .dyh-siradaki .ke-eylem { margin-left: var(--s-1); vertical-align: middle; }
+.dyh-asama + .dyh-siradaki::before { content: "·"; margin: 0 var(--s-2); color: var(--ink-3); }
+.dyh-ne { overflow-wrap: anywhere; }
+.dyh-bekliyor .dyh-ne { font-weight: var(--w-600); color: var(--ink); }
+
+/* (older) the next action: one list card, one row (the kind's bar, the words, then the capsule or the action); the words wrap, never cut */
 .dyh-sira .ls-t, .dyh-sira .ls-a { white-space: normal; overflow-wrap: anywhere; }
 .dyh-siradaki .ke-eylem { margin-left: 0; }
 .dyh-siradaki .ke-sonuc { background: var(--tint); color: var(--accent); height: 28px; padding: 0 12px; font-size: var(--fs-13); font-weight: var(--w-600); border-radius: var(--r-pill); }
@@ -42,26 +51,26 @@
 
 /* the stepper: a white card; small circles joined by a 2 px line; done = accent with a tick, current = accent ring, later = grey.
    The steps share the width and their words wrap, so the last step is never cut */
-.dyh .dy-asama { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); padding: var(--s-3) var(--s-2); }
-.dyh .dy-adimlar { flex-wrap: nowrap; gap: 0; align-items: flex-start; }
-.dyh .dy-adim { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; gap: 6px; position: relative; font-size: var(--fs-12); line-height: 1.25; color: var(--ink-3); text-align: center; white-space: normal; overflow-wrap: anywhere; padding: 0 2px; }
-.dyh .dy-adim + .dy-adim::before { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 2px; background: var(--fill); z-index: 0; }
-.dyh .dy-bitti + .dy-adim::before, .dyh .dy-bitti + .dy-simdi::before { background: var(--accent-fill); }
-.dyh .dy-nokta { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); box-shadow: 0 0 0 3px var(--surface); }
-.dyh .dy-bitti .dy-nokta { background: var(--accent-fill); color: var(--on-fill); }
-.dyh .dy-bitti .dy-nokta .ic { stroke-width: 2.4; width: 12px; height: 12px; }
-.dyh .dy-simdi .dy-nokta { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-fill), 0 0 0 3px var(--surface); }
-.dyh .dy-simdi { color: var(--ink); font-weight: var(--w-600); }
-.dyh .dy-simdi .dy-ad { background: none; padding: 0; color: var(--ink); }
-.dyh .dy-bitti { color: var(--ink-2); }
+.dy-asama-yer .dy-asama { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); padding: var(--s-3) var(--s-2); }
+.dy-asama-yer .dy-adimlar { flex-wrap: nowrap; gap: 0; align-items: flex-start; }
+.dy-asama-yer .dy-adim { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; gap: 6px; position: relative; font-size: var(--fs-12); line-height: 1.25; color: var(--ink-3); text-align: center; white-space: normal; overflow-wrap: anywhere; padding: 0 2px; }
+.dy-asama-yer .dy-adim + .dy-adim::before { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 2px; background: var(--fill); z-index: 0; }
+.dy-asama-yer .dy-bitti + .dy-adim::before, .dy-asama-yer .dy-bitti + .dy-simdi::before { background: var(--accent-fill); }
+.dy-asama-yer .dy-nokta { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); box-shadow: 0 0 0 3px var(--surface); }
+.dy-asama-yer .dy-bitti .dy-nokta { background: var(--accent-fill); color: var(--on-fill); }
+.dy-asama-yer .dy-bitti .dy-nokta .ic { stroke-width: 2.4; width: 12px; height: 12px; }
+.dy-asama-yer .dy-simdi .dy-nokta { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-fill), 0 0 0 3px var(--surface); }
+.dy-asama-yer .dy-simdi { color: var(--ink); font-weight: var(--w-600); }
+.dy-asama-yer .dy-simdi .dy-ad { background: none; padding: 0; color: var(--ink); }
+.dy-asama-yer .dy-bitti { color: var(--ink-2); }
 /* a step that can be set: reads like the others, shows that it can be pressed */
-.dyh .btn.dy-ad-sec { border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; min-height: 24px; }
+.dy-asama-yer .btn.dy-ad-sec { border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; min-height: 24px; }
 @media (hover: hover) and (pointer: fine) {
-  .dyh .btn.dy-ad-sec:hover { color: var(--accent); text-decoration-style: solid; }
+  .dy-asama-yer .btn.dy-ad-sec:hover { color: var(--accent); text-decoration-style: solid; }
 }
-.dyh .btn.dy-ad-sec:focus-visible { color: var(--accent); text-decoration-style: solid; }
-.dyh .dy-asama-bos .dy-adim { opacity: .7; }
-.dyh .dy-asama-not { padding: var(--s-1) var(--s-2) 0; }
+.dy-asama-yer .btn.dy-ad-sec:focus-visible { color: var(--accent); text-decoration-style: solid; }
+.dy-asama-yer .dy-asama-bos .dy-adim { opacity: .7; }
+.dy-asama-yer .dy-asama-not { padding: var(--s-1) var(--s-2) 0; }
 
 /* a section of a record page (ds/Bolum.tsx): the list card with its buttons in the header; text and grey lines sit inset */
 .bl .lk-h { align-items: center; min-height: 44px; padding-bottom: var(--s-1); }
@@ -75,11 +84,11 @@
 .bl-bos { margin: 0; color: var(--ink-3); font-size: var(--fs-14); }
 
 .dy-bilgi-sekme .insp-b { padding: 0; overflow: visible; }
-.dy-bilgi-sekme { max-width: 760px; }
-/* the facts as Apple's grouped rows: label grey at the left, value at the right; on a phone the value sits under the label */
+.dy-bilgi-sekme { max-width: 640px; }
+/* the facts as Apple's grouped rows: label grey and value next to it, both at the left in a narrow column; on a phone the value sits under the label */
 .dy-bilgi-sekme .kv { grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); }
 .dy-bilgi-sekme .kv > dt { color: var(--ink-3); font-size: var(--fs-14); padding: 10px 0; line-height: 1.3; }
-.dy-bilgi-sekme .kv > dd { justify-content: flex-end; text-align: right; padding: 10px 0; overflow-wrap: anywhere; }
+.dy-bilgi-sekme .kv > dd { justify-content: flex-start; text-align: left; padding: 10px 0; overflow-wrap: anywhere; }
 @media (max-width: 599px) {
   .dy-bilgi-sekme .kv { grid-template-columns: minmax(0, 1fr); }
   .dy-bilgi-sekme .kv > dt { padding: 10px 0 0; font-size: var(--fs-sub); border-top: var(--hair) solid var(--line); }
@@ -92,9 +101,14 @@
 @media (max-width: 599px) {
   /* the Drive link is also in the ⋯ menu; the header keeps one short row of buttons */
   .dyh-drive { display: none; }
+  /* the stage rail: the current stage keeps its name, the others are dots; a stage that can be set is still pressed on its dot (19-UA-02e) */
+  .dy-asama-yer .dy-adim { min-height: var(--h-touch); }
+  .dy-asama-yer .dy-adim:not(.dy-simdi) .dy-ad { display: block; width: 0; height: 0; overflow: hidden; padding: 0; }
+  .dy-asama-yer .dy-adim:not(.dy-simdi) .btn.dy-ad-sec { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; overflow: hidden; text-indent: -200vw; text-decoration: none; }
+  .dy-asama-yer .dy-nokta { pointer-events: none; }
   .dyh-araclar { margin-left: 0; justify-content: flex-start; }
-  .dyh .dy-adim { font-size: 10.5px; letter-spacing: -0.01em; }
-  .dyh .dy-adim .dy-ad { overflow-wrap: normal; padding: 0; }
+  .dy-asama-yer .dy-adim { font-size: 10.5px; letter-spacing: -0.01em; }
+  .dy-asama-yer .dy-adim .dy-ad { overflow-wrap: normal; padding: 0; }
   .bl .ls-a { white-space: normal; overflow-wrap: anywhere; }
 }
 
@@ -106,3 +120,11 @@
 .dyh-bolunmus { display: inline-flex; align-items: center; gap: 1px; }
 .dyh-bolunmus > .dyh-ana:not(:only-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .dyh-bolunmus > .dyh-ek { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+/* the file tabs on a phone: the first four in the row, the rest under "Diğer ▾"; nothing is cut at the edge */
+.dy-sekme-sira { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }
+.dy-sekme-sira > .segment { flex: 0 1 auto; min-width: 0; }
+.dy-diger { flex: none; color: var(--ink-2); font-weight: var(--w-500); }
+.dy-gecmis { display: flex; flex-direction: column; gap: var(--s-2); }
+.dy-gecmis-ust { display: flex; justify-content: flex-end; }
+

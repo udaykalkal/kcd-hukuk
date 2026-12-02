@@ -4,9 +4,12 @@ import { belgeOzu } from "../../../servis/belgeOzu";
 import { EkDosyasi } from "./EkDosyasi";
 import { DosyaIncelemesi } from "./DosyaIncelemesi";
 import { devamTaslagi, surumEkle, taslakBul, taslakYaz } from "./taslakDurum";
+import { DosyaAlani } from "../../ds";
+import { BolumKabi } from "./BolumKabi";
 
 /** External events are recorded by the lawyer with an artifact or receipt reference. */
-export function BelgeIsAkisi({ taslak: t, kim, zaman }: { taslak: Taslak; kim: string; zaman: string }) {
+export function BelgeIsAkisi({ taslak: t, kim, zaman, bolum }: { taslak: Taslak; kim: string; zaman: string; /** Only this part, drawn plainly in its own window (the document window's ⋯ menu); absent: the whole workflow on one page. */ bolum?: "tur" | "inceleme" | "bagli" | "ekler" | "karsilastir" | "notlar" }) {
+  const goster = (b: NonNullable<typeof bolum>) => !bolum || bolum === b;
   const aile = belgeAilesi(t);
   const adimlar = AKISLAR[aile].slice(1);
   const icerik = akisIcerigi(t);
@@ -83,6 +86,7 @@ export function BelgeIsAkisi({ taslak: t, kim, zaman }: { taslak: Taslak; kim: s
   }
   return (
     <section className="bw-form belge-akisi" aria-label="Belgenin iş akışı">
+      {goster("tur") ? (<>
       <label>
         Belge türü
         <select
@@ -113,17 +117,18 @@ export function BelgeIsAkisi({ taslak: t, kim, zaman }: { taslak: Taslak; kim: s
           </p>
         </details>
       )}
-      {siradaki && (
+      </>) : null}
+      {goster("inceleme") && siradaki && (
         <>
           <label>
             {kanitGerek ? "Belge / makbuz referansı" : "İnceleme notu (isteğe bağlı)"}
             <input className="input" value={not} onChange={(e) => setNot(e.target.value)} />
           </label>
           {kanitGerek && (
-            <label>
-              Kayda bağlanacak nüsha (isteğe bağlı)
-              <input type="file" disabled={bekle} onChange={(e) => setKanit(e.target.files?.[0] ?? null)} />
-            </label>
+            <div>
+              <span className="small">Kayda bağlanacak nüsha (isteğe bağlı)</span>
+              <DosyaAlani id="isa-kanit" etiket="Kayda bağlanacak nüsha" dosya={kanit} onDegis={setKanit} devreDisi={bekle} />
+            </div>
           )}
           {bosluk && siradaki === "Onaylandı" && <p>Açık alanları doldurduktan sonra onaylayabilirsiniz.</p>}
           <button
@@ -138,13 +143,13 @@ export function BelgeIsAkisi({ taslak: t, kim, zaman }: { taslak: Taslak; kim: s
           </button>
         </>
       )}
-      {t.oncekiBelge && (
+      {goster("tur") && t.oncekiBelge && (
         <p>
           Önceki belge · {t.oncekiBelge.ad} · v{t.oncekiBelge.surum}
         </p>
       )}
-      <details>
-        <summary>Bağlı yeni belge oluştur</summary>
+      {goster("bagli") ? (
+      <BolumKabi baslik="Bağlı yeni belge oluştur" duz={bolum !== undefined}>
         <label>
           Yeni belgenin adı
           <input
@@ -167,10 +172,12 @@ export function BelgeIsAkisi({ taslak: t, kim, zaman }: { taslak: Taslak; kim: s
         >
           Yeni çalışmayı aç
         </button>
-      </details>
-      {(aile === "ek" || aile === "dilekce") && <EkDosyasi dosya={t.dosyaNo} />}
-      <DosyaIncelemesi t={t} kim={kim} zaman={zaman} />
-      {!t.asil && (
+      </BolumKabi>
+      ) : null}
+      {goster("ekler") && (aile === "ek" || aile === "dilekce") && <EkDosyasi dosya={t.dosyaNo} duz={bolum !== undefined} />}
+      {goster("karsilastir") && <DosyaIncelemesi t={t} kim={kim} zaman={zaman} {...(bolum === "karsilastir" ? { bolum } : {})} />}
+      {goster("notlar") && bolum === "notlar" && <DosyaIncelemesi t={t} kim={kim} zaman={zaman} bolum="notlar" />}
+      {goster("tur") && !t.asil && (
         <details>
           <summary>Antet</summary>
           <label>
@@ -187,7 +194,7 @@ export function BelgeIsAkisi({ taslak: t, kim, zaman }: { taslak: Taslak; kim: s
         </details>
       )}
       {hata && <p role="alert">{hata}</p>}
-      {gecmis.length > 0 && (
+      {goster("inceleme") && gecmis.length > 0 && (
         <ol>
           {[...gecmis].reverse().map((k, i) => (
             <li key={i}>

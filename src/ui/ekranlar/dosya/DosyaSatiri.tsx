@@ -1,4 +1,4 @@
-import { derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
+import { derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, type Satir } from "../../../alan/dosya/sorguListe";
 import { adlandirilanAsama } from "../../../alan/dosya/sorguAsama";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { KisiAvatar } from "../../app/KisiAvatar";
@@ -7,8 +7,42 @@ import type { Sekme } from "./listeAdres";
 
 /** The rows of the Dosyalar list: one look for a dosya or a müvekkil wherever it is listed (the list, a client's page). */
 
-/** The tone of each kind of dosya: the bar of its row (Gül is arabuluculuk everywhere). */
-const SEKME_TON: Record<Sekme, Ton> = { Davalar: "deniz", İcra: "kum", Soruşturma: "yaprak", Arabuluculuk: "gul" };
+/**
+ * The rail of a row says one thing: the state, and only when it is not the ordinary one. A running dosya and an active client
+ * have no rail; a decided, appealed or closed dosya and a pasif or aday client have one, named once in the legend under the list bar.
+ */
+export type SeritTonu = "yaprak" | "kum" | "tas";
+const kucukTr = (s: string | undefined): string => (s ?? "").trim().toLocaleLowerCase("tr");
+
+export function dosyaSerit(durum: string | undefined): SeritTonu | null {
+  if (kucukTr(durum) === "") return null;
+  const t = durumTonu(durum);
+  return t === "yaprak" || t === "kum" || t === "tas" ? t : null;
+}
+
+export function muvekkilSerit(durum: string | undefined): SeritTonu | null {
+  const d = kucukTr(durum);
+  if (d.includes("pasif")) return "tas";
+  if (d.includes("aday")) return "kum";
+  return null;
+}
+
+const DOSYA_SERIT_ADI: Record<SeritTonu, string> = { yaprak: "Karara çıktı", kum: "Kanun yolunda", tas: "Kapandı" };
+const MUVEKKIL_SERIT_ADI: Partial<Record<SeritTonu, string>> = { kum: "Aday", tas: "Pasif" };
+const SERIT_SIRASI: readonly SeritTonu[] = ["yaprak", "kum", "tas"];
+
+/** The one legend of the rails, for the states that are on the page; nothing when no row has a rail. */
+export function SeritAciklamasi({ durumlar, muvekkil = false }: { durumlar: readonly (string | undefined)[]; muvekkil?: boolean }) {
+  const var_ = new Set(durumlar.map((d) => (muvekkil ? muvekkilSerit(d) : dosyaSerit(d))));
+  const adlar = muvekkil ? MUVEKKIL_SERIT_ADI : DOSYA_SERIT_ADI;
+  const ogeler = SERIT_SIRASI.filter((t) => var_.has(t) && adlar[t]);
+  if (ogeler.length === 0) return null;
+  return (
+    <ul className="dl2-aciklama" aria-label="Renklerin anlamı">
+      {ogeler.map((t) => <li key={t}><span className={`dl2-nokta dl2-d-${t}`} aria-hidden="true" />{adlar[t]}</li>)}
+    </ul>
+  );
+}
 
 /** What the "sonraki" capsule is on each kind of dosya. */
 const SEKME_TUR: Record<Sekme, DosyaTur> = { Davalar: "dava", İcra: "icra", Soruşturma: "sorusturma", Arabuluculuk: "arabuluculuk" };
@@ -31,7 +65,8 @@ function SagKapsul({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string 
   const asama = adlandirilanAsama(SEKME_TUR[sekme], { durum: r.durum ?? "", asama: r.asama ?? "" });
   // a short capsule, as in the samples ("Yarın 10:55"): the dosya's own kind word goes, the day of a waiting hearing moves to the second line
   const etiket = OGE_ETIKET[sekme];
-  const asamaKapsul = asama ? <Kapsul ton="tas">{asama}</Kapsul> : null;
+  // "Kapandı" once per row: a stage word that says what the status says is not drawn twice
+  const asamaKapsul = asama && !(r.durum && kucukTr(asama) === kucukTr(r.durum)) ? <Kapsul ton="tas">{asama}</Kapsul> : null;
   if (o.ana) return <>{asamaKapsul}<Kapsul ton={o.ton}>{etiket && o.ana.startsWith(`${etiket} `) ? o.ana.slice(etiket.length + 1) : o.ana}</Kapsul></>;
   if (r.durum && !derdestMi(r.durum)) return <>{asamaKapsul}<Kapsul ton={durumTonu(r.durum)}>{r.durum}</Kapsul></>;
   return asamaKapsul;
@@ -49,7 +84,8 @@ const adres = (r: Satir, muvekkil: boolean): string | undefined => (r.kayit ? `#
 
 /** `bugunIso` carries the hour when the page has it ("2026-11-25T15:00"), so a hearing that has passed waits for its result. */
 export function SatirGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
-  return <ListeSatiri ton={SEKME_TON[sekme]} baslik={dosyaBasligi(r)} alt={alt(r, sekme, bugunIso)} sag={<Sag r={r} sekme={sekme} zaman={bugunIso} />} href={adres(r, false)} />;
+  // point 9: the state is said once, by the capsule (or the line under the title); no rail repeats it
+  return <ListeSatiri ton="tas" sinif="ls-serit-yok" baslik={dosyaBasligi(r)} alt={alt(r, sekme, bugunIso)} sag={<Sag r={r} sekme={sekme} zaman={bugunIso} />} href={adres(r, false)} />;
 }
 
 /** The same dosya as a card of the card view: bar, title, second line, capsule. */
@@ -62,7 +98,8 @@ export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bu
     </>
   );
   const href = adres(r, false);
-  return href ? <a className={`dd-kart t-${SEKME_TON[sekme]}`} href={href}>{ic}</a> : <div className={`dd-kart t-${SEKME_TON[sekme]}`}>{ic}</div>;
+  const sinif = "dd-kart t-tas ls-serit-yok";
+  return href ? <a className={sinif} href={href}>{ic}</a> : <div className={sinif}>{ic}</div>;
 }
 
 /** A client: the name over "5 süren dosya · sıradaki 3 Ara · borcu 1.240 TL"; a status other than Aktif as the capsule. */
@@ -71,7 +108,7 @@ export function MuvekkilSatiri({ r, zaman }: { r: Satir; zaman: string }) {
   const durumGoster = durum !== "" && durum.toLocaleLowerCase("tr") !== "aktif";
   return (
     <ListeSatiri
-      ton="gok"
+      ton="tas" sinif="ls-serit-yok"
       baslik={muvekkilAdi(r)}
       alt={muvekkilAltMetni(r, zaman)}
       sag={r.sorumlu || durumGoster ? <>{r.sorumlu ? <KisiAvatar kisi={r.sorumlu} boyut="sm" /> : null}{durumGoster ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}</> : null}

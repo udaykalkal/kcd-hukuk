@@ -388,7 +388,7 @@
 
 .bw .bw-h .dw-meta > * { flex: none; white-space: nowrap; }
 
-.bw .bw-geri { display: none; flex: none; }
+.bw .bw-geri { display: inline-flex; flex: none; width: auto; padding-inline: var(--s-2); white-space: nowrap; }
 
 @media (max-width: 899px) { .bw .durum-uzun { display: none; } }
 
@@ -399,10 +399,12 @@
 .bw .bw-acts .neden-satiri { display: none; }
 
 @media (max-width: 599px) {
-  .bw .bw-h { min-height: 0; padding-left: var(--s-3); padding-right: var(--s-3); }
-  .bw .bw-h .dw-name { flex-direction: column; align-items: stretch; gap: 2px; }
+  /* two rows: the way back, the title and the status; then the buttons (nothing is cut: 19-UA-12) */
+  .bw .bw-h { min-height: 0; padding-left: var(--s-3); padding-right: var(--s-3); flex-wrap: wrap; }
+  .bw .bw-h .dw-name { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; }
+  .bw .bw-acts { flex: 1 1 100%; justify-content: flex-end; }
+  .bw .bw-acts .btn.primary { flex: 1 1 auto; }
   .bw .bw-h .dw-meta { flex: none; }
-  .bw .bw-geri { display: inline-flex; }
   .bw .bw-h { align-items: center; }
   .bw .bw-dosyachip { display: none; }
 }
@@ -437,12 +439,13 @@
 
 @container (min-width: 600px) and (max-width: 1099px) { .bw .paper.bw-kagit { padding-right: 3.5rem; } }
 
-@container (min-width: 1100px) { .bw .bw-yan { right: auto; left: calc(100% + 8px); } }
+/* the paragraph tools stay on the paper (19-F1-05): the old rule hung them outside it when the window was wide, where the paper's own box cut them */
 
 @media (max-width: 599px) {
   .bw .bw-yan { display: none; }
   /* on a phone the back link is its arrow alone: the title and the status keep the room */
   .bw .bw-geri-ad { display: none; }
+  .bw .bw-geri { width: var(--h-ctl); padding-inline: 0; justify-content: center; }
   .bw .bw-kaydir { padding: var(--s-2) max(8px, env(safe-area-inset-right)) var(--s-4) max(8px, env(safe-area-inset-left)); }
   .bw .paper.bw-kagit { padding: 1rem .9rem; box-shadow: none; min-height: 0; border-radius: var(--r-sm); line-height: 1.55; }
   .bw .bw-arac { order: 3; border-width: var(--hair) 0 0 0; }
@@ -556,3 +559,19 @@
   .bw-sk { bottom: 132px; }
 }
 
+
+/* the panel's section titles are plain sentence-case words, not capitals (point 5); the numbered places of one gap sit beside its name */
+.bw-bolum .eyebrow { text-transform: none; letter-spacing: 0; font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-2); }
+.bw-bolum .field > label { display: flex; align-items: baseline; gap: var(--s-3); }
+.bw-yerler { display: inline-flex; gap: var(--s-2); }
+
+/* the Sürümler tab: the list of versions is the content; one quiet action sits at the top right */
+.bw-surum-ust { display: flex; justify-content: flex-end; align-items: center; gap: var(--s-3); }
+.bw-surum-ust .input { flex: 1; min-width: 0; }
+.bw-surumler { list-style: none; margin: 0; padding: 0; }
+.bw-surum-satir { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: var(--s-2) 0; border: 0; border-bottom: var(--hair) solid var(--line); background: none; font: inherit; color: inherit; text-align: left; }
+button.bw-surum-satir { cursor: pointer; }
+button.bw-surum-satir[aria-pressed="true"] { color: var(--accent); }
+
+/* the İçtihat tab's rows wrap their words (court and number are never cut) */
+.bic-liste .ls-t, .bic-liste .ls-a { white-space: normal; overflow-wrap: anywhere; }

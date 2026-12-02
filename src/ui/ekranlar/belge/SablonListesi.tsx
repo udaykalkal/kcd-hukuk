@@ -4,10 +4,11 @@ import { hataMetni } from "../../../cekirdek/hata";
 import type { SablonDosyasi } from "../../../servis/sablonKlasoru";
 import { Ikon } from "../../app/Ikon";
 import { useYeni } from "../../app/yeniBaglam";
-import { Tablo, type TabloSutun } from "../../ds";
+import { Segment, Tablo, type TabloSutun } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { boyutMetni, tarihMetni } from "./BelgeSecici";
 import { SablonBos } from "./SablonBos";
+import { sablonAdi } from "./sablonAdi";
 import { useOfisSablonlari } from "./ofisSablonlari";
 
 const kucuk = (s: string) => s.toLocaleLowerCase("tr");
@@ -27,6 +28,7 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
   const yeni = useYeni();
   const [sorgu, setSorgu] = useState("");
   const [gizlenenGoster, setGizlenenGoster] = useState(false);
+  const [tur, setTur] = useState<"" | keyof typeof SABLON_TURLERI>("");
   const [not, setNot] = useState<{ ton: "iyi" | "kotu"; metin: string } | null>(null);
   const [yukluyor, setYukluyor] = useState(false);
   const [ekleyebilir, setEkleyebilir] = useState(false);
@@ -41,7 +43,7 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
   }, [islem]);
 
   const q = kucuk(sorgu.trim());
-  const gorunen = useMemo(() => s.dosyalar.filter((d) => (gizlenenGoster || !s.gizli.includes(d.id)) && (!q || kucuk(d.ad).includes(q))), [s.dosyalar, s.gizli, gizlenenGoster, q]);
+  const gorunen = useMemo(() => s.dosyalar.filter((d) => (gizlenenGoster || !s.gizli.includes(d.id)) && (tur === "" || d.tur === tur) && (!q || kucuk(sablonAdi(d.dosyaAdi)).includes(q) || kucuk(d.ad).includes(q))), [s.dosyalar, s.gizli, gizlenenGoster, q, tur]);
   const gizliSay = s.dosyalar.filter((d) => s.gizli.includes(d.id)).length;
 
   async function kaldir(d: SablonDosyasi) {
@@ -78,12 +80,12 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
       hucre: (d) => (
         <span className={d.tur ? "sk-sablon-yan" : "sk-sablon-yan muted"}>
           <Ikon ad="file" sm />
-          <span>{d.ad}</span>
+          <span>{sablonAdi(d.dosyaAdi)}</span>
           {s.gizli.includes(d.id) ? <span className="small muted">listede gizli</span> : null}
         </span>
       ),
     },
-    { id: "tur", baslik: "Tür", hucre: (d) => (d.tur ? SABLON_TURLERI[d.tur] : <span className="small muted">{KULLANILAMAZ}</span>) },
+    { id: "tur", baslik: "Tür", hucre: (d) => (d.tur ? <span className="kapsul t-kum">{SABLON_TURLERI[d.tur]}</span> : <span className="small muted">{KULLANILAMAZ}</span>) },
     { id: "degisti", baslik: "Değişti", hucre: (d) => tarihMetni(d.degisti) },
     { id: "boyut", baslik: "Boyut", sag: true, hucre: (d) => boyutMetni(d.boyut) },
     {
@@ -91,11 +93,11 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
       baslik: "",
       hucre: (d) =>
         s.gizli.includes(d.id) ? (
-          <button type="button" className="btn sm" aria-label={`Geri getir: ${d.ad}`} onClick={() => void geriGetir(d)}>Geri getir</button>
+          <button type="button" className="btn sm" aria-label={`Geri getir: ${sablonAdi(d.dosyaAdi)}`} onClick={() => void geriGetir(d)}>Geri getir</button>
         ) : (
           <span className="sk-sablon-yan">
-            <button type="button" className="btn sm primary" aria-label={`Bununla yaz: ${d.ad}`} disabled={d.tur === null} onClick={() => yeni.ac("Belge", { sablon: d.id })}>Bununla yaz</button>
-            <button type="button" className="btn sm ghost" aria-label={`Listeden kaldır: ${d.ad}`} onClick={() => void kaldir(d)}>Listeden kaldır</button>
+            <button type="button" className="btn link" aria-label={`Bununla yaz: ${sablonAdi(d.dosyaAdi)}`} disabled={d.tur === null} onClick={() => yeni.ac("Belge", { sablon: d.id })}>Bununla yaz</button>
+            <button type="button" className="btn sm ghost" aria-label={`Listeden kaldır: ${sablonAdi(d.dosyaAdi)}`} onClick={() => void kaldir(d)}>Listeden kaldır</button>
           </span>
         ),
     },
@@ -103,6 +105,9 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
 
   return (
     <>
+      {s.dosyalar.length > 0 ? (
+        <Segment etiket="Şablon türü" tur="secim" deger={tur} onDegis={(v) => setTur(v as typeof tur)} secenekler={[{ id: "", ad: "Hepsi" }, ...(["docx", "udf", "txt", ...(s.dosyalar.some((d) => d.tur === "gdoc") ? ["gdoc"] : [])] as (keyof typeof SABLON_TURLERI)[]).map((k) => ({ id: k, ad: SABLON_TURLERI[k] }))]} />
+      ) : null}
       <div className="bs-araclar">
         <input type="search" className="input" aria-label="Şablon ara" placeholder="Şablon ara" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />
         <span className="small muted">{s.kullanilabilir.length} şablon · klasör: <a href={`https://drive.google.com/drive/folders/${kok?.id ?? ""}`} target="_blank" rel="noreferrer">{kok?.ad || "Şablonlar"}</a></span>
@@ -134,7 +139,13 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
             <p>Klasörde şablon yok; Word, UDF ya da metin dosyası bırakın.</p>
           </div>
         ) : null}
-        {s.durum === "hazir" && s.dosyalar.length > 0 && gorunen.length === 0 ? <p className="bs-bos">Bu aramada şablon yok.</p> : null}
+        {s.durum === "hazir" && s.dosyalar.length > 0 && gorunen.length === 0 ? (
+          tur !== "" && !q ? (
+            <p className="bs-bos">Bu türde şablon yok. <a href={`https://drive.google.com/drive/folders/${kok?.id ?? ""}`} target="_blank" rel="noreferrer">Şablon klasörü</a></p>
+          ) : (
+            <p className="bs-bos">Bu aramada şablon yok.</p>
+          )
+        ) : null}
         {gorunen.length > 0 ? <Tablo ad="sablonlar" etiket="Şablonlar" sutunlar={sutunlar} satirlar={gorunen} anahtar={(d) => d.id} /> : null}
       </div>
     </>

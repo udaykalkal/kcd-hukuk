@@ -45,7 +45,7 @@ export function useAcikTaslak(g: {
       }
       if (!kagit.current?.ekle(duzMetindenParagraflar(metin), { hedef: hedef.secim })) return false;
       sonUygulama.current = guncel().paragraflar;
-      taslakYaz(surumEkle(guncel(), kim, "Agent yanıtı taslağa uygulandı", simdi));
+      taslakYaz(surumEkle(guncel(), kim, "Asistan yanıtı taslağa uygulandı", simdi));
       return true;
     },
     geriAl() {
@@ -55,7 +55,7 @@ export function useAcikTaslak(g: {
       }
       kagit.current?.geriAl();
       sonUygulama.current = null;
-      taslakYaz(surumEkle(guncel(), kim, "Agent yanıtı geri alındı", simdi));
+      taslakYaz(surumEkle(guncel(), kim, "Asistan yanıtı geri alındı", simdi));
       return true;
     },
     atifEkle: (k: SecilenKarar): boolean => atifEkle(k),

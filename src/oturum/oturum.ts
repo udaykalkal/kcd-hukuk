@@ -1,4 +1,4 @@
-import { varsayilanModel } from "./asistanModeller";
+import { istekRolu, rolKimligi, varsayilanModel } from "./asistanModeller";
 import { modelButcesi } from "./modelButcesi";
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
@@ -30,13 +30,13 @@ import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { SAHTE_YAPI } from "../cekirdek/yapi";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
-import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
+import type { AnahtarDurumu, AnahtarOzeti, AnahtarSaglik, AnahtarSaglikDurumu, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
 import { hazirla, type Istek } from "../gizlilik";
 import { gizlenecekTutarlar } from "./gizlenecek";
 import type { Kurus } from "../cekirdek/para";
 
-export type { AnahtarDurumu, AnahtarOzeti, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri };
+export type { AnahtarDurumu, AnahtarOzeti, AnahtarSaglik, AnahtarSaglikDurumu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri };
 
 /** What a screen or a service hands over for a model request; the session adds who, when, what to hide and the office instruction. */
 /** How a screen follows a model answer while it is written, and stops it. */
@@ -67,6 +67,8 @@ export interface AnahtarKasasi {
   koy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   /** One key by its id, or (no id) every key of that owner. */
   sil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
+  /** "Anahtarı yenile": the key with this id gets a new secret; id, name, provider and roles stay. */
+  yenile(id: string, anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
   /** The models of every key this person may use, and the effort levels. */
   modeller(): Promise<Sonuc<ModelSecenekleri>>;
   /** One tiny question with a choice: does it work? */
@@ -195,6 +197,11 @@ export interface Oturum {
    */
   /** `akis.parca` gets the answer piece by piece where the host can stream; `akis.sinyal` stops the request. */
   modelSor(istek: ModelIstegi, akis?: ModelAkisi): Promise<Sonuc<ModelYanit & { iz: string }>>;
+  /**
+   * For the shared answer line: what the relay said about the answer with this `iz` (the trace the answer carries): the model that
+   * answered, the office's role name and whether it was a later candidate ("yedek model"). Null for an answer not from a role request.
+   */
+  yanitRolu(iz: string): { model: string; rolAdi: string; yedek: boolean } | null;
   belgeKokleri(): Promise<Sonuc<BelgeKoku[]>>;
   belgeListesi(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
   belgeAra(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
@@ -211,6 +218,7 @@ export interface Oturum {
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
+  anahtarYenile(id: string, anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
   modelSecenekleri(): Promise<Sonuc<ModelSecenekleriOturum>>;
   anahtarDene(secim?: Partial<ModelSecimi>): Promise<Sonuc<{ model: string }>>;
   /** The dropdowns: the choice is kept on this device and used from the next question on. */
@@ -265,6 +273,8 @@ const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
 
 export function oturumKur(k: OturumKaynagi): Oturum {
+  /** The last answers of role requests, by trace: what the answer line says about the role (see `yanitRolu`). */
+  const rolKaydi = new Map<string, { model: string; rolAdi: string; yedek: boolean }>();
   let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel", kimlikli: k.kimlik !== undefined, modelli: k.model !== undefined, cikisAdresi: k.cikisAdresi ?? null, belgeli: k.belgeler !== undefined };
   const cihazMetni = cihazMetniKur();
   const aboneler = new Set<() => void>();
@@ -622,10 +632,18 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (!h.ok) return h;
       // what the gate masked comes back into the answer before any screen sees it (audit M-04), whole or piece by piece
       const parcaGeri = akis?.parca ? h.deger.geriAkis(akis.parca) : null;
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(vm.model ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : {}), ...(vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal, istek.is);
+      // a role is named alone: never a key or a model with it, and a "rol:..." value is never taken for a model name
+      const rol = istekRolu(s, d.magaza ?? null);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(rol ? { rol } : vm.model && rolKimligi(vm.model) === null ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : {}), ...(rol || rolKimligi(vm.model) !== null ? {} : vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal, istek.is);
       parcaGeri?.bitir();
+      if (y.ok && y.deger.rolAdi) {
+        rolKaydi.set(h.deger.iz, { model: y.deger.model, rolAdi: y.deger.rolAdi, yedek: y.deger.yedek === true });
+        for (const eski of rolKaydi.keys()) if (rolKaydi.size > 50) rolKaydi.delete(eski);
+        else break;
+      }
       return y.ok ? tamam({ ...y.deger, metin: h.deger.geri(y.deger.metin), iz: h.deger.iz }) : y;
     },
+    yanitRolu: (iz) => rolKaydi.get(iz) ?? null,
     belgeKokleri: async () => (k.belgeler ? k.belgeler.kokler() : red("giris_yok")),
     belgeListesi: async (klasor) => (k.belgeler ? k.belgeler.liste(klasor) : red("giris_yok")),
     belgeAra: async (sorgu) => (k.belgeler ? k.belgeler.ara(sorgu) : red("giris_yok")),
@@ -647,6 +665,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),
+    anahtarYenile: async (id, anahtar, kapsam) => (k.anahtarKasasi ? k.anahtarKasasi.yenile(id, anahtar.trim(), kapsam) : red("anahtar_yok")),
     async modelSecenekleri() {
       if (!k.anahtarKasasi) return red("anahtar_yok");
       const s = await k.anahtarKasasi.modeller();

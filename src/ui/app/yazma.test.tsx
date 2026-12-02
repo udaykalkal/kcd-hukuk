@@ -35,11 +35,11 @@ const durumHucresi = (t: SahteOturum) => t.sheets.hucreler(SAHTE_DOSYA.dosya ?? 
 
 async function kapat(neden: string) {
   fireEvent.click(await screen.findByRole("button", { name: "İşlemler" }));
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Kapat" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Dosyayı kapat" }));
   const form = await screen.findByRole("dialog", { name: "Dosyayı kapat" });
   fireEvent.change(within(form).getByLabelText("Neden"), { target: { value: neden } });
   await act(async () => {
-    fireEvent.click(within(form).getByRole("button", { name: "Kapat" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Dosyayı kapat" }));
   });
 }
 
@@ -62,7 +62,8 @@ describe("a form reaches its cell", () => {
     const t = await hazir();
     ac(t);
     await kapat("  ");
-    expect((await screen.findByRole("alert", { name: "Komut sonucu" })).textContent).toContain("Bu alan boş bırakılamaz.");
+    // 19-SON-05: the empty reason is told under the field in words; the command is not even asked
+    expect((await within(screen.getByRole("dialog", { name: "Dosyayı kapat" })).findByRole("alert")).textContent).toBe("Neden yazın");
     expect(screen.getByRole("dialog", { name: "Dosyayı kapat" })).toBeTruthy();
     expect(durumHucresi(t)).toBe("Derdest");
   });
@@ -73,7 +74,7 @@ describe("a form reaches its cell", () => {
     await t.oturum.baglan();
     ac(t);
     fireEvent.click(await screen.findByRole("button", { name: "İşlemler" }));
-    expect((await screen.findByRole("menuitem", { name: "Kapat" })).hasAttribute("disabled")).toBe(true);
+    expect((await screen.findByRole("menuitem", { name: "Dosyayı kapat" })).hasAttribute("disabled")).toBe(true);
   });
 });
 
@@ -117,12 +118,12 @@ describe("conflict", () => {
     expect(screen.queryByRole("alert", { name: "Komut sonucu" })).toBeNull();
 
     fireEvent.click(await screen.findByRole("button", { name: "İşlemler" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Kapat" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Dosyayı kapat" }));
     const form = await screen.findByRole("dialog", { name: "Dosyayı kapat" });
     fireEvent.change(within(form).getByLabelText("Neden"), { target: { value: "Sulh" } });
     t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 4, "Yargıtay");
     await act(async () => {
-      fireEvent.click(within(form).getByRole("button", { name: "Kapat" }));
+      fireEvent.click(within(form).getByRole("button", { name: "Dosyayı kapat" }));
     });
     await act(async () => {
       fireEvent.click(await screen.findByRole("button", { name: "Benimkini yaz" }));

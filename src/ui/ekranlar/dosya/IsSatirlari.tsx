@@ -2,6 +2,7 @@ import type { DosyaGorev, DosyaNot } from "../../../alan/kayit/sorgular";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeSatiri } from "../../ds";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
+import { EskiHesapSatiri } from "../hukuk/EskiHesapSatiri";
 import { gorevAltSatiri, gunMetni, KAPALI_DURUM } from "./IsBlok";
 import type { TakvimSatiri as TakvimKaydi } from "./MuvekkilVeri";
 
@@ -58,6 +59,8 @@ export function NotSatiri({ n, dosya, simdi, bagli = "" }: { n: DosyaNot; dosya:
         ) : undefined
       }
       sag={n.kim.trim() ? <KisiAvatar kisi={n.kim} boyut="sm" /> : null}
+      // a saved calculation whose table period was replaced says so once, quietly (it draws nothing for any other note)
+      {...(n.tur?.startsWith("hesap|") ? { ek: <EskiHesapSatiri not={{ tur: n.tur, metin: n.metin }} /> } : {})}
       eylemler={<KayitEylemleri tur="not" kayitNo={n.kayit} baslik={n.metin.slice(0, 40)} dosya={dosya} simdi={simdi} />}
     />
   );

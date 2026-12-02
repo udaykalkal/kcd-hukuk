@@ -64,8 +64,10 @@ describe("DosyaListesi", () => {
     const oge = within(satir).getByText("25 Kas 10:30");
     expect(oge.className).toContain("kapsul");
     expect(oge.className).toContain("t-deniz");
-    expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-deniz");
+    // point 9: the state is the capsule alone; no row has a rail
+    expect(satir.closest("li")?.className).toContain("ls-serit-yok");
     expect(within(satirDe("D-0002") as HTMLElement).getByText("Karar").className).toContain("t-yaprak");
+    expect(satirDe("D-0002")?.closest("li")?.className).toContain("ls-serit-yok");
     // a real link: the browser follows it (jsdom does not navigate), so Back and "open in new tab" work
     expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
   });
@@ -189,14 +191,18 @@ describe("DosyaListesi", () => {
 
   it("a saved view chip narrows the list and is remembered on this device", () => {
     ac();
-    fireEvent.click(screen.getByRole("button", { name: "Bu hafta duruşmalı" }));
+    // 19-F1 (point 9): the views are the first group of Filtre, not five chips before the first row
+    expect(screen.queryByRole("button", { name: "Bu hafta duruşmalı" })).toBeNull();
+    filtreAc();
+    fireEvent.click(screen.getByLabelText("Bu hafta duruşmalı"));
     expect(screen.getByText("1 dosya")).toBeTruthy();
     expect(satirDe("D-0001")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filtre · 1" })).toBeTruthy();
     expect(localStorage.getItem("kcd2:dosyalar:gorunum")).toBe("hafta");
     cleanup();
     history.replaceState(null, "", "#dosyalar");
     ac();
-    expect(screen.getByRole("button", { name: "Bu hafta duruşmalı" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Filtre · 1" })).toBeTruthy();
     expect(screen.getByText("1 dosya")).toBeTruthy();
   });
 
@@ -339,5 +345,30 @@ describe("DosyaListesi: counts and lawyers in the filter panel", () => {
     // the row carries no initials pill any more: the chip says whose they are, the list holds only theirs
     expect(satirDe("D-0001")).toBeTruthy();
     expect(satirDe("D-0003")).toBeNull();
+  });
+});
+
+describe("19-SA-02: Eski kayıtlar", () => {
+  const kapali: OfisIzgara = { ...okuma, davalar: [...okuma.davalar, ["D-0004", "Kapalı Ltd", "Kapandı", "Ayşe Yılmaz", "", "2020/1", "", "", "", ""]] };
+
+  it("closed files are not listed until 'Kapanmış dosyaları göster' is ticked; nothing is hidden by a search", () => {
+    ac(kapali);
+    expect(satirDe("D-0004")).toBeNull();
+    expect(satirDe("D-0001")).toBeTruthy();
+    filtreAc();
+    expect(screen.getByText("Eski kayıtlar")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Kapanmış dosyaları göster"));
+    expect(satirDe("D-0004")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Renklerin anlamı" })).toBeNull();
+    fireEvent.click(screen.getByLabelText("Kapanmış dosyaları göster"));
+    expect(satirDe("D-0004")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Hızlı filtre" }), { target: { value: "Kapalı" } });
+    expect(satirDe("D-0004")).toBeTruthy();
+  });
+
+  it("a list with no closed file offers no such group", () => {
+    ac();
+    filtreAc();
+    expect(screen.queryByText("Eski kayıtlar")).toBeNull();
   });
 });

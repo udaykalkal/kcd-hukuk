@@ -48,7 +48,7 @@ export function kurusMetni(kurus: number): string {
  * tabular figures. `deger` is the text shown ("12.500,5"); `paraKurus(deger)` gives the kuruş the commands take.
  * A trailing comma is kept while typing; on leaving the field a whole amount gets ",00" only if `tamla` is set.
  */
-export function ParaAlani({ id, deger, onDegis, etiket, tamla = false, ...ek }: { id: string; deger: string; onDegis: (metin: string) => void; etiket?: string; tamla?: boolean; "aria-describedby"?: string }) {
+export function ParaAlani({ id, deger, onDegis, etiket, tamla = false, ...ek }: { id: string; deger: string; onDegis: (metin: string) => void; etiket?: string; tamla?: boolean; "aria-describedby"?: string; "aria-invalid"?: true }) {
   return (
     <span className="para-alani">
       <input

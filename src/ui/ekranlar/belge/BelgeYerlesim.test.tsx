@@ -80,9 +80,10 @@ describe("editor layout: the paper is the hero", () => {
     expect(kural(".bw .bw-sarma")).toContain("max-width: 54rem");
   });
 
-  it("the paragraph pill is hidden on a phone and sits in the margin on wide editors", () => {
+  it("the paragraph pill is hidden on a phone and never hangs outside the paper", () => {
     expect(CSS).toMatch(/@media \(max-width: 599px\) \{\s*\.bw \.bw-yan \{ display: none; \}/);
-    expect(CSS).toContain("@container (min-width: 1100px) { .bw .bw-yan { right: auto; left: calc(100% + 8px); } }");
+    // 19-F1-05: the old wide-window rule that hung the pill outside the paper (and was cut there) is gone
+    expect(CSS).not.toContain("left: calc(100% + 8px)");
   });
 
   it("the paragraph door opens the bubble inside the paper's column, not the dock", async () => {
@@ -163,5 +164,47 @@ describe("2.11 the document window: one name for its panel, a way back everywher
     expect(screen.getByRole("link", { name: "‹ D-0118" }).getAttribute("href")).toBe("#dosyalar?k=D-0118");
     rerender(<OturumSaglayici oturum={o.oturum}><BelgePencere taslak={t} mode="dock" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} dosyadayiz /></OturumSaglayici>);
     expect(screen.queryByRole("link", { name: "‹ D-0118" })).toBeNull();
+  });
+});
+
+describe("19-UA-03 the document window's panel and menu", () => {
+  it("(a) four tabs that always fit: Kontrol holds Alanlar, Belge holds Sürümler and İş akışı", async () => {
+    await ac();
+    const sekmeler = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(sekmeler).toEqual(["Kontrol", "Sürümler"]);
+    // no scroll arrow on the strip (the old strip drew one when six tabs did not fit)
+    expect(document.querySelector(".dw-panel-sekmeleri [aria-label*='kaydır'], .dw-panel-sekmeleri .tabs-ok")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
+    // 19-F1: the tab is the list of versions and nothing else; the workflow parts are sheets of the ⋯ menu
+    expect(screen.getByRole("button", { name: "Sürüm al" })).toBeTruthy();
+    expect(screen.queryByText("İş akışı")).toBeNull();
+    expect(screen.queryByLabelText("Belge türü")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Belge işlemleri" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Belge işlemleri", "Belge türü ve durumu…", "İnceleme olarak kaydet…", "Bağlı yeni belge oluştur…", "Ekleri sırala ve paketle…", "İki belgeyi karşılaştır…", "Kaynaklı inceleme notları…"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Belge türü ve durumu…" }));
+    expect(screen.getByRole("dialog", { name: "Belge türü ve durumu" })).toBeTruthy();
+    expect(screen.getByLabelText("Belge türü")).toBeTruthy();
+  });
+
+  it("(b) the ⋯ menu has İndir ▸, Yazdır, a divider, taşı and Sunuldu, a divider, Taslağı sil", async () => {
+    await ac();
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    const menu = screen.getByRole("menu");
+    const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => (x.getAttribute("role") === "separator" ? "|" : x.textContent));
+    expect(sira).toEqual(["İndir", "Yazdır", "|", "Adı değiştir", "Başka dosyaya taşı", "Belge işlemleri", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
+  });
+});
+
+describe("19-UA-12 / 19-UA-03c the header of the document window", () => {
+  it("the way back is shown at every width; on a phone the header wraps so the title and the Taslak badge keep their room", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/ui/gorunum/belge.css"), "utf8");
+    expect(css).not.toMatch(/\.bw \.bw-geri \{ display: none/);
+    // a text link, not a square icon button: its words never run into the title
+    expect(css).toMatch(/\.bw \.bw-geri \{[^}]*width: auto/);
+    const telefon = [...css.matchAll(/@media \(max-width: 599px\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
+    expect(telefon).toMatch(/\.bw \.bw-h \{[^}]*flex-wrap: wrap/);
+    expect(telefon).toMatch(/\.bw \.bw-acts \{[^}]*flex: 1 1 100%/);
+    expect(telefon).toMatch(/\.bw \.bw-h \.dw-name \{[^}]*min-width: 0/);
   });
 });
