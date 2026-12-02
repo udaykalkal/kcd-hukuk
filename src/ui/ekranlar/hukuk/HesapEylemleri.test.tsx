@@ -70,3 +70,16 @@ describe.each(TURLER)("20-UB-02: the four actions on %s (%s)", (id, ekran, ek) =
     expect(await screen.findByRole("dialog", { name: "Dosyaya kaydet" })).toBeTruthy();
   });
 });
+
+describe("20-UB-02: a refusal that belongs to one input is shown at that input", () => {
+  it("house arrest without its days: the message stands at the field, the ledger only asks to complete", async () => {
+    const t = await bagli();
+    ac(t, "mahsup", "GEN", { evHapsi: "var" });
+    const alan = (await screen.findAllByRole("alert"))[0] as HTMLElement;
+    expect(alan.textContent).toMatch(/ev hapsi/i);
+    expect(alan.closest(".fk-s")?.textContent).toMatch(/Ev hapsi/);
+    const defter = screen.getByRole("region", { name: "Sonuç" });
+    expect(within(defter).getByText("Girdileri tamamlayın")).toBeTruthy();
+    expect(within(defter).queryByText(/ev hapsi/i)).toBeNull();
+  });
+});
