@@ -5,7 +5,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
 import { OFIS_ORTAMI } from "./veritabani.mjs";
-import { driveIstegiDenetle, silmeIstegiMi } from "./koruma.mjs";
+import { driveOncesi, driveSonrasi, oturumDefteri, silmeIstegiMi } from "./koruma.mjs";
 
 // ---------- documents: the office's own Drive folders only ----------
 
@@ -117,17 +117,21 @@ export function driveKur({ getir, ayar, tabloDepo, erisimAl }) {
       ustMap.set(id, { b, bitis: Date.now() + 600_000 });
     },
   };
+  const oturumlar = oturumDefteri();
   const driveIste = async (adres, init = {}) => {
     // SAFETY RULE (owner, 24.11.2026): the program can never delete a file. No request that deletes or trashes anything
     // in Drive leaves this relay, whoever asks and for whatever reason.
     if (silmeIstegiMi(adres, init)) throw { kod: "silme_yasak" };
-    // audit R-04: only the shapes the program really uses leave (no move, share, overwrite, trash by any spelling)
-    const izin = driveIstegiDenetle(adres, init);
+    // audit R-04: only the shapes the program really uses leave (no move, share, overwrite, trash by any spelling); the bytes of a
+    // new upload go only into a session address Google itself just gave this relay (2.19.2)
+    const izin = driveOncesi(adres, init, oturumlar);
     if (!izin.ok) throw { kod: izin.kod };
     const t = await erisimAl();
     if (!t) throw { kod: "giris_yok" };
     // a hung Google connection must not hold a request for ever (audit R-15)
-    return getir(adres, { signal: AbortSignal.timeout(30_000), ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
+    const y = await getir(adres, { signal: AbortSignal.timeout(30_000), ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
+    driveSonrasi(adres, init, y, oturumlar);
+    return y;
   };
   /** The rows of one tab of the office's settings workbook, from the database; null when they cannot be read. */
   async function ayarSekmesi(aralik) {

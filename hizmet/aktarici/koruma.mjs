@@ -437,7 +437,7 @@ function cokluUstveri(govde) {
  * the reading cache, upload a NEW file (multipart, or a resumable session: opened with plain JSON details, then the bytes). Query keys are allow-listed too, so a
  * `trashed`, `addParents`, `removeParents` or `permissions` can ride in neither the address nor the body.
  */
-export function driveIstegiDenetle(adres, init = {}) {
+export function driveIstegiDenetle(adres, init = {}, oturumlar = null) {
   const ham = String(adres);
   if (/\.\.|%2e|%2f|%5c|\\/i.test(ham.split("?")[0])) return DRIVE_RET;
   let u;
@@ -469,13 +469,77 @@ export function driveIstegiDenetle(adres, init = {}) {
       // opens an upload session for ONE NEW file (the details are plain JSON, one parent); no session id may be named here
       return guvenli(!u.searchParams.has("upload_id") && sorguTamam(["uploadType", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(jsonOku(init.body)));
     }
-    if (y === "PUT" && tur === "resumable") {
-      // sends the bytes into a session this relay opened: the session was made for a new file, the path names no file id
-      return guvenli(/^[A-Za-z0-9_-]{8,300}$/.test(u.searchParams.get("upload_id") ?? "") && sorguTamam(["uploadType", "upload_id", "fields", "supportsAllDrives"]));
+    if (y === "PUT") {
+      // 2.19.2: sends the bytes into an upload session that Google ITSELF just gave this relay (the address of a session-open answer,
+      // remembered once by `oturumDefteri`); no pattern guesses the shape of Google's address. Any other address, a second use
+      // of the same one, or a call without the ledger is refused. The path is exactly the upload path: it names no file id.
+      return guvenli(oturumAdresiMi(ham) && oturumlar?.var?.(ham) === true);
     }
     return guvenli(y === "POST" && tur === "multipart" && sorguTamam(["uploadType", "ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(cokluUstveri(init.body)));
   }
   return DRIVE_RET;
+}
+
+/**
+ * Is this the shape of an upload session address (https, Google's host, exactly the upload path, a session id, nothing hidden in
+ * the address)? Used only to decide what the ledger may remember and what a PUT may carry; Google's own query keys are not listed.
+ */
+export function oturumAdresiMi(adres) {
+  const ham = String(adres);
+  if (ham.length > 2000 || /\.\.|%2e|%2f|%5c|\\/i.test(ham.split("?")[0])) return false;
+  let u;
+  try {
+    u = new URL(ham);
+  } catch {
+    return false;
+  }
+  return u.protocol === "https:" && !u.username && !u.password && !u.port && !u.hash && u.hostname === "www.googleapis.com" && u.pathname === "/upload/drive/v3/files" && (u.searchParams.get("upload_id") ?? "") !== "";
+}
+
+/** A request that opens an upload session for a new file (its answer carries the session address in `location`). */
+export function oturumAcmaMi(adres, init = {}) {
+  try {
+    const u = new URL(String(adres));
+    return String(init.method ?? "GET").toUpperCase() === "POST" && u.pathname === "/upload/drive/v3/files" && u.searchParams.get("uploadType") === "resumable";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The upload sessions Google just gave this relay (memory only, a few minutes, a handful of entries, each used once). A PUT of
+ * the backup's bytes is allowed only into an address in here; everything else stays refused.
+ */
+export function oturumDefteri({ simdi = () => Date.now(), omur = 300_000, azami = 8 } = {}) {
+  const kayit = new Map(); // exact address → expiry
+  const temizle = () => { for (const [k, b] of kayit) if (b <= simdi()) kayit.delete(k); };
+  return {
+    /** Remembers an address Google answered a session-open with; anything of another shape is ignored. */
+    ver(adres) {
+      temizle();
+      const a = String(adres ?? "");
+      if (!oturumAdresiMi(a)) return false;
+      while (kayit.size >= azami) kayit.delete(kayit.keys().next().value);
+      kayit.set(a, simdi() + omur);
+      return true;
+    },
+    var(adres) { temizle(); return kayit.has(String(adres)); },
+    /** Forgets it: the address is spent when its PUT is sent. */
+    kullan(adres) { temizle(); return kayit.delete(String(adres)); },
+    boyut: () => { temizle(); return kayit.size; },
+  };
+}
+
+/** The door's rule before a Drive request leaves: refuses, and spends a session address when its PUT is let through. */
+export function driveOncesi(adres, init, oturumlar) {
+  if (silmeIstegiMi(adres, init)) return { ok: false, kod: "silme_yasak" };
+  const izin = driveIstegiDenetle(adres, init, oturumlar);
+  if (izin.ok && String(init?.method ?? "").toUpperCase() === "PUT") oturumlar.kullan(adres);
+  return izin;
+}
+/** After the answer: the address of a session Google opened is remembered (exactly as given, for one PUT). */
+export function driveSonrasi(adres, init, yanit, oturumlar) {
+  if (oturumAcmaMi(adres, init) && yanit?.status === 200) oturumlar.ver(yanit.headers?.get?.("location") ?? "");
 }
 
 // ---------- R-05: what one person may spend (model keys of the office, the case-law machine) ----------

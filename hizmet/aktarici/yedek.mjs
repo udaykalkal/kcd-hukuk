@@ -9,7 +9,7 @@
 //    guarded door (`driveIste`). Old backups are only LISTED as surplus; removing them is a person's work in Drive.
 //  • The model keys live in Secret Manager and are never read here; an old accounts tab, should one exist, is left out.
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { zipAc, zipYaz } from "./zip.mjs";
 import { FOTO_KIMLIGI, fotoCoz } from "./koruma.mjs";
 
@@ -20,6 +20,8 @@ const YUKLE = "https://www.googleapis.com/upload/drive/v3/files";
  * its details no longer holds it. The zip is built in memory, so a backup above this is still refused aloud, never cut.
  */
 export const ZIP_SINIRI = 50_000_000;
+/** The size up to which a backup may go up in one piece (Drive's limit of a file sent together with its details): the fallback route. */
+export const TEK_PARCA_SINIRI = 5_000_000;
 /** `KCD Yedek 2026-11-26 10.00.00 (canli) geri yükleme öncesi.zip`: day, time (not on the day's first), environment (not on old names), pre-restore mark. */
 export const YEDEK_DESENI = /^KCD Yedek (\d{4}-\d{2}-\d{2})(?: (\d{2}\.\d{2}\.\d{2}))?(?: \(([a-z0-9_-]+)\))?( geri yükleme öncesi)?\.zip$/;
 /**
@@ -275,16 +277,61 @@ export function yedekDrive({ iste, bekle = uyku, sinir = ZIP_SINIRI }) {
       try {
         y = await iste(adres, { ...init, signal: AbortSignal.timeout(sure) });
       } catch (e) {
-        throw at(typeof e?.kod === "string" ? e.kod : "baglanti_yok");
+        // `kapi`: refused by the relay's own door before anything was sent
+        throw at(typeof e?.kod === "string" ? e.kod : "baglanti_yok", typeof e?.kod === "string" ? { kapi: true } : {});
       }
       if (y.status === 200 || (y.status === 201 && init.method === OTURUMA_BAYT)) return y;
       if ((init.method ?? "GET") === "GET" && (y.status === 429 || y.status >= 500) && deneme < 2) {
         await bekle(2000 * (deneme + 1));
         continue;
       }
-      throw at(y.status === 401 ? "giris_yok" : y.status === 404 ? "yedek_klasoru_yok" : y.status === 403 ? "yedek_yazilamadi" : y.status === 429 ? "kota" : "baglanti_yok");
+      throw at(y.status === 401 ? "giris_yok" : y.status === 404 ? "yedek_klasoru_yok" : y.status === 403 ? "yedek_yazilamadi" : y.status === 429 ? "kota" : "baglanti_yok", { http: y.status });
     }
   };
+  /** Marks an error with the step it happened in and whether it happened before any file could exist in Drive. */
+  const adimli = (e, adim, dosyaYok, ek = {}) => at(e?.kod ?? "baglanti_yok", { ...(e?.ek ?? {}), adim, dosyaYok, ...ek });
+  async function oturumluYukle(klasor, ad, zip) {
+    let ac;
+    try {
+      ac = await cagir(`${YUKLE}?uploadType=resumable&fields=id&supportsAllDrives=true`, {
+        method: "POST",
+        headers: { "content-type": "application/json; charset=UTF-8", "x-upload-content-type": "application/zip", "x-upload-content-length": String(zip.length) },
+        body: JSON.stringify({ name: ad, mimeType: "application/zip", parents: [klasor] }),
+      });
+    } catch (e) {
+      throw adimli(e, "oturum", true); // a session that was not opened has made no file
+    }
+    const oturum = ac.headers.get("location") ?? "";
+    // the session address must be Google's own upload address
+    if (!oturum.startsWith(`${YUKLE}?`)) throw at("oturum_adresi", { adim: "oturum", dosyaYok: true });
+    try {
+      const y = await cagir(oturum, { method: OTURUMA_BAYT, headers: { "content-type": "application/zip" }, body: zip }, 600_000);
+      const g = await y.json();
+      if (typeof g?.id !== "string") throw at("baglanti_yok", { adim: "bayt", dosyaYok: false });
+      return g.id;
+    } catch (e) {
+      if (e?.ek?.adim) throw e;
+      // refused by the door or answered with an error status: nothing was written. No answer at all: a file may exist.
+      const yok = e?.ek?.kapi === true || e?.ek?.http !== undefined;
+      let ek = {};
+      if (e?.kod === "drive_yasak") {
+        // what the door refused: the NAMES of the address's query keys and the length of its session id, never the values
+        try { const u = new URL(oturum); ek = { oturumAnahtarlari: [...u.searchParams.keys()], kimlikUzunlugu: (u.searchParams.get("upload_id") ?? "").length }; } catch { /* nothing to say */ }
+      }
+      throw adimli(e, "bayt", yok, ek);
+    }
+  }
+  async function tekParcaYukle(klasor, ad, zip) {
+    const sinirMetni = `kcd-${randomBytes(12).toString("hex")}`;
+    const govde = Buffer.concat([
+      Buffer.from(`--${sinirMetni}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: ad, mimeType: "application/zip", parents: [klasor] })}\r\n--${sinirMetni}\r\nContent-Type: application/zip\r\n\r\n`, "utf8"),
+      zip,
+      Buffer.from(`\r\n--${sinirMetni}--`, "utf8"),
+    ]);
+    const g = await (await cagir(`${YUKLE}?uploadType=multipart&fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": `multipart/related; boundary=${sinirMetni}` }, body: govde })).json();
+    if (typeof g?.id !== "string") throw at("baglanti_yok");
+    return g.id;
+  }
   return {
     /** Our backup files in the folder: { id, ad, bayt }. Anything else in the folder is not even returned. */
     async listele(klasor) {
@@ -301,20 +348,32 @@ export function yedekDrive({ iste, bekle = uyku, sinir = ZIP_SINIRI }) {
       } while (sayfa);
       return cikti;
     },
-    /** A NEW file in the folder (a resumable upload: the session first, then the bytes); answers its id. Never sent twice. */
-    async yukle(klasor, ad, zip) {
+    /**
+     * A NEW file in the folder; answers its id. Never sent twice. The resumable route first (session, then bytes). When it fails BEFORE a
+     * file can exist (the session is refused or unusable, the bytes are refused by the door or answered with an error status) and the
+     * zip is small enough, the same bytes go up in one piece (release 2.15's route, proven on Google). After a 2xx answer to the bytes
+     * there is no second attempt. `not.yol` says which route wrote it.
+     */
+    async yukle(klasor, ad, zip, not = {}) {
       if (zip.length > sinir) throw at("yedek_cok_buyuk");
-      const ac = await cagir(`${YUKLE}?uploadType=resumable&fields=id&supportsAllDrives=true`, {
-        method: "POST",
-        headers: { "content-type": "application/json; charset=UTF-8", "x-upload-content-type": "application/zip", "x-upload-content-length": String(zip.length) },
-        body: JSON.stringify({ name: ad, mimeType: "application/zip", parents: [klasor] }),
-      });
-      const oturum = ac.headers.get("location") ?? "";
-      // the session address must be Google's own upload address: the guarded door would refuse any other, and no byte is sent there
-      if (!oturum.startsWith(`${YUKLE}?`)) throw at("baglanti_yok");
-      const g = await (await cagir(oturum, { method: OTURUMA_BAYT, headers: { "content-type": "application/zip" }, body: zip }, 600_000)).json();
-      if (typeof g?.id !== "string") throw at("baglanti_yok");
-      return g.id;
+      let once;
+      try {
+        const id = await oturumluYukle(klasor, ad, zip);
+        not.yol = "oturumlu";
+        return id;
+      } catch (e) {
+        if (!e?.ek?.dosyaYok || zip.length > TEK_PARCA_SINIRI) throw e;
+        once = e;
+      }
+      try {
+        const id = await tekParcaYukle(klasor, ad, zip);
+        not.yol = "tek-parca";
+        // the resumable route failed and the single piece wrote the file: what failed stays on the record for support
+        not.oturumHatasi = { adim: once.ek.adim, kod: once.kod, ...(once.ek.http !== undefined ? { http: once.ek.http } : {}), ...(once.ek.oturumAnahtarlari ? { oturumAnahtarlari: once.ek.oturumAnahtarlari, kimlikUzunlugu: once.ek.kimlikUzunlugu } : {}) };
+        return id;
+      } catch (e) {
+        throw at(e?.kod ?? "baglanti_yok", { ...(e?.ek ?? {}), adim: "tek-parca", oncekiAdim: once.ek.adim, oncekiHata: once.kod, oturumAnahtarlari: once.ek.oturumAnahtarlari, kimlikUzunlugu: once.ek.kimlikUzunlugu });
+      }
     },
     async indir(id) {
       return Buffer.from(await (await cagir(`${DRIVE}/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`)).arrayBuffer());
@@ -366,30 +425,42 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
   async function uret(ortam, kim, { once = false } = {}) {
     const zaman = saat();
     const kayit = { gun: istanbulAn(zaman).gun, zaman: zaman.toISOString(), kim, durum: "basarisiz" };
+    let adim = "klasor";
     try {
       const k = await klasor();
       if (!k) throw at("yedek_klasoru_yok");
+      adim = "anlik";
       const anlik = izinliOlanlar(await depo.anlik(ortam), await izinli(ortam));
       if (anlik.size === 0) throw at("yedek_bos");
+      adim = "foto";
       const fotolar = await depo.fotolariOku(ortam);
       const paket = paketKur(anlik, { zaman, surum, ortam, fotolar });
+      adim = "liste";
       const ad = yedekAdi(zaman, { once, ortam, mevcut: (await drive.listele(k)).map((f) => f.ad) });
       Object.assign(kayit, { ad, bayt: paket.zip.length, tablo: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.length, 0), satir: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.reduce((m, s) => m + s.satir, 0), 0) });
-      kayit.dosyaId = await drive.yukle(k, ad, paket.zip);
+      adim = "oturum";
+      const not = {};
+      kayit.dosyaId = await drive.yukle(k, ad, paket.zip, not);
+      if (not.yol) kayit.yol = not.yol;
+      if (not.oturumHatasi) kayit.oturumHatasi = not.oturumHatasi;
       // written is not yet backed up: read it back, open it, compare it
       kayit.durum = "dogrulanamadi";
+      adim = "geri-okuma";
       const okunan = paketAc(await drive.indir(kayit.dosyaId));
+      adim = "karsilastirma";
       const fark = paketKarsilastir(anlik, okunan.dosyalar);
-      if (fark) return { ...kayit, hata: "yedek_dogrulanamadi", fark };
+      if (fark) return { ...kayit, hata: "yedek_dogrulanamadi", adim, fark };
       // the photo records are proved the same way: what was read back is what the database held
-      if (okunan.fotolar.size !== fotolar.size || [...fotolar].some(([id, foto]) => okunan.fotolar.get(id) !== foto)) return { ...kayit, hata: "yedek_dogrulanamadi", fark: { fotolar: fotolar.size, bulunan: okunan.fotolar.size } };
+      if (okunan.fotolar.size !== fotolar.size || [...fotolar].some(([id, foto]) => okunan.fotolar.get(id) !== foto)) return { ...kayit, hata: "yedek_dogrulanamadi", adim, fark: { fotolar: fotolar.size, bulunan: okunan.fotolar.size } };
       // 19-S-06: only a copy that has been proved in Drive is copied on, and what comes of it never changes the Drive copy's result
       const ik = ikinci ? await ikinci.yaz(ad, paket.zip).catch(() => ({ durum: "alinamadi", ad, zaman: saat().toISOString(), ileti: "ikinci kopya alınamadı", neden: "baglanti" })) : null;
       return { ...kayit, durum: "tamam", ...(ik ? { ikinciKopya: ik } : {}) };
     } catch (e) {
       const kod = e?.tablo?.kod ?? e?.kod;
       if (typeof kod !== "string") throw e;
-      return { ...kayit, hata: kod };
+      // where it stopped and why: the step, the HTTP status when Google answered, and for a refused session address the names of its keys
+      const ek = e?.ek ?? {};
+      return { ...kayit, hata: kod, adim: ek.adim ?? adim, ...(ek.http !== undefined ? { http: ek.http } : {}), ...(ek.oturumAnahtarlari ? { oturumAnahtarlari: ek.oturumAnahtarlari, kimlikUzunlugu: ek.kimlikUzunlugu } : {}), ...(ek.oncekiHata ? { oncekiAdim: ek.oncekiAdim, oncekiHata: ek.oncekiHata } : {}) };
     }
   }
 
@@ -417,7 +488,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
         const kayit = await uret(ortam, kim);
         const yazildi = await durumDegistir(ortam, (v) => ({ ...v, calisiyor: null, son: kayit, ...(kayit.durum === "tamam" ? { sonBasarili: kayit } : {}), gecmis: kayit.dosyaId ? gecmiseEkle(v, kayit) : (v.gecmis ?? []) }));
         const ek = { son: kayit, ...(yazildi ? {} : { durumYazilamadi: true }) };
-        return kayit.durum === "tamam" ? { ok: true, ...ek } : { ok: false, kod: kayit.hata, ...ek };
+        return kayit.durum === "tamam" ? { ok: true, ...ek } : { ok: false, kod: kayit.hata, adim: kayit.adim, ...(kayit.http !== undefined ? { http: kayit.http } : {}), ...ek };
       });
     },
 
