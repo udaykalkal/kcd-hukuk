@@ -28,20 +28,24 @@ describe("tercihOkuMetin", () => {
 });
 
 describe("palet", () => {
-  it("starts on Gökyüzü and knows the four Apple themes and Klasik mavi (R-DS-1)", () => {
-    expect(tercihOkuMetin(null).palet).toBe("gokyuzu");
-    expect(PALETLER.map((p) => p.id)).toEqual(["gokyuzu", "klasik", "lagun", "zumrut", "alacakaranlik", "pudra"]);
-    expect(PALETLER.map((p) => p.ad)).toEqual(["Gökyüzü", "Klasik mavi", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
+  it("2.21: starts on Klasik mavi and knows six looks (Gökyüzü is gone)", () => {
+    expect(tercihOkuMetin(null).palet).toBe("klasik");
+    expect(PALETLER.map((p) => p.id)).toEqual(["klasik", "grafit", "lagun", "zumrut", "alacakaranlik", "pudra"]);
+    expect(PALETLER.map((p) => p.ad)).toEqual(["Klasik mavi", "Grafit", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
   });
 
   it("keeps a valid choice, drops an unknown one", () => {
     expect(tercihOkuMetin('{"palet":"lagun"}').palet).toBe("lagun");
-    expect(tercihOkuMetin('{"palet":"pembe"}').palet).toBe("gokyuzu");
-    expect(tercihOkuMetin('{"tema":"koyu"}').palet).toBe("gokyuzu");
+    expect(tercihOkuMetin('{"palet":"pembe"}').palet).toBe("klasik");
+    expect(tercihOkuMetin('{"tema":"koyu"}').palet).toBe("klasik");
+  });
+
+  it("2.21: a stored Gökyüzü (removed) reads as Klasik mavi", () => {
+    expect(tercihOkuMetin('{"palet":"gokyuzu"}').palet).toBe("klasik");
   });
 
   it("R-DS-1: Klasik mavi can be chosen and read back; a stored choice of another palette is untouched", () => {
     expect(tercihOkuMetin('{"palet":"klasik"}').palet).toBe("klasik");
-    for (const id of ["gokyuzu", "lagun", "zumrut", "alacakaranlik", "pudra"]) expect(tercihOkuMetin(`{"palet":"${id}"}`).palet).toBe(id);
+    for (const id of ["grafit", "lagun", "zumrut", "alacakaranlik", "pudra"]) expect(tercihOkuMetin(`{"palet":"${id}"}`).palet).toBe(id);
   });
 });

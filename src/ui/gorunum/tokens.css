@@ -7,38 +7,38 @@
   /* type */
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
   --font-paper: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
-  /* Apple's two type ramps, one breakpoint (600): macOS sizes here, iOS sizes in the phone block below.
-     macOS: caption 11, footnote/subheadline 12, body 13, list-row title and headline 13-14 semibold, section 15-17,
-     the page title 17 semibold, a record's large title 24 bold, a figure 22. */
-  --fs-11: var(--fs-12);   /* caption (macOS) */
-  --fs-12: clamp(0.6875rem, calc(0.66rem + 0.04vw), 0.72rem);   /* caption: kbd, badges, chart values */
-  --fs-13: clamp(0.75rem, calc(0.73rem + 0.04vw), 0.78rem);   /* footnote: capsules, meta */
-  --fs-sub: var(--fs-13);  /* subheadline: a list row's second line */
-  --fs-14: clamp(0.8125rem, calc(0.79rem + 0.04vw), 0.84rem);   /* body */
-  --fs-callout: var(--fs-14);   /* one body step (19-SB-05): the same value as 14 */
-  --fs-16: var(--fs-14);   /* headline: a card title, a list row's title: body size, told apart by weight (19-SB-05) */
-  --fs-title3: clamp(0.875rem, calc(0.79rem + 0.2vw), 1rem);
-  --fs-20: clamp(1rem, calc(0.9rem + 0.24vw), 1.125rem);   /* a section title */
-  --fs-28: clamp(1.25rem, calc(1.12rem + 0.36vw), 1.5rem);   /* a record's large title */
-  --fs-26: var(--fs-28); /* legacy name */
-  --fs-large: clamp(1.125rem, calc(1rem + 0.3vw), 1.35rem); /* the page title in the top bar */
+  /* The type ladder (release 2.21, from the agreed pictures; values in rem so the browser's own text size stays in charge):
+     page title 30/700 (-.03em) · record title 26 · window title 17 · section title 15/600 · list title 14/600 · body 14 ·
+     small 13 · meta 12.5 and 12. Dates and money use tabular numbers (.num). The phone block below adds one pixel to the small steps. */
+  --fs-11: var(--fs-12);   /* caption: an alias of 12 */
+  --fs-12: 0.75rem;        /* meta, small: badges, chart values */
+  --fs-13: 0.8125rem;      /* small: capsules, helper lines */
+  --fs-sub: 0.78125rem;    /* meta: a row's second line, 12.5 */
+  --fs-14: 0.875rem;       /* body and a list row's title (told apart by weight) */
+  --fs-callout: var(--fs-14);   /* one body step: the same value as 14 */
+  --fs-16: 0.9375rem;      /* section title and card title, 15 */
+  --fs-title3: 1.0625rem;  /* a window title, 17 */
+  --fs-20: 1.125rem;       /* a larger section title, 18 */
+  --fs-28: 1.625rem;       /* a record's title, 26 */
+  --fs-26: var(--fs-28);   /* legacy name */
+  --fs-large: 1.875rem;    /* the page title, 30 */
+  --fs-page: var(--fs-large);
   --w-large: var(--w-700);
-  --fs-display: clamp(1.5rem, calc(1.35rem + 0.4vw), 1.75rem); /* the two big dates */
-  --fs-figure: clamp(1.125rem, calc(1rem + 0.34vw), 1.4rem); /* a figure in a tile (Mali, Bugün counts) */
+  --fs-display: 1.75rem;   /* the two big dates */
+  --fs-figure: 1.375rem;   /* a figure in a tile (Mali, Bugün counts) */
   --fs-paper: clamp(0.9688rem, calc(0.8525rem + 0.31vw), 1.1625rem); /* document text */
-  --ls-large: .011em;   /* Apple's tracking: large sizes slightly tight, small sizes slightly open */
+  --ls-large: -.03em;   /* the page title is set tight */
   --ls-title: -.019em;
   --ls-body: -.009em;
   --ls-small: 0;
   --lh-tight: 1.25;
   --lh: 1.45;
-  --w-400: 400;
-  --w-500: var(--w-400);   /* two weights: regular and semibold (500 and 700 are the nearest of them) */
+  --w-400: 400;   /* four real weights: body 400, buttons and labels 550, titles of rows and sections 600, the page title 700 */
+  --w-550: 550;
+  --w-500: var(--w-550);   /* the old name of the middle weight */
   --w-600: 600;
-  --w-700: var(--w-600);
+  --w-700: 700;
 
-  /* Fluid type (owner, 26.11): every --fs token is a rem clamp that grows smoothly with the window (desktop 600-1600 px: up to +20 %,
-     phone 360-599 px: from -6 % to the iOS size). rem keeps the browser's own text size in charge; kontrol checks the floors. */
   /* spacing (4 px grid) */
   --s-1: 4px;
   --s-2: 8px;
@@ -55,7 +55,7 @@
   --r-ctl: 8px;
   --r-field: 10px;
   --r-tile: 10px;
-  --r-card: 12px;
+  --r-card: 14px;
   --r-menu: 14px;
   --r-pill: 999px;
   --h-sm: 28px;      /* a control inside a card or a row; the three control heights are 28 · 32 · 44 */
@@ -84,7 +84,7 @@
   /* color. Apple system colours only: backgrounds and grays from the system palette; text in Apple's accessible variants
      (4.5:1, checked by paletler.test.ts); fills, dots and edges in the standard colours. light-dark() follows the
      colour-scheme below: light, dark, or the device's. */
-  --canvas: light-dark(#F2F2F7, #000000);
+  --canvas: light-dark(#F5F5F7, #000000);
   --surface: light-dark(#FFFFFF, #1C1C1E);
   --raised: color-mix(in srgb, var(--fill) 55%, transparent);   /* a fill nested inside a card (a header row, a field ground, a track): Apple's tertiary system fill */
   /* the rail (20-DS-03, decision D-2): neutral in the default palette. A calm grey column with dark glyphs in light, black with
@@ -96,7 +96,7 @@
   --rail-bg-2: light-dark(#E3E3E8, #000000);   /* the foot of the column: a subtle gradient, never lighter */
   --rail-ink: light-dark(#48484A, var(--ink-3));
   --rail-ink-strong: light-dark(#000000, var(--ink-2));
-  --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 50%, #1C1C1E));
+  --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 24%, #1C1C1E));
   --rail-chosen-ink: light-dark(var(--accent), #FFFFFF);
   --rail-hover: light-dark(rgba(0, 0, 0, .06), rgba(255, 255, 255, .06));
   --rail-search: light-dark(rgba(60, 60, 67, .12), rgba(118, 118, 128, .24));
@@ -105,13 +105,13 @@
   --switch-on: light-dark(#34C759, #30D158);   /* Apple's switch is green whatever the look */
   --switch-off: light-dark(rgba(120, 120, 128, .16), rgba(120, 120, 128, .32));
   --bar-glass: color-mix(in srgb, var(--surface) 82%, transparent);   /* the phone tab bar and the top bar: frosted */
-  --card-shadow: 0 1px 2px light-dark(rgba(0, 0, 0, .07), rgba(0, 0, 0, 0));   /* a grouped card has no outline; at most this soft shadow in light */
+  --card-shadow: light-dark(0 1px 2px rgba(0, 0, 0, .04), none);   /* the card: a hairline and this soft shadow (the kit's `--sh`); none in dark */
+  --card-shadow-lift: light-dark(0 1px 2px rgba(0, 0, 0, .04), 0 0 0 transparent), light-dark(0 6px 20px -12px rgba(0, 0, 0, .10), 0 0 0 transparent);
   --ink: light-dark(#000000, #FFFFFF);
   --ink-2: light-dark(#3C3C43, #EBEBF5);
   --ink-3: light-dark(#636366, #AEAEB2);
-  --sep-a: .2;   /* Apple's separator is .29 at the 0.5 px hairline of a retina screen; a 1 px line on a plain screen is softer */
-  --line: light-dark(rgba(60, 60, 67, var(--sep-a)), rgba(84, 84, 88, .6));   /* Apple's separator */
-  --line-strong: light-dark(rgba(60, 60, 67, .36), rgba(84, 84, 88, .85));   /* Apple's opaque separator, a touch stronger */
+  --line: light-dark(rgba(60, 60, 67, .12), rgba(84, 84, 88, .58));   /* the hairline of a card, a row and a window */
+  --line-strong: light-dark(rgba(60, 60, 67, .2), rgba(84, 84, 88, .8));   /* a control's own edge, a divider that must be seen */
   --accent-wash: color-mix(in srgb, var(--accent-fill) 12%, var(--surface));
   --accent-line: color-mix(in srgb, var(--accent-fill) 45%, var(--surface));
   --select: color-mix(in srgb, var(--accent-fill) 14%, var(--surface));
@@ -137,6 +137,12 @@
   --on-accent: light-dark(#FFFFFF, #000000);   /* text on the one primary button */
   --fill: light-dark(rgba(118, 118, 128, .12), rgba(118, 118, 128, .24));         /* Apple's tertiary system fill: a quiet button, a field, a segmented track */
   --tint: color-mix(in srgb, var(--accent-fill) 12%, transparent);   /* a secondary button: the accent's text on its own 12 % tint */
+  --ring: color-mix(in srgb, var(--accent-fill) 32%, transparent);   /* the focus ring of a control: the fill at 32 % */
+  --btn-bg: light-dark(#FFFFFF, #2C2C2E);   /* the everyday bordered button */
+  --btn-shadow: 0 1px 1px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, 0));
+  --form-etiket: 180px;   /* the label column of every form grid */
+  --btn-hover: light-dark(#F5F5F7, #3A3A3C);
+  --btn-press: light-dark(#E8E8ED, #48484A);
   --tint-hover: color-mix(in srgb, var(--accent-fill) 14%, transparent); /* 20 % failed 4.5:1 in Lagün and Zümrüt light and Alacakaranlık dark (19-F2-04) */
   --fill-hover: light-dark(rgba(118, 118, 128, .18), rgba(118, 118, 128, .34));
   --lift: 0 1px 3px light-dark(rgba(0, 0, 0, .16), rgba(0, 0, 0, .5)), 0 0 0 .5px light-dark(rgba(0, 0, 0, .05), rgba(255, 255, 255, .06));   /* the chosen segment, the switch knob */
@@ -154,6 +160,18 @@
   --focus-field: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 40%, transparent);   /* a focused field: Apple's soft accent ring */
   --invalid-field: 0 0 0 3px color-mix(in srgb, var(--bad-fill) 35%, transparent);
 
+  /* The shared tint families (release 2.21): a tinted tile, an initials mark, a soft pill. Each family is a background (the tint),
+     an ink (text on it, 4.5:1, checked by paletKontrast.test.ts) and a dot. Orange and red are for states only (a result
+     waiting, an overdue date); a person or a client takes blue, green, purple, teal or pink (`tintOf` in ds/tint.ts), grey is the quiet one. */
+  --t-blue-bg: light-dark(#E5F0FF, rgba(10, 132, 255, .22));    --t-blue-ink: light-dark(#0050B8, #8CC4FF);    --t-blue-dot: light-dark(#0A84FF, #0A84FF);
+  --t-green-bg: light-dark(#E6F6EA, rgba(48, 209, 88, .20));    --t-green-ink: light-dark(#1E7B36, #7BE69F);   --t-green-dot: light-dark(#34C759, #30D158);
+  --t-orange-bg: light-dark(#FFF1DE, rgba(255, 159, 10, .20));  --t-orange-ink: light-dark(#A85400, #FFC066);  --t-orange-dot: light-dark(#FF9500, #FF9F0A);
+  --t-purple-bg: light-dark(#EFEAFE, rgba(155, 128, 255, .22)); --t-purple-ink: light-dark(#5A3FC4, #B8A4FF);  --t-purple-dot: light-dark(#8B6CF0, #9B80FF);
+  --t-teal-bg: light-dark(#E1F5F7, rgba(64, 200, 224, .20));    --t-teal-ink: light-dark(#00707F, #6BD8EC);    --t-teal-dot: light-dark(#30B0C7, #40C8E0);
+  --t-pink-bg: light-dark(#FDE7EF, rgba(255, 55, 95, .20));     --t-pink-ink: light-dark(#B0325F, #FF8FAE);    --t-pink-dot: light-dark(#F0568A, #FF375F);
+  --t-red-bg: light-dark(#FDECEC, rgba(255, 69, 58, .20));      --t-red-ink: light-dark(#C4161C, #FF8A82);     --t-red-dot: light-dark(#FF3B30, #FF453A);
+  --t-grey-bg: light-dark(#EEEEF0, rgba(118, 118, 128, .28));   --t-grey-ink: light-dark(#48484D, #D1D1D6);    --t-grey-dot: light-dark(#8E8E93, #98989F);
+
   /* kinds (calendar edges, dots): one colour map for the app and Google Calendar */
   --k-durusma: var(--ton-deniz);     --k-durusma-w: var(--ton-deniz-wash);
   --k-sure: var(--ton-kiremit);      --k-sure-w: var(--ton-kiremit-wash);
@@ -170,8 +188,8 @@
    title3 20, title2 22, title1 28, large title 34 bold; touch rows of 44 with 11 above and below; a 16 margin */
 @media (max-width: 599px) {
   :root {
-    --fs-11: var(--fs-12); --fs-12: clamp(0.6875rem, calc(0.66rem + 0.1vw), 0.75rem); --fs-13: clamp(0.75rem, calc(0.72rem + 0.1vw), 0.8125rem); --fs-sub: var(--fs-13); --fs-14: clamp(0.875rem, calc(0.84rem + 0.1vw), 0.9375rem); --fs-callout: var(--fs-14); --fs-16: var(--fs-14);
-    --fs-title3: clamp(1rem, calc(0.95rem + 0.15vw), 1.0625rem); --fs-20: clamp(1.0625rem, calc(1rem + 0.2vw), 1.1875rem); --fs-28: clamp(1.375rem, calc(1.3rem + 0.3vw), 1.5rem); --fs-large: clamp(1.5rem, calc(1.4rem + 0.4vw), 1.75rem); --fs-display: clamp(1.375rem, calc(1.3rem + 0.3vw), 1.625rem); --fs-figure: clamp(1.0625rem, calc(1rem + 0.2vw), 1.25rem);
+    --fs-12: 0.75rem; --fs-13: 0.8125rem; --fs-sub: 0.8125rem; --fs-14: 0.9375rem; --fs-16: 1rem;
+    --fs-title3: 1.0625rem; --fs-20: 1.1875rem; --fs-28: 1.5rem; --fs-large: 1.75rem; --fs-display: 1.5rem; --fs-figure: 1.25rem;
     --pad-row-y: 11px; --pad-row-x: 16px; --pad-card: 16px; --page-x: 16px;
   }
 }
@@ -182,7 +200,7 @@
 }
 
 @media (min-resolution: 2dppx) {
-  :root { --hair: .5px; --sep-a: .29; }
+  :root { --hair: .5px; }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -191,11 +209,14 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 /* ---------- palettes ----------
-   The accent, the five kinds and the chart's second series. Gökyüzü is the base (no attribute on <html>); Ayarlar › Görünüm
-   sets data-palet for the others. The picker's small previews carry the attribute too, so a preview shows its own colours. */
-:root[data-palet="klasik"], [data-palet="klasik"]:not(:root), :root, [data-palet="gokyuzu"]:not(:root) {
-  --accent: light-dark(#0040DD, #409CFF);  --accent-fill: light-dark(#007AFF, #0A84FF);
-  --accent-solid: light-dark(#006CF7, #0A84FF);   /* filled: the primary button, the rail, the chosen day (bright, deepened only as far as white text needs) */
+   Six looks (release 2.21): Klasik mavi (the base, no attribute on <html>), Grafit, Lagün, Zümrüt, Alacakaranlık, Pudra.
+   Each look sets four things: --accent (text), --accent-fill (the bright colour), --accent-solid (a filled button, white or black
+   words on it at 4.5:1) and the five kinds; the tint (~12 % of the fill), the hover tint and the focus ring are derived from the
+   fill by the rules above. Ayarlar › Ben sets data-palet; the picker's small previews carry the attribute too. A stored
+   "gokyuzu" reads as "klasik" (ui/ekranlar/ayarlar/tercih.ts). */
+:root[data-palet="klasik"], [data-palet="klasik"]:not(:root), :root {
+  --accent: light-dark(#0058D0, #409CFF);  --accent-fill: light-dark(#0A6CF0, #0A84FF);
+  --accent-solid: light-dark(#0A6CF0, #0A84FF);   /* filled: the primary button, the chosen day (white words 4.7:1 in light, black in dark) */
   --ton-deniz: light-dark(#0040DD, #409CFF);   --ton-deniz-fill: light-dark(#007AFF, #0A84FF);
   --ton-kiremit: light-dark(#D70015, #FF6961); --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
   --ton-kum: light-dark(#C93400, #FFB340);     --ton-kum-fill: light-dark(#FF9500, #FF9F0A);
@@ -204,9 +225,9 @@
   --grafik-onceki: light-dark(#C93400, #FFB340);   /* the year before in a chart, apart from the accent for colour blindness */
 }
 
-/* Klasik mavi (20-DS-03): today's Gökyüzü, as it was before the side menu became neutral: the same blues above, and the saturated
-   column of the look's accent. The three palettes a lawyer may already have chosen keep that column too. */
-:root[data-palet="klasik"], :root[data-palet="lagun"], :root[data-palet="zumrut"], :root[data-palet="alacakaranlik"] {
+/* The saturated column of the look's accent: Klasik mavi (the base, its own deep blue), and the three looks that always had it.
+   Klasik's chosen place is a quiet white tint with white words (never a solid block); the others keep their white tile. */
+:root[data-palet="klasik"], :root[data-palet="lagun"], :root[data-palet="zumrut"], :root[data-palet="alacakaranlik"], :root {
   --rail-bg: light-dark(var(--accent-solid), #000000);
   --rail-ink: light-dark(#FFFFFF, var(--ink-3));
   --rail-ink-strong: light-dark(#FFFFFF, var(--ink-2));
@@ -216,6 +237,40 @@
   --rail-search: light-dark(rgba(255, 255, 255, .18), rgba(118, 118, 128, .24));
   --rail-logo-bg: light-dark(#FFFFFF, var(--accent-solid));
   --rail-logo-fg: light-dark(var(--accent-solid), #FFFFFF);
+}
+:root[data-palet="klasik"], :root {
+  --rail-bg: light-dark(#0B4FC4, #000000);
+  --rail-bg-2: light-dark(#0A47B0, #000000);
+  --rail-chosen: light-dark(rgba(255, 255, 255, .18), color-mix(in srgb, var(--accent-fill) 24%, #1C1C1E));
+  --rail-chosen-ink: #FFFFFF;
+  --rail-logo-bg: #FFFFFF;
+  --rail-logo-fg: light-dark(#0B4FC4, #000000);
+}
+:root[data-palet="lagun"], :root[data-palet="zumrut"], :root[data-palet="alacakaranlik"] {
+  --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 24%, #1C1C1E));
+  --rail-chosen-ink: light-dark(var(--accent-solid), #FFFFFF);
+}
+
+/* Grafit (new, replaces Gökyüzü): a graphite accent and the calm neutral column; the kinds keep Apple's colours */
+:root[data-palet="grafit"], [data-palet="grafit"]:not(:root) {
+  --accent: light-dark(#3A3A3F, #E5E5EA);  --accent-fill: light-dark(#636368, #98989D);
+  --accent-solid: light-dark(#636368, #98989D);
+  --ton-deniz: light-dark(#0040DD, #409CFF);   --ton-deniz-fill: light-dark(#007AFF, #0A84FF);
+  --ton-kiremit: light-dark(#D70015, #FF6961); --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
+  --ton-kum: light-dark(#C93400, #FFB340);     --ton-kum-fill: light-dark(#FF9500, #FF9F0A);
+  --ton-gok: light-dark(#207C37, #30DB5B);     --ton-gok-fill: light-dark(#34C759, #30D158);
+  --ton-gul: light-dark(#8944AB, #DA8FFF);     --ton-gul-fill: light-dark(#AF52DE, #BF5AF2);
+  --grafik-onceki: light-dark(#C93400, #FFB340);
+  --rail-bg: var(--rail-notr);
+  --rail-bg-2: light-dark(#E3E3E8, #000000);
+  --rail-ink: light-dark(#48484A, var(--ink-3));
+  --rail-ink-strong: light-dark(#000000, var(--ink-2));
+  --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 24%, #1C1C1E));
+  --rail-chosen-ink: light-dark(var(--accent), #FFFFFF);
+  --rail-hover: light-dark(rgba(0, 0, 0, .06), rgba(255, 255, 255, .06));
+  --rail-search: light-dark(rgba(60, 60, 67, .12), rgba(118, 118, 128, .24));
+  --rail-logo-bg: light-dark(#1C1C1E, #FFFFFF);
+  --rail-logo-fg: light-dark(#FFFFFF, #000000);
 }
 
 /* Lagün */
@@ -311,7 +366,7 @@ img, svg { display: block; }
 }
 
 :root {
-  --renk-gokyuzu: #007AFF;
+  --renk-klasik: #0A6CF0; --renk-grafit: #636368;
   --renk-lagun: #30B0C7;
   --renk-zumrut: #34C759;
   --renk-alacakaranlik: #5856D6;

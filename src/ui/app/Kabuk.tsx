@@ -52,7 +52,17 @@ const RAY_AYARI = { varsayilan: 224, min: 160, max: 280, seritBoy: 56 } as const
  */
 const CetvelVitrini = import.meta.env.MODE === "sahte" ? lazy(() => import("../ds/CetvelVitrini")) : null;
 
+/** 2.21-DS: the gallery of the shared parts, the FAKE build only, opened with `?galeri` (`&pencere` adds the real window). */
+const GaleriVitrini = import.meta.env.MODE === "sahte" ? lazy(() => import("../ds/GaleriVitrini")) : null;
+
 export function Kabuk({ simdi }: { simdi: Date }) {
+  if (GaleriVitrini && new URLSearchParams(location.search).has("galeri")) {
+    return (
+      <Suspense fallback={null}>
+        <GaleriVitrini />
+      </Suspense>
+    );
+  }
   if (CetvelVitrini && new URLSearchParams(location.search).has("cetvel")) {
     return (
       <Suspense fallback={null}>
@@ -211,7 +221,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
     if (tercih.tema === "acik") kok.dataset.theme = "light";
     else if (tercih.tema === "koyu") kok.dataset.theme = "dark";
     else delete kok.dataset.theme;
-    if (tercih.ozelRenk || tercih.palet === "gokyuzu") delete kok.dataset.palet;
+    if (tercih.ozelRenk || tercih.palet === "klasik") delete kok.dataset.palet;
     else kok.dataset.palet = tercih.palet;
     ozelRengiUygula(kok, tercih.ozelRenk);
     tercihKaydet(tercih);

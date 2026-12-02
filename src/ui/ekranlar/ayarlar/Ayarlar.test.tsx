@@ -309,7 +309,7 @@ describe("Veri ve bakım: the state of the records", () => {
 });
 
 describe("Ayarlar: Görünüm", () => {
-  it("offers the six looks (Klasik mavi after Gökyüzü, R-DS-1), marks the chosen one and hands the new choice up", async () => {
+  it("offers the six looks (Klasik mavi first, Grafit second, no Gökyüzü), marks the chosen one and hands the new choice up", async () => {
     const secilen: Tercih[] = [];
     const k = await kur({}, undefined, { yonetici: true, dava: kirli });
     render(
@@ -319,7 +319,7 @@ describe("Ayarlar: Görünüm", () => {
     );
     const grup = await screen.findByRole("group", { name: "Görünüm" });
     const dugmeler = within(grup).getAllByRole("button");
-    expect(dugmeler.map((b) => b.querySelector(".ad")?.textContent)).toEqual(["Gökyüzü", "Klasik mavi", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
+    expect(dugmeler.map((b) => b.querySelector(".ad")?.textContent)).toEqual(["Klasik mavi", "Grafit", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
     expect(within(grup).getByRole("button", { name: /Lagün/ }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(grup).getByRole("button", { name: /Zümrüt/ }));
     expect(secilen.at(-1)?.palet).toBe("zumrut");
