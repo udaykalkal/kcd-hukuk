@@ -374,8 +374,10 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 </Bolum>
               </div>
             ) : null}
-            {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} /> : null}
-            {sekme === "is" && !kapali ? (
+            {sekme === "is" ? (
+              <div className="dy-is-sekme">
+            <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} />
+            {!kapali ? (
               <AsamaGorevleri
                 key={`${kayit}|${asama}`}
                 tur={tur}
@@ -384,6 +386,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 sorumlu={hucre(satir, "sorumlu")}
                 acik={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr"))).map((x) => x.gorev)}
               />
+            ) : null}
+              </div>
             ) : null}
             {sekme === "mali" ? <DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} /> : null}
             {sekme === "gecmis" ? <DosyaGecmis kayitNo={kayit} /> : null}
