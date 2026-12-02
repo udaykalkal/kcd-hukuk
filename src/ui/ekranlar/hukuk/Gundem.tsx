@@ -35,9 +35,10 @@ export function GundemSatiri({ m, ilgili }: { m: GazeteMadde; ilgili: readonly s
   return (
     <ListeSatiri
       ton={ilgili.length > 0 ? "gul" : "tas"}
+      sinif="ls-serit-yok"
       baslik={adres ? <>{m.baslik} <span className="bg-dis" title="Resmî Gazete'de yeni sekmede açılır"><Ikon ad="disBaglanti" sm /></span></> : m.baslik}
       {...(adres ? { href: adres, yeniSekme: true, izsiz: true, etiket: `${m.baslik} (yeni sekmede açılır)` } : {})}
-      alt={`${gunYaz(m.tarih)} · ${m.bolum}`}
+      alt={m.bolum}
       sag={ilgili.length > 0 ? <Kapsul ton="gul">İlgili olabilir</Kapsul> : <Kapsul ton="tas">{m.tur}</Kapsul>}
       ek={ilgili.length > 0 ? <p className="small">İlgili olabilecek dosyalar: {ilgili.slice(0, 3).map((no, i) => <span key={no}>{i > 0 ? ", " : ""}<a href={`#dosyalar?k=${encodeURIComponent(no)}`}>{no}</a></span>)}</p> : undefined}
     />
@@ -80,7 +81,7 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
   return (
     <Bolum baslik="Gündem" eylemler={<button type="button" className="btn ghost sm" onClick={() => setSayac((n) => n + 1)} disabled={faz === "okunuyor"}>Yenile</button>}>
       <>
-        <p className="small faint">Kaynak Resmî Gazete. İstenen yalnız günün sayısıdır. Dosya adı ve müvekkil adı gitmez. İlan bölümü listelenmez.</p>
+        <p className="small faint">{faz === "hazir" && tarih ? `${gunYaz(tarih)} sayısı. ` : ""}Kaynak Resmî Gazete. İstenen yalnız günün sayısıdır. Dosya adı ve müvekkil adı gitmez. İlan bölümü listelenmez.</p>
         {faz === "okunuyor" ? <p>Resmî Gazete okunuyor.</p> : null}
         {faz === "hata" ? <p className="err" role="status">{hata}</p> : null}
         {faz === "hazir" && maddeler.length === 0 ? <p>{gunYaz(tarih)} sayısında yürütme veya yargı başlığı seçilemedi.</p> : null}

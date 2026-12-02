@@ -173,6 +173,8 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   const satirlar = tabloSatirlari(g, bugunIso).filter((s) => !LISTEDE_GIZLI.has(s.ad));
   // the price indices are a help for the calculators, not a table a calculation waits for
   const eksik = satirlar.filter((s) => !s.var && g.find((t) => t.tanim.ad === s.ad)?.tanim.birim !== "endeks").length;
+  // 19-F2-05 (point 9): when nothing is entered yet the head line says so once; a "Girilmedi" capsule on every row would say it again
+  const hicGirilmedi = satirlar.every((s) => !s.var);
   const acilan = pencere ? g.find((t) => t.tanim.ad === pencere) : undefined;
   const acilanSatir = pencere ? satirlar.find((s) => s.ad === pencere) : undefined;
   return (
@@ -204,7 +206,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
                   alt={degerSatiri(s, t) || not ? <>{degerSatiri(s, t)}{not ? <span className="rt-not">{not}</span> : null}</> : undefined}
                   sag={
                     <>
-                      {!s.var ? <Kapsul ton="kum">Girilmedi</Kapsul> : not ? <Kapsul ton="kum">Kontrol edilmeli</Kapsul> : guncel ? <Kapsul ton="yaprak">Güncel</Kapsul> : null}
+                      {!s.var ? (hicGirilmedi ? null : <Kapsul ton="kum">Girilmedi</Kapsul>) : not ? <Kapsul ton="kum">Kontrol edilmeli</Kapsul> : guncel ? <Kapsul ton="yaprak">Güncel</Kapsul> : null}
                       <Ikon ad="chevR" sm />
                     </>
                   }
