@@ -218,7 +218,20 @@ Yalnız "KCD Yedek …" adlı, fazla olarak işaretlenen dosyalara dokunun.
 Ayarlar › Veri ve bakım › **Bakımı başlat**. Bakım açıkken kayıt, Drive ve takvim yazmaları durur; üstte **Bakım**
 yazısı görünür. İş bitince **Bakımı bitir**.
 
-## 11. Yardım isterken
+## 11. Yönetici: Asistan'ın modelleri
+
+Ayarlar › Asistan ve İçtihat. Avukatlar Asistan'da yalnız **rol adlarını** görür (örneğin Hızlı, Ayrıntılı).
+1. Büronun yapay zekâ anahtarını ekleyin; ardından açılan pencerede anahtarın modellerini arayıp seçin, her birini **Ücretli** ya da **Ücretsiz** diye işaretleyin
+   ve rollere koyun. Yeni eklenen model **Ücretli** başlar; ücretsiz olduğunu siz işaretlersiniz.
+2. **Roller** kartında her rolün adı, ayrıntı düzeyi ve modelleri sırayla durur. Bir model çalışmazsa listedeki **sıradaki** denenir; listede
+   olmayan bir modele hiçbir zaman geçilmez. Anahtarı yenilemek rolleri bozmaz.
+3. Her anahtarın yanında durumu ve ne zaman öğrenildiği yazar: **Çalışıyor**, **Kabul edilmedi**, **Sınır doldu**, **Ulaşılamadı** ya da **Henüz denenmedi**.
+   Bir rolün bütün anahtarları kabul edilmiyorsa sizin Bugün sayfanızda tek satırlık bir uyarı çıkar.
+
+**Ekip fotoğrafları** (Ayarlar › Ofis): eski fotoğraflar hâlâ ekip tablosunun içindeyse bir kart bunu söyler ve **Fotoğrafları taşı** düğmesi
+çıkar. Yalnız büro sahibinin onayıyla, bir yedek alıp doğruladıktan sonra basın (`docs/BAKIM.md` §3a).
+
+## 12. Yardım isterken
 
 Büronun WhatsApp grubuna şunları yazın: **hangi ekran**, **saat kaç**, **ne yaptınız**, ve **müvekkil adı
 görünmeyen** bir ekran görüntüsü.
