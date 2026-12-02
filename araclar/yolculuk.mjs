@@ -1173,7 +1173,7 @@ YOLCULUKLAR.push({
       const tek = (f, ne) => { const k = new Set(o.map((x) => Math.round(f(x)))); bekle(k.size === 1, `${ad}: ${ne} tek hizada değil: ${[...k].join(", ")}`); };
       tek((x) => x.csol, "cümlelerin sol kenarı");
       bekle(o.every((x) => x.ad.join() === "Kaydet,Yanlış" && x.bustler.every((t) => t === x.bustler[0]) && x.bsirasi[0] < x.bsirasi[1]), `${ad}: iki düğme aynı sırada ve aynı satırda değil`);
-      if (en > 520) {
+      if (en > 599) {
         tek((x) => x.dsag, "düğme gruplarının sağ kenarı");
         tek((x) => x.dust - x.cust, "düğmelerin cümleye göre yüksekliği");
       } else {

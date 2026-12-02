@@ -83,8 +83,9 @@ const guvenliAdres = (a: string | undefined): string | undefined => {
  * periods, and the rows read out of a source's text. Rejected ones (office-wide) are not in it.
  */
 export function kararListesi(tam: OranTam, gorunum: readonly TabloGorunumu[]): KararSatiri[] {
-  // set aside by a person (rejected) or decided by one (approved, corrected and saved, written by hand): both leave every list
-  const red = new Set([...tam.reddedilenler, ...tam.islenenler].map((r) => r.anahtar));
+  // set aside by a person ("Yanlış"): gone from every list
+  const red = new Set(tam.reddedilenler.map((r) => r.anahtar));
+  const karar = new Set(tam.islenenler.map((r) => r.anahtar));
   const ana = oneriSatirlari(tam.durum.oneriler, gorunum, red).map((s) => kararSatiri(s, "oneri", gorunum, {}));
   const gecmis = tam.gecmisDonemler.flatMap((d) => oneriSatirlari(d.satirlar, gorunum, red).map((s) => kararSatiri(s, "gecmis", gorunum, {})));
   const adaylar: KararSatiri[] = [];
@@ -106,7 +107,10 @@ export function kararListesi(tam: OranTam, gorunum: readonly TabloGorunumu[]): K
     };
     adaylar.push(kararSatiri(oneri, "aday", gorunum, { kaynakHam: x.kaynak, ...(guvenliAdres(x.kaynakAdresi) ? { kaynakAdres: guvenliAdres(x.kaynakAdresi) as string } : {}), alinti: x.kaynakMetni }));
   }
-  return [...ana, ...gecmis, ...adaylar];
+  // decided by a person (saved, corrected and saved, written by hand): gone while the table holds a row for that period. If the save was
+  // taken back ("Geri al" of the notice that every save shows) the row is gone and the proposal waits again.
+  const satirVar = (s: KararSatiri): boolean => (gorunum.find((g) => g.tanim.ad === s.tablo)?.satirlar ?? []).some((r) => satirAyniDonemMi(s.tablo, r.a, s.satirAnahtari));
+  return [...ana, ...gecmis, ...adaylar].filter((s) => !(karar.has(s.anahtar) && satirVar(s)));
 }
 
 /**

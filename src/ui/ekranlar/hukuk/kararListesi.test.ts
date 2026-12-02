@@ -85,3 +85,18 @@ describe("2.20.1: a row read from a source's text is gone once the table holds i
     expect(kararListesi(tam({ adaylar: [ad] }), baska)).toHaveLength(1);
   });
 });
+
+describe("2.20.1: a decided proposal stays gone only while the table holds a row for its period", () => {
+  const oneri = { tablo: "ticari-avans", a: "2027-01-01", b: 48.25, kaynak: "TCMB EVDS · TP.AB.A02" };
+  const karar = (anahtar: string) => ({ anahtar, tablo: "ticari-avans", a: "2027-01-01", b: 48.25, kim: "ayse@example.test", tarih: "2026-12-02T08:00:00Z" });
+  it("saved with another figure: the row is there, the proposal is gone", () => {
+    const t0 = tam({ oneriler: [oneri] });
+    const anahtar = kararListesi(t0, gorunum)[0]!.anahtar;
+    const yazildi = [g("ticari-avans", [{ a: "2026-07-01", goster: "01.07.2026", b: "%37,00" }, { a: "2027-01-01", goster: "01.01.2027", b: "%49" }])];
+    expect(kararListesi(tam({ oneriler: [oneri], islenenler: [karar(anahtar)] }), yazildi)).toEqual([]);
+  });
+  it("the save was taken back (the row is gone): the proposal waits again", () => {
+    const anahtar = kararListesi(tam({ oneriler: [oneri] }), gorunum)[0]!.anahtar;
+    expect(kararListesi(tam({ oneriler: [oneri], islenenler: [karar(anahtar)] }), gorunum)).toHaveLength(1);
+  });
+});

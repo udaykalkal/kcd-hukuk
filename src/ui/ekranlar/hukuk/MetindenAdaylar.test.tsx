@@ -36,7 +36,7 @@ function Sayfa({ getir, kapsayici = false }: { getir: OranGetir; kapsayici?: boo
 const ac = (t: SahteOturum, getir: OranGetir, kapsayici = false) => render(<OturumSaglayici oturum={t.oturum}><Sayfa getir={getir} kapsayici={kapsayici} /></OturumSaglayici>);
 
 describe("17-U-04: Metinden tablo adaylarını çıkar", () => {
-  it("asks the relay for this source, shows each row with the quoted text, and writes nothing until Onayla", async () => {
+  it("asks the relay for this source, shows each row with the quoted text, and writes nothing until Kaydet", async () => {
     const cagrilar: { url: string; yontem: string; body: string }[] = [];
     const getir: OranGetir = async (url, init) => { cagrilar.push({ url, yontem: init.method, body: init.body ?? "" }); return yanit(200, [ADAY]); };
     const t = await hazir();
@@ -50,9 +50,9 @@ describe("17-U-04: Metinden tablo adaylarını çıkar", () => {
     // nothing is written yet
     const once = JSON.stringify(t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR"));
     expect(once).not.toContain("53919");
-    fireEvent.click(within(satir).getByRole("button", { name: /Onayla/ }));
+    fireEvent.click(within(satir).getByRole("button", { name: /Kaydet/ }));
     await waitFor(() => expect(JSON.stringify(t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR"))).toContain("2026-01-01 – 2026-06-30"));
-    expect(await screen.findByText("Onaylanan değer kaydedildi.")).toBeTruthy();
+    expect(await screen.findByText("Kaydedildi")).toBeTruthy();
   });
 
   it("an empty answer says plainly that no candidate can be taken from this source", async () => {

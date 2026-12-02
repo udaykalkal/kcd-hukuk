@@ -65,7 +65,7 @@ export function KararSatiriGorunumu({ s, mesgul, kaydet, yanlis }: { s: KararSat
               }}
             />
           ) : (
-            <button type="button" className={`ok-deger${girilen !== null ? " degisti" : ""}`} disabled={mesgul} aria-label={`${ad}: değeri değiştir`} onClick={() => setDuz(girilen ?? s.girdi.b)}>{gosterilen}</button>
+            <button type="button" className={`btn link ok-deger${girilen !== null ? " degisti" : ""}`} disabled={mesgul} aria-label={`${ad}: değeri değiştir`} onClick={() => setDuz(girilen ?? s.girdi.b)}>{gosterilen}</button>
           )}
           {c.son}
         </p>
