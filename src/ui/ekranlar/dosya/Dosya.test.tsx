@@ -92,6 +92,24 @@ describe("Dosya page: a merged dosya", () => {
   });
 });
 
+describe("19-SON-04: the file's tabs and its address", () => {
+  const SEKMELER: [RegExp, string][] = [[/^Özet/, ""], [/^Hazırlık/, "hazirlik"], [/^Belgeler/, "belgeler"], [/^İş/, "is"], [/^Mali/, "mali"], [/^Geçmiş/, "gecmis"], [/^Bilgiler/, "bilgiler"]];
+  const parametre = () => new URLSearchParams(location.hash.split("?")[1] ?? "").get("s") ?? "";
+  it("each tab pressed writes its address; an address that arrives later opens its tab", async () => {
+    location.hash = "#dosyalar?k=D-0001";
+    render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
+    for (const [ad, id] of SEKMELER) {
+      fireEvent.click(screen.getByRole("tab", { name: ad }));
+      expect(parametre()).toBe(id);
+    }
+    for (const [ad, id] of SEKMELER) {
+      location.hash = id ? `#dosyalar?k=D-0001&s=${id}` : "#dosyalar?k=D-0001";
+      fireEvent(window, new HashChangeEvent("hashchange"));
+      await waitFor(() => expect(screen.getByRole("tab", { name: ad }).getAttribute("aria-selected")).toBe("true"));
+    }
+  });
+});
+
 describe("Dosya page: header and dead controls", () => {
   it("shows no control that can never work, and a real Drive link when the folder is bound", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" }))}</OturumSaglayici>);

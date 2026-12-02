@@ -53,6 +53,45 @@ describe("Hukuk › an address that names a tab", () => {
   });
 });
 
+describe("19-SON-04: addresses, both ways, for every tab and a calculator", () => {
+  const SEKMELER: [string, string][] = [["Süre hesabı", ""], ["UYAP", "uyap"], ["Hesapla", "hesap"], ["İçtihat", "ictihat"], ["Emsal", "emsal"], ["Resmî tablolar", "resmi"], ["Gündem", "gundem"]];
+  const parametre = (ad: string) => new URLSearchParams(location.hash.split("?")[1] ?? "").get(ad);
+
+  it("pressing each tab writes its address; the address of each tab opens it", async () => {
+    ac(sahteOturum());
+    for (const [ad, id] of SEKMELER) {
+      fireEvent.click(await screen.findByRole("tab", { name: ad }));
+      expect(parametre("s") ?? "").toBe(id);
+    }
+    for (const [ad, id] of SEKMELER) {
+      location.hash = id ? `#hukuk?s=${id}` : "#hukuk";
+      fireEvent(window, new HashChangeEvent("hashchange"));
+      await waitFor(() => expect(screen.getByRole("tab", { name: ad }).getAttribute("aria-selected")).toBe("true"));
+    }
+  });
+
+  it("an open calculator has its own address (&modul=); the address without it, or the back link, closes it", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Faiz(?! ·)/ }));
+    await waitFor(() => expect(parametre("modul")).toBeTruthy());
+    expect(parametre("s")).toBe("hesap");
+    expect(screen.queryByRole("region", { name: "Usul ve genel" })).toBeNull();
+    // the address changes under an open calculator: the screen follows
+    location.hash = "#hukuk?s=hesap";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(await screen.findByRole("region", { name: "Usul ve genel" })).toBeTruthy();
+    // another calculator by address
+    location.hash = "#hukuk?s=hesap&modul=icra-dosya";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(await screen.findByRole("region", { name: "İcra dosya hesabı" })).toBeTruthy();
+    // the back link leaves the address too
+    fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
+    await waitFor(() => expect(parametre("modul")).toBeNull());
+    expect(await screen.findByRole("region", { name: "Usul ve genel" })).toBeTruthy();
+  });
+});
+
 describe("Hukuk › Hesapla", () => {
   it("is an index by field of law: built calculators are rows of a list card, the rest one quiet Yakında card", async () => {
     ac(sahteOturum());

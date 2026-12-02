@@ -1,5 +1,5 @@
 import { DurusmaHazirligi } from "./DurusmaHazirligi";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
 import { dosyaEmsalMetni } from "../../../alan/belge/sorgular";
@@ -66,6 +66,15 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     setSekmeIc(s);
     sekmeYaz(DOSYA_SEKMELERI, s);
   };
+  // an address that arrives while the file is open (back button, a pasted link) changes the tab too
+  useEffect(() => {
+    const dinle = () => {
+      if (!location.hash.startsWith("#dosyalar") || new URLSearchParams(location.hash.split("?")[1] ?? "").get("k") !== no) return;
+      setSekmeIc((sekmeOku(location.hash, DOSYA_SEKMELERI) as Sekme | null) ?? "ozet");
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, [no]);
   // the right panel is the Asistan's; a draft opened from it takes the panel until it is closed
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
