@@ -26,7 +26,7 @@ import { SecimBalon, SecimKarti } from "./SecimAgent";
 import { balonYeri, type BalonYeri } from "./secimBalonYeri";
 import { KagitAraclari } from "./KagitAraclari";
 import { beforeInputIsle, disaridanEkle as disaridanEkleIsle, kopyalaIsle, secilenMetin as secilenMetinIsle, secimiDegistir as secimiDegistirIsle, yapistirIsle, type KagitBaglami } from "./kagitGirdi";
-import { ayniParagraflar, domdanOku, secimOku, secimYaz } from "./kagitDom";
+import { ayniParagraflar, domdanOku, numaralariYaz, secimOku, secimYaz } from "./kagitDom";
 import { ayniSecim, idUretici, imlec, type KagitIslemleri, type KagitOzellikleri, type Sonuc } from "./kagitYardim";
 
 export type { KagitIslemleri } from "./kagitYardim";
@@ -72,6 +72,7 @@ export function KagitEditor({
     const kok = kokRef.current;
     if (!kok) return;
     kok.innerHTML = htmlOlustur(par, { bosluk: true, onek: `bw-${taslakId}-`, varsayilanHiza: true });
+    numaralariYaz(kok);
     if (s) secimYaz(kok, s);
   }
 
@@ -152,6 +153,9 @@ export function KagitEditor({
     const blok = kok.children[i];
     if (!blok) return;
     blok.scrollIntoView?.({ block: "center" });
+    // the paragraph the lawyer was taken to is marked for a moment
+    blok.classList.add("target");
+    const unut = window.setTimeout(() => blok.classList.remove("target"), 2600);
     if (odakIste.odakla) {
       kok.focus({ preventScroll: true });
       const s = imlec(i, (blok.textContent ?? "").length);
@@ -160,6 +164,10 @@ export function KagitEditor({
       setSecim(s);
       setYanId(odakIste.id);
     }
+    return () => {
+      window.clearTimeout(unut);
+      blok.classList.remove("target");
+    };
     // only when a new request arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [odakIste?.n]);
@@ -234,6 +242,7 @@ export function KagitEditor({
     parRef.current = par;
     son.current.onDegis(par);
     if (duzelt) ciz(par, secimOku(kok));
+    else numaralariYaz(kok);
     yenile();
   }
 

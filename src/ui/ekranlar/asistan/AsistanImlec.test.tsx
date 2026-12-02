@@ -84,6 +84,14 @@ describe("18-A-13 Git in the review answer (the handle of lane B: git(paragrafId
     expect(gidilen).toEqual(["pb"]);
   });
 
+  it("20-UA-02 the number is the margin's number: an empty line between paragraphs is not counted, so Git lands on the paragraph that carries it", async () => {
+    const gidilen: string[] = [];
+    const baz = kol({ secilen: "" });
+    await gozdenAc({ ...baz, baglam: () => ({ ...baz.baglam!()!, paragraflar: [{ id: "pa", metin: "a" }, { id: "bos", metin: "  " }, { id: "pb", metin: "b" }, { id: "pc", metin: "c" }] }), git: (id) => void gidilen.push(id) });
+    fireEvent.click(screen.getByRole("button", { name: "Git: paragraf 2" }));
+    expect(gidilen).toEqual(["pb"]);
+  });
+
   it("a handle that cannot jump shows no Git", async () => {
     const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: GOZDEN, model: "sahte" }) } });
     await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", AN);
