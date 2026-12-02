@@ -292,7 +292,8 @@ export function AsistanKonusma({
   // the file is named once, in the page's header; only an open document is named here (19-AS-01)
   const baglamSatiri = baglam ? <span className="bst-ad">Belge: {baglam.ad}</span> : null;
   // the situation orders the ＋ list (a hearing near, an open deadline); it draws no rows of its own
-  const siralama = oneriListesiBos.map((o) => ({ is: o.is, neden: o.is === "ozetle" && o.etiket.startsWith("Duruşma") ? "duruşma yakın" : o.is === "dilekce" ? (dosya?.oneri?.acikSure?.trim() ?? "") : "" }));
+  const sureNeden = dosya?.oneri?.sureSonGun ? `son gün ${dosya.oneri.sureSonGun}` : dosya?.oneri?.acikSure?.trim() ?? "";
+  const siralama = oneriListesiBos.map((o) => ({ is: o.is, neden: o.is === "ozetle" && o.etiket.startsWith("Duruşma") ? (dosya?.oneri?.durusmaZamani ?? "duruşma yakın") : o.is === "dilekce" ? sureNeden : "" }));
   // the ONE line of a chosen task (19-AS-02): kind or task, template, and how many documents will be read
   const [sablondanAc, setSablondanAc] = useState(sablon !== null);
   const sablonlar = useSablonlar(is === "dilekce" && sablondanAc);
