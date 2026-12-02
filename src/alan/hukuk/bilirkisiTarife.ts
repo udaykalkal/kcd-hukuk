@@ -28,23 +28,43 @@ export function bilirkisiDonemi(ad: string) {
   return { tur, ...donem, kaynak };
 }
 
+/** What the expert-fee table says for one category on one day: no row, two rows, or one row (its figure in kuruş, null if unreadable, and its source). */
+export type BilirkisiSatiri = { durum: "yok" } | { durum: "cakisma" } | { durum: "var"; tutar: number | null; kaynak: string };
+/** Reads the table for a category (the person's kind of expert) and a day. */
+export type BilirkisiOku = (tur: string, gun: string) => BilirkisiSatiri;
+
+/** The reader over the rows of the screen's own view of the table (the old way; the screens still pass these rows). */
+export function bilirkisiSatirOkuyucu(rows: readonly { a: string; b: string }[]): BilirkisiOku {
+  return (tur, gun) => {
+    const eslesen = rows.flatMap((r) => {
+      const d = bilirkisiDonemi(r.a);
+      return d && d.tur === tur && d.bas <= gun && gun <= d.son ? [{ d, tutar: kurusOku(r.b) }] : [];
+    });
+    if (eslesen.length > 1) return { durum: "cakisma" };
+    const k = eslesen[0];
+    return k ? { durum: "var", tutar: k.tutar.ok ? k.tutar.deger : null, kaynak: k.d.kaynak } : { durum: "yok" };
+  };
+}
+
 export function bilirkisiTarifesi(a: Record<string, string>, rows: readonly { a: string; b: string }[]) {
+  return bilirkisiTarifesiOku(a, bilirkisiSatirOkuyucu(rows));
+}
+
+/** The expert fee, reading the tariff row through `oku` (the table's one reader). */
+export function bilirkisiTarifesiOku(a: Record<string, string>, oku: BilirkisiOku) {
   const red = (metin: string) => ({ ok: false as const, metin, adimlar: [] as string[] });
   const gun = tarihOku(a.tarih ?? "");
   if (!gun.ok) return red("Bilirkişinin görevlendirildiği tarihi girin.");
   const merci = BILIRKISI_MERCILERI.find(([id]) => id === a.merci);
   if (!merci || !["gercek", "tuzel"].includes(a.kisi ?? "")) return red("Görevlendiren merci ve bilirkişi türünü seçin.");
   const tur = a.kisi === "tuzel" ? "Özel hukuk tüzel kişisi" : merci[1];
-  const eslesen = rows.flatMap((r) => {
-    const d = bilirkisiDonemi(r.a);
-    return d && d.tur === tur && d.bas <= gun.deger && gun.deger <= d.son ? [{ d, tutar: kurusOku(r.b) }] : [];
-  });
-  if (eslesen.length > 1) return red("Bu tarih ve kategori için birden fazla tarife var. Resmî tablolardaki tarih aralıklarını düzeltin.");
-  const kayit = eslesen[0];
-  if (kayit && (!kayit.tutar.ok || kayit.tutar.deger <= 0)) return red("Kayıtlı tarife tutarını kontrol edin.");
+  const satir = oku(tur, gun.deger);
+  if (satir.durum === "cakisma") return red("Bu tarih ve kategori için birden fazla tarife var. Resmî tablolardaki tarih aralıklarını düzeltin.");
+  const kayit = satir.durum === "var" ? satir : undefined;
+  if (kayit && (kayit.tutar === null || kayit.tutar <= 0)) return red("Kayıtlı tarife tutarını kontrol edin.");
   if (!kayit && gun.deger.slice(0, 4) !== "2026") return red("Görevlendirme tarihinde geçerli tarife kaydı bulunamadı. Resmî tablolar bölümünde yayımlanan tarifenin dönemini, kategorisini ve dayanağını kaydedin."); // yil-izinli: the built-in tariff is 2026 only until a dated row is entered: open item for the table work (3.5)
-  const taban = kayit?.tutar.ok ? kayit.tutar.deger : ((a.kisi === "tuzel" ? 5900 : merci[2]) * 100) as Kurus;
-  const kaynak = kayit ? kayit.d.kaynak : "RG 26.12.2025 / 33119 · " + BILIRKISI_KAYNAK;
+  const taban = kayit?.tutar ? kayit.tutar as Kurus : ((a.kisi === "tuzel" ? 5900 : merci[2]) * 100) as Kurus;
+  const kaynak = kayit ? kayit.kaynak : "RG 26.12.2025 / 33119 · " + BILIRKISI_KAYNAK;
   if (a.rapor === "yeni-soru" && a.odeme !== "yok" && !a.takdir?.trim()) return red("Yeni sorular için ek ücret takdir edilmişse karardaki tutarı girin. Ek ücret verilmemişse 0 yazın.");
   const odemeYok = a.odeme === "yok";
   if (odemeYok && !a.karar?.trim()) return red("Ücret ve gider ödenmemesi için merci kararının tarih veya numarasını girin.");

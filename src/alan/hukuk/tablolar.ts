@@ -241,34 +241,46 @@ function satirKaynagi(r: ResmiTablo, s: ResmiSatir): string {
   return r.tanim.baslik;
 }
 
+/** The start of a period that has no start: an undated row (a single value) holds for every day before the first dated or yearly row of that name. */
+export const SINIRSIZ_BAS = "0001-01-01";
+
+/** What the table says for a day, with the reason it says nothing: `yok` (no row, a table that cannot answer) or `cakisma` (two rows hold the day). */
+export type TabloAyrinti = { durum: "yok" } | { durum: "cakisma" } | { durum: "var"; deger: TabloDegeri; /** The name of the row that answered (its key). */ anahtar: string };
+const YOK: TabloAyrinti = { durum: "yok" };
+
 /**
- * The value of a dated table on a day, or null where nothing may be said (no table, no row for that day, two rows for it,
- * an undated table). Four kinds of rows are dated: a rate or index row named by its day, a row named by its period
- * (`<start> – <end>`, the severance ceiling and the minimum wage), a yearly tariff row (`<year> · <value name>`, asked
- * with `alan`), and an expert-fee row (`<category> | <period> | <source>`, asked with `alan` = the category).
- * A rate row holds until the next row; the last one has no end. An index row is one month. After the last period the
- * last row is given with `sonrasi: true`. Beside `resmiTablo`; it changes no figure.
+ * `tabloDegeri` with the reason and the row's key: the one place a calculator's table reading is decided (contract C-tablo).
+ * Four kinds of rows are dated: a rate or index row named by its day, a row named by its period (`<start> – <end>`, the
+ * severance ceiling and the minimum wage), a yearly tariff row (`<year> · <value name>`, asked with `alan`), and an
+ * expert-fee row (`<category> | <period> | <source>`, asked with `alan` = the category). A table of single values
+ * (`<value name>`, asked with `alan`, or the table's only value) answers every day: it is the undated row.
  */
-export function tabloDegeri(depo: DosyaDeposu, ad: string, tarih: string, alan?: string): TabloDegeri | null {
+export function tabloDegeriAyrinti(depo: DosyaDeposu, ad: string, tarih: string, alan?: string): TabloAyrinti {
   const gun = tarihOku(tarih.trim());
-  if (!gun.ok) return null;
+  if (!gun.ok) return YOK;
   const t = gun.deger;
   const r = resmiTablo(depo, ad);
-  if (!r || r.bozuk) return null;
+  if (!r || r.bozuk) return YOK;
   const sayi = (s: ResmiSatir): number | null => (typeof s.b === "number" ? s.b : null);
-  const sonuc = (s: ResmiSatir, bas: string, bit: string | undefined, sonrasi: boolean): TabloDegeri | null => {
+  const sonuc = (s: ResmiSatir, bas: string, bit: string | undefined, sonrasi: boolean): TabloAyrinti => {
     const deger = sayi(s);
-    return deger === null ? null : { deger, donem: { bas, ...(bit ? { bit } : {}) }, kaynak: satirKaynagi(r, s), sonrasi };
+    return deger === null ? YOK : { durum: "var", deger: { deger, donem: { bas, ...(bit ? { bit } : {}) }, kaynak: satirKaynagi(r, s), sonrasi }, anahtar: s.a };
   };
   /** Rows with their periods: one row holding the day wins; two give nothing; after the last end the last row is `sonrasi`. */
-  const donemli = (satirlar: { s: ResmiSatir; bas: string; bit: string }[]): TabloDegeri | null => {
-    if (satirlar.length === 0) return null;
+  const donemli = (satirlar: { s: ResmiSatir; bas: string; bit: string }[]): TabloAyrinti => {
+    if (satirlar.length === 0) return YOK;
     const uyan = satirlar.filter((x) => x.bas <= t && t <= x.bit);
-    if (uyan.length > 1) return null;
+    if (uyan.length > 1) return { durum: "cakisma" };
     const bir = uyan[0];
     if (bir) return sonuc(bir.s, bir.bas, bir.bit, false);
     const son = [...satirlar].sort((x, y) => (x.bit < y.bit ? 1 : -1))[0];
-    return son && t > son.bit ? sonuc(son.s, son.bas, son.bit, true) : null;
+    return son && t > son.bit ? sonuc(son.s, son.bas, son.bit, true) : YOK;
+  };
+  /** The undated row: the value named `alan` (or the table's only value name). */
+  const tek = (): TabloAyrinti => {
+    const adi = alan ?? (r.tanim.degerler?.length === 1 ? r.tanim.degerler[0]?.ad : undefined);
+    const s = adi === undefined ? undefined : r.satirlar.find((x) => x.a === adi);
+    return s ? sonuc(s, SINIRSIZ_BAS, undefined, false) : YOK;
   };
 
   if (r.tanim.tur === "oran") {
@@ -276,23 +288,61 @@ export function tabloDegeri(depo: DosyaDeposu, ad: string, tarih: string, alan?:
     if (r.tanim.birim === "endeks") return donemli(gunlu.map((x) => ({ s: x.s, bas: x.a, bit: aySonu(x.a) })));
     const i = gunlu.filter((x) => x.a <= t).length - 1; // the rows are sorted, so the last one not after the day
     const bu = gunlu[i];
-    if (!bu) return null;
+    if (!bu) return YOK;
     const sonraki = gunlu[i + 1];
     return sonuc(bu.s, bu.a, sonraki ? gunSonu(sonraki.a, -1) : undefined, false);
   }
 
   if (r.tanim.ad === "bilirkisi") {
-    if (!alan) return null;
+    if (!alan) return YOK;
+    if (r.tanim.degerler?.some((v) => v.ad === alan)) return tek();
     return donemli(r.satirlar.flatMap((s) => { const d = bilirkisiDonemi(s.a); return d && d.tur === alan ? [{ s, bas: d.bas, bit: d.son }] : []; }));
   }
   const donemliSatirlar = r.satirlar.flatMap((s) => { const d = r.tanim.ad === "kidem-tavani" ? kidemDonemi(s.a) : ucretDonemi(s.a); return d ? [{ s, bas: d.bas, bit: d.son }] : []; });
   if (donemliSatirlar.length > 0) return donemli(donemliSatirlar);
-  if (yillikVergiTablosu(r.tanim.ad) && alan) {
+  if (yillikVergiTablosu(r.tanim.ad)) {
+    if (!alan) return YOK;
     const ek = ` · ${alan}`;
     return donemli(r.satirlar.flatMap((s) => (/^\d{4}/.test(s.a) && s.a.slice(4) === ek ? [{ s, bas: `${s.a.slice(0, 4)}-01-01`, bit: `${s.a.slice(0, 4)}-12-31` }] : [])));
   }
-  return null;
+  return tek();
 }
+
+/**
+ * The value of a table on a day (contract C-tablo, the ONLY way a calculator reads a table), or null where nothing may be
+ * said (no table, no row for that day, two rows for it). A rate row holds until the next row; the last one has no end. An
+ * index row is one month. After the last period the last row is given with `sonrasi: true`. Beside `resmiTablo`; it
+ * changes no figure.
+ */
+export function tabloDegeri(depo: DosyaDeposu, ad: string, tarih: string, alan?: string): TabloDegeri | null {
+  const a = tabloDegeriAyrinti(depo, ad, tarih, alan);
+  return a.durum === "var" ? a.deger : null;
+}
+
+/** The rows of a rate table as a series (interest rates are read as a whole: each row holds until the next): `a` the ISO day, `b` yüzde binde. */
+export function tabloOranSatirlari(depo: DosyaDeposu, ad: string): { a: string; b: number }[] {
+  const r = resmiTablo(depo, ad);
+  if (!r || r.bozuk || r.tanim.tur !== "oran") return [];
+  return r.satirlar.flatMap((s) => {
+    if (typeof s.b === "number") return [{ a: s.a, b: s.b }];
+    const g = /^(\d+)(?:,(\d{1,3}))?$/.exec(String(s.b).trim());
+    return g ? [{ a: s.a, b: Number(g[1]) * 1000 + Number((g[2] ?? "").padEnd(3, "0")) }] : [];
+  });
+}
+
+/** The day the office marked the table current (ISO), or null. */
+export function tabloGuncelGun(depo: DosyaDeposu, ad: string): string | null {
+  const z = resmiTablo(depo, ad)?.elle?.z ?? "";
+  const tr = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(z);
+  if (tr) return `${tr[3]}-${tr[2]}-${tr[1]}`;
+  return /^\d{4}-\d{2}-\d{2}/.test(z) ? z.slice(0, 10) : null;
+}
+
+/** A stored value is there but cannot be read. */
+export const tabloBozukMu = (depo: DosyaDeposu, ad: string): boolean => resmiTablo(depo, ad)?.bozuk ?? false;
+
+/** Does the table hold at least one row named by a period (`<start> – <end>`)? Then its undated row is not read. */
+export const tabloDonemliMi = (depo: DosyaDeposu, ad: string): boolean => (resmiTablo(depo, ad)?.satirlar ?? []).some((s) => ucretDonemi(s.a) !== null);
 
 export function aautKarsilastir(tutar: number | null, tablo: ResmiTablo | null): { tur: "yok" } | { tur: "alti" | "ustunde"; asgari: Kurus; tarih: string } {
   const maktu = tablo?.satirlar.find((s) => s.a === "Maktu asgari ücret");
@@ -456,3 +506,11 @@ export function resmiTabloGuncelIsaretle(ctx: Baglam, g: { komutId: string; tabl
   return yaz(ctx, g.komutId, "Resmî tablo güncel işaretlendi", x.t, { satirlar: x.r.satirlar, elle: { kim: ctx.kim, z }, gecmis: [{ z, kim: ctx.kim, ne: "Elle güncel olarak işaretlendi" }, ...x.r.gecmis] }, `Resmî tablo güncel işaretlendi · ${x.t.baslik}`);
 }
 
+
+/** The newest dated period of a period table (`asgari-ucret`, `kidem-tavani`), by its start; null when the table holds none. */
+export function tabloSonDonemi(depo: DosyaDeposu, ad: string): { bas: string; son: string } | null {
+  const r = resmiTablo(depo, ad);
+  if (!r || r.bozuk) return null;
+  const donemler = r.satirlar.flatMap((s) => { const d = ad === "kidem-tavani" ? kidemDonemi(s.a) : ucretDonemi(s.a); return d ? [d] : []; });
+  return donemler.sort((x, y) => (x.bas < y.bas ? 1 : -1))[0] ?? null;
+}

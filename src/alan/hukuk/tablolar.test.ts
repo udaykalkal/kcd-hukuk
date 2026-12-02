@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEKME, baglam, eklenen, sahteDepo, type SahteSecenek } from "../dosya/sahteDepo";
 import type { KomutSonuc } from "../ortak";
-import { aautKarsilastir, tabloDegeri, resmiTablo, resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle, tabloListesi } from "./tablolar";
+import { aautKarsilastir, tabloDegeri, tabloDegeriAyrinti, resmiTablo, resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle, tabloListesi } from "./tablolar";
 
 const FAIZ = { v: 1, satirlar: [{ a: "2026-01-01", b: 24000 }], elle: null, gecmis: [] };
 const ayar = (ad: string, j: unknown): SahteSecenek => ({ ayar: [{ anahtar: `resmiTablo.${ad}`, deger: typeof j === "string" ? j : JSON.stringify(j) }] });
@@ -227,10 +227,32 @@ describe("tabloDegeri · the dated lookup (C-3.5)", () => {
     expect(tabloDegeri(e, "yasal-faiz", "2026-02-01")?.kaynak).toBe("Yasal faiz");
   });
 
-  it("gives nothing for an unknown table, an empty table, an undated table or a bad day", () => {
+  it("gives nothing for an unknown table, an empty table, a value name the table does not hold, or a bad day", () => {
     expect(tabloDegeri(g().depo, "yok", "2026-01-01")).toBeNull();
     expect(tabloDegeri(g().depo, "yasal-faiz", "2026-01-01")).toBeNull();
-    expect(tabloDegeri(depo("kdv-oranlari", [{ a: "Genel KDV oranı", b: 20000 }]), "kdv-oranlari", "2026-01-01", "Genel KDV oranı")).toBeNull();
+    expect(tabloDegeri(depo("kdv-oranlari", [{ a: "Genel KDV oranı", b: 20000 }]), "kdv-oranlari", "2026-01-01", "1. indirimli KDV oranı")).toBeNull();
+    expect(tabloDegeri(depo("kdv-oranlari", [{ a: "Genel KDV oranı", b: 20000 }]), "kdv-oranlari", "2026-01-01")).toBeNull();
     expect(tabloDegeri(depo("yasal-faiz", [{ a: "2026-01-01", b: 24000 }]), "yasal-faiz", "31.02.2026")).toBeNull();
+  });
+
+  // 20-K-03 (replaces the old "an undated table gives nothing"): C-tablo says an undated row is the fallback for every day
+  it("an undated row (a single value) answers every day, with a period that has no start", () => {
+    const d = depo("kdv-oranlari", [{ a: "Genel KDV oranı", b: 20000 }]);
+    for (const gun of ["1999-01-01", "2026-01-01", "2031-12-31"]) {
+      expect(tabloDegeri(d, "kdv-oranlari", gun, "Genel KDV oranı")).toMatchObject({ deger: 20000, donem: { bas: "0001-01-01" }, sonrasi: false });
+    }
+    // a table with one value name answers without being asked for it
+    expect(tabloDegeri(depo("stopaj-oranlari", [{ a: "Serbest meslek stopaj oranı", b: 20000 }]), "stopaj-oranlari", "2026-05-05")?.deger).toBe(20000);
+  });
+
+  it("a yearly table never falls back to an undated cell (no evidence of its tax year)", () => {
+    expect(tabloDegeri(depo("gelir-vergisi", [{ a: "1. dilim oranı", b: 15000 }]), "gelir-vergisi", "2026-05-01", "1. dilim oranı")).toBeNull();
+  });
+
+  it("the detail says a clash apart from a missing row", () => {
+    const d = depo("kidem-tavani", [{ a: "2026-01-01 – 2026-06-30", b: 1 }, { a: "2026-03-01 – 2026-12-31", b: 2 }]);
+    expect(tabloDegeriAyrinti(d, "kidem-tavani", "2026-04-01").durum).toBe("cakisma");
+    expect(tabloDegeriAyrinti(d, "kidem-tavani", "2025-04-01").durum).toBe("yok");
+    expect(tabloDegeriAyrinti(d, "kidem-tavani", "2026-02-01")).toMatchObject({ durum: "var", anahtar: "2026-01-01 – 2026-06-30" });
   });
 });

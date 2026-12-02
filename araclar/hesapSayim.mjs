@@ -1,5 +1,5 @@
 // The count of release 2.20 (docs/denetim/plan/2.20.md section 7). Prints one line per feature, "<feature>: n / 74", and exits 1
-// when any line is short. The counts come from the real code: a vitest run of src/alan/hesap/hesapSayim.test.ts writes them.
+// when any line is short. The counts come from the real code: a vitest run of src/servis/hesapSayim.test.ts writes them.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 const klasor = mkdtempSync(join(tmpdir(), "hesap-sayim-"));
 const dosya = join(klasor, "sayim.json");
-const r = spawnSync("npx", ["vitest", "run", "src/alan/hesap/hesapSayim.test.ts"], { env: { ...process.env, HESAP_SAYIM_CIKTI: dosya }, encoding: "utf8" });
+const r = spawnSync("npx", ["vitest", "run", "src/servis/hesapSayim.test.ts"], { env: { ...process.env, HESAP_SAYIM_CIKTI: dosya }, encoding: "utf8" });
 let sayimlar;
 try {
   sayimlar = JSON.parse(readFileSync(dosya, "utf8"));
