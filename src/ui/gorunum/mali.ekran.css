@@ -103,3 +103,5 @@
 .mali-yil-karsi > summary { cursor: pointer; font-size: var(--fs-13); font-weight: var(--w-550); color: var(--ink-3); padding: var(--s-2) 0; }
 .mali-yil-karsi > summary:focus-visible { box-shadow: var(--focus); border-radius: var(--r-ctl); outline: 0; }
 @media (max-width: 599px) { .page.mali .sayfa-basligi-eylem { flex-wrap: wrap; } .page.mali .sayfa-basligi-eylem > .btn { flex: 1 1 auto; } .page.mali .sayfa-basligi-eylem .select { min-width: 120px; } }
+.mali-hr { display: grid; gap: var(--s-3); min-width: 0; }
+.mali-hr .mpk-baslik { margin: 0; }

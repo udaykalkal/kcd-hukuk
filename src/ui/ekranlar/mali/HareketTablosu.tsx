@@ -64,7 +64,7 @@ const SUTUNLAR: readonly TabloSutun<Hareket>[] = [
 /** The movements of a period as one table: record and date, client and file, kind, amount. Search and pages as the other lists. */
 export function HareketTablosu({ ad, etiket, baslik, hareketler }: { ad: string; etiket: string; baslik: string; hareketler: readonly Hareket[] }) {
   return (
-    <section className="card mpk-liste mali-hr" aria-label={etiket}>
+    <section className="mali-hr" aria-label={etiket}>
       <div className="mpk-baslik"><h3 className="card-t">{baslik}</h3></div>
       <SayfaliListe
         etiket={etiket}

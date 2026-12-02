@@ -1325,6 +1325,73 @@ YOLCULUKLAR.push({
   },
 });
 
+YOLCULUKLAR.push({
+  ad: "2.21-B: Mali, Hukuk (Hesapla, hesap sayfası, Resmî tablolar) ve Belgeler: sayfa başlığı, sekmeler, kartlar ve tablo sütunları tek sol kenarda, yana kayma ve taşma yok (1440×900 ve 390×844, açık; biri koyu)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,yonetici,kimlikli,gazete,oran");
+    await sayfa.route("**/aktarici/ictihat/uyan", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    let adim = "";
+    const bitir = async () => {
+      await sayfa.waitForTimeout(350);
+      await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* an endless one has no end */ } } });
+      await sayfa.waitForTimeout(100);
+    };
+    const ekranlar = [
+      ["#mali", ".mali-b", "Mali · Özet"],
+      ["#mali?s=gelir", ".mali-hareket", "Mali · Gelir"],
+      ["#hukuk?s=hesap", ".hk-katalog", "Hukuk · Hesapla"],
+      ["#hukuk?s=hesap&modul=fazlamesai", ".hk-iki", "Hukuk · hesap sayfası"],
+      ["#hukuk?s=resmi", ".rt-tablo", "Hukuk · Resmî tablolar"],
+      ["#belgeler", ".bl-tablo", "Belgeler"],
+    ];
+    try {
+      await baglanVeKisi(sayfa);
+      for (const [en, boy] of [[1440, 900], [390, 844]]) {
+        for (const [hash, kutu, ad] of ekranlar) {
+          for (const tema of en === 1440 && ad === "Mali · Özet" ? ["light", "dark"] : ["light"]) {
+            const e = `${ad} ${en}×${boy} ${tema}`;
+            adim = e;
+            await sayfa.setViewportSize({ width: en, height: boy });
+            await sayfa.emulateMedia({ colorScheme: tema });
+            await sayfa.evaluate((h) => { location.hash = h; }, hash);
+            await sayfa.locator(kutu).first().waitFor();
+            await bitir();
+            const o = await sayfa.evaluate(([k, genis]) => {
+              const d = (x) => Math.round(x * 100) / 100;
+              const sol = (el) => (el ? d(el.getBoundingClientRect().left) : null);
+              const sayfaKok = document.querySelector(".page");
+              const baslik = sayfaKok?.querySelector(".sayfa-basligi-metin") ?? sayfaKok?.querySelector(".hk-ust-metin, .hk-ust");
+              const sekme = sayfaKok?.querySelector(".sekme-sar");
+              const kart = sayfaKok?.querySelector(k)?.closest(".card, .tablo-kap, .lk, .hk-iki") ?? sayfaKok?.querySelector(k);
+              const taşan = [...document.querySelectorAll(".page *")].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.right > window.innerWidth + 1 && !x.closest(".tablo-kaydir, .sekmeler, [aria-hidden='true']"); }).slice(0, 3).map((x) => `${x.tagName}.${String(x.className).slice(0, 30)}`);
+              // each column of each table of the page starts on one x (desktop): the rows' cells, group heading rows left out
+              const kolonlar = [];
+              if (genis) for (const t of document.querySelectorAll(".page table")) {
+                const k2 = [];
+                for (const tr of t.querySelectorAll("tr:not(.tablo-grup)")) [...tr.children].forEach((c, i) => { (k2[i] ??= []).push(d(c.getBoundingClientRect().left)); });
+                kolonlar.push(...k2);
+              }
+              return { baslikSol: sol(baslik), sekmeSol: sol(sekme), kartSol: sol(kart), taşan, tasma: document.documentElement.scrollWidth - window.innerWidth, kolonlar };
+            }, [kutu, en >= 900]);
+            bekle(o.tasma <= 1, `${e}: sayfa yana kaydı (${o.tasma} px)`);
+            bekle(o.taşan.length === 0, `${e}: ekranın sağından taşan öğe: ${o.taşan.join(", ")}`);
+            if (en >= 900 && o.baslikSol !== null && o.sekmeSol !== null) {
+              bekle(Math.abs(o.baslikSol - o.sekmeSol) <= 1, `${e}: sayfa başlığı (${o.baslikSol}) ile sekmeler (${o.sekmeSol}) aynı sol kenarda değil`);
+              bekle(o.kartSol === null || Math.abs(o.baslikSol - o.kartSol) <= 1, `${e}: sayfa başlığı (${o.baslikSol}) ile ilk kart/tablo (${o.kartSol}) aynı sol kenarda değil`);
+            }
+            for (const [i, k] of o.kolonlar.entries()) bekle(genis(k) <= 1, `${e}: ${i + 1}. sütunun hücreleri tek sol kenarda değil: ${[...new Set(k)].join(", ")}`);
+          }
+        }
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n")[0]}`);
+      throw x;
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 async function main() {
   if (!existsSync(join(KOK, "index.html"))) {
     console.error("dist-sahte/index.html yok: önce `vite build --mode sahte --outDir dist-sahte`");
