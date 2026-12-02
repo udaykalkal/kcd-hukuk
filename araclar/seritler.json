@@ -341,7 +341,8 @@
           "src/ui/gorunum/yeni.css",
           "src/ui/gorunum/ara.css",
           "src/ui/gorunum/yerTutucu.css",
-          "src/ui/gorunum/screens.css"
+          "src/ui/gorunum/screens.css",
+          "araclar/hesapSayim.mjs"
         ],
         "haric": []
       },
