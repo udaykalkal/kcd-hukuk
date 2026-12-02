@@ -97,3 +97,6 @@
   /* the second line of a list row may take two lines before it is cut: a figure or a court is not cut after four words */
   .ls-a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
 }
+
+/* a row whose state is already said by its capsule has no rail (the space stays, so the texts keep their line) */
+.ls.ls-serit-yok .ls-cubuk { background: transparent; }

@@ -198,6 +198,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
               return (
                 <ListeSatiri
                   key={s.ad}
+                  sinif="ls-serit-yok"
                   ton={ton}
                   baslik={s.baslik}
                   alt={degerSatiri(s, t) || not ? <>{degerSatiri(s, t)}{not ? <span className="rt-not">{not}</span> : null}</> : undefined}
