@@ -11,11 +11,12 @@
 .fk-c > .hk-gun { justify-content: flex-start; }
 .fk-c > .hk-gun > .tarih-alani { flex: 1 1 100%; min-width: 0; }
 .fk-n { font-size: var(--fs-sub); color: var(--ink-3); text-align: left; }
-/* "Bugün" and the like sit inside the date field's own box, beside the calendar icon */
-.fk-c .tarih-sira { position: relative; }
-.fk-c .tarih-sira > .btn { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); height: var(--h-sm); min-height: 0; z-index: 1; }
-.fk-c .tarih-sira .tarih-girdi { padding-right: 112px; }
-.fk-c .tarih-alan { min-width: 0; }
+/* everywhere the date field stands (every stacked form and window): the quick choice sits inside the field's own box, beside the calendar icon, so the field has the edges of its siblings */
+.tarih-sira { position: relative; }
+.tarih-sira > .btn { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); height: var(--h-sm); min-height: 0; z-index: 1; }
+.tarih-sira:has(> .tarih-kisayol) .tarih-girdi { padding-right: 112px; }
+.tarih-alan { min-width: 0; }
+.tarih-alani { width: 100%; }
 .fk-tam { grid-template-columns: minmax(0, 1fr); }
 .fk-tam .fk-c { justify-items: stretch; }
 .fk-tam .anahtar { width: 100%; }

@@ -98,7 +98,7 @@ export function AvukatOnaylari() {
                     <span className="ok-metin"><span className="ok-donem">{s.baslik}</span></span>
                   </label>
                   <p className="small ot-metin">{s.metin}</p>
-                  <p className="small muted">Kaynak: {s.kaynak}</p>
+                  <p className="small muted ot-metin">Kaynak: {s.kaynak}</p>
                 </li>
               ))}
             </ul>
