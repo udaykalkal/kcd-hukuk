@@ -17,10 +17,10 @@ export function gorunenSekmeler<T extends { id: string }>(hepsi: readonly T[], d
 }
 
 /**
- * The tabs of a dosya. On a desktop all of them sit in one row. On a phone the row shows the first four and one last
+ * The tabs of a dosya (and of a müvekkil). On a desktop all of them sit in one row. On a phone the row shows the first four and one last
  * "Diğer ▾" that lists the rest, so no tab is cut at the edge; the chosen tab is always in the row.
  */
-export function DosyaSekmeleri({ secenekler, deger, onDegis }: { secenekler: readonly SegmentSecenegi[]; deger: string; onDegis: (id: string) => void }) {
+export function DosyaSekmeleri({ etiket = "Dosya sekmeleri", telefonda = TELEFONDA, secenekler, deger, onDegis }: { etiket?: string; /** How many tabs stay in the row on a phone. */ telefonda?: number; secenekler: readonly SegmentSecenegi[]; deger: string; onDegis: (id: string) => void }) {
   const [telefon, setTelefon] = useState(dar);
   useEffect(() => {
     if (typeof matchMedia !== "function") return undefined;
@@ -29,10 +29,10 @@ export function DosyaSekmeleri({ secenekler, deger, onDegis }: { secenekler: rea
     m.addEventListener?.("change", al);
     return () => m.removeEventListener?.("change", al);
   }, []);
-  const { gorunen, digerleri } = gorunenSekmeler(secenekler, deger, telefon ? TELEFONDA : secenekler.length);
+  const { gorunen, digerleri } = gorunenSekmeler(secenekler, deger, telefon ? telefonda : secenekler.length);
   return (
     <div className="dy-sekme-sira">
-      <Segment etiket="Dosya sekmeleri" secenekler={gorunen} deger={deger} onDegis={onDegis} />
+      <Segment etiket={etiket} secenekler={gorunen} deger={deger} onDegis={onDegis} />
       {digerleri.length ? (
         <AcilirMenu etiket="Diğer ▾" sinif="btn ghost dy-diger" baslik="Diğer sekmeler">
           {(kapat) => digerleri.map((s) => (

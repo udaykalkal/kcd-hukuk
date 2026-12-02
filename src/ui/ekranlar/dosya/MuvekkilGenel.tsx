@@ -4,8 +4,9 @@ import { gorunenEsas, mahkemeKisa, tarafKisa } from "../../../alan/yazim/sorgula
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import type { MuvekkilMalisi } from "../../../oturum/maliVeri";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
-import { Bolum, BolumBos, BosAlan, Cubuklar, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
-import { ayKisa, gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
+import { Bolum, BolumBos, BosAlan, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
+import { gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
+import { AylikGrafik } from "./MuvekkilAylik";
 import { DosyaBaglantisi } from "./IsSatirlari";
 import { hareketler, yaklasanlar } from "./MuvekkilGenelVeri";
 import { alinacakMasraf, type MaliOzetleri } from "./MuvekkilMaliVeri";
@@ -119,17 +120,12 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
           )}
         </Bolum>
         {mali && ozetleri ? (
-          <Bolum baslik="Mali özet" eylemler={<button type="button" className="btn sm" onClick={() => onSekme("mali")}>Mali sekmesi</button>}>
+          <Bolum baslik="Mali özet" eylemler={<button type="button" className="btn link" onClick={() => onSekme("mali")}>Mali sekmesi</button>}>
             <div className="muv-mini">
               {toplam12 === 0 ? (
                 <p className="muv-bos">Son on iki ayda tahsilat yok.</p>
               ) : (
-                <Cubuklar
-                  ad="Aylara göre tahsilat"
-                  ozet={`Son 12 ay, toplam ${kurusMetni(toplam12)}`}
-                  yon="dikey"
-                  veri={aylik.map((a) => ({ id: a.ay, etiket: ayKisa(a.ay), deger: a.tutar, metin: kurusMetni(a.tutar) }))}
-                />
+                <AylikGrafik aylik={aylik} ozet={`Son 12 ay, toplam ${kurusMetni(toplam12)}`} />
               )}
             </div>
             <dl className="muv-satirlar">
