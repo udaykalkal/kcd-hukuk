@@ -216,7 +216,10 @@ that is not a small picture. The page's one function for either form is `fotoAdr
   `baglanti_yok`). Body `{}` only counts the inline pictures still in the team rows; `{ "tasi": true }` moves them one row at a time:
   store the record, read it back, re-read the cell, change the row only if that cell still holds that picture. A row that fails
   is left as it was and reported. It can be run again safely (the second run finds nothing). It stops at the first `bakimda`.
-  **It touches real office data: it runs only on the owner's word at that time** (`docs/BAKIM.md` §3a).
+  **It touches real office data: it runs only on the owner's word at that time** (`docs/BAKIM.md` §3a). The page side is the
+  card "Ekip fotoğrafları" in Ayarlar › Ofis (`ayarlar/FotoTasimaKarti.tsx`, administrator only, drawn only while photos remain): it asks for
+  the count by itself (body `{}`, changes nothing); the move starts only when the administrator presses "N fotoğrafı taşı" in the window
+  "Fotoğrafları taşı".
 - **Limit.** `EKIP_HUCRE_EN_COK` (400, `koruma.mjs`): once no inline picture is left in the team table, a write of any other
   team cell longer than 400 characters is refused (403 `baglanti_yazma_yasak`); while one is left, the old rule stands.
 
@@ -231,7 +234,8 @@ bucket says it stored: the same size and the same MD5 as the zip that was sent (
 A failure shows as the field `ikinciKopya` of the backup record, `{ durum: "tamam" | "alinamadi", ad, zaman, neden?, ileti? }`
 with `ileti` "ikinci kopya alınamadı" and `neden` one of `yetki`, `kova_hata`, `zaten_var`, `baglanti`, `karsilastirma`,
 `kova_adi`, `kova_yasak`; it never changes the Drive backup's own result. The field is absent when the feature is off. Steps to
-switch it on: `docs/BAKIM.md` §4a.
+switch it on: `docs/BAKIM.md` §4a. The backup card on Ayarlar › Veri ve bakım shows the field as one line
+(`ayarlar/yedekMetin.ts`, `ikinciKopyaMetni`).
 
 **Relay route that makes a workbook: `POST /aktarici/db/tablo/masraf-defteri-ac` `{ yil }`** (`tabloDeposu.masrafDefteriAc`). The only way
 the page causes a new workbook to exist. Any signed-in member; refused during maintenance; `yil` must be the relay clock's Istanbul
@@ -411,8 +415,12 @@ that replacing a key never orphans a role and a refused model has a next choice.
   (`null`); a real request refused with 401 or 403 on an office key marks that key `reddedildi`. Verdicts are kept in memory only
   (a restart asks again). `GET /aktarici/anahtar/modeller` lists an Anthropic key's models from the provider, with the built-in list
   as the fallback.
-- The screens that edit roles and show key health are not in this branch; the page can already read roles, send one and show who
-  answered.
+- **The screens** (administrator): Ayarlar › Asistan ve İçtihat has the **Roller** card (`ayarlar/RollerKarti.tsx`: a role's name,
+  its "Ayrıntı düzeyi", its models in the order they are tried, each marked Ücretli until the administrator marks it free; the lawyers
+  see only role names), the key rows with the state word and its time (Çalışıyor, Kabul edilmedi, Sınır doldu, Ulaşılamadı,
+  Henüz denenmedi) and the roles each key serves, and one flow after adding an office key (`ModelEkleme.tsx`: its models listed with
+  search, ticked, marked, put into roles). A role whose every key was refused puts one line on the administrator's Bugün
+  (`bugun/AnahtarUyarisi.tsx`).
 
 ## 14. Frozen engine
 

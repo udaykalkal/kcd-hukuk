@@ -99,15 +99,15 @@ Props are as in the code; a `?` is optional. "See it" names a screen of the made
   same filter as a function. Typing filters (Turkish letters folded; name and code), Enter chooses only while the list is open,
   Escape closes the list only; opening or leaving chooses nothing.
   `<AramaliSecim id="dd-muvekkil" etiket="Müvekkil" secenekler={adaylar} deger={no} onDegis={setNo} />`
-  See it: file page › ⋯ › Dosyayı düzenle… › Müvekkil.
+  See it: file page › ⋯ › Dosyayı düzenle… › Müvekkil; the client in the money forms (Yeni › Tahsilat, Masraf, Anlaşma); the file in the hearing form.
 - **`TarihAlani`** — the one date field. `id`, `deger` (ISO `2026-12-01` or ""), `onDegis(iso)`, `simdi?`,
   `kisayol?: boolean | "bugun" | "dun" | "yarin"` (true = a "Bugün" shortcut; `"dun"` for a service date; `"yarin"` only where a day to come is
   usual, never in money forms), `takvim?` (calendar button inside the field), `etiket?`. Helpers `tarihMetni`, `tarihCoz`.
-  `<TarihAlani id="ts-tarih" deger={tarih} onDegis={setTarih} simdi={simdi} />` — See it: Yeni › Duruşma.
+  `<TarihAlani id="ts-tarih" deger={tarih} onDegis={setTarih} simdi={simdi} />` — See it: Yeni › Duruşma; Hukuk › Süre hesabı (service date, quick choice "Dün").
 - **`ParaAlani`** — money field: `id`, `deger`, `onDegis(metin)`, `etiket?`, `tamla?`; `paraBicimle`, `paraKurus`, `kurusMetni`.
 - **`DosyaAlani`** — the program's own file chooser (no native "Choose file"): `id`, `etiket`, `dosya: File | null`,
   `onDegis`, `kabul?`, `yerTutucu?`, `devreDisi?`. Shows the name without extension, the size and "Kaldır".
-  *No screen uses it in this branch yet.*
+  *No screen uses it yet.*
 - **`Segment`** — compact, left-aligned tab row or choice; fades where it does not fit, no arrow. `etiket`,
   `secenekler: { id, ad, sayi?, ikon? }[]`, `deger`, `onDegis`, `tur?: "sekme" | "secim"`, `panel?(id)`.
   `<Segment etiket="Dosya sekmeleri" secenekler={SEKMELER} deger={sekme} onDegis={setSekme} />` — See it: the file page's tab row;
@@ -115,13 +115,13 @@ Props are as in the code; a `?` is optional. "See it" names a screen of the made
 - **`Tablo`** — table. `ad`, `etiket`, `sutunlar: TabloSutun[]` (a column has `id`, `baslik`, `hucre`, `satirBasi?`, `alta?`),
   `satirlar`, `anahtar`, `sinif?`, `satirAc?(satir)` (the whole row is the target), `satirEylemi?` (spoken description). Empty cells are
   drawn blank; a column marked `alta` moves under the name when the table is narrower than 560 px; rows are 40 px, 44 on touch.
-  See it: Belgeler › Şablonlar; a client page › Mali.
+  See it: Belgeler › Şablonlar; Mali › Müvekkile göre and Masraf defteri; a client page › Mali.
 - **`BosAlan`** — the one empty state: `metin` (one line), `eylem?: { ad, onClick } | { ad, adres }`, `boyut?: "sayfa" | "satir"`.
   (`BosDurum` is the older one.) See it: a client page with nothing open.
 - **Toast and field error** (`Bildirim.tsx`) — `ToastSaglayici` is mounted once in the shell; a screen calls
   `const goster = useToast(); goster({ metin, tur?: "bilgi" | "tamam" | "hata", eylem?: { ad, onClick } })`. It leaves after 5 s (12 s
   with an action) and at once on the next page; one at a time. A field error: `alanHataOzellikleri(id, hata)` on the field and
-  `<AlanHatasi id hata />` under it. *No screen calls `useToast` or `AlanHatasi` in this branch yet.*
+  `<AlanHatasi id hata />` under it. *No screen calls `useToast` or `AlanHatasi` yet.*
 - **`Anahtar`** (switch): `etiket`, `acik`, `onDegis`, `aciklama?`, `devre?`.
 - **Cards and rows:** `Bolum` (`baslik`, `eylemler?`, `etiket?`), `FormKarti` and `FormSatiri` (`etiket?`, `htmlFor?`, `not?`),
   `ListeKarti` and `ListeSatiri` (`ton`, `baslik`, `alt?`, `sag?`, `href?`, `onClick?` …) with `Kapsul` (a tone chip), `RakamKarti`
@@ -152,8 +152,8 @@ node araclar/stilKontrol.mjs --say      # prints the count per sheet as JSON
 npx vitest run araclar/stilKontrol.test.mjs
 ```
 
-Exit 1 prints each offending line and "stil: N sorun". **In this branch the check is not part of `npm run kontrol` or
-`npm run tam` (`package.json` was not changed): run it by hand before calling a style change done.**
+Exit 1 prints each offending line and "stil: N sorun". **The check is not part of `npm run kontrol` or `npm run tam`
+(`package.json` does not call it): run it by hand before calling a style change done.**
 
 ## 5. Where the code is not there yet
 

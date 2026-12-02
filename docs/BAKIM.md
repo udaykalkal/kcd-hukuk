@@ -102,13 +102,17 @@ A rollback changes the program only. Data is brought back with a restore (§4).
 ### 3a. The photo move (administrator, only on the owner's word)
 
 Team photos used to sit inside the team table's rows. A new or changed photo is now stored as its own record by itself. Old ones are
-moved by `POST /aktarici/foto/tasi`, which an administrator's button calls. **The button is not in this branch's screens:** until
-it is, the move cannot be run from the program. Rules for the move, from the code (`fotoYolu.mjs`):
+moved by `POST /aktarici/foto/tasi`, which the administrator's button calls: Ayarlar › Ofis › card **Ekip fotoğrafları** (only an
+administrator sees it, and only while inline photos remain), "N fotoğraf taşınmayı bekliyor" › **Fotoğrafları taşı** › the window asks
+"N fotoğrafı taşı" (it says nothing is deleted and that a backup first is advised). Rules for the move, from the code
+(`fotoYolu.mjs`, `FotoTasimaKarti.tsx`):
 
 1. It touches real office data: **run it only after the owner says yes for that moment**; take and verify a backup first (§4).
-2. A first call without `tasi` only counts: how many inline photos are found (and how many are not valid pictures).
-3. The second call (`{ "tasi": true }`) moves them one row at a time: it stores the record, reads it back, and changes the row's
-   cell only if the cell still holds that same picture. A row that fails stays as it was and is listed.
+2. A first call without `tasi` only counts: how many inline photos are found (and how many are not valid pictures). The card makes
+   this call by itself when the administrator opens the page; it changes nothing.
+3. The second call (`{ "tasi": true }`), made only by pressing "N fotoğrafı taşı", moves them one row at a time: it stores the record,
+   reads it back, and changes the row's cell only if the cell still holds that same picture. A row that fails stays as it was and is listed
+   (the card says how many moved, were skipped or could not be moved).
 4. It can be run again as often as needed; the second run finds nothing left. It stops at once if maintenance is on (`bakimda`).
 5. When no inline photo is left the team table's cell limit becomes small (400 characters), so a long text there is refused.
 6. Nothing is deleted: a photo record is never removed, and the old picture text leaves the row only after its record was read back.
@@ -172,8 +176,8 @@ the bucket reports must be those of the ZIP sent (a role that only creates canno
 record carries `ikinciKopya: { durum: "alinamadi", ileti: "ikinci kopya alınamadı", neden }`, with `neden` one of `yetki` (role
 missing), `kova_hata`, `zaten_var` (a file of that name is already there), `baglanti`, `karsilastirma`, `kova_adi`, `kova_yasak`.
 The Drive backup is never failed or changed by it. A restore from the bucket is done by hand: a person downloads the ZIP and gives
-it to the restore (§4). The backup card on the settings screen does not show the second copy in this branch's screens; look at
-the record or the log.
+it to the restore (§4). The backup card (Ayarlar › Veri ve bakım) shows one line: "İkinci kopya: … alındı ve boyutu doğrulandı", or
+"İkinci kopya alınamadı", the reason in words and "Drive’daki yedek etkilenmedi."; nothing is drawn while the setting is empty.
 
 **Price, verified** (Google Cloud Storage pricing page, region list set to Belgium `europe-west1`, read on 01.12.2026): Standard
 storage $0.000027397 per GiB per hour (about $0.020 per GiB per month); an upload (Class A operation) $0.005 per 1,000; a read

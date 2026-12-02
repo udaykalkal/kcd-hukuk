@@ -85,7 +85,9 @@ as two roles and is not rewritten by the program until the office saves the role
 calculation read (`gun`: the day asked, `bas` and `bit`: the row's period, all `YYYY-MM-DD`). It lets the program tell later that the
 table's period for that day has been replaced (`hesapDonemiEskidiMi`, `src/alan/hukuk/hesapDonemi.ts`). No column was added and no
 record rewritten; an old note keeps its plain type and reads as "unknown", never as stale. The note history shows such a note as "Hesap".
-In this branch no screen writes this form yet.
+The severance-ceiling calculator (Hukuk › Hesapla, `GenelHesap.tsx`) writes it when its result is saved to a file;
+other calculators save the plain `not`. The line "Yeni oranla karşılaştır" (`hukuk/EskiHesapSatiri.tsx`) exists, but no screen mounts it
+yet, so a lawyer does not see it on a file's notes.
 
 ## 3. The write path
 
