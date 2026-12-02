@@ -308,27 +308,26 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .pop.bw-sayfa { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-width: none; max-height: 75vh; transform-origin: bottom center; }
 .pop.bw-sayfa .mi { min-height: var(--h-touch); white-space: normal; }
 .menu { display: flex; flex-direction: column; }
-.mi { display: flex; align-items: center; gap: 10px; min-height: var(--h-sm); padding: 0 10px; border: 0; background: none; border-radius: var(--r-ctl); color: var(--ink); font-size: var(--fs-14); text-align: left; width: 100%; white-space: nowrap; }
+.mi { display: flex; align-items: center; gap: 10px; min-height: var(--h-sm); padding: 0 10px; border: 0; background: none; border-radius: var(--r-ctl); color: var(--ink); font-size: var(--fs-14); font-weight: var(--w-400); text-align: left; width: 100%; white-space: nowrap; }
 @media (max-width: 599px) { .pop .mi { min-height: var(--h-touch); } }
+/* a hovered or chosen line is the look's tint with its icon in the accent, never a solid block (release 2.21) */
 @media (hover: hover) and (pointer: fine) {
-  .mi:hover { background: var(--accent-solid); color: var(--on-accent); box-shadow: none; }
+  .mi:hover { background: var(--tint); color: var(--ink); box-shadow: none; }
 }
-.mi:focus-visible { background: var(--accent-solid); color: var(--on-accent); box-shadow: none; }
+.mi:focus-visible, .mi[aria-checked="true"], .mi[aria-current="true"] { background: var(--tint); color: var(--ink); box-shadow: none; }
 .mi .ic { color: var(--ink-2); }
 @media (hover: hover) and (pointer: fine) {
-  .mi:hover .ic, .mi:hover .hint { color: inherit; }
+  .mi:hover .ic { color: var(--accent); }
 }
-.mi:focus-visible .ic, .mi:focus-visible .hint { color: inherit; }
+.mi:focus-visible .ic, .mi[aria-checked="true"] .ic { color: var(--accent); }
 .mi .hint { margin-left: auto; color: var(--ink-3); font-size: var(--fs-13); padding-left: var(--s-4); }
 .mi.danger, .mi.danger .ic { color: var(--bad); }
 @media (hover: hover) and (pointer: fine) {
-  .mi.danger:hover { background: var(--bad); color: var(--on-accent); }
+  .mi.danger:hover { background: var(--t-red-bg); color: var(--bad); }
+  .mi.danger:hover .ic { color: var(--bad); }
 }
-.mi.danger:focus-visible { background: var(--bad); color: var(--on-accent); }
-@media (hover: hover) and (pointer: fine) {
-  .mi.danger:hover .ic { color: inherit; }
-}
-.mi.danger:focus-visible .ic { color: inherit; }
+.mi.danger:focus-visible { background: var(--t-red-bg); color: var(--bad); }
+.mi.danger:focus-visible .ic { color: var(--bad); }
 .mi[aria-checked="true"]::after { content: ""; margin-left: auto; width: 8px; height: 4px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) translateY(-2px); }
 .menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
 .menu-bas { padding: 6px 12px 2px; font-size: var(--fs-12); color: var(--ink-3); }

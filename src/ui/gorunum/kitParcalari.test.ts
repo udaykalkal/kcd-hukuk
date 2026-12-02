@@ -31,7 +31,7 @@ function ogeler(etiket: string): { ad: string; nitelik: string }[] {
 
 /** The kinds of button the kit draws. A new kind is added here only. */
 const DUGME_TURLERI = new Set([
-  "btn", "chip", "mi", "tab", "ls-ana", "rk-kutu", "fab", "tab-daha", "profile", "rail-search", "sekme-ok", "th", "choice", "kalem",
+  "btn", "chip", "mi", "tab", "ls-ana", "rk-kutu", "fab", "tab-daha", "profile", "rail-search", "sekme", "th", "choice", "kalem",
   "grup", "set-item", "set-geri", "secili", "sinif", "c.uyari", "yildiz", "tarih-gun", "yn-kutu", "mm-yildiz",
   // screen parts whose look is written in their own css file
   "ag-belge-ac", "ag-link", "ag-tog", "as2-x", "bs-klasor", "bw-ad-d", "bw-kt", "bw-menu-d", "dy-bel-ac", "dy-devam",

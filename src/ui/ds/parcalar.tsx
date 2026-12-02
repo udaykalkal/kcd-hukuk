@@ -3,10 +3,30 @@ import { Ikon, type IkonAd } from "../app/Ikon";
 import { EYLEM_IKONU } from "../ikonHaritasi";
 import { altCubuk } from "./olcu";
 
-/** A control that cannot submit a form. Uses the existing button class. */
-export function Dugme({ children, disabled, onClick, ikon }: { children: ReactNode; disabled?: boolean; onClick: () => void; /** An icon before the words (from `ikonHaritasi`). */ ikon?: IkonAd }) {
+/**
+ * The kinds of button (release 2.21, the sheet `dugmeler.png`). One filled button per window or screen is a rule: a `Pencere`
+ * warns in development when it holds two (`dolu` and `tehlikeDolu` count).
+ * - `dolu` the one main step · `acik` tinted, the second step · `cerceveli` the everyday button (Vazgeç, Kopyala, Yazdır; the default)
+ * - `yazi` a small action inside a sentence or at a line's end (Geri al) · `tehlike` tinted red · `tehlikeDolu` filled red, only the one
+ *   button of a confirmation, named for what it does ("Dosyayı kapat") · `simge` icon only (needs `etiket`) · `menu` opens a menu.
+ * Heights 32 (28 with `kucuk`) on a computer, 44 on a phone.
+ */
+export type DugmeTuru = "dolu" | "acik" | "cerceveli" | "yazi" | "tehlike" | "tehlikeDolu" | "simge" | "menu";
+const DUGME_SINIFI: Record<DugmeTuru, string> = {
+  dolu: "btn primary",
+  acik: "btn tint",
+  cerceveli: "btn",
+  yazi: "btn link",
+  tehlike: "btn danger",
+  tehlikeDolu: "btn danger dolu",
+  simge: "btn ghost icon",
+  menu: "btn acilir",
+};
+
+/** A control that cannot submit a form. Uses the shared button classes. */
+export function Dugme({ children, disabled, onClick, ikon, tur = "cerceveli", kucuk = false, calisiyor = false, etiket, sinif }: { children?: ReactNode; disabled?: boolean; onClick: () => void; /** An icon before the words (from `ikonHaritasi`); the only content of a `simge` button. */ ikon?: IkonAd; tur?: DugmeTuru; kucuk?: boolean; /** Busy: a small spinner, the words say what is happening ("Kaydediliyor"); the button cannot be pressed again. */ calisiyor?: boolean; /** The spoken name and the tip of a button with no words (`simge`). */ etiket?: string; sinif?: string }) {
   return (
-    <button type="button" className="btn" disabled={disabled} onClick={onClick}>
+    <button type="button" className={`${DUGME_SINIFI[tur]}${kucuk ? " sm" : ""}${sinif ? ` ${sinif}` : ""}`} disabled={disabled || calisiyor} aria-busy={calisiyor || undefined} {...(etiket ? { "aria-label": etiket, title: etiket } : {})} onClick={onClick}>
       {ikon ? <Ikon ad={ikon} /> : null}
       {children}
     </button>

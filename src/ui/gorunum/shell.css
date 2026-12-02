@@ -126,12 +126,12 @@
 .daha-sayfa { width: min(360px, calc(100% - 24px)); display: grid; padding: 6px; overflow: hidden; border-radius: var(--r-menu); background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--shadow-overlay); margin-right: 12px; justify-self: end; }
 .daha-sayfa .mi { display: flex; align-items: center; gap: 12px; min-height: var(--h-touch); padding: 0 12px; border-radius: var(--r-ctl); color: var(--ink); text-decoration: none; }
 @media (hover: hover) and (pointer: fine) {
-  .daha-sayfa .mi:hover { background: var(--accent-solid); color: var(--on-accent); text-decoration: none; opacity: 1; }
+  .daha-sayfa .mi:hover { background: var(--tint); color: var(--ink); text-decoration: none; opacity: 1; }
 }
 .daha-sayfa .mi[aria-current="page"] { color: var(--accent); }
 .daha-sayfa .mi .ic { color: var(--accent); }
 @media (hover: hover) and (pointer: fine) {
-  .daha-sayfa .mi:hover .ic { color: inherit; }
+  .daha-sayfa .mi:hover .ic { color: var(--accent); }
 }
 @media (min-width: 600px) { .daha-ortu { display: none; } }
 

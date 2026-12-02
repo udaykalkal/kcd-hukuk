@@ -16,8 +16,8 @@ const blok = (baslangic: string): string => {
 const ORTAK = blok(":root {");
 /** The hover tint of the secondary button as tokens.css writes it (`--tint-hover: color-mix(… N%, transparent)`). */
 const TINT_HOVER = Number(/--tint-hover:\s*color-mix\(in srgb, var\(--accent-fill\) (\d+)%/.exec(css)?.[1]) / 100;
-const PALETLER = ["gokyuzu", "lagun", "zumrut", "alacakaranlik", "pudra"] as const;
-const baslik = (ad: string): string => (ad === "gokyuzu" ? ':root, [data-palet="gokyuzu"]:not(:root) {' : `:root[data-palet="${ad}"], [data-palet="${ad}"]:not(:root) {`);
+const PALETLER = ["klasik", "grafit", "lagun", "zumrut", "alacakaranlik", "pudra"] as const;
+const baslik = (ad: string): string => (ad === "klasik" ? ':root[data-palet="klasik"], [data-palet="klasik"]:not(:root), :root {' : `:root[data-palet="${ad}"], [data-palet="${ad}"]:not(:root) {`);
 
 type V3 = [number, number, number];
 const rgb = (h: string): V3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as V3;

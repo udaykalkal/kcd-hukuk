@@ -1,11 +1,11 @@
 /** Device preferences: looks and the last settings page. */
 
 export type Tema = "acik" | "koyu" | "sistem";
-/** The colour family of the whole app: Apple's system colours, and Pudra (a blush pink). Gökyüzü is the base look. */
-export type Palet = "gokyuzu" | "klasik" | "lagun" | "zumrut" | "alacakaranlik" | "pudra";
+/** The colour family of the whole app (release 2.21): six looks. Klasik mavi is the base look; the removed Gökyüzü reads as Klasik mavi. */
+export type Palet = "klasik" | "grafit" | "lagun" | "zumrut" | "alacakaranlik" | "pudra";
 export const PALETLER: readonly { id: Palet; ad: string }[] = [
-  { id: "gokyuzu", ad: "Gökyüzü" },
   { id: "klasik", ad: "Klasik mavi" },
+  { id: "grafit", ad: "Grafit" },
   { id: "lagun", ad: "Lagün" },
   { id: "zumrut", ad: "Zümrüt" },
   { id: "alacakaranlik", ad: "Alacakaranlık" },
@@ -24,7 +24,7 @@ export interface Tercih {
 
 export const VARSAYILAN: Tercih = {
   tema: "acik",
-  palet: "gokyuzu",
+  palet: "klasik",
   kilit: 15,
   sayfa: "ben",
   kisi: "",
@@ -61,7 +61,7 @@ export function tercihOkuMetin(metin: string | null): Tercih {
     const kilit = o.kilit;
     return {
       tema: biri(TEMALAR, o.tema, VARSAYILAN.tema),
-      palet: biri(PALETLER.map((p) => p.id), o.palet, VARSAYILAN.palet),
+      palet: biri(PALETLER.map((p) => p.id), o.palet === "gokyuzu" ? "klasik" : o.palet, VARSAYILAN.palet),
       ...(typeof o.ozelRenk === "string" && /^#[0-9a-f]{6}$/i.test(o.ozelRenk) ? { ozelRenk: o.ozelRenk } : {}),
       kilit: typeof kilit === "number" && Number.isInteger(kilit) && kilit >= 1 && kilit <= 240 ? kilit : VARSAYILAN.kilit,
       sayfa: sayfaOku(o.sayfa) ?? VARSAYILAN.sayfa,

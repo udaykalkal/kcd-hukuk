@@ -80,25 +80,38 @@ function coz(harita: Map<string, string>, ifade: string, k: 0 | 1): Renk {
   throw new Error(`cannot read ${s}`);
 }
 
-const PALETLER = ["gokyuzu", "klasik", "lagun", "zumrut", "alacakaranlik", "pudra"] as const;
+const PALETLER = ["klasik", "grafit", "lagun", "zumrut", "alacakaranlik", "pudra"] as const;
 const MODLAR = [["light", 0], ["dark", 1]] as const;
 
 describe("the palettes of tokens.css", () => {
-  it("are exactly Gökyüzü (the base), Klasik mavi and the four a lawyer may already have chosen", () => {
+  it("are exactly Klasik mavi (the base), Grafit, Lagün, Zümrüt, Alacakaranlık and Pudra: Gökyüzü is removed", () => {
     const bulunan = new Set([...css.matchAll(/:root\[data-palet="(\w+)"\]/g)].map((m) => m[1]));
-    expect([...bulunan].sort()).toEqual(["alacakaranlik", "klasik", "lagun", "pudra", "zumrut"]);
+    expect([...bulunan].sort()).toEqual(["alacakaranlik", "grafit", "klasik", "lagun", "pudra", "zumrut"]);
+    expect(css).not.toContain("gokyuzu\"]");
   });
 
-  it("Klasik mavi is today's Gökyüzü: the same blue in every accent and tone, and the saturated rail", () => {
-    const g = kokTokenlari("gokyuzu");
+  it("Klasik mavi is the base look with the agreed values: accent #0058D0, fill #0A6CF0, side menu #0B4FC4", () => {
     const k = kokTokenlari("klasik");
-    for (const ad of ["--accent", "--accent-fill", "--accent-solid", "--ton-deniz", "--ton-deniz-fill", "--ton-kiremit", "--ton-kum", "--ton-gok", "--ton-gul", "--grafik-onceki"]) {
-      expect(k.get(ad), ad).toBe(g.get(ad));
+    const taban = kokTokenlari("zzz");
+    expect(k.get("--accent")).toBe("light-dark(#0058D0, #409CFF)");
+    expect(k.get("--accent-fill")).toMatch(/^light-dark\(#0A6CF0,/);
+    expect(k.get("--rail-bg")).toMatch(/^light-dark\(#0B4FC4,/);
+    for (const ad of ["--accent", "--accent-fill", "--accent-solid", "--rail-bg"]) expect(taban.get(ad), `${ad} without an attribute`).toBe(k.get(ad));
+  });
+
+  it("Grafit has the agreed accent #3A3A3F and fill #636368 and a neutral column", () => {
+    const t = kokTokenlari("grafit");
+    expect(t.get("--accent")).toMatch(/^light-dark\(#3A3A3F,/);
+    expect(t.get("--accent-fill")).toMatch(/^light-dark\(#636368,/);
+    for (const ad of ["--rail-bg", "--rail-bg-2", "--rail-ink", "--rail-ink-strong", "--rail-hover", "--rail-search", "--rail-logo-bg", "--rail-logo-fg"]) {
+      expect(t.get(ad), ad).not.toMatch(/accent/);
     }
-    expect(k.get("--rail-bg")).toBe("light-dark(var(--accent-solid), #000000)");
-    expect(k.get("--rail-ink")).toBe("light-dark(#FFFFFF, var(--ink-3))");
-    expect(k.get("--rail-chosen-ink")).toBe("light-dark(var(--accent-solid), #FFFFFF)");
-    expect(k.get("--rail-bg-2")).toBe("light-dark(color-mix(in srgb, var(--accent-solid) 86%, #000000), #000000)");
+    expect(t.get("--rail-chosen")).toMatch(/^light-dark\(#FFFFFF,/);
+    for (const ad of ["--rail-bg", "--rail-bg-2"]) {
+      const [r, g, b] = coz(t, t.get(ad) as string, 0).c;
+      expect(Math.max(r, g, b) - Math.min(r, g, b), ad).toBeLessThanOrEqual(12);
+      expect(Math.min(r, g, b), ad).toBeGreaterThanOrEqual(200);
+    }
   });
 
   it("a stored palette keeps its own rail exactly as it was (saturated: the accent's solid colour in light, black in dark)", () => {
@@ -112,24 +125,39 @@ describe("the palettes of tokens.css", () => {
     }
     expect(kokTokenlari("pudra").get("--rail-bg")).toBe("light-dark(#FBE4EC, #000000)");
   });
+});
 
-  it("the default palette's rail is neutral: the accent is in no token of it except the chosen place", () => {
-    const t = kokTokenlari("gokyuzu");
-    for (const ad of ["--rail-bg", "--rail-bg-2", "--rail-ink", "--rail-ink-strong", "--rail-hover", "--rail-search", "--rail-logo-bg", "--rail-logo-fg"]) {
-      expect(t.get(ad), ad).not.toMatch(/accent/);
-    }
-    // light: the chosen place is a white tile with the accent's words; dark: an accent tint with white words (as before)
-    expect(t.get("--rail-chosen")).toMatch(/^light-dark\(#FFFFFF,/);
-    expect(t.get("--rail-chosen-ink")).toMatch(/accent/);
+/** 2.21: the derived set of every look: text accent and white/black words on the fill, on the tint, and the tint itself is ~12 %. */
+describe.each(PALETLER)("the accent set of palette %s", (palet) => {
+  const t = kokTokenlari(palet);
+  describe.each(MODLAR)("%s", (_mod, k) => {
+    const al = (ad: string): Renk => coz(t, t.get(ad) as string, k);
+    const yuzey = al("--surface").c;
+    const tint = (): V3 => ustune({ c: al("--accent-fill").c, a: 0.12 }, yuzey);
+    it("the accent text keeps 4.5:1 on the surface and on its own tint", () => {
+      expect(karsit(al("--accent").c, yuzey), "accent on surface").toBeGreaterThanOrEqual(4.5);
+      expect(karsit(al("--accent").c, tint()), "accent on tint").toBeGreaterThanOrEqual(4.5);
+    });
+    it("the tint is about 12 % of the fill (the token says so)", () => {
+      expect(t.get("--tint")).toMatch(/color-mix\(in srgb, var\(--accent-fill\) 12%, transparent\)/);
+    });
+    it("the words on the filled button keep 4.5:1", () => {
+      const yazi = k === 0 ? [255, 255, 255] : [0, 0, 0];
+      expect(karsit(yazi as V3, al("--accent-solid").c)).toBeGreaterThanOrEqual(4.5);
+    });
   });
+});
 
-  it("the default light rail is a calm grey, never a saturated colour", () => {
-    const m = kokTokenlari("gokyuzu");
-    for (const ad of ["--rail-bg", "--rail-bg-2"]) {
-      const [r, g, b] = coz(m, m.get(ad) as string, 0).c;
-      expect(Math.max(r, g, b) - Math.min(r, g, b), ad).toBeLessThanOrEqual(12);
-      expect(Math.min(r, g, b), ad).toBeGreaterThanOrEqual(200);
-    }
+/** The shared tint families: ink on its own tint (and on the surface for the dot-less text) keeps 4.5:1 in light and in dark. */
+describe.each(["blue", "green", "orange", "purple", "teal", "pink", "red", "grey"])("the tint family %s", (aile) => {
+  const t = kokTokenlari("klasik");
+  describe.each(MODLAR)("%s", (_mod, k) => {
+    it("has a background, an ink and a dot, and the ink keeps 4.5:1 on the background", () => {
+      for (const parca of ["bg", "ink", "dot"]) expect(t.get(`--t-${aile}-${parca}`), parca).toBeTruthy();
+      const yuzey = coz(t, t.get("--surface") as string, k).c;
+      const bg = ustune(coz(t, t.get(`--t-${aile}-bg`) as string, k), yuzey);
+      expect(karsit(coz(t, t.get(`--t-${aile}-ink`) as string, k).c, bg)).toBeGreaterThanOrEqual(4.5);
+    });
   });
 });
 
@@ -139,7 +167,7 @@ describe("the palettes of tokens.css", () => {
  * logo's mark in dark (white on the accent's solid colour). They are measured here as floors so they cannot get worse; the owner's colour
  * review of the next release decides what they become. The default palette and Pudra meet the full 4.5:1.
  */
-const SATTIRILMIS = new Set(["klasik", "lagun", "zumrut", "alacakaranlik"]);
+const SATTIRILMIS = new Set(["lagun", "zumrut", "alacakaranlik"]);
 const ARAMA_TABANI = 3.4;
 const LOGO_TABANI = 1.9;
 const UZERINDE_TABANI = 3.7;
@@ -168,7 +196,7 @@ describe.each(PALETLER)("the side menu in palette %s", (palet) => {
     });
 
     it("keeps the chosen place's words at 4.5:1 on its tile", () => {
-      expect(karsit(al("--rail-chosen-ink").c, al("--rail-chosen").c)).toBeGreaterThanOrEqual(4.5);
+      for (const zemin of zeminler()) expect(karsit(al("--rail-chosen-ink").c, ustune(al("--rail-chosen"), zemin))).toBeGreaterThanOrEqual(4.5);
     });
 
     it("keeps the logo's mark at 4.5:1 on its tile (today's saturated palettes: not below today's floor in dark)", () => {
@@ -179,7 +207,7 @@ describe.each(PALETLER)("the side menu in palette %s", (palet) => {
     it("keeps the logo's tile apart from the column (3:1) and the chosen place findable on it", () => {
       for (const zemin of zeminler()) {
         expect(karsit(al("--rail-logo-bg").c, zemin), "logo tile on the column").toBeGreaterThanOrEqual(3);
-        expect(karsit(al("--rail-chosen").c, zemin), "chosen on the column").toBeGreaterThanOrEqual(1.05);
+        expect(karsit(ustune(al("--rail-chosen"), zemin), zemin), "chosen on the column").toBeGreaterThanOrEqual(1.05);
       }
     });
   });
@@ -187,7 +215,7 @@ describe.each(PALETLER)("the side menu in palette %s", (palet) => {
 
 describe("the picker's small preview of each look", () => {
   const palet = readFileSync("src/ui/gorunum/palet.css", "utf8");
-  it("shows the default look's column neutral and the saturated looks' column in their accent", () => {
+  it("shows Grafit's column neutral and the saturated looks' column in their accent", () => {
     expect(palet).toMatch(/\.palet-onizle \.rayi \{[^}]*background-color: var\(--rail-notr\)/);
     for (const p of ["klasik", "lagun", "zumrut", "alacakaranlik", "pudra"]) expect(palet).toContain(`[data-palet="${p}"]`);
     expect(palet).toMatch(/\.rayi \{ background-color: light-dark\(var\(--accent-solid\)/);

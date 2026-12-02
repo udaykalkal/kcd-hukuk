@@ -31,7 +31,15 @@ function hucreBosMu(d: ReactNode): boolean {
  * arrow keys), a person chooses the columns shown ("Görünen sütunlar"), and both are kept for that person on that
  * device under the table's name. Row height follows the density the person chose in Ayarlar › Ben.
  */
-export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif, satirAc, satirEylemi }: { ad: string; etiket: string; sutunlar: readonly TabloSutun<T>[]; satirlar: readonly T[]; anahtar: (s: T) => string; sinif?: string; /** The whole row is the target: pressing it (or Enter / Space on it) opens the row. A button or link inside the row keeps its own press. */ satirAc?: (s: T) => void; /** What the press does, for a screen reader ("Dosyayı aç"); said before the row's cells. */ satirEylemi?: string }) {
+/** A group heading row ("Dikkat bekleyen · 1"). `sabit` pins the group on top and tints its heading (the lawyer's attention list). */
+export interface TabloGrubu {
+  id: string;
+  baslik: string;
+  sayi?: number;
+  sabit?: boolean;
+}
+
+export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif, satirAc, satirEylemi, gruplar, grup }: { /** Group heading rows, in this order (the pinned ones first); rows are placed by `grup`. A row whose group is unknown or empty goes last, without a heading. */ gruplar?: readonly TabloGrubu[]; grup?: (s: T) => string | undefined; ad: string; etiket: string; sutunlar: readonly TabloSutun<T>[]; satirlar: readonly T[]; anahtar: (s: T) => string; sinif?: string; /** The whole row is the target: pressing it (or Enter / Space on it) opens the row. A button or link inside the row keeps its own press. */ satirAc?: (s: T) => void; /** What the press does, for a screen reader ("Dosyayı aç"); said before the row's cells. */ satirEylemi?: string }) {
   const oturum = useOturumOpsiyonel();
   const depo = `${ANAHTAR}${oturum?.profil?.kisa ?? "-"}:${ad}`;
   const kimlikler = sutunlar.map((s) => s.id);
@@ -105,12 +113,41 @@ export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif, satir
   }
   const govde = useRef<HTMLTableSectionElement>(null);
   // more than 100 rows: only the rows on screen are drawn (5.13)
-  const sanal = useSanal(satirlar.length, govde);
+  const sanal = useSanal(gruplar ? 0 : satirlar.length, govde);
+  type Parca = { t: "g"; g: TabloGrubu; n: number } | { t: "s"; r: T };
+  const parcalar: Parca[] | null = (() => {
+    if (!gruplar) return null;
+    const sira = [...gruplar.filter((g) => g.sabit), ...gruplar.filter((g) => !g.sabit)];
+    const hepsi: Parca[] = [];
+    const yerlesen = new Set<T>();
+    for (const g of sira) {
+      const uyeler = satirlar.filter((r) => grup?.(r) === g.id);
+      if (uyeler.length === 0) continue;
+      hepsi.push({ t: "g", g, n: uyeler.length });
+      for (const r of uyeler) { hepsi.push({ t: "s", r }); yerlesen.add(r); }
+    }
+    for (const r of satirlar) if (!yerlesen.has(r)) hepsi.push({ t: "s", r });
+    return hepsi;
+  })();
   const gorunen = sutunlar.filter((s) => !durum.gizli.includes(s.id));
   const duzenli = gorunen.some((s) => durum.genislik[s.id] !== undefined);
   const adSutunu = gorunen.find((s) => s.satirBasi) ?? gorunen[0];
   const altaSutunlar = gorunen.filter((s) => s.alta && s !== adSutunu);
   const hucreSinifi = (s: TabloSutun<T>) => [s.sag ? "sag" : "", altaSutunlar.includes(s) ? "tablo-alta" : ""].filter(Boolean).join(" ") || undefined;
+  const satirCiz = (r: T) => (
+    <tr key={anahtar(r)} {...(satirAc ? { className: "tablo-satir-hedef", tabIndex: 0, onClick: (e: MouseEvent<HTMLTableRowElement>) => satirTikla(e, r), onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>) => satirTus(e, r), ...(satirEylemi ? { "aria-description": satirEylemi } : {}) } : {})}>
+                {gorunen.map((s) => {
+                  const d = s.hucre(r);
+                  const altta = s === adSutunu && altaSutunlar.length > 0 ? (
+                    <div className="tablo-altta">
+                      {altaSutunlar.map((a) => (hucreBosMu(a.hucre(r)) ? null : <span key={a.id}><span className="tablo-altta-ad">{a.baslik}</span> {a.hucre(r)}</span>))}
+                    </div>
+                  ) : null;
+                  const icerik = hucreBosMu(d) ? null : d;
+                  return s.satirBasi ? <th key={s.id} scope="row" className={hucreSinifi(s)}>{icerik}{altta}</th> : <td key={s.id} className={hucreSinifi(s)}>{icerik}{altta}</td>;
+                })}
+              </tr>
+  );
   return (
     <div ref={kap} className={`tablo-kap${dar && altaSutunlar.length > 0 ? " tablo-dar" : ""}`}>
       {sutunlar.length > 2 ? (
@@ -156,20 +193,11 @@ export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif, satir
           </thead>
           <tbody ref={govde} onKeyDown={sanal.etkin ? sanal.tus : undefined}>
             {sanal.etkin ? <tr aria-hidden="true" data-bosluk="" className="tablo-bosluk" style={{ height: sanal.ust }}><td colSpan={gorunen.length} /></tr> : null}
-            {(sanal.etkin ? satirlar.slice(sanal.bas, sanal.son) : satirlar).map((r) => (
-              <tr key={anahtar(r)} {...(satirAc ? { className: "tablo-satir-hedef", tabIndex: 0, onClick: (e: MouseEvent<HTMLTableRowElement>) => satirTikla(e, r), onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>) => satirTus(e, r), ...(satirEylemi ? { "aria-description": satirEylemi } : {}) } : {})}>
-                {gorunen.map((s) => {
-                  const d = s.hucre(r);
-                  const altta = s === adSutunu && altaSutunlar.length > 0 ? (
-                    <div className="tablo-altta">
-                      {altaSutunlar.map((a) => (hucreBosMu(a.hucre(r)) ? null : <span key={a.id}><span className="tablo-altta-ad">{a.baslik}</span> {a.hucre(r)}</span>))}
-                    </div>
-                  ) : null;
-                  const icerik = hucreBosMu(d) ? null : d;
-                  return s.satirBasi ? <th key={s.id} scope="row" className={hucreSinifi(s)}>{icerik}{altta}</th> : <td key={s.id} className={hucreSinifi(s)}>{icerik}{altta}</td>;
-                })}
+            {(parcalar ?? (sanal.etkin ? satirlar.slice(sanal.bas, sanal.son) : satirlar).map((r): Parca => ({ t: "s", r }))).map((p) => (p.t === "g" ? (
+              <tr key={`grup-${p.g.id}`} className={`tablo-grup${p.g.sabit ? " tablo-grup-sabit" : ""}`}>
+                <th scope="colgroup" colSpan={gorunen.length}>{p.g.baslik}<span className="tablo-grup-sayi"> · {(p.g.sayi ?? p.n).toLocaleString("tr-TR")}</span></th>
               </tr>
-            ))}
+            ) : satirCiz(p.r)))}
             {sanal.etkin ? <tr aria-hidden="true" data-bosluk="" className="tablo-bosluk" style={{ height: sanal.alt }}><td colSpan={gorunen.length} /></tr> : null}
           </tbody>
         </table>

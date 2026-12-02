@@ -30,3 +30,34 @@ export function FormSatiri({ etiket, htmlFor, not, children }: { etiket?: string
     </div>
   );
 }
+
+/**
+ * The one form grid of the product (release 2.21): a label column and ONE control column, both with a single left edge, the
+ * controls on one right edge, helper text left-aligned under the control in one quiet line. A switch row ends on the same
+ * right edge as a field row. Under 600 px the label stands above its control. Put `FormAlani` rows inside; a window's form, a
+ * calculator and a settings card all use it, and `araclar/yolculuk.mjs` measures the edges (`kenarOlc`).
+ * `FormKarti` and `FormSatiri` are the same grid inside a white card.
+ */
+export function FormIzgara({ children, etiket, sinif }: { children: ReactNode; etiket?: string; sinif?: string | undefined }) {
+  return (
+    <div className={`form-izgara${sinif ? ` ${sinif}` : ""}`} role="group" {...(etiket ? { "aria-label": etiket } : {})}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * One row of the grid. `etiket` stands at the control's first baseline; `htmlFor` names the control. `yardim` is the one quiet
+ * helper line under the control. `etiketsiz` lets the control use both columns (a switch with its own words).
+ */
+export function FormAlani({ etiket, htmlFor, yardim, etiketsiz = false, children }: { etiket?: string; htmlFor?: string; yardim?: string | undefined; etiketsiz?: boolean; children: ReactNode }) {
+  return (
+    <div className={`form-alani${etiket && !etiketsiz ? "" : " form-alani-tam"}`}>
+      {etiket && !etiketsiz ? <label className="form-etiket" htmlFor={htmlFor}>{etiket}</label> : null}
+      <div className="form-denetim">
+        {children}
+        {yardim ? <span className="form-yardim">{yardim}</span> : null}
+      </div>
+    </div>
+  );
+}

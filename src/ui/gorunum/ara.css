@@ -11,10 +11,9 @@
 .ara-liste { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
 .ara-grup { font-size: var(--fs-11); font-weight: var(--w-600); color: var(--ink-3); padding: 10px 10px 4px; }
 .ara-satir { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: var(--r-ctl); cursor: pointer; }
-.ara-satir[aria-selected="true"] { background: var(--accent-solid); color: var(--on-accent); }
+.ara-satir[aria-selected="true"] { background: var(--tint); color: var(--ink); }
 .ara-satir .ic { color: var(--ink-3); flex: none; }
-.ara-satir[aria-selected="true"] :is(.ic, .ara-alt, .ara-sag) { color: inherit; }
-.ara-satir[aria-selected="true"] :is(.ara-chip, .av) { background: color-mix(in srgb, var(--on-accent) 22%, transparent); color: var(--on-accent); }
+.ara-satir[aria-selected="true"] .ic { color: var(--accent); }
 .ara-orta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ara-baslik { font-weight: var(--w-500); font-size: var(--fs-14); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ara-alt { color: var(--ink-3); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
