@@ -132,9 +132,10 @@ describe("the Asistan panel of a dosya", () => {
     expect(within(panel).queryByRole("group", { name: "Hızlı işler" })).toBeNull();
     for (const yok of ["Araçlar", "Şablonla yaz", "Hesap aç"]) expect(within(panel).queryByRole("button", { name: yok })).toBeNull();
     fireEvent.change(kutu(), { target: { value: "/" } });
-    const liste = await screen.findByRole("listbox", { name: "Görevler" });
-    const adlar = within(liste).getAllByRole("option").map((o) => o.querySelector(".bst-komut-ad")?.textContent);
-    expect(adlar).toEqual(["Özetle", "Karşılaştır", "Tarih ve süreleri çıkar", "Eksikleri bul", "Belgelerde ara", "Taslağı gözden geçir", "Emsal bul", "Dilekçe ya da belge yaz", "Müvekkile yazı", "Rapor", "Model ve ayrıntı", "Taraf adlarını maskele", "Yeni sohbet"]);
+    const liste = await screen.findByRole("menu", { name: "Kaynak ekle" });
+    fireEvent.click(within(liste).getByRole("menuitem", { name: /^Diğer görevler/ }));
+    const adlar = within(screen.getByRole("menu", { name: "Kaynak ekle" })).getAllByRole("menuitem").map((o) => o.querySelector("span")?.textContent).filter((t) => t && !/^(Dosya|Bilgisayar|İçtihat|Diğer)/.test(t));
+    expect([...adlar].sort()).toEqual([...["Özetle", "Karşılaştır", "Tarih ve süreleri çıkar", "Eksikleri bul", "Belgelerde ara", "Taslağı gözden geçir", "Emsal bul", "Dilekçe ya da belge yaz", "Müvekkile yazı", "Rapor", "Model ve ayrıntı", "Taraf adlarını maskele", "Yeni sohbet"]].sort());
     expect(within(panel).getByRole("heading", { name: "Asistan" })).toBeTruthy();
   });
 

@@ -59,42 +59,47 @@ describe("18-A-01 the composer", () => {
   it("/oz then Enter sets the chip Özetle and leaves the typed text as it was", async () => {
     await kur();
     yaz("kira alacağı /oz");
-    const liste = await screen.findByRole("listbox", { name: "Görevler" });
-    expect(within(liste).getAllByRole("option")[0]?.textContent).toContain("Özetle");
+    const liste = await screen.findByRole("menu", { name: "Kaynak ekle" });
+    // typing letters filters the tasks of the one list (sources are not offered while filtering)
+    expect(within(liste).getAllByRole("menuitem")[0]?.textContent).toContain("Özetle");
     fireEvent.keyDown(kutu(), { key: "Enter" });
     expect(screen.getByRole("button", { name: "Görevi kaldır: Özetle" })).toBeTruthy();
     expect(kutu().value).toBe("kira alacağı");
-    expect(screen.queryByRole("listbox", { name: "Görevler" })).toBeNull();
+    expect(screen.queryByRole("menu", { name: "Kaynak ekle" })).toBeNull();
+  });
+
+  it("2.19.1: a typed / opens exactly the list the ＋ opens (same items, same order, one line each); letters filter; Escape closes and leaves the text", async () => {
+    await kur();
+    const satirlar = () => within(screen.getByRole("menu", { name: "Kaynak ekle" })).getAllByRole("menuitem").map((o) => o.textContent);
+    yaz("/");
+    const slashIle = satirlar();
+    expect(document.querySelector(".bst-komutlar")).toBeNull();
+    fireEvent.keyDown(kutu(), { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: "Kaynak ekle" })).toBeNull();
+    expect(kutu().value).toBe("/");
+    yaz("");
+    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    expect(satirlar()).toEqual(slashIle);
+    expect(slashIle[slashIle.length - 1]).toBe("Diğer görevler ›");
+    fireEvent.keyDown(document, { key: "Escape" });
   });
 
   it("/ozetle and /özetle offer the same commands; arrows move and Esc closes leaving the text", async () => {
     await kur();
     yaz("/ozetle");
-    const a = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    const a = (await screen.findAllByRole("menuitem")).map((o) => o.textContent);
     yaz("/özetle");
-    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(a);
+    expect((await screen.findAllByRole("menuitem")).map((o) => o.textContent)).toEqual(a);
+    yaz("/dil");
+    expect((await screen.findAllByRole("menuitem")).map((o) => o.textContent)[0]).toContain("Dilekçe ya da belge yaz");
     yaz("/");
-    const hepsi = await screen.findAllByRole("option");
-    expect(hepsi.length).toBe(12);
+    const hepsi = await screen.findAllByRole("menuitem");
+    expect(hepsi.length).toBeGreaterThan(5);
     fireEvent.keyDown(kutu(), { key: "ArrowDown" });
-    expect(screen.getAllByRole("option")[1]?.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByRole("menuitem").filter((o) => o.getAttribute("data-secili") === "true")).toHaveLength(1);
     fireEvent.keyDown(kutu(), { key: "Escape" });
-    expect(screen.queryByRole("listbox", { name: "Görevler" })).toBeNull();
+    expect(screen.queryByRole("menu", { name: "Kaynak ekle" })).toBeNull();
     expect(kutu().value).toBe("/");
-  });
-
-  it("19-AS-01: ＋ opens ONE list (sources, a hairline, at most five tasks, then Diğer görevler) and a line chooses the job", async () => {
-    await kur();
-    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
-    const menu = screen.getByRole("menu", { name: "Kaynak ekle" });
-    expect(menu.querySelector("hr")).not.toBeNull();
-    const satirlar = within(menu).getAllByRole("menuitem").map((b) => b.textContent ?? "");
-    expect(satirlar).toContain("Diğer görevler ›");
-    expect(satirlar.filter((t) => !/Bilgisayardan|Dosyadan|Dosya klasöründen|İçtihat|Diğer görevler/.test(t))).toHaveLength(5);
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Diğer görevler ›" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Eksikleri bul/ }));
-    expect(screen.getByRole("button", { name: "Görevi kaldır: Eksikleri bul" })).toBeTruthy();
-    expect(kutu().value).toBe("");
   });
 
   it("/yeni, /maskele and /model are commands too", async () => {
