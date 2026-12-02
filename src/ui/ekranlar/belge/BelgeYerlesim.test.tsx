@@ -171,12 +171,20 @@ describe("19-UA-03 the document window's panel and menu", () => {
   it("(a) four tabs that always fit: Kontrol holds Alanlar, Belge holds Sürümler and İş akışı", async () => {
     await ac();
     const sekmeler = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(sekmeler).toEqual(["Kontrol", "Belge"]);
+    expect(sekmeler).toEqual(["Kontrol", "Sürümler"]);
     // no scroll arrow on the strip (the old strip drew one when six tabs did not fit)
     expect(document.querySelector(".dw-panel-sekmeleri [aria-label*='kaydır'], .dw-panel-sekmeleri .tabs-ok")).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: "Belge" }));
-    expect(screen.getByRole("heading", { name: "Sürümler" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "İş akışı" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
+    // 19-F1: the tab is the list of versions and nothing else; the workflow parts are sheets of the ⋯ menu
+    expect(screen.getByRole("button", { name: "Sürüm al" })).toBeTruthy();
+    expect(screen.queryByText("İş akışı")).toBeNull();
+    expect(screen.queryByLabelText("Belge türü")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Belge işlemleri" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Belge işlemleri", "Belge türü ve durumu…", "İnceleme olarak kaydet…", "Bağlı yeni belge oluştur…", "Ekleri sırala ve paketle…", "İki belgeyi karşılaştır…", "Kaynaklı inceleme notları…"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Belge türü ve durumu…" }));
+    expect(screen.getByRole("dialog", { name: "Belge türü ve durumu" })).toBeTruthy();
+    expect(screen.getByLabelText("Belge türü")).toBeTruthy();
   });
 
   it("(b) the ⋯ menu has İndir ▸, Yazdır, a divider, taşı and Sunuldu, a divider, Taslağı sil", async () => {
@@ -184,7 +192,7 @@ describe("19-UA-03 the document window's panel and menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     const menu = screen.getByRole("menu");
     const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => (x.getAttribute("role") === "separator" ? "|" : x.textContent));
-    expect(sira).toEqual(["İndir", "Yazdır", "|", "Adı değiştir", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
+    expect(sira).toEqual(["İndir", "Yazdır", "|", "Adı değiştir", "Başka dosyaya taşı", "Belge işlemleri", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
   });
 });
 

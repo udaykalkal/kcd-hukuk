@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import { BekleSatiri, NedenSatiri, YanDugme, type useYanKontrol } from "../../ds";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
+import { belgeAilesi } from "../../../alan/belge/sorgular";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import type { Bicim } from "../../../servis/disaAktar";
 import { BICIMLER } from "./belgeYardim";
 import { BelgeDurum } from "./BelgeDurum";
-import { SEKME, SEKME_AD, type Ileti, type Pencere, type Sekme } from "./belgeSekmeler";
+import { ISAKISI_AD, SEKME, SEKME_AD, type Ileti, type Pencere, type Sekme } from "./belgeSekmeler";
 import { taslakSil } from "./taslakDurum";
 
 /** The top of the document window: the way back, the name, the buttons, the notices and (docked) the view tabs. */
@@ -46,6 +47,7 @@ export function BelgeUst({
     if (yeni !== null) onAd(yeni);
   }
   const [indirAcik, setIndirAcik] = useState(false);
+  const [isAkisiAcik, setIsAkisiAcik] = useState(false);
   // after the list opens, its first line has the focus (the menu focuses only when it opens)
   useEffect(() => {
     if (indirAcik) document.querySelector<HTMLElement>(".bw-pop [role=\"menuitem\"]")?.focus();
@@ -113,8 +115,17 @@ export function BelgeUst({
           </button>
           {baglandi ? null : <NedenSatiri neden="Önce büro kayıtlarına bağlanın." />}
           {mode === "page" ? <span className="bw-yandugme"><YanDugme kontrol={yan} ad="Belge paneli" belirtili="Belge panelini" /></span> : null}
-          <AcilirMenu etiket="⋯" sinif="btn icon bw-diger" baslik="Diğer işlemler" onKapandi={() => setIndirAcik(false)}>
-            {(kapat) => indirAcik ? (
+          <AcilirMenu etiket="⋯" sinif="btn icon bw-diger" baslik="Diğer işlemler" onKapandi={() => { setIndirAcik(false); setIsAkisiAcik(false); }}>
+            {(kapat) => isAkisiAcik ? (
+              // the second small list: the parts of the old workflow tab, each in a sheet of its own; the first line goes back
+              <>
+                <MenuOgesi ikon="chevL" onClick={() => setIsAkisiAcik(false)}>Belge işlemleri</MenuOgesi>
+                <MenuAyirac />
+                {(["tur", "inceleme", "bagli", "ekler", "karsilastir", "notlar"] as const).filter((b) => b !== "ekler" || ["ek", "dilekce"].includes(belgeAilesi(taslak))).map((b) => (
+                  <MenuOgesi key={b} ikon={EYLEM_IKONU.duzenle} onClick={() => { kapat(); setPencere(b); }}>{ISAKISI_AD[b]}…</MenuOgesi>
+                ))}
+              </>
+            ) : indirAcik ? (
               // the second small list: the three formats; the first line goes back
               <>
                 <MenuOgesi ikon="chevL" onClick={() => setIndirAcik(false)}>İndir</MenuOgesi>
@@ -130,6 +141,7 @@ export function BelgeUst({
                 {ictihatVar ? <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</MenuOgesi> : null}
                 {mode === "page" ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { kapat(); setAdYazi(taslak.ad); setAdDuzeni(true); }}>Adı değiştir</MenuOgesi> : null}
                 <MenuOgesi ikon={KAYIT_IKONU.klasor} onClick={() => { kapat(); setPencere("dosyala"); }}>{taslak.dosyaNo ? "Başka dosyaya taşı" : "Dosyaya ekle"}</MenuOgesi>
+                <MenuOgesi ikon="chevR" onClick={() => setIsAkisiAcik(true)}>Belge işlemleri</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</MenuOgesi>
                 {mode === "dock" ? <MenuOgesi ikon={EYLEM_IKONU.genislet} href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi> : null}
                 <MenuAyirac />

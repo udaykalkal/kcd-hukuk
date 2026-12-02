@@ -564,3 +564,11 @@
 .bw-bolum .eyebrow { text-transform: none; letter-spacing: 0; font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-2); }
 .bw-bolum .field > label { display: flex; align-items: baseline; gap: var(--s-3); }
 .bw-yerler { display: inline-flex; gap: var(--s-2); }
+
+/* the Sürümler tab: the list of versions is the content; one quiet action sits at the top right */
+.bw-surum-ust { display: flex; justify-content: flex-end; align-items: center; gap: var(--s-3); }
+.bw-surum-ust .input { flex: 1; min-width: 0; }
+.bw-surumler { list-style: none; margin: 0; padding: 0; }
+.bw-surum-satir { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: var(--s-2) 0; border: 0; border-bottom: var(--hair) solid var(--line); background: none; font: inherit; color: inherit; text-align: left; }
+button.bw-surum-satir { cursor: pointer; }
+button.bw-surum-satir[aria-pressed="true"] { color: var(--accent); }

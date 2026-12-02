@@ -415,27 +415,30 @@ const YOLCULUKLAR = [
         await form.getByRole("button",{name:"Taslağı başlat"}).click();
         await sayfa.setViewportSize({width:390,height:844});
         const panel = sayfa.getByRole("dialog",{name:"Belge paneli"});
-        await sayfa.locator(".docwin .yan-dugme").click();
-        await panel.getByRole("tab",{name:"Belge",exact:true}).click();
-        await panel.getByText("İki belgeyi karşılaştır",{exact:true}).click();
+        // 19-F1: the comparison is a sheet of the ⋯ menu's "Belge işlemleri", not a folded part of a tab
+        await sayfa.locator(".docwin .bw-diger").click();
+        await sayfa.getByRole("menuitem",{name:"Belge işlemleri"}).click();
+        await sayfa.getByRole("menuitem",{name:"İki belgeyi karşılaştır…"}).click();
+        const sayfaKutu = sayfa.getByRole("dialog",{name:"İki belgeyi karşılaştır"});
         // 19-SON-05: the pickers are the program's own drop areas; the browser input sits behind each (id + "-girdi")
-        const koy = (ad,isim,metin) => panel.locator(ad === "Önceki sürüm" ? "#di-eski-girdi" : "#di-yeni-girdi").setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
+        const koy = (ad,isim,metin) => sayfaKutu.locator(ad === "Önceki sürüm" ? "#di-eski-girdi" : "#di-yeni-girdi").setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
         await koy("Önceki sürüm","orijinal.txt","1. Bedel 30 gün.\n2. Teslim Ankara.");
         await koy("Yeni sürüm","teklif.txt","2. Teslim Ankara.\n1. Bedel 60 gün.");
-        await panel.getByRole("button",{name:"Farkları göster"}).click();
-        await panel.getByText("2 metin farkı",{exact:true}).waitFor();
-        await panel.getByText(/Değişti ·/).click();
-        await panel.getByLabel("İnceleme kararı").first().selectOption("Müzakere gerekli");
-        await panel.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
+        await sayfaKutu.getByRole("button",{name:"Farkları göster"}).click();
+        await sayfaKutu.getByText("2 metin farkı",{exact:true}).waitFor();
+        await sayfaKutu.getByText(/Değişti ·/).click();
+        await sayfaKutu.getByLabel("İnceleme kararı").first().selectOption("Müzakere gerekli");
+        await sayfaKutu.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
         // the page title is the shell's now (the window no longer repeats it): wait for the new draft by its name
         await sayfa.locator(".docwin .paper, .docwin [contenteditable]").first().waitFor();
         await sayfa.waitForFunction(() => /Karşılaştırma raporu/.test(document.body.innerText));
-        const belgeSekmesi = panel.getByRole("tab",{name:"Belge",exact:true});
+        const belgeSekmesi = panel.getByRole("tab",{name:"Sürümler",exact:true});
         await sayfa.waitForTimeout(600);
         if (!(await belgeSekmesi.isVisible())) await sayfa.locator(".docwin .yan-dugme").click();
         await belgeSekmesi.click();
-        await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
         await panel.getByRole("button",{name:"Sürüm al",exact:true}).click();
+        await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
+        await panel.getByRole("button",{name:"Kaydet",exact:true}).click();
         await panel.getByRole("button",{name:"v2 ile karşılaştır"}).click();
         await panel.getByText("Paragraf metinleri aynı.").waitFor();
         await panel.getByRole("button",{name:"v2 içeriğini yeni sürüm olarak geri yükle"}).click();

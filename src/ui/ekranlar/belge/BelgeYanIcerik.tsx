@@ -4,7 +4,6 @@ import type { IctihatPlug } from "../../../servis/ictihat";
 import { ListeKarti, ListeSatiri, Segment } from "../../ds";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
-import { BelgeIsAkisi } from "./BelgeIsAkisi";
 import { BelgeSurumleri } from "./BelgeSurumleri";
 import type { EmsalBaglami } from "./EmsalBul";
 import { SEKME_AD, type PanelSekme, type Sekme } from "./belgeSekmeler";
@@ -150,16 +149,7 @@ export function BelgeYanIcerik(p: {
             </>
           ) : null}
           {panel === "belge" ? (
-            <>
-              <section className="bw-bolum" aria-label="Sürümler">
-                <h3 className="eyebrow">Sürümler</h3>
-                <BelgeSurumleri taslak={taslak} kim={kim} zaman={simdi} />
-              </section>
-              <section className="bw-bolum" aria-label="İş akışı">
-                <h3 className="eyebrow">İş akışı</h3>
-                <BelgeIsAkisi taslak={taslak} kim={kim} zaman={simdi} />
-              </section>
-            </>
+            <BelgeSurumleri taslak={taslak} kim={kim} zaman={simdi} />
           ) : null}
         </div>
   </>

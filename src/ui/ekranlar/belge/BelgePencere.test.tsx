@@ -555,16 +555,18 @@ describe("yan panel", () => {
   it("Kontrol says so when there is nothing to check; Sürümler takes a version on request", () => {
     const id = ac();
     expect(screen.getByText("Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Belge" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
     const once = taslakBul(id)?.surumler.length ?? 0;
+    // 19-F1: one quiet action asks for the optional name in place, then saves
     fireEvent.click(screen.getByRole("button", { name: "Sürüm al" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
     expect(taslakBul(id)?.surumler.length).toBe(once + 1);
   });
 
   it("19-UA-03: the tabs are Metin, Kontrol and Belge; in the dock they sit above the paper", () => {
     ac("dock");
     const sekmeler = screen.getAllByRole("tab").map((s) => s.textContent);
-    expect(sekmeler).toEqual(["Metin", "Kontrol", "Belge"]);
+    expect(sekmeler).toEqual(["Metin", "Kontrol", "Sürümler"]);
   });
 });
 
@@ -588,7 +590,7 @@ describe("işlemler", () => {
     expect(screen.queryByRole("button", { name: "Yazdır" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     const adlar = screen.getAllByRole("menuitem").map((m) => m.textContent);
-    expect(adlar).toEqual(["İndir", "Yazdır", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "Tam sayfa", "Taslağı sil"]);
+    expect(adlar).toEqual(["İndir", "Yazdır", "Başka dosyaya taşı", "Belge işlemleri", "Sunuldu olarak işaretle", "Tam sayfa", "Taslağı sil"]);
   });
 
   it("a menu closes on Escape and on an outside click, and the arrow keys move between items", () => {
