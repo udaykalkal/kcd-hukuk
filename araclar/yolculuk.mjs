@@ -418,7 +418,8 @@ const YOLCULUKLAR = [
         await sayfa.locator(".docwin .yan-dugme").click();
         await panel.getByRole("tab",{name:"Belge",exact:true}).click();
         await panel.getByText("İki belgeyi karşılaştır",{exact:true}).click();
-        const koy = (ad,isim,metin) => panel.getByLabel(ad,{exact:true}).setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
+        // 19-SON-05: the pickers are the program's own drop areas; the browser input sits behind each (id + "-girdi")
+        const koy = (ad,isim,metin) => panel.locator(ad === "Önceki sürüm" ? "#di-eski-girdi" : "#di-yeni-girdi").setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
         await koy("Önceki sürüm","orijinal.txt","1. Bedel 30 gün.\n2. Teslim Ankara.");
         await koy("Yeni sürüm","teklif.txt","2. Teslim Ankara.\n1. Bedel 60 gün.");
         await panel.getByRole("button",{name:"Farkları göster"}).click();
