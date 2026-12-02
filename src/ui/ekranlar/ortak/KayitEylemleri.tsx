@@ -52,7 +52,7 @@ const kapaliMi = (d: string | undefined): boolean => /^(tamam|yapıld|iptal)/i.t
  * or "Sonucu gir"), and under "⋯" correct it ("Düzenle", with the same form "Yeni" uses), move a hearing's day, or remove it.
  * Removing never destroys the record: it goes to the archive tab with who, when and why (a süre is marked cancelled).
  */
-export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = "", yapildi = false, simdi, onDegisti }: { tur: EylemTuru; kayitNo: string; baslik?: string; dosya?: string; durum?: string; yapildi?: boolean; simdi?: Date | undefined; onDegisti?: (s: EylemSonucu) => void }) {
+export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = "", yapildi = false, simdi, onDegisti, akilliEylemiGizle = false }: { /** True on a page whose header already offers the row's smart action (a file page): the row then shows no copy of it. Default false (Bugün, Takvim keep it). */ akilliEylemiGizle?: boolean; tur: EylemTuru; kayitNo: string; baslik?: string; dosya?: string; durum?: string; yapildi?: boolean; simdi?: Date | undefined; onDegisti?: (s: EylemSonucu) => void }) {
   const o = useOturum();
   const komut = useKomut();
   const yeni = useYeni();
@@ -175,7 +175,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
 
   // the small primary action of the row (17-U-03): a deadline within seven days names its paper, a hearing within three days its preparation
   const satirDosyasi = tur === "sure" ? (sure?.dosyaNo ?? dosya) : dosya;
-  const satirIsi = tur === "sure" || tur === "durusma" ? satirEylemi({
+  const satirIsi = !akilliEylemiGizle && (tur === "sure" || tur === "durusma") ? satirEylemi({
     tur,
     dosyaTur: satirDosyasi ? dosyaBul(okuma, satirDosyasi)?.tur : undefined,
     baslik: sure?.tur ?? "",
