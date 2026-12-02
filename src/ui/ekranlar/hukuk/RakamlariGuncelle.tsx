@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { TabloGorunumu } from "../../../servis/resmiGirdi";
+import { gunleriYaz, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { yayinIncelendi, oneriDogrula, mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, type OneriSatiri, type OranDurumu, type OranGetir, type YayinFarki } from "../../../servis/resmiOran";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { DIGER_HESAPLAR, IS_CEZA_HESAPLARI } from "../../../servis/hesapIsCeza";
@@ -119,8 +119,8 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
               <ul className="set-list rg-liste">
                 {satirlar.slice(0, limit).map((s) => (
                   <li key={s.anahtar} className="set-row">
-                    <span className="set-n">{s.baslik}</span>
-                    <span className="set-status">{s.fark} · {s.alt}</span>
+                    <span className="set-n">{gunleriYaz(s.baslik)}</span>
+                    <span className="set-status">{gunleriYaz(`${s.fark} · ${s.alt}`)}</span>
                     <details><summary>İlgili hesaplar</summary><p>{[
                       ...HESAP_MODULLERI.filter(m => m.tablolar.includes(s.girdi.tablo)).map(m => m.ad),
                       ...[...DIGER_HESAPLAR, ...IS_CEZA_HESAPLARI].filter(m => m.alanlar.some(a => a.tablo?.ad === s.girdi.tablo)).map(m => m.ad),

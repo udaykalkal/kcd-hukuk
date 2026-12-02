@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { BILIRKISI_MERCILERI } from "../../../servis/hesapla";
-import { vergiSatirAdi, resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
+import { gunleriYaz, vergiSatirAdi, resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
 import { Pencere, PencereAlt, Segment, Tablo, useToast } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
@@ -8,7 +8,7 @@ import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { bindeOnizleme, bindeYuzde, topluSatirlariOku, gunIsoya, kararVerenSatirlar, tabloSekli, yeniAnahtar, type TabloSekli } from "./tabloSekli";
 
 type Birim = "yuzde" | "binde";
-const gg = (iso: string): string => iso.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3.$2.$1");
+const gg = gunleriYaz;
 
 /** Does this row hold a per cent figure (so the ‰ switch applies)? */
 function yuzdeMi(t: TabloGorunumu, a: string): boolean {

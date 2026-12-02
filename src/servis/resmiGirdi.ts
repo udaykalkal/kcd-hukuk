@@ -18,6 +18,9 @@ function oranMetni(yb: number): string {
 }
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
+/** The one display helper for a row key or any text with days in it: every ISO day is written 01.01.2026 (a lawyer never sees 2026-01-01). */
+export const gunleriYaz = (metin: string): string => metin.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3.$2.$1");
+
 export interface TabloGorunumu {
   tanim: TabloTanimi;
   durum: "Değer yok" | "Kayıtlı";
@@ -40,7 +43,7 @@ export function resmiTabloGorunumu(m: Magaza): TabloGorunumu[] | null {
     const satirlar = r.satirlar.map((s: ResmiSatir) => {
       const yuzde = t.tur === "oran" || t.degerler?.find((v) => v.ad === vergiSatirAdi(t.ad, s.a))?.tur === "yuzde";
       const b = typeof s.b === "number" ? (t.birim === "endeks" ? endeksMetni(s.b) : yuzde ? oranMetni(s.b) : liraMetni(s.b as Kurus)) : String(s.b);
-      return { a: s.a, goster: t.tur === "oran" ? trGun(s.a) : s.a, b };
+      return { a: s.a, goster: t.tur === "oran" ? trGun(s.a) : gunleriYaz(s.a), b };
     });
     return [{ tanim: t, durum: l.durum, ...(l.son ? { son: l.son } : {}), satirlar, elle: r.elle, gecmis: r.gecmis, bozuk: r.bozuk }];
   });

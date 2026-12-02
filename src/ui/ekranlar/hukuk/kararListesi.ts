@@ -1,5 +1,5 @@
 import { hesapKatalogu } from "../../../alan/hesap/sorguKatalog";
-import type { TabloGorunumu } from "../../../servis/resmiGirdi";
+import { gunleriYaz, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { oneriDogrula, oneriSatirlari, oneriTopluDogrula, type OneriSatiri, type OranGetir } from "../../../servis/resmiOran";
 import { birlesikGetir, gunYazisi, oranTamOku, type OranTam } from "./oranIstemci";
 
@@ -38,7 +38,7 @@ export function kaynakAdi(ham: string, tablo = ""): string {
   return "Resmî kaynak";
 }
 
-const gunler = (m: string): string => m.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3.$2.$1");
+const gunler = gunleriYaz;
 
 /** "10,75 %" → "%10,75"; "26.005,50 TL" stays; an index stays. */
 function degerGoster(s: string): string {
