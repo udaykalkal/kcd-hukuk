@@ -127,3 +127,6 @@
 .dy-diger { flex: none; color: var(--ink-2); font-weight: var(--w-500); }
 .dy-gecmis { display: flex; flex-direction: column; gap: var(--s-2); }
 .dy-gecmis-ust { display: flex; justify-content: flex-end; }
+
+/* point 9: on the file page the header's smart button already says it; the row's copy of it in the Süre list is not drawn */
+.dosya-tek .dy-yigin .ke-akilli { display: none; }

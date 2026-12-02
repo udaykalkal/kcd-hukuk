@@ -306,7 +306,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
       ) : null}
       {sayfaFormu ? <DosyaDuzenleSayfasi tur={tur} no={kayit} okuma={okuma} kapali={kapali} simdiki={{ muvekkil: muvekkil?.kayit ?? hucre(satir, "muvekkilNo"), sorumlu: hucre(satir, "sorumlu"), buro: hucre(satir, "buro"), durum: hucre(satir, "durum") }} onKapat={() => setSayfaFormu(false)} /> : null}
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
-      <div className="pane grow dosya-main">
+      <div className="pane grow dosya-main dosya-tek">
         <div className="dosya-in">
             <DosyaBasligi
               g={{
