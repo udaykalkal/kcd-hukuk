@@ -64,9 +64,8 @@ describe("20-UA-02 paragraph numbers in the paper's margin", () => {
   it("what is printed carries no number", async () => {
     const t = await ac();
     let basilan = "";
-    const ekran = window.print;
-    window.print = vi.fn(() => { basilan = document.querySelector(".bw-yazdir-kok")?.innerHTML ?? ""; });
-    try { yazdir(t); } finally { window.print = ekran; }
+    const yaz = vi.spyOn(window, "print").mockImplementation(() => { basilan = document.querySelector(".bw-yazdir-kok")?.innerHTML ?? ""; });
+    try { yazdir(t); } finally { yaz.mockRestore(); }
     expect(basilan).toContain("Açıklamalar");
     expect(basilan).not.toContain("data-sno");
     expect(basilan).not.toContain("§");
