@@ -186,7 +186,7 @@ describe("Müvekkil page: tabs", () => {
     const suren = screen.getByRole("region", { name: "Süren dosyalar" });
     const satir = suren.querySelector('a[href="#dosyalar?k=D-0001"]') as HTMLElement;
     expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
-    expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-deniz");
+    expect(satir.closest("li")?.className).toContain("ls-serit-yok"); // a running file has no rail (19-SA-02)
     expect(satir.textContent).not.toContain("D-0001");
     expect(screen.getByRole("region", { name: "Kapanan" }).querySelector('a[href="#dosyalar?k=D-0002"]')).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Kanun yolunda" })).toBeNull();

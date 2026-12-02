@@ -31,9 +31,9 @@ describe("TopluPenceresi", () => {
     expect(dugme.disabled).toBe(true);
     expect(dugme.textContent).toContain("0 dosya");
     const sec = screen.getByLabelText("Durum") as HTMLSelectElement;
-    fireEvent.change(sec, { target: { value: sec.options[sec.options.length - 1].value } });
+    fireEvent.change(sec, { target: { value: sec.options[sec.options.length - 1]?.value ?? "" } });
     expect(dugme.disabled).toBe(true);
-    fireEvent.click(kutular[0]);
+    fireEvent.click(kutular[0] as HTMLElement);
     expect(dugme.disabled).toBe(false);
     expect(dugme.textContent).toContain("1 dosya");
   });
