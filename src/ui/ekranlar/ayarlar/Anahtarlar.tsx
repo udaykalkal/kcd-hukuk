@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { AnahtarDurumu, AnahtarOzeti } from "../../../oturum/oturum";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { FormAlani, FormIzgara, Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { roller as rolleriOku } from "../../../oturum/asistanModeller";
@@ -188,50 +188,41 @@ export function Anahtarlar() {
       {yenilenen ? <AnahtarYenile kapsam={yenilenen.kapsam} anahtar={yenilenen.o} ad={yenilenen.o.ad || adi(yenilenen.o.saglayici)} onKapat={() => setYenilenen(null)} onYenilendi={async () => { setYenilenen(null); setIleti("Anahtar yenilendi. Ad, sağlayıcı ve roller aynı kaldı; anahtar bir daha gösterilmez."); await yukle(); setTazele((n) => n + 1); }} /> : null}
       {modeller ? <ModelEkleme anahtar={modeller} onKapat={() => { setModeller(null); setTazele((n) => n + 1); }} /> : null}
       {ekle ? (
-        <Pencere baslik="Anahtar ekle" onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">
-          <form className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
-            {yonetici ? (
-              <div className="field">
-                <span className="label">Kimin anahtarı?</span>
-                <div className="seg" role="group" aria-label="Kimin anahtarı?">
-                  <button type="button" aria-pressed={ekle === "kendi"} onClick={() => setEkle("kendi")}>Benim</button>
-                  <button type="button" aria-pressed={ekle === "ofis"} onClick={() => setEkle("ofis")}>Ofisin</button>
-                </div>
-              </div>
-            ) : null}
-            <div className="field">
-              <label htmlFor={`${kimlik}-a`}>Anahtar</label>
-              <input id={`${kimlik}-a`} className="input" type="password" autoComplete="off" value={form.anahtar} onChange={(e) => setForm({ ...form, anahtar: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor={`${kimlik}-d`}>Ad</label>
-              <input id={`${kimlik}-d`} className="input" placeholder="ör. NVIDIA (ofis)" value={form.ad} onChange={(e) => setForm({ ...form, ad: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor={`${kimlik}-s`}>Sağlayıcı</label>
-              <select id={`${kimlik}-s`} className="select" value={form.saglayici} onChange={(e) => setForm({ ...form, saglayici: e.target.value })}>
-                <option value="">Otomatik tanı</option>
-                {(durum?.saglayicilar ?? []).filter((x) => x.id !== "diger" || yonetici).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
-              </select>
-            </div>
-            {form.saglayici === "diger" ? (
-              <div className="field">
-                <label htmlFor={`${kimlik}-t`}>Sağlayıcı adresi</label>
-                <input id={`${kimlik}-t`} className="input" placeholder="https://…/v1" value={form.taban} onChange={(e) => setForm({ ...form, taban: e.target.value })} />
-                <p className="small muted">Sağlayıcının belgesindeki API adresini olduğu gibi yapıştırın; sondaki / ya da /chat/completions gibi parçalar kendiliğinden ayıklanır. Adresin ne tür bir servis olduğu soru gönderilmeden bulunur.</p>
-              </div>
-            ) : null}
-            {form.saglayici === "diger" && modelGerek ? (
-              <div className="field">
-                <label htmlFor={`${kimlik}-m`}>Model adı</label>
-                <input id={`${kimlik}-m`} className="input" placeholder="sağlayıcının belgesindeki model adı" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
-              </div>
-            ) : null}
+        <Pencere baslik="Anahtar ekle" onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S" alt={<PencereAlt onVazgec={() => { setEkle(null); setForm(BOS_FORM); }} eylem="Kaydet" form={`${kimlik}-f`} devreDisi={mesgul || !form.anahtar.trim()} />}>
+          <form id={`${kimlik}-f`} className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
+            <FormIzgara>
+              {yonetici ? (
+                <FormAlani etiket="Kimin anahtarı?">
+                  <div className="seg" role="group" aria-label="Kimin anahtarı?">
+                    <button type="button" aria-pressed={ekle === "kendi"} onClick={() => setEkle("kendi")}>Benim</button>
+                    <button type="button" aria-pressed={ekle === "ofis"} onClick={() => setEkle("ofis")}>Ofisin</button>
+                  </div>
+                </FormAlani>
+              ) : null}
+              <FormAlani etiket="Anahtar" htmlFor={`${kimlik}-a`}>
+                <input id={`${kimlik}-a`} className="input" type="password" autoComplete="off" value={form.anahtar} onChange={(e) => setForm({ ...form, anahtar: e.target.value })} />
+              </FormAlani>
+              <FormAlani etiket="Ad" htmlFor={`${kimlik}-d`}>
+                <input id={`${kimlik}-d`} className="input" placeholder="ör. NVIDIA (ofis)" value={form.ad} onChange={(e) => setForm({ ...form, ad: e.target.value })} />
+              </FormAlani>
+              <FormAlani etiket="Sağlayıcı" htmlFor={`${kimlik}-s`}>
+                <select id={`${kimlik}-s`} className="select" value={form.saglayici} onChange={(e) => setForm({ ...form, saglayici: e.target.value })}>
+                  <option value="">Otomatik tanı</option>
+                  {(durum?.saglayicilar ?? []).filter((x) => x.id !== "diger" || yonetici).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
+                </select>
+              </FormAlani>
+              {form.saglayici === "diger" ? (
+                <FormAlani etiket="Sağlayıcı adresi" htmlFor={`${kimlik}-t`} yardim="Sağlayıcının belgesindeki API adresini olduğu gibi yapıştırın; sondaki / ya da /chat/completions gibi parçalar kendiliğinden ayıklanır. Adresin ne tür bir servis olduğu soru gönderilmeden bulunur.">
+                  <input id={`${kimlik}-t`} className="input" placeholder="https://…/v1" value={form.taban} onChange={(e) => setForm({ ...form, taban: e.target.value })} />
+                </FormAlani>
+              ) : null}
+              {form.saglayici === "diger" && modelGerek ? (
+                <FormAlani etiket="Model adı" htmlFor={`${kimlik}-m`}>
+                  <input id={`${kimlik}-m`} className="input" placeholder="sağlayıcının belgesindeki model adı" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
+                </FormAlani>
+              ) : null}
+            </FormIzgara>
             {hata ? <p role="alert" className="small an-hata">{hata}</p> : null}
-            <div className="an-dugmeler">
-              <button type="button" className="btn ghost" onClick={() => { setEkle(null); setForm(BOS_FORM); }}>Vazgeç</button>
-              <button type="submit" className="btn primary" disabled={mesgul || !form.anahtar.trim()}>Kaydet</button>
-            </div>
           </form>
         </Pencere>
       ) : null}

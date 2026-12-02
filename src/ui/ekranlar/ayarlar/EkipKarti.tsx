@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { buroEkipGorunumu, type BuroProfili, type EkipSatiri } from "../../../oturum/ayarVeri";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
+import { FormAlani } from "../../ds";
 import { Alan, Cerceve } from "./FormPenceresi";
 import { alindi } from "../../../oturum/kayitSonucu";
 
@@ -23,10 +24,8 @@ function EkipEkleFormu({ burolar, onKapat }: { burolar: BuroProfili[]; onKapat: 
     }}>
       <Alan id="ee-kisa" ad="Kısa ad" deger={kisa} onDegis={setKisa} />
       <Alan id="ee-ad" ad="Ad soyad" deger={ad} onDegis={setAd} />
-      <label className="small" htmlFor="ee-rol">Rol</label>
-      <select id="ee-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{ROLLER.map((r) => <option key={r} value={r}>{r}</option>)}</select>
-      <label className="small" htmlFor="ee-buro">Büro</label>
-      <select id="ee-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{burolar.map((b) => <option key={b.kod} value={b.kod}>{b.kod}</option>)}</select>
+      <FormAlani etiket="Rol" htmlFor="ee-rol"><select id="ee-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{ROLLER.map((r) => <option key={r} value={r}>{r}</option>)}</select></FormAlani>
+      <FormAlani etiket="Büro" htmlFor="ee-buro"><select id="ee-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{burolar.map((b) => <option key={b.kod} value={b.kod}>{b.kod}</option>)}</select></FormAlani>
       <Alan id="ee-eposta" ad="E-posta" deger={eposta} onDegis={setEposta} />
     </Cerceve>
   );
@@ -55,10 +54,8 @@ function EkipDuzenleFormu({ satir, burolar, onKapat }: { satir: EkipSatiri; buro
       return true;
     }}>
       <Alan id="ed-ad" ad="Ad" deger={ad} onDegis={setAd} />
-      <label className="small" htmlFor="ed-rol">Rol</label>
-      <select id="ed-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{roller.map((r) => <option key={r} value={r}>{r}</option>)}</select>
-      <label className="small" htmlFor="ed-buro">Büro</label>
-      <select id="ed-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{kodlar.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+      <FormAlani etiket="Rol" htmlFor="ed-rol"><select id="ed-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{roller.map((r) => <option key={r} value={r}>{r}</option>)}</select></FormAlani>
+      <FormAlani etiket="Büro" htmlFor="ed-buro"><select id="ed-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{kodlar.map((k) => <option key={k} value={k}>{k}</option>)}</select></FormAlani>
       <Alan id="ed-eposta" ad="E-posta" deger={eposta} onDegis={setEposta} />
       <Alan id="ed-gelir" ad="Gelir kısaltması (boşsa değişmez)" deger={gelir} onDegis={setGelir} />
     </Cerceve>
@@ -75,8 +72,7 @@ function PasifFormu({ kisa, ekip, onKapat }: { kisa: string; ekip: EkipSatiri[];
       return alindi(y);
     }}>
       <p className="small">Açık dosyalar ve açık görevler bu kişiye geçer; kapalı dosyalara ve tamamlanmış görevlere dokunulmaz.</p>
-      <label className="small" htmlFor="ep-halef">Açık işler kime geçsin?</label>
-      <select id="ep-halef" className="select" value={halef} onChange={(e) => setHalef(e.target.value)}>{adaylar.map((e) => <option key={e.kisa} value={e.kisa}>{e.ad || e.kisa} · {e.kisa}</option>)}</select>
+      <FormAlani etiket="Açık işler kime geçsin?" htmlFor="ep-halef"><select id="ep-halef" className="select" value={halef} onChange={(e) => setHalef(e.target.value)}>{adaylar.map((e) => <option key={e.kisa} value={e.kisa}>{e.ad || e.kisa} · {e.kisa}</option>)}</select></FormAlani>
     </Cerceve>
   );
 }
