@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import { yeniSatirAdi } from "./resmiOran.mjs";
+import { TARIFE_AILELERI } from "./hesapGazete.mjs";
 const usul = "Usul ve genel", icra = "İcra ve iflas", is = "İş hukuku", ceza = "Ceza";
 const aile = "Aile ve miras", kira = "Kira ve taşınmaz", zarar = "Tazminat", ticaret = "Ticaret", vergi = "Vergi ve idare";
 const laws = [
@@ -339,12 +340,18 @@ const tarifeKaynagi = (tablo) => TARIFE_KAYNAKLARI.find((k) => "belge-" + k.id =
  * The sources whose newest listed address is older than the year asked for: the tariff of a new year may be out and nobody has listed its
  * address yet. `{ tablo, ad, sonYil }`; a source with no year (it is not a yearly document) is never listed. A person adds one line.
  */
-export function adresiEksikKaynaklar(bugunYili) {
+export function adresiEksikKaynaklar(bugunYili, ilanlar = []) {
   return TARIFE_KAYNAKLARI.flatMap((k) => {
     const sonYil = Math.max(enYeni(k.izle)?.yil ?? 0, enYeni(k.oku?.adresler)?.yil ?? 0);
-    return sonYil > 0 && sonYil < bugunYili ? [{ tablo: "belge-" + k.id, ad: k.ad, sonYil }] : [];
+    // 20-S-05: a notice the gazette's index announced, published in or after the year of the newest listed address, is known too
+    const bilinen = ilanlar.some((i) => ailenin("belge-" + k.id, i.aile) && Number(String(i.gun).slice(0, 4)) >= sonYil);
+    return sonYil > 0 && sonYil < bugunYili && !bilinen ? [{ tablo: "belge-" + k.id, ad: k.ad, sonYil }] : [];
   });
 }
+/** Does the announced family belong to this source? */
+const ailenin = (tablo, aile) => TARIFE_AILELERI.some((f) => f.aile === aile && f.kaynak === tablo);
+/** Has this source a reader that can read a notice (so its figures can be proposed the day it is announced)? */
+export const okuyucusuVar = (tablo) => Boolean(tarifeKaynagi(tablo)?.okuyucu && tarifeKaynagi(tablo)?.oku?.tur === "gazete");
 
 /** One proposal of a reader: its identity. The same fact from a re-read is the same proposal; another day or figure is another. */
 export const adayAnahtari = (a) => `aday|${a.tablo}|${a.satir.a}|${a.satir.b}`;
@@ -382,14 +389,31 @@ export async function metindenOneriler(tablo, getir, yil, kaynaklar = DAYANAKLAR
  * candidate `{ anahtar, kaynak, tablo, satir: { a, b }, kaynakMetni, kaynakAdresi }`. `okunanlar` are the sources that could be read
  * (an empty list from a page that was read means "nothing proposed", a page that could not be read keeps its earlier candidates).
  */
-export async function okuyuculariCalistir(getir, bugunYili) {
+export async function okuyuculariCalistir(getir, bugunYili, ilanlar = []) {
   const adaylar = [], okunanlar = [];
   for (const k of TARIFE_KAYNAKLARI) {
     if (!k.okuyucu) continue;
     const tablo = "belge-" + k.id, r = await metindenOneriler(tablo, getir, bugunYili);
-    if (!r.ok) continue;
+    let okundu = r.ok;
+    const satirlar = r.ok ? [...r.satirlar] : [];
+    // 20-S-05: the notices the gazette's index announced (their own links), the newest two: the reader is told the year after the
+    // day of publication and that day's year (a notice of December is the next year's tariff); a page that says another year gives none
+    if (k.oku?.tur === "gazete") {
+      const bulunan = ilanlar.filter((i) => ailenin(tablo, i.aile)).sort((x, y) => (x.gun < y.gun ? 1 : -1)).slice(0, 2);
+      for (const i of bulunan) {
+        try {
+          const response = await getir(i.adres, { redirect: "error", signal: AbortSignal.timeout(15000) });
+          if (response.status !== 200) continue;
+          okundu = true;
+          const metin = gazeteMetni(Buffer.from(await response.arrayBuffer()).subarray(0, 2_000_000));
+          const y = Number(i.gun.slice(0, 4));
+          for (const yil of new Set([y + 1, y, bugunYili])) for (const x of k.okuyucu(metin, i.adres, yil)) if (!satirlar.some((z) => adayAnahtari(z) === adayAnahtari(x))) satirlar.push(x);
+        } catch { /* a notice that cannot be read now is tried at the next check */ }
+      }
+    }
+    if (!okundu) continue;
     okunanlar.push(tablo);
-    for (const x of r.satirlar) adaylar.push({ ...x, anahtar: adayAnahtari(x), kaynak: tablo });
+    for (const x of satirlar) adaylar.push({ ...x, anahtar: adayAnahtari(x), kaynak: tablo });
   }
   return { adaylar, okunanlar };
 }
@@ -400,41 +424,41 @@ export async function okuyuculariCalistir(getir, bugunYili) {
  * to approve, or only a change alert of the published document. The list is checked against the program's whole table list by a test.
  */
 export const TABLO_IZLEME = {
-  "yasal-faiz": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (reeskont rate)" },
-  "ticari-avans": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (avans rate)" },
-  "ttk-1530": { kaynak: null, ne: "manual: no source" },
-  "tufe": { kaynak: "tcmb-evds", ne: "figures proposed from TCMB EVDS (needs the administrator's free key)" },
-  "yi-ufe": { kaynak: "tcmb-evds", ne: "figures proposed from TCMB EVDS (needs the administrator's free key)" },
-  "tufe-ortalama": { kaynak: "tcmb-evds", ne: "figures derived from the EVDS index (needs the administrator's free key)" },
-  "tufe-yillik": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (and EVDS)" },
-  "ufe-yillik": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (and EVDS)" },
-  "kamu-mevduat-faizi": { kaynak: null, ne: "manual: no source" },
-  "gecikme-zammi-donem": { kaynak: null, ne: "manual: no source" },
-  "adli-tatil": { kaynak: null, ne: "manual: no source (read-only in the program)" },
-  "resmi-tatil": { kaynak: null, ne: "manual: no source (read-only in the program)" },
-  "asgari-ucret": { kaynak: "csgb-asgari-ucret", ne: "period rows proposed from the ÇSGB page" },
-  "kidem-tavani": { kaynak: "belge-kidem", ne: "period rows proposed from the Ministry's list (reader)" },
-  "bilirkisi": { kaynak: "belge-bilirkisi", ne: "one figure proposed from the gazette notice (reader); the courts' fees are manual" },
-  "gelir-vergisi": { kaynak: "gib-tarife", ne: "yearly rows proposed from the GİB tariff PDF" },
-  "gelir-vergisi-ucret-disi": { kaynak: "gib-tarife", ne: "yearly rows proposed from the GİB tariff PDF" },
-  "aaut-maktu": { kaynak: null, ne: "manual: no source" },
-  "aaut-dilim": { kaynak: null, ne: "manual: no source" },
-  "aaut": { kaynak: null, ne: "manual: no source" },
-  "arabuluculuk": { kaynak: null, ne: "manual: no source (legacy table)" },
-  "arabuluculuk-dilim": { kaynak: "belge-arabuluculuk", ne: "two minimum figures proposed from the gazette notice (reader); the brackets are manual" },
-  "harclar": { kaynak: null, ne: "manual: no source" },
-  "gider-avansi": { kaynak: null, ne: "manual: no source" },
-  "tanik-ucreti": { kaynak: null, ne: "manual: no source" },
-  "damga-vergisi": { kaynak: "belge-damga", ne: "change alert of the published notice only; no figure is proposed" },
-  "icra-harclari": { kaynak: null, ne: "manual: no source" },
-  "gecikme-zammi": { kaynak: null, ne: "manual: no source" },
-  "sgk-parametreleri": { kaynak: null, ne: "manual: no source" },
-  "kdv-oranlari": { kaynak: null, ne: "manual: no source" },
-  "stopaj-oranlari": { kaynak: null, ne: "manual: no source" },
-  "veraset-tarifesi": { kaynak: "belge-veraset", ne: "change alert of the published notice only; no figure is proposed" },
-  "tapu-harci": { kaynak: null, ne: "manual: no source" },
-  "deger-artis-istisna": { kaynak: null, ne: "manual: no source" },
-  "trafik-sigorta-limitleri": { kaynak: null, ne: "manual: no source" },
-  "sermaye-giderleri": { kaynak: null, ne: "manual: no source" },
-  "sinai-mulkiyet-ucretleri": { kaynak: null, ne: "manual: no source" },
+  "yasal-faiz": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (reeskont rate)", durum: "izleniyor" },
+  "ticari-avans": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (avans rate)", durum: "izleniyor" },
+  "ttk-1530": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "tufe": { kaynak: "tcmb-evds", ne: "figures proposed from TCMB EVDS (needs the administrator's free key)", durum: "izleniyor" },
+  "yi-ufe": { kaynak: "tcmb-evds", ne: "figures proposed from TCMB EVDS (needs the administrator's free key)", durum: "izleniyor" },
+  "tufe-ortalama": { kaynak: "tcmb-evds", ne: "figures derived from the EVDS index (needs the administrator's free key)", durum: "izleniyor" },
+  "tufe-yillik": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (and EVDS)", durum: "izleniyor" },
+  "ufe-yillik": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (and EVDS)", durum: "izleniyor" },
+  "kamu-mevduat-faizi": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "gecikme-zammi-donem": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "adli-tatil": { kaynak: null, ne: "manual: no source (read-only in the program)", durum: "elle" },
+  "resmi-tatil": { kaynak: null, ne: "manual: no source (read-only in the program)", durum: "elle" },
+  "asgari-ucret": { kaynak: "csgb-asgari-ucret", ne: "period rows proposed from the ÇSGB page", durum: "izleniyor" },
+  "kidem-tavani": { kaynak: "belge-kidem", ne: "period rows proposed from the Ministry's list (reader)", durum: "izleniyor" },
+  "bilirkisi": { kaynak: "belge-bilirkisi", ne: "one figure proposed from the gazette notice (reader); the courts' fees are manual", durum: "izleniyor" },
+  "gelir-vergisi": { kaynak: "gib-tarife", ne: "yearly rows proposed from the GİB tariff PDF", durum: "izleniyor" },
+  "gelir-vergisi-ucret-disi": { kaynak: "gib-tarife", ne: "yearly rows proposed from the GİB tariff PDF", durum: "izleniyor" },
+  "aaut-maktu": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Avukatlık Asgari Ücret Tarifesi); figures by hand", durum: "ilan" },
+  "aaut-dilim": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Avukatlık Asgari Ücret Tarifesi); figures by hand", durum: "ilan" },
+  "aaut": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Avukatlık Asgari Ücret Tarifesi); figures by hand", durum: "ilan" },
+  "arabuluculuk": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Arabuluculuk Asgari Ücret Tarifesi); figures by hand", durum: "ilan" },
+  "arabuluculuk-dilim": { kaynak: "belge-arabuluculuk", ne: "two minimum figures proposed from the gazette notice (reader); the brackets are manual", durum: "izleniyor" },
+  "harclar": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Harçlar Kanunu Genel Tebliği); figures by hand", durum: "ilan" },
+  "gider-avansi": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Gider Avansı Tarifesi); figures by hand", durum: "ilan" },
+  "tanik-ucreti": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Tanıklık Ücret Tarifesi); figures by hand", durum: "ilan" },
+  "damga-vergisi": { kaynak: "belge-damga", ne: "announced by the gazette index (Damga Vergisi Kanunu Genel Tebliği); figures by hand", durum: "ilan" },
+  "icra-harclari": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Harçlar Kanunu Genel Tebliği); figures by hand", durum: "ilan" },
+  "gecikme-zammi": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "sgk-parametreleri": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "kdv-oranlari": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "stopaj-oranlari": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "veraset-tarifesi": { kaynak: "belge-veraset", ne: "announced by the gazette index (Veraset ve İntikal Vergisi Kanunu Genel Tebliği); figures by hand", durum: "ilan" },
+  "tapu-harci": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Harçlar Kanunu Genel Tebliği); figures by hand", durum: "ilan" },
+  "deger-artis-istisna": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "trafik-sigorta-limitleri": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "sermaye-giderleri": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "sinai-mulkiyet-ucretleri": { kaynak: null, ne: "manual: no source", durum: "elle" },
 };

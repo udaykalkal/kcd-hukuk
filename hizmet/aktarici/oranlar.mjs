@@ -7,8 +7,9 @@ import { jsonOku, jsonYaz } from "./kasa.mjs";
 import { ORTAMLAR } from "./veritabani.mjs";
 import { oranDeposu } from "./oranDeposu.mjs";
 import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
-import { hesapGazeteleri } from "./hesapGazete.mjs";
-import { TABLO_IZLEME, adayAnahtari, adresiEksikKaynaklar, hesapDayanaklariniKontrol, gibTarifeOnerileri, metindenOneriler, okuyuculariCalistir } from "./hesapDayanaklari.mjs";
+import { hesapGazeteleri, TARIFE_AILELERI } from "./hesapGazete.mjs";
+import { createHash } from "node:crypto";
+import { TABLO_IZLEME, adayAnahtari, adresiEksikKaynaklar, hesapDayanaklariniKontrol, gibTarifeOnerileri, metindenOneriler, okuyuculariCalistir, okuyucusuVar } from "./hesapDayanaklari.mjs";
 import { asgariGetir } from "./asgariKaynak.mjs";
 import { SAYFADAN_OKUNAN, endeksSerileri, oneriAnahtari, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
 
@@ -29,21 +30,21 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
   let oranZamani = null, oranOkundu = 0, oranOkuma = null;
   const oranKayit = jsonOku(oranYolu) ?? {};
   const yayinlar = yayinKurallari(process.env.KCD_RESMI_YAYINLAR);
-  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonDeneme: oranKayit.sonDeneme ?? null, reddedilenler: Array.isArray(oranKayit.reddedilenler) ? oranKayit.reddedilenler : [], adaylar: Array.isArray(oranKayit.adaylar) ? oranKayit.adaylar : [], sonKontrol: oranKayit.surum === 3 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 3 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
+  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonDeneme: oranKayit.sonDeneme ?? null, reddedilenler: Array.isArray(oranKayit.reddedilenler) ? oranKayit.reddedilenler : [], adaylar: Array.isArray(oranKayit.adaylar) ? oranKayit.adaylar : [], ilanlar: Array.isArray(oranKayit.ilanlar) ? oranKayit.ilanlar : [], sonKontrol: oranKayit.surum === 3 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 3 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
   const oranYukle = async () => {
     if (!kaliciOran || (oranOkundu && Date.now() - oranOkundu < 60000)) return;
     oranOkuma ??= (async () => {
       const k = await kaliciOran.oku();
       oranZamani = k.zaman;
       const veri = k.veri ?? {};
-      Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null, sonDeneme: veri.sonDeneme ?? null, reddedilenler: Array.isArray(veri.reddedilenler) ? veri.reddedilenler : [], adaylar: Array.isArray(veri.adaylar) ? veri.adaylar : [],
+      Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null, sonDeneme: veri.sonDeneme ?? null, reddedilenler: Array.isArray(veri.reddedilenler) ? veri.reddedilenler : [], adaylar: Array.isArray(veri.adaylar) ? veri.adaylar : [], ilanlar: Array.isArray(veri.ilanlar) ? veri.ilanlar : [],
         sonKontrol: veri.surum === 3 ? veri.sonKontrol : null, hata: veri.hata ?? null, oneriler: veri.surum === 3 ? (veri.oneriler ?? []) : [] });
       oranOkundu = Date.now();
     })().finally(() => { oranOkuma = null; });
     await oranOkuma;
   };
   const oranKaydet = async () => {
-    const veri = { surum: 3, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonDeneme: oran.sonDeneme, reddedilenler: oran.reddedilenler, adaylar: oran.adaylar, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+    const veri = { surum: 3, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonDeneme: oran.sonDeneme, reddedilenler: oran.reddedilenler, adaylar: oran.adaylar, ilanlar: oran.ilanlar, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
     if (kaliciOran) {
       try { oranZamani = await kaliciOran.yaz(veri, oranZamani); oranOkundu = Date.now(); }
       catch (e) { oranOkundu = 0; throw e; }
@@ -70,14 +71,28 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
         const [izlenen, gazeteler, dayanaklar] = await Promise.all([
 
           yayinlariKontrol(yayinlar, oran.yayinlar, getir),
-          hesapGazeteleri(oran.yayinlar, getir),
+          hesapGazeteleri(oran.yayinlar, getir, new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date(simdi()))),
           hesapDayanaklariniKontrol(oran.yayinlar, getir, bugunYili),
         ]);
         // 20-S-02: the readers that exist (kıdem tavanı, arabuluculuk, bilirkişi) read their pages; a page that was read replaces that
         // source's candidates (an unchanged layout gives the same rows, a changed one gives none), a page that could not be read keeps them
-        const okunan = await okuyuculariCalistir(getir, bugunYili);
+        // 20-S-05: tariffs the gazette's index announced (title match, the index's own link); each is kept once (day + address)
+        const ilanHaritasi = new Map(oran.ilanlar.map((i) => [i.gun + "|" + i.adres, i]));
+        for (const g of Object.values(gazeteler)) for (const i of g.ilanlar ?? []) ilanHaritasi.set(i.gun + "|" + i.adres, i);
+        oran.ilanlar = [...ilanHaritasi.values()].sort((x, y) => (x.gun < y.gun ? -1 : 1)).slice(-60);
+        const okunan = await okuyuculariCalistir(getir, bugunYili, oran.ilanlar);
         oran.adaylar = [...oran.adaylar.filter((x) => !okunan.okunanlar.includes(x.kaynak)), ...okunan.adaylar];
-        oran.yayinlar = { ...izlenen, ...gazeteler, ...dayanaklar };
+        const ilanKayitlari = {};
+        for (const i of oran.ilanlar) {
+          const id = "ilan-" + i.adres.split("/").at(-1).replace(/\.htm$/, ""), f = TARIFE_AILELERI.find((x) => x.aile === i.aile), onceki = oran.yayinlar[id];
+          const gg = i.gun.split("-").reverse().join(".");
+          const ad = `${i.aile} yayımlandı: ${i.baslik} (${gg})`;
+          const not = !f.tablolar.length ? "rakamlar GİB tarifesinden önerilir" : f.kaynak && okuyucusuVar(f.kaynak) ? "önerilen rakamlar karar bekliyor" : "rakamlar elle girilecek: " + f.tablolar.join(", ");
+          const pasaj = ad + " · " + not;
+          ilanKayitlari[id] = { ...onceki, tablo: id, ad, adres: i.adres, gruplar: [], kabul: onceki?.kabul ?? "", pasaj, surum: createHash("sha256").update(i.adres + "\n" + pasaj).digest("hex"), hata: false,
+            ilan: { aile: i.aile, gun: i.gun, tablolar: f.tablolar, rakamlar: !f.tablolar.length ? "gib" : f.kaynak && okuyucusuVar(f.kaynak) ? "onerildi" : "elle" } };
+        }
+        oran.yayinlar = { ...izlenen, ...gazeteler, ...dayanaklar, ...ilanKayitlari };
         oran.sonKontrol = new Date(simdi()).toISOString();
         oran.hata = oranlar.size ? null : (evds.hata ?? sayfa.hata ?? "ulasilamadi");
         oran.oneriler = [...oranlar.values(), ...(ucret ?? []), ...Object.values(dayanaklar).filter(d => /^gib-tarife-\d{4}$/.test(d.tablo) && Number(d.tablo.slice(-4)) >= bugunYili).flatMap(gibTarifeOnerileri)];
@@ -120,7 +135,7 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
   const durumGovdesi = async () => {
         const o = await anahtarlar.ozet(ORAN_ANAHTARI);
         const okunan = [...new Set(oran.oneriler.map(x => x.tablo))];
-        return { acik: true, eksikKaynaklar:oran.eksikKaynaklar, anahtarli: Boolean(o), yayinlar:Object.values(oran.yayinlar), asgariHata: oran.asgariHata, okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler, adaylar: oran.adaylar, reddedilenler: oran.reddedilenler, adresiEksik: adresiEksikKaynaklar(Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date(simdi())))), tabloKaynaklari: TABLO_IZLEME };
+        return { acik: true, eksikKaynaklar:oran.eksikKaynaklar, anahtarli: Boolean(o), yayinlar:Object.values(oran.yayinlar), asgariHata: oran.asgariHata, okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler, adaylar: oran.adaylar, reddedilenler: oran.reddedilenler, adresiEksik: adresiEksikKaynaklar(Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date(simdi()))), oran.ilanlar), tabloKaynaklari: TABLO_IZLEME };
   };
   /** One call: answers the rates and gazette routes, or `false` when the path is not theirs. */
   async function oranIstegi({ req, res, u, yol, kisi }) {
