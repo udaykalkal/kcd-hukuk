@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { oranTamiYaz } from "../../app/oranKontrol";
+import { useBekleyenOneri } from "../../app/UstSerit";
 import { UstSerit } from "../../app/UstSerit";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
@@ -57,6 +58,12 @@ function role() {
   return { getir, cagrilar };
 }
 
+/** The side menu's Hukuk count (2.21: the calm line at the top of every page is gone): the same number, from the same hook the shell uses. */
+function HukukSayisi() {
+  const n = useBekleyenOneri();
+  return n > 0 ? <p role="status" aria-label="Resmî oran önerileri">{n} resmî oran önerisi</p> : null;
+}
+
 async function ac(getir: OranGetir) {
   const k = sahteOturum({ kimlik: "ayse@example.test", anahtarlar: { yonetici: true }, yedek: yedekSahte({ saat }) });
   await k.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
@@ -66,6 +73,7 @@ async function ac(getir: OranGetir) {
     <OturumSaglayici oturum={k.oturum}>
       <ToastSaglayici>
         <UstSerit saat={saat} getir={getir} oranKarari={(p) => (p.acik ? <OranKarari acik kapat={p.kapat} getir={getir} /> : null)} />
+        <HukukSayisi />
         <ResmiTablolarKayitli simdi={saat()} getir={getir} />
       </ToastSaglayici>
     </OturumSaglayici>,

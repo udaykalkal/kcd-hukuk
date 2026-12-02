@@ -160,11 +160,11 @@
 .nav-oge:has(> a[aria-current="page"]) .sayi-rozeti { background: var(--rail-search); }
 button.nav-sayi { cursor: pointer; }
 .app.rail-min .nav-sayi { right: 2px; top: 2px; transform: none; }
-.app.rail-min .nav-sayi .sayi-rozeti { min-width: 8px; height: 8px; padding: 0; font-size: 0; }
+.app.rail-min .nav-sayi .sayi-rozeti { min-width: 8px; height: 8px; padding: 0; overflow: hidden; color: transparent; }
 .app.rail-min .nav-oge { width: 40px; }
 @media (max-width: 899px) {
   .nav-sayi { right: 2px; top: 2px; transform: none; }
-  .nav-sayi .sayi-rozeti { min-width: 8px; height: 8px; padding: 0; font-size: 0; }
+  .nav-sayi .sayi-rozeti { min-width: 8px; height: 8px; padding: 0; overflow: hidden; color: transparent; }
   .nav-oge { width: 40px; }
 }
 

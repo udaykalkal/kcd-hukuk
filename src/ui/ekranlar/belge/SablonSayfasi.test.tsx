@@ -180,9 +180,9 @@ describe("Ayarlar › Şablon klasörü card", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Bu klasörü kullan" }));
     await waitFor(() => expect(t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "KLASÖRLER").filter((r) => r[0] === "uygulama şablonları").map((r) => r[2])).toEqual(["bosKlasor000001"]));
     // forget: confirm first, then only the mapping goes
-    fireEvent.click(await screen.findByRole("button", { name: "Eşlemeyi kaldır" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Klasör bağlantısını kaldır" }));
     expect(screen.getByText(/hiçbir şey silinmez/)).toBeTruthy();
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Eşlemeyi kaldır" })).getByRole("button", { name: "Eşlemeyi kaldır" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Klasör bağlantısını kaldır" })).getByRole("button", { name: "Klasör bağlantısını kaldır" }));
     expect(await screen.findByText("Seçilmedi")).toBeTruthy();
     expect(agac.dugumler).toHaveLength(dugumSayisi);
   });
@@ -192,7 +192,7 @@ describe("Ayarlar › Şablon klasörü card", () => {
     ciz(<SablonKlasoruKarti />);
     await screen.findByRole("link", { name: "Şablonlar" });
     expect(screen.queryByRole("button", { name: "Değiştir" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Eşlemeyi kaldır" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Klasör bağlantısını kaldır" })).toBeNull();
     expect(screen.getByText("Klasörü yönetici değiştirir.")).toBeTruthy();
   });
 });

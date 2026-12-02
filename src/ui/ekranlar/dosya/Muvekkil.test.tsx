@@ -406,8 +406,8 @@ describe("Müvekkil page on a connected session", () => {
     // 19-UA-09: the page's one "+ Yeni" (the shell's) knows the client; the kinds are in its window, none is chosen for the lawyer
     expect(screen.queryByRole("button", { name: "Bu müvekkile yeni kayıt" })).toBeNull();
     fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Not" }));
     const p = await screen.findByRole("dialog", { name: "Yeni" });
-    fireEvent.click(within(p).getByRole("button", { name: "Not" }));
     expect(p.textContent).toContain("M-0001");
     expect(within(p).getByRole("button", { name: "Değiştir" })).toBeTruthy();
   });

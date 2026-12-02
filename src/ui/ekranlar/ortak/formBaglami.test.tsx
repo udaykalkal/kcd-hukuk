@@ -130,8 +130,7 @@ describe("Yeni dosya starts on the open client or on nothing", () => {
     location.hash = "#dosyalar?k=D-0001";
     goster(t, <Kabuk simdi={SIMDI} />);
     fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
-    const pencere = await screen.findByRole("dialog", { name: "Yeni" });
-    fireEvent.click(within(pencere).getByRole("button", { name: "Dosya" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Dosya" }));
     const f = await screen.findByRole("form", { name: "Yeni dosya" });
     await waitFor(() => expect((within(f).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0001"));
   });

@@ -177,6 +177,7 @@ describe("Belgeler", () => {
     // the one "+ Yeni" of the screen opens the window on Belge (2.26: the second "Yeni belge" button is gone)
     expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Yeni" })[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Belge" }));
     expect(await screen.findByRole("dialog", { name: "Yeni belge" })).toBeTruthy();
   });
 

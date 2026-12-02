@@ -344,7 +344,7 @@
 
 /* ---------- 2.21-C: the Asistan page's first screen (asistan-A-klasik.png) ---------- */
 .as-karsilama { display: grid; justify-items: center; gap: var(--s-2); text-align: center; padding: 0 var(--s-4) var(--s-5); }
-.as-isaret { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: var(--accent-fill); color: #fff; box-shadow: 0 8px 20px -8px var(--accent-fill); margin-bottom: var(--s-3); }
+.as-isaret { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--r-card); background: var(--accent-fill); color: var(--on-fill); box-shadow: 0 8px 20px -8px var(--accent-fill); margin-bottom: var(--s-3); }
 .as-isaret .ic { width: 30px; height: 30px; }
 .as-selam { margin: 0; font-size: var(--fs-large); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.15; }
 .as-gri { margin: 0; color: var(--ink-3); font-size: var(--fs-16); font-weight: var(--w-400); }

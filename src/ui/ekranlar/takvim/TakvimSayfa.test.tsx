@@ -32,7 +32,7 @@ const ac = (t: SahteOturum) =>
 async function yeniDurusma(tarih: string, saat: string) {
   // the page has no add button of its own (19-UB-11): the shell's "Yeni", then the Duruşma tile
   fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
-  fireEvent.click(within(await screen.findByRole("dialog", { name: "Yeni" })).getByRole("button", { name: "Duruşma" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Duruşma" }));
   // the window starts on no dosya: it is chosen ("Neyle ilgili?")
   fireEvent.change(await screen.findByRole("combobox", { name: "Neyle ilgili?" }), { target: { value: "D-0001" } });
   fireEvent.click(within(screen.getByRole("listbox")).getAllByRole("option")[0] as HTMLElement);
