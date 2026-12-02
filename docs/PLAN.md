@@ -3,10 +3,15 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Live: release 2.18.1, revision `kcd-hukuk-00194`, published 02.12.2026** (2.18 plus one server fix). Before it release 2.18 (`kcd-hukuk-00191`, 02.12.2026) and 2.17 (`kcd-hukuk-00188`, 01.12.2026).
-  Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`.
-- **Live: release 2.19, revision `kcd-hukuk-00197`, published 02.12.2026.** After it is
-  live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`) only (`docs/BAKIM.md` §3).
+- **Live: release 2.19.2, revision `kcd-hukuk-00203`, published 02.12.2026** (2.19.1 = `kcd-hukuk-00200`, 2.19 = `kcd-hukuk-00197`). 2.19.2 made the daily backup reach Drive again
+  (`docs/MIMARI.md` §8, `docs/BAKIM.md` §4). Before them release 2.18.1 (`kcd-hukuk-00194`, 02.12.2026: 2.18 plus one server fix), 2.18 (`kcd-hukuk-00191`, 02.12.2026) and
+  2.17 (`kcd-hukuk-00188`, 01.12.2026). Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`. With 2.19 live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`)
+  only, never to anything older (`docs/BAKIM.md` §3).
+- **2.20: being built** (branch `yayin/2.20`, not published): every calculator knows its file, its tables and its sources (`docs/MIMARI.md` §15). Done and tested in the code: the one catalogue (74 + 3 packages),
+  what a file offers a calculator, one table reader with yearly and dated row keys, the tariff-day rule as data, the one result shape and its door, packages, one saved-note format, debtor payments as typed note rows,
+  the daily rate check, the gazette announcements, office-wide rejection and the bulk commands, source marks and paragraph numbers in the assistant, the neutral side menu. **Not yet drawn on the screens:** the result
+  ledger on the 74 calculator screens, the three package screens, the decision sheet for proposals, the table editor inside a calculator, the debtor-payment form, the end-user words of Resmî tablolar and Hukuki gündem,
+  the screens for bulk approval, the entry "Klasik mavi" in the palette picker. The records of how the 16 changed calculators and packages were checked are `docs/hesap-onay/2.20-*.md`.
 - The office's records are in the Firestore folder `ortam/canli`: the page reads and writes it, the server reads its settings
   from it and backs it up. The old spreadsheets are no longer updated.
 - The records were moved from `ortam/deneme` on 28.11.2026 and cleaned the same day (BAKIM §9a, §9b): test records out,
@@ -25,7 +30,7 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
   administrator changes the setting.
 - Case-law machine `kcd-ictihat` (europe-west1-b): off unless someone presses Aç; it bills while on. Deletion protection is on.
   Firewall: only port 8765 from the app's subnet and SSH through Google's tunnel.
-- Limits: 18,000 database writes a day (the program's own ceiling), backups up to 5 MB, sessions 12 hours (`docs/BAKIM.md` §7).
+- Limits: 18,000 database writes a day (the program's own ceiling), backups up to 50 MB (`ZIP_SINIRI`; the single-piece fallback only up to 5 MB), sessions 12 hours (`docs/BAKIM.md` §7).
 
 ## Going back
 `gcloud run services update-traffic kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --to-revisions <revision>=100`
@@ -37,7 +42,7 @@ write backups without checking that their folder is alive. Publish a fix instead
 ## Open items
 
 **Needs the owner's word**
-- Publish 2.19 (`docs/BAKIM.md` §2).
+- Publish 2.20 when it is finished (`docs/BAKIM.md` §2, including step 3: press Şimdi yedekle and read the card). 2.19 and its patches are live.
 - Confirm the two things in 2.19 a careful owner may want to hear about: the database door now has **one** delete path, for old
   numbered versions of a table's parts only (`parcaSil`, never Drive, `docs/MIMARI.md` §8), and each office key is tried daily with a
   call that sends no question (`docs/MIMARI.md` §13.2).
@@ -71,8 +76,19 @@ write backups without checking that their folder is alive. Publish a fix instead
 - L1: should the fixed national days (01.01, 23.04, 01.05, 19.05, 15.07, 30.08, 29.10) also apply to years before 2025 (from 2018), or stay a warning only? (The holiday table ends in 2030: extend it by January 2029.)
 - L2: is the enforcement collection fee (tahsil harcı) computed on the debt (100.000 gives 104.550) or on the amount collected including the fee (104.766,89), and does its base include the attorney fee, the enforcement costs and the application fee? A real cover sheet of a closed icra file settles it.
 - L3: is the Masraf defteri meant to be the whole book whatever the filters, or to follow the period and office filters (built so)?
-- L4: should the inheritance form ask for the grandparents' descendants so the case is computed instead of refused?
+- L4 (answered in 2.20 by building it; the check is the next list): the inheritance form now asks for the four grandparents one by one and their descendants. It stays "Ofis onayı bekliyor" until a lawyer checks the eleven worked examples.
 - S: compare the four severance-ceiling figures the reader proposes (2025 H1 46.655,43; 2025 H2 53.919,68; 2026 H1 64.948,77; 2026 H2 73.729,87) with the Ministry's list before any Onayla.
+- **Opened in 2.20, each waits for a lawyer's yes (`docs/hesap-onay/2.20-*.md`, one record each; the lawyer's sheet is `docs/denetim/plan/HUKUKI-SATIRLAR.md` parts D and E):**
+  - D (tariff day): which day decides each of the 15 tariff tables still waiting (arabuluculuk, arabuluculuk-dilim, harclar, icra-harclari, gider-avansi, tanik-ucreti, damga-vergisi, veraset-tarifesi, tapu-harci, sermaye-giderleri, sinai-mulkiyet-ucretleri, kdv-oranlari, stopaj-oranlari, deger-artis-istisna, trafik-sigorta-limitleri)? Until then each result says "tarife günü: avukat onayı bekliyor".
+  - Third zümre (TMK m.497): grandparents on one side both dead, one with descendants and one without: whose share is the second one's half (the descendants' of the first, or the other side's)? The branch stays locked.
+  - Third zümre: do "dead without descendants: the other of the side takes the half" and "no heir on a side: the other side takes it" match the paragraphs of m.497, and is the "kol" counting that of m.496/2?
+  - Is the criminal-procedure witness-fee tariff of the gazette of 26.12.2025 (CMK m.61, 130,00 to 200,00 TL a day) the one a civil court applies for the `tanik` calculator (HMK m.265)? Until answered, the proposal says a lawyer confirms the amount for civil cases.
+  - Mahsup (CMK m.109/6): two days of house arrest count as one and an odd day is dropped: is that the right reading, and is it the house-arrest days alone that are halved?
+  - Erteleme under 12: is the answer "Ceza sorumluluğu yoktur (TCK m.31/1)" the wording to show?
+  - Sermaye artırımı: in which cases does the stamp-duty exemption apply (the program only offers the switch)?
+  - İcra vekâlet ücreti in the icra dosya hesabı: is the "takip miktarı" the asıl alacak plus the interest before the takip, and does the three-quarters rule for payment within the süre apply to it as in the stand-alone calculator?
+  - Packages: are fazla mesai, hafta tatili and UBGT to be counted on the çıplak wage by default, and the vekâlet ücreti of the işçilik package on a full-acceptance assumption?
+  - A mediation file counts as "ended without agreement" (so "Devam dosyası aç" is offered) when its final minutes are written or its stage says so (`akilliEylem.ts`, since 2.17): is a written final minute alone enough, given that one is also issued when the parties agree?
 - Calculators: the cases the tools refuse (`src/alan/hesap/gizli.ts` and its callers) need the signed rule before they answer again; still open from the audit: traffic limits by vehicle group, support loss split, one-tenth rounding, 360/365-day custody year. The new rent-difference calculator waits for a lawyer. The two annual TÜFE rows were corrected on 28.11.2026 to the TCMB page's 32,61 and 31,51.
 
 **Official figures** (2.19 readers, `hizmet/aktarici/hesapDayanaklari.mjs`): readers exist for the mediation fee tariff, one row of the
