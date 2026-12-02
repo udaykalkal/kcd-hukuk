@@ -39,22 +39,34 @@ export interface EskiKayitlar {
 export const ESKI_SECENEK = "Kapanmış dosyaları göster";
 
 /** The Dosyalar filters as the groups of the shared "Filtreler" panel. */
-function gruplar(f: Suzgec, secenekler: SuzgecSecenekleri, eski?: EskiKayitlar): FiltreGrubu[] {
-  const g = ALANLAR.map((a): FiltreGrubu => ({ id: a.alan, ad: a.ad, secili: f[a.alan], secenekler: secenekler[a.secenek], ...(a.tonlu ? { tonlu: true } : {}), ...(a.aranabilir ? { aranabilir: true } : {}) }));
+/** The ready-made views of the Dosyalar list ("Benim", "Bu hafta duruşmalı"…): one choice at most, the first group of the filter. */
+export interface Gorunumler {
+  deger: string;
+  secenekler: readonly { id: string; ad: string; adet: number }[];
+  onDegis: (id: string) => void;
+}
+const GORUNUM_HEPSI = "hepsi";
+
+function gruplar(f: Suzgec, secenekler: SuzgecSecenekleri, eski?: EskiKayitlar, gorunum?: Gorunumler): FiltreGrubu[] {
+  const g: FiltreGrubu[] = gorunum ? [{ id: "gorunum", ad: "Görünüm", secili: gorunum.deger === GORUNUM_HEPSI ? [] : [gorunum.deger], secenekler: gorunum.secenekler.filter((x) => x.id !== GORUNUM_HEPSI).map((x) => ({ deger: x.id, etiket: x.ad, adet: x.adet })) }] : [];
+  g.push(...ALANLAR.map((a): FiltreGrubu => ({ id: a.alan, ad: a.ad, secili: f[a.alan], secenekler: secenekler[a.secenek], ...(a.tonlu ? { tonlu: true } : {}), ...(a.aranabilir ? { aranabilir: true } : {}) })));
   if (eski && (eski.adet > 0 || eski.acik)) g.push({ id: "eski", ad: "Eski kayıtlar", aciklama: ESKI_KAYITLAR_ACIKLAMASI, secili: eski.acik ? [ESKI_SECENEK] : [], secenekler: [{ deger: ESKI_SECENEK, adet: eski.adet }] });
   return g;
 }
 
 /** A change of one group: the "eski" group is the page's own switch, the others are fields of the filter. */
-function degisim(f: Suzgec, onF: (f: Suzgec) => void, eski: EskiKayitlar | undefined) {
-  return (id: string, secili: string[]) => (id === "eski" ? eski?.onDegis(secili.length > 0) : onF({ ...f, [id]: secili }));
+function degisim(f: Suzgec, onF: (f: Suzgec) => void, eski: EskiKayitlar | undefined, gorunum?: Gorunumler) {
+  return (id: string, secili: string[]) => {
+    if (id === "gorunum") return gorunum?.onDegis(secili.filter((x) => x !== gorunum.deger).pop() ?? GORUNUM_HEPSI);
+    return id === "eski" ? eski?.onDegis(secili.length > 0) : onF({ ...f, [id]: secili });
+  };
 }
 
-export function SuzgecCipleri({ f, onF, eski }: { f: Suzgec; onF: (f: Suzgec) => void; eski?: EskiKayitlar }) {
-  return <FiltreCipleri gruplar={gruplar(f, SECENEKSIZ, eski)} onDegis={degisim(f, onF, eski)} onTemizle={() => { onF({ ...f, ...BOSALT }); eski?.onDegis(false); }} />;
+export function SuzgecCipleri({ f, onF, eski, gorunum }: { f: Suzgec; onF: (f: Suzgec) => void; eski?: EskiKayitlar; gorunum?: Gorunumler }) {
+  return <FiltreCipleri gruplar={gruplar(f, SECENEKSIZ, eski, gorunum)} onDegis={degisim(f, onF, eski, gorunum)} onTemizle={() => { onF({ ...f, ...BOSALT, ...(gorunum ? { gorunum: "hepsi" as const } : {}) }); eski?.onDegis(false); }} />;
 }
 
 /** "Filtreler" of a Dosyalar or Müvekkiller list: the shared panel with the groups this list has choices for. */
-export function SuzgecPaneli({ f, onF, secenekler, ek, eski }: { f: Suzgec; onF: (f: Suzgec) => void; secenekler: SuzgecSecenekleri; ek?: ReactNode; eski?: EskiKayitlar }) {
-  return <FiltrePaneli gruplar={gruplar(f, secenekler, eski)} onDegis={degisim(f, onF, eski)} onTemizle={() => { onF({ ...f, ...BOSALT }); eski?.onDegis(false); }} ek={ek} />;
+export function SuzgecPaneli({ f, onF, secenekler, ek, eski, gorunum }: { f: Suzgec; onF: (f: Suzgec) => void; secenekler: SuzgecSecenekleri; ek?: ReactNode; eski?: EskiKayitlar; gorunum?: Gorunumler }) {
+  return <FiltrePaneli gruplar={gruplar(f, secenekler, eski, gorunum)} onDegis={degisim(f, onF, eski, gorunum)} onTemizle={() => { onF({ ...f, ...BOSALT, ...(gorunum ? { gorunum: "hepsi" as const } : {}) }); eski?.onDegis(false); }} ek={ek} />;
 }

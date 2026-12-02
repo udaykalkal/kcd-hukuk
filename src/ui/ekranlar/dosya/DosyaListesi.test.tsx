@@ -191,14 +191,18 @@ describe("DosyaListesi", () => {
 
   it("a saved view chip narrows the list and is remembered on this device", () => {
     ac();
-    fireEvent.click(screen.getByRole("button", { name: "Bu hafta duruşmalı" }));
+    // 19-F1 (point 9): the views are the first group of Filtre, not five chips before the first row
+    expect(screen.queryByRole("button", { name: "Bu hafta duruşmalı" })).toBeNull();
+    filtreAc();
+    fireEvent.click(screen.getByLabelText("Bu hafta duruşmalı"));
     expect(screen.getByText("1 dosya")).toBeTruthy();
     expect(satirDe("D-0001")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filtre · 1" })).toBeTruthy();
     expect(localStorage.getItem("kcd2:dosyalar:gorunum")).toBe("hafta");
     cleanup();
     history.replaceState(null, "", "#dosyalar");
     ac();
-    expect(screen.getByRole("button", { name: "Bu hafta duruşmalı" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Filtre · 1" })).toBeTruthy();
     expect(screen.getByText("1 dosya")).toBeTruthy();
   });
 
