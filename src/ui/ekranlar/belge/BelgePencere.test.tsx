@@ -54,6 +54,7 @@ function duzenle(metin: string, yeni: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
 });
 afterEach(() => {
   for (const t of [...taslaklarOku()]) taslakSil(t.id);

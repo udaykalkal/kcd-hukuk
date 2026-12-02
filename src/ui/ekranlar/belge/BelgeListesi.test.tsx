@@ -15,6 +15,7 @@ afterEach(() => {
   cleanup();
   taslaklariTemizle();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 async function hazir(): Promise<SahteOturum> {

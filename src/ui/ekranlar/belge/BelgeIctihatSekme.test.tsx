@@ -34,13 +34,16 @@ async function ac() {
   return t.id;
 }
 
+/** Opens the tab and, as a lawyer would, searches with what the field offers (nothing is searched on opening). */
 async function sekmeAc() {
   fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+  fireEvent.submit(screen.getByLabelText("İçtihatta ara").closest("form")!);
   return screen.findByRole("region", { name: "Kararlar" });
 }
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
 });
 afterEach(() => {
   for (const t of [...taslaklarOku()]) taslakSil(t.id);
@@ -57,25 +60,39 @@ function ekle(liste: HTMLElement, ad = "Atıf ekle", kaynakca: "Evet" | "Hayır"
 }
 
 describe("the İçtihat tab of the document window", () => {
-  it("opens already searched with the selected words, and the field refines the search", async () => {
+  it("19-F1: opens with the field EMPTY, sends nothing and shows no result line before a search", async () => {
+    const f = ictihatSahte();
+    const ara = vi.spyOn(f, "ara");
+    await f.indir("yargitay");
+    f.ilerlet();
+    f.ilerlet();
+    const t = taslakMetinden("Cevap dilekçesi", "Kira bedeli itirazı\n\nİkinci paragraf", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    render(<Bagli id={t.id} ictihat={f} />);
+    fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+    await act(async () => {});
+    expect((screen.getByLabelText("İçtihatta ara") as HTMLInputElement).value).toBe("");
+    expect(ara).not.toHaveBeenCalled();
+    expect(screen.queryByText(/karar bulunamadı|Aranıyor/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Kararlar" })).toBeNull();
+    expect(screen.getByText(/^Dosyanın konusundan aranacak/)).toBeTruthy();
+  });
+
+  it("19-F1: a selection is offered in the field but not sent; Ara sends it; the field then refines the search", async () => {
     await ac();
     sec(0, 0, 0, 11);
-    const liste = await sekmeAc();
+    fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+    await act(async () => {});
     expect((screen.getByLabelText("İçtihatta ara") as HTMLInputElement).value).toBe("Kira bedeli");
-    // 19-F1 (point 9): court and number in one line, the date and the reason under it; no rail, no chip repeating the row
+    expect(screen.queryByRole("region", { name: "Kararlar" })).toBeNull();
+    expect(screen.queryByText(/karar bulunamadı/)).toBeNull();
+    expect(screen.getByText(/^Seçili metinden aranacak/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    const liste = await screen.findByRole("region", { name: "Kararlar" });
     expect(within(liste).getByText("3. Hukuk Dairesi · E. 2025/10, K. 2026/5")).toBeTruthy();
     expect(within(liste).getByText(/^12\.01\.2026/)).toBeTruthy();
-    expect(screen.getByText(/^Seçili metinden aranacak/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("İçtihatta ara"), { target: { value: "anayasa" } });
     fireEvent.click(screen.getByRole("button", { name: "Ara" }));
     await waitFor(() => expect(screen.getByText("Bu sözlerle karar bulunamadı.")).toBeTruthy());
-  });
-
-  it("without a selection it searches the dosya's subject and the paragraph under the caret", async () => {
-    await ac();
-    sec(0, 4);
-    await sekmeAc();
-    expect((screen.getByLabelText("İçtihatta ara") as HTMLInputElement).value).toBe("Kira Kira bedeli itirazı");
   });
 
   it("Atıf ekle puts the citation at the caret and in the list at the end, once; Geri al takes both back in one step", async () => {
