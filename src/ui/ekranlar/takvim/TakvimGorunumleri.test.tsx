@@ -90,11 +90,11 @@ const filtreAc = () => {
   return within(screen.getByRole("dialog", { name: "Filtre" }));
 };
 
-function telefon(acik: boolean) {
+function telefon(acik: boolean, yalnizTablet = false) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     writable: true,
-    value: (q: string) => ({ matches: acik && q.includes("599"), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false }),
+    value: (q: string) => ({ matches: acik && (q.includes("899") || (!yalnizTablet && q.includes("599"))), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false }),
   });
 }
 
@@ -371,6 +371,16 @@ describe("Takvim: phone", () => {
     fireEvent.click(within(ay).getByRole("button", { name: /24 Kasım 2026, \d+ kayıt/ }));
     const secili = await screen.findByRole("region", { name: /^Salı 24 Kasım 2026/ });
     expect(within(secili).getAllByRole("button", { name: /^Duruşma, 24 Kasım/ })).toHaveLength(2);
+  });
+});
+
+describe("Takvim: tablet", () => {
+  it("19-F2-05: up to 899 px the week is the agenda (the grid would cut its last days), the controls stay the desktop ones", async () => {
+    telefon(true, true);
+    ac(await hazir());
+    await screen.findByLabelText("Hafta");
+    expect(screen.queryByRole("grid", { name: "Hafta" })).toBeNull();
+    expect(aralik()).toBe("23–29 Kasım 2026");
   });
 });
 

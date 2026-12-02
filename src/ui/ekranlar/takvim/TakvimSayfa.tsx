@@ -36,16 +36,16 @@ const GORUNUMLER: readonly { id: TakvimGorunumu; ad: string }[] = [
 ];
 
 /** A phone is 599 px and under: the week becomes an agenda and the month shows dots. */
-function useDar(): boolean {
-  const oku = () => typeof matchMedia === "function" && matchMedia("(max-width: 599px)").matches;
+function useDar(sinir = 599): boolean {
+  const oku = () => typeof matchMedia === "function" && matchMedia(`(max-width: ${sinir}px)`).matches;
   const [dar, setDar] = useState(oku);
   useEffect(() => {
     if (typeof matchMedia !== "function") return;
-    const m = matchMedia("(max-width: 599px)");
+    const m = matchMedia(`(max-width: ${sinir}px)`);
     const dinle = () => setDar(m.matches);
     m.addEventListener("change", dinle);
     return () => m.removeEventListener("change", dinle);
-  }, []);
+  }, [sinir]);
   return dar;
 }
 
@@ -56,6 +56,8 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const bugunIso = bugun(simdi);
   const dar = useDar();
+  // 19-F2-05: on a tablet (up to 899 px) the seven-day grid would cut its last days: the week is the agenda there too
+  const haftaDar = useDar(899);
   const yonetici = useYonetici();
   const [d, setD] = useState<TakvimDurumu>(() => adresOku(location.hash, bugunIso));
   const [form, setForm] = useState<{ tur: "ekle"; tarih?: string } | { tur: "sonuc"; kayitNo: string } | null>(null);
@@ -242,7 +244,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
           ))}
         </div>
       </div>
-      {d.g === "hafta" && !dar ? (
+      {d.g === "hafta" && !haftaDar ? (
         <button type="button" className="btn tkv-hs-dugme" title={haftaSonuGizli && hsKayit > 0 ? `Hafta sonunda ${hsKayit} kayıt var` : undefined} onClick={haftaSonuDegistir}>{haftaSonuGizli ? "Hafta sonunu göster" : "Hafta sonu gizle"}</button>
       ) : null}
     </>
@@ -330,8 +332,8 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         )
       ) : (
         <>
-          {d.g === "hafta" && dar ? <HaftaGundemi gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} onAc={ogeAc} /> : null}
-          {d.g === "hafta" && !dar ? <HaftaGorunumu gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} simdi={simdi} onAc={ogeAc} haftaSonuGizli={haftaSonuGizli} simdiyeGit={simdiyeGit} onGun={(gun, l) => setGunPen({ gun, ogeler: l })} /> : null}
+          {d.g === "hafta" && haftaDar ? <HaftaGundemi gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} onAc={ogeAc} /> : null}
+          {d.g === "hafta" && !haftaDar ? <HaftaGorunumu gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} simdi={simdi} onAc={ogeAc} haftaSonuGizli={haftaSonuGizli} simdiyeGit={simdiyeGit} onGun={(gun, l) => setGunPen({ gun, ogeler: l })} /> : null}
           {d.g === "ay" ? (
             <AyGorunumu t={d.t} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} dar={dar} onAc={ogeAc} onGun={(gun, l) => setGunPen({ gun, ogeler: l })} onYeni={yeniOnGun} onGit={(gun) => degistir({ t: gun })} />
           ) : null}
