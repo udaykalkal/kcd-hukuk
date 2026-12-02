@@ -160,7 +160,7 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
     const cokTablo = new Set(toplu.satirlar.map((s) => s.tablo)).size > 1;
     const degis = (anahtar: string) => setToplu((t) => { if (!t) return t; const y = new Set(t.secili); if (y.has(anahtar)) y.delete(anahtar); else y.add(anahtar); return { ...t, secili: y }; });
     return (
-      <Pencere baslik={toplu.baslik} altBaslik={`${toplu.satirlar.length} öneri`} kenar onKapat={kapat} disKapatir={false} alt={<PencereAlt onVazgec={() => setToplu(null)} eylem={secilen === 0 ? "Seçili öneri yok" : `${secilen} öneriyi onayla`} devreDisi={secilen === 0 || mesgul} calisiyor={mesgul} onEylem={() => void topluOnayla()} />}>
+      <Pencere baslik={toplu.baslik} sinif="ok-pencere" altBaslik={`${toplu.satirlar.length} öneri`} kenar onKapat={kapat} disKapatir={false} alt={<PencereAlt onVazgec={() => setToplu(null)} eylem={secilen === 0 ? "Seçili öneri yok" : `${secilen} öneriyi onayla`} devreDisi={secilen === 0 || mesgul} calisiyor={mesgul} onEylem={() => void topluOnayla()} />}>
         <div className="ok-toplu">
           {kaynaklar.map((k) => (
             <section key={k.anahtar} className="ok-kaynak" aria-label={k.baslik}>
@@ -189,7 +189,7 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
   // ------------------------------------------------------------------ the list
   const gruplar = kararGrupla(gosterilen, grup);
   return (
-    <Pencere baslik={baslik} {...(gosterilen.length > 0 ? { altBaslik: `${gosterilen.length} bekliyor` } : {})} kenar onKapat={kapat} disKapatir>
+    <Pencere baslik={baslik} sinif="ok-pencere" {...(gosterilen.length > 0 ? { altBaslik: `${gosterilen.length} bekliyor` } : {})} kenar onKapat={kapat} disKapatir>
       {ileti ? <p className="ok-ileti" role="status">{ileti}</p> : null}
       {geriAl ? <p className="ok-ileti" role="status">Reddedildi. <button type="button" className="btn link" disabled={mesgul} onClick={() => void redGeriAl(geriAl)}>Geri al</button></p> : null}
       {faz === "okunuyor" ? <p className="small muted" role="status">Okunuyor…</p> : null}

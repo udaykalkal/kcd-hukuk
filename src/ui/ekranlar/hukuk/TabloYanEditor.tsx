@@ -199,7 +199,7 @@ export function TabloYanEditor({ tablo, gun, acik, onKapat, onKaydedildi }: { ta
   const karar = kararVerenSatirlar(t, gun);
   const siralı = [...t.satirlar].sort((a, b) => (t.tanim.tur === "oran" ? b.a.localeCompare(a.a) : 0));
   return (
-    <Pencere baslik={t.tanim.baslik} kenar onKapat={onKapat} disKapatir={false} alt={<PencereAlt onVazgec={onKapat} vazgec="Kapat" />}>
+    <Pencere baslik={t.tanim.baslik} kenar sinif="ok-pencere" onKapat={onKapat} disKapatir={false} alt={<PencereAlt onVazgec={onKapat} vazgec="Kapat" />}>
       {t.bozuk ? <p className="small hk-uyari" role="alert">Kayıtlı değer okunamadı; yeni bir değer eklenirse yerine yazılır.</p> : null}
       {sekil === "salt" ? <p className="small muted">Bu tablo programın kendi verisidir.</p> : (
         <>

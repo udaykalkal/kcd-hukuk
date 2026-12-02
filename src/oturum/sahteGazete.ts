@@ -31,8 +31,12 @@ export function sahteGazeteGetir(gun: string): typeof fetch {
 export function sahteGazete14(bugun: string): typeof fetch {
   const gunFarki = (gun: string): number => Math.round((Date.parse(`${bugun}T00:00:00Z`) - Date.parse(`${gun}T00:00:00Z`)) / 86400000);
   const yaz = (m: GazeteMadde[], gun: string) => m.map((x, i) => ({ ...x, id: `${x.id}-${gun}-${i}`, tarih: gun }));
+  // a real day holds dozens of titles; the page keeps the ones that concern a law office (the Kızılay law, forest boundaries and
+  // energy-line expropriations of the owner's screenshot are among the ones it must leave out)
+  const gunlukDiger = Array.from({ length: 37 }, (_, i) => madde(100 + i, "Yürütme ve idare", i % 3 === 0 ? "Yönetmelik" : "Karar", i === 0 ? "Türk Kızılay Kanunu ile bazı kanunlarda değişiklik" : i === 1 ? "Orman sınırları içinde kalan taşınmazlara ilişkin örnek karar" : i === 2 ? "Enerji nakil hattı için acele kamulaştırma kararı" : `Örnek kurum ${i} atama kararı`, ["kurum"]));
   const gunun: Record<number, GazeteMadde[]> = {
     0: [
+      ...gunlukDiger,
       madde(1, "Yürütme ve idare", "Tebliğ", "İcra ve iflas harçlarına ilişkin örnek tebliğ", ["icra", "harç"]),
       madde(2, "Yargı", "AYM kararı", "Anayasa Mahkemesinin örnek bir esas sayılı kararı", ["anayasa"]),
       madde(3, "Yargı", "AYM kararı", "Anayasa Mahkemesinin ikinci örnek kararı", ["anayasa"]),
