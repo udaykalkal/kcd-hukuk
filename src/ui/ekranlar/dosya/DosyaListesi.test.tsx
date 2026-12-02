@@ -64,11 +64,10 @@ describe("DosyaListesi", () => {
     const oge = within(satir).getByText("25 Kas 10:30");
     expect(oge.className).toContain("kapsul");
     expect(oge.className).toContain("t-deniz");
-    // 19-SA-02: the rail is the state, and a running file has none; a decided one has the leaf rail
+    // point 9: the state is the capsule alone; no row has a rail
     expect(satir.closest("li")?.className).toContain("ls-serit-yok");
     expect(within(satirDe("D-0002") as HTMLElement).getByText("Karar").className).toContain("t-yaprak");
-    expect(satirDe("D-0002")?.querySelector(".ls-cubuk")?.className).toContain("t-yaprak");
-    expect(satirDe("D-0002")?.closest("li")?.className).not.toContain("ls-serit-yok");
+    expect(satirDe("D-0002")?.closest("li")?.className).toContain("ls-serit-yok");
     // a real link: the browser follows it (jsdom does not navigate), so Back and "open in new tab" work
     expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
   });
@@ -356,7 +355,7 @@ describe("19-SA-02: Eski kayıtlar", () => {
     expect(screen.getByText("Eski kayıtlar")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Kapanmış dosyaları göster"));
     expect(satirDe("D-0004")).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Renklerin anlamı" }).textContent).toContain("Kapandı");
+    expect(screen.queryByRole("list", { name: "Renklerin anlamı" })).toBeNull();
     fireEvent.click(screen.getByLabelText("Kapanmış dosyaları göster"));
     expect(satirDe("D-0004")).toBeNull();
     fireEvent.change(screen.getByRole("searchbox", { name: "Hızlı filtre" }), { target: { value: "Kapalı" } });

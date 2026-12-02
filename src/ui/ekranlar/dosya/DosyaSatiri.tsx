@@ -84,8 +84,8 @@ const adres = (r: Satir, muvekkil: boolean): string | undefined => (r.kayit ? `#
 
 /** `bugunIso` carries the hour when the page has it ("2026-11-25T15:00"), so a hearing that has passed waits for its result. */
 export function SatirGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
-  const serit = dosyaSerit(r.durum);
-  return <ListeSatiri ton={serit ?? "tas"} {...(serit ? {} : { sinif: "ls-serit-yok" })} baslik={dosyaBasligi(r)} alt={alt(r, sekme, bugunIso)} sag={<Sag r={r} sekme={sekme} zaman={bugunIso} />} href={adres(r, false)} />;
+  // point 9: the state is said once, by the capsule (or the line under the title); no rail repeats it
+  return <ListeSatiri ton="tas" sinif="ls-serit-yok" baslik={dosyaBasligi(r)} alt={alt(r, sekme, bugunIso)} sag={<Sag r={r} sekme={sekme} zaman={bugunIso} />} href={adres(r, false)} />;
 }
 
 /** The same dosya as a card of the card view: bar, title, second line, capsule. */
@@ -109,8 +109,7 @@ export function MuvekkilSatiri({ r, zaman }: { r: Satir; zaman: string }) {
   const durumGoster = durum !== "" && durum.toLocaleLowerCase("tr") !== "aktif";
   return (
     <ListeSatiri
-      ton={muvekkilSerit(durum) ?? "tas"}
-      {...(muvekkilSerit(durum) ? {} : { sinif: "ls-serit-yok" })}
+      ton="tas" sinif="ls-serit-yok"
       baslik={muvekkilAdi(r)}
       alt={muvekkilAltMetni(r, zaman)}
       sag={r.sorumlu || durumGoster ? <>{r.sorumlu ? <KisiAvatar kisi={r.sorumlu} boyut="sm" /> : null}{durumGoster ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}</> : null}

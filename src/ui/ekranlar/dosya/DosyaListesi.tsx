@@ -8,7 +8,7 @@ import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { useOturum } from "../../kancalar";
 import { ListeKarti } from "../../ds";
-import { KartGorunum, SatirGorunum, SeritAciklamasi } from "./DosyaSatiri";
+import { KartGorunum, SatirGorunum } from "./DosyaSatiri";
 import { SuzgecCipleri, SuzgecPaneli, type EskiKayitlar, type Secenek } from "./DosyaSuzgec";
 import { TopluPenceresi } from "./TopluPenceresi";
 import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
@@ -182,7 +182,6 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         onGorunum={(id) => { gorunumYaz(id as Gorunum); suzguc({ ...f, gorunum: id as Gorunum }); }}
       />
       <SuzgecCipleri f={f} onF={suzguc} eski={eski} />
-      <SeritAciklamasi durumlar={kayitlar.map((r) => r.durum)} />
       {topluAcik ? <TopluPenceresi kayitlar={kayitlar} sekme={sekme} onKapat={() => setTopluAcik(false)} /> : null}
       <div className="dl2-liste">
         {kayitlar.length > 1 ? <button type="button" className="btn ghost sm dl2-toplu" onClick={() => setTopluAcik(true)}>Toplu değiştir</button> : null}
