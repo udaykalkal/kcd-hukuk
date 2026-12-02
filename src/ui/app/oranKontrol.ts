@@ -30,11 +30,15 @@ export function oranOnerisiDinle(f: () => void): () => void {
 /** The relay at the page's own host; the made-up office's answer in the fake build with `?sahte=oran` or `vitrin`. */
 export const ORAN_GETIR: OranGetir = import.meta.env.MODE === "sahte" && sahteOranAcik(location.search) ? sahteOranGetir : (u, i) => fetch(u, i);
 
-/** What the answer says: `bekleyen` when it is a number, else the length of the proposals an administrator's answer carries; undefined when it says neither. */
+/**
+ * What waits for a decision, counted as the Resmî tablolar screen counts it: the proposals and the candidates read from a source's
+ * text; the rows that only fill past periods are listed apart there and are not counted (the relay's own `bekleyen` adds them).
+ * Without the lists the answer's number is taken; undefined when it says neither.
+ */
 export function bekleyenOku(govde: unknown): number | undefined {
-  const g = govde as { bekleyen?: unknown; oneriler?: unknown } | null;
+  const g = govde as { bekleyen?: unknown; oneriler?: unknown; adaylar?: unknown } | null;
+  if (Array.isArray(g?.oneriler)) return g.oneriler.length + (Array.isArray(g.adaylar) ? g.adaylar.length : 0);
   if (typeof g?.bekleyen === "number" && Number.isFinite(g.bekleyen) && g.bekleyen >= 0) return Math.floor(g.bekleyen);
-  if (g?.bekleyen === undefined && Array.isArray(g?.oneriler)) return g.oneriler.length;
   return undefined;
 }
 
