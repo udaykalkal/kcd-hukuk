@@ -11,7 +11,7 @@ import { sahteModel, sahteModelRed } from "./sahteModel";
 import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 import { yedekSahte } from "./sahteYedek";
 import type { YedekKaydi } from "../google/yedek";
-import { sahteBelgeler } from "./sahteBelgeler";
+import { sahteBelgeler, sahteSablonDrive } from "./sahteBelgeler";
 import { sahteTakvimKatmani } from "./sahteTakvimKatmani";
 
 function tarayici(): TarayiciDepo | null {
@@ -43,6 +43,8 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * `kcd2:sahte:yazHatasi` = `1` makes every write fail with "no network"; `kcd2:sahte:elle` = a JSON list of
  * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
+const sahteDriveNesnesi = sahteSablonDrive();
+
 export function sahteKaynak(arama: string): OturumKaynagi {
   const secenek = (new URLSearchParams(arama).get("sahte") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
   const haric = secenek.filter((x) => x.startsWith("haric:")).map((x) => SAHTE_DOSYA[x.slice(6)] ?? "");
@@ -93,7 +95,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),
     takvim: async () => (secenek.includes("kaynakYok") ? null : takvim),
     ...(secenek.includes("kimlikli") ? { kimlik: async () => DENEME_KISISI.eposta } : {}),
-    ...(secenek.includes("vitrin") ? { belgeler: sahteBelgeler() } : {}),
+    ...(secenek.includes("vitrin") ? { belgeler: sahteBelgeler(), drive: async () => sahteDriveNesnesi } : {}),
     ...(secenek.includes("model") ? { model: () => (secenek.includes("modelred") ? sahteModelRed : sahteModel) } : {}),
     ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true, azami: 8, ofis: OFIS_ANAHTARLARI }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok"), ikinciKopya: true, durum: { son: IKINCI_KOPYALI_YEDEK } }) } : {}),
   };

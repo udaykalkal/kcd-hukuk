@@ -331,6 +331,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 hesaplar: hesapSecenekleri(tur, { konu: hucre(satir, "konu") }).map((h) => ({ ...h, adres: hesapAdresi(h.id, kayit) })),
                 devamYollari: devamlar.map((y) => y.etiket),
                 onDevam: (i: number) => { const y = devamlar[i]; if (y) yeniKayit.ac("Dosya", { on: y.on }); },
+                ozette: sekme === "ozet",
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
                 akilli,

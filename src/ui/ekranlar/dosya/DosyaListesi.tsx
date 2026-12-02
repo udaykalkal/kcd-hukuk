@@ -144,6 +144,8 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
     bicimYaz(b);
   }
   const suzguc = (yeni: typeof f) => setD({ ...d, f: yeni });
+  // the ready-made views are the first group of Filtre, not a row of chips (point 9)
+  const gorunumler = { deger: f.gorunum, secenekler: GORUNUMLER.map((g) => ({ id: g.deger, ad: g.ad, adet: suz(eskiGizli ? ham.filter((r) => acikMi(r.durum ?? "")) : ham, { ...f, gorunum: g.deger }, zaman, ben, planli).length })), onDegis: (id: string) => { gorunumYaz(id as Gorunum); setD({ ...d, f: { ...f, gorunum: id as Gorunum } }); } };
   const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && f.durumlar.length + f.sorumlular.length + f.burolar.length + f.mahkemeler.length + f.turler.length + f.asamalar.length + f.sonrakiler.length === 0 && !eskiAcik;
   const hepsiniTemizle = () => { setEskiAcik(false); setD({ ...d, f: { ...BOS_SUZGEC, gorunum: "hepsi" } }); };
 
@@ -161,7 +163,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         aramaAdi="Hızlı filtre"
         sorgu={f.sorgu}
         onSorgu={(sorgu) => suzguc({ ...f, sorgu })}
-        filtre={(ek) => <SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} ek={ek} eski={eski} />}
+        filtre={(ek) => <SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} ek={ek} eski={eski} gorunum={gorunumler} />}
         sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as Sira }) }}
         ekstra={
           <>
@@ -173,18 +175,15 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
                 ))}
               </div>
             </div>
+            {kayitlar.length > 1 ? <button type="button" className="btn ghost sm dl2-toplu" onClick={() => setTopluAcik(true)}>Toplu değiştir</button> : null}
             <EslesmemisDugmesi tur="dosya" acik={esAcik} onAcik={setEsAcik} />
           </>
         }
         say={`${kayitlar.length} dosya`}
-        gorunumler={GORUNUMLER.map((g) => ({ id: g.deger, ad: g.ad }))}
-        gorunum={f.gorunum}
-        onGorunum={(id) => { gorunumYaz(id as Gorunum); suzguc({ ...f, gorunum: id as Gorunum }); }}
       />
-      <SuzgecCipleri f={f} onF={suzguc} eski={eski} />
+      <SuzgecCipleri f={f} onF={suzguc} eski={eski} gorunum={gorunumler} />
       {topluAcik ? <TopluPenceresi kayitlar={kayitlar} sekme={sekme} onKapat={() => setTopluAcik(false)} /> : null}
       <div className="dl2-liste">
-        {kayitlar.length > 1 ? <button type="button" className="btn ghost sm dl2-toplu" onClick={() => setTopluAcik(true)}>Toplu değiştir</button> : null}
         {kayitlar.length === 0 ? (
           <div className="empty kartta">
             <div className="art neutral"><Ikon ad="folder" /></div>

@@ -99,6 +99,7 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
                 <ListeSatiri
                   key={h.anahtar}
                   ton="tas"
+                  sinif="ls-serit-yok"
                   baslik={h.metin}
                   alt={[gunMetni(h.iso), h.ne].filter(Boolean).join(" · ")}
                   sag={h.kim ? <KisiAvatar kisi={h.kim} boyut="sm" /> : null}
@@ -121,8 +122,8 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
         {mali && ozetleri ? (
           <Bolum baslik="Mali özet" eylemler={<button type="button" className="btn link" onClick={() => onSekme("mali")}>Mali sekmesi</button>}>
             <div className="muv-mini">
-              {toplam12 === 0 ? (
-                <p className="muv-bos">Son on iki ayda tahsilat yok.</p>
+              {aylik.slice(-6).every((a) => a.tutar === 0) ? (
+                <p className="muv-bos">Bu dönemde tahsilat yok.</p>
               ) : (
                 <Cubuklar ad="Aylara göre tahsilat" ozet={`Son 12 ay, toplam ${kurusMetni(toplam12)}`} yon="dikey" veri={aylik.map((a) => ({ id: a.ay, etiket: ayKisa(a.ay), deger: a.tutar, metin: kurusMetni(a.tutar) }))} />
               )}

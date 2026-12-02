@@ -124,6 +124,9 @@ describe("Dosya page: header and dead controls", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ sonraki: "24.11.2026 10:30", durum: "İstinaf" }))}</OturumSaglayici>);
     expect(screen.queryByRole("link", { name: "Drive klasörü" })).toBeNull();
     expect(document.querySelector(".kapsul.t-kum")?.textContent).toBe("İstinaf");
+    // 19-F1 (point 9): on Özet the cards say the next thing; the line above the tabs shows on every other tab
+    expect(screen.queryByText(/^Sıradaki:/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Geçmiş" }));
     const satir = screen.getByText(/^Sıradaki:/).closest(".dyh-siradaki");
     expect(satir?.textContent).toContain("24.11.2026 10:30");
   });

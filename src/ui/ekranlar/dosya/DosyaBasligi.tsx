@@ -65,6 +65,8 @@ export interface DosyaBasligiGirdi {
   /** The one primary action the fixed rules chose for this file (`akilliEylem`), and what pressing it does. */
   akilli: AkilliEylem;
   onAkilli: (e: AkilliEylem) => void;
+  /** On the Özet tab the cards below say the stage and what is next: the line above the tabs keeps only a hearing that waits for its result. */
+  ozette?: boolean;
   /** The right panel's show/hide control; absent when the page has no panel. */
   yan: YanKontrol | undefined;
 }
@@ -206,16 +208,16 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         ) : null}
       </p>
       </div>
-      {g.bekleyen || g.ilk || asamaSozu ? (
+      {g.bekleyen || (!g.ozette && (g.ilk || asamaSozu)) ? (
         <div className="dyh-satir">
-          {asamaSozu ? <span className="dyh-asama">{asamaSozu}</span> : null}
+          {asamaSozu && !g.ozette ? <span className="dyh-asama">{asamaSozu}</span> : null}
           {g.bekleyen ? (
             <span className="dyh-siradaki dyh-bekliyor">
               <span className="dyh-ne">{g.bekleyen.ne}</span>
               <span className="muted">{[buyuk(g.bekleyen.zaman), g.bekleyen.alt].filter(Boolean).join(" · ")}</span>
               {g.bekleyen.kayit ? <KayitEylemleri tur="durusma" kayitNo={g.bekleyen.kayit} baslik={g.bekleyen.ad ?? g.bekleyen.ne} dosya={g.kayit} simdi={g.simdi} /> : null}
             </span>
-          ) : g.ilk ? (
+          ) : g.ilk && !g.ozette ? (
             <span className="dyh-siradaki">
               <span className="dyh-ne">{`Sıradaki: ${g.ilk.ne}`}</span>
               <Kapsul ton={SIRA_TONU[g.ilk.tur]}>{buyuk(g.ilk.zaman)}</Kapsul>
