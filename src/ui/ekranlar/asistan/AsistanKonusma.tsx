@@ -9,7 +9,7 @@ import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { useYeni } from "../../app/yeniBaglam";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
-import { GIZLILIK, RAPORLAR, type AcikTaslak, type KonusmaDosyasi, type KonusmaYeri, type RaporTuru } from "./konusmaTipleri";
+import { GIZLILIK, GIZLILIK_KISA, RAPORLAR, type AcikTaslak, type KonusmaDosyasi, type KonusmaYeri, type RaporTuru } from "./konusmaTipleri";
 import { grupAdresi } from "../ayarlar/gruplar";
 import { type SeciliBelge } from "../belge/BelgeSecici";
 import { dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDinle, sohbetiSil, sohbetKisiKoy, sohbetOku, sonMesajiKaldir, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
@@ -334,7 +334,8 @@ export function AsistanKonusma({
       satir={{ parcalar: satirParcalari, belgeSayisi, sayiMetni: belgeSayisi > 0 ? `${belgeSayisi} belge` : oneriVar ? "Yalnız kayıt bilgilerine bakılacak" : null, belgePaneli }}
       yaz={{ turler: BELGE_TURLERI.filter((t) => t.id !== "bos-sayfa"), tur: yazTuru, onTur: setYazTuru, sablondanAc: setSablondanAc, sablon: { durum: sablonlar.durum, liste: turuneGore(sablonlar.liste, turAdi) }, onSablon: (id) => { setSablon(id === null ? null : (sablonlar.liste.find((x) => x.id === id) ?? null)); setOdak((n) => n + 1); }, sablonAdi }}
       oneri={<>{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}</>}
-      gizlilik={mesaj.length > 0 || gonderiliyor ? "" : modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
+      gizlilik={mesaj.length > 0 || gonderiliyor ? "" : modelli ? GIZLILIK_KISA : "Bu oturumda model yok. Soru gönderilmez."}
+      gizlilikAyrinti={modelli ? GIZLILIK : undefined}
       odak={odak}
       kutuId="as-in"
       etiket="Asistana yazın"

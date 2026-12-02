@@ -63,6 +63,8 @@ export interface BesteciProps {
   yaz: { turler: readonly { id: string; ad: string }[]; tur: string; onTur: (t: string) => void; sablondanAc: (b: boolean) => void; sablon: { durum: "yukleniyor" | "hazir" | "yok"; liste: readonly { id: string; ad: string }[] }; onSablon: (id: string | null) => void; sablonAdi: (ad: string) => string };
   /** The privacy line under the box; empty once a conversation exists. */
   gizlilik: string;
+  /** The full sentence, opened from "Ayrıntı" (never always on screen). */
+  gizlilikAyrinti?: string | undefined;
   /** The jobs the situation makes most relevant, first first, each with its short reason (from `oneriler`; it only orders the list). */
   siralama?: readonly { is: TurIs; neden: string }[];
   /** Raised each time the box should take the caret at the end of the text. */
@@ -89,6 +91,7 @@ export function Besteci(p: BesteciProps) {
   // the level of the ＋ list: the main list, or one step of a task's own choices (kind → start → template; report kind)
   const [seviye, setSeviye] = useState<"ana" | "tur" | "baslangic" | "sablon" | "rapor">("ana");
   const [kaynakGoster, setKaynakGoster] = useState(false);
+  const [ayrintiAcik, setAyrintiAcik] = useState(false);
 
   const anahtar = !sustu ? komutAra(p.yazi, Math.min(imlec, p.yazi.length)) : null;
   const sorgu = anahtar?.sorgu ?? "";
@@ -317,7 +320,13 @@ export function Besteci(p: BesteciProps) {
           <button type="button" className="btn icon send" aria-label="Gönder" disabled={!p.gonderilebilir} onClick={p.gonder}><Ikon ad="send" /></button>
         </div>
       </div>
-      {p.gizlilik ? <p className="bst-gizlilik">{p.gizlilik}</p> : null}
+      {p.gizlilik ? (
+        <p className="bst-gizlilik">
+          {p.gizlilik}
+          {p.gizlilikAyrinti ? <> <button type="button" className="btn link" aria-expanded={ayrintiAcik} onClick={() => setAyrintiAcik(!ayrintiAcik)}>Ayrıntı</button></> : null}
+          {ayrintiAcik && p.gizlilikAyrinti ? <span className="bst-gizlilik-ayrinti"> {p.gizlilikAyrinti}</span> : null}
+        </p>
+      ) : null}
     </div>
   );
 }

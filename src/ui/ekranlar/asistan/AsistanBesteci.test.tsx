@@ -47,8 +47,13 @@ describe("18-A-01 the composer", () => {
 
   it("the line under the box is the exact sentence of what is hidden where, once", async () => {
     await kur();
-    const cumle = "Belgelerdeki gelir tutarları ile telefon, T.C. ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider.";
-    expect(document.body.textContent?.split(cumle).length).toBe(2);
+    // 19-F1 (point 9): one short quiet line; the full sentence opens from "Ayrıntı" and is not on screen until asked
+    const kisa = "Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez.";
+    const tam = "Belgelerdeki gelir tutarları ile telefon, T.C. ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider.";
+    expect(document.body.textContent?.split(kisa).length).toBe(2);
+    expect(document.body.textContent).not.toContain(tam);
+    fireEvent.click(screen.getByRole("button", { name: "Ayrıntı" }));
+    expect(document.body.textContent?.split(tam).length).toBe(2);
   });
 
   it("/oz then Enter sets the chip Özetle and leaves the typed text as it was", async () => {

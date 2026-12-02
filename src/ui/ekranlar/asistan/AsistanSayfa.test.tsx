@@ -198,8 +198,13 @@ describe("Asistan page layout", () => {
     await kur(sahte, kaynak());
     expect(screen.queryByLabelText("Sohbetler")).toBeNull();
     expect(screen.queryByText("Sohbetler")).toBeNull();
-    const cumle = "Belgelerdeki gelir tutarları ile telefon, T.C. ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider.";
-    expect(document.body.textContent?.split(cumle).length).toBe(2);
+    // 19-F1 (point 9): one short quiet line; the full sentence opens from "Ayrıntı" and is not on screen until asked
+    const kisa = "Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez.";
+    const tam = "Belgelerdeki gelir tutarları ile telefon, T.C. ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider.";
+    expect(document.body.textContent?.split(kisa).length).toBe(2);
+    expect(document.body.textContent).not.toContain(tam);
+    fireEvent.click(screen.getByRole("button", { name: "Ayrıntı" }));
+    expect(document.body.textContent?.split(tam).length).toBe(2);
   });
 
   it("a command shows one removable chip and writes nothing into the box; there are no cards and no Sor · Yaz · İncele switch", async () => {
