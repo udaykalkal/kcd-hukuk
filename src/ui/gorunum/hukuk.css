@@ -68,3 +68,14 @@
 
 /* 19-UB-10: a rule no lawyer has confirmed yet: one amber line above the date */
 .hk-onay-uyari { margin: 0 0 var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--warn-wash); color: var(--warn); font-size: var(--fs-13); }
+
+/* 20-UB-01: the file on a calculator: one quiet line, opened only when asked */
+.hb-seridi { display: grid; gap: var(--s-2); justify-items: start; }
+.hb-ipucu { margin: 0; }
+.hb-satir { padding: 0; min-height: 0; }
+.hb-liste { display: grid; gap: var(--s-3); width: 100%; padding: var(--s-3) 0; border-top: var(--hair) solid var(--line); }
+.hb-oge { display: grid; gap: var(--s-1); justify-items: start; }
+.hb-oge p { margin: 0; }
+.hb-baslik { font-weight: var(--w-600); }
+.hb-satirlar { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.hb-satirlar label { display: flex; gap: var(--s-2); align-items: baseline; }

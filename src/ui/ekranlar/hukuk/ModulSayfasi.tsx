@@ -16,7 +16,8 @@ import { paragraf } from "./paragraf";
 import { OnayIsareti } from "./OnayIsareti";
 import { BekleyenOranUyarisi } from "./oranOzeti";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
-import { useDosyaBaslangici } from "./dosyaGirdisi";
+import { adresteDosya, useDosyaBaglami } from "./dosyaGirdisi";
+import { HesapBaglamiSeridi, HesapGeriBaglantisi } from "./HesapBaglamiSeridi";
 
 type Hucre = { ad: string; etiket: string; tur: AlanTanimi["tur"]; secenekler?: AlanTanimi["secenekler"] };
 
@@ -80,8 +81,8 @@ export function ModulSayfasi(props: SayfaOzellikleri) {
 function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  // opened from a dosya: the fields the file knows arrive filled, each labelled "Kaynak · Dosya …"
-  const dosyadan = useDosyaBaslangici(modul.alanlar);
+  // opened from a dosya: the exact facts the file knows arrive in their fields, each with its source line; the rest is one quiet offer
+  const dosyadan = useDosyaBaglami(modul.id);
   const [girdi, setGirdi] = useState<Girdi>(() => senaryo.ilk?.girdi ?? ({ alanlar: { ...baslangic(modul.alanlar), ...dosyadan.alanlar }, listeler: {} }));
   const [kayitAcik, setKayitAcik] = useState(false);
   const bildir = useToast();
@@ -126,7 +127,7 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
     {senaryo.acik && <SenaryoOzeti alanlar={Object.fromEntries([...modul.alanlar.filter(a=>!a.gorunur || a.gorunur(girdi.alanlar)).map(a=>[a.etiket,girdi.alanlar[a.ad] ?? ""]), ...(modul.listeler ?? []).flatMap(l=>(girdi.listeler[l.ad] ?? []).flatMap((row,i)=>l.sutunlar.map((c,j)=>[l.etiket+" "+(i+1)+" · "+c.etiket,row[j] ?? ""])))])} ad={senaryo.ad} sonuc={sonuc.ok ? [sonuc.cikti.buyuk, sonuc.cikti.alt].filter(Boolean).join(" · ") : (sonuc.metin || (sonuc.eksikTablo ? "Resmî tablo eksik" : "Girdileri tamamlayın"))} dokum={metin} />}
     {senaryo.etkin && (    <section className="hk-sayfa" aria-label={modul.ad}>
       <div className="hk-ust">
-        <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
+        <HesapGeriBaglantisi dosyaNo={adresteDosya(location.hash)} onGeri={onGeri} />
         <h3 className="hk-baslik">{modul.ad}</h3>
         <span className="small muted">{modul.grup}</span>
         <OnayIsareti id={modul.id} />
@@ -134,6 +135,13 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
       <HesapGecisi sonuca/>
       {!senaryo.acik && <SenaryoMenusu onBaslat={() => senaryo.baslat({ girdi,kaynaklar })} />}
       </div>
+      <HesapBaglamiSeridi
+        baglam={dosyadan}
+        alanlar={[...modul.alanlar.map((a) => ({ ad: a.ad, etiket: a.etiket, tur: a.tur === "onay" ? "evet" : a.tur, ...(a.secenekler ? { secenekler: a.secenekler.map((x) => ({ deger: x.id, etiket: x.ad })) } : {}) })), ...(modul.listeler ?? []).map((l) => ({ ad: l.ad, etiket: l.etiket, tur: "liste" }))]}
+        listeler={(modul.listeler ?? []).map((l) => ({ ad: l.ad, sutunlar: l.sutunlar }))}
+        uygula={(ad, v, kaynak) => { yaz(ad, v); setKaynaklar((k) => ({ ...k, [ad]: kaynak })); }}
+        satirEkle={(ad, satirlar) => setGirdi((once) => ({ ...once, listeler: { ...once.listeler, [ad]: [...(once.listeler[ad] ?? []).filter((r) => r.some((h) => h !== "")), ...satirlar] } }))}
+      />
       {!sonuc.ok && sonuc.eksikTablo ? (
         <p className="hk-tablo hk-tablo-eksik small" role="status">
           {sonuc.metin} <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button>
@@ -151,7 +159,7 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
                   <Anahtar etiket={f.etiket} acik={girdi.alanlar[f.ad] === "1"} onDegis={(a) => yaz(f.ad, a ? "1" : "")} />
                 </FormSatiri>
               ) : (
-                <FormSatiri key={f.ad} etiket={f.etiket} htmlFor={`hk-${f.ad}`} not={kaynaklar[f.ad] ? `Kaynak · ${kaynaklar[f.ad]}` : f.not}>
+                <FormSatiri key={f.ad} etiket={f.etiket} htmlFor={`hk-${f.ad}`} not={kaynaklar[f.ad] ?? f.not}>
                   <Kontrol id={`hk-${f.ad}`} h={f} deger={girdi.alanlar[f.ad] ?? ""} onDegis={(v) => yaz(f.ad, v)} simdi={simdi} />
                 </FormSatiri>
               ),

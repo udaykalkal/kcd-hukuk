@@ -25,6 +25,9 @@ import { OnayIsareti } from "./OnayIsareti";
 import { paragraf } from "./paragraf";
 import { tabloDurumu } from "./tabloDurumu";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
+import { hesapTanimi } from "../../../alan/hesap/sorguKatalog";
+import { adresteDosya, useDosyaBaglami } from "./dosyaGirdisi";
+import { HesapBaglamiSeridi, HesapGeriBaglantisi } from "./HesapBaglamiSeridi";
 
 const ALAN_ADLARI: Record<string,string> = {mod:"Hesap türü",kisi:"Kişi türü",saat:"Saat",merci:"Merci",gorev:"Görevlendirme tarihi",brut:"Brüt tutar",asgari:"Brüt asgari ücret",oran:"Oran",gider:"Belgeli gider",odeme:"Ödeme",takdir:"Takdir edilen tutar"};
 const BOS: Record<HesapAraci, Record<string, string>> = {
@@ -99,7 +102,9 @@ function HesapSayfasi(props: SayfaOzellikleri) {
 function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, onGeri, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  const [girdi, setGirdi] = useState(() => senaryo.ilk?.girdi ?? BOS);
+  // opened from a dosya: what the file offers this calculator (the expert's documented expense rows)
+  const dosyadan = useDosyaBaglami(arac);
+  const [girdi, setGirdi] = useState(() => senaryo.ilk?.girdi ?? { ...BOS, [arac]: { ...BOS[arac], ...dosyadan.alanlar } });
   const [kayitAcik, setKayitAcik] = useState(false);
   const bildir = useToast();
   const alan = girdi[arac];
@@ -119,7 +124,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
   const kart = hesapKarti(arac);
   const baslik = kart?.ad ?? "";
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? {});
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? dosyadan.kaynaklar);
   const kaynakMetni=Object.values(kaynaklar).map(s=>"\nKaynak · "+s).join("");
   const donemsiz = arac === "asgari" && ucret?.satirlar.some(r => r.a === "Brüt asgari ücret") && !ucret.satirlar.some(r => ucretDonemi(r.a));
   const donemNotu = "Eski ücret kaydında yürürlük dönemi yok. Bu tarih için tutarı kaynağından teyit edin.";
@@ -151,7 +156,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
     {senaryo.acik && <SenaryoOzeti alanlar={Object.fromEntries([...Object.entries(alan).map(([ad,v])=>[ALAN_ADLARI[ad] ?? ad,v]), ...(arac==="asgari" ? [["Ücret tarihi",donem]] : [])])} ad={senaryo.ad} sonuc={sonuc.ok ? [sonuc.buyuk, sonuc.alt].filter(Boolean).join(" · ") : (sonuc.metin || (!durum.hazir ? durum.eksik.join(", ") + " eksik" : "Girdileri tamamlayın"))} dokum={metin} />}
     {senaryo.etkin && (    <section className="hk-sayfa" aria-label={baslik}>
       <div className="hk-ust">
-        <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
+        <HesapGeriBaglantisi dosyaNo={adresteDosya(location.hash)} onGeri={onGeri} />
         <div className="hg-baslik"><h3 className="hk-baslik">{baslik}</h3><OnayIsareti id={arac} /></div>
         <span className="small muted">{hesapGrubu(arac)}</span>
       <span className="grow" />
@@ -170,12 +175,13 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
         )}
       </div>
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
+      <HesapBaglamiSeridi baglam={dosyadan} alanlar={hesapTanimi(arac)?.alanlar ?? []} uygula={(ad, v, kaynak) => { yaz(ad, v); setKaynaklar((k) => ({ ...k, [ad]: kaynak })); }} />
       <div className="hk-iki">
         <FormKarti baslik="Bilgiler" etiket="Bilgiler">
             {!resmi && <HesapGirdileri alanlar={arac==="asgari"?[{ad:"brut",etiket:"Aylık brüt ücret",tur:"para"}]:[{ad:"saat",etiket:"Çalışma saati",tur:"tam"}]} uygula={(ad,v,kaynak)=>{yaz(ad,v);setKaynaklar(k=>({...k,[ad]:kaynak}));}} />}
           {arac==="asgari" ? <FormSatiri etiket="Ücretin geçerli olduğu tarih" htmlFor="asgari-donem"><input id="asgari-donem" type="date" className="input" value={donem} onChange={e=>{setDonem(e.target.value);setGirdi(once=>{const {asgari: eski, ...kalan}=once.asgari;void eski;return {...once,asgari:kalan};});}} /></FormSatiri> : null}
           {donemsiz ? <p className="small" role="status">{donemNotu}</p> : null}
-          <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} />
+          <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} kaynaklar={kaynaklar} />
         </FormKarti>
         <Bolum baslik="Sonuç">
           <div className="hk-son" aria-live="polite">
@@ -245,7 +251,9 @@ function Alanlar({
   deger,
   yaz,
   tablo,
+  kaynaklar,
 }: {
+  kaynaklar: Record<string, string>;
   arac: HesapAraci;
   deger: (ad: string, yedek?: string) => string;
   yaz: (ad: string, deger: string) => void;
@@ -263,7 +271,7 @@ function Alanlar({
           <label className="field">Ödeme kararı<select className="select" value={deger("odeme","normal")} onChange={e=>{yaz("odeme",e.target.value);yaz("takdir","");yaz("gider","");yaz("belge","");yaz("karar","");}}><option value="normal">Tarife veya merciin belirlediği tutar</option><option value="yok">Ücret ve gider ödenmemesi kararı</option></select></label>
           {deger("odeme") !== "yok" && <Alan ad="takdir" etiket="Merci tarafından takdir edilen brüt ücret (varsa)" deger={deger("takdir")} yaz={yaz} not="Karardaki nihai tutarı girin. Seri dosya indirimi veya ek ücret kendiliğinden uygulanmaz."/>}
           {(deger("takdir") || deger("odeme") === "yok") && <label className="field">Merci kararının tarihi veya numarası<input className="input" value={deger("karar")} onChange={e=>yaz("karar",e.target.value)}/></label>}
-          {deger("odeme") !== "yok" && <Alan ad="gider" etiket="Belgeli gider (TL)" deger={deger("gider")} yaz={yaz}/>}
+          {deger("odeme") !== "yok" && <Alan ad="gider" etiket="Belgeli gider (TL)" deger={deger("gider")} yaz={yaz} {...(kaynaklar.gider ? { not: kaynaklar.gider } : {})}/>}
           {deger("gider") && <label className="field">Gider belgesi numarası<input className="input" value={deger("belge")} onChange={e=>yaz("belge",e.target.value)}/></label>}
         </> : <>
         <Alan ad="saat" etiket="Çalışma saati" deger={deger("saat")} yaz={yaz} not="Örnek 6 veya 1,5" />
