@@ -5,7 +5,8 @@
       "2.16",
       "2.17",
       "2.18",
-      "2.19"
+      "2.19",
+      "2.20"
     ],
     "istisna": [
       "2.16 K1"
@@ -300,6 +301,74 @@
           "src/ui/gorunum/screens.css"
         ],
         "haric": []
+      }
+    },
+    "2.20": {
+      "S": {
+        "izinli": [
+          "hizmet/**"
+        ],
+        "haric": []
+      },
+      "K": {
+        "izinli": [
+          "src/**",
+          "docs/hesap-onay/**"
+        ],
+        "haric": [
+          "src/ui/**"
+        ]
+      },
+      "DS": {
+        "izinli": [
+          "src/ui/ds/**",
+          "src/ui/app/**",
+          "araclar/stilKontrol.mjs",
+          "src/ui/gorunum/tokens.css",
+          "src/ui/gorunum/components.css",
+          "src/ui/gorunum/form.css",
+          "src/ui/gorunum/liste.css",
+          "src/ui/gorunum/ikon.css",
+          "src/ui/gorunum/avatar.css",
+          "src/ui/gorunum/etkilesim.css",
+          "src/ui/gorunum/boyut.css",
+          "src/ui/gorunum/palet.css",
+          "src/ui/gorunum/fontlar.css",
+          "src/ui/gorunum/shell.css",
+          "src/ui/gorunum/kabuk.css",
+          "src/ui/gorunum/kabuk2.css",
+          "src/ui/gorunum/yeni.css",
+          "src/ui/gorunum/ara.css",
+          "src/ui/gorunum/yerTutucu.css",
+          "src/ui/gorunum/screens.css"
+        ],
+        "haric": []
+      },
+      "UA": {
+        "izinli": [
+          "src/ui/ekranlar/asistan/**",
+          "src/ui/ekranlar/belge/**",
+          "src/ui/gorunum/asistan.css",
+          "src/ui/gorunum/belge.css",
+          "src/ui/gorunum/belge2.css",
+          "src/ui/gorunum/belge-asistan.css"
+        ],
+        "haric": []
+      },
+      "UB": {
+        "izinli": [
+          "src/ui/ekranlar/**",
+          "src/ui/gorunum/**",
+          "araclar/yolculuk.mjs"
+        ],
+        "haric": [
+          "src/ui/ekranlar/asistan/**",
+          "src/ui/ekranlar/belge/**",
+          "src/ui/gorunum/asistan.css",
+          "src/ui/gorunum/belge.css",
+          "src/ui/gorunum/belge2.css",
+          "src/ui/gorunum/belge-asistan.css"
+        ]
       }
     }
   }

@@ -73,6 +73,7 @@ it("the lane names match the plan", () => {
     "2.17": ["S", "K", "U"],
     "2.18": ["A", "B", "C", "DS"],
     "2.19": ["S", "K", "UA", "UB", "SON", "DS"],
+    "2.20": ["S", "K", "DS", "UA", "UB"],
   };
   expect(Object.keys(json.surumler).sort()).toEqual(Object.keys(beklenen).sort());
   for (const [s, l] of Object.entries(beklenen)) expect(Object.keys(json.surumler[s]).sort(), s).toEqual([...l].sort());

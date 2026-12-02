@@ -5,7 +5,7 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
 ## What runs today
 - **Live: release 2.18.1, revision `kcd-hukuk-00194`, published 02.12.2026** (2.18 plus one server fix). Before it release 2.18 (`kcd-hukuk-00191`, 02.12.2026) and 2.17 (`kcd-hukuk-00188`, 01.12.2026).
   Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`.
-- **2.19: built, waiting for the owner's word to publish.** Before it is published: a verified backup (`docs/BAKIM.md` §2a). After it is
+- **Live: release 2.19, revision `kcd-hukuk-00197`, published 02.12.2026.** After it is
   live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`) only (`docs/BAKIM.md` §3).
 - The office's records are in the Firestore folder `ortam/canli`: the page reads and writes it, the server reads its settings
   from it and backs it up. The old spreadsheets are no longer updated.
