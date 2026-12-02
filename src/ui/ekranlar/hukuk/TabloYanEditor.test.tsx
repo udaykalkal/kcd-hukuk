@@ -121,11 +121,11 @@ describe("20-UB-05: TabloYanEditor", () => {
     fireEvent.change(within(k).getByLabelText("Başlangıç"), { target: { value: "2027-01-01" } });
     fireEvent.change(within(k).getByLabelText("Bitiş"), { target: { value: "2027-12-31" } });
     const dilimAdi = (RESMI_DILIMLER(t) ?? []).slice(0, 2);
-    fireEvent.change(within(k).getByLabelText(/^Satırlar/), { target: { value: dilimAdi.map((ad, i) => `${ad}\t${(i + 1) * 1000},00`).join("\n") } });
+    fireEvent.change(within(k).getByLabelText(/^Değerler/), { target: { value: dilimAdi.map((ad, i) => `${ad}\t${(i + 1) * 1000},00`).join("\n") } });
     expect(within(k).getByRole("table", { name: "Önizleme" })).toBeTruthy();
     expect(within(k).getAllByText("yok").length).toBe(2); // both are new rows
     expect(satirlar(t, "aaut-dilim")).toHaveLength(0); // the preview wrote nothing
-    fireEvent.click(within(k).getByRole("button", { name: "2 satırı kaydet" }));
+    fireEvent.click(within(k).getByRole("button", { name: "2 değeri kaydet" }));
     await waitFor(() => expect(satirlar(t, "aaut-dilim")).toHaveLength(2));
     expect(satirlar(t, "aaut-dilim")[0]!.a).toBe(`2027-01-01 – 2027-12-31 · ${dilimAdi[0]}`);
   });
@@ -135,8 +135,8 @@ describe("20-UB-05: TabloYanEditor", () => {
     ac(t, "kdv-oranlari");
     fireEvent.click(await screen.findByRole("button", { name: "Tarifenin tamamını yapıştır" }));
     const k = await screen.findByRole("region", { name: "Toplu yapıştır" });
-    fireEvent.change(within(k).getByLabelText(/^Satırlar/), { target: { value: "Genel KDV oranı\t22\nVar olmayan değer\t5" } });
-    fireEvent.click(within(k).getByRole("button", { name: "2 satırı kaydet" }));
+    fireEvent.change(within(k).getByLabelText(/^Değerler/), { target: { value: "Genel KDV oranı\t22\nVar olmayan değer\t5" } });
+    fireEvent.click(within(k).getByRole("button", { name: "2 değeri kaydet" }));
     expect(await within(k).findByRole("alert")).toBeTruthy();
     expect(satirlar(t, "kdv-oranlari")).toHaveLength(0);
   });

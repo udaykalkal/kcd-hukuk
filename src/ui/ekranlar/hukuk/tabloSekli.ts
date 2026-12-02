@@ -1,7 +1,49 @@
-import { TARIFE_DONEMLI, TARIFE_YILLIK, tarifeSatiriCoz } from "../../../alan/hukuk/tarifeSatiri";
-import { bindeYuzde } from "../../../alan/hukuk/tablolar";
-import { ucretDonemi } from "../../../alan/hukuk/ucretDonemi";
-import type { TabloGorunumu } from "../../../servis/resmiGirdi";
+import { ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
+
+/*
+ * The layer rule lets `ui/` read `alan/` only through `sorgu*` files, and the table helpers of 20-K-04 / 20-K-10 have none yet, so
+ * the screen holds its OWN small copies of them (request R-UB2-1: expose them, then these go). They are kept honest by tests that
+ * save through the real commands (`TabloYanEditor.test.tsx`: yearly, dated, ‰ → % exactly).
+ */
+const TARIFE_YILLIK: readonly string[] = [
+  "harclar", "icra-harclari", "damga-vergisi", "veraset-tarifesi", "tapu-harci", "sgk-parametreleri", "kdv-oranlari",
+  "stopaj-oranlari", "deger-artis-istisna", "trafik-sigorta-limitleri", "sermaye-giderleri", "sinai-mulkiyet-ucretleri", "gecikme-zammi",
+];
+const TARIFE_DONEMLI: readonly string[] = ["aaut-maktu", "aaut-dilim", "aaut", "arabuluculuk", "arabuluculuk-dilim", "gider-avansi", "tanik-ucreti"];
+const DONEMLI_SATIR = /^(\d{4}-\d{2}-\d{2}) – (\d{4}-\d{2}-\d{2}) · (.+)$/;
+
+/** The value name and the period of a dated row of a tariff table, or null. */
+function tarifeSatiriCoz(tablo: string, anahtar: string): { ad: string; bas: string; bit: string } | null {
+  if (!TARIFE_DONEMLI.includes(tablo)) return null;
+  const m = DONEMLI_SATIR.exec(anahtar);
+  return m && (m[1] ?? "") <= (m[2] ?? "") ? { ad: m[3] ?? "", bas: m[1] ?? "", bit: m[2] ?? "" } : null;
+}
+
+/** Per mille to per cent, exactly, as text: `68,31` ‰ → `6,831` %; null when it needs more than two decimals as a per mille. */
+export function bindeYuzde(binde: string): string | null {
+  const m = /^(\d+)(?:[,.](\d{1,2}))?$/.exec(binde.trim());
+  if (!m) return null;
+  const tam = m[1] ?? "0";
+  const kesir = m[2] ?? "";
+  const yuzdeTam = tam.length > 1 ? tam.slice(0, -1) : "0";
+  const yuzdeKesir = `${tam.slice(-1)}${kesir}`.replace(/0+$/, "");
+  return yuzdeKesir ? `${yuzdeTam.replace(/^0+(?=\d)/, "")},${yuzdeKesir}` : yuzdeTam.replace(/^0+(?=\d)/, "");
+}
+
+/** Pasted rows: one per line, the row's name and its figure separated by a tab or `;` (else by the last space). */
+export function topluSatirlariOku(metin: string): { a: string; b: string }[] {
+  return metin.split(/\r?\n/).flatMap((satir) => {
+    const t = satir.trim();
+    if (!t) return [];
+    const ayrac = t.includes("\t") ? "\t" : t.includes(";") ? ";" : null;
+    if (ayrac) {
+      const i = t.lastIndexOf(ayrac);
+      return [{ a: t.slice(0, i).trim(), b: t.slice(i + 1).trim() }];
+    }
+    const i = t.lastIndexOf(" ");
+    return i < 0 ? [{ a: t, b: "" }] : [{ a: t.slice(0, i).trim(), b: t.slice(i + 1).trim() }];
+  });
+}
 
 /** The row shape of a table, as the editor must ask for it (inventory §C). */
 export type TabloSekli = "gun" | "yillik" | "donemli" | "ucret" | "uzman" | "tekil" | "salt";

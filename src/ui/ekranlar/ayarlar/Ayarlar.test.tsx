@@ -103,7 +103,7 @@ describe("Ayarlar: the four pages", () => {
   it("Ofis: team, office profile, the Drive folders, the calendar and the office's tools", async () => {
     await ac();
     git(/Ofis/);
-    await waitFor(() => expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Toplu içe aktar"]));
+    await waitFor(() => expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Avukat onayları", "Toplu içe aktar"]));
     expect(kartlar()).toEqual(OFIS_KARTLARI);
     const drive = within(screen.getByRole("region", { name: "Drive" }));
     expect(drive.getByText("Yazılır")).toBeTruthy();
@@ -116,7 +116,7 @@ describe("Ayarlar: the four pages", () => {
     git(/Ofis/);
     await screen.findByRole("region", { name: "Ofis araçları" });
     await new Promise((r) => setTimeout(r, 20));
-    expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları"]);
+    expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Avukat onayları"]);
     expect(screen.queryByText("Toplu içe aktar")).toBeNull();
   });
 

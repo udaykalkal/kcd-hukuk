@@ -6,6 +6,7 @@ import { Anahtar, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
 import { kendiYazilir } from "../../../oturum/kayitSonucu";
+import { OfisOnayToplu } from "./OfisOnayToplu";
 
 const KALEMLER = onayKalemleri();
 
@@ -23,6 +24,8 @@ export function OfisOnaylari() {
   const [sorgu, setSorgu] = useState("");
   const [yalnizBekleyen, setYalnizBekleyen] = useState(false);
   const [sorulan, setSorulan] = useState<OnayKalemi | null>(null);
+  const [toplu, setToplu] = useState<{ baslik: string; idler: string[] } | null>(null);
+  const [sonuc, setSonuc] = useState("");
   const { harita, gecmis } = ofisOnayOku(o.magaza);
   const gorunum = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza) : null), [o.magaza]);
   const say = sayilar(KALEMLER, harita);
@@ -74,13 +77,15 @@ export function OfisOnaylari() {
           <div className="btn-row">
             <input className="input" type="search" aria-label="Hesap ara" placeholder="Hesap ara" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />
             <Anahtar etiket="Yalnız bekleyenler" acik={yalnizBekleyen} onDegis={setYalnizBekleyen} />
+            {yonetici && say.bekleyen > 0 ? <button type="button" className="btn primary" onClick={() => setToplu({ baslik: "Onaylanabilenlerin hepsi", idler: KALEMLER.filter((k) => !harita[k.id] || !onaylandiMi(harita, k.id)).map((k) => k.id) })}>Onaylanabilenlerin hepsini incele</button> : null}
           </div>
+          {sonuc ? <p className="ok-ileti" role="status">{sonuc}</p> : null}
           {gorunen.length === 0 ? <p className="small muted" role="status">Bu aramayla eşleşen hesap yok.</p> : null}
           {ONAY_GRUPLARI.map((g) => {
             const l = gorunen.filter((k) => k.grup === g);
             if (l.length === 0) return null;
             return (
-              <ListeKarti key={g} baslik={g} etiket={g}>
+              <ListeKarti key={g} baslik={g} etiket={g} bilgi={yonetici && l.some((k) => !onaylandiMi(harita, k.id)) ? <button type="button" className="btn link" aria-label={`${g}: hepsini incele`} onClick={() => setToplu({ baslik: g, idler: KALEMLER.filter((k) => k.grup === g && !onaylandiMi(harita, k.id)).map((k) => k.id) })}>Hepsini incele</button> : undefined}>
                 {l.map((k) => (
                   <ListeSatiri
                     key={k.id}
@@ -101,6 +106,7 @@ export function OfisOnaylari() {
             </ListeKarti>
           ) : null}
         </div>
+        {toplu ? <OfisOnayToplu baslik={toplu.baslik} idler={toplu.idler} onKapat={() => setToplu(null)} onBitti={(satir) => { setToplu(null); setSonuc(satir); }} /> : null}
         {sorulan ? (
           <Pencere
             baslik={sorulan.ad}

@@ -1,12 +1,11 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { bindeYuzde, topluSatirlariOku } from "../../../alan/hukuk/tablolar";
 import { BILIRKISI_MERCILERI } from "../../../servis/hesapla";
 import { vergiSatirAdi, resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
 import { Pencere, PencereAlt, Segment, Tablo, useToast } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
-import { bindeOnizleme, gunIsoya, kararVerenSatirlar, tabloSekli, yeniAnahtar, type TabloSekli } from "./tabloSekli";
+import { bindeOnizleme, bindeYuzde, topluSatirlariOku, gunIsoya, kararVerenSatirlar, tabloSekli, yeniAnahtar, type TabloSekli } from "./tabloSekli";
 
 type Birim = "yuzde" | "binde";
 const gg = (iso: string): string => iso.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3.$2.$1");
@@ -52,7 +51,7 @@ function YeniSatir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; sekil
       setHata(kayitSonucu(y)?.cumle ?? "Kaydedilemedi.");
       return;
     }
-    bildir({ metin: `${t.tanim.baslik}: satır eklendi.`, tur: "tamam" });
+    bildir({ metin: `${t.tanim.baslik}: değer eklendi.`, tur: "tamam" });
     setF((x) => ({ ...x, b: "", gun: "", dayanak: "" }));
     onKaydedildi();
   }
@@ -112,10 +111,10 @@ function TopluYapistir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; s
     setHata("");
     const y = await komut.calistir("resmiTabloTopluYaz", { tablo: t.tanim.ad, satirlar, ...(yuzdeVar && birim === "binde" ? { birim: "binde" as const } : {}) });
     if (!alindi(y)) {
-      setHata(kayitSonucu(y)?.cumle ?? "Kaydedilemedi; hiçbir satır yazılmadı.");
+      setHata(kayitSonucu(y)?.cumle ?? "Kaydedilemedi; hiçbir değer yazılmadı.");
       return;
     }
-    bildir({ metin: `${t.tanim.baslik}: ${satirlar.length} satır eklendi.`, tur: "tamam" });
+    bildir({ metin: `${t.tanim.baslik}: ${satirlar.length} değer eklendi.`, tur: "tamam" });
     setMetin("");
     setAcik(false);
     onKaydedildi();
@@ -131,7 +130,7 @@ function TopluYapistir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; s
           <label className="field">Bitiş<input className="input" type="date" min={bas} value={son} onChange={(e) => setSon(e.target.value)} /></label>
         </div>
       ) : null}
-      <label className="field">Satırlar (her satır: ad, boşluk veya sekme, tutar)<textarea className="textarea" rows={6} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder={sekil === "gun" ? "01.01.2027\t48,25" : "Sulh hukuk mahkemesi\t24.000,00"} /></label>
+      <label className="field">Değerler (alt alta; her biri: ad, boşluk veya sekme, tutar)<textarea className="textarea" rows={6} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder={sekil === "gun" ? "01.01.2027\t48,25" : "Sulh hukuk mahkemesi\t24.000,00"} /></label>
       {yuzdeVar ? <Segment etiket="Birim" tur="secim" secenekler={[{ id: "yuzde", ad: "%" }, { id: "binde", ad: "‰" }]} deger={birim} onDegis={(id) => setBirim(id as Birim)} /> : null}
       {onizleme.length > 0 ? (
         <Tablo ad={`onizleme-${t.tanim.ad}`} etiket="Önizleme" sutunlar={[
@@ -142,7 +141,7 @@ function TopluYapistir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; s
       ) : null}
       {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}
       <div className="btn-row">
-        <button type="button" className="btn primary" disabled={komut.calisiyor || satirlar.length === 0} onClick={() => void kaydet()}>{satirlar.length > 0 ? `${satirlar.length} satırı kaydet` : "Kaydet"}</button>
+        <button type="button" className="btn primary" disabled={komut.calisiyor || satirlar.length === 0} onClick={() => void kaydet()}>{satirlar.length > 0 ? `${satirlar.length} değeri kaydet` : "Kaydet"}</button>
         <button type="button" className="btn ghost" onClick={() => setAcik(false)}>Vazgeç</button>
       </div>
     </section>
@@ -201,17 +200,17 @@ export function TabloYanEditor({ tablo, gun, acik, onKapat, onKaydedildi }: { ta
   const siralı = [...t.satirlar].sort((a, b) => (t.tanim.tur === "oran" ? b.a.localeCompare(a.a) : 0));
   return (
     <Pencere baslik={t.tanim.baslik} kenar onKapat={onKapat} disKapatir={false} alt={<PencereAlt onVazgec={onKapat} vazgec="Kapat" />}>
-      {t.bozuk ? <p className="small hk-uyari" role="alert">Kayıtlı değer okunamadı; yeni bir satır eklenirse yerine yazılır.</p> : null}
+      {t.bozuk ? <p className="small hk-uyari" role="alert">Kayıtlı değer okunamadı; yeni bir değer eklenirse yerine yazılır.</p> : null}
       {sekil === "salt" ? <p className="small muted">Bu tablo programın kendi verisidir.</p> : (
         <>
           <div className="ty-ust">
-            <h3 className="ty-b">{gecmis ? "Geçmiş" : "Şimdiki satırlar"}</h3>
+            <h3 className="ty-b">{gecmis ? "Geçmiş" : "Şimdiki değerler"}</h3>
             {t.satirlar.length > 0 || t.gecmis.length > 0 ? (
               <AcilirMenu etiket="⋯" ad={`${t.tanim.baslik} işlemleri`} sinif="btn ghost sm ke-menu">
                 {(kapat) => (
                   <>
                     {t.satirlar.length > 0 ? <MenuOgesi ikon="check" onClick={() => { kapat(); void komut.calistir("resmiTabloGuncelIsaretle", { tablo: t.tanim.ad }); }}>Güncel olarak işaretle</MenuOgesi> : null}
-                    {t.gecmis.length > 0 ? <MenuOgesi ikon="hourglass" onClick={() => { kapat(); setGecmis(!gecmis); }}>{gecmis ? "Satırlar" : "Geçmiş"}</MenuOgesi> : null}
+                    {t.gecmis.length > 0 ? <MenuOgesi ikon="hourglass" onClick={() => { kapat(); setGecmis(!gecmis); }}>{gecmis ? "Değerler" : "Geçmiş"}</MenuOgesi> : null}
                   </>
                 )}
               </AcilirMenu>
@@ -222,7 +221,7 @@ export function TabloYanEditor({ tablo, gun, acik, onKapat, onKaydedildi }: { ta
           ) : t.satirlar.length === 0 ? (
             <p className="ty-bos">Henüz değer yok.</p>
           ) : (
-            <ul className="ty-liste" aria-label="Şimdiki satırlar">
+            <ul className="ty-liste" aria-label="Şimdiki değerler">
               {siralı.map((s) => <SatirDuzelt key={s.a} t={t} s={s} karar={karar.has(s.a)} onKaydedildi={onKaydedildi} />)}
             </ul>
           )}

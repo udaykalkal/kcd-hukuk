@@ -114,3 +114,5 @@
 .ty-deger .input { flex: 1; min-width: 0; }
 .ty-onizleme { margin: 0; color: var(--ink-2); }
 .ty-alt { margin: var(--s-4) 0 0; }
+.ot-neden { margin: var(--s-1) 0 0 calc(var(--s-3) + 16px); color: var(--ink-2); }
+.ot-metin { margin: var(--s-1) 0 0 calc(var(--s-3) + 16px); overflow-wrap: anywhere; }
