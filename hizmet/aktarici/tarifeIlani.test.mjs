@@ -27,11 +27,13 @@ const BASLIKLAR = {
   "Veraset ve İntikal Vergisi Kanunu Genel Tebliği": "Veraset ve İntikal Vergisi Kanunu Genel Tebliği (Sıra No: 70)",
   "Gider Avansı Tarifesi": "Gider Avansı Tarifesi",
   "Tanıklık Ücret Tarifesi": "Tanıklık Ücret Tarifesi",
-  "Gelir Vergisi Genel Tebliği": "Gelir Vergisi Genel Tebliği (Seri No: 340)",
+  "Gelir Vergisi Genel Tebliği": "Gelir Vergisi Genel Tebliği (Seri No:332)",
+  "Maktu Damga Vergisi ve Harç Tutarları Kararı": "2026 Yılında Motorlu Taşıtlar Vergisi Tutarlarına Uygulanacak Yeniden Değerleme Oranı, Her Bir Kağıttan Alınacak Damga Vergisine İlişkin Üst Sınıra Uygulanacak Yeniden Değerleme Oranı ile Maktu Damga Vergisi ve Harç Tutarlarının Yeniden Belirlenmesi Hakkında Karar",
+  "Türk Patent ve Marka Kurumu Ücret Tarifesi": "Türk Patent ve Marka Kurumunca 2026 Yılında Uygulanacak Ücret Tarifesine İlişkin Tebliğ (BİK/TÜRKPATENT: 2026/1)",
 };
 
 test("20-S-05: every family of the list is matched by its title and by nothing close to it", () => {
-  assert.equal(TARIFE_AILELERI.length, 9);
+  assert.equal(TARIFE_AILELERI.length, 11);
   for (const f of TARIFE_AILELERI) {
     assert.deepEqual(tarifeAilesi(BASLIKLAR[f.aile]).map((x) => x.aile), [f.aile], f.aile);
   }
