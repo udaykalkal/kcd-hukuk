@@ -24,7 +24,8 @@ describe("Yeni › Belge: the Tür list", () => {
     expect(screen.getAllByRole("button", { pressed: false }).filter((b) => b.classList.contains("tpl"))).toHaveLength(13);
     expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
     expect(screen.queryByText("Ofis şablonu")).toBeNull();
-    expect(screen.getByText(/Hiçbir iskelet yok/)).toBeTruthy();
+    // 19-F1-05 (point 9): a kind's description shows only on the chosen card, not under every card
+    expect(screen.queryByText(/Hiçbir iskelet yok/)).toBeNull();
   });
 
   it("an icra dosya shows only the kinds that apply to it", () => {

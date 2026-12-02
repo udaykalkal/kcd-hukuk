@@ -319,7 +319,8 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
     const t = await hazir();
     ac(t, "Belge", { dosya: "D-0001" });
     expect(screen.queryByText("Ofis şablonu")).toBeNull();
-    expect(screen.getByText(/Hiçbir iskelet yok/)).toBeTruthy();
+    // 19-F1-05 (point 9): a kind's description shows only on the chosen card, not under every card
+    expect(screen.queryByText(/Hiçbir iskelet yok/)).toBeNull();
     expect(screen.getByText("İsteğe bağlı. Boş bırakırsanız taslak dosyanın bilgileriyle başlar.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Taslağı başlat" }) as HTMLButtonElement).disabled).toBe(true);
     // 16-U-09b: the side of the client comes first on a dava file, nothing chosen for the lawyer

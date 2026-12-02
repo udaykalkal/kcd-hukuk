@@ -119,7 +119,7 @@ function BelgeAlanlari({ t, dosyaVar }: { t: Taslagi; dosyaVar: boolean }) {
             <div className="choices two">
               {t.ofisSablonlari.filter(x=>eslesir(x.ad)).map((x) => (
                 <button key={x.id} type="button" className="choice tpl" aria-pressed={t.sablonId === x.id} onClick={() => t.setSablonId(x.id)}>
-                  <span className="grow"><span className="t">{sablonAdi(x.dosyaAdi)}</span><span className="s">{[x.tur ? SABLON_TURLERI[x.tur] : "", tarihMetni(x.degisti)].filter(Boolean).join(" · ")}</span></span>
+                  <span className="grow"><span className="t">{sablonAdi(x.dosyaAdi)}</span>{t.sablonId === x.id ? <span className="s">{[x.tur ? SABLON_TURLERI[x.tur] : "", tarihMetni(x.degisti)].filter(Boolean).join(" · ")}</span> : null}</span>
                 </button>
               ))}
             </div>
@@ -134,7 +134,7 @@ function BelgeAlanlari({ t, dosyaVar }: { t: Taslagi; dosyaVar: boolean }) {
               <div className="choices two">
                 {turler.map((x) => (
                   <button key={x.id} type="button" className="choice tpl" aria-pressed={t.tur?.id === x.id} onClick={() => t.setTurAd(x.ad)}>
-                    <span className="grow"><span className="t">{x.ad}</span><span className="s">{x.kisa}</span></span>
+                    <span className="grow"><span className="t">{x.ad}</span>{t.tur?.id === x.id ? <span className="s">{x.kisa}</span> : null}</span>
                   </button>
                 ))}
               </div>
