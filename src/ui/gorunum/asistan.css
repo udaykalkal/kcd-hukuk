@@ -311,7 +311,9 @@
 
 /* 20-UA-01: a source mark of an answer opens the read source's name and the lines it stands for, under the answer, only when pressed */
 
-.ym-isaret { position: relative; display: inline; margin: 0; padding: 0 2px; border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: inherit; font-size: var(--fs-13); cursor: pointer; }
+.ym-isaret-kab { white-space: nowrap; }
+
+.ym-isaret { position: relative; display: inline; margin: 0; padding: 0 1px; border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: inherit; font-size: var(--fs-13); cursor: pointer; }
 
 .ym-isaret::after { content: ""; position: absolute; inset: -8px -4px; }
 

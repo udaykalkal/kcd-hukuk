@@ -19,14 +19,16 @@ function isaretli(metin: string, anahtar: string, bag: IsaretBagi | undefined): 
     if (!kimlikler.some((k) => bag.bilinen.has(k))) continue;
     const yer = m.index ?? 0;
     if (yer > son) cikti.push(metin.slice(son, yer));
-    cikti.push("[");
+    const parcalar: ReactNode[] = ["["];
     kimlikler.forEach((k, j) => {
-      if (j) cikti.push(", ");
-      cikti.push(bag.bilinen.has(k)
+      if (j) parcalar.push(", ");
+      parcalar.push(bag.bilinen.has(k)
         ? <button key={`${anahtar}-${n++}`} type="button" className="ym-isaret" aria-expanded={bag.acik === k} aria-label={`Kaynak ${k}`} onClick={() => bag.sec(k)}>{k}</button>
         : k);
     });
-    cikti.push("]");
+    parcalar.push("]");
+    // the brackets and the mark stay together on one line
+    cikti.push(<span key={`${anahtar}-g${n++}`} className="ym-isaret-kab">{parcalar}</span>);
     son = yer + m[0].length;
   }
   if (son < metin.length) cikti.push(metin.slice(son));
