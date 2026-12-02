@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        parca: [1, 2, 3, 4, 5, 6, 7, 8]
+        parca: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       TZ: Europe/Istanbul
     steps:
@@ -51,8 +51,8 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Birim testleri (${{ matrix.parca }}/8)
-        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "vitest run --shard=${{ matrix.parca }}/8"
+      - name: Birim testleri (${{ matrix.parca }}/12)
+        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "vitest run --shard=${{ matrix.parca }}/12"
 
   # The case-law machine's own tests. Ready-made packages only (nothing is built or run while installing); no identity token.
   arama:
