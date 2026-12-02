@@ -82,6 +82,12 @@ Interface font `--font-ui` (SF Pro / system), paper font `--font-paper`.
 buttons, and the named tones `--ton-*` for kinds and stages. Text colours are Apple's accessible variants (4.5:1, checked by
 `paletler.test.ts`). `araclar/renk.mjs` (part of `npm run kontrol`) fails on a hex colour outside `tokens.css`.
 
+**The side menu (release 2.20, decision D-2).** In the default palette (stored id `gokyuzu`) the rail is neutral: a light grey column, grey words, the chosen place a white tile
+with the accent's words, the logo a dark tile (in dark mode a black column with an accent tint on the chosen place and a white logo tile). The earlier saturated rail is the palette
+**Klasik mavi** (`data-palet="klasik"`), and `lagun`, `zumrut`, `alacakaranlik` keep their saturated rail exactly; `pudra` is untouched. A lawyer who stored a palette keeps it. The picker's
+entry for Klasik mavi is not in `ayarlar/tercih.ts` yet (the palette exists in CSS only). `paletKontrast.test.ts` checks every palette in light and dark; the default and Pudra meet 4.5:1, while
+the four saturated palettes keep two known weaker places as floors (light: white words on the rail's search field and a hovered place, 3.4 to 4.4:1; dark: the white logo mark on the accent tile, 1.99 to 3.65:1).
+
 ## 3. The shared components (`src/ui/ds/`, imported from `../../ds`)
 
 Props are as in the code; a `?` is optional. "See it" names a screen of the made-up office (`npm run sahte`, then
@@ -122,6 +128,11 @@ Props are as in the code; a `?` is optional. "See it" names a screen of the made
   `const goster = useToast(); goster({ metin, tur?: "bilgi" | "tamam" | "hata", eylem?: { ad, onClick } })`. It leaves after 5 s (12 s
   with an action) and at once on the next page; one at a time. A field error: `alanHataOzellikleri(id, hata)` on the field and
   `<AlanHatasi id hata />` under it. *No screen calls `useToast` or `AlanHatasi` yet.*
+- **`HesapCetveli`** — the one result of a calculator (release 2.20). `sonuc: HesapSonucu | HesapReddi` (from `servis/hesapSonuc.ts`), `ad?`, `karsi?: { ad, sonuc }` (a second scenario: the box "A · B · Fark" compares
+  the results), `eylemler?: { anahtar, ad, onClick?, ana?, devre? }[]` (drawn once each, in order; only the first `ana` is filled; none passed, none drawn), `yazdir?: { baslik, girdiler?, simdi }`, `yapiskan?` (on a phone a quiet fixed
+  pill with the main figure while it is out of view). It draws the main figure, at most three summary figures (any more as one quiet line), a ledger (No · Adım with its formula · Dayanak · Tutar), the tariff day once
+  ("avukat onayı bekliyor" in amber when a row waits), the temporary-figure note once, the basis and the warnings; a refusal is one calm line. Print is its own A4 sheet. See it: the made-up build's show page `?cetvel`. *The
+  calculator screens do not draw it yet.*
 - **`Anahtar`** (switch): `etiket`, `acik`, `onDegis`, `aciklama?`, `devre?`.
 - **Cards and rows:** `Bolum` (`baslik`, `eylemler?`, `etiket?`), `FormKarti` and `FormSatiri` (`etiket?`, `htmlFor?`, `not?`),
   `ListeKarti` and `ListeSatiri` (`ton`, `baslik`, `alt?`, `sag?`, `href?`, `onClick?` …) with `Kapsul` (a tone chip), `RakamKarti`

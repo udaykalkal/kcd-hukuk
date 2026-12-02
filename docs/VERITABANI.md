@@ -30,6 +30,7 @@ only with `KCD_DB_CANLI=1`. The code still knows the name `deneme`, which the te
 | `tabloDurum/yedek` | what is known about backups, restores and downloads |
 | `tabloDurum/acilan` | `{ json }`: the ids of the workbooks the relay opened itself (the new year's expense ledger, `masraf-<year>-<12 hex>`) with year, who and when. Only the route `masraf-defteri-ac` writes it, in the same commit that registers the ledger in the settings file; the allow-list of workbooks (`KCD_TABLOLAR`) accepts these ids besides the configured ones; the backup and the restore count them in |
 | `ekipFoto/<id>` | `{ foto }`: one team photo in its own record, as a small jpeg, png or webp data URL (at most 45,000 characters). `<id>` is `f` and the first 30 hex characters of the SHA-256 of the data URL (the relay makes it; the same picture always has the same id; ids of 8 to 40 letters, digits, `-`, `_` are read). A team row's photo cell then holds `foto:<id>`. Created by the relay when a picture is saved and by the administrator's move (`docs/MIMARI.md` §8); never overwritten, never removed (a replaced photo leaves its old record unreferenced); `GET /aktarici/foto/<id>` serves it, the backup carries it and the restore writes it back. While one team cell still holds an inline picture a cell may be long; after the last one is moved a team cell longer than 400 characters is refused |
+| `oranIzleme/durum` (+ `parcalar/<i>`) | the review store of the official-figure proposals (`oranDeposu.mjs`): one gzip JSON text cut into parts of up to 300,000 bytes (at most 16; the head document holds `adet` and a SHA-256 `ozet`), written with a version precondition so two writers never mix. Fields (`surum: 3`): `oneriler`, `eksikKaynaklar`, `yayinlar`, `adaylar` (what the readers read literally), `ilanlar` (gazette-index announcements, one per day and address), `ilanKararlari` (decisions on them), `reddedilenler` (the office-wide rejections, below), `sonDeneme` (the daily check's claim), `sonKontrol`, `asgariHata`, `hata`. It holds proposals and decisions, never a table figure: a figure becomes real only through the table writer. **It is not in the backup** and a restore does not touch it |
 | `gecmis/<id>` | one line per write: who, when, which file and tabs, which action, how many cells. No cell values |
 | `kota/<day>` | the day's write count |
 | `dosyalar`, `muvekkiller`, … | typed collections left by the trial import, which was removed on 28.11.2026. **No code reads or writes them** and they are not in the backup. They stay until the owner has them deleted |
@@ -80,13 +81,39 @@ up to 12 roles of up to 8 candidates; `id` is `[A-Za-z0-9_-]{1,40}`; `varsayilan
 `true` unless it says `false`. Only a yönetici writes it. The older form `{ "hizli": { "anahtar", "model" }, "ayrintili": { … } }` is read
 as two roles and is not rewritten by the program until the office saves the roles (`docs/MIMARI.md` §13.2).
 
+**Row keys of the tariff tables (release 2.20).** An official table that holds values by name keeps its old **undated row** `<ad>` and gains rows beside it, never
+instead of it: yearly `<yıl> · <ad>` (`2027 · Genel KDV oranı`) for the calendar-year tariffs and dated `<başlangıç> – <bitiş> · <ad>` (ISO days) for the tariffs that start
+on their publication day. The undated row is the fallback for every day before the first yearly or dated row of that name; nothing stored is rewritten and an old backup restores
+as before. The 13 yearly and 7 dated tables, the way a day picks a row and the two income-tax tables are in `docs/MIMARI.md` §15.3; who enters which row when is `docs/BAKIM.md` §13.
+Two dated rows of one value may not overlap (the entry is refused with `satir_var`). Rate tables (interest) are not changed: a row per day from which a rate holds.
+
+**Office-wide rejection of a proposal (`reddedilenler`).** In the review store above, `reddedilenler` is a list (at most 500, newest last) of
+`{ anahtar, tablo, a, b, alan?, bitis?, kaynak, kim, tarih, neden }`: who rejected which proposal, when and why (`neden` up to 500 characters). `anahtar` is the proposal's identity
+(`oneriAnahtari`, the same text on the relay and the page, or `aday|<tablo>|<satir.a>|<satir.b>` for a reader's literal candidate). A proposal whose key is on the list is
+hidden for every session and is not counted for a member; the same table with another day or figure is a new proposal. `red-geri-al` takes an entry out again. It replaces the browser-only
+"Yoksay" (`localStorage kcd.oran.yoksay`) as the record; nothing in the tables changes.
+
+**Typed rows of NOTLAR.** A row of the notes list is a plain note when its type column (`tur`) is empty or an ordinary word. Two prefixes make it a **record that happens to live in
+NOTLAR**; no column was added, no stored row is rewritten, an old backup restores as before, and an older program shows such a row as an ordinary note:
+
+| `tur` | What the row is |
+|---|---|
+| `hesap\|<json>` | a saved calculation and the table periods it read (below). `hesap\|[]` says the calculation read no table. |
+| `borclu-odeme\|<json>` | a debtor payment on an icra file (D-1): `{ "gun": "YYYY-MM-DD", "tutar": <kuruş>, "evre": "once" \| "sonra" \| "satis", "yer": "icra" \| "haricen", "not"?: text }`; the row's text begins "Borçlu ödemesi ·". It is **the file's record**, never income: Mali reads only the Gelir and Masraf tabs, so a debtor payment never reaches it. Only an icra file takes one; the day may not be later than today; the note is at most 200 characters and holds no T.C. number. It is created by the first save (`borcluOdemesiEkle`) and taken out like any note (`borcluOdemesiKaldir`, the row is kept in SİLİNENLER as for any note). |
+
+Neither kind is a note of the lawyers' writing: neither is handed to the assistant as the file's notes (`docs/GIZLILIK.md`), and the plain notes list of a file must leave both out.
+
+**The confirmations store.** A lawyer's yes beside a row the program holds as data is kept in the office settings (AYARLAR), one row per kind, the value a JSON text that maps an id to
+`{ "kim": name, "zaman": ISO time }`: `hukukiSatirOnayi` (the legal rows A1…A5 of the paper checker and B1…B10 of the drafting notes) and `tarifeGunuOnayi` (the tariff-day rows, one per table,
+`docs/MIMARI.md` §15.4). They are merged like `ofisOnay` (the office approval of a calculator): what two people wrote at about the same time is joined by id, and an id is taken out only on purpose (`cikar`). Written by the `avukatOnayiTopluYaz` command (one or many ids, each with the lawyer's name and the moment). With none stored the rows are exactly as the program ships
+them. A calculator's office approval (`ofisOnay`) of one of the 13 calculators changed in 2.20 does not count when it is older than 02.12.2026 (`docs/MIMARI.md` §15.7).
+
 **A saved calculation's period.** A calculation saved as a note (NOTLAR) can carry, in the note's type column (`tur`), the text
-`hesap|<json>` instead of the plain `not`: the JSON is a list of `{ "tablo", "gun", "alan"?, "bas", "bit"? }`, one per dated table the
+`hesap|<json>` instead of the plain `not`: the JSON is a list of `{ "tablo", "gun", "alan"?, "bas", "bit"?, "deger"? }`, one per dated table the
 calculation read (`gun`: the day asked, `bas` and `bit`: the row's period, all `YYYY-MM-DD`). It lets the program tell later that the
 table's period for that day has been replaced (`hesapDonemiEskidiMi`, `src/alan/hukuk/hesapDonemi.ts`). No column was added and no
 record rewritten; an old note keeps its plain type and reads as "unknown", never as stale. The note history shows such a note as "Hesap".
-The severance-ceiling calculator (Hukuk › Hesapla, `GenelHesap.tsx`) writes it when its result is saved to a file;
-other calculators save the plain `not`. The line "Yeni oranla karşılaştır" (`hukuk/EskiHesapSatiri.tsx`) exists, but no screen mounts it
+Since 2.20 one note format serves all 74 calculators (`hesapNotu`, `docs/MIMARI.md` §15.7) and each period carries the figure it read (`deger`), so a replaced single value is noticed too; the screens write it as they move onto it. Until a screen is moved it saves what it saved before. The line "Yeni oranla karşılaştır" (`hukuk/EskiHesapSatiri.tsx`) exists, but no screen mounts it
 yet, so a lawyer does not see it on a file's notes.
 
 ## 3. The write path
@@ -189,7 +216,11 @@ Left out: the old password and key tabs. Model keys are not in the database at a
 - Restore needs the day typed; it freezes writes, backs up the present state, writes, compares and unfreezes. EKİP,
   KLASÖRLER and TAKVİMLER stay as they are now; number ceilings never go down. Half done leaves maintenance on.
 - Surplus (older than 30 days beyond one a month for a year) is listed only.
-- Limit 5 MB per ZIP.
+- Limit 50 MB per ZIP (`ZIP_SINIRI`); the single-piece fallback route only up to 5 MB.
+- Two routes to Drive since 2.19.2: the resumable upload (the bytes go only into an address Google itself has just given the relay, `docs/MIMARI.md` §8), and, when that fails before a file
+  can exist, one piece. The record in `tabloDurum/yedek` (`son`, `sonBasarili`, `gecmis`) carries `ad`, `bayt`, `tablo`, `satir`, `dosyaId`, `durum` (`tamam`, `dogrulanamadi`, `basarisiz`), and since 2.19.2 also
+  `yol` (`oturumlu` or `tek-parca`), `oturumHatasi` (what the first route said when the second wrote the file), and for a failed one `hata`, `adim`, `http`, `oturumAnahtarlari` (names only),
+  `kimlikUzunlugu`, `oncekiAdim`, `oncekiHata`; `ikinciKopya` when the second copy is switched on. No value of an upload address is stored.
 
 Steps for people: `docs/BAKIM.md` §4.
 
