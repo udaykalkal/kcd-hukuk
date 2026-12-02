@@ -20,7 +20,7 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
   // the list as it stood when the window opened: a saved change must not drop files out from under the person
   const [liste] = useState(() => kayitlar.filter((r) => r.kayit && acikMi(r.durum ?? "")));
   const kapali = useState(() => kayitlar.length - liste.length)[0];
-  const [secili, setSecili] = useState<ReadonlySet<string>>(() => new Set(liste.map((r) => r.kayit as string)));
+  const [secili, setSecili] = useState<ReadonlySet<string>>(() => new Set());
   const [sorumlu, setSorumlu] = useState("");
   const [durum, setDurum] = useState("");
   const [acikIsler, setAcikIsler] = useState(true);
