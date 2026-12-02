@@ -68,7 +68,8 @@ describe("20-UB-03: the table line", () => {
   it("an administrator opens the table beside the calculation (the in-place editor)", async () => {
     const t = await bagli(true);
     ac(t, "kidem");
-    fireEvent.click((await screen.findAllByRole("button", { name: "Tabloyu düzelt" }))[0] as HTMLElement);
+    // the table the calculation waits for is named in the one waiting line; for an administrator its name opens the table
+    fireEvent.click(await screen.findByRole("button", { name: /^Kıdem tazminatı tavanı/ }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 });

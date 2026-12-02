@@ -127,6 +127,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const okumalar = sonuc.ok ? sonuc.okumalar : [];
   const tablolar = [...new Map(okumalar.map((r) => [r.tablo, r])).values()];
   const giy = giydirilmisAlani(h.id);
+  const okunmayan = h.tablolar.filter((ad) => !tablolar.some((r) => r.tablo === ad));
   const gor = tabloGoruntuleri(h, aktif.ui, hesapOkumaciHazirla(o.magaza, gun), gun);
   const cetvel = (
     <HesapCetveli
@@ -164,22 +165,23 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
         uygula={uygula}
         satirEkle={(ad, satirlar) => setAktif((g) => ({ ...g, listeler: { ...g.listeler, [ad]: [...(g.listeler[ad] ?? []).filter((r) => r.some((x) => x !== "")), ...satirlar] } }))}
       />
-      {h.tablolar.length > 0 ? (
+      {tablolar.length > 0 ? (
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
-          {h.tablolar.map((ad) => {
-            const r = tablolar.find((x) => x.tablo === ad);
-            return (
-              <p key={ad} className="hk-tablo small muted">
-                {tabloBasligi(ad)} · {r ? `${donemMetni(r)}${r.bas.startsWith("0001") ? "" : " dönemi"}` : "bu hesapta okunmadı"}
-                {yonetici ? <> · <button type="button" className="btn link" onClick={() => setDuzenle(ad)}>Tabloyu düzelt</button></> : null}
-              </p>
-            );
-          })}
+          {tablolar.map((r) => (
+            <p key={r.tablo} className="hk-tablo small muted">
+              {tabloBasligi(r.tablo)} · {donemMetni(r)}{r.bas.startsWith("0001") ? "" : " dönemi"}
+              {yonetici ? <> · <button type="button" className="btn link" onClick={() => setDuzenle(r.tablo)}>Tabloyu düzelt</button></> : null}
+            </p>
+          ))}
         </div>
       ) : null}
       {duzenle ? <TabloYanEditor tablo={duzenle} gun={gun} acik onKapat={() => setDuzenle(null)} onKaydedildi={() => setSurum((n) => n + 1)} /> : null}
       {(!sonuc.ok && sonuc.eksikTablo) || goster.gorunen.some((x) => x.tablo && !x.istege && gor[x.ad] === null && !(aktif.ui[x.ad] ?? "").trim()) ? (
-        <p className="hk-tablo hk-tablo-eksik small" role="status">Bu hesap bir resmî tabloyu bekliyor. <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button></p>
+        <p className="hk-tablo hk-tablo-eksik small" role="status">
+          Bu hesap bir resmî tabloyu bekliyor{okunmayan.length ? ": " : ". "}
+          {okunmayan.map((ad, i) => <span key={ad}>{i > 0 ? ", " : ""}{yonetici ? <button type="button" className="btn link" onClick={() => setDuzenle(ad)}>{tabloBasligi(ad)}</button> : tabloBasligi(ad)}</span>)}
+          {okunmayan.length ? " · " : null}<button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button>
+        </p>
       ) : null}
       <BekleyenOranUyarisi tablolar={h.tablolar} />
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
