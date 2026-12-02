@@ -9,6 +9,7 @@ import { UstSerit } from "./UstSerit";
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   bakimYaz(false);
 });
 
@@ -53,26 +54,47 @@ describe("the daily backup the first yönetici starts", () => {
     const yedek = yedekSahte({ saat });
     yedek.hata.al = "yedek_dogrulanamadi";
     await ac(true, yedek);
-    const uyari = await screen.findByRole("alert");
+    const uyari = await screen.findByRole("status");
     expect(uyari.textContent).toContain("Bugünkü yedek alınamadı");
     expect(uyari.textContent).toContain("uyuşmadı");
     expect(screen.getByRole("link", { name: "Veri ve bakım" }).getAttribute("href")).toBe("#ayarlar?g=veri");
     fireEvent.click(screen.getByRole("button", { name: "Uyarıyı kapat" }));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/Bugünkü yedek alınamadı/)).toBeNull();
     // a failed backup is not tried again and again the same day
     await gorunurOl();
     expect(yedek.cagri).toEqual(["al:otomatik"]);
+  });
+
+  it("19-AS-04: the line is quiet (not an alert), stays closed for the day it was closed, and returns the next day if the backup failed again", async () => {
+    const yedek = yedekSahte({ saat });
+    yedek.hata.al = "yedek_dogrulanamadi";
+    const t = await ac(true, yedek);
+    const satir = await screen.findByRole("status");
+    expect(satir.className).toContain("hata");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Uyarıyı kapat" }));
+    expect(screen.queryByText(/Bugünkü yedek alınamadı/)).toBeNull();
+    // the same day, looked at again, even after the page is opened anew: still closed
+    await gorunurOl();
+    t.r.unmount();
+    render(<OturumSaglayici oturum={t.o}><UstSerit saat={saat} /></OturumSaglayici>);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+    expect(screen.queryByText(/Bugünkü yedek alınamadı/)).toBeNull();
+    // the next Istanbul day it fails again: the line comes back
+    an = new Date("2026-11-24T07:00:00Z");
+    await gorunurOl();
+    await screen.findByText(/Bugünkü yedek alınamadı/);
   });
 
   it("with no connection it is tried again when the page is looked at", async () => {
     const yedek = yedekSahte({ saat });
     yedek.hata.al = "baglanti_yok";
     await ac(true, yedek);
-    await screen.findByRole("alert");
+    await screen.findByText(/Bugünkü yedek alınamadı/);
     delete yedek.hata.al;
     await gorunurOl();
     await waitFor(() => expect(yedek.cagri).toEqual(["al:otomatik", "al:otomatik"]));
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Bugünkü yedek alınamadı/)).toBeNull());
   });
 
   it("a host without backups shows and asks nothing", async () => {

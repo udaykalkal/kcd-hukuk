@@ -1,9 +1,24 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { bakimDinle, bakimOku } from "../../cekirdek/bakim";
 import { hataMetni } from "../../cekirdek/hata";
 import { bugun } from "../../cekirdek/tarih";
 import { useOturum } from "../kancalar";
 import { yedekUyarisiDinle, yedekUyarisiOku, yedekUyarisiYaz } from "./yedekUyari";
+
+const KAPALI_ANAHTAR = "kcd2:yedekUyarisiKapali";
+/** The day (Istanbul) on which the lawyer closed the backup line; the line stays closed for that day only. */
+const kapaliGun = (): string => {
+  try {
+    return localStorage.getItem(KAPALI_ANAHTAR) ?? "";
+  } catch {
+    return "";
+  }
+};
+const kapaliYaz = (gun: string): void => {
+  try {
+    localStorage.setItem(KAPALI_ANAHTAR, gun);
+  } catch { /* closed until the page is reloaded */ }
+};
 
 const BAK_MS = 10 * 60_000;
 const SAAT = () => new Date();
@@ -59,6 +74,15 @@ export function UstSerit({ saat = SAAT }: { saat?: () => Date }) {
   const bakim = useSyncExternalStore(bakimDinle, bakimOku, bakimOku);
   const uyari = useSyncExternalStore(yedekUyarisiDinle, yedekUyarisiOku, yedekUyarisiOku);
   useGunlukYedek(saat);
+  const [kapatilan, setKapatilan] = useState(kapaliGun);
+  // 19-AS-04: one quiet line, once per day: closed today it stays closed today, and comes back tomorrow if the backup failed again
+  const [gun, setGun] = useState(() => bugun(saat()));
+  useEffect(() => {
+    const yenile = () => setGun(bugun(saat()));
+    document.addEventListener("visibilitychange", yenile);
+    return () => document.removeEventListener("visibilitychange", yenile);
+  }, [saat]);
+  const gorunur = uyari !== "" && kapatilan !== gun;
   return (
     <>
       {bakim ? (
@@ -67,11 +91,11 @@ export function UstSerit({ saat = SAAT }: { saat?: () => Date }) {
           <button type="button" className="btn sm" onClick={() => void o.islem.baglan()}>Yeniden dene</button>
         </div>
       ) : null}
-      {uyari ? (
-        <div className="ust-serit hata" role="alert">
-          <span><b>Bugünkü yedek alınamadı.</b> {uyari} <a href="#ayarlar?g=veri">Veri ve bakım</a></span>
-          <button type="button" className="btn ghost sm" aria-label="Uyarıyı kapat" onClick={() => yedekUyarisiYaz("")}>Kapat</button>
-        </div>
+      {gorunur ? (
+        <p className="ust-serit hata" role="status">
+          <span>Bugünkü yedek alınamadı. {uyari} <a href="#ayarlar?g=veri">Veri ve bakım</a></span>
+          <button type="button" className="btn ghost sm" aria-label="Uyarıyı kapat" onClick={() => { kapaliYaz(gun); setKapatilan(gun); }}>×</button>
+        </p>
       ) : null}
     </>
   );
