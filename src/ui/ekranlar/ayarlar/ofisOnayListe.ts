@@ -1,10 +1,11 @@
 import { eksikRakamlar, onayKalemleri, onaylandiMi, type OnayHaritasi } from "../../../servis/ofisOnay";
+import { eskiOnayNedeni } from "../../../servis/hesapSonuc";
 
 /**
  * What a bulk approval would do with each id, for the list a person reads BEFORE the one confirmation. It mirrors the command's own
  * check (`ofisOnayTopluDenetle`, which the command runs again at the moment of writing; the command's answer is the one that counts).
- * The screen holds this copy because `ui/` may not import that file (layer rule); request R-UB2-1 asks for a `sorgu*` re-export, and
- * for the changed-calculator reason (`eskiOnayNedeni`), which is said here without its detail until then.
+ * The screen holds this copy because `ui/` may not import that file (layer rule; request R-UB2-1 asks for a `sorgu*` re-export of
+ * it); the changed-calculator reason is the core's own (`eskiOnayNedeni`, through the door `servis/hesapSonuc`).
  */
 export interface OnayOnizleme {
   id: string;
@@ -31,6 +32,6 @@ export function ofisOnayOnizleme(idler: readonly string[], harita: OnayHaritasi,
     if (onaysiz.length > 0) return { id, ad: k.ad, durum: "bekliyor", neden: `Önce şu hesapları onaylayın: ${onaysiz.map((p) => kalem(p)?.ad ?? p).join(", ")}.` };
     const eksik = eksikRakamlar(k, tabloVar);
     if (eksik.length > 0) return { id, ad: k.ad, durum: "bekliyor", neden: `Önce Resmî tablolar'a rakamı girin: ${eksik.map(tabloAdi).join(", ")}.` };
-    return { id, ad: k.ad, durum: "onaylanabilir", ...(harita[id] ? { neden: "2.20'de hesap değişti; önceki onay geçerli sayılmaz, yeniden onaylayın." } : {}) };
+    return { id, ad: k.ad, durum: "onaylanabilir", ...(eskiOnayNedeni(harita, id) ? { neden: eskiOnayNedeni(harita, id) as string } : {}) };
   });
 }

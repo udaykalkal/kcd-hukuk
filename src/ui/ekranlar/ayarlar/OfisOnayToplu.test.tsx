@@ -77,7 +77,7 @@ describe("20-UB-10: Ofis onayları in bulk", () => {
     const p = await ac(t);
     fireEvent.click(within(p).getByRole("button", { name: "Onaylanabilenlerin hepsini incele" }));
     const liste = await screen.findByRole("dialog", { name: "Onaylanabilenlerin hepsi" });
-    expect(liste.textContent).toMatch(/2\.20'de hesap değişti/);
+    expect(liste.textContent).toMatch(/2\.20'de hesap değişti: ev hapsi günleri/);
   });
 
   it("a lawyer who is not an administrator has no bulk entry", async () => {
