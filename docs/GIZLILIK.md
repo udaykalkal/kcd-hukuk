@@ -13,6 +13,7 @@ avukatları onaylar.
 | İçtihat araması ve büronun eklediği kararlar | büronun arama makinesi, Belçika |
 | Belgeler, şablonlar, **yedekler** | büronun Google Drive'ı |
 | Yedeklerin **ikinci kopyası** (yalnız büro açarsa; varsayılan kapalı) | büronun Google Cloud depolama kovası, Belçika (europe-west1) |
+| **Borçlu ödemeleri** (icra dosyasında, 2.20) | dosyanın notlar listesinde ayrı türde bir satır olarak, veritabanında; **dosyanın kaydıdır, büronun geliri değildir**, Mali'ye girmez |
 | Ekip fotoğrafları | programın veritabanı, Belçika; kendi kaydında durur, yalnız giriş yapmış üyelere gösterilir |
 | Takvim kayıtları (başlıklarında müvekkil adı olabilir) | Google Takvim |
 
@@ -32,6 +33,9 @@ Program büronun Drive'ına ve takvimine yöneticinin bir kez verdiği onayla er
 Yedek dosyası **büro kayıtlarının tamamını, müvekkil bilgileri dahil,** içerir. Büronun Drive'ındaki yedek klasörüne
 yazılır. Yapay zekâ anahtarları yedeğe girmez. Dosya parola ile korunmaz: klasöre erişen ya da dosyayı indiren herkes
 okuyabilir. Klasörün paylaşımını dar tutun; indirilen kopyayı güvenli yerde saklayın.
+
+Yedek Drive'a iki yoldan biriyle yazılır; ikisi de yalnız büronun kendi yedek klasörüne yeni dosya ekler, program hiçbir dosyayı silmez. Yedek alınamazsa ekran hangi adımda
+kaldığını söyler; yöneticinin gördüğü teknik satırda yalnız kod, adım, Google'ın durum numarası ve gerekirse yükleme adresindeki parametrelerin adları bulunur; hiçbir adres, anahtar, parola ya da müvekkil bilgisi bulunmaz.
 
 **İkinci kopya (kapalıdır).** Büro isterse, Drive'a yazılan ve doğrulanan aynı yedek dosyası bir de büronun Belçika'daki depolama kovasına
 yazılır. Dosyanın içeriği aynıdır: müvekkil bilgileri dahil, parolasız. Program oraya yalnız **yeni dosya ekleyebilir**; okuyamaz, üzerine yazamaz,
@@ -67,7 +71,7 @@ maskelenir. Maske kapalıysa adlar olduğu gibi gider.
 
 **Asistan dosya hakkında şunu bilir:** dosyanın konusu ve türü, müvekkilin dosyadaki sıfatı (dosyada yazılıysa: davacı, davalı vb.), açık süreler, gelecek duruşmalar, sonucu yazılmış geçmiş
 duruşmalar (son üçü, "Geçmiş duruşma" diye işaretli) ve bugünün tarihi. Dosyanın kayıtlı özeti, notları, açık görevleri ve
-klasördeki belgelerin ad listesi de gider; **müvekkile gidecek işlerde (e-posta ve Durum raporu) bunlar hiç gönderilmez**,
+klasördeki belgelerin ad listesi de gider (**not sayılmayanlar gitmez:** kaydedilmiş bir hesap ve bir borçlu ödemesi dosyanın notlar listesinde durur ama avukatın yazdığı not değildir; Asistan'a not olarak verilmez); **müvekkile gidecek işlerde (e-posta ve Durum raporu) bunlar hiç gönderilmez**,
 büro içi kayıt kodu da gönderilmez. Ücret tutarları gizlenir; ama sorunuza kendiniz bir tutar yazarsanız o gider.
 
 **Gizlenmeyenler:** adlar (maske kapalıysa), adresler, plaka, olayın anlatımı, mahkeme ve esas numarası ve metindeki diğer her şey.
@@ -88,6 +92,9 @@ bakılır; bu denemede sizin sorunuz, belgeniz ya da dosya bilgisi gitmez. Sonu�
 - İçtihat araması büronun kendi makinesine gider.
 - Resmî Gazete başlıkları ve (anahtar girilmişse) Merkez Bankası oranları sunucu tarafından okunur; büro verisi
   gönderilmez.
+- **Resmî oranların günlük kontrolü (2.20).** Giriş yapan herkesin günün ilk oturumunda program sunucuya kontrolü hatırlatır; sunucu son altı saatte kontrol yapılmışsa hiçbir şey okumaz.
+  Kontrol yalnız sunucunun bilinen resmî (`.gov.tr`) adreslerini okur; bir adres ya da bilgi almaz, hiçbir büro verisi gönderilmez; yeni bir hizmet ya da zamanlayıcı yoktur.
+  Hiçbir tablo kendiliğinden değişmez: bulunan her rakam bir **öneridir** ve bir kişi onaylayana kadar hesaplara girmez. Öneri satırını ve "N resmî oran önerisi" uyarısını yalnız yönetici görür.
 
 ## Bu bilgisayarda ne kalır
 
@@ -98,6 +105,8 @@ bakılır; bu denemede sizin sorunuz, belgeniz ya da dosya bilgisi gitmez. Sonu�
 - **Asistan sohbetleriniz**, yalnız sizin için, **şifrelenmiş** olarak. Her değişiklikten yaklaşık bir saniye sonra yazılır; hiçbir
   yere gönderilmez. Her konuşmanın son 30 mesajı, en çok 20 konuşma ve son mesajından sonra en çok 30 gün durur. Tarayıcı
   şifreleyemiyorsa hiçbir şey saklanmaz.
+- Yanıttaki **[B1]**, **[K1]** gibi kaynak işaretine basınca görünen alıntı için, Asistan'ın o yanıtta okuduğu belge metni yalnız sayfanın belleğinde tutulur; bu bilgisayara **yazılmaz**.
+  Sayfayı yenileyince eski yanıtlardaki işaretler düz yazı olarak kalır, alıntı gösterilmez.
 - Çıkış yapınca sohbetleriniz bu bilgisayarda kalır ve aynı kişi yeniden girince geri gelir; başka biri girerse onu görmez.
 - **Ortak bilgisayar** açıksa sohbet hiç saklanmaz; çıkışta bu program bu bilgisayara ne yazdıysa (anahtarlar dahil) silinir.
 - Bir sohbeti kaldırmak için o sohbette **/yeni** yazıp seçin: sohbet ekrandan gider ve bir an sonra bu bilgisayardan da silinir.
