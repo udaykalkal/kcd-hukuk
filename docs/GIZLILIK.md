@@ -106,7 +106,7 @@ bakılır; bu denemede sizin sorunuz, belgeniz ya da dosya bilgisi gitmez. Sonu�
   yere gönderilmez. Her konuşmanın son 30 mesajı, en çok 20 konuşma ve son mesajından sonra en çok 30 gün durur. Tarayıcı
   şifreleyemiyorsa hiçbir şey saklanmaz.
 - Yanıttaki **[B1]**, **[K1]** gibi kaynak işaretine basınca görünen alıntı için, Asistan'ın o yanıtta okuduğu belge metni yalnız sayfanın belleğinde tutulur; bu bilgisayara **yazılmaz**.
-  Sayfayı yenileyince eski yanıtlardaki işaretler düz yazı olarak kalır, alıntı gösterilmez.
+  Bu bilgisayarda yalnız belgenin **adı** kalır: sayfayı yenileyince alıntı metni gelmez.
 - Çıkış yapınca sohbetleriniz bu bilgisayarda kalır ve aynı kişi yeniden girince geri gelir; başka biri girerse onu görmez.
 - **Ortak bilgisayar** açıksa sohbet hiç saklanmaz; çıkışta bu program bu bilgisayara ne yazdıysa (anahtarlar dahil) silinir.
 - Bir sohbeti kaldırmak için o sohbette **/yeni** yazıp seçin: sohbet ekrandan gider ve bir an sonra bu bilgisayardan da silinir.
