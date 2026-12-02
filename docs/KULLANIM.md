@@ -47,10 +47,23 @@ Aynı kural tahsilat, masraf, anlaşma ve duruşma formlarında da geçerlidir: 
 
 Var olan bir dosyayı bulmak için ⌘K'ya basın ya da Dosyalar'da arayın.
 
-**Durum, aşama ve sorumlu**
-- Aşama çubuğunda bir adıma dokunun, onaylayın. Durum için dosyanın ⋯ menüsünde **Durumu değiştir**; kapatmak için **Kapat**.
-- **Sorumluyu değiştir** (⋯): yeni avukatı seçin; isterseniz öncekinin açık görev ve süreleri de geçer.
-- Müvekkil sayfasının ⋯ menüsünden **Aday yap**, **Aktif yap** ya da **Pasif yap**.
+**Dosyanın ⋯ menüsü (İşlemler)**
+
+Menü kısadır:
+- **Dosyayı düzenle…**: müvekkil, sorumlu avukat, büro ve durum tek pencerededir. Yalnız değiştirdiğiniz alanlar **Kaydet**'e basınca
+  yazılır. Müvekkili yazarak aratıp seçersiniz. Sorumluyu değiştirirseniz **Açık görev ve süreleri de geçsin** kutusu çıkar.
+  **Türünü değiştir…** (dava, icra…) pencerede ayrı küçük bir pencere açar; ilk açıldığında **Seçin** yazar, siz seçmeden düğme kapalıdır.
+- **Yazdır ▸**: **Müvekkil raporu** ve **Özeti yazdır**.
+- **Hesapla ▸**: dosyaya uygun hesaplar (varsa).
+- **Devam dosyası aç**: bu dosyanın devamı olan yeni bir dosya açar.
+- **Dosyayı birleştir**.
+- **Dosyayı kapat** (kırmızı): nedenini yazarsınız, kırmızı **Dosyayı kapat** düğmesine basarsınız; vazgeçmek için **Vazgeç**. Kapalı dosyada bu satır
+  **Yeniden aç** olur.
+- **Yanlış açılan dosyayı kaldır** (kırmızı): yanlışlıkla açılan dosyayı arşive alır; silmez.
+
+Telefonda Drive klasörü de bu menüdedir. Aşama çubuğunda bir adıma dokunun, onaylayın. Kapatma penceresi, dosyada açık iş varsa bunu
+yazar; dosyayı kapatmak o işleri kaldırmaz.
+- Müvekkil sayfasının ⋯ menüsünden **Aday yap**, **Aktif yap** ya da **Pasif yap**; kaldıran satır menünün en altındadır.
 
 Unutulan dosya kalmasın: Dosyalar › **İşi planlanmamış** süzgeci, gelecek duruşması, açık süresi ve görevi olmayan açık
 dosyaları gösterir.
@@ -63,13 +76,20 @@ dosyaları gösterir.
 ## 4. Şablondan belge yazmak
 
 1. Belgeler › **Şablonlar**. Büronun şablon klasöründeki dosyalar görünür.
-2. Üstten dosyayı seçin: taraflar ve konu oradan gelir.
-3. Şablonun yanında **Bununla yaz**. İsterseniz kısa talimat ekleyin.
-4. Programın bildiği alanlar dolar. Boş kalan yerler işaretlidir; **Alanlar** bölümünden doldurun.
-5. Yanıttaki öneriyi **Taslağa uygula** ile alın. Beğenmezseniz geri alın.
-6. Bitirmeden **Kontrol** listesine ve **Atıf kontrolü**'ne bakın.
-7. **Drive'a kaydet**. Kaydetmediğiniz taslak yalnız bu bilgisayarda durur; ortak bilgisayarda hiç saklanmaz.
-8. UYAP, e-posta ya da elden verdikten sonra **Sunuldu olarak işaretle**. Program kendisi göndermez.
+2. Şablonun yanında **Bununla yaz**'a basın: **Yeni belge** penceresi açılır.
+3. İsterseniz bir **Dosya** seçin: taraflar ve konu oradan gelir. **Şablon kullanımı** olarak **Asıl biçimi ve sabit dili koru** ya da
+   **Metinden serbest taslak oluştur**'u seçin; isterseniz **Kısa talimat** yazın. **Taslağı aç**'a basın.
+4. Taslak belge penceresinde açılır. Programın bildiği alanlar dolar; boş kalan yerler işaretlidir. Sağ panelde **Kontrol** sekmesinin
+   **Alanlar** bölümünden doldurun ve **Alanları metne uygula**'ya basın.
+5. Sağdaki **Asistan** sekmesinden yardım isteyebilirsiniz. Yanıtın altındaki **İmlece ekle** düğmesi metni imlecin yerine koyar; seçili bir
+   metni değiştiren yanıtlarda düğme **Taslağa uygula** der ve öncesini gösterir. İkisinde de **Geri al** ile geri alırsınız.
+6. Bitirmeden **Kontrol** sekmesindeki uyarılara, **İçtihat** sekmesindeki **Atıf kontrolü**'ne bakın.
+7. **Drive’a kaydet**. Kaydetmediğiniz taslak yalnız bu bilgisayarda durur; ortak bilgisayarda hiç saklanmaz.
+8. UYAP, e-posta ya da elden verdikten sonra ⋯ › **Sunuldu olarak işaretle**. Program kendisi göndermez.
+
+Belge penceresinde sağ panel dört sekmedir: **Asistan**, **İçtihat**, **Kontrol**, **Belge** (**Sürümler** ve **İş akışı** burada).
+⋯ menüsünde **İndir ▸** (Word, UYAP, PDF), **Yazdır**, **Başka dosyaya taşı**, **Sunuldu olarak işaretle** ve kırmızı **Taslağı sil** vardır.
+Sol üstteki **‹ dosya adı** bağlantısı sizi dosyaya geri götürür.
 
 Şablon klasörü görünmüyorsa yöneticiye söyleyin (Ayarlar › Ofis › Şablon klasörü).
 
@@ -110,7 +130,9 @@ Her yerde aynı kutu vardır.
 Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık süre ya da dosya özeti gibi, genel sohbette örnek sorular. Birine basınca o soru hemen gider.
 
 **Yanıt**
-- Yanıtın altında kaç belgenin okunduğu, hangi rolün (**Hızlı** ya da **Ayrıntılı**) yanıtladığı ve kaç saniye sürdüğü yazar.
+- Yanıtın altında kaç belgenin okunduğu, hangi rolün (büronun verdiği ad, örneğin **Hızlı** ya da **Ayrıntılı**) yanıtladığı ve kaç saniye sürdüğü yazar.
+  Rolün ilk modeli yanıt veremediyse büronun kendi listesindeki sıradaki model yanıtlar ve satırda **yedek model** yazar; yanıt yine de büronun
+  seçtiği modellerden gelmiştir.
   Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu da açıkça yazar.
 - **Kopyala** her yanıtta vardır. Taslak gibi yanıtlarda **Belge olarak aç**; dosyada **Nota kaydet**; tarih çıkaran görevde her tarihin
   yanında **Süre olarak ekle** (süre formunu doldurup açar; siz kaydedene kadar hiçbir şey yazılmaz).
