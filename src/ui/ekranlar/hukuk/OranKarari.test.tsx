@@ -64,12 +64,38 @@ describe("2.20.1: the decision sheet reads in a lawyer's words and has two butto
     ac(t, role([{ tablo: "yasal-faiz", a: "2026-07-01", b: 10.75, kaynak: "3095 m.2/2 · 31.12: %10.75 (2022-12-31)" }]).getir);
     const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
     const satir = (await within(dlg).findByText(/^Yasal faiz: /)).closest("li")!;
-    expect(satir.textContent).toContain("Yasal faiz: 01.07.2026'den itibaren %10,75");
+    expect(satir.textContent).toContain("Yasal faiz: 01.07.2026 tarihinden itibaren %10,75");
     expect(satir.textContent).not.toContain("(şimdi"); // no current value: no "şimdi"
     expect(within(satir).getByText("3095 sayılı Kanun")).toBeTruthy();
     expect(within(satir).getByText(/hesabı etkiler/)).toBeTruthy();
     expect(dlg.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|Kayıt yok|TP\.|m\.2\/2|EVDS|Yeni:/);
     expect(ayarlar(t).length).toBe(once);
+  });
+
+  it("ONE filled button in the window: Hepsini kaydet; every line's Kaydet is the tinted one, past periods included", async () => {
+    const t = await hazir();
+    const gecmis = [2023, 2024].map((y) => ({ tablo: "ticari-avans", a: `${y}-01-01`, b: 20 + y - 2023, kaynak: "TCMB EVDS" }));
+    ac(t, role([TAVAN(0), TAVAN(1), TAVAN(2)], { gecmisDonemler: [{ tablo: "ticari-avans", adet: 2, satirlar: gecmis }] }).getir);
+    const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
+    await within(dlg).findByRole("button", { name: "Hepsini kaydet (3)" });
+    fireEvent.click(within(dlg).getByText("Geçmiş dönemler (2)"));
+    await within(dlg).findByRole("button", { name: "Hepsini kaydet (2)" });
+    const dolu = [...dlg.querySelectorAll("button.primary")].map((b) => b.textContent);
+    expect(dolu).toEqual(["Hepsini kaydet (3)"]);
+  });
+
+  it("under a table heading the sentence does not repeat the table's name; with one table (no heading) and in the confirmation it starts with it", async () => {
+    const t = await hazir();
+    ac(t, role([TAVAN(0), { tablo: "yasal-faiz", a: "2026-07-01", b: 10.75, kaynak: "3095 m.2/2" }]).getir);
+    const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
+    await within(dlg).findByText("Ticari avans faizi", { selector: "h3" });
+    const cumleler = [...dlg.querySelectorAll("li.ok-satir .ok-c")].map((c) => c.textContent);
+    expect(cumleler[0]).toMatch(/^01\.01\.2027 tarihinden itibaren %40/);
+    expect(cumleler[1]).toMatch(/^01\.07\.2026 tarihinden itibaren %10,75/);
+    fireEvent.click(within(dlg).getByRole("button", { name: "Hepsini kaydet (2)" }));
+    const onay = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
+    expect(onay.textContent).toMatch(/Ticari avans faizi: 01\.01\.2027 tarihinden itibaren %40/);
+    expect(onay.textContent).toMatch(/Yasal faiz: 01\.07\.2026 tarihinden itibaren %10,75/);
   });
 
   it("with a current value the sentence says (şimdi …)", async () => {
@@ -78,7 +104,7 @@ describe("2.20.1: the decision sheet reads in a lawyer's words and has two butto
     ac(t, role([{ tablo: "ticari-avans", a: "2027-01-01", b: 48.25, kaynak: "TCMB EVDS · TP.X" }]).getir);
     const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
     const satir = (await within(dlg).findByText(/^Ticari avans faizi: /)).closest("li")!;
-    expect(satir.textContent).toMatch(/01\.01\.2027'den itibaren %48,25 \(şimdi %37(,00)?\)/);
+    expect(satir.textContent).toMatch(/01\.01\.2027 tarihinden itibaren %48,25 \(şimdi %37(,00)?\)/);
   });
 
   it("the two buttons are Kaydet and Yanlış on every line, in that order, and no other action word is on the sheet", async () => {
@@ -101,7 +127,7 @@ describe("2.20.1: the decision sheet reads in a lawyer's words and has two butto
     const j = JSON.parse(String(ayarlar(t).find((r) => r[0] === "resmiTablo.ticari-avans")?.[1]));
     expect(j.satirlar).toEqual([{ a: "2027-01-01", b: 40000 }]);
     expect(j.gecmis[0].ne).toMatch(/TCMB EVDS/);
-    await waitFor(() => expect(dialog().textContent).not.toMatch(/01\.01\.2027'den itibaren %40(?!\d)/));
+    await waitFor(() => expect(dialog().textContent).not.toMatch(/01\.01\.2027 tarihinden itibaren %40(?!\d)/));
     expect(await screen.findByText("Kaydedildi")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Geri al" })).toBeNull(); // no command removes a saved row: no undo is offered
   });
@@ -144,10 +170,10 @@ describe("2.20.1: the decision sheet reads in a lawyer's words and has two butto
     await waitFor(() => expect(r.red).toEqual([{ anahtar: anahtar(TAVAN(0)), neden: "" }]));
     expect(await screen.findByText(/Yanlış olarak işaretlendi/)).toBeTruthy();
     expect(satirYazildi(t, "ticari-avans")).toBe(false);
-    expect(dialog().textContent).not.toMatch(/01\.01\.2027'den itibaren %40(?!\d)/);
+    expect(dialog().textContent).not.toMatch(/01\.01\.2027 tarihinden itibaren %40(?!\d)/);
     fireEvent.click(screen.getByRole("button", { name: "Geri al" }));
     await waitFor(() => expect(r.red).toEqual([]));
-    await waitFor(() => expect(dialog().textContent).toMatch(/01\.01\.2027'den itibaren %40(?!\d)/));
+    await waitFor(() => expect(dialog().textContent).toMatch(/01\.01\.2027 tarihinden itibaren %40(?!\d)/));
   });
 
   it("a proposal the publisher replaced meanwhile is refused with the reason, nothing written", async () => {
@@ -179,7 +205,7 @@ describe("2.20.1: Hepsini kaydet", () => {
     fireEvent.click(within(dlg).getByRole("button", { name: "Hepsini kaydet (12)" }));
     const onay = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
     expect(onay.querySelectorAll("li")).toHaveLength(12);
-    expect(onay.textContent).toMatch(/Ticari avans faizi: 01\.01\.2027'den itibaren %40/);
+    expect(onay.textContent).toMatch(/Ticari avans faizi: 01\.01\.2027 tarihinden itibaren %40/);
     expect(within(onay).getByRole("button", { name: "Vazgeç" })).toBeTruthy();
     expect(ayarlar(t).length).toBe(once); // listed, nothing written yet
     fireEvent.click(within(onay).getByRole("button", { name: "12 öneriyi kaydet" }));

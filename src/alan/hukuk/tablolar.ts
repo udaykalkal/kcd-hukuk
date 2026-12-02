@@ -470,6 +470,18 @@ function ekleCakismasi(t: TabloTanimi, mevcut: readonly ResmiSatir[], a: string)
   return null;
 }
 
+/**
+ * The notice a lawyer reads after one saved figure: the table and the figure ("Ticari avans faizi kaydedildi · 01.01.2027 tarihinden
+ * itibaren %48,25"). A table of dated rates says the day; any other says the name of the figure. Never "satır".
+ */
+function bildirim(t: TabloTanimi, fiil: string, g: { a: string; b: string }): string {
+  const s = satirKontrol(t, g);
+  if (hata(s)) return `${t.baslik} ${fiil}`;
+  if (t.tur !== "oran") return `${t.baslik} ${fiil} · ${s.goster}`;
+  const [gun, deger] = s.goster.split(" · ");
+  return `${t.baslik} ${fiil} · ${gun} tarihinden itibaren ${deger}`;
+}
+
 /** A table as a series of commands changes it: the rows and the history, in memory, before they are written. */
 interface TabloDurumu {
   satirlar: ResmiSatir[];
@@ -493,7 +505,7 @@ export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: st
   if (hataT(x)) return x;
   const yeni = ekleUygula(ctx, x.t, x.r, g);
   if ("durum" in yeni) return yeni;
-  return yaz(ctx, g.komutId, "Resmî tabloya satır eklendi", x.t, { satirlar: yeni.satirlar, elle: x.r.elle, gecmis: yeni.gecmis }, `Resmî tabloya satır eklendi · ${x.t.baslik}`);
+  return yaz(ctx, g.komutId, "Resmî tabloya değer eklendi", x.t, { satirlar: yeni.satirlar, elle: x.r.elle, gecmis: yeni.gecmis }, bildirim(x.t, "kaydedildi", g));
 }
 
 /** Corrects one row of a table in memory (the checks of `resmiTabloSatirDuzelt`). */
@@ -533,7 +545,7 @@ export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: 
   if (hataT(x)) return x;
   const yeni = duzeltUygula(ctx, x.t, x.r, g);
   if ("durum" in yeni) return yeni;
-  return yaz(ctx, g.komutId, "Resmî tablo satırı düzeltildi", x.t, { satirlar: yeni.satirlar, elle: x.r.elle, gecmis: yeni.gecmis }, `Resmî tablo satırı düzeltildi · ${x.t.baslik}`);
+  return yaz(ctx, g.komutId, "Resmî tablo değeri düzeltildi", x.t, { satirlar: yeni.satirlar, elle: x.r.elle, gecmis: yeni.gecmis }, bildirim(x.t, "düzeltildi", g));
 }
 
 export function resmiTabloGuncelIsaretle(ctx: Baglam, g: { komutId: string; tablo: string }): KomutSonuc {
@@ -622,7 +634,7 @@ export function resmiTabloTopluYaz(ctx: Baglam, g: { komutId: string; tablo: str
     yeniGecmis.unshift({ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Eklendi: ${s.goster}`, g.kaynak) });
   }
   if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
-  return yaz(ctx, g.komutId, "Resmî tabloya satırlar eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [...yeniGecmis, ...x.r.gecmis] }, `Resmî tabloya ${g.satirlar.length} satır eklendi · ${x.t.baslik}`);
+  return yaz(ctx, g.komutId, "Resmî tabloya değerler eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [...yeniGecmis, ...x.r.gecmis] }, `${g.satirlar.length} değer kaydedildi · ${x.t.baslik}`);
 }
 
 // ---------------------------------------------------------------- bulk approval of proposals (20-K-13)

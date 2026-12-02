@@ -26,11 +26,11 @@ export function yazilanDeger(metin: string, yuzde: boolean): { b: string } | { h
  * words, "N hesabı etkiler"), and two buttons, Kaydet and Yanlış, in the same place on every line. The new figure inside the
  * sentence is the field: tap it, type another figure; Esc or emptying brings the proposed figure back; Kaydet then saves the typed one.
  */
-export function KararSatiriGorunumu({ s, mesgul, kaydet, yanlis }: { s: KararSatiri; mesgul: boolean; kaydet: (s: KararSatiri, b?: string) => void; yanlis: (s: KararSatiri) => void }) {
+export function KararSatiriGorunumu({ s, mesgul, kaydet, yanlis, adsiz = false }: { s: KararSatiri; mesgul: boolean; adsiz?: boolean; kaydet: (s: KararSatiri, b?: string) => void; yanlis: (s: KararSatiri) => void }) {
   const [duz, setDuz] = useState<string | null>(null);
   const [girilen, setGirilen] = useState<string | null>(null);
   const yuzde = s.yeni.startsWith("%");
-  const c = kararCumlesi(s);
+  const c = kararCumlesi(s, !adsiz);
   const ad = `${s.tabloBaslik} ${s.donem}`;
   const hata = duz !== null && duz.trim() !== "" ? ("hata" in yazilanDeger(duz, yuzde) ? (yazilanDeger(duz, yuzde) as { hata: string }).hata : "") : girilen !== null && "hata" in yazilanDeger(girilen, yuzde) ? (yazilanDeger(girilen, yuzde) as { hata: string }).hata : "";
   const gosterilen = girilen === null ? c.yeni : `${yuzde ? "%" : ""}${girilen.replace(/^%\s*/, "")}`;
@@ -85,7 +85,7 @@ export function KararSatiriGorunumu({ s, mesgul, kaydet, yanlis }: { s: KararSat
         {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}
       </div>
       <div className="ok-dugme">
-        <button type="button" className="btn sm primary" disabled={mesgul || hata !== ""} aria-label={`Kaydet · ${ad}`} onMouseDown={(e) => { if (duz !== null) e.preventDefault(); }} onClick={yaz}>Kaydet</button>
+        <button type="button" className="btn sm" disabled={mesgul || hata !== ""} aria-label={`Kaydet · ${ad}`} onMouseDown={(e) => { if (duz !== null) e.preventDefault(); }} onClick={yaz}>Kaydet</button>
         <button type="button" className="btn ghost sm" disabled={mesgul} aria-label={`Yanlış · ${ad}`} onClick={() => yanlis(s)}>Yanlış</button>
       </div>
     </li>

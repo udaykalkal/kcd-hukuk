@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { ikiHaftaIcindeMi, oranTamCoz } from "./oranIstemci";
-import { kararGrupla, kararListesi, kaynakAdi, sonucSatiri } from "./kararListesi";
+import { kararCumlesi, kararGrupla, kararListesi, kaynakAdi, sonucSatiri } from "./kararListesi";
 
 const g = (ad: string, satirlar: TabloGorunumu["satirlar"] = []): TabloGorunumu => {
   const tanim = RESMI_TABLOLAR.find((t) => t.ad === ad)!;
@@ -98,5 +98,19 @@ describe("2.20.1: a decided proposal stays gone only while the table holds a row
   it("the save was taken back (the row is gone): the proposal waits again", () => {
     const anahtar = kararListesi(tam({ oneriler: [oneri] }), gorunum)[0]!.anahtar;
     expect(kararListesi(tam({ oneriler: [oneri], islenenler: [karar(anahtar)] }), gorunum)).toHaveLength(1);
+  });
+});
+
+describe("2.20.1: the sentence", () => {
+  const x = (donem: string) => ({ tabloBaslik: "Ticari avans faizi", donem, eski: "%37,00", yeni: "%48,25" });
+  it("never glues a suffix to a date: 2026 and 2027 both say tarihinden", () => {
+    for (const d of ["01.07.2026", "01.01.2027", "01.01.2023"]) {
+      expect(kararCumlesi(x(d)).duz).toBe(`Ticari avans faizi: ${d} tarihinden itibaren %48,25 (şimdi %37,00)`);
+      expect(kararCumlesi(x(d)).duz).not.toMatch(/\d'(d[ae]n|[ae])\b/);
+    }
+  });
+  it("under a table heading the name is left out; without one it starts the sentence", () => {
+    expect(kararCumlesi(x("01.01.2027"), false).duz).toBe("01.01.2027 tarihinden itibaren %48,25 (şimdi %37,00)");
+    expect(kararCumlesi({ ...x("01.01.2027"), eski: "Kayıt yok" }).duz).toBe("Ticari avans faizi: 01.01.2027 tarihinden itibaren %48,25");
   });
 });

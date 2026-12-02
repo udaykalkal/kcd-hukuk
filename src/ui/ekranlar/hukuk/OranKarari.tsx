@@ -187,7 +187,7 @@ function KararPenceresi({ kapat, tablo, getir }: { kapat: () => void; tablo: str
 
   // ------------------------------------------------------------------ the list
   const gruplar = kararGrupla(bekleyenler, "tablo");
-  const satir = (s: KararSatiri) => <KararSatiriGorunumu key={s.anahtar} s={s} mesgul={mesgul || komut.calisiyor} kaydet={(x, b) => void kaydet(x, b)} yanlis={(x) => void yanlis(x)} />;
+  const satir = (s: KararSatiri, adsiz = false) => <KararSatiriGorunumu key={s.anahtar} adsiz={adsiz} s={s} mesgul={mesgul || komut.calisiyor} kaydet={(x, b) => void kaydet(x, b)} yanlis={(x) => void yanlis(x)} />;
   const altSatir = son ? (
     <p className="ok-son" role="status">
       {son.metin}
@@ -209,7 +209,7 @@ function KararPenceresi({ kapat, tablo, getir }: { kapat: () => void; tablo: str
       {gruplar.map((g) => (
         <section key={g.anahtar} className="ok-grup" aria-label={g.baslik}>
           {gruplar.length > 1 ? <h3 className="ok-gb">{g.baslik}<span className="muted"> · {g.satirlar.length}</span></h3> : null}
-          <ul className="ok-liste">{g.satirlar.map(satir)}</ul>
+          <ul className="ok-liste">{g.satirlar.map((x) => satir(x, gruplar.length > 1))}</ul>
         </section>
       ))}
       {gecmisler.length > 0 ? (
@@ -218,9 +218,9 @@ function KararPenceresi({ kapat, tablo, getir }: { kapat: () => void; tablo: str
             <summary onClick={(e) => { e.preventDefault(); setGecmisAcik(!gecmisAcik); }}>Geçmiş dönemler ({gecmisler.length})</summary>
             {gecmisAcik ? (
               <>
-                {gecmisler.length > 1 ? <div className="ok-ust"><button type="button" className="btn primary" disabled={mesgul} onClick={() => topluAc(gecmisler)}>Hepsini kaydet ({gecmisler.length})</button></div> : null}
+                {gecmisler.length > 1 ? <div className="ok-ust"><button type="button" className="btn" disabled={mesgul} onClick={() => topluAc(gecmisler)}>Hepsini kaydet ({gecmisler.length})</button></div> : null}
                 {kararGrupla(gecmisler, "tablo").map((g) => (
-                  <ul key={g.anahtar} className="ok-liste">{g.satirlar.map(satir)}</ul>
+                  <ul key={g.anahtar} className="ok-liste">{g.satirlar.map((x) => satir(x))}</ul>
                 ))}
               </>
             ) : null}

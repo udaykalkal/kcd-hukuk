@@ -134,14 +134,15 @@ const binlik = (d: string): string => d.replace(/^(\d{4,})(,\d+)?(?=\s|$)/, (_, 
 
 /**
  * One proposal as ONE sentence a lawyer reads without knowing the system (2.20.1):
- * `<Tablo>: <gg.aa.yyyy>'den itibaren <yeni> (şimdi <eski>)`; with no current value the bracket is left out. A row named by a period
+ * `<Tablo>: <gg.aa.yyyy> tarihinden itibaren <yeni> (şimdi <eski>)`; with no current value the bracket is left out. A row named by a period
  * ("01.01.2027 – 30.06.2027") or a year ("2027 · 1. dilim oranı") says `<Tablo>: <dönem> için …`. The new figure is its own part, so the
  * sheet can make it the field a lawyer taps to correct it. Never an ISO day, never a raw source string.
  */
-export function kararCumlesi(s: Pick<KararSatiri, "tabloBaslik" | "donem" | "eski" | "yeni">): { bas: string; yeni: string; son: string; duz: string } {
+export function kararCumlesi(s: Pick<KararSatiri, "tabloBaslik" | "donem" | "eski" | "yeni">, adli = true): { bas: string; yeni: string; son: string; duz: string } {
   const donem = s.donem.replace(/ \| /g, " · ");
   const gunMu = /^\d{2}\.\d{2}\.\d{4}$/.test(donem);
-  const bas = `${s.tabloBaslik}: ${gunMu ? `${donem}'den itibaren ` : `${donem} için `}`;
+  // never a suffix glued to a date ("2026'den" is wrong, 2026 takes -dan): "tarihinden itibaren". Under a table heading the name is left out.
+  const bas = `${adli ? `${s.tabloBaslik}: ` : ""}${gunMu ? `${donem} tarihinden itibaren ` : `${donem} için `}`;
   const yeni = binlik(s.yeni);
   const son = s.eski === "Kayıt yok" ? "" : ` (şimdi ${binlik(s.eski)})`;
   return { bas, yeni, son, duz: `${bas}${yeni}${son}` };

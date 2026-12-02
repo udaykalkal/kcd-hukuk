@@ -149,7 +149,7 @@
 .ok-satir { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); align-items: start; }
 .ok-cumle { grid-column: 1; min-width: 0; }
 .ok-c { margin: 0; overflow-wrap: anywhere; line-height: 28px; }
-.ok-dugme { grid-column: 2; grid-row: 1; display: flex; gap: var(--s-2); align-items: center; justify-self: end; flex-wrap: nowrap; }
+.ok-dugme { grid-column: 2; grid-row: 1; display: flex; gap: var(--s-1); align-items: center; justify-self: end; flex-wrap: nowrap; }
 .btn.link.ok-deger { font: inherit; height: auto; min-height: 0; text-decoration: none; font-weight: var(--w-600); color: var(--accent, var(--ink)); background: transparent; border: 0; border-bottom: 1px dashed currentColor; padding: 0; cursor: text; }
 .btn.link.ok-deger.degisti { background: var(--tint, transparent); }
 .ok-alan { display: inline-block; width: 9ch; min-height: 0; height: 28px; padding: 0 var(--s-2); vertical-align: baseline; }
@@ -167,3 +167,5 @@
   .ok-satir { grid-template-columns: minmax(0, 1fr); }
   .ok-dugme { grid-column: 1; grid-row: 2; justify-self: start; margin-top: var(--s-2); }
 }
+/* 2.20.1: the decision sheet is as wide as the screen allows (up to 600 px), so a sentence with its figure stays on one line */
+@media (min-width: 900px) { .scrim.scrim-kenar > .cmd.pencere-kenar.ok-pencere { width: min(600px, 100%); } }
