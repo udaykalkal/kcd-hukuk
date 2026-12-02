@@ -29,7 +29,7 @@
 
 .dw-paper-wrap { flex: 1; min-width: 0; overflow: auto; padding: var(--s-6) var(--s-5) var(--s-10); }
 
-.paper { max-width: 760px; margin: 0 auto; background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-sm); box-shadow: var(--shadow-paper); padding: 64px 72px; font-size: var(--fs-paper); line-height: 1.75; color: var(--ink); min-height: 600px; }
+.paper { max-width: 760px; margin: 0 auto; background: color-mix(in srgb, var(--surface) 95%, var(--warn-fill)); border: var(--hair) solid var(--line); border-radius: var(--r-sm); box-shadow: var(--shadow-paper); padding: 64px 72px; font-size: var(--fs-paper); line-height: 1.75; color: var(--ink); min-height: 600px; }
 
 .paper:focus { outline: none; box-shadow: var(--shadow-paper), 0 0 0 2px var(--accent-wash); }
 

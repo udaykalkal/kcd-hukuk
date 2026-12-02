@@ -49,10 +49,10 @@ describe("editor layout: the paper is the hero", () => {
     expect(pencere.firstElementChild?.classList.contains("bw-h")).toBe(true);
   });
 
-  it("the header keeps one row: Drive’a kaydet and ⋯ only; İndir, Yazdır, İçtihat live in ⋯", async () => {
+  it("the header keeps one row: Drive’a kaydet, İndir and ⋯; Yazdır and İçtihat live in ⋯", async () => {
     await ac();
     const dugmeler = [...document.querySelectorAll(".bw-acts > button")].map((b) => b.textContent);
-    expect(dugmeler.filter(Boolean)).toEqual(["Drive’a kaydet", "⋯"]);
+    expect(dugmeler.filter(Boolean)).toEqual(["Drive’a kaydet", "İndir", "⋯"]);
     expect(kural(".bw .bw-h")).toContain("flex-wrap: nowrap");
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     const adlar = screen.getAllByRole("menuitem").map((m) => m.textContent);
@@ -192,7 +192,7 @@ describe("19-UA-03 the document window's panel and menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     const menu = screen.getByRole("menu");
     const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => (x.getAttribute("role") === "separator" ? "|" : x.textContent));
-    expect(sira).toEqual(["İndir", "Yazdır", "|", "Adı değiştir", "Başka dosyaya taşı", "Belge işlemleri", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
+    expect(sira).toEqual(["Yazdır", "|", "Adı değiştir", "Başka dosyaya taşı", "Belge işlemleri", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
   });
 });
 

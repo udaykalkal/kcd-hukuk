@@ -574,10 +574,9 @@ describe("yan panel", () => {
 describe("işlemler", () => {
   it("İndir lists the three formats and PDF opens the print renderer", () => {
     ac();
-    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
-    // 19-UA-03: İndir is one line that opens a second list with the three formats
-    fireEvent.click(screen.getByRole("menuitem", { name: "İndir" }));
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["İndir", "Word (.docx)", "UYAP (.udf)", "PDF"]);
+    // 2.21: İndir is a button of the header with the three formats inside
+    fireEvent.click(screen.getByRole("button", { name: "İndir" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Word (.docx)", "UYAP (.udf)", "PDF"]);
     const yazdir = vi.spyOn(window,"print").mockImplementation(()=>{});
     fireEvent.click(screen.getByRole("menuitem", { name: "PDF" }));
     expect(screen.queryByRole("menu")).toBeNull();
