@@ -212,3 +212,20 @@ export const sohbetDeposu: CihazMetniDeposu = {
     return n;
   },
 };
+
+/** One stored conversation in short: for "Son konuşmalar" of the Asistan page. `kayitNo` is "" for the page's own chat. Read only. */
+export interface SohbetOzeti {
+  kayitNo: string;
+  ilkSoru: string;
+  son: number;
+  mesajSayisi: number;
+}
+
+/** The conversations in memory, newest first (the page's own chat and each file's). A conversation without a question of the lawyer is left out. */
+export function sohbetOzetleri(): SohbetOzeti[] {
+  const ozet = (kayitNo: string, l: readonly Mesaj[]): SohbetOzeti | null => {
+    const ilk = l.find((m) => m.kim === "ben");
+    return ilk ? { kayitNo, ilkSoru: ilk.metin, son: l[l.length - 1]?.at ?? 0, mesajSayisi: l.length } : null;
+  };
+  return [ozet("", liste), ...[...dosyalar].map(([k, l]) => ozet(k, l))].filter((x): x is SohbetOzeti => x !== null).sort((a, b) => b.son - a.son);
+}

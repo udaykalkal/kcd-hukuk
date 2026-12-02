@@ -64,3 +64,5 @@ html.yog-genis { --h-row: 48px; }
 .tablo-altta-ad { color: var(--ink-3); }
 .tablo-dar .tablo-alta { display: none; }
 @media (max-width: 899px) { .ayar-tablo tbody :is(td, th) { height: var(--h-touch); } }
+/* 2.21-C: the handle that widens a side panel to about half the page; the close button keeps the corner */
+.yan-genislet { position: absolute; top: 6px; right: 40px; z-index: 2; }

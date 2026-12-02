@@ -38,6 +38,10 @@ import { paragrafNolari } from "../belge/paragrafNo";
 import { kaynaklariKur } from "./kaynakIsareti";
 import { onayDeposu, onayliKurallar } from "./ofisOnaylari";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
+import { SonKonusmalar } from "./SonKonusmalar";
+import { selam } from "../../../cekirdek/selam";
+import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
+import { Ikon } from "../../app/Ikon";
 import { ModelPaneli } from "./ModelPaneli";
 import { BekleyenYanit, HataKarti, MesajKarti } from "./YanitKartlari";
 
@@ -386,6 +390,9 @@ export function AsistanKonusma({
     </>
   );
 
+  // the first name of the person, from the team list (the short name when the list is not read)
+  const ekipAd = oturum.magaza ? buroEkipGorunumu(oturum.magaza).ekip.find((e) => e.kisa === oturum.profil?.kisa)?.ad : "";
+  const ilkAd = (ekipAd || oturum.profil?.kisa || "").replace(/^Av\.?\s+/i, "").trim().split(/\s+/)[0] ?? "";
   if (dosya && !modelli) {
     return (
       <div className="ag-kok">
@@ -403,9 +410,22 @@ export function AsistanKonusma({
       basladi={mesaj.length > 0 || gonderiliyor || hataKarti !== null}
       ek={ek}
       besteci={besteci}
+      karsilama={<Karsilama simdi={simdi} ad={ilkAd} />}
+      son={<SonKonusmalar simdi={simdi} />}
       konusma={konusma}
       secimler={secimler}
       emsal={dosya && emsalAcik && ictihatPlug ? <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} /> : null}
     />
+  );
+}
+
+/** The first screen of the Asistan page: the mark in the look's fill, the greeting by the time of day with the first name, one grey line. */
+function Karsilama({ simdi, ad }: { simdi: Date; ad: string }) {
+  return (
+    <header className="as-karsilama">
+      <span className="as-isaret" aria-hidden="true"><Ikon ad="spark" /></span>
+      <h1 className="as-selam">{selam(simdi)}{ad ? `, ${ad}` : ""}</h1>
+      <p className="as-gri">Bir şey sorun, bir belge verin ya da / ile bir görev seçin.</p>
+    </header>
   );
 }
