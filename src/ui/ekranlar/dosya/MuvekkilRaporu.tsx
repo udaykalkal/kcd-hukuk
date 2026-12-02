@@ -25,6 +25,7 @@ export interface Antet {
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
 export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** A later model of the role answered. */ yedek?: boolean; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+  const [ayrinti, setAyrinti] = useState(false);
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
   // the name under "Saygılarımızla": the file's lawyer to start with, any other, or whatever is typed (empty leaves it out)
@@ -92,7 +93,8 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         <label className="small" htmlFor="mr-hitap">Kime (hitap)</label>
         <input id="mr-hitap" className="input" value={hitap} onChange={(e) => setHitap(e.target.value)} />
         <div className="mr-sira" role="group" aria-label="Hitap seçenekleri">
-          {secenekler.map((x) => <button key={x} type="button" className="btn ghost sm" aria-pressed={hitap === x} onClick={() => setHitap(x)}>{x.replace(/,$/, "")}</button>)}
+          {/* the greeting is chosen once: one quiet link offers the other form (point 9) */}
+          {secenekler.filter((x) => x !== hitap).slice(0, 1).map((x) => <button key={x} type="button" className="btn link" onClick={() => setHitap(x)}>{x.replace(/,$/, "")}</button>)}
         </div>
         <label className="small" htmlFor="mr-antet">Antet</label>
         <select id="mr-antet" className="select" value={antetTuru} onChange={(e) => setAntetTuru(e.target.value as "buro" | "profil")}>
@@ -100,7 +102,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
           <option value="profil">Büro profilindeki yazı</option>
         </select>
         {antetTuru === "profil" && antet.satirlar.length === 0 ? <p className="small bad">Antet boş: Ayarlar › Ofis’te büro profiline ad ve adres yazın.</p> : null}
-        <p className="small muted">Göndermeden önce her bölümü okuyun. Kapalı ya da boş bölüm kâğıda yazılmaz. İç notlar, görevler ve dava özeti rapora girmez.</p>
+        <p className="small muted">Göndermeden önce her bölümü okuyun. <button type="button" className="btn link" aria-expanded={ayrinti} onClick={() => setAyrinti(!ayrinti)}>Ayrıntı</button>{ayrinti ? " Kapalı ya da boş bölüm kâğıda yazılmaz. İç notlar, görevler ve dava özeti rapora girmez." : null}</p>
         {yazdirt ? (
           <div className="mr-sira">
             <button type="button" className="btn" disabled={yaziyor} onClick={() => void asistanlaYaz()}>Asistanla yaz</button>
