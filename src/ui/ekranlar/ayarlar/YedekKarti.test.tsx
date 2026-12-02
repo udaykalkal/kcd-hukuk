@@ -70,11 +70,29 @@ describe("Ayarlar › Yedekleme: the state is said plainly", () => {
     expect(t.kart.getByText("Son sağlam yedek: 22.11.2026 09:00")).toBeTruthy();
   });
 
-  it("a backup that could not be verified is never called a backup; an unknown reason is not shown as a code", async () => {
+  it("2.19.2: a refused Drive request says the step in words and gives the administrator one detail line; no 'unknown reason', no 'check your internet'", async () => {
+    const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "basarisiz", hata: "drive_yasak", adim: "bayt", oturumAnahtarlari: ["uploadType", "upload_id", "upload_protocol"], kimlikUzunlugu: 400 } } });
+    const t = await ac(kapi);
+    const metin = t.kart.getByRole("alert").textContent ?? "";
+    expect(metin).toContain("Program bu Drive isteğine izin vermedi; yedek alınamadı. Destek ile paylaşın: Drive'a yazılırken.");
+    expect(metin).not.toContain("Neden bilinmiyor");
+    expect(metin).not.toContain("internet bağlantınızı");
+    expect(t.kart.getByText(/Ayrıntı: kod: drive_yasak · adım: bayt · oturum adresi anahtarları: uploadType, upload_id, upload_protocol · oturum kimliği uzunluğu: 400/)).toBeTruthy();
+  });
+
+  it("2.19.2: a backup that was taken in one piece after the resumable route failed says so quietly", async () => {
+    const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam", yol: "tek-parca", oturumHatasi: { adim: "bayt", kod: "drive_yasak" } } } });
+    const t = await ac(kapi);
+    expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
+    expect(t.kart.getByText(/Ayrıntı: tek parça yolla alındı · oturumlu yol: bayt\/drive_yasak/)).toBeTruthy();
+  });
+
+  it("a backup that could not be verified is never called a backup; a code the page does not know is shown as it is (2.19.2: not 'unknown')", async () => {
     const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "dogrulanamadi", hata: "bilmedigim_kod" } } });
     const t = await ac(kapi);
     expect(t.kart.getByRole("alert").textContent).toContain("Son yedek doğrulanamadı (23.11.2026 09:00)");
-    expect(t.kart.queryByText(/bilmedigim_kod/)).toBeNull();
+    expect(t.kart.getByRole("alert").textContent).toContain("bilmedigim_kod");
+    expect(t.kart.getByRole("alert").textContent).not.toContain("Neden bilinmiyor");
     expect(t.kart.queryByText(/· doğrulandı/)).toBeNull();
   });
 

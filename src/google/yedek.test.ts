@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { bakimOku, bakimYaz } from "../cekirdek/bakim";
 import type { Getir, GetirYanit } from "./oauth";
 import { sheetsDb } from "./sheetsDb";
+import { hataMetni } from "../cekirdek/hata";
 import { yedekAktarici } from "./yedek";
 
 function sahte(cevap: (yol: string, govde: Record<string, unknown>) => { status: number; govde?: unknown; bayt?: Uint8Array }) {
@@ -95,3 +96,25 @@ describe("maintenance as the table plug learns it", () => {
     expect(bakimOku()).toBe(false);
   });
 });
+
+describe("2.19.2: a refused or unknown backup code is said as it is, and only a real failure to connect says so", () => {
+  it("the door's refusal keeps its own code and names the step in words", async () => {
+    const r = sahte(() => ({ status: 502, govde: { kod: "drive_yasak", adim: "bayt" } }));
+    const s = await yedekAktarici(r.getir).al();
+    expect(s).toEqual({ ok: false, kod: "drive_yasak", p: { adim: "Drive'a yazılırken" } });
+    if (!s.ok) expect(hataMetni(s.kod, s.p)).toBe("Program bu Drive isteğine izin vermedi; yedek alınamadı. Destek ile paylaşın: Drive'a yazılırken.");
+  });
+  it("a code the page does not know shows itself (never 'no connection')", async () => {
+    const r = sahte(() => ({ status: 502, govde: { kod: "yeni_bir_kod", adim: "anlik" } }));
+    const s = await yedekAktarici(r.getir).al();
+    expect(s).toEqual({ ok: false, kod: "yedek_kod_bilinmiyor", p: { kod: "yeni_bir_kod", adim: "Kayıtlar okunurken" } });
+    if (!s.ok) expect(hataMetni(s.kod, s.p)).toBe("Yedek alınamadı. Destek ile paylaşın: yeni_bir_kod (Kayıtlar okunurken).");
+  });
+  it("only a call that did not get through says the connection is down", async () => {
+    const giden: Getir = async () => { throw new Error("ag"); };
+    expect(await yedekAktarici(giden).al()).toEqual({ ok: false, kod: "baglanti_yok" });
+    const r = sahte(() => ({ status: 502, govde: { kod: "baglanti_yok" } }));
+    expect(await yedekAktarici(r.getir).al()).toEqual({ ok: false, kod: "baglanti_yok" });
+  });
+});
+
