@@ -75,3 +75,39 @@ test("2.20.1: only an administrator, signed in, by POST, with a list of keys", a
     assert.deepEqual([y.durum, y.govde.kod], [400, "islendi_bilgisi"], JSON.stringify(govde));
   }
 });
+
+// ---- the NEXT daily check after a decision (2.20.1, part two) ----
+import { ALTI_SAAT } from "./oranSahte.mjs";
+
+const tufeSayfasi = (satirlar) => `<table><tr><th>Ay-Yıl</th><th>TÜFE (Yıllık % Değişim)</th></tr>${satirlar.map(([ay, b]) => `<tr><td>${ay}</td><td>${b}</td></tr>`).join("")}</table>`;
+const kaynak = (sayfa) => async (adres) => (String(adres).includes("Tuketici+Fiyatlari") ? new Response(sayfa.html, { status: 200 }) : new Response("", { status: 404 }));
+const tufeBekleyen = (govde) => govde.oneriler.filter((o) => o.tablo === "tufe-yillik" && !govde.reddedilenler.some((r) => r.anahtar === oneriAnahtari(o)) && !govde.islenenler.some((r) => r.anahtar === oneriAnahtari(o)));
+
+for (const nasil of ["islendi", "reddet"]) {
+  test(`2.20.1: after a decision (${nasil}) the next daily check brings the same published value back as nothing, a different value once as new`, async () => {
+    const sayfa = { html: tufeSayfasi([["08-2026", "29,9"], ["09-2026", "30,5"], ["10-2026", "31,4"]]) };
+    const k = kur(kaynak(sayfa)), a = k.yeni();
+    const ilk = await a("otomatik-kontrol", "sahip");
+    const bekleyen0 = tufeBekleyen(ilk.govde);
+    assert.ok(bekleyen0.length >= 1, JSON.stringify(ilk.govde.oneriler));
+    const p = bekleyen0[0];
+    const r = nasil === "islendi" ? await a("islendi", "sahip", "POST", { anahtarlar: [oneriAnahtari(p)] }) : await a("reddet", "sahip", "POST", { anahtar: oneriAnahtari(p) });
+    assert.equal(r.durum, 200);
+    // the next day's check: the source still publishes the same figures
+    k.saat.an += ALTI_SAAT + 1;
+    const ikinci = await a("otomatik-kontrol", "sahip");
+    assert.ok(ikinci.govde.oneriler.some((o) => oneriAnahtari(o) === oneriAnahtari(p)), "the check rebuilt its list, as it does");
+    assert.deepEqual(tufeBekleyen(ikinci.govde).map(oneriAnahtari), bekleyen0.slice(1).map(oneriAnahtari), "the decided one stays gone");
+    assert.equal(ikinci.govde.bekleyen, ilk.govde.bekleyen - 1);
+    assert.equal((await a("otomatik-kontrol", "uye")).govde.bekleyen, ikinci.govde.bekleyen);
+    // the source publishes ANOTHER value for the same day: a new proposal, once
+    const gun = p.a;
+    const ay = `${String(Number(gun.slice(5, 7)) - 1).padStart(2, "0")}-${gun.slice(0, 4)}`; // the page names the month BEFORE the day it is in force from
+    sayfa.html = tufeSayfasi([["08-2026", "29,9"], ["09-2026", "30,5"], ["10-2026", "31,4"]].map(([m, b]) => [m, m === ay ? "33,3" : b]));
+    k.saat.an += ALTI_SAAT + 1;
+    const ucuncu = await a("otomatik-kontrol", "sahip");
+    const yeni = tufeBekleyen(ucuncu.govde).filter((o) => o.b === 33.3);
+    assert.equal(yeni.length, 1);
+    assert.notEqual(oneriAnahtari(yeni[0]), oneriAnahtari(p));
+  });
+}
