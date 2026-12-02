@@ -6,7 +6,7 @@ import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
 import { Cubuklar, Kart } from "../../ds";
 import { PanoKartlari, type PanoKartiTanimi } from "./MaliKartlar";
 import { SatirMenusu, SatirlarPenceresi, muvAdresi } from "./MaliOrtak";
-import { ayAdi, gunMetni, kurusMetni, paraMetni, type DonemId } from "./maliDurum";
+import { ayAdi, gunMetni, kurusMetni, paraEsit, paraMetni, paraVar, type DonemId } from "./maliDurum";
 import { ayDan, ayUc, ayYalin, degisimMetni, donemAdi, payMetni, sayiIyelik } from "./maliMetin";
 import { BeklemeIsareti } from "../ortak/BeklemeIsareti";
 import { HareketTablosu, type Hareket } from "./HareketTablosu";
@@ -58,6 +58,13 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
     const yeni = kartlar.odeyen.yeni;
     kt.push({ id: "odeyen", ad: `Ödeyen müvekkil · ${adi}`, deger: String(kartlar.odeyen.adet), ...(yeni !== null && yeni > 0 ? { alt: `${sayiIyelik(yeni)} yeni` } : {}) });
   }
+
+  // the figures the Özet does not carry (they appear only when they add something to the net figure)
+  const oz = maliOzet(girdi, secenek);
+  if (!paraEsit(oz.tahsilat.brut, oz.tahsilat.net)) kt.push({ id: "brut", ad: `Brüt · ${adi}`, deger: paraMetni(oz.tahsilat.brut), acik: ac("Tahsilat (brüt)", { hedef: "brut" }) });
+  if (paraVar(oz.tahsilat.kdv)) kt.push({ id: "kdv", ad: "KDV", deger: paraMetni(oz.tahsilat.kdv), acik: ac("KDV", { hedef: "kdv" }) });
+  if (paraVar(oz.tahsilat.stopaj)) kt.push({ id: "stopaj", ad: "Stopaj", deger: paraMetni(oz.tahsilat.stopaj), acik: ac("Stopaj", { hedef: "stopaj" }) });
+  if (oz.esmmKesilen > 0 && oz.esmmKesilmemis.adet > 0) kt.push({ id: "esmm", ad: `e-SMM kesilmemiş · ${oz.esmmKesilmemis.adet} kayıt`, deger: paraMetni(oz.esmmKesilmemis.tutar), acik: ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" }) });
 
   const aylarVar = aylik.aylar.some((a) => a.bu > 0 || a.onceki > 0);
   const buToplam = aylik.aylar.reduce((t, a) => t + a.bu, 0);

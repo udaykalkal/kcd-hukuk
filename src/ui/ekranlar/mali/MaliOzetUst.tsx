@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { ayaGore, maliOzet, satirlar as maliSatirlari } from "../../../alan/mali/sorgular";
 import { gelirKartlari } from "../../../alan/mali/sorguPano";
-import type { MaliGirdi, MaliSecenek } from "../../../alan/mali/tip";
+import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { BasHarfler, Dugme, Kutucuk, Rozet, SayiRozeti, tintOf } from "../../ds";
 import { AltiAyGrafik } from "./MaliKartlar";
@@ -63,7 +63,18 @@ export function kalanAlacak(anlasmalar: readonly AnlasmaOzeti[]): Borclu[] {
  * year has a figure), six months in pairs, "Kalan alacak" per client and the records not tied to a file. Every number is from the
  * same queries as the cards under it; amounts stay on this screen.
  */
-export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, onAy, onBagla }: { girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; anlasmalar: readonly AnlasmaOzeti[]; onAy: (ay: string) => void; onBagla: (tur: "tahsilat" | "masraf") => void }) {
+export interface OzetUyarilari {
+  gelirEs: number;
+  masrafEs: number;
+  gelirAdres: string;
+  masrafAdres: string;
+  tarihsiz: number;
+  makbuz: number;
+  sayilmayan: number;
+  ac: (baslik: string, secim: Secim) => () => void;
+}
+
+export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, uyarilar, onAy, onBagla, onNet }: { girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; anlasmalar: readonly AnlasmaOzeti[]; uyarilar: OzetUyarilari; onAy: (ay: string) => void; onBagla: (tur: "tahsilat" | "masraf") => void; onNet: () => void }) {
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
   const kart = useMemo(() => gelirKartlari(girdi, secenek), [girdi, secenek]);
   const aylar = useMemo(() => ayaGore(girdi, secenek).aylar.slice(-6), [girdi, secenek]);
@@ -73,6 +84,7 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, onAy, onBagla }
     const g = maliSatirlari(girdi, secenek, { hedef: "gider" }).filter((s) => !s.sayilmaz && s.dosyaNo === "");
     return [...t, ...g].sort((a, b) => b.tarih.localeCompare(a.tarih));
   }, [girdi, secenek]);
+  const uyariVar = uyarilar.gelirEs + uyarilar.masrafEs + uyarilar.tarihsiz + uyarilar.makbuz + uyarilar.sayilmayan > 0;
   const toplamKalan = borclular.reduce((t, b) => t + b.kalan, 0);
   const yuzde = kart.donem.yuzde;
   const net = ozet.tahsilat.net;
@@ -83,7 +95,7 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, onAy, onBagla }
     <div className="mali-b">
       <section className="card mali-b-sol" aria-label="Tahsil edilen">
         <div className="mali-b-ust"><Kutucuk ikon="coins" ton="green" /><span className="mali-b-ad">{yilAdi.charAt(0).toLocaleUpperCase("tr")}{yilAdi.slice(1)} tahsil edilen</span></div>
-        <p className="mali-b-rakam num">{buyuk}</p>
+        <button type="button" className="mali-b-rakam-d" title="Kayıtları aç" aria-label={`Net · ${ozet.tahsilat.adet} kayıt ${buyuk}`} onClick={onNet}><span className="mali-b-rakam num">{buyuk}</span></button>
         <div className="mali-b-alt">
           {yuzde !== null ? <Rozet ton={yuzde >= 0 ? "green" : "orange"}>{yuzde < 0 ? "−" : ""}%{Math.abs(yuzde)} geçen yıla göre</Rozet> : null}
           {ozet.masraf.gider > 0 ? <span className="mali-b-not num">masraf {kurusMetni(ozet.masraf.gider)} · net {kurusMetni(netKalan)}</span> : null}
@@ -115,9 +127,9 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, onAy, onBagla }
             </ul>
           </section>
         ) : null}
-        {baglanmamis.length > 0 ? (
+        {baglanmamis.length > 0 || uyariVar ? (
           <section className="card mali-b-kart" aria-label="Dosyaya bağlanmamış kayıtlar">
-            <div className="mali-b-bas"><h3>Dosyaya bağlanmamış kayıtlar</h3><SayiRozeti n={baglanmamis.length} ton="orange" /></div>
+            <div className="mali-b-bas"><h3>Dosyaya bağlanmamış kayıtlar</h3>{baglanmamis.length > 0 ? <SayiRozeti n={baglanmamis.length} ton="orange" /> : null}</div>
             <ul className="mali-b-liste">
               {baglanmamis.slice(0, 3).map((s) => (
                 <li key={s.id} className="mali-b-satir mali-b-es">
@@ -130,6 +142,15 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, onAy, onBagla }
                 </li>
               ))}
             </ul>
+            {uyariVar ? (
+              <ul className="mali-b-uyari" aria-label="Dikkat">
+                {uyarilar.gelirEs > 0 ? <li><a className="btn link" href={uyarilar.gelirAdres}>Gelirde {uyarilar.gelirEs} eşleşmemiş · tüm yıllar</a></li> : null}
+                {uyarilar.masrafEs > 0 ? <li><a className="btn link" href={uyarilar.masrafAdres}>Masrafta {uyarilar.masrafEs} eşleşmemiş · tüm yıllar</a></li> : null}
+                {uyarilar.tarihsiz > 0 ? <li><button type="button" className="btn link" title="Yalnız “Tümü” döneminde sayılırlar." onClick={uyarilar.ac("Tarihi okunamayan kayıtlar", { hedef: "tarihsiz" })}>{uyarilar.tarihsiz} kayıtta tarih okunamadı</button></li> : null}
+                {uyarilar.makbuz > 0 ? <li><button type="button" className="btn link" onClick={uyarilar.ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })}>Makbuz takibi · {uyarilar.makbuz} tahsilat</button></li> : null}
+                {uyarilar.sayilmayan > 0 ? <li><button type="button" className="btn link" title="Silinmiş, iptal ya da iade edilmiş kayıtlar hiçbir rakamda sayılmaz." onClick={uyarilar.ac("Sayılmayan kayıtlar", { hedef: "sayilmayan" })}>{uyarilar.sayilmayan} kayıt sayılmıyor</button></li> : null}
+              </ul>
+            ) : null}
           </section>
         ) : null}
       </div>

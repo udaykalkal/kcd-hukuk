@@ -9,7 +9,7 @@ import { Ikon } from "../../app/Ikon";
 import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
 import { NedenFormu } from "../dosya/NedenFormu";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
-import { MaliOzet } from "./MaliOzet";
+import { MaliOzet, SorumluyaGoreKarti, TaksitKartlari } from "./MaliOzet";
 import { GelirPanosu } from "./GelirPanosu";
 import { MasrafPanosu } from "./MasrafPanosu";
 import { MaliTablo } from "./MaliTablo";
@@ -79,7 +79,6 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         eylemler={
           <>
             {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
-            {bagli ? <Dugme onClick={() => setAcik({ tur: "tahsilat" })}>Makbuz oku</Dugme> : null}
             {bagli ? <Dugme tur="dolu" ikon="plus" onClick={() => setAcik({ tur: "tahsilat" })}>Yeni tahsilat</Dugme> : null}
           </>
         }
@@ -96,13 +95,14 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : sekme === "Özet" && veri.girdi ? (
         <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} durum={durum} anlasmalar={anlasmalar} onBagla={(tur) => { guncelle({ sekme: tur === "masraf" ? "masraf" : "gelir", p: true, es: null }); }} />
       ) : sekme === "Müvekkile göre" && veri.girdi ? (
-        <MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} />
+        <><MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} /><SorumluyaGoreKarti girdi={veri.girdi} secenek={veri.secenek} /></>
       ) : sekme === "Gelir" && veri.girdi ? (
         <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} esAc={(oto) => esAc(true, oto === true)} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "tahsilat", no })} onSil={(no) => setAcik({ tur: "tahsilatSil", no })} />
       ) : sekme === "Anlaşmalar" && anlasmalar.length === 0 ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Anlaşma yok</h3><p>Taksitli ya da sabit ücretli bir anlaşma eklediğinizde burada görünür.</p></div>
       ) : sekme === "Anlaşmalar" ? (
         <>
+        {veri.girdi ? <TaksitKartlari girdi={veri.girdi} secenek={veri.secenek} /> : null}
         <div className="lc anlasma-bar">
           <div className="input-icon lc-q">
             <Ikon ad="search" />

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ayinSonGunu } from "../../../cekirdek/donem";
-import { kategoriyeGore, neviMetni } from "../../../alan/mali/sorgular";
+import { kategoriyeGore, maliOzet, neviMetni } from "../../../alan/mali/sorgular";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { masrafKartlari } from "../../../alan/mali/sorguPano";
 import type { DefterSatiri } from "../../../alan/masraf/defter";
@@ -55,6 +55,8 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil, onDuzenle, 
   if (k.buAy.adet > 0) kt.push({ id: "ay", ad: `${ayDa(ay)} harcanan`, deger: kurusMetni(k.buAy.tutar), alt: `${k.buAy.adet} masraf`, acik: ac(`Masraf · ${ayDa(ay)} harcanan`, { hedef: "gider" }, buAySecenegi) });
   if (k.belgesiz && k.belgesiz.adet > 0) kt.push({ id: "belgesiz", ad: "Belgesiz gider", deger: String(k.belgesiz.adet), alt: `${kurusMetni(k.belgesiz.tutar)} · düzelt`, acik: ac("Belgesiz gider", { hedef: "gider", belgesiz: true }) });
 
+  const oz = maliOzet(girdi, secenek);
+  if (oz.masraf.yansitilan !== oz.masraf.gider) kt.push({ id: "yansitilan", ad: "Müvekkile yansıtılan", deger: kurusMetni(oz.masraf.yansitilan), acik: ac("Yansıtılan masraf", { hedef: "yansitilan" }) });
   const yas = k.yas;
   const bantlar = BANT.map((b, i) => ({ ...b, tutar: yas.kovalar[i] ?? 0 })).filter((b) => b.tutar > 0);
   const adi = donemAdi(donem);

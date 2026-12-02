@@ -105,3 +105,8 @@
 @media (max-width: 599px) { .page.mali .sayfa-basligi-eylem { flex-wrap: wrap; } .page.mali .sayfa-basligi-eylem > .btn { flex: 1 1 auto; } .page.mali .sayfa-basligi-eylem .select { min-width: 120px; } }
 .mali-hr { display: grid; gap: var(--s-3); min-width: 0; }
 .mali-hr .mpk-baslik { margin: 0; }
+.mali-b-rakam-d { all: unset; box-sizing: border-box; cursor: pointer; display: block; max-width: 100%; border-radius: var(--r-ctl); }
+.mali-b-rakam-d:hover .mali-b-rakam { color: var(--accent); }
+.mali-b-rakam-d:focus-visible { box-shadow: var(--focus); }
+.mali-b-uyari { list-style: none; margin: var(--s-2) 0 0; padding: var(--s-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--s-1); }
+.mali-b-uyari .btn.link { padding: 0; height: auto; min-height: 0; text-align: left; }
