@@ -1,0 +1,45 @@
+{
+  "id": "konkordato",
+  "girdi": {
+    "gecici": "2023-03-15"
+  },
+  "ham": {
+    "gecici": "2023-03-15",
+    "kesin": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Konkordato mühleti",
+      "buyuk": "15.06.2023",
+      "alt": "Geçici mühletin sonu",
+      "kalemler": [
+        {
+          "ad": "Geçici mühlet sonu",
+          "deger": "15.06.2023"
+        },
+        {
+          "ad": "Geçici mühlet en çok",
+          "deger": "15.08.2023"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Geçici mühlet kararı 15.03.2023; süre üç aydır → 15.06.2023",
+        "kural": "İİK m.287/4"
+      },
+      {
+        "ne": "Süre dolmadan talep üzerine en çok iki ay uzatılabilir; toplam beş ayı geçemez → en geç 15.08.2023",
+        "kural": "İİK m.287/4"
+      }
+    ],
+    "dayanak": [
+      "2004 sayılı İİK m.287 (geçici mühlet), m.289 (kesin mühlet)"
+    ],
+    "uyarilar": [
+      "Mühlet, kararda gösterilen başlangıç ve bitiş tarihine göre işler; kararla bu hesap farklıysa karar esas alınır."
+    ],
+    "deger": {}
+  }
+}

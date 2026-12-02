@@ -4,6 +4,7 @@ import { BILIRKISI_MERCILERI } from "../hukuk/bilirkisiTarife";
 import { RESMI_TABLOLAR } from "../hukuk/tablolar";
 import { vergiSatirAdi, yillikVergiTablosu } from "../hukuk/vergiTarifeYili";
 import { DENEME_DEGER, DENEME_ORAN, TL } from "./deneme";
+import { TARIFE_DONEMLI, TARIFE_YILLIK, donemliSatirAdi, yillikSatirAdi } from "../hukuk/tarifeSatiri";
 import { AAUT_MAKTU, MAKTU_YERLER } from "./usul/tablolar";
 
 /**
@@ -91,4 +92,22 @@ export function sahteTabloDeposu(fazla: Record<string, Satir[]> = {}): DosyaDepo
   const satirlar = { ...sahteTabloSatirlari(), ...fazla };
   const ayar = Object.entries(satirlar).map(([ad, s]) => ({ anahtar: `resmiTablo.${ad}`, deger: JSON.stringify({ v: 1, satirlar: s, elle: { kim: "AY", z: "2026-11-01" }, gecmis: [] }) }));
   return baglam({ ayar }).depo;
+}
+
+/** The next tariff, made up: one yearly / dated row of the following year beside each value of the 22 tariff tables (the undated rows stay). */
+export const SAHTE_YENI_YIL = "2027";
+export function sahteYeniTarifeSatirlari(): Record<string, Satir[]> {
+  const eski = sahteTabloSatirlari();
+  const artir = (b: number): number => Math.round(b * 1.5) + 100;
+  const sonuc: Record<string, Satir[]> = {};
+  for (const tablo of [...TARIFE_YILLIK, ...TARIFE_DONEMLI]) {
+    const satirlar = eski[tablo] ?? [];
+    const yeni = satirlar.map((x) => ({ a: TARIFE_YILLIK.includes(tablo) ? yillikSatirAdi(SAHTE_YENI_YIL, x.a) : donemliSatirAdi(`${SAHTE_YENI_YIL}-01-01`, `${SAHTE_YENI_YIL}-12-31`, x.a), b: artir(x.b) }));
+    sonuc[tablo] = [...satirlar, ...yeni];
+  }
+  for (const tablo of ["gelir-vergisi", "gelir-vergisi-ucret-disi"]) {
+    const satirlar = eski[tablo] ?? [];
+    sonuc[tablo] = [...satirlar, ...satirlar.filter((x) => x.a.startsWith("2026 · ")).map((x) => ({ a: x.a.replace("2026 · ", `${SAHTE_YENI_YIL} · `), b: artir(x.b) }))];
+  }
+  return sonuc;
 }

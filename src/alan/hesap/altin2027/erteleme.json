@@ -1,0 +1,102 @@
+{
+  "id": "erteleme",
+  "girdi": {
+    "yas": "30",
+    "ceza": "1 yıl",
+    "tarih": "2026-09-01"
+  },
+  "ham": {
+    "ceza": "1 yıl",
+    "adliPara": "hayir",
+    "tarih": "2026-09-01",
+    "yas": "30",
+    "sorumluluk": "hayir",
+    "oncekiMahkumiyet": "hayir",
+    "oncekiKasitli": "hayir",
+    "kanaat": "hayir",
+    "zarar": "hayir",
+    "taksit": "hayir",
+    "denetimEngeli": "hayir",
+    "haric": "hayir"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Erteleme ve HAGB koşulları",
+      "buyuk": "Erteleme: koşullar eksik · HAGB: koşullar eksik",
+      "kalemler": [
+        {
+          "ad": "Hapis cezasının ertelenmesi",
+          "deger": "Koşullar eksik"
+        },
+        {
+          "ad": "Hükmün açıklanmasının geri bırakılması",
+          "deger": "Koşullar eksik"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Hapis cezasının ertelenmesi"
+      },
+      {
+        "ne": "Ceza 1 yıl; üst sınır 2 yıl → uygun",
+        "kural": "TCK m.51/1"
+      },
+      {
+        "ne": "Daha önce kasıtlı suçtan üç aydan fazla hapis mahkûmiyeti: Yok → uygun",
+        "kural": "TCK m.51/1-a"
+      },
+      {
+        "ne": "Mahkemenin tekrar suç işlemeyeceği yönünde kanaati: Yok → eksik",
+        "kural": "TCK m.51/1-b"
+      },
+      {
+        "ne": "Hükmün açıklanmasının geri bırakılması"
+      },
+      {
+        "ne": "Ceza 1 yıl; iki yıl veya daha az olmalı → uygun",
+        "kural": "CMK m.231/5"
+      },
+      {
+        "ne": "Daha önce kasıtlı suçtan mahkûmiyet: Yok → uygun",
+        "kural": "CMK m.231/6-a"
+      },
+      {
+        "ne": "Yeniden suç işlemeyeceği kanaati: Yok → eksik",
+        "kural": "CMK m.231/6-b"
+      },
+      {
+        "ne": "Zararın giderilmesi veya aylık taksit koşulu sağlanmadı.",
+        "kural": "CMK m.231/6-c, 231/9"
+      },
+      {
+        "ne": "Önceki HAGB denetim süresinde kasıtlı suç nedeniyle yeniden HAGB engeli: Yok",
+        "kural": "CMK m.231/8"
+      },
+      {
+        "ne": "İşkence, eziyet veya kamu görevlisinin görevi sebebiyle işlediği Anayasa m.17 kapsamında kötü muamele: yok",
+        "kural": "CMK m.231/14"
+      },
+      {
+        "ne": "İkisi birlikte uygulanmaz: hükmün açıklanması geri bırakılan hükümde hapis cezası ertelenemez ve seçenek yaptırıma çevrilemez",
+        "kural": "CMK m.231/7"
+      }
+    ],
+    "dayanak": [
+      "TCK m.51 (hapis cezasının ertelenmesi)",
+      "CMK m.231/5-14 (hükmün açıklanmasının geri bırakılması)"
+    ],
+    "uyarilar": [
+      "Koşulların varlığı yetmez; erteleme ve geri bırakma mahkemenin takdirindedir.",
+      "Karar (olgulara göre; avukat sonradan değiştirebilir): “65 yaşını bitirmiş” ifadesi 65 yaşını tamamlamış (65 ve üstü) olarak okundu; bu daha erken ve güvenli tarihtir. Daha dar okuma 66 ve üstüdür; 65. ile 66. doğum günü arasındaki kişide mahkemenin yorumunu kontrol edin.",
+      "31.07.2026 tarihinde yürürlüğe giren 7589 sayılı Kanun m.15 esas alınmıştır. Özel kanun engelleri, uzlaşma ve zaman bakımından uygulama dosyada ayrıca incelenmelidir."
+    ],
+    "deger": {
+      "erteleme": 0,
+      "hagb": 0,
+      "hagbKosullu": 0,
+      "hagbDenetimYili": 0
+    }
+  }
+}

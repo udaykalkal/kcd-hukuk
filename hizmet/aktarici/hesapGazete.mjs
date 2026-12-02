@@ -23,7 +23,7 @@ const sade = (s) =>
     .replace(/&#(\d{1,5});/g, (_, n) => String.fromCodePoint(+n))
     .replace(/\s+/g, " ")
     .trim();
-const gunDegistir = (gun, fark) =>
+export const gunDegistir = (gun, fark) =>
   new Date(Date.parse(gun + "T12:00:00Z") + fark * 86400000).toISOString().slice(0, 10);
 const gunAdres = (gun) =>
   "https://www.resmigazete.gov.tr/eskiler/" +
@@ -41,16 +41,16 @@ const gunAdres = (gun) =>
  * `kaynak`: the tariff source of hesapDayanaklari.mjs whose reader reads the notice, if there is one.
  */
 export const TARIFE_AILELERI = [
-  { aile: "Avukatlık Asgari Ücret Tarifesi", sozcukler: ["avukatlik", "asgari", "ucret", "tarifesi"], tablolar: ["aaut-maktu", "aaut-dilim", "aaut"], kesin: false },
-  { aile: "Arabuluculuk Asgari Ücret Tarifesi", sozcukler: ["arabuluculuk", "asgari", "ucret", "tarifesi"], tablolar: ["arabuluculuk", "arabuluculuk-dilim"], kaynak: "belge-arabuluculuk", kesin: true },
-  { aile: "Bilirkişilik Asgari Ücret Tarifesi", sozcukler: ["bilirkisilik", "asgari", "ucret", "tarifesi"], tablolar: ["bilirkisi"], kaynak: "belge-bilirkisi", kesin: true },
-  { aile: "Harçlar Kanunu Genel Tebliği", sozcukler: ["harclar", "kanunu", "genel", "tebligi"], tablolar: ["harclar", "icra-harclari", "tapu-harci"], kesin: false },
-  { aile: "Damga Vergisi Kanunu Genel Tebliği", sozcukler: ["damga", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["damga-vergisi"], kaynak: "belge-damga", kesin: false },
-  { aile: "Veraset ve İntikal Vergisi Kanunu Genel Tebliği", sozcukler: ["veraset", "intikal", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["veraset-tarifesi"], kaynak: "belge-veraset", kesin: false },
-  { aile: "Gider Avansı Tarifesi", sozcukler: ["gider", "avansi", "tarifesi"], tablolar: ["gider-avansi"], kesin: false },
-  { aile: "Tanıklık Ücret Tarifesi", sozcukler: ["taniklik", "ucret", "tarifesi"], tablolar: ["tanik-ucreti"], kesin: false },
+  { aile: "Avukatlık Asgari Ücret Tarifesi", neAnlama: "Vekâlet ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["avukatlik", "asgari", "ucret", "tarifesi"], tablolar: ["aaut-maktu", "aaut-dilim", "aaut"], kesin: false },
+  { aile: "Arabuluculuk Asgari Ücret Tarifesi", neAnlama: "Arabuluculuk ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["arabuluculuk", "asgari", "ucret", "tarifesi"], tablolar: ["arabuluculuk", "arabuluculuk-dilim"], kaynak: "belge-arabuluculuk", kesin: true },
+  { aile: "Bilirkişilik Asgari Ücret Tarifesi", neAnlama: "Bilirkişi ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["bilirkisilik", "asgari", "ucret", "tarifesi"], tablolar: ["bilirkisi"], kaynak: "belge-bilirkisi", kesin: true },
+  { aile: "Harçlar Kanunu Genel Tebliği", neAnlama: "Harç hesapları yeni tutarları bekliyor", sozcukler: ["harclar", "kanunu", "genel", "tebligi"], tablolar: ["harclar", "icra-harclari", "tapu-harci"], kesin: false },
+  { aile: "Damga Vergisi Kanunu Genel Tebliği", neAnlama: "Damga vergisi hesapları yeni tutarları bekliyor", sozcukler: ["damga", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["damga-vergisi"], kaynak: "belge-damga", kesin: false },
+  { aile: "Veraset ve İntikal Vergisi Kanunu Genel Tebliği", neAnlama: "Veraset ve intikal vergisi hesapları yeni tarifeyi bekliyor", sozcukler: ["veraset", "intikal", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["veraset-tarifesi"], kaynak: "belge-veraset", kesin: false },
+  { aile: "Gider Avansı Tarifesi", neAnlama: "Gider avansı hesapları yeni tarifeyi bekliyor", sozcukler: ["gider", "avansi", "tarifesi"], tablolar: ["gider-avansi"], kesin: false },
+  { aile: "Tanıklık Ücret Tarifesi", neAnlama: "Tanık ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["taniklik", "ucret", "tarifesi"], tablolar: ["tanik-ucreti"], kesin: false },
   // a review item only: the figures of the income-tax tariff come from the GİB reader
-  { aile: "Gelir Vergisi Genel Tebliği", sozcukler: ["gelir", "vergisi", "genel", "tebligi"], tablolar: [], kesin: false },
+  { aile: "Gelir Vergisi Genel Tebliği", neAnlama: "Gelir vergisi hesapları yeni tebliğe göre gözden geçirilmeli", sozcukler: ["gelir", "vergisi", "genel", "tebligi"], tablolar: [], kesin: false },
 ];
 const sozcukler = (b) => new Set(norm(b).split(/[^a-z0-9]+/).filter(Boolean));
 /** The families a title announces (usually none or one). */
@@ -59,7 +59,18 @@ export function tarifeAilesi(baslik) {
   return TARIFE_AILELERI.filter((f) => f.sozcukler.every((w) => k.has(w)));
 }
 
-export function gazeteEtki(html, gun) {
+/** A watched law named in a title: its number ("4857 sayılı") or all the words of its name (`kanunlar`: `[{ no, ad }]`). */
+function kanunEsle(baslik, kanunlar) {
+  const k = sozcukler(baslik), duz = norm(baslik);
+  for (const y of kanunlar) {
+    if (new RegExp(`\\b${y.no} sayili`).test(duz)) return y;
+    const adlar = [...sozcukler(y.ad)].filter((w) => !["ve", "hakkinda"].includes(w));
+    if (adlar.length >= 2 && adlar.every((w) => (w.startsWith("kanun") ? [...k].some((t) => t.startsWith("kanun")) : k.has(w)))) return y;
+  }
+  return null;
+}
+
+export function gazeteEtki(html, gun, kanunlar = []) {
   const adres = gunAdres(gun),
     tarih = gun.replaceAll("-", "");
   const maddeler = new Set();
@@ -77,7 +88,11 @@ export function gazeteEtki(html, gun) {
     const baslik = sade(a[2]);
     if (baslik.length >= 8) maddeler.add(baslik);
     // the address is the link the index itself gives, never a guess; one announcement per day and address
-    for (const f of baslik.length >= 8 ? tarifeAilesi(baslik) : []) ilanlar.set(gun + "|" + url.href, { gun, aile: f.aile, baslik, adres: url.href });
+    const aileler = baslik.length >= 8 ? tarifeAilesi(baslik) : [];
+    for (const f of aileler) ilanlar.set(gun + "|" + url.href, { gun, aile: f.aile, baslik, adres: url.href });
+    // a law the calculators and deadlines rest on (20-S-06); a tariff notice is not also a law item
+    const y = baslik.length >= 8 && !aileler.length ? kanunEsle(baslik, kanunlar) : null;
+    if (y) ilanlar.set(gun + "|" + url.href, { gun, tur: "kanun", aile: "Kanun", kanun: y.ad, baslik, adres: url.href });
   }
   const govde = sade(html);
   // A late extraordinary issue may only be announced in the day's footer.
@@ -99,7 +114,7 @@ export function gazeteEtki(html, gun) {
   };
 }
 
-async function gunuOku(gun, getir) {
+async function gunuOku(gun, getir, kanunlar) {
   const yanit = await getir(gunAdres(gun), { signal: AbortSignal.timeout(10000), redirect: "error" });
   if (yanit.status !== 200 || !yanit.body) throw Error("Gazete alınamadı");
   const okuyucu = yanit.body.getReader(),
@@ -121,7 +136,7 @@ async function gunuOku(gun, getir) {
   }
   const bayt = Buffer.concat(parcalar);
   const kod = /windows-1254|iso-8859-9/i.test(bayt.subarray(0, 2000).toString("latin1")) ? "windows-1254" : "utf-8";
-  const etki = gazeteEtki(new TextDecoder(kod).decode(bayt), gun);
+  const etki = gazeteEtki(new TextDecoder(kod).decode(bayt), gun, kanunlar);
   if (!etki) throw Error("Fihrist okunamadı");
   return etki;
 }
@@ -131,6 +146,7 @@ export async function hesapGazeteleri(
   once,
   getir,
   bugun = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date()),
+  kanunlar = [],
 ) {
   const eski = Object.fromEntries(Object.entries(once).filter(([k]) => /^rg-\d{4}-\d{2}-\d{2}$/.test(k)));
   const gunler = Object.keys(eski)
@@ -149,7 +165,7 @@ export async function hesapGazeteleri(
       const tablo = "rg-" + gun,
         kayit = eski[tablo] ?? { tablo, adres: gunAdres(gun), kabul: "" };
       try {
-        sonuc[tablo] = { ...kayit, ...(await gunuOku(gun, getir)), hata: false };
+        sonuc[tablo] = { ...kayit, ...(await gunuOku(gun, getir, kanunlar)), hata: false };
       } catch {
         sonuc[tablo] = { ...kayit, hata: true };
       }

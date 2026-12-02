@@ -1,0 +1,67 @@
+{
+  "id": "fazlamesai",
+  "girdi": {
+    "aylik": "100.000,00",
+    "haftalikSaat": "6",
+    "hafta": "3",
+    "aylikSaat": "225",
+    "zam": "50"
+  },
+  "ham": {
+    "aylik": "100.000,00",
+    "haftalikSaat": "6",
+    "hafta": "3",
+    "aylikSaat": "225",
+    "zam": "50",
+    "indirim": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Fazla mesai ücreti",
+      "buyuk": "12.000,00 TL",
+      "alt": "18 saat · brüt",
+      "kalemler": [
+        {
+          "ad": "Fazla çalışma ücreti",
+          "deger": "12.000,00 TL"
+        },
+        {
+          "ad": "Brüt tutar",
+          "deger": "12.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Saatlik ücret 100.000,00 TL ÷ 225 = 444,44 TL",
+        "kural": "4857 m.32, m.63"
+      },
+      {
+        "ne": "Toplam fazla çalışma: haftada 6 saat × 3 hafta = 18 saat",
+        "kural": "4857 m.41"
+      },
+      {
+        "ne": "Zamlı saatlik ücret: saatlik ücret × (1 + %50)",
+        "kural": "4857 m.41/3"
+      },
+      {
+        "ne": "18 saat × 444,44 TL × 1.5 = 12.000,00 TL",
+        "kural": "4857 m.41"
+      }
+    ],
+    "dayanak": [
+      "4857 sayılı İş Kanunu m.41, m.63"
+    ],
+    "uyarilar": [
+      "Fazla çalışmanın varlığı ve süresi tanık, puantaj ve bordro kayıtlarıyla ispatlanır; bordroda ödenen tutarlar ayrıca düşülür.",
+      "Aynı 7,5 saat hem fazla mesai hem hafta tatili ücreti olarak iki kez hesaplanamaz (Yargıtay 9. HD 2025/10180 E., 2026/1424 K.). Aynı saatleri iki kalemde birden istemediğinizi kontrol edin.",
+      "Yıllık 270 saati aşan fazla çalışma yasaktır; ücret yine de ödenir (4857 m.41; Fazla Çalışma Yönetmeliği)."
+    ],
+    "deger": {
+      "saatlik": 44444,
+      "brut": 1200000,
+      "indirim": 0
+    }
+  }
+}

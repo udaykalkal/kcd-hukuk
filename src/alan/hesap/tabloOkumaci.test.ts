@@ -9,7 +9,7 @@ describe("20-K-03: the one table reader", () => {
     const o = tabloOkumaci(sahteTabloDeposu(), "2026-11-23");
     expect(o.deger("kdv-oranlari", "Genel KDV oranı")).toBe(20_000);
     expect(o.metin("kdv-oranlari", "1999-05-05", "Genel KDV oranı")).toBe("20");
-    expect(o.okumalar()).toContainEqual({ tablo: "kdv-oranlari", gun: "2026-11-23", alan: "Genel KDV oranı", bas: "0001-01-01" });
+    expect(o.okumalar()).toContainEqual({ tablo: "kdv-oranlari", gun: "2026-11-23", alan: "Genel KDV oranı", bas: "0001-01-01", deger: 20_000 });
   });
 
   it("a period table answers by the day it is asked; after the last period it says nothing", () => {

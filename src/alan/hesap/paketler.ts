@@ -121,7 +121,7 @@ function icraAlanlari(t: readonly HesapTanimi[]): Alan[] {
     alanAl(t, "icra-dosya", "masraf"),
     alanAl(t, "icra-dosya", "vekalet", "vekalet", { not: "Yazarsanız toplam borca eklenir; boşsa vekâlet ücreti ayrı satırda gösterilir" }),
     ISTE("vekaletTarife", "Tarifeye göre vekâlet ücretini toplam borca ekle", "hayir"),
-    alanAl(t, "icra-vekalet", "tamam", "tamam"),
+    alanAl(t, "icra-vekalet", "yardimGunu", "yardimGunu"),
     alanAl(t, "icra-vekalet", "odendi", "odendi"),
     { ad: "takipMiktari", etiket: "Vekâlet ücretinin esası olan takip miktarı", tur: "para", istege: true, not: "Boşsa asıl alacak" },
     alanAl(t, "icra-dosya", "acilis"),
@@ -287,13 +287,13 @@ function iscilikCalistir(c: Calisma): { buyuk: Kurus; alt: string } {
 function icraCalistir(c: Calisma): { buyuk: Kurus | undefined; alt: string } {
   const g = c.g;
   const dosyaAlanlari: Alanlar = {
-    ...sec(g, ["ana", "tur", "oran", "faizBas", "takip", "hesap", "masraf", "vekalet", "tamam", "evre"]),
+    ...sec(g, ["ana", "tur", "oran", "faizBas", "takip", "hesap", "masraf", "vekalet", "yardimGunu", "evre"]),
     ...(evet(g, "vekaletTarife") ? { vekaletTarife: "1" } : {}),
     ...(g.odendi === "evet" ? { odendiSure: "1" } : {}),
     ...(evet(g, "acilis") ? { acilis: "1" } : {}),
   };
   const dosya = calistir(c, "icra-dosya", { alanlar: dosyaAlanlari, listeler: { tahsilat: [...(c.listeler.tahsilat ?? [])] } });
-  calistir(c, "icra-vekalet", { alanlar: { takip: g.takipMiktari?.trim() || (g.ana?.trim() ?? ""), ...(g.odendi === "evet" ? { odendi: "1" } : {}), ...sec(g, ["tamam"]) } });
+  calistir(c, "icra-vekalet", { alanlar: { takip: g.takipMiktari?.trim() || (g.ana?.trim() ?? ""), ...(g.odendi === "evet" ? { odendi: "1" } : {}), ...sec(g, ["yardimGunu"]) } });
   if (evet(g, "harcIste")) {
     const tur = g.harcTuru === "basvurma" || g.harcTuru === "karar" ? g.harcTuru : "pesin";
     calistir(c, "harc", { alanlar: tur === "basvurma" ? { tur, mahkeme: "asliye" } : { tur, deger: g.harcDeger?.trim() || (g.ana?.trim() ?? "") } });
@@ -352,6 +352,8 @@ export function paketSonucu(id: PaketId, girdi: HesapGirdisi, yurut: ParcaYurut)
     dayanak,
     uyarilar,
     okumalar,
+    geciciDegerler: [...new Set(tamamlanan.flatMap((p) => p.sonuc?.geciciDegerler ?? []))],
+    tarifeGunleri: [...new Set(tamamlanan.flatMap((p) => p.sonuc?.tarifeGunleri ?? []))],
     parcalar: c.parcalar,
   };
   return sonuc;

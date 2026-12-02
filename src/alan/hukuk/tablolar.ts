@@ -1,4 +1,6 @@
+import { hataKoduMu, hataMetni, type HataKodu } from "../../cekirdek/hata";
 import { vergiSatirAdi, yillikVergiTablosu } from "./vergiTarifeYili";
+import { tarifeSatiriCoz } from "./tarifeSatiri";
 import { bilirkisiDonemi } from "./bilirkisiTarife";
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import { kurusOku, liraMetni, type Kurus } from "../../cekirdek/para";
@@ -305,7 +307,12 @@ export function tabloDegeriAyrinti(depo: DosyaDeposu, ad: string, tarih: string,
     const ek = ` · ${alan}`;
     return donemli(r.satirlar.flatMap((s) => (/^\d{4}/.test(s.a) && s.a.slice(4) === ek ? [{ s, bas: `${s.a.slice(0, 4)}-01-01`, bit: `${s.a.slice(0, 4)}-12-31` }] : [])));
   }
-  return tek();
+  // a table of single values: the dated / yearly rows of the value, the undated row before the first of them (20-K-04)
+  const adi = alan ?? (r.tanim.degerler?.length === 1 ? r.tanim.degerler[0]?.ad : undefined);
+  const tarifeli = adi === undefined ? [] : r.satirlar.flatMap((s) => { const c = tarifeSatiriCoz(r.tanim.ad, s.a); return c && c.ad === adi ? [{ s, bas: c.bas, bit: c.bit }] : []; });
+  if (tarifeli.length === 0) return tek();
+  if (t < tarifeli.reduce((m, x) => (x.bas < m ? x.bas : m), tarifeli[0]?.bas ?? "")) return tek();
+  return donemli(tarifeli);
 }
 
 /**
@@ -443,12 +450,10 @@ const hataT = (x: ReturnType<typeof tabloAl>): x is KomutSonuc => "durum" in x;
 /** The line of the history for a value that came from an official service and was approved by a person. */
 const kaynakli = (ctx: Baglam, ne: string, kaynak: string | undefined): string => (kaynak ? `${ne} · kaynak ${kaynak} · onaylayan ${ctx.kim}` : ne);
 
-export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: string; a: string; b: string; kaynak?: string }): KomutSonuc {
-  const x = tabloAl(ctx, g.tablo);
-  if (hataT(x)) return x;
-  const s = satirKontrol(x.t, g);
-  if (hata(s)) return s;
-  if (x.r.bozuk && g.kaynak) return reddet("okuma_uyusmaz");
+/** What stops a new row from joining the rows already stored (an overlapping period, a repeated key); null when it may join. */
+function ekleCakismasi(t: TabloTanimi, mevcut: readonly ResmiSatir[], a: string): KomutSonuc | null {
+  const x = { t, r: { satirlar: mevcut } };
+  const s = { a };
   const uzman = x.t.ad === "bilirkisi" && bilirkisiDonemi(s.a);
   if (uzman && x.r.satirlar.some(r => { const d = bilirkisiDonemi(r.a); return d && d.tur === uzman.tur && d.bas <= uzman.son && uzman.bas <= d.son; })) return reddet("satir_var");
   const d = x.t.ad === "asgari-ucret" && ucretDonemi(s.a);
@@ -459,43 +464,76 @@ export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: st
     if (!kd) return reddet("gecersiz_tarih", ["a"]);
     if (x.r.satirlar.some(r => { const k = kidemDonemi(r.a); return k && k.bas <= kd.son && kd.bas <= k.son; })) return reddet("satir_var");
   }
+  const c = tarifeSatiriCoz(t.ad, a);
+  if (c && mevcut.some((r) => { const k = tarifeSatiriCoz(t.ad, r.a); return k && k.ad === c.ad && k.bas <= c.bit && c.bas <= k.bit; })) return reddet("satir_var");
   if (x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
-  const satirlar = [...x.r.satirlar, { a: s.a, b: s.b }];
-  if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
-  return yaz(ctx, g.komutId, "Resmî tabloya satır eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Eklendi: ${s.goster}`, g.kaynak) }, ...x.r.gecmis] }, `Resmî tabloya satır eklendi · ${x.t.baslik}`);
+  return null;
+}
+
+/** A table as a series of commands changes it: the rows and the history, in memory, before they are written. */
+interface TabloDurumu {
+  satirlar: ResmiSatir[];
+  gecmis: ResmiTablo["gecmis"];
+}
+
+/** Adds one row to a table in memory (the checks of `resmiTabloSatirEkle`); the refusal when it cannot join. */
+function ekleUygula(ctx: Baglam, t: TabloTanimi, r: TabloDurumu & { bozuk: boolean }, g: { a: string; b: string; kaynak?: string }): TabloDurumu | KomutSonuc {
+  const s = satirKontrol(t, g);
+  if (hata(s)) return s;
+  if (r.bozuk && g.kaynak) return reddet("okuma_uyusmaz");
+  const cakisma = ekleCakismasi(t, r.satirlar, s.a);
+  if (cakisma) return cakisma;
+  const satirlar = [...r.satirlar, { a: s.a, b: s.b }];
+  if (t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
+  return { satirlar, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Eklendi: ${s.goster}`, g.kaynak) }, ...r.gecmis] };
+}
+
+export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: string; a: string; b: string; kaynak?: string }): KomutSonuc {
+  const x = tabloAl(ctx, g.tablo);
+  if (hataT(x)) return x;
+  const yeni = ekleUygula(ctx, x.t, x.r, g);
+  if ("durum" in yeni) return yeni;
+  return yaz(ctx, g.komutId, "Resmî tabloya satır eklendi", x.t, { satirlar: yeni.satirlar, elle: x.r.elle, gecmis: yeni.gecmis }, `Resmî tabloya satır eklendi · ${x.t.baslik}`);
+}
+
+/** Corrects one row of a table in memory (the checks of `resmiTabloSatirDuzelt`). */
+function duzeltUygula(ctx: Baglam, t: TabloTanimi, r: TabloDurumu, g: { eskiA: string; a: string; b: string; kaynak?: string; beklenenB?: string }): TabloDurumu | KomutSonuc {
+  const s = satirKontrol(t, g);
+  if (hata(s)) return s;
+  const eski = r.satirlar.find((q) => q.a === g.eskiA);
+  if (!eski) return reddet("satir_yok");
+  if (g.beklenenB !== undefined) {
+    const beklenen = satirKontrol(t, { a: g.eskiA, b: g.beklenenB });
+    if (hata(beklenen) || beklenen.b !== eski.b) return reddet("cakisma");
+  }
+  const uzman = t.ad === "bilirkisi" && bilirkisiDonemi(s.a);
+  if (uzman && r.satirlar.some(q => { const d = bilirkisiDonemi(q.a); return q !== eski && d && d.tur === uzman.tur && d.bas <= uzman.son && uzman.bas <= d.son; })) return reddet("satir_var");
+  if (t.ad === "kidem-tavani") {
+    // a row is only ever corrected to a dated row; the old undated row may be dated by correcting it, keeping its start
+    const d = ucretDonemi(s.a);
+    const o = kidemDonemi(g.eskiA);
+    if (!d || !o || d.bas !== o.bas) return reddet("gecersiz_tarih");
+    if (r.satirlar.some(q => { const k = kidemDonemi(q.a); return q !== eski && k && k.bas <= d.son && d.bas <= k.son; })) return reddet("satir_var");
+  }
+  if (t.ad === "asgari-ucret" && g.eskiA !== s.a && (ucretDonemi(g.eskiA) || ucretDonemi(s.a))) {
+    const d = ucretDonemi(s.a);
+    if (!d || d.bas !== ucretDonemi(g.eskiA)?.bas || !g.beklenenB) return reddet("gecersiz_tarih");
+    if (r.satirlar.some(q => { const k = ucretDonemi(q.a); return q !== eski && k && k.bas <= d.son && d.bas <= k.son; })) return reddet("satir_var");
+  }
+  if (s.a !== g.eskiA && r.satirlar.some((q) => q.a === s.a)) return reddet("satir_var");
+  if (s.a === eski.a && s.b === eski.b) return reddet("degisiklik_yok");
+  const eskiGoster = t.tur === "oran" ? `${trTarih(eski.a)} · ${oranGoster(t, Number(eski.b))}` : `${eski.a} · ${degerMetni(t.degerler?.find((v) => v.ad === vergiSatirAdi(t.ad, eski.a))?.tur ?? "tl", eski.b)}`;
+  const satirlar = r.satirlar.map((q) => (q.a === g.eskiA ? { a: s.a, b: s.b } : q));
+  if (t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
+  return { satirlar, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Düzeltildi: ${eskiGoster} → ${s.goster}`, g.kaynak) }, ...r.gecmis] };
 }
 
 export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: string; eskiA: string; a: string; b: string; kaynak?: string; beklenenB?: string }): KomutSonuc {
   const x = tabloAl(ctx, g.tablo);
   if (hataT(x)) return x;
-  const s = satirKontrol(x.t, g);
-  if (hata(s)) return s;
-  const eski = x.r.satirlar.find((r) => r.a === g.eskiA);
-  if (!eski) return reddet("satir_yok");
-  if (g.beklenenB !== undefined) {
-    const beklenen = satirKontrol(x.t, { a: g.eskiA, b: g.beklenenB });
-    if (hata(beklenen) || beklenen.b !== eski.b) return reddet("cakisma");
-  }
-  const uzman = x.t.ad === "bilirkisi" && bilirkisiDonemi(s.a);
-  if (uzman && x.r.satirlar.some(r => { const d = bilirkisiDonemi(r.a); return r !== eski && d && d.tur === uzman.tur && d.bas <= uzman.son && uzman.bas <= d.son; })) return reddet("satir_var");
-  if (x.t.ad === "kidem-tavani") {
-    // a row is only ever corrected to a dated row; the old undated row may be dated by correcting it, keeping its start
-    const d = ucretDonemi(s.a);
-    const o = kidemDonemi(g.eskiA);
-    if (!d || !o || d.bas !== o.bas) return reddet("gecersiz_tarih");
-    if (x.r.satirlar.some(r => { const k = kidemDonemi(r.a); return r !== eski && k && k.bas <= d.son && d.bas <= k.son; })) return reddet("satir_var");
-  }
-  if (x.t.ad === "asgari-ucret" && g.eskiA !== s.a && (ucretDonemi(g.eskiA) || ucretDonemi(s.a))) {
-    const d = ucretDonemi(s.a);
-    if (!d || d.bas !== ucretDonemi(g.eskiA)?.bas || !g.beklenenB) return reddet("gecersiz_tarih");
-    if (x.r.satirlar.some(r => { const k = ucretDonemi(r.a); return r !== eski && k && k.bas <= d.son && d.bas <= k.son; })) return reddet("satir_var");
-  }
-  if (s.a !== g.eskiA && x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
-  if (s.a === eski.a && s.b === eski.b) return reddet("degisiklik_yok");
-  const eskiGoster = x.t.tur === "oran" ? `${trTarih(eski.a)} · ${oranGoster(x.t, Number(eski.b))}` : `${eski.a} · ${degerMetni(x.t.degerler?.find((v) => v.ad === vergiSatirAdi(x.t.ad, eski.a))?.tur ?? "tl", eski.b)}`;
-  const satirlar = x.r.satirlar.map((r) => (r.a === g.eskiA ? { a: s.a, b: s.b } : r));
-  if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
-  return yaz(ctx, g.komutId, "Resmî tablo satırı düzeltildi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Düzeltildi: ${eskiGoster} → ${s.goster}`, g.kaynak) }, ...x.r.gecmis] }, `Resmî tablo satırı düzeltildi · ${x.t.baslik}`);
+  const yeni = duzeltUygula(ctx, x.t, x.r, g);
+  if ("durum" in yeni) return yeni;
+  return yaz(ctx, g.komutId, "Resmî tablo satırı düzeltildi", x.t, { satirlar: yeni.satirlar, elle: x.r.elle, gecmis: yeni.gecmis }, `Resmî tablo satırı düzeltildi · ${x.t.baslik}`);
 }
 
 export function resmiTabloGuncelIsaretle(ctx: Baglam, g: { komutId: string; tablo: string }): KomutSonuc {
@@ -513,4 +551,166 @@ export function tabloSonDonemi(depo: DosyaDeposu, ad: string): { bas: string; so
   if (!r || r.bozuk) return null;
   const donemler = r.satirlar.flatMap((s) => { const d = ad === "kidem-tavani" ? kidemDonemi(s.a) : ucretDonemi(s.a); return d ? [d] : []; });
   return donemler.sort((x, y) => (x.bas < y.bas ? 1 : -1))[0] ?? null;
+}
+
+// ---------------------------------------------------------------- bulk rows (20-K-10)
+
+/**
+ * Per mille to per cent, exactly, as text: `68,31` ‰ → `6,831` %. The decimal point moves one place; nothing is rounded, so a
+ * value that would need more than three decimals as a per cent (more than two as a per mille) gives null.
+ */
+export function bindeYuzde(binde: string): string | null {
+  const m = /^(\d+)(?:[,.](\d{1,2}))?$/.exec(binde.trim());
+  if (!m) return null;
+  const tam = m[1] ?? "0";
+  const kesir = m[2] ?? "";
+  const yuzdeTam = tam.length > 1 ? tam.slice(0, -1) : "0";
+  const yuzdeKesir = `${tam.slice(-1)}${kesir}`.replace(/0+$/, "");
+  return yuzdeKesir ? `${yuzdeTam.replace(/^0+(?=\d)/, "")},${yuzdeKesir}` : yuzdeTam.replace(/^0+(?=\d)/, "");
+}
+
+/** Per cent to per mille, exactly (`6,831` % → `68,31` ‰); null when it needs more than two decimals. */
+export function yuzdeBinde(yuzde: string): string | null {
+  const m = /^(\d+)(?:[,.](\d{1,3}))?$/.exec(yuzde.trim());
+  if (!m) return null;
+  const kesir = (m[2] ?? "").padEnd(3, "0");
+  const tam = `${m[1]}${kesir.slice(0, 1)}`.replace(/^0+(?=\d)/, "");
+  const kalan = kesir.slice(1).replace(/0+$/, "");
+  return kalan ? `${tam},${kalan}` : tam;
+}
+
+/** Pasted rows: one per line, the row's name and its figure separated by a tab or `;` (else by the last space). */
+export function topluSatirlariOku(metin: string): { a: string; b: string }[] {
+  return metin.split(/\r?\n/).flatMap((satir) => {
+    const t = satir.trim();
+    if (!t) return [];
+    const ayrac = t.includes("\t") ? "\t" : t.includes(";") ? ";" : null;
+    if (ayrac) {
+      const i = t.lastIndexOf(ayrac);
+      return [{ a: t.slice(0, i).trim(), b: t.slice(i + 1).trim() }];
+    }
+    const i = t.lastIndexOf(" ");
+    return i < 0 ? [{ a: t, b: "" }] : [{ a: t.slice(0, i).trim(), b: t.slice(i + 1).trim() }];
+  });
+}
+
+/**
+ * Many rows of one table in ONE command: every row is checked as a single row would be, against the stored rows and against
+ * the rows before it in the paste; if one is wrong NOTHING is written and the answer names that row (`p.satir`). Each row gets its
+ * own history line. `birim: "binde"` reads the figures of rate rows as per mille (`68,31` → %6,831, exactly).
+ */
+export function resmiTabloTopluYaz(ctx: Baglam, g: { komutId: string; tablo: string; satirlar: readonly { a: string; b: string }[]; birim?: "yuzde" | "binde"; kaynak?: string }): KomutSonuc {
+  const x = tabloAl(ctx, g.tablo);
+  if (hataT(x)) return x;
+  if (g.satirlar.length === 0) return reddet("zorunlu_alan", ["satirlar"]);
+  if (x.r.bozuk && g.kaynak) return reddet("okuma_uyusmaz");
+  let satirlar: ResmiSatir[] = [...x.r.satirlar];
+  const yeniGecmis: ResmiTablo["gecmis"] = [];
+  for (const [i, ham] of g.satirlar.entries()) {
+    const yuzdeMi = x.t.tur === "oran" || x.t.degerler?.find((v) => v.ad === vergiSatirAdi(x.t.ad, ham.a.trim()))?.tur === "yuzde";
+    let b = ham.b;
+    if (g.birim === "binde" && yuzdeMi) {
+      const d = bindeYuzde(b);
+      if (d === null) return reddet("oran_gecersiz", ["b"], { satir: String(i + 1), anahtar: ham.a });
+      b = d;
+    }
+    const s = satirKontrol(x.t, { a: ham.a, b });
+    if (hata(s)) return { ...s, ...(s.durum === "reddedildi" ? { p: { ...(s.p ?? {}), satir: String(i + 1), anahtar: ham.a } } : {}) } as KomutSonuc;
+    const cakisma = ekleCakismasi(x.t, satirlar, s.a);
+    if (cakisma) return cakisma.durum === "reddedildi" ? { ...cakisma, p: { ...(cakisma.p ?? {}), satir: String(i + 1), anahtar: ham.a } } : cakisma;
+    satirlar = [...satirlar, { a: s.a, b: s.b }];
+    yeniGecmis.unshift({ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Eklendi: ${s.goster}`, g.kaynak) });
+  }
+  if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
+  return yaz(ctx, g.komutId, "Resmî tabloya satırlar eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [...yeniGecmis, ...x.r.gecmis] }, `Resmî tabloya ${g.satirlar.length} satır eklendi · ${x.t.baslik}`);
+}
+
+// ---------------------------------------------------------------- bulk approval of proposals (20-K-13)
+
+/** One proposal as the screens hold it (`OneriSatiri` of `servis/resmiOran.ts`): the single command it would run and its input. */
+export interface OneriIstegi {
+  komut: "resmiTabloSatirEkle" | "resmiTabloSatirDuzelt";
+  girdi: { tablo: string; a: string; b: string; kaynak: string; eskiA?: string; beklenenB?: string };
+}
+export interface OneriSonucu {
+  sira: number;
+  tablo: string;
+  a: string;
+  durum: "gecerli" | "bekliyor";
+  kod?: string;
+  /** Why it waits, in the lawyer's words. */
+  neden?: string;
+}
+
+/** Runs the proposals one after the other on the tables in memory; each checked exactly as its single command would. */
+function oneriKos(ctx: Baglam, oneriler: readonly OneriIstegi[], gecerlileriYaz: boolean): { sonuclar: OneriSonucu[]; durumlar: Map<string, { t: TabloTanimi; r: ResmiTablo; yeni: TabloDurumu }> } {
+  const durumlar = new Map<string, { t: TabloTanimi; r: ResmiTablo; yeni: TabloDurumu }>();
+  const sonuclar: OneriSonucu[] = [];
+  let sira = 0;
+  for (const o of oneriler) {
+    sira += 1;
+    const temel = { sira, tablo: o.girdi.tablo, a: o.girdi.a };
+    let d = durumlar.get(o.girdi.tablo);
+    if (!d) {
+      const x = tabloAl(ctx, o.girdi.tablo);
+      if (hataT(x)) {
+        sonuclar.push({ ...temel, durum: "bekliyor", ...redNedeni(x) });
+        continue;
+      }
+      d = { t: x.t, r: x.r, yeni: { satirlar: x.r.satirlar, gecmis: x.r.gecmis } };
+    }
+    const sonuc = o.komut === "resmiTabloSatirEkle"
+      ? ekleUygula(ctx, d.t, { ...d.yeni, bozuk: d.r.bozuk }, o.girdi)
+      : duzeltUygula(ctx, d.t, d.yeni, { eskiA: o.girdi.eskiA ?? o.girdi.a, a: o.girdi.a, b: o.girdi.b, ...(o.girdi.kaynak ? { kaynak: o.girdi.kaynak } : {}), ...(o.girdi.beklenenB !== undefined ? { beklenenB: o.girdi.beklenenB } : {}) });
+    if ("durum" in sonuc) {
+      sonuclar.push({ ...temel, durum: "bekliyor", ...redNedeni(sonuc) });
+      continue;
+    }
+    durumlar.set(o.girdi.tablo, { ...d, yeni: sonuc });
+    sonuclar.push({ ...temel, durum: "gecerli" });
+  }
+  void gecerlileriYaz;
+  return { sonuclar, durumlar };
+}
+
+function redNedeni(r: KomutSonuc): { kod: string; neden: string } {
+  return r.durum === "reddedildi" ? { kod: r.kod, neden: hataMetni(r.kod, r.p ?? {}) } : { kod: "plan", neden: "Beklenmedik yanıt." };
+}
+
+/** What each proposal would do, without writing: the list a person sees before the one confirmation. */
+export function resmiOneriTopluDenetle(ctx: Baglam, oneriler: readonly OneriIstegi[]): OneriSonucu[] {
+  return oneriKos(ctx, oneriler, true).sonuclar;
+}
+
+/**
+ * Approves many proposals in ONE command (rule 5a): every proposal is applied as its single command would, one after the other
+ * (a second proposal of the same table sees the first), and each leaves its own history line. By default one that cannot be
+ * applied stops everything: nothing is written and the answer names it. With `gecerlileriYaz` the valid ones are written and
+ * the others wait (`etkinlik`: "9 onaylandı · 1 bekliyor (neden)"). The caller checks the relay's current proposals first
+ * (`oneriTopluDogrula` in `servis/resmiOran.ts`).
+ */
+export function resmiOneriTopluOnayla(ctx: Baglam, g: { komutId: string; oneriler: readonly OneriIstegi[]; gecerlileriYaz?: boolean }): KomutSonuc {
+  if (g.oneriler.length === 0) return reddet("zorunlu_alan", ["oneriler"]);
+  const { sonuclar, durumlar } = oneriKos(ctx, g.oneriler, g.gecerlileriYaz === true);
+  const bekleyen = sonuclar.filter((x) => x.durum === "bekliyor");
+  if (bekleyen.length > 0 && !g.gecerlileriYaz) {
+    const b = bekleyen[0] as OneriSonucu;
+    return reddet(hataKoduMu(b.kod ?? "") ? (b.kod as HataKodu) : "deger_gecersiz", undefined, { satir: String(b.sira), tablo: b.tablo, anahtar: b.a, bekleyen: String(bekleyen.length) });
+  }
+  const gecerli = sonuclar.filter((x) => x.durum === "gecerli").length;
+  if (gecerli === 0) return reddet("degisiklik_yok");
+  const adimlar: Adim[] = [];
+  const kirli: Extract<KomutSonuc, { durum: "plan" }>["plan"]["kirli"] = [];
+  let ilk: Extract<KomutSonuc, { durum: "plan" }> | null = null;
+  for (const d of durumlar.values()) {
+    if (d.yeni.satirlar === d.r.satirlar) continue;
+    const r = yaz(ctx, g.komutId, "Resmî tablo önerileri onaylandı", d.t, { satirlar: d.yeni.satirlar, elle: d.r.elle, gecmis: d.yeni.gecmis }, "");
+    if (r.durum !== "plan") return r;
+    ilk ??= r;
+    adimlar.push(...r.plan.adimlar);
+    kirli.push(...r.plan.kirli);
+  }
+  if (!ilk) return reddet("degisiklik_yok");
+  const ozet = `${gecerli} onaylandı${bekleyen.length ? ` · ${bekleyen.length} bekliyor (${bekleyen[0]?.neden ?? ""})` : ""}`;
+  return { ...ilk, plan: { ...ilk.plan, adimlar, kirli }, etkinlik: `Resmî tablo önerileri · ${ozet}` };
 }

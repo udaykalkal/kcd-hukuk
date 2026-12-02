@@ -1,0 +1,61 @@
+{
+  "id": "cezabelirleme",
+  "girdi": {
+    "tur": "sureli",
+    "yas": "yok",
+    "temel": "5 yıl",
+    "alt": "2 yıl",
+    "ust": "10 yıl",
+    "artirim": "1/6",
+    "indirim": "1/6"
+  },
+  "ham": {
+    "tur": "sureli",
+    "alt": "2 yıl",
+    "ust": "10 yıl",
+    "temel": "5 yıl",
+    "artirim": "1/6",
+    "indirim": "1/6",
+    "tesebbus": "hayir",
+    "tesebbusOran": "",
+    "tesebbusSure": "",
+    "istirak": "hayir",
+    "istirakSure": "",
+    "zincirleme": "",
+    "yas": "yok",
+    "yasSure": "",
+    "takdiri": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Cezanın belirlenmesi",
+      "buyuk": "4 yıl 10 ay 10 gün hapis",
+      "alt": "Toplam 1750 gün"
+    },
+    "satirlar": [
+      {
+        "ne": "Kanuni sınırlar 2 yıl – 10 yıl; takdir edilen temel ceza 5 yıl hapis",
+        "kural": "TCK m.61/1-3"
+      },
+      {
+        "ne": "Artırım: 5 yıl hapis × 1/6 eklenir → 5 yıl 10 ay hapis",
+        "kural": "TCK m.61 (nitelikli hal)"
+      },
+      {
+        "ne": "İndirim: 5 yıl 10 ay hapis × 1/6 düşülür → 4 yıl 10 ay 10 gün hapis"
+      }
+    ],
+    "dayanak": [
+      "TCK m.61 (cezanın belirlenmesi sırası); m.31, 35, 39, 43, 62"
+    ],
+    "uyarilar": [
+      "Adımların sırası (özellikle m.31, 43 ve 62) mahkemenin ve Yargıtay içtihadının sıralamasına göre değişebilir; hükümdeki sıra esas alınmalıdır.",
+      "Süre hesabında yıl 12 ay (360 gün), ay 30 gün alınır; gün kesirleri her adımda atılır. Bu mahkeme uygulamasıdır, kanun metninde yazmaz; infaz hesabında ise yıl 365 gün alınır."
+    ],
+    "deger": {
+      "gun": 1750,
+      "tur": 0
+    }
+  }
+}

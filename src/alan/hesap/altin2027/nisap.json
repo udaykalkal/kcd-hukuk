@@ -1,0 +1,54 @@
+{
+  "id": "nisap",
+  "girdi": {
+    "konu": "as-olagan"
+  },
+  "ham": {
+    "konu": "as-olagan",
+    "sermaye": "",
+    "hazir": "",
+    "olumlu": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Toplantı ve karar nisabı",
+      "buyuk": "Toplantıda hazır bulunan oyların çoğunluğu",
+      "alt": "TTK m.418",
+      "kalemler": [
+        {
+          "ad": "Toplantı nisabı",
+          "deger": "Sermayenin 1/4'ü"
+        },
+        {
+          "ad": "İkinci toplantı",
+          "deger": "Aranmaz"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Toplantı nisabı: sermayenin en az 1/4'ü temsil edilmeli",
+        "kural": "TTK m.418"
+      },
+      {
+        "ne": "İlk toplantıda nisap sağlanamazsa ikinci toplantı için nisap aranmaz",
+        "kural": "TTK m.418"
+      },
+      {
+        "ne": "Karar nisabı: Toplantıda hazır bulunan oyların çoğunluğu",
+        "kural": "TTK m.418"
+      }
+    ],
+    "dayanak": [
+      "6102 sayılı TTK TTK m.418"
+    ],
+    "uyarilar": [
+      "Esas sözleşme yalnız kanunun izin verdiği yönde nisabı ağırlaştırabilir; şirketin esas sözleşmesini ayrıca okuyun.",
+      "Ibra ve benzeri kararlarda yönetime katılanlar oy kullanamaz (TTK m.436, m.619); hazır sermaye hesabında bunu düşün."
+    ],
+    "deger": {
+      "toplanti": 1
+    }
+  }
+}

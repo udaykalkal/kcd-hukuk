@@ -1,4 +1,4 @@
-import { liraMetni, type Kurus } from "../../cekirdek/para";
+import { kurusOku, liraMetni, type Kurus } from "../../cekirdek/para";
 import type { DosyaDeposu } from "../dosya/depo";
 import type { HesapOkuma } from "../hukuk/hesapDonemi";
 import {
@@ -15,7 +15,10 @@ import {
 import { vergiSatirAdi } from "../hukuk/vergiTarifeYili";
 import type { BilirkisiSatiri } from "../hukuk/bilirkisiTarife";
 import { bilirkisiDonemi } from "../hukuk/bilirkisiTarife";
-import type { TabloOkuma } from "./ortak";
+import { onaylariOku } from "../hukuk/onaylar";
+import { tarifeGunuKurali, type TarifeGunuSonucu } from "../hukuk/tarifeGunu";
+import { TARIFE_DONEMLI, TARIFE_YILLIK } from "../hukuk/tarifeSatiri";
+import { yuzdeAl3, type TabloOkuma } from "./ortak";
 
 /**
  * The one reader of the office tables for a calculation (contract C-tablo, task 20-K-03): every figure a calculator takes from
@@ -44,7 +47,23 @@ export interface HesapOkumaci extends TabloOkuma {
   bilirkisiSatiri(tur: string, gun: string): BilirkisiSatiri;
   /** Everything read so far. */
   okumalar(): HesapOkuma[];
+  /** Tells the reader which day decides each tariff table for THIS calculation (`tarifeGunu`); without it every table is read on `gun`. */
+  tarifeBagla(coz: (tablo: string, alan?: string) => TarifeGunuSonucu): void;
+  /**
+   * Temporary figures for THIS calculation (20-K-09): `"<tablo>|<değer adı>"` → the text the lawyer typed. They win over the
+   * table for that value; what was used is listed by `geciciKullanilan()`, what cannot be read by `geciciGecersiz()`.
+   */
+  geciciBagla(degerler: Readonly<Record<string, string>>): void;
+  geciciKullanilan(): string[];
+  geciciGecersiz(): string[];
+  /** The tariff-day rows a lawyer has confirmed (stored beside the data of `tarifeGunu.ts`). */
+  tarifeOnaylari(): Record<string, unknown>;
+  /** The tariff days the reads actually used (one per table and day), each with its reason and whether a lawyer confirmed the rule. */
+  tarifeGunleri(): (TarifeGunuSonucu & { tablo: string })[];
 }
+
+/** A temporary flat rate holds from the earliest day a calculator accepts. */
+const DUZ_ORAN_BAS = "1970-01-01";
 
 /** yüzde binde → the text a lawyer types: 36 500 → `36,5`, 24 000 → `24`. */
 export function oranYazisi(yb: number): string {
@@ -66,8 +85,35 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
   const okunan: HesapOkuma[] = [];
   const kaydet = (tablo: string, g: string, alan: string | undefined, t: TabloDegeri): void => {
     if (t.sonrasi) return;
-    const o: HesapOkuma = { tablo, gun: g, ...(alan ? { alan } : {}), bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}) };
+    const o: HesapOkuma = { tablo, gun: g, ...(alan ? { alan } : {}), bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}), deger: t.deger };
     if (!okunan.some((x) => x.tablo === o.tablo && x.gun === o.gun && x.alan === o.alan && x.bas === o.bas && x.bit === o.bit)) okunan.push(o);
+  };
+  let coz: ((tablo: string, alan?: string) => TarifeGunuSonucu) | null = null;
+  const gunler: (TarifeGunuSonucu & { tablo: string })[] = [];
+  /** The deciding day of a tariff table for this calculation (only the tables of the day table; others keep the day they were asked on). */
+  const tarifeGunuBul = (tablo: string, alan: string | undefined, varsayilan: string): string => {
+    if (!coz || !tarifeGunuKurali(tablo) || !(TARIFE_YILLIK.includes(tablo) || TARIFE_DONEMLI.includes(tablo))) return varsayilan;
+    const r = coz(tablo, alan);
+    if (!gunler.some((x) => x.tablo === tablo && x.gun === r.gun && x.neden === r.neden)) gunler.push({ tablo, ...r });
+    return r.gun;
+  };
+  let gecici: Readonly<Record<string, string>> = {};
+  const kullanilan: string[] = [];
+  const gecersiz: string[] = [];
+  /** The temporary figure for (tablo, ad), as the stored number, or undefined when none was given; a figure that cannot be read is listed. */
+  const geciciBul = (tablo: string, ad: string): { var: boolean; deger?: number } => {
+    const ham = gecici[`${tablo}|${ad}`];
+    if (ham === undefined || ham.trim() === "") return { var: false };
+    const t = RESMI_TABLOLAR.find((x) => x.ad === tablo);
+    const ne = `${t?.baslik ?? tablo} · ${ad}`;
+    const tur = t?.degerler?.find((v) => v.ad === vergiSatirAdi(tablo, ad))?.tur ?? (t?.tur === "oran" ? ("yuzde" as const) : undefined);
+    const n = tur === "yuzde" ? yuzdeAl3(ham) : (() => { const k = kurusOku(ham.trim()); return k.ok && k.deger >= 0 ? k.deger : "hata"; })();
+    if (n === null || n === "hata") {
+      if (!gecersiz.includes(ne)) gecersiz.push(ne);
+      return { var: true };
+    }
+    if (!kullanilan.includes(ne)) kullanilan.push(ne);
+    return { var: true, deger: n };
   };
   const oku = (tablo: string, g: string, alan?: string): TabloDegeri | null => {
     const a = tabloDegeriAyrinti(depo, tablo, g, alan);
@@ -76,16 +122,21 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
     return a.deger;
   };
   const metin = (tablo: string, g: string, alan?: string): string | undefined => {
-    const t = oku(tablo, g, alan);
+    const t = oku(tablo, tarifeGunuBul(tablo, alan, g), alan);
     return t && !t.sonrasi ? tabloSayisiMetni(tablo, alan ?? "", t.deger) : undefined;
   };
   return {
     gun,
     deger(tablo, ad) {
-      const t = oku(tablo, gun, ad);
+      const gb = geciciBul(tablo, ad);
+      if (gb.var) return gb.deger;
+      const t = oku(tablo, tarifeGunuBul(tablo, ad, gun), ad);
       return t && !t.sonrasi ? t.deger : undefined;
     },
     oranlar(tablo) {
+      // a temporary flat rate for this calculation replaces the whole series (`<tablo>|oran`)
+      const gb = geciciBul(tablo, "oran");
+      if (gb.var) return gb.deger === undefined ? [] : [{ a: DUZ_ORAN_BAS, b: gb.deger }];
       const satirlar = tabloOranSatirlari(depo, tablo);
       if (satirlar.length > 0) oku(tablo, gun);
       return satirlar;
@@ -126,5 +177,15 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
       return { durum: "var", tutar: a.deger.deger, kaynak: bilirkisiDonemi(a.anahtar)?.kaynak ?? a.deger.kaynak };
     },
     okumalar: () => [...okunan],
+    geciciBagla(d) {
+      gecici = d;
+    },
+    geciciKullanilan: () => [...kullanilan],
+    geciciGecersiz: () => [...gecersiz],
+    tarifeBagla(c) {
+      coz = c;
+    },
+    tarifeGunleri: () => [...gunler],
+    tarifeOnaylari: () => onaylariOku(depo, "tarife"),
   };
 }

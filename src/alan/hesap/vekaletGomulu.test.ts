@@ -3,11 +3,10 @@ import { kurusOku, liraMetni, type Kurus } from "../../cekirdek/para";
 import { giydirilmis } from "./is/giydirilmis";
 import { herHesap } from "./herHesap";
 import type { TabloOkuma } from "./ortak";
-import { sahteTabloDeposu } from "./sahteTablolar";
+import { sahteTabloDeposu, sahteYeniTarifeSatirlari } from "./sahteTablolar";
 import { hesapSonucu, type HesapSonucu } from "./sonuc";
 import { hesapKatalogu } from "./sorguKatalog";
 import { tabloOkumaci, type HesapOkumaci } from "./tabloOkumaci";
-import { okumaGunlu, vekaletTarifeGunu } from "./vekaletGunu";
 import { giydirilmisAlanlari, giydirilmisEkle } from "./giydirilmisEkle";
 
 const GUN = "2026-11-23";
@@ -35,17 +34,17 @@ describe("20-K-07 (a) the icra vekâlet ücreti inside the icra dosya hesabı (D
   });
 
   it("accepted, it prints its own line and the figure equals the standalone calculator's to the kuruş", () => {
-    const kabul = sonuc("icra-dosya", dosya({ vekaletTarife: "1", tamam: "2026-03-01" }));
+    const kabul = sonuc("icra-dosya", dosya({ vekaletTarife: "1", yardimGunu: "2026-03-01" }));
     const satir = kabul.adimlar.find((a) => a.ne.startsWith("İcra vekâlet ücreti (tarifeye göre hesaplandı)"));
     expect(satir).toBeDefined();
     expect(kabul.oneriler).toBeUndefined();
     // the takip miktarı is the asıl alacak plus the interest before the takip (here none: faiz starts at the takip)
-    const tek = sonuc("icra-vekalet", { alanlar: { takip: "100.000,00", tamam: "2026-03-01" }, listeler: {} });
+    const tek = sonuc("icra-vekalet", { alanlar: { takip: "100.000,00", yardimGunu: "2026-03-01" }, listeler: {} });
     expect(satir?.tutar).toBe(tutar(tek.buyuk));
     // and the total is exactly what typing that figure would give
     const yazilan = sonuc("icra-dosya", dosya({ vekalet: tek.buyuk.replace(" TL", "") }));
     expect(kabul.buyuk).toBe(yazilan.buyuk);
-    expect(kabul.dayanak.join("\n")).toContain("Tarife günü: 01.03.2026");
+    expect(kabul.tarifeGunleri.join("\n")).toContain("Tarife günü: 01.03.2026 (hukuki yardımın tamamlandığı gün");
   });
 
   it("a typed figure always wins", () => {
@@ -70,37 +69,29 @@ describe("20-K-07 (a) the icra vekâlet ücreti inside the icra dosya hesabı (D
   });
 });
 
-describe("20-K-07 (a) the tariff of the day the legal help was completed (D-3)", () => {
-  /** A reader whose AAÜT maktu of the icra dairesi is one figure before 2027 and another from 01.01.2027. */
-  function yillik(): HesapOkumaci {
-    const taban = okuma();
-    const oku: HesapOkumaci["oku"] = (tablo, gun, alan) => {
-      const t = taban.oku(tablo, gun, alan);
-      if (t && tablo === "aaut-maktu" && alan === "İcra dairesi" && gun >= "2027-01-01") return { ...t, deger: t.deger * 2 };
-      return t;
-    };
-    return { ...taban, oku, deger: (tablo, ad) => oku(tablo, taban.gun, ad)?.deger };
-  }
+describe("20-K-07 (a) the tariff of the day the legal help was completed (D-3; the day field is `yardimGunu`)", () => {
+  const yeniOkuma = (): HesapOkumaci => tabloOkumaci(sahteTabloDeposu(sahteYeniTarifeSatirlari()), GUN);
 
-  it("names the day and the reason, defaults to the calculation day, and reads the tariff of THAT day", () => {
-    expect(vekaletTarifeGunu("", GUN)).toMatchObject({ gun: GUN });
-    expect(vekaletTarifeGunu("2027-02-01", GUN)).toMatchObject({ gun: "2027-02-01" });
-    const bugun = sonuc("icra-vekalet", { alanlar: { takip: "100.000,00" }, listeler: {} }, yillik());
-    const sonra = sonuc("icra-vekalet", { alanlar: { takip: "100.000,00", tamam: "2027-02-01" }, listeler: {} }, yillik());
-    expect(tutar(sonra.buyuk)).toBe(tutar(bugun.buyuk) * 2);
-    expect(bugun.dayanak.join("\n")).toContain("Tarife günü: 23.11.2026 (hesap günü");
-    expect(sonra.dayanak.join("\n")).toContain("Tarife günü: 01.02.2027 (hukuki yardımın tamamlandığı gün; Avukatlık K. m.168/son, AAÜT m.21)");
+  it("reads the tariff of THAT day, names it, and defaults to the calculation day", () => {
+    const bugun = sonuc("icra-vekalet", { alanlar: { takip: "100.000,00" }, listeler: {} }, yeniOkuma());
+    const sonra = sonuc("icra-vekalet", { alanlar: { takip: "100.000,00", yardimGunu: "2027-02-01" }, listeler: {} }, yeniOkuma());
+    expect(tutar(sonra.buyuk)).toBeGreaterThan(tutar(bugun.buyuk));
+    expect(bugun.tarifeGunleri.join("\n")).toContain("Tarife günü: 23.11.2026 (hesap günü)");
+    expect(sonra.tarifeGunleri.join("\n")).toContain("Tarife günü: 01.02.2027 (hukuki yardımın tamamlandığı gün");
     // the embedded fee follows the same day
-    const g = (tamam?: string) => dosya({ vekaletTarife: "1", ...(tamam ? { tamam } : {}) });
-    const e1 = sonuc("icra-dosya", g(), yillik());
-    const e2 = sonuc("icra-dosya", g("2027-02-01"), yillik());
     const f = (r: HesapSonucu): Kurus => r.adimlar.find((a) => a.ne.startsWith("İcra vekâlet ücreti (tarifeye"))?.tutar ?? (0 as Kurus);
-    expect(f(e2)).toBe(f(e1) * 2);
+    const e1 = sonuc("icra-dosya", dosya({ vekaletTarife: "1" }), yeniOkuma());
+    const e2 = sonuc("icra-dosya", dosya({ vekaletTarife: "1", yardimGunu: "2027-02-01" }), yeniOkuma());
+    expect(f(e2)).toBeGreaterThan(f(e1));
+    expect(f(e1)).toBe(tutar(bugun.buyuk));
   });
 
-  it("a reader that cannot be asked for a day is left as it is", () => {
-    const eski: TabloOkuma = { deger: () => 1, oranlar: () => [], tarih: () => null };
-    expect(okumaGunlu(eski, "2027-01-01")).toBe(eski);
+  it("every calculator that reads the AAÜT has the day field: icra-vekalet, icra-dosya, vekalet, karsi-vekalet", () => {
+    for (const id of ["icra-vekalet", "icra-dosya", "vekalet", "karsi-vekalet"]) {
+      const a = hesapKatalogu().find((h) => h.id === id)?.alanlar.find((x) => x.ad === "yardimGunu");
+      expect(a?.tur, id).toBe("tarih");
+      expect(a?.etiket, id).toBe(id.endsWith("vekalet") && id.includes("vekalet") && (id === "vekalet" || id === "karsi-vekalet") ? "Karar günü" : "Hukuki yardımın tamamlandığı gün");
+    }
   });
 });
 

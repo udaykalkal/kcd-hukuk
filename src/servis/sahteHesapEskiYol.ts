@@ -164,6 +164,10 @@ export function eskiSayfa(arac: HesapAraci, alanGirdi: Record<string, string>, g
     const tutar = donemUcreti(ucret.satirlar, donem);
     if (tutar) tablo.asgariBrut = tutar;
     else delete tablo.asgariBrut;
+    // 20-K-04 (the one deliberate change of a golden): the ceiling follows the form's day, no longer the newest period
+    const kt = kidemTavaniGunde(gorunum.find((t) => t.tanim.ad === "kidem-tavani")?.satirlar ?? [], donem);
+    if (kt.ok) tablo.kidemTavan = kt.b;
+    else delete tablo.kidemTavan;
   }
   const resmi = arac === "bilirkisi" && alan.mod === "resmi";
   const uzman = gorunum.find((t) => t.tanim.ad === "bilirkisi");

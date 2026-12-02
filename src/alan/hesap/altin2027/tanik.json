@@ -1,0 +1,42 @@
+{
+  "id": "tanik",
+  "girdi": {
+    "alanlar": {
+      "tanik": "3",
+      "gun": "1",
+      "gider": "100.000,00"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "100.588,00 TL - 100.903,00 TL",
+      "alt": "3 tanık · 1 gün · hâkim bu aralıkta belirler",
+      "satirlar": [
+        {
+          "metin": "3 tanık × 1 gün × 196,00 TL = 588,00 TL (alt sınır)",
+          "kural": "HMK 265 · \"Günlük ücret · alt sınır\""
+        },
+        {
+          "metin": "3 tanık × 1 gün × 301,00 TL = 903,00 TL (üst sınır)",
+          "kural": "HMK 265 · \"Günlük ücret · üst sınır\""
+        },
+        {
+          "metin": "Yol, konaklama ve beslenme (belgeli gerçek gider) 100.000,00 TL",
+          "kural": "HMK 265 · tanığın gerçek giderleri ayrıca ödenir"
+        },
+        {
+          "metin": "Toplam 100.588,00 TL ile 100.903,00 TL arasında",
+          "kural": "Toplam"
+        }
+      ],
+      "dayanak": [
+        "Tanık ücreti · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Günlük ücreti, tanığın kaybettiği zamana göre hâkim aralık içinde takdir eder (HMK 265; HMK Tanık Ücret Tarifesi). Yol, konaklama ve beslenme gideri tarifede kilometre tutarı olmadan, gerçek gider olarak ödenir."
+      ]
+    }
+  }
+}

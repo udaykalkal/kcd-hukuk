@@ -8,6 +8,7 @@ import type { Alan, Hesap, HesapTanim } from "./isCezaKit";
 import type { Girdi } from "./modul";
 import type { HesapDonus } from "./ortak";
 import type { HesapOkumaci } from "./tabloOkumaci";
+import { tarifeGunu } from "../hukuk/tarifeGunu";
 import { yillikVergiTablosu } from "../hukuk/vergiTarifeYili";
 
 /**
@@ -17,6 +18,8 @@ import { yillikVergiTablosu } from "../hukuk/vergiTarifeYili";
 export interface HesapGirdisi {
   alanlar: Readonly<Record<string, string>>;
   listeler?: Readonly<Record<string, string[][]>>;
+  /** Temporary figures for this calculation only (20-K-09): `"<tablo>|<değer adı>"` → text, for the tables an engine reads by value name. A table-fed FIELD is overridden by typing it. */
+  gecici?: Readonly<Record<string, string>>;
 }
 
 /** The engine's own answer, before the one result shape (20-K-06) is made of it. */
@@ -82,13 +85,16 @@ function sayfaTablosu(arac: "bilirkisi" | "asgari", alan: Readonly<Record<string
   const donem = alan.tarih ? alan.tarih : gun;
   const asgari = okuma.metin("asgari-ucret", donem, "Brüt asgari ücret");
   if (asgari !== undefined) tablo.asgariBrut = asgari;
-  const tavan = okuma.enSonDonemMetni("kidem-tavani");
+  // the ceiling follows the form's day (20-K-04; it was the newest period): no period for that day, no ceiling shown
+  const tavan = okuma.metin("kidem-tavani", donem, "Kıdem tazminatı tavanı");
   if (tavan !== undefined) tablo.kidemTavan = tavan;
   return tablo;
 }
 
 /** Runs one calculator of the catalogue on what was typed, reading every table through `okuma` (contract C-tablo). Null for an unknown id. */
 export function hesapYurut(id: string, girdi: HesapGirdisi, okuma: HesapOkumaci, gun: string): YurutSonuc | null {
+  okuma.geciciBagla(girdi.gecici ?? {});
+  okuma.tarifeBagla((tablo, alan) => tarifeGunu(id, girdi.alanlar, tablo, gun, alan, okuma.tarifeOnaylari()));
   const modul = hesapModulu(id);
   if (modul) {
     const g: Girdi = { alanlar: { ...girdi.alanlar }, listeler: { ...(girdi.listeler ?? {}) } };

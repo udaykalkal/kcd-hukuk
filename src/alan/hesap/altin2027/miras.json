@@ -1,0 +1,76 @@
+{
+  "id": "miras",
+  "girdi": {
+    "altsoy": "2",
+    "anne": "olu-yok",
+    "baba": "olu-yok",
+    "es": "evet"
+  },
+  "ham": {
+    "es": "evet",
+    "altsoy": "2",
+    "anne": "olu-yok",
+    "baba": "olu-yok",
+    "anneAltsoy": "0",
+    "babaAltsoy": "0",
+    "buyukAnne": "0",
+    "buyukBaba": "0",
+    "tereke": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Yasal miras payları",
+      "buyuk": "Birinci zümre",
+      "alt": "3 mirasçı",
+      "kalemler": [
+        {
+          "ad": "Sağ kalan eş",
+          "deger": "1/4"
+        },
+        {
+          "ad": "Altsoy kolu 1",
+          "deger": "3/8"
+        },
+        {
+          "ad": "Altsoy kolu 2",
+          "deger": "3/8"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Birinci zümre (altsoy): 2 kol mirası eşit paylaşır; sağ kalan eş dörtte bir alır",
+        "kural": "TMK m.495, m.499/1"
+      },
+      {
+        "ne": "Sağ kalan eş: 1/4",
+        "kural": "TMK m.499"
+      },
+      {
+        "ne": "Altsoy kolu 1: 3/8",
+        "kural": "TMK m.495"
+      },
+      {
+        "ne": "Altsoy kolu 2: 3/8",
+        "kural": "TMK m.495"
+      },
+      {
+        "ne": "Payların toplamı 1"
+      }
+    ],
+    "dayanak": [
+      "4721 sayılı TMK m.495–501 (yasal mirasçılar ve payları), m.499 (sağ kalan eş)"
+    ],
+    "uyarilar": [
+      "Ölmüş mirasçının yerine geçen altsoy kolları (TMK m.495/2, m.496/2) bu hesapta tek kol olarak sayılır; kol içindeki bölüşüm ayrıca yapılır.",
+      "Üçüncü zümrede ölmüş büyük ana ya da babanın altsoyu hesaba katılmamıştır.",
+      "Saklı pay, tenkis, ölüme bağlı tasarruflar ve mal rejimi tasfiyesi bu hesabın dışındadır."
+    ],
+    "deger": {
+      "toplamPay": 1,
+      "toplamPayda": 1,
+      "mirasci": 3
+    }
+  }
+}

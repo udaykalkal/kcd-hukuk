@@ -1,0 +1,18 @@
+{
+  "id": "sermayegider",
+  "girdi": {
+    "artirim": "100.000,00"
+  },
+  "ham": {
+    "artirim": "100.000,00",
+    "damga": "0,1",
+    "rekabet": "0,16",
+    "sicil": "1.801,00",
+    "ilan": "3.751,00",
+    "diger": "1.351,00"
+  },
+  "sonuc": {
+    "ok": false,
+    "metin": "Rekabet Kurumu payı onbinde 4'tür, yani yüzde 0,04. Alana 0,04 yazın; 0,4 (binde 4) yazılırsa pay 10 kat fazla çıkar."
+  }
+}

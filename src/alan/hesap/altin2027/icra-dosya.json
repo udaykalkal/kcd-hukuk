@@ -1,0 +1,94 @@
+{
+  "id": "icra-dosya",
+  "girdi": {
+    "alanlar": {
+      "ana": "100.000,00",
+      "tur": "yasal",
+      "oran": "20",
+      "faizBas": "2023-03-15",
+      "takip": "2025-01-10",
+      "hesap": "2026-03-20",
+      "masraf": "100.000,00",
+      "vekalet": "100.000,00",
+      "evre": "once"
+    },
+    "listeler": {
+      "tahsilat": [
+        [
+          "2025-12-01",
+          "20.000,00",
+          "once"
+        ]
+      ]
+    }
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "365.987,14 TL",
+      "alt": "20.03.2026 günü ödenecek toplam borç",
+      "ikinci": "20.000,00 TL",
+      "ikinciAlt": "Yapılan tahsilat; ayrılan harç 870,40 TL",
+      "satirlar": [
+        {
+          "metin": "Asıl alacak 100.000,00 TL",
+          "kural": "Takip talebi"
+        },
+        {
+          "metin": "Takip öncesi işlemiş faiz: 15.03.2023 - 10.01.2025, 667 gün = 40.652,06 TL",
+          "kural": "3095 s. Kanun m. 1 · 365 gün üzerinden basit faiz"
+        },
+        {
+          "metin": "İcra masrafları 100.000,00 TL",
+          "kural": "Masraf dökümü"
+        },
+        {
+          "metin": "İcra vekâlet ücreti 100.000,00 TL",
+          "kural": "Avukatlık asgari ücret tarifesi"
+        },
+        {
+          "metin": "01.12.2025 tahsilat 20.000,00 TL (haciz öncesi): harç 870,40 TL (%4,55), alacağa 19.129,60 TL",
+          "kural": "492 s. Harçlar Kanunu · tahsil harcı, haciz öncesi"
+        },
+        {
+          "metin": "10.01.2025 - 01.12.2025: 325 gün, kalan anapara 100.000,00 TL üzerinden 21.369,86 TL faiz",
+          "kural": "Yasal faiz · 325 gün %24"
+        },
+        {
+          "metin": "01.12.2025 ödeme 19.129,60 TL: masrafa 19.129,60 TL, faize 0,00 TL, anaparaya 0,00 TL. Kalan: anapara 100.000,00 TL, faiz 62.021,92 TL",
+          "kural": "TBK 100 · önce masraf, sonra faiz, sonra anapara"
+        },
+        {
+          "metin": "01.12.2025 - 20.03.2026: 109 gün, kalan anapara 100.000,00 TL üzerinden 7.167,12 TL faiz",
+          "kural": "Yasal faiz · 109 gün %24"
+        },
+        {
+          "metin": "20.03.2026 itibarıyla borç: anapara 100.000,00 TL + faiz 69.189,04 TL + masraf 180.870,40 TL = 350.059,44 TL",
+          "kural": "Toplam"
+        },
+        {
+          "metin": "Kalan borç 350.059,44 TL: anapara 100.000,00 TL, faiz 69.189,04 TL, masraf ve vekâlet 180.870,40 TL",
+          "kural": "20.03.2026 itibarıyla"
+        },
+        {
+          "metin": "Haciz öncesi ödenirse tahsil harcı 350.059,44 TL × %4,55 = 15.927,70 TL",
+          "kural": "492 s. Harçlar Kanunu · \"Tahsil harcı · haciz öncesi\""
+        },
+        {
+          "metin": "20.03.2026 günü borcu kapatmak için 350.059,44 TL + 15.927,70 TL = 365.987,14 TL",
+          "kural": "Toplam borç"
+        }
+      ],
+      "dayanak": [
+        "Yasal faiz · güncel olarak işaretli 01.11.2026",
+        "İcra harçları · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Takipten sonra işleyen faiz yalnız kalan anapara üzerinden hesaplandı; işlemiş faize faiz işletilmez (TBK 121).",
+        "Harç, ödenen tutarın içinden ayrılacak biçimde hesaplandı; icra dairesinin dökümüyle karşılaştırın.",
+        "Cezaevi harcı (2548 s. Kanun m. 1) alacaklıdan kesilir, borçluya yüklenmez; bu tutara eklenmedi.",
+        "Hesap artık yılın 29 Şubat gününü içeriyor; her gün yıllık oranın 1/365'i alındı (366'ya bölen uygulamalarda sonuç biraz düşer). Hangi yöntemin kullanılacağını ofis teyit etmelidir."
+      ]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "tahliye",
+  "girdi": {
+    "tur": "gereksinim",
+    "kiraTuru": "konut",
+    "tarih": "2026-03-20"
+  },
+  "ham": {
+    "tur": "gereksinim",
+    "kiraTuru": "konut",
+    "tarih": "2026-03-20",
+    "bildirim": "",
+    "kiraBaslangic": "",
+    "ilkSure": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Tahliye süresi",
+      "buyuk": "20.04.2026",
+      "alt": "Gereksinim sebebiyle tahliye davasının son günü",
+      "kalemler": [
+        {
+          "ad": "Dava açılabilecek ilk gün",
+          "deger": "20.03.2026"
+        },
+        {
+          "ad": "Dava için son gün",
+          "deger": "20.04.2026"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Belirli süreli sözleşmenin bitişi 20.03.2026; dava bu tarihten başlayarak bir ay içinde açılır → son gün 20.04.2026",
+        "kural": "TBK m.350"
+      }
+    ],
+    "dayanak": [
+      "6098 sayılı TBK m.350 (konut ve işyeri gereksinimi, yeniden inşa ve imar)"
+    ],
+    "uyarilar": [
+      "Süreler hak düşürücüdür; tatile rastlayan son günün uzaması ve tebliğ günü ayrıca denetlenmelidir.",
+      "Belirsiz süreli sözleşmede başlangıç tarihi, fesih dönemine ve bildirim süresine uyularak bulunan tarihtir; o tarihi girin."
+    ],
+    "deger": {}
+  }
+}

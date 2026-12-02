@@ -1,0 +1,82 @@
+{
+  "id": "vekalet",
+  "girdi": {
+    "alanlar": {
+      "is": "nispi",
+      "yer": "Asliye hukuk mahkemesi",
+      "kabul": "100.000,00",
+      "ret": "100.000,00",
+      "seriToplam": "3",
+      "seriSira": "3"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "35.251,00 TL",
+      "alt": "Davacı lehine hükmedilecek ücret",
+      "ikinci": "35.251,00 TL",
+      "ikinciAlt": "Davalı lehine hükmedilecek ücret",
+      "satirlar": [
+        {
+          "metin": "Davacı lehine (kabul edilen): 100.000,00 TL üzerinden",
+          "kural": "AAÜT m. 13 · nispi ücret"
+        },
+        {
+          "metin": "1. dilim: 0,00 TL - 100.000,00 TL arası 100.000,00 TL × %24,1 = 24.100,00 TL",
+          "kural": "AAÜT m. 13 · 1. dilim"
+        },
+        {
+          "metin": "Nispi toplam 24.100,00 TL",
+          "kural": "Dilimlerin toplamı"
+        },
+        {
+          "metin": "Asliye hukuk mahkemesi maktu ücreti 35.251,00 TL nispi toplamdan büyük; 35.251,00 TL alınır",
+          "kural": "AAÜT m. 13 · maktu alt sınır"
+        },
+        {
+          "metin": "Davalı lehine (reddedilen): 100.000,00 TL üzerinden",
+          "kural": "AAÜT m. 13 · nispi ücret"
+        },
+        {
+          "metin": "1. dilim: 0,00 TL - 100.000,00 TL arası 100.000,00 TL × %24,1 = 24.100,00 TL",
+          "kural": "AAÜT m. 13 · 1. dilim"
+        },
+        {
+          "metin": "Nispi toplam 24.100,00 TL",
+          "kural": "Dilimlerin toplamı"
+        },
+        {
+          "metin": "Asliye hukuk mahkemesi maktu ücreti 35.251,00 TL nispi toplamdan büyük; 35.251,00 TL alınır",
+          "kural": "AAÜT m. 13 · maktu alt sınır"
+        },
+        {
+          "metin": "Seri dava: 3. dosya için tam ücretin %100'i (3 dosyanın 3. sırası)",
+          "kural": "AAÜT m. 22"
+        },
+        {
+          "metin": "1. - 3. dosya: 3 × 35.251,00 TL (tam ücretin %100'i) = 105.753,00 TL",
+          "kural": "AAÜT m. 22"
+        },
+        {
+          "metin": "3 dosyanın tamamı için toplam 105.753,00 TL",
+          "kural": "AAÜT m. 22 · ilk taraf ücreti üzerinden"
+        },
+        {
+          "metin": "Davacı lehine 35.251,00 TL, davalı lehine 35.251,00 TL; aradaki fark 0,00 TL (iki taraf eşit)",
+          "kural": "AAÜT m. 13 · her taraf kendi haklılık oranında"
+        }
+      ],
+      "dayanak": [
+        "AAÜT maktu tutarları · güncel olarak işaretli 01.11.2026",
+        "AAÜT nispi dilimleri · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Tarife asgaridir; hâkim işin önemine göre ücreti artırabilir (AAÜT m. 3).",
+        "Maddi tazminat davasında: kısmen redde karşı taraf vekili lehine ücret davacı vekili lehine olan ücreti geçemez (AAÜT m. 13/3); davanın tamamen reddinde maktu ücret verilir (m. 13/4). Bu hesap bu iki sınırı uygulamaz; tazminat davasıysa elle kontrol edin.",
+        "Duruşmalı işlerde seri dava indirimi için tüm duruşmaların aynı gün aynı mahkemede yapılması gerekir (AAÜT m. 22)."
+      ]
+    }
+  }
+}

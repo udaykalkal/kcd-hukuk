@@ -3,6 +3,8 @@ import type { HesapOkuma } from "../hukuk/hesapDonemi";
 import { hesapYurut, type HesapGirdisi, type YurutSonuc } from "./hesapYurut";
 import type { HesapOnerisi } from "./ortak";
 import { paketMi, paketSonucu, type PaketParcasi } from "./paketler";
+import { tarifeGunuSatiri } from "../hukuk/tarifeGunu";
+import { hesapTanimi } from "./sorguKatalog";
 import type { HesapOkumaci } from "./tabloOkumaci";
 
 /**
@@ -52,6 +54,10 @@ export interface HesapSonucu {
   oneriler?: HesapOnerisi[];
   /** A package's parts in order, each with its own full result or the reason it has none (20-K-08). */
   parcalar?: PaketParcasi[];
+  /** The temporary figures this calculation used instead of an office table (20-K-09); each is also a line of `uyarilar`. */
+  geciciDegerler: string[];
+  /** "Tarife günü: 23.11.2026 (hesap günü)" for each tariff table read (D-3); a rule no lawyer has confirmed says so. */
+  tarifeGunleri: string[];
 }
 
 /** The calculation cannot give a figure: it is waiting for typing (`bekle`), a table is not entered (`eksikTablo`), or it says why. */
@@ -61,6 +67,9 @@ export interface HesapReddi {
   bekle?: true;
   eksikTablo?: string | true;
 }
+
+/** The note every result, paragraph, print and saved note carries for a temporary figure (20-K-09). */
+export const geciciSatiri = (ad: string): string => `Resmî tablo yerine bu hesaba özel değer kullanıldı: ${ad}`;
 
 const FIGUR = /-?\d{1,3}(?:\.\d{3})*,\d{2} TL/g;
 
@@ -99,7 +108,7 @@ function kalem(ad: string, deger: string): HesapKalemi {
 const KAYNAKLI = /^Tarife ücreti .* · (.+)$/;
 
 /** The one adapter over the three engines' answers. */
-export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu | HesapReddi {
+export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[], tarifeGunleri: string[] = [], gecici: string[] = []): HesapSonucu | HesapReddi {
   if (y.tur === "GEN") {
     const s = y.sonuc;
     if (!s.ok) return { ok: false, metin: s.metin, ...(s.eksikTablo ? { eksikTablo: s.eksikTablo } : {}) };
@@ -112,8 +121,10 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
       kalemler: (s.sonuc.kalemler ?? []).map((k) => kalem(k.ad, k.deger)),
       adimlar: s.satirlar.map((x, i) => adim(i + 1, x.ne, x.kural)),
       dayanak: [...s.dayanak],
-      uyarilar: [...s.uyarilar],
+      uyarilar: [...s.uyarilar, ...gecici.map(geciciSatiri)],
+      geciciDegerler: gecici,
       okumalar,
+      tarifeGunleri,
     };
   }
   if (y.tur === "MOD") {
@@ -130,9 +141,11 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
       kalemler: [],
       adimlar: c.satirlar.map((x, i) => adim(i + 1, x.metin, x.kural)),
       dayanak: [...c.dayanak],
-      uyarilar: [...c.uyarilar],
+      uyarilar: [...c.uyarilar, ...gecici.map(geciciSatiri)],
+      geciciDegerler: gecici,
       okumalar,
       ...(c.oneriler?.length ? { oneriler: [...c.oneriler] } : {}),
+      tarifeGunleri,
     };
   }
   const s = y.sonuc;
@@ -148,8 +161,10 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
     kalemler: [],
     adimlar: s.adimlar.map((x, i) => adim(i + 1, x, KAYNAKLI.exec(x)?.[1])),
     dayanak: [],
-    uyarilar: [],
+    uyarilar: gecici.map(geciciSatiri),
+    geciciDegerler: gecici,
     okumalar,
+    tarifeGunleri,
   };
 }
 
@@ -162,5 +177,12 @@ export function hesapSonucu(id: string, girdi: HesapGirdisi, okuma: HesapOkumaci
   if (paketMi(id)) return paketSonucu(id, girdi, (parca, g) => hesapSonucu(parca, g, okuma, gun));
   const y = hesapYurut(id, girdi, okuma, gun);
   if (!y) return { ok: false, metin: `Bilinmeyen hesap: ${id}` };
-  return sonucaCevir(y, okuma.okumalar());
+  const gecersiz = okuma.geciciGecersiz();
+  if (gecersiz.length > 0) return { ok: false, metin: `Bu hesaba özel değer okunamadı: ${gecersiz.join("; ")}. Rakamla yazın, örnek 250.000,00 ya da 24` };
+  // a typed value in a field the office table feeds is a temporary figure too (the field's own label names it)
+  const alanlar = hesapTanimi(id)?.alanlar ?? [];
+  const ham = y.tur === "GEN" ? y.ham : girdi.alanlar;
+  const alanGecici = alanlar.filter((a) => a.tablo && (girdi.alanlar[a.ad] ?? "").trim() !== "" && (!a.gorunur || a.gorunur({ ...girdi.alanlar, ...ham }))).map((a) => a.etiket);
+  const gunler = [...new Set(okuma.tarifeGunleri().map((t) => tarifeGunuSatiri(t)))];
+  return sonucaCevir(y, okuma.okumalar(), gunler, [...alanGecici, ...okuma.geciciKullanilan()]);
 }

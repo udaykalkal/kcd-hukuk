@@ -1,0 +1,63 @@
+{
+  "id": "kamulastirma",
+  "girdi": {
+    "bedel": "100.000,00",
+    "baslangic": "2025-03-01",
+    "bitis": "2026-03-01",
+    "faiz": "yasal"
+  },
+  "ham": {
+    "bedel": "100.000,00",
+    "baslangic": "2025-03-01",
+    "bitis": "2026-03-01",
+    "faiz": "yasal",
+    "yasal": "01.01.2022 9\n01.06.2023 24\n01.01.2025 24\n31.07.2026 24",
+    "mevduat": "01.01.2025 44\n01.01.2026 41\n01.08.2026 38"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Kamulaştırma bedeli faizi",
+      "buyuk": "24.000,00 TL",
+      "alt": "365 gün · anapara ve faiz 124.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Anapara",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Faiz",
+          "deger": "24.000,00 TL"
+        },
+        {
+          "ad": "Toplam",
+          "deger": "124.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Faiz başlangıcı 01.03.2025, sonu 01.03.2026; Yasal faiz oranları dönem dönem uygulanır"
+      },
+      {
+        "ne": "01.03.2025 – 01.03.2026: 100.000,00 TL × 365 gün × %24 ÷ 365 = 24.000,00 TL"
+      },
+      {
+        "ne": "Faiz toplamı 24.000,00 TL"
+      }
+    ],
+    "dayanak": [
+      "2942 sayılı Kamulaştırma Kanunu (bedelin ödenmesi ve faiz hükümleri); faizin türü ve başlangıcı mahkeme kararına göre",
+      "Yasal faiz tablosu"
+    ],
+    "uyarilar": [
+      "Faizin başlangıç günü ve türü (yasal faiz ya da kamu bankalarının mevduat faizi) kararda yazılıdır; kararla çelişirse karar esas alınır.",
+      "Kısmi ödemeler ve bankaya yatırılan bedel faizi kesmesi ayrıca hesaplanmalıdır."
+    ],
+    "deger": {
+      "faiz": 2400000,
+      "toplam": 12400000,
+      "gun": 365
+    }
+  }
+}

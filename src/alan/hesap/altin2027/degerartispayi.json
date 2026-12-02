@@ -1,0 +1,63 @@
+{
+  "id": "degerartispayi",
+  "girdi": {
+    "bedel": "100.000,00",
+    "katki": "100.000,00",
+    "deger": "100.000,00"
+  },
+  "ham": {
+    "bedel": "100.000,00",
+    "katki": "100.000,00",
+    "karsilik": "",
+    "deger": "100.000,00"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Değer artış payı",
+      "buyuk": "100.000,00 TL",
+      "alt": "Katkı 100.000,00 TL, değer artışından pay 0,00 TL",
+      "kalemler": [
+        {
+          "ad": "Katkı (net)",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Değer artışından pay",
+          "deger": "0,00 TL"
+        },
+        {
+          "ad": "Toplam alacak",
+          "deger": "100.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Karşılıksız katkı 100.000,00 TL − karşılığında alınan 0,00 TL = 100.000,00 TL",
+        "kural": "TMK m.227/1"
+      },
+      {
+        "ne": "Katkı oranı 100.000,00 TL ÷ mal bedeli 100.000,00 TL",
+        "kural": "TMK m.227/1"
+      },
+      {
+        "ne": "Alacak = tasfiye değeri 100.000,00 TL × katkı oranı = 100.000,00 TL (değer artışından payı 0,00 TL)",
+        "kural": "TMK m.227/1"
+      }
+    ],
+    "dayanak": [
+      "4721 sayılı TMK m.227 (değer artış payı)"
+    ],
+    "uyarilar": [
+      "Eşler yazılı anlaşmayla payı değiştirebilir veya vazgeçebilir (TMK m.227/3).",
+      "Mal önceden elden çıkarılmışsa alacak hâkimce hakkaniyete göre belirlenir (TMK m.227/2).",
+      "Katkının zamanı ve miktarı ayrıca ispat edilir; kredi geri ödemeleri için bilirkişi hesabı gerekebilir."
+    ],
+    "deger": {
+      "net": 10000000,
+      "alacak": 10000000,
+      "artisKismi": 0
+    }
+  }
+}

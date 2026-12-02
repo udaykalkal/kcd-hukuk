@@ -1,0 +1,58 @@
+{
+  "id": "kdv",
+  "girdi": {
+    "yon": "haric",
+    "t1": "100.000,00"
+  },
+  "ham": {
+    "yon": "haric",
+    "t1": "100.000,00",
+    "t2": "",
+    "t3": "",
+    "tevkifat": "",
+    "o1": "30,1",
+    "o2": "15,1",
+    "o3": "1,6"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "KDV",
+      "buyuk": "30.100,00 TL",
+      "alt": "Hesaplanan KDV",
+      "kalemler": [
+        {
+          "ad": "KDV hariç tutar",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "KDV",
+          "deger": "30.100,00 TL"
+        },
+        {
+          "ad": "KDV dahil tutar",
+          "deger": "130.100,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "100.000,00 TL × %30,1 = 30.100,00 TL KDV",
+        "kural": "3065 sayılı KDV Kanunu m.28"
+      }
+    ],
+    "dayanak": [
+      "3065 sayılı KDV Kanunu m.28 (oranlar)",
+      "KDV oranları tablosu"
+    ],
+    "uyarilar": [
+      "İstisna, muafiyet ve özel matrah şekilleri bu hesaba katılmadı."
+    ],
+    "deger": {
+      "matrah": 10000000,
+      "kdv": 3010000,
+      "dahil": 13010000,
+      "tevkif": 0
+    }
+  }
+}

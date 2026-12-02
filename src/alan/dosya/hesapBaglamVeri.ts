@@ -93,11 +93,12 @@ export const HESAP_BAGLAMI: Readonly<Record<string, HesapBaglamTanimi>> = {
       ret: r("tarafEtiketi"),
       seriToplam: y("yok: seri dava bilgisi dosyada tutulmuyor"),
       seriSira: y("yok: seri dava bilgisi dosyada tutulmuyor"),
+      yardimGunu: s("Karar günü tarifeyi belirleyen bir karardır; dosyadan alınmaz."),
     },
   },
   "karsi-vekalet": {
     varsayilan: "yok: dosyada böyle bir bilgi tutulmuyor",
-    alanlar: { yer: r("vekaletMahkeme"), kabul: r("tarafEtiketi"), ret: r("tarafEtiketi") },
+    alanlar: { yer: r("vekaletMahkeme"), kabul: r("tarafEtiketi"), ret: r("tarafEtiketi"), yardimGunu: s("Karar günü tarifeyi belirleyen bir karardır; dosyadan alınmaz.") },
   },
   "arabuluculuk-dilimli": {
     varsayilan: "yok: dosyada böyle bir bilgi tutulmuyor",
@@ -140,7 +141,7 @@ export const HESAP_BAGLAMI: Readonly<Record<string, HesapBaglamTanimi>> = {
       masraf: l("masrafIcra"),
       vekalet: y("yok: icra dosyasındaki “vekâlet ücreti” büronun kendi geliridir; borçlunun ödeyeceği vekâlet ücreti için “Tarifeye göre hesapla” kullanılır"),
       vekaletTarife: s("Tarifeye göre hesaplama avukatın isteğiyle açılır; kendiliğinden açılmaz."),
-      tamam: s(TAMAM),
+      yardimGunu: s(TAMAM),
       odendiSure: s("Borcun ödeme süresinde ödenip ödenmediği hukuki bir değerlendirmedir; dosyadan alınmaz."),
       acilis: s(SECIM),
       evre: s("Evre avukatın seçimidir; dosyadan alınmaz."),
@@ -149,7 +150,7 @@ export const HESAP_BAGLAMI: Readonly<Record<string, HesapBaglamTanimi>> = {
   },
   "icra-vekalet": {
     varsayilan: "yok: dosyada böyle bir bilgi tutulmuyor",
-    alanlar: { takip: k("icraKesinlesenYaDaAlacak"), tamam: s(TAMAM), odendi: s("Borcun ödeme süresinde ödenip ödenmediği hukuki bir değerlendirmedir; dosyadan alınmaz.") },
+    alanlar: { takip: k("icraKesinlesenYaDaAlacak"), yardimGunu: s(TAMAM), odendi: s("Borcun ödeme süresinde ödenip ödenmediği hukuki bir değerlendirmedir; dosyadan alınmaz.") },
   },
   "tahsil-harci": {
     varsayilan: "yok: dosyada böyle bir bilgi tutulmuyor",
@@ -188,7 +189,7 @@ export const HESAP_BAGLAMI: Readonly<Record<string, HesapBaglamTanimi>> = {
       masraf: l("masrafIcra"),
       vekalet: y("yok: icra dosyasındaki “vekâlet ücreti” büronun kendi geliridir; borçlunun ödeyeceği vekâlet ücreti için tarifeye göre ekleme seçilir"),
       vekaletTarife: s("Tarifeye göre ekleme avukatın isteğiyle açılır; kendiliğinden açılmaz."),
-      tamam: s(TAMAM),
+      yardimGunu: s(TAMAM),
       odendi: s("Borcun ödeme süresinde ödenip ödenmediği hukuki bir değerlendirmedir; dosyadan alınmaz."),
       takipMiktari: k("icraKesinlesenYaDaAlacak"),
       acilis: s(SECIM),

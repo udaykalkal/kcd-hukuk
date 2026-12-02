@@ -4,7 +4,6 @@ import { kismiOdemeliFaiz } from "../usul/faizKismi";
 import { artikYilUyarisi, oranSecimiMi, oranSec, type FaizTuru } from "../usul/oranSec";
 import { ICRA_ADLARI, ICRA_HARC } from "../usul/tablolar";
 import { icraVekaletUcreti } from "../usul/vekalet";
-import { tarifeGunuMetni, type TarifeGunu } from "../vekaletGunu";
 import {
   dayanakSatiri,
   eksikSonuc,
@@ -53,9 +52,6 @@ export interface DosyaGirdisi {
   vekaletTarifeden?: boolean;
   /** The borç was paid within the ödeme süresi (the tariff's three quarters), asked only when the fee is worked out here. */
   vekaletSuredeOdendi?: boolean;
-  /** The tariff day (D-3) and the reader asked for that day; absent: the calculation's own reader and day. */
-  vekaletTarifeGunu?: TarifeGunu;
-  vekaletOkuma?: TabloOkuma;
   /** Add the table's başvurma harcı to the masraf, and show the peşin harç with its set-off. */
   acilisHarci: boolean;
   tahsilatlar: readonly Tahsilat[];
@@ -129,14 +125,13 @@ export function icraDosyaHesabi(g: DosyaGirdisi, okuma: TabloOkuma, yil: string)
   let tarifedenSatiri: CiktiSatiri | null = null;
   if (vekalet === null && g.vekaletTarifeden === true) {
     const takipMiktari = (g.ana + onceki) as Kurus;
-    const v = icraVekaletUcreti(takipMiktari, g.vekaletSuredeOdendi === true, g.vekaletOkuma ?? okuma, yil);
+    const v = icraVekaletUcreti(takipMiktari, g.vekaletSuredeOdendi === true, okuma, yil);
     if (!v.ok) return v;
     const k = kurusOku(v.cikti.buyuk.replace(/\s*TL$/, ""));
     if (!k.ok) return hata("Vekâlet ücreti okunamadı.");
     vekalet = k.deger;
     tarifedenSatiri = { metin: `İcra vekâlet ücreti (tarifeye göre hesaplandı): takip miktarı ${tlMetni(takipMiktari)} üzerinden ${tlMetni(k.deger)}${g.vekaletSuredeOdendi === true ? " (ödeme süresinde ödendiği için dörtte üçü)" : ""}`, kural: "Avukatlık asgari ücret tarifesi (AAÜT m. 13)" };
     dayanak.push(...v.cikti.dayanak);
-    if (g.vekaletTarifeGunu) dayanak.push(tarifeGunuMetni(g.vekaletTarifeGunu));
   } else if (vekalet === null) {
     oneriler.push({ alan: "vekaletTarife", deger: "1", etiket: "Tarifeye göre hesapla", aciklama: "İcra vekâlet ücreti yazılmadı. İsterseniz avukatlık asgari ücret tarifesine göre hesaplanıp ayrı bir satır olarak eklenir; siz yazmadıkça hiçbir tutar kendiliğinden eklenmez." });
   }
