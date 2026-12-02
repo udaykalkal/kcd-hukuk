@@ -184,7 +184,7 @@ describe("Takvim: clashes", () => {
     const blok = screen.getByRole("button", { name: /^24 Kasım 2026: 2 duruşma/ });
     expect(blok.className).toContain("tkv-cakisma");
     expect(blok.querySelector(".tkv-uyari")).toBeNull();
-    const satir = screen.getByRole("button", { name: "! 1 çakışma".replace("! ", "") });
+    const satir = screen.getByRole("button", { name: "1 çakışma · Göster" });
     fireEvent.click(satir);
     const pen = await screen.findByRole("dialog", { name: "Çakışmalar" });
     expect(within(pen).getAllByRole("button", { name: /^Duruşma, 24 Kasım/ })).toHaveLength(2);
@@ -331,20 +331,19 @@ describe("Takvim: the calendar line of the ⋯ menu", () => {
 });
 
 describe("Takvim: phone", () => {
-  it("‹ › Bugün and the actions; the short range as the title; the views; Benim/Herkes with Filtre; the kinds are in the sheet; the + is the one new-record button; live count", async () => {
+  it("‹ › Bugün and the actions; the short range as the title; the views; Benim/Herkes with Filtre; the kinds are in the sheet; the page draws no add button of its own: the shell's Yeni is the one; live count", async () => {
     telefon(true);
     ac(await hazir());
     await screen.findByLabelText("Hafta");
     expect(aralik()).toBe("23–29 Kas");
     expect(screen.getByRole("status", { name: "Hafta numarası" }).textContent).toBe("· 48. hafta");
     const bar = arac();
-    expect(bar.getByRole("button", { name: /Yeni kayıt/ }).className).not.toContain("primary");
+    expect(bar.queryByRole("button", { name: /Yeni kayıt/ })).toBeNull();
     expect(screen.getByRole("status", { name: "Kayıt sayısı" }).textContent).toMatch(/kayıt/);
     const satirlar = screen.getByRole("toolbar", { name: "Takvim araçları" }).children;
     expect(satirlar).toHaveLength(2);
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Önceki hafta" })).toBeTruthy();
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Bugün" })).toBeTruthy();
-    expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: /Yeni kayıt/ })).toBeTruthy();
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Hafta" })).toBeTruthy();
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Herkes" })).toBeTruthy();
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: /^Filtre/ })).toBeTruthy();
@@ -352,12 +351,16 @@ describe("Takvim: phone", () => {
     expect(filtreAc().getByRole("button", { name: "Duruşma" })).toBeTruthy();
   });
 
-  it("the week is an agenda of seven days, the month a grid of dots with the chosen day below", async () => {
+  it("the week is an agenda (empty days collapsed), the month a grid of dots with the chosen day below", async () => {
     telefon(true);
     ac(await hazir());
     const gundem = await screen.findByLabelText("Hafta");
     expect(screen.queryByRole("grid", { name: "Hafta" })).toBeNull();
-    expect(within(gundem).getAllByRole("region")).toHaveLength(7);
+    // seven days: the days with records (and today) are sections; the empty days are one line per run (19-UB-11)
+    const bolumler = within(gundem).getAllByRole("region");
+    expect(bolumler.length).toBeLessThan(7);
+    expect(gundem.textContent).toMatch(/: kayıt yok/);
+    expect(gundem.textContent).not.toContain("—");
     expect(within(within(gundem).getByRole("region", { name: /^Salı 24 Kasım 2026/ })).getAllByRole("button").length).toBeGreaterThan(0);
     fireEvent.click(arac().getByRole("button", { name: "Ay" }));
     const ay = await screen.findByRole("grid", { name: "Ay" });
@@ -395,7 +398,7 @@ describe("Takvim: address", () => {
     fireEvent.click(arac().getByRole("button", { name: "Liste" }));
     await waitFor(() => expect(location.hash).toBe("#takvim?g=liste"));
     expect(screen.queryByRole("grid", { name: "Hafta" })).toBeNull();
-    expect(arac().getByRole("button", { name: /Yeni kayıt/ })).toBeTruthy();
+    expect(arac().queryByRole("button", { name: /Yeni kayıt/ })).toBeNull();
   });
 });
 

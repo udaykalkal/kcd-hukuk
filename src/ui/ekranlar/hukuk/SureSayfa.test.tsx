@@ -30,6 +30,18 @@ describe("Hukuk › Süre hesabı and the starting event", () => {
     expect(sonGun()).toBe("16.11.2026");
   });
 
+  it("19-UB-10: 'not yet confirmed by a lawyer' is an amber line above the date, said once, not small grey text under it", () => {
+    ac();
+    turSec("uets");
+    sec("ise_iade_dava");
+    gunYaz("Son tutanak günü");
+    const uyari = document.querySelector(".hk-onay-uyari") as HTMLElement;
+    expect(uyari.textContent).toContain("henüz bir avukat tarafından onaylanmadı");
+    const buyuk = document.querySelector(".hk-buyuk") as HTMLElement;
+    expect(uyari.compareDocumentPosition(buyuk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // above the date
+    expect([...document.querySelectorAll(".hk-son p")].filter((p) => (p.textContent ?? "").includes("henüz bir avukat"))).toHaveLength(1);
+  });
+
   it("a service period starts empty (Seçin), and keeps the lawyer's choice after other rules were chosen", () => {
     ac();
     expect(turu()?.value).toBe("");

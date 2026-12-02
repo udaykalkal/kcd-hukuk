@@ -11,7 +11,6 @@ import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { bosMetin } from "../../app/bosMetin";
-import { Ikon } from "../../app/Ikon";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
@@ -275,9 +274,6 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       )}
     </AcilirMenu>
   );
-  const yeniDugme = (
-    <button type="button" className="btn icon tkv-arti" aria-label="Yeni kayıt" disabled={!yazabilir} title={yazabilir ? "Yeni kayıt" : YAZMA_YOK_NEDENI} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" /></button>
-  );
 
   const kapsam=(<div className="tkv-suzgec">
           {kimin}
@@ -287,7 +283,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   return (
     <div className="page tk tkv">
       <div className="tkv-bar" role="toolbar" aria-label="Takvim araçları">
-        <div className="tkv-donem">{baslik}{gezinti}<div className="tkv-sag">{menu}{yeniDugme}</div></div>
+        <div className="tkv-donem">{baslik}{gezinti}<div className="tkv-sag">{menu}</div></div>
         <div className="tkv-secimler">{gorunumSecici}
           {kapsam}
 
@@ -298,9 +294,15 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       {cikti ? <TakvimCikti baslik={liste ? "Ajanda listesi" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
       {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
+      {/* the one legend of the colour rails: kind. Drawn once, for the kinds on this page. */}
+      {(liste ? listeOgeleri : ogeler).length > 0 ? (
+        <ul className="tkv-aciklama" aria-label="Renklerin anlamı">
+          {TUR_SIRASI.filter((tur) => (liste ? listeOgeleri : ogeler).some((x) => x.tur === tur)).map((tur) => <li key={tur} className={`tkv-t-${tur}`}><span className="tkv-nokta" />{TUR_ADI[tur]}</li>)}
+        </ul>
+      ) : null}
 
       {cak.length > 0 && !liste ? (
-        <button type="button" className="tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}><span className="tkv-uyari" aria-hidden="true">!</span>{cak.length} çakışma</button>
+        <button type="button" className="chip warn tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}>{cak.length} çakışma · Göster</button>
       ) : null}
       {yukleniyor ? <p role="status" className="small muted tkv-yukleniyor">Takvim okunuyor…</p> : null}
 

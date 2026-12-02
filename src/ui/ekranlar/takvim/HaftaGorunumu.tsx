@@ -180,14 +180,25 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
 
 /** The week on a phone: seven days one under the other, each with its entries as rows. */
 export function HaftaGundemi({ gunler, ogeler, uyarilar, bugunIso, onAc }: Omit<Ortak, "simdi">) {
+  // days with nothing in them are one line each run ("Salı–Pazar: kayıt yok"), not a dash per day; today always has its own section
+  const parcalar: ({ tur: "gun"; g: string } | { tur: "bos"; ilk: string; son: string })[] = [];
+  for (const g of gunler) {
+    const bos = g !== bugunIso && !ogeler.some((o) => o.gun === g);
+    const son = parcalar[parcalar.length - 1];
+    if (!bos) parcalar.push({ tur: "gun", g });
+    else if (son?.tur === "bos") son.son = g;
+    else parcalar.push({ tur: "bos", ilk: g, son: g });
+  }
   return (
     <div className="tkv-gundem" aria-label="Hafta">
-      {gunler.map((g) => {
+      {parcalar.map((p) => {
+        if (p.tur === "bos") return <p key={`b-${p.ilk}`} className="small faint tkv-bos-aralik">{p.ilk === p.son ? gunAdi(p.ilk) : `${gunAdi(p.ilk)}–${gunAdi(p.son)}`}: kayıt yok</p>;
+        const g = p.g;
         const liste = ogeler.filter((o) => o.gun === g);
         return (
           <section key={g} className={`tkv-gundem-gun${g === bugunIso ? " tkv-bugun" : ""}`} aria-label={`${gunAdi(g)} ${gunMetni(g)}`}>
             <h3>{gunAdi(g)} <span className="num">{gunMetni(g)}</span>{g === bugunIso ? <span className="chip accent">Bugün</span> : null}</h3>
-            {liste.length === 0 ? <p className="small faint">—</p> : liste.map((o) => <OgeDugmesi key={o.id} oge={o} uyarilar={uyarilar.get(o.id) ?? []} onAc={onAc} />)}
+            {liste.length === 0 ? <p className="small faint">Kayıt yok</p> : liste.map((o) => <OgeDugmesi key={o.id} oge={o} uyarilar={uyarilar.get(o.id) ?? []} onAc={onAc} />)}
           </section>
         );
       })}

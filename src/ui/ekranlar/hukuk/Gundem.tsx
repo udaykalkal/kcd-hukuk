@@ -25,6 +25,24 @@ function acikDosyalar(okuma: OfisIzgara | null): GundemDosya[] {
   ];
 }
 
+/**
+ * One title of the day. The badge and the line of files stand only where a real match was found (`gundemIlgili`: general words
+ * never count, at most three files); a title the office might care about only by its area is ordered first, but wears no badge.
+ */
+export function GundemSatiri({ m, ilgili }: { m: GazeteMadde; ilgili: readonly string[] }) {
+  const adres = maddeBaglantisi(m);
+  return (
+    <ListeSatiri
+      ton={ilgili.length > 0 ? "gul" : "tas"}
+      baslik={adres ? <>{m.baslik} <span className="bg-dis" title="Resmî Gazete'de yeni sekmede açılır"><Ikon ad="disBaglanti" sm /></span></> : m.baslik}
+      {...(adres ? { href: adres, yeniSekme: true, izsiz: true, etiket: `${m.baslik} (yeni sekmede açılır)` } : {})}
+      alt={`${gunYaz(m.tarih)} · ${m.bolum}`}
+      sag={ilgili.length > 0 ? <Kapsul ton="gul">İlgili olabilir</Kapsul> : <Kapsul ton="tas">{m.tur}</Kapsul>}
+      ek={ilgili.length > 0 ? <p className="small">İlgili olabilecek dosyalar: {ilgili.slice(0, 3).map((no, i) => <span key={no}>{i > 0 ? ", " : ""}<a href={`#dosyalar?k=${encodeURIComponent(no)}`}>{no}</a></span>)}</p> : undefined}
+    />
+  );
+}
+
 export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const [faz, setFaz] = useState<"okunuyor" | "hazir" | "hata">("okunuyor");
   const [maddeler, setMaddeler] = useState<GazeteMadde[]>([]);
@@ -67,20 +85,7 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
         {faz === "hazir" && maddeler.length === 0 ? <p>{gunYaz(tarih)} sayısında yürütme veya yargı başlığı seçilemedi.</p> : null}
         {faz === "hazir" && maddeler.length > 0 ? (
           <ul className="lk-l hk-gundem" aria-label="Resmî Gazete maddeleri">
-            {gundemSirala(maddeler).map(({ madde: m, ilgili: buroyu }) => {
-              const ilgili = gundemIlgili({ konular: m.konular }, dosyalar);
-              const adres = maddeBaglantisi(m);
-              return (
-                <ListeSatiri
-                  key={m.id}
-                  ton={buroyu ? "gul" : "deniz"}
-                  baslik={adres ? <>{m.baslik} <span className="bg-dis" title="Resmî Gazete'de yeni sekmede açılır"><Ikon ad="disBaglanti" sm /></span></> : m.baslik}
-                  {...(adres ? { href: adres, yeniSekme: true, izsiz: true, etiket: `${m.baslik} (yeni sekmede açılır)` } : {})}
-                  alt={[`${gunYaz(m.tarih)} · ${m.bolum}`, ilgili.length > 0 ? `Konu sözcüğü örtüşen dosya: ${ilgili.join(", ")}` : ""].filter((x) => x !== "").join(" · ")}
-                  sag={buroyu ? <Kapsul ton="gul">Büroyu ilgilendirebilir</Kapsul> : <Kapsul ton="deniz">{m.tur}</Kapsul>}
-                />
-              );
-            })}
+            {gundemSirala(maddeler).map(({ madde: m }) => <GundemSatiri key={m.id} m={m} ilgili={gundemIlgili({ konular: m.konular }, dosyalar)} />)}
           </ul>
         ) : null}
         {faz === "hazir" && kesilen > 0 ? (

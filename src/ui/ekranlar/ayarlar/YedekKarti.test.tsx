@@ -56,6 +56,11 @@ describe("Ayarlar › Yedekleme: the state is said plainly", () => {
     expect(yedekUyarisiOku()).toBe("");
   });
 
+  it("19-UB-01: 'Şimdi yedekle' is tinted: the card has no filled button", async () => {
+    const t = await ac(yedekSahte({ saat }));
+    expect(t.kart.getByRole("button", { name: "Şimdi yedekle" }).className).not.toContain("primary");
+  });
+
   it("a failed attempt is an alert with its reason, and the last good backup stays named", async () => {
     const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "basarisiz", hata: "yedek_yazilamadi" }, sonBasarili: { gun: "2026-11-22", zaman: "2026-11-22T06:00:00Z", kim: "a", durum: "tamam" } } });
     const t = await ac(kapi);
@@ -94,6 +99,27 @@ describe("Ayarlar › Yedekleme: the state is said plainly", () => {
     const kapi = yedekSahte({ saat, durum: { sonGeriYukleme: { zaman: "2026-11-23T06:00:00Z", kim: "a", ad: "KCD Yedek 2026-11-20.zip", durum: "yarim" } } });
     const t = await ac(kapi);
     expect(t.kart.getByRole("alert").textContent).toContain("Geri yükleme yarım kaldı");
+  });
+});
+
+describe("19-UB-15: the second copy on the backup card (only when the feature is on)", () => {
+  const sonIle = (ikinci?: unknown) => ({ gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam" as const, ...(ikinci ? { ikinciKopya: ikinci } : {}) });
+  it("off: no line about it", async () => {
+    const t = await ac(yedekSahte({ saat, durum: { son: sonIle() } }));
+    expect(t.kart.queryByText(/İkinci kopya/)).toBeNull();
+  });
+  it("on and taken: its time, and the Drive line stays as it was", async () => {
+    const t = await ac(yedekSahte({ saat, durum: { son: sonIle({ durum: "tamam", ad: "x.zip", zaman: "2026-11-23T06:05:00Z" }) } }));
+    expect(t.kart.getByText("İkinci kopya: 23.11.2026 09:05 · alındı ve boyutu doğrulandı")).toBeTruthy();
+    expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
+  });
+  it("on and failed: an alert with the reason in words, and Drive's backup is not called failed", async () => {
+    const t = await ac(yedekSahte({ saat, durum: { son: sonIle({ durum: "alinamadi", ad: "x.zip", zaman: "2026-11-23T06:05:00Z", neden: "yetki", ileti: "ikinci kopya alınamadı" }) } }));
+    const uyari = t.kart.getByRole("alert");
+    expect(uyari.textContent).toContain("İkinci kopya alınamadı");
+    expect(uyari.textContent).toContain("yazma yetkisi yok");
+    expect(uyari.textContent).toContain("Drive’daki yedek etkilenmedi");
+    expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
   });
 });
 

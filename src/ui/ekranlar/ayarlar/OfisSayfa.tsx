@@ -2,6 +2,7 @@ import { useOturum } from "../../kancalar";
 import { BuroProfiliKarti } from "./BuroProfiliKarti";
 import { DriveKarti } from "./DriveKarti";
 import { EkipKarti } from "./EkipKarti";
+import { FotoTasimaKarti } from "./FotoTasimaKarti";
 import { OfisAraclariKarti } from "./OfisAraclariKarti";
 import { SablonKlasoruKarti } from "./SablonKlasoruKarti";
 import { TakvimKarti } from "./TakvimKarti";
@@ -15,6 +16,7 @@ export function OfisSayfa() {
       {bagli ? (
         <>
           <EkipKarti />
+          <FotoTasimaKarti />
           <BuroProfiliKarti />
         </>
       ) : <div className="set-note">Önce büro kayıtlarına bağlanın. Ekip ve büro profili büro ayarlarından okunur.</div>}

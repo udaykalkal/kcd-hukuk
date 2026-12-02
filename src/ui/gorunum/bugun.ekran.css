@@ -74,3 +74,13 @@
 
 .bg-serit .chip { cursor: pointer; text-decoration: none; }
 
+
+/* 19-UB-02: a court's decisions of the day, grouped; the group opens on a press */
+.bg-grup-dugme { width: 100%; height: auto; min-height: var(--h-ctl); justify-content: space-between; text-align: left; color: var(--ink); }
+.bg-dis.acik { transform: rotate(180deg); }
+.bg-grup-ic { margin-left: var(--s-4); }
+
+/* 19-UB-05: the one legend of the colour rails (kind), drawn once above the agenda */
+.bg-aciklama { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-2); padding: 0; font-size: var(--fs-13); color: var(--ink-3); }
+.bg-aciklama li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.bg-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--ton); flex: none; }

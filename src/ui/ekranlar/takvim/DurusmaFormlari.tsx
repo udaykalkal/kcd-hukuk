@@ -12,7 +12,7 @@ import { alindi, redKodu } from "../../../oturum/kayitSonucu";
 import { KisilerSecimi } from "../ortak/KisilerSecimi";
 import { useYeni } from "../../app/yeniBaglam";
 import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
-import { SecimAlani } from "../ortak/SecimAlani";
+import { AramaliAlan } from "../ortak/AramaliAlan";
 
 /** What the edit forms of a duruşma start from. */
 export interface DurusmaIlk {
@@ -145,7 +145,7 @@ export function DurusmaEkleFormu({ onKapat, tarih, dosya: acikDosya }: { onKapat
       dosya={dosya}
       eksikNeden={SECIM_ISTEGI.dosya}
       {...(tarih ? { ilk: { tarih, saat: "", sekil: "", yer: "", not: "" } } : {})}
-      ust={<SecimAlani id="dk-dosya" etiket="Dosya" bos="Dosya seçin" secenekler={dosyalar.map((d) => ({ deger: d.kayit ?? "", ad: `${d.kayit} · ${gorunenMahkeme(d.merci ?? "")}` }))} deger={dosya} onDegis={setDosya} />}
+      ust={<AramaliAlan id="dk-dosya" etiket="Dosya" bos="Dosya seçin" secenekler={dosyalar.map((d) => ({ id: d.kayit ?? "", ad: d.merci ? gorunenMahkeme(d.merci) : (d.muvekkil || d.kayit || ""), kod: d.kayit ?? "", ...(d.muvekkil && d.merci ? { ek: d.muvekkil } : {}) }))} deger={dosya} onDegis={setDosya} kodluYaz />}
       onBitti={onKapat}
       onKapat={onKapat}
     />

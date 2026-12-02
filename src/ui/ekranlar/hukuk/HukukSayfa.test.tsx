@@ -134,7 +134,7 @@ describe("Hukuk › Dosyaya kaydet", () => {
 });
 
 describe("Hukuk › Süre hesabı", () => {
-  it("rules are grouped by law, the date is empty with a hint, and Bugün fills it", async () => {
+  it("rules are grouped by law, the date is empty with a hint, and Dün fills it (the one quick choice of a service date)", async () => {
     ac(sahteOturum());
     const secim = (await screen.findByLabelText("Süre")) as HTMLSelectElement;
     const gruplar = Array.from(secim.querySelectorAll("optgroup")).map((g) => g.label);
@@ -143,10 +143,9 @@ describe("Hukuk › Süre hesabı", () => {
     const gun = screen.getByLabelText("Ulaşma günü") as HTMLInputElement;
     expect(gun.value).toBe("");
     expect(gun.placeholder).toBe("GG.AA.YYYY");
-    expect(screen.getByText(/Günü yazın ya da Bugün/)).toBeTruthy();
+    expect(screen.getByText(/Günü yazın ya da takvimden seçin/)).toBeTruthy();
     expect(screen.queryByText(/Yazma kapalı/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Bugün" }));
-    expect(gun.value).toBe("23.11.2026");
+    expect(screen.queryByRole("button", { name: "Bugün" })).toBeNull(); // one quick choice only (19-DS-02)
     fireEvent.click(screen.getByRole("button", { name: "Dün" }));
     expect(gun.value).toBe("22.11.2026");
   }, 20_000); // slow only when the whole suite loads the computer (about 1 s alone)

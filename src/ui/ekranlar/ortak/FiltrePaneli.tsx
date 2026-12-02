@@ -21,7 +21,12 @@ export interface FiltreGrubu {
   tonlu?: boolean;
   /** A search box over the values of a long group (courts); the chosen ones stay listed. */
   aranabilir?: boolean;
+  /** One quiet sentence under the group's name, for a group whose words need saying ("Eski kayıtlar"). */
+  aciklama?: string;
 }
+
+/** What "Eski kayıtlar" means in a list's filter sheet, for the screens that offer that group. */
+export const ESKI_KAYITLAR_ACIKLAMASI = "Kapanmış dosyalar burada toplanır. Hiçbiri silinmez; işaretlerseniz listeye gelir.";
 
 const degistir = (liste: readonly string[], v: string): string[] => (liste.includes(v) ? liste.filter((x) => x !== v) : [...liste, v]);
 
@@ -127,7 +132,8 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** 
           <div className="dl2-perde" aria-hidden="true" />
           <div id={kimlik} ref={panel} className="dl2-panel" role="dialog" aria-modal={dar || undefined} aria-label="Filtre" tabIndex={-1}>
             <div className="dl2-panel-ic">
-              {ek ? <div className="dl2-ek">{ek}</div> : null}
+              {ek ? <div className="dl2-ek" role="group" aria-label="Görünüm ve sıra">{gruplar.some((g) => g.secenekler.length > 0) ? <span className="dl2-bolum">Görünüm ve sıra</span> : null}{ek}</div> : null}
+              {ek && gruplar.some((g) => g.secenekler.length > 0) ? <span className="dl2-bolum dl2-bolum-suzgec">Süzgeçler</span> : null}
               {gruplar.map((g) => {
                 if (g.secenekler.length === 0) return null;
                 const q = (arama[g.id] ?? "").trim().toLocaleLowerCase("tr");
@@ -136,6 +142,7 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** 
                 return (
                   <fieldset key={g.id} className="dl2-grup">
                     <legend>{g.ad}</legend>
+                    {g.aciklama ? <p className="small muted dl2-grup-not">{g.aciklama}</p> : null}
                     {g.aranabilir ? <input className="input dl2-grup-ara" type="search" placeholder={`${g.ad} ara`} aria-label={`${g.ad} ara`} value={arama[g.id] ?? ""} onChange={(e) => setArama({ ...arama, [g.id]: e.target.value })} /> : null}
                     <div className={g.aranabilir ? "dl2-grup-liste" : undefined}>
                       {q && !g.secenekler.some(gorunur) && <p className="dl2-yok" role="status">Eşleşen seçenek yok.</p>}

@@ -28,7 +28,7 @@ function KapaliSatiri({ bekliyor }: { bekliyor: boolean }) {
   return (
     <p className="ic-bos ia-kapali" role="status">
       <span>{bekliyor ? "İçtihat makinesi kapanıyor." : "İçtihat makinesi kapalı. Arama için önce açın."}</span>
-      {bekliyor ? null : <button type="button" className="btn primary sm" onClick={() => void makineAc((u, i) => fetch(u, i))}>Aç</button>}
+      {bekliyor ? null : <button type="button" className="btn sm" onClick={() => void makineAc((u, i) => fetch(u, i))}>Aç</button>}
     </p>
   );
 }

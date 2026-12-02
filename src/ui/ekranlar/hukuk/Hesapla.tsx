@@ -12,7 +12,7 @@ import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import { donemUcreti, ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
-import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
+import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
@@ -30,8 +30,6 @@ const BOS: Record<HesapAraci, Record<string, string>> = {
   asgari: { brut: "" },
 };
 
-/** The colour bar of a field of law in the index. */
-const GRUP_TONU: Record<string, ListeTon> = { "Usul ve genel": "deniz", "İcra ve iflas": "kiremit", "İş hukuku": "kum", Ceza: "sure", "Aile ve miras": "gul", "Kira ve taşınmaz": "yaprak", Tazminat: "gorev", Ticaret: "gok", "Vergi ve idare": "tas" };
 
 /** Hesapla: an index by field of law; a card opens that calculator's own page. */
 export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date }) {
@@ -68,10 +66,10 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
       {HESAP_GRUPLARI.filter((g) => g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some((m) => m.grup === g.ad && uyuyor(m,g.ad))).map((g) => (
         <ListeKarti key={g.ad} baslik={g.ad} etiket={g.ad}>
           {g.var.filter(k=>uyuyor(k,g.ad)).map((k) => (
-            <ListeSatiri key={k.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => setAcik(k.id)} />
+            <ListeSatiri key={k.id} ton="tas" baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => setAcik(k.id)} />
           ))}
           {HESAP_MODULLERI.filter((m) => m.grup === g.ad && uyuyor(m,g.ad)).map((m) => (
-            <ListeSatiri key={m.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => setModul(m.id)} />
+            <ListeSatiri key={m.id} ton="tas" baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => setModul(m.id)} />
           ))}
         </ListeKarti>
       ))}

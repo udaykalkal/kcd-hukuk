@@ -6,7 +6,7 @@ import { aylikUcretler, kidemTavaniGunde, resmiGirdiKur, ucretDonemi } from "../
 import { kurusOku, type Kurus } from "../../../cekirdek/para";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { type Alan, type HesapTanim } from "../../../servis/hesapIsCeza";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
@@ -19,6 +19,8 @@ import { OnayIsareti } from "./OnayIsareti";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { donemSatiri, sonDonemMetni } from "./tabloDonemi";
 import { BekleyenOranUyarisi } from "./oranOzeti";
+import { hesapTuru, type Okuma } from "./hesapDonemiUi";
+import { hesapAktarOku, hesapAktarSil } from "./kayitliHesap";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
 function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, girilen: (ad: string) => string): string | undefined {
@@ -75,8 +77,11 @@ export function GenelHesapSayfasi(props: SayfaOzellikleri) {
 function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  const [girdi, setGirdi] = useState<Record<string, string>>(() => senaryo.ilk?.girdi ?? {});
-  const [dokunuldu, setDokunuldu] = useState(() => senaryo.ilk?.dokunuldu ?? false);
+  // opened from a saved calculation ("Yeni oranla karşılaştır"): the same inputs, today's tables, the saved result beside the new one
+  const [aktar] = useState(() => (senaryo.ilk ? null : hesapAktarOku(tanim.id)));
+  useEffect(() => { if (aktar) hesapAktarSil(); }, [aktar]);
+  const [girdi, setGirdi] = useState<Record<string, string>>(() => senaryo.ilk?.girdi ?? aktar?.girdi ?? {});
+  const [dokunuldu, setDokunuldu] = useState(() => senaryo.ilk?.dokunuldu ?? aktar !== null);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [not, setNot] = useState("");
   const gunIso = bugunIsoYap(simdi);
@@ -202,6 +207,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
       {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,dokunuldu,yil,kaynaklar })}>İki senaryoyu karşılaştır</button>}
       <HesapGecisi sonuca/>
       </div>
+      {aktar?.eskiSonuc ? <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Aşağıdaki sonuç bugünkü tablolarla hesaplandı; kayıt değişmedi.</p> : null}
       {tabloSatiri.length > 0 ? (
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
           {tabloSatiri.map((t) =>
@@ -294,7 +300,9 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
           bugun={gunIso}
           onKapat={() => setKayitAcik(false)}
           kaydet={async (dosya) => {
-            const y = await komut.calistir("notEkle", { dosya, metin });
+            // the period of each dated table this calculation read goes with the note (no column added), so a later change of that period can be told
+            const okumalar: Okuma[] = kidemDonem && !kidemDonem.sonrasi && /^\d{4}-\d{2}-\d{2}$/.test(kidemGun) ? [{ tablo: "kidem-tavani", gun: kidemGun, bas: kidemDonem.donem.bas, ...(kidemDonem.donem.bit ? { bit: kidemDonem.donem.bit } : {}) }] : [];
+            const y = await komut.calistir("notEkle", { dosya, metin, tur: hesapTuru(okumalar) });
             const tamam = alindi(y);
             if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
             return tamam;

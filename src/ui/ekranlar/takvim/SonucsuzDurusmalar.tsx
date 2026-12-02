@@ -17,8 +17,8 @@ export function SonucsuzBildirimi({ sonuc, onGoster }: { sonuc: SonucsuzSonuc; o
   return (
     <span role="status" aria-label="Sonuç bekleyen duruşmalar" className="tkv-bekleme">
       <span className="sr-only">{ad}</span>
-      <button type="button" className="btn sm tkv-bekleyen" title={ad} aria-label={ad + " · Göster"} onClick={onGoster}>
-        <span aria-hidden="true" className="tkv-uyari">!</span>{n ? "Sonuç bekleyen" : "Bir yıldan eski"} · {sayi}
+      <button type="button" className="chip warn tkv-bekleyen" title={ad} aria-label={ad + " · Göster"} onClick={onGoster}>
+        {n ? "Sonuç bekleyen" : "Bir yıldan eski"} · {sayi}
       </button>
     </span>
   );

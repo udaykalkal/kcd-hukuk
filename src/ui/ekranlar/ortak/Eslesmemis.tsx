@@ -9,6 +9,7 @@ import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
 import { calismaOku, calismaYaz, useEslesmemisCalisma, type EslesmemisCalisma } from "./eslesmemisCalisma";
+import { AramaliAlan } from "./AramaliAlan";
 import { SatirKaynagi } from "./SatirKaynagi";
 import { kayitAdedi } from "./kayitAdedi";
 import { SatirTablosu } from "./SatirTablosu";
@@ -46,14 +47,9 @@ interface Hedef {
 
 function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void; onBagla: (muvekkil: string, dosya: string) => void }) {
   const secenekler = useSorgu(baglamaSecenekleri);
-  const [ara, setAra] = useState("");
   const [muvekkil, setMuvekkil] = useState(h.oneri?.muvekkil ?? "");
   const [dosya, setDosya] = useState("");
-  const aday = useMemo(() => {
-    const a = ara.trim().toLocaleLowerCase("tr");
-    const l = secenekler.filter((s) => a === "" || s.no === muvekkil || `${s.ad} ${s.no}`.toLocaleLowerCase("tr").includes(a));
-    return l.slice(0, 50).concat(l.slice(50).filter((s) => s.no === muvekkil));
-  }, [secenekler, ara, muvekkil]);
+  const aday = useMemo(() => secenekler.map((x) => ({ id: x.no, ad: gorunenTaraf(x.ad), kod: x.no })), [secenekler]);
   const sec = secenekler.find((s) => s.no === muvekkil);
   const toplam = tutarMetni(h.toplam);
   return (
@@ -63,13 +59,7 @@ function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void
         {kayitAdedi(h.kayitNolar.length, h.tur)}{toplam !== "" ? ` · ${toplam}` : ""}{sec ? ` → ${gorunenTaraf(sec.ad)} (${sec.no})` : ""}
       </p>
       {h.oneri ? <p className="small muted">Önerinin nedeni: {h.oneri.aciklama}</p> : null}
-      <label className="small" htmlFor="eb-ara">Müvekkil ara</label>
-      <input id="eb-ara" className="input" value={ara} onChange={(e) => setAra(e.target.value)} />
-      <label className="small" htmlFor="eb-muv">Müvekkil</label>
-      <select id="eb-muv" className="select" value={muvekkil} onChange={(e) => { setMuvekkil(e.target.value); setDosya(""); }}>
-        <option value="">Seçin</option>
-        {aday.map((s) => <option key={s.no} value={s.no}>{gorunenTaraf(s.ad)} · {s.no}</option>)}
-      </select>
+      <AramaliAlan id="eb-muv" etiket="Müvekkil" bos="Müvekkil seçin" secenekler={aday} deger={muvekkil} onDegis={(v) => { setMuvekkil(v); setDosya(""); }} />
       {h.tur !== "dosya" && sec ? (
         <>
           <label className="small" htmlFor="eb-dosya">Dosya</label>

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { aramaliSec } from "./aramaliSecYardim";
 import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
@@ -94,8 +95,9 @@ describe("Mali › Eşleşmemiş", () => {
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
     expect(p.textContent).toContain(gorunen);
     expect(p.textContent).not.toContain("ZEYBEK LİMİTED");
-    const secenekler = Array.from(p.querySelectorAll("#eb-muv option")).map((o) => o.textContent ?? "");
-    expect(secenekler).toContain(`${gorunenTaraf("ÖRNEK İNŞAAT LİMİTED ŞİRKETİ")} · M-0003`);
+    fireEvent.click(within(p).getByRole("combobox", { name: "Müvekkil" }));
+    const secenekler = within(p).getAllByRole("option").map((o) => o.textContent ?? "");
+    expect(secenekler).toContain(`${gorunenTaraf("ÖRNEK İNŞAAT LİMİTED ŞİRKETİ")}M-0003`);
     expect(secenekler.some((x) => x.includes("ÖRNEK İNŞAAT"))).toBe(false);
   });
 
@@ -171,7 +173,7 @@ describe("Mali › Eşleşmemiş", () => {
     expect(location.hash).toContain("p=eslesmemis");
     fireEvent.click(within(grup("Kurgu Holding")).getByRole("button", { name: "Müvekkile bağla" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
-    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    aramaliSec("Müvekkil", "M-0001", p);
     fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
     await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0001"));
     expect(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
@@ -202,7 +204,7 @@ describe("Mali › Eşleşmemiş", () => {
     // the same structure as the "Yeni müvekkil" window: a padded body and a footer that holds the buttons
     expect(p.querySelector(".pencere-g .pencere-form")).not.toBeNull();
     expect(p.querySelector("footer.pencere-a")?.textContent).toBe("VazgeçBağla");
-    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    aramaliSec("Müvekkil", "M-0001", p);
     const dosya = within(p).getByLabelText("Dosya") as HTMLSelectElement;
     expect((dosya.options[0] as HTMLOptionElement).text).toBe("Dosya seçmeden");
     fireEvent.change(dosya, { target: { value: "D-0001" } });
@@ -225,7 +227,7 @@ describe("Mali › Eşleşmemiş", () => {
     await eslesmemisAc();
     fireEvent.click(within(grup("Kurgu Holding")).getByRole("button", { name: "Müvekkile bağla" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
-    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    aramaliSec("Müvekkil", "M-0001", p);
     fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
     await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0001"));
     expect(satirlar(t)[1]?.[5] ?? "").toBe("");
@@ -254,7 +256,7 @@ describe("Mali › Eşleşmemiş", () => {
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
     expect(p.textContent).toContain("2 tahsilat · 1.000,00 TL → Mimar Aksoy Mimarlık Ltd. (M-0002)");
     expect(p.textContent).toContain("adın bir bölümü");
-    expect((within(p).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0002");
+    expect((within(p).getByRole("combobox", { name: "Müvekkil" }) as HTMLInputElement).value).toBe("Mimar Aksoy Mimarlık Ltd.");
     expect((within(p).getByLabelText("Dosya") as HTMLSelectElement).value).toBe("");
     expect(satirlar(t)[8]?.[4] ?? "").toBe("");
     fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
@@ -271,7 +273,7 @@ describe("Mali › Eşleşmemiş", () => {
     fireEvent.click(within(grup("Aksoy")).getAllByRole("button", { name: "Bağla" })[0] as HTMLElement);
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
     expect(p.textContent).toContain("1 tahsilat");
-    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0002" } });
+    aramaliSec("Müvekkil", "M-0002", p);
     fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
     await waitFor(() => expect(satirlar(t)[8]?.[4]).toBe("M-0002"));
     expect(satirlar(t)[9]?.[4] ?? "").toBe("");
@@ -328,7 +330,7 @@ describe("Mali › Eşleşmemiş", () => {
     fireEvent.click(within(grup("Toplu Ad")).getByRole("button", { name: "Müvekkile bağla" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
     expect(p.textContent).toContain("45 tahsilat");
-    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    aramaliSec("Müvekkil", "M-0001", p);
     fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
     expect(await screen.findByRole("button", { name: "Son bağlamayı geri al" }, { timeout: 20000 })).toBeTruthy();
     expect(screen.getByText(/Kaydedildi: 45 tahsilat bağlandı/)).toBeTruthy();
@@ -360,7 +362,7 @@ describe("Mali › Eşleşmemiş", () => {
     }) as typeof t.sheets.yazCok;
     fireEvent.click(within(grup("Toplu Ad")).getByRole("button", { name: "Müvekkile bağla" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
-    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    aramaliSec("Müvekkil", "M-0001", p);
     fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
     await screen.findByText(/Bağlanıyor · \d+ \/ 45/);
     // close the list window while the parts are still going

@@ -31,7 +31,7 @@ const SOZ: Record<EylemTuru, { duzenle: string; kaldir: string; soru: string; no
   toplanti: { duzenle: "Toplantıyı düzenle", kaldir: "Toplantıyı kaldır", soru: "Bu toplantı kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
   not: { duzenle: "Notu düzenle", kaldir: "Notu kaldır", soru: "Bu not kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
   sure: { duzenle: "Süreyi düzenle", kaldir: "Süreyi kaldır", soru: "Bu süre kaldırılsın mı?", not: "İptal edildi diye işaretlenir; kayıt silinmez. Hemen \"Geri al\" ile döndürebilirsiniz." },
-  durusma: { duzenle: "Duruşmayı düzenle", kaldir: "Duruşmayı iptal et", soru: "Bu duruşma iptal edilsin mi?", not: "Arşive taşınır; kayıt silinmez." },
+  durusma: { duzenle: "Duruşmayı düzenle", kaldir: "Duruşmayı iptal et", soru: "Bu duruşma iptal edilsin mi?", not: "Duruşma listeden çıkar ve arşive taşınır; silinmez. Yalnız takvimden çıkarmak istiyorsanız vazgeçip menüden “Yalnız takvimden çıkar”ı seçin." },
 };
 
 /** A reason is needed for a süre and a duruşma (three letters at least); for the rest it may stay empty. */
@@ -208,13 +208,13 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
               <MenuOgesi ikon={EYLEM_IKONU.tarihDegistir} onClick={() => { menuKapat(); ac("tasi")(); }}>Tarihi değiştir</MenuOgesi>
             ) : null}
             {takvimli && (takvimde || !gunYok) ? (
-              <MenuOgesi ikon={KAYIT_IKONU.takvim} onClick={() => { menuKapat(); void takvimSec(takvimde ? "yok" : "ekle"); }}>{takvimde ? "Takvimden çıkar" : "Takvime ekle"}</MenuOgesi>
+              <MenuOgesi ikon={KAYIT_IKONU.takvim} onClick={() => { menuKapat(); void takvimSec(takvimde ? "yok" : "ekle"); }}>{takvimde ? "Yalnız takvimden çıkar" : "Takvime ekle"}</MenuOgesi>
             ) : null}
             {tur === "durusma" && sonucluMu ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { menuKapat(); ac("duzelt")(); }}>Sonucu düzelt</MenuOgesi> : null}
             {tur === "durusma" ? <MenuOgesi ikon={EYLEM_IKONU.bagla} onClick={() => { menuKapat(); ac("bagla")(); }}>Dosyaya bağla</MenuOgesi> : null}
             {tur === "sure" && /^(yapıldı|tamamland)/i.test((sure?.durum ?? "").trim().toLocaleLowerCase("tr")) ? <MenuOgesi ikon={EYLEM_IKONU.yenile} onClick={() => { menuKapat(); void komut.calistir("sureGeriAc", { kayitNo }); }}>Yeniden aç</MenuOgesi> : null}
             <MenuAyirac />
-            <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "İptal et" : "Kaldır"}</MenuOgesi>
+            <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "Duruşmayı iptal et" : "Kaldır"}</MenuOgesi>
           </>
         )}
       </AcilirMenu>
@@ -274,7 +274,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
             <label className="small" htmlFor="ke-neden">{gerekli ? "Neden" : "Neden (isteğe bağlı)"}</label>
             <input id="ke-neden" className="input" value={neden} onChange={(e) => setNeden(e.target.value)} />
             <div className="btn-row">
-              <button type="submit" className="btn primary" disabled={komut.calisiyor || !nedenYeter} title={nedenYeter ? undefined : "Nedeni yazın (en az 3 harf)."}>{tur === "durusma" ? "İptal et" : "Kaldır"}</button>
+              <button type="submit" className="btn danger dolu" disabled={komut.calisiyor || !nedenYeter} title={nedenYeter ? undefined : "Nedeni yazın (en az 3 harf)."}>{tur === "durusma" ? soz.kaldir : "Kaldır"}</button>
               <button type="button" className="btn ghost" onClick={kapat}>Vazgeç</button>
               {nedenYeter ? null : <NedenSatiri neden="Nedeni yazın (en az 3 harf)." />}
             </div>

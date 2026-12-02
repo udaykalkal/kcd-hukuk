@@ -36,6 +36,7 @@
 .mali-toplam td.mali-ilk { z-index: 3; }
 .mali-sayilmaz td { text-decoration: line-through; color: var(--ink-3); }
 .mali-sayilmaz td a { color: inherit; }
+.mali-silindi { text-decoration: line-through; color: var(--ink-3); }
 .mali-tablo .btn.link { white-space: nowrap; }
 
 /* bar charts: colours from the tokens, sizes from SVG attributes */
@@ -46,7 +47,9 @@
 .cb-cubuk { stroke: none; }
 .cb-bu { fill: var(--accent); }
 .cb-bu.cb-uyari { fill: var(--warn); }
-.cb-onceki { fill: var(--grafik-onceki); }
+/* the comparison year is grey (red means "wrong" everywhere else), and the pair is the same in light and dark: the blue of the page's accent and one grey */
+.cb { --grafik-karsilastirma: var(--ink-3); }
+.cb-onceki { fill: var(--grafik-karsilastirma); }
 @media (hover: hover) and (pointer: fine) {
   .cb-cubuk:hover { filter: brightness(0.9); outline: none; }
 }
@@ -57,7 +60,7 @@
 .cb-deger { fill: var(--ink); font-weight: 600; }
 .cb-anahtar { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
 span.cb-anahtar.cb-bu { background: var(--accent); }
-span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
+span.cb-anahtar.cb-onceki { background: var(--grafik-karsilastirma); }
 .cb-tablo { max-height: 320px; overflow: auto; }
 
 .mali-ekstra { display: contents; }
@@ -180,3 +183,20 @@ g:focus-within > .cb-alan, g.cb-secili > .cb-alan { fill: var(--hover); }
 .cb-dugme:hover { background: color-mix(in srgb, var(--hover) 60%, transparent); }
 .cb-dugme:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: color-mix(in srgb, var(--hover) 60%, transparent); }
 .cb-yatay { position: relative; }
+
+/* 19-UB-04: the notices of the summary in one row of chips; the figures flat on the card, a hairline between them */
+.mali-serit { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.mali-serit .chip { cursor: pointer; }
+.mali .rk-kutu { background: none; border-radius: 0; padding: var(--s-2) var(--s-4) var(--s-2) 0; }
+.mali .rk-kutu + .rk-kutu { border-left: 1px solid var(--line); padding-left: var(--s-4); }
+@media (hover: hover) and (pointer: fine) {
+  .mali button.rk-kutu:hover, .mali a.rk-kutu:hover { background: none; }
+  .mali button.rk-kutu:hover .rk-deger, .mali a.rk-kutu:hover .rk-deger { color: var(--accent); }
+}
+/* "Tablo olarak göster" is a button, not a grey word */
+.cb-ust .btn { background: var(--fill); color: var(--ink); }
+
+/* on a phone the figures sit two to a row: the hairline only belongs between the two, not at the start of a new row */
+@media (max-width: 899px) {
+  .mali .rk-kutu:nth-child(odd) { border-left: 0; padding-left: 0; }
+}

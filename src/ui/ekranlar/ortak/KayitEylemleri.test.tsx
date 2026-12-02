@@ -305,10 +305,10 @@ describe("Takvim: duruşma", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: / işlemleri$/ }));
     await act(async () => {
-      fireEvent.click(await screen.findByRole("menuitem", { name: "İptal et" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Duruşmayı iptal et" }));
     });
     const iptal = await screen.findByRole("dialog", { name: "Duruşmayı iptal et" });
-    const dugme = within(iptal).getByRole("button", { name: "İptal et" }) as HTMLButtonElement;
+    const dugme = within(iptal).getByRole("button", { name: "Duruşmayı iptal et" }) as HTMLButtonElement;
     expect(dugme.disabled).toBe(true);
     fireEvent.change(within(iptal).getByLabelText("Neden"), { target: { value: "Müvekkil vazgeçti" } });
     await act(async () => {
