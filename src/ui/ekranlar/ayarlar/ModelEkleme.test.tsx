@@ -26,7 +26,9 @@ const ayar = (t: Awaited<ReturnType<typeof hazir>>) => {
 };
 
 async function anahtarEkle() {
-  fireEvent.click(await screen.findByRole("button", { name: "Ofis anahtarı ekle" }));
+  // one "Anahtar ekle"; the window asks whose key it is (an administrator can choose the office)
+  fireEvent.click(await screen.findByRole("button", { name: "Anahtar ekle" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ofisin" }));
   fireEvent.change(await screen.findByLabelText("Sağlayıcı"), { target: { value: "anthropic" } });
   fireEvent.change(screen.getByLabelText("Anahtar"), { target: { value: ANAHTAR } });
   await act(async () => {

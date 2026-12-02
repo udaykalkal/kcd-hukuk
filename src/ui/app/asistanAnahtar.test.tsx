@@ -171,13 +171,17 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     expect((await screen.findAllByText("Ofis NVIDIA")).length).toBeGreaterThan(0);
     expect(screen.getByText(/ofis anahtarlarını yönetici ekler/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Ofis NVIDIA işlemleri/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Ofis anahtarı ekle" })).toBeNull();
+    // a member's window has no "whose key" choice: personal only
+    fireEvent.click(screen.getByRole("button", { name: "Anahtar ekle" }));
+    expect(screen.queryByRole("button", { name: "Ofisin" })).toBeNull();
     ekran.unmount();
     cleanup();
     ayarKur({ anahtarlar: { yonetici: true, ofis: [{ ad: "Ofis NVIDIA", anahtar: ANAHTAR_A }] } });
     expect(await screen.findByRole("button", { name: "Ofis NVIDIA işlemleri" })).toBeTruthy();
     expect(screen.queryByText(/ofis anahtarlarını yönetici ekler/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Ofis anahtarı ekle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Anahtar ekle" }));
+    expect(screen.queryByRole("button", { name: "Ofis anahtarı ekle" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Ofisin" }));
     const s = (await screen.findByLabelText("Sağlayıcı")) as HTMLSelectElement;
     fireEvent.change(s, { target: { value: "diger" } });
     expect(await screen.findByLabelText("Sağlayıcı adresi")).toBeTruthy();

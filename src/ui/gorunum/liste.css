@@ -117,3 +117,8 @@
 @media (max-width: 599px) {
   .go-karti .ls-t, .go-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
 }
+
+/* 19-F2 (point 9): on a phone the Bugün tiles show the figure and its name only; the breakdown is the list below (pressing a tile goes there) */
+@media (max-width: 599px) {
+  .bugun .rk-alt { display: none; }
+}

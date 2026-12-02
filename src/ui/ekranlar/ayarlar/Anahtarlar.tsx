@@ -152,7 +152,6 @@ export function Anahtarlar() {
         bilgi={
           <>
             <button type="button" className="btn sm" onClick={() => ac("kendi")}>Anahtar ekle</button>
-            {yonetici ? <button type="button" className="btn sm" onClick={() => ac("ofis")}>Ofis anahtarı ekle</button> : null}
           </>
         }
       >
@@ -169,8 +168,17 @@ export function Anahtarlar() {
       {yenilenen ? <AnahtarYenile kapsam={yenilenen.kapsam} anahtar={yenilenen.o} ad={yenilenen.o.ad || adi(yenilenen.o.saglayici)} onKapat={() => setYenilenen(null)} onYenilendi={async () => { setYenilenen(null); setIleti("Anahtar yenilendi. Ad, sağlayıcı ve roller aynı kaldı; anahtar bir daha gösterilmez."); await yukle(); setTazele((n) => n + 1); }} /> : null}
       {modeller ? <ModelEkleme anahtar={modeller} onKapat={() => { setModeller(null); setTazele((n) => n + 1); }} /> : null}
       {ekle ? (
-        <Pencere baslik={ekle === "ofis" ? "Ofis anahtarı ekle" : "Anahtar ekle"} onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">
+        <Pencere baslik="Anahtar ekle" onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">
           <form className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
+            {yonetici ? (
+              <div className="field">
+                <span className="label">Kimin anahtarı?</span>
+                <div className="seg" role="group" aria-label="Kimin anahtarı?">
+                  <button type="button" aria-pressed={ekle === "kendi"} onClick={() => setEkle("kendi")}>Benim</button>
+                  <button type="button" aria-pressed={ekle === "ofis"} onClick={() => setEkle("ofis")}>Ofisin</button>
+                </div>
+              </div>
+            ) : null}
             <div className="field">
               <label htmlFor={`${kimlik}-a`}>Anahtar</label>
               <input id={`${kimlik}-a`} className="input" type="password" autoComplete="off" value={form.anahtar} onChange={(e) => setForm({ ...form, anahtar: e.target.value })} />
