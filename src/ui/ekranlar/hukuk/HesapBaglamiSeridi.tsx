@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
 import { gunMetni } from "../../../cekirdek/tarih";
 import type { HesapBaglami, Oneri } from "../../../alan/dosya/sorguHesapBaglami";
-import { ekBilgiler, satirdanListe, secilenToplam } from "./baglamYardimci";
+import { ekBilgiler, ipucuMetni, satirdanListe, secilenToplam } from "./baglamYardimci";
 
 /** What a field is, as far as the strip needs: how it is named and written. */
 export interface BaglamAlani {
@@ -62,7 +62,7 @@ export function HesapBaglamiSeridi({ baglam, alanlar, listeler = [], uygula, sat
   const alanBul = (ad: string) => alanlar.find((a) => a.ad === ad);
   return (
     <div className="hb-seridi" role="group" aria-label={`Dosya ${baglam.dosya.no}`}>
-      {ipuclari.length > 0 ? <p className="small muted hb-ipucu">{ipuclari.map((i) => i.metin).join(" ")}</p> : null}
+      {ipuclari.length > 0 ? <p className="small muted hb-ipucu">{ipucuMetni(ipuclari)}</p> : null}
       {ek.length > 0 ? (
         <button type="button" className="btn link hb-satir" aria-expanded={acik} onClick={() => setAcik(!acik)}>
           Dosyadan {ek.length} bilgi daha · {acik ? "Gizle" : "Göster"}

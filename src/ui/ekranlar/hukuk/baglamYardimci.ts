@@ -21,3 +21,12 @@ export function secilenToplam(satirlar: readonly OneriSatiri[], secili: Readonly
 export function satirdanListe(s: OneriSatiri, sutunlar: readonly { ad: string }[]): string[] {
   return sutunlar.map((c) => (c.ad === "tarih" ? s.tarih : c.ad === "tutar" ? (s.tutar === null ? "" : liraMetni(s.tutar as Kurus)) : c.ad === "evre" ? (s.evre ?? "") : ""));
 }
+
+/** The hints of the fields as ONE quiet paragraph: a sentence two hints share is said once, at the end. */
+export function ipucuMetni(ipuclari: readonly { metin: string }[]): string {
+  const cumleler = ipuclari.flatMap((i) => i.metin.split(/(?<=\.)\s+/).filter(Boolean));
+  const sayi = (c: string) => cumleler.filter((x) => x === c).length;
+  const tek = cumleler.filter((c) => sayi(c) === 1);
+  const ortak = [...new Set(cumleler.filter((c) => sayi(c) > 1))];
+  return [...tek, ...ortak].join(" ");
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HesapBaglami, Oneri } from "../../../alan/dosya/sorguHesapBaglami";
-import { ekBilgiler, kesinler, satirdanListe, secilenToplam } from "./baglamYardimci";
+import { ekBilgiler, ipucuMetni, kesinler, satirdanListe, secilenToplam } from "./baglamYardimci";
 
 const satir = (kayitNo: string, tarih: string, tutar: number | null, evre?: string) => ({ kayitNo, tarih, aciklama: "Tebligat gideri", tutar: tutar === null ? null : (tutar as never), ...(evre ? { evre } : {}) });
 const kesin: Oneri = { alan: "acilis", deger: "2026-11-12", kaynak: "Dosya İ-0901 · Takip tarihi", tur: "kesin" };
@@ -29,5 +29,13 @@ describe("20-UB-01: what the file offers a calculator", () => {
   it("a debtor payment becomes a row of a list by its columns' names", () => {
     expect(satirdanListe(satir("O-1", "2026-10-01", 500_000, "sonra"), [{ ad: "tarih" }, { ad: "tutar" }, { ad: "evre" }])).toEqual(["2026-10-01", "5.000,00", "sonra"]);
     expect(satirdanListe(satir("O-1", "2026-10-01", 500_000), [{ ad: "tarih" }, { ad: "tutar" }])).toEqual(["2026-10-01", "5.000,00"]);
+  });
+
+  it("two hints are one paragraph; the sentence they share is said once, at the end", () => {
+    const kabul = "Müvekkil davalı: kabul edilen tutar karşı taraf lehine hükmedilen tutardır. Tutar kararda yazar; dosyada tutulmaz.";
+    const ret = "Müvekkil davalı: reddedilen tutar müvekkil aleyhine reddedilen tutardır. Tutar kararda yazar; dosyada tutulmaz.";
+    expect(ipucuMetni([{ metin: kabul }, { metin: ret }])).toBe("Müvekkil davalı: kabul edilen tutar karşı taraf lehine hükmedilen tutardır. Müvekkil davalı: reddedilen tutar müvekkil aleyhine reddedilen tutardır. Tutar kararda yazar; dosyada tutulmaz.");
+    expect(ipucuMetni([{ metin: kabul }])).toBe(kabul);
+    expect(ipucuMetni([])).toBe("");
   });
 });
