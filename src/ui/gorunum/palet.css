@@ -9,7 +9,9 @@
 .palet-sec button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--accent-solid); }
 .palet-onizle { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: stretch; height: 64px; padding: 8px; border-radius: var(--r-tile); background: light-dark(var(--canvas), var(--fill)); }
 /* the look's own column: the rail tokens are resolved at the page root, so the preview names its accent itself */
-.palet-onizle .rayi { border-radius: var(--r-xs); background-color: light-dark(var(--accent-solid), var(--canvas)); background-image: linear-gradient(transparent, var(--press)); }
+.palet-onizle .rayi { border-radius: var(--r-xs); background-color: var(--rail-notr); background-image: linear-gradient(transparent, var(--press)); }
+/* Klasik mavi and the looks a lawyer may already have chosen keep the saturated column (20-DS-03); the default look's is neutral */
+:is([data-palet="klasik"], [data-palet="lagun"], [data-palet="zumrut"], [data-palet="alacakaranlik"], [data-palet="pudra"]) .palet-onizle .rayi { background-color: light-dark(var(--accent-solid), var(--canvas)); }
 .palet-onizle .cizgiler { display: grid; align-content: center; gap: 6px; }
 .palet-onizle .cizgiler span { height: 6px; border-radius: var(--r-xs); background: var(--accent-solid); }
 .palet-onizle .cizgiler span:nth-child(2) { width: 72%; background: var(--ton-kiremit-fill); }

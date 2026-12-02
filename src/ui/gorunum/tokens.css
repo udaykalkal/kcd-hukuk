@@ -87,19 +87,21 @@
   --canvas: light-dark(#F2F2F7, #000000);
   --surface: light-dark(#FFFFFF, #1C1C1E);
   --raised: color-mix(in srgb, var(--fill) 55%, transparent);   /* a fill nested inside a card (a header row, a field ground, a track): Apple's tertiary system fill */
-  /* the rail: a solid column in the look's accent with white glyphs in light; black with grey glyphs in dark, the chosen
-     place on a white tint (light) or an accent tint with the accent glyph (dark) */
-  --rail-bg: light-dark(var(--accent-solid), #000000);
-  --rail-ink: light-dark(#FFFFFF, var(--ink-3));
-  --rail-ink-strong: light-dark(#FFFFFF, var(--ink-2));
-  /* light: a white tile with the accent glyph and label (a 22 % white tint under white words would drop below 4.5:1 on every accent) */
+  /* the rail (20-DS-03, decision D-2): neutral in the default palette. A calm grey column with dark glyphs in light, black with
+     grey glyphs in dark; the accent is on the chosen place only: a white tile with the accent's words (light) or an accent tint
+     with white words (dark). Today's saturated blue column is the palette "Klasik mavi", and the palettes a lawyer already chose
+     keep it too (the block after the default accent below). */
+  --rail-notr: light-dark(#E8E8ED, #000000);   /* the neutral column itself; the picker's preview of the default look reads it too */
+  --rail-bg: var(--rail-notr);
+  --rail-bg-2: light-dark(#E3E3E8, #000000);   /* the foot of the column: a subtle gradient, never lighter */
+  --rail-ink: light-dark(#48484A, var(--ink-3));
+  --rail-ink-strong: light-dark(#000000, var(--ink-2));
   --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 50%, #1C1C1E));
-  --rail-chosen-ink: light-dark(var(--accent-solid), #FFFFFF);
-  --rail-hover: light-dark(rgba(255, 255, 255, .12), rgba(255, 255, 255, .06));
-  --rail-bg-2: light-dark(color-mix(in srgb, var(--accent-solid) 86%, #000000), #000000);   /* the foot of the column: a subtle gradient, never lighter, so white stays at 4.5:1 */
-  --rail-search: light-dark(rgba(255, 255, 255, .18), rgba(118, 118, 128, .24));
-  --rail-logo-bg: light-dark(#FFFFFF, var(--accent-solid));
-  --rail-logo-fg: light-dark(var(--accent-solid), #FFFFFF);
+  --rail-chosen-ink: light-dark(var(--accent), #FFFFFF);
+  --rail-hover: light-dark(rgba(0, 0, 0, .06), rgba(255, 255, 255, .06));
+  --rail-search: light-dark(rgba(60, 60, 67, .12), rgba(118, 118, 128, .24));
+  --rail-logo-bg: light-dark(#1C1C1E, #FFFFFF);   /* the logo is the office's mark, not an accent */
+  --rail-logo-fg: light-dark(#FFFFFF, #000000);
   --switch-on: light-dark(#34C759, #30D158);   /* Apple's switch is green whatever the look */
   --switch-off: light-dark(rgba(120, 120, 128, .16), rgba(120, 120, 128, .32));
   --bar-glass: color-mix(in srgb, var(--surface) 82%, transparent);   /* the phone tab bar and the top bar: frosted */
@@ -191,7 +193,7 @@
 /* ---------- palettes ----------
    The accent, the five kinds and the chart's second series. Gökyüzü is the base (no attribute on <html>); Ayarlar › Görünüm
    sets data-palet for the others. The picker's small previews carry the attribute too, so a preview shows its own colours. */
-:root, [data-palet="gokyuzu"]:not(:root) {
+:root[data-palet="klasik"], [data-palet="klasik"]:not(:root), :root, [data-palet="gokyuzu"]:not(:root) {
   --accent: light-dark(#0040DD, #409CFF);  --accent-fill: light-dark(#007AFF, #0A84FF);
   --accent-solid: light-dark(#006CF7, #0A84FF);   /* filled: the primary button, the rail, the chosen day (bright, deepened only as far as white text needs) */
   --ton-deniz: light-dark(#0040DD, #409CFF);   --ton-deniz-fill: light-dark(#007AFF, #0A84FF);
@@ -200,6 +202,20 @@
   --ton-gok: light-dark(#207C37, #30DB5B);     --ton-gok-fill: light-dark(#34C759, #30D158);
   --ton-gul: light-dark(#8944AB, #DA8FFF);     --ton-gul-fill: light-dark(#AF52DE, #BF5AF2);
   --grafik-onceki: light-dark(#C93400, #FFB340);   /* the year before in a chart, apart from the accent for colour blindness */
+}
+
+/* Klasik mavi (20-DS-03): today's Gökyüzü, as it was before the side menu became neutral: the same blues above, and the saturated
+   column of the look's accent. The three palettes a lawyer may already have chosen keep that column too. */
+:root[data-palet="klasik"], :root[data-palet="lagun"], :root[data-palet="zumrut"], :root[data-palet="alacakaranlik"] {
+  --rail-bg: light-dark(var(--accent-solid), #000000);
+  --rail-ink: light-dark(#FFFFFF, var(--ink-3));
+  --rail-ink-strong: light-dark(#FFFFFF, var(--ink-2));
+  --rail-chosen-ink: light-dark(var(--accent-solid), #FFFFFF);
+  --rail-hover: light-dark(rgba(255, 255, 255, .12), rgba(255, 255, 255, .06));
+  --rail-bg-2: light-dark(color-mix(in srgb, var(--accent-solid) 86%, #000000), #000000);   /* never lighter, so white stays at 4.5:1 */
+  --rail-search: light-dark(rgba(255, 255, 255, .18), rgba(118, 118, 128, .24));
+  --rail-logo-bg: light-dark(#FFFFFF, var(--accent-solid));
+  --rail-logo-fg: light-dark(var(--accent-solid), #FFFFFF);
 }
 
 /* Lagün */
