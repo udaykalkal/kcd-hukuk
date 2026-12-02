@@ -1,4 +1,3 @@
-import { oneriAnahtari } from "../servis/resmiOran";
 
 /**
  * The made-up office's rate status of the FAKE build only (19-F2-05, 20-UB-08): with `?sahte=oran` (or `vitrin`) the shell's line,
@@ -11,6 +10,10 @@ export function sahteOranAcik(arama: string): boolean {
   const s = (new URLSearchParams(arama).get("sahte") ?? "").split(",");
   return s.includes("oran") || s.includes("vitrin");
 }
+
+/** The key of one proposal, as the relay and the page both write it (`oneriAnahtari` of `servis/resmiOran.ts`; `oturum/` may not import it). */
+const oneriAnahtari = (o: { tablo: string; a: string; b: number; alan?: string; kaynak: string; bitis?: string; alinti?: string }): string =>
+  `${o.tablo}|${o.a}|${o.b}` + (o.alan ? `|${o.alan}|${o.kaynak}` : "") + (o.bitis ? `|${o.bitis}|${o.kaynak}|${o.alinti}` : "");
 
 interface Yanit { status: number; json: () => Promise<unknown> }
 
@@ -26,7 +29,7 @@ const ONERILER = [
   { tablo: "yi-ufe", a: "2026-09-01", b: 4210.3, kaynak: "TCMB EVDS · TP.TUFE1YI.T1" },
   { tablo: "yi-ufe", a: "2026-10-01", b: 4231.9, kaynak: "TCMB EVDS · TP.TUFE1YI.T1" },
   { tablo: "tufe-yillik", a: "2026-10-01", b: 31.4, kaynak: "TCMB EVDS · TP.FG.J0" },
-  { tablo: "asgari-ucret", a: "2027-01-01", bitis: "2027-06-30", b: 33000, kaynak: "ÇSGB", alinti: "2027 yılı brüt asgari ücret 33.000,00 TL" },
+  { tablo: "asgari-ucret", a: "2027-01-01", bitis: "2027-06-30", b: 33000, kaynak: "ÇSGB", alinti: "2027 yılı brüt asgari ücret 33.000,00 TL" }, // katman: baslik-degil
   { tablo: "gelir-vergisi", alan: "1. dilim oranı", a: "2027-01-01", b: 15, kaynak: "GİB · GVK m.103 · 2027" },
   { tablo: "gelir-vergisi", alan: "1. dilim üst sınırı", a: "2027-01-01", b: 190000, kaynak: "GİB · GVK m.103 · 2027" },
 ];
