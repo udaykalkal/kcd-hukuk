@@ -143,3 +143,27 @@
 .ok-ust1 .ok-degisim.num, .ok-metin .ok-degisim.num { white-space: normal; max-width: 100%; min-width: 0; }
 /* a list of a calculator form sits outside the form card: on a narrow screen it takes the card's side space, so its edges are the form's edges */
 @media (max-width: 599px) { .hg-liste { padding-left: var(--s-4); } }
+
+/* 2.20.1: the decision sheet: one sentence per proposal on one left edge, the two buttons on one right edge and one line.
+   Under 520 px the buttons go under the sentence, left-aligned, in the same order. */
+.ok-satir { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); align-items: start; }
+.ok-cumle { grid-column: 1; min-width: 0; }
+.ok-c { margin: 0; overflow-wrap: anywhere; line-height: 28px; }
+.ok-dugme { grid-column: 2; grid-row: 1; display: flex; gap: var(--s-2); align-items: center; justify-self: end; flex-wrap: nowrap; }
+.ok-deger { font: inherit; font-weight: var(--w-600); color: var(--accent, var(--ink)); background: transparent; border: 0; border-bottom: 1px dashed currentColor; padding: 0; cursor: text; }
+.ok-deger.degisti { background: var(--tint, transparent); }
+.ok-alan { display: inline-block; width: 9ch; min-height: 0; height: 28px; padding: 0 var(--s-2); vertical-align: baseline; }
+.ok-kaynakmetni { margin: 0; overflow-wrap: anywhere; }
+.ok-kaynakmetni .ok-hesap { display: inline; margin: 0; }
+.ok-kaynakmetni .ok-hesap summary { display: inline; }
+.ok-gb { margin: var(--s-4) 0 0; }
+.ok-ust { justify-content: flex-start; }
+.ok-onay { padding: var(--s-2) 0; }
+.ok-toplu { max-height: 60vh; overflow-y: auto; }
+.ok-gecmis { margin-top: var(--s-6); border-top: 1px solid var(--line); padding-top: var(--s-3); }
+.ok-gecmis summary { cursor: pointer; color: var(--ink-2); }
+.ok-son { margin: 0; color: var(--ink-2); }
+@media (max-width: 520px) {
+  .ok-satir { grid-template-columns: minmax(0, 1fr); }
+  .ok-dugme { grid-column: 1; grid-row: 2; justify-self: start; margin-top: var(--s-2); }
+}

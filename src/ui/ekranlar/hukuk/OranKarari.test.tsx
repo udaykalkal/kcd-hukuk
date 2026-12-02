@@ -53,58 +53,101 @@ function ac(t: SahteOturum, getir: OranGetir, ozellik: { tablo?: string; yalnizG
 
 const TAVAN = (n: number) => ({ tablo: "ticari-avans", a: `${2027 + Math.floor(n / 2)}-0${n % 2 ? 7 : 1}-01`, b: 40 + n, kaynak: "TCMB EVDS · TP.APIFON4" });
 
-describe("20-UB-04: the decision sheet", () => {
-  it("each proposal reads in a lawyer's words: the period, Yeni, the source's name, the calculators; nothing is written by opening it", async () => {
+const dialog = () => screen.getByRole("dialog", { name: "Resmî oran önerileri" });
+const kaydet = (t: string) => screen.findByRole("button", { name: new RegExp(`^Kaydet · ${t}$`) });
+const yanlis = (t: string) => screen.findByRole("button", { name: new RegExp(`^Yanlış · ${t}$`) });
+
+describe("2.20.1: the decision sheet reads in a lawyer's words and has two buttons", () => {
+  it("each proposal is one sentence: table, the day it holds from, the new figure, what it is now; the source in words under it; no ISO date, no raw source", async () => {
     const t = await hazir();
     const once = ayarlar(t).length;
     ac(t, role([{ tablo: "yasal-faiz", a: "2026-07-01", b: 10.75, kaynak: "3095 m.2/2 · 31.12: %10.75 (2022-12-31)" }]).getir);
     const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
-    expect(await within(dlg).findByText("Yeni: %10,75")).toBeTruthy();
-    expect(within(dlg).getByText("3095 sayılı Kanun")).toBeTruthy();
-    expect(dlg.textContent).not.toMatch(/Kayıt yok|TP\.|m\.2\/2|EVDS/);
-    expect(within(dlg).getByText(/hesabı etkiler/)).toBeTruthy();
+    const satir = (await within(dlg).findByText(/^Yasal faiz: /)).closest("li")!;
+    expect(satir.textContent).toContain("Yasal faiz: 01.07.2026'den itibaren %10,75");
+    expect(satir.textContent).not.toContain("(şimdi"); // no current value: no "şimdi"
+    expect(within(satir).getByText("3095 sayılı Kanun")).toBeTruthy();
+    expect(within(satir).getByText(/hesabı etkiler/)).toBeTruthy();
+    expect(dlg.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|Kayıt yok|TP\.|m\.2\/2|EVDS|Yeni:/);
     expect(ayarlar(t).length).toBe(once);
   });
 
-  it("Onayla writes the row with its source and the approver, and only then", async () => {
+  it("with a current value the sentence says (şimdi …)", async () => {
     const t = await hazir();
-    ac(t, role([TAVAN(0)]).getir);
-    fireEvent.click(await screen.findByRole("button", { name: /onayla$/ }));
+    await t.oturum.komut("resmiTabloSatirEkle", { komutId: "t1", tablo: "ticari-avans", a: "01.07.2026", b: "37" });
+    ac(t, role([{ tablo: "ticari-avans", a: "2027-01-01", b: 48.25, kaynak: "TCMB EVDS · TP.X" }]).getir);
+    const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
+    const satir = (await within(dlg).findByText(/^Ticari avans faizi: /)).closest("li")!;
+    expect(satir.textContent).toMatch(/01\.01\.2027'den itibaren %48,25 \(şimdi %37(,00)?\)/);
+  });
+
+  it("the two buttons are Kaydet and Yanlış on every line, in that order, and no other action word is on the sheet", async () => {
+    const t = await hazir();
+    ac(t, role([TAVAN(0), TAVAN(1)]).getir);
+    const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
+    await within(dlg).findAllByText(/^Ticari avans faizi: /);
+    for (const li of dlg.querySelectorAll("li.ok-satir")) {
+      const d = [...li.querySelectorAll("button")].filter((b) => !b.classList.contains("ok-deger"));
+      expect(d.map((b) => b.textContent)).toEqual(["Kaydet", "Yanlış"]);
+    }
+    expect(dlg.textContent).not.toMatch(/Onayla|Düzelt|Reddet|Hepsini incele/);
+  });
+
+  it("Kaydet writes the row with its source and the approver, the line leaves at once and one calm line says Kaydedildi", async () => {
+    const t = await hazir();
+    ac(t, role([TAVAN(0), TAVAN(1)]).getir);
+    fireEvent.click(await kaydet("Ticari avans faizi 01\\.01\\.2027"));
     await waitFor(() => expect(satirYazildi(t, "ticari-avans")).toBe(true));
     const j = JSON.parse(String(ayarlar(t).find((r) => r[0] === "resmiTablo.ticari-avans")?.[1]));
     expect(j.satirlar).toEqual([{ a: "2027-01-01", b: 40000 }]);
     expect(j.gecmis[0].ne).toMatch(/TCMB EVDS/);
-    await waitFor(() => expect(screen.queryByText("Yeni: %40")).toBeNull());
+    await waitFor(() => expect(dialog().textContent).not.toMatch(/01\.01\.2027'den itibaren %40(?!\d)/));
+    expect(await screen.findByText("Kaydedildi")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Geri al" })).toBeNull(); // no command removes a saved row: no undo is offered
   });
 
-  it("Düzelt: the value is changed in place and saved with the note elle düzeltildi", async () => {
+  it("tap the figure: it becomes a field in place; Kaydet saves the typed figure, marked elle düzeltildi; ‰ is read exactly", async () => {
     const t = await hazir();
-    ac(t, role([TAVAN(0)]).getir);
-    fireEvent.click(await screen.findByRole("button", { name: /düzelt$/ }));
-    const f = await screen.findByRole("form", { name: /düzelt$/ });
-    fireEvent.change(within(f).getByLabelText("Değer"), { target: { value: "41,5" } });
-    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    ac(t, role([TAVAN(0), TAVAN(1)]).getir);
+    fireEvent.click((await screen.findAllByRole("button", { name: /değeri değiştir$/ }))[0]!);
+    const alan = await screen.findByLabelText("Yeni değer");
+    fireEvent.change(alan, { target: { value: "415,5‰" } });
+    fireEvent.click(await kaydet("Ticari avans faizi 01\\.01\\.2027"));
     await waitFor(() => expect(satirYazildi(t, "ticari-avans")).toBe(true));
     const j = JSON.parse(String(ayarlar(t).find((r) => r[0] === "resmiTablo.ticari-avans")?.[1]));
-    expect(j.satirlar[0].b).toBe(41500);
+    expect(j.satirlar[0].b).toBe(41550);
     expect(j.gecmis[0].ne).toMatch(/elle düzeltildi/);
   });
 
-  it("Reddet is office-wide (the relay is told, with the reason) and has an undo; nothing is written to the table", async () => {
+  it("Esc or emptying the field restores the proposed figure", async () => {
+    const t = await hazir();
+    ac(t, role([TAVAN(0), TAVAN(1)]).getir);
+    fireEvent.click((await screen.findAllByRole("button", { name: /değeri değiştir$/ }))[0]!);
+    fireEvent.change(await screen.findByLabelText("Yeni değer"), { target: { value: "99" } });
+    fireEvent.keyDown(screen.getByLabelText("Yeni değer"), { key: "Escape" });
+    expect(screen.queryByLabelText("Yeni değer")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /değeri değiştir$/ })[0]?.textContent).toBe("%40");
+    fireEvent.click(screen.getAllByRole("button", { name: /değeri değiştir$/ })[0]!);
+    fireEvent.change(await screen.findByLabelText("Yeni değer"), { target: { value: "" } });
+    fireEvent.blur(screen.getByLabelText("Yeni değer"));
+    expect(screen.getAllByRole("button", { name: /değeri değiştir$/ })[0]?.textContent).toBe("%40");
+    fireEvent.click(await kaydet("Ticari avans faizi 01\\.01\\.2027"));
+    await waitFor(() => expect(satirYazildi(t, "ticari-avans")).toBe(true));
+    expect(JSON.parse(String(ayarlar(t).find((r) => r[0] === "resmiTablo.ticari-avans")?.[1])).satirlar[0].b).toBe(40000);
+  });
+
+  it("Yanlış is office-wide at once (no second step), nothing is written, and the calm line has Geri al", async () => {
     const t = await hazir();
     const r = role([TAVAN(0), TAVAN(1)]);
     ac(t, r.getir);
-    fireEvent.click((await screen.findAllByRole("button", { name: /reddet$/ }))[0]!);
-    const f = await screen.findByRole("form", { name: /reddet$/ });
-    fireEvent.change(within(f).getByLabelText("Neden (isteğe bağlı)"), { target: { value: "yanlış dönem" } });
-    fireEvent.click(within(f).getByRole("button", { name: "Reddet" }));
-    await waitFor(() => expect(r.red).toEqual([{ anahtar: anahtar(TAVAN(0)), neden: "yanlış dönem" }]));
-    expect(await screen.findByText(/Reddedildi\./)).toBeTruthy();
+    fireEvent.click(await yanlis("Ticari avans faizi 01\\.01\\.2027"));
+    await waitFor(() => expect(r.red).toEqual([{ anahtar: anahtar(TAVAN(0)), neden: "" }]));
+    expect(await screen.findByText(/Yanlış olarak işaretlendi/)).toBeTruthy();
     expect(satirYazildi(t, "ticari-avans")).toBe(false);
-    expect(screen.queryByText("Yeni: %40")).toBeNull();
+    expect(dialog().textContent).not.toMatch(/01\.01\.2027'den itibaren %40(?!\d)/);
     fireEvent.click(screen.getByRole("button", { name: "Geri al" }));
     await waitFor(() => expect(r.red).toEqual([]));
-    expect(await screen.findByText("Yeni: %40")).toBeTruthy();
+    await waitFor(() => expect(dialog().textContent).toMatch(/01\.01\.2027'den itibaren %40(?!\d)/));
   });
 
   it("a proposal the publisher replaced meanwhile is refused with the reason, nothing written", async () => {
@@ -113,96 +156,74 @@ describe("20-UB-04: the decision sheet", () => {
     let b = oneri.b;
     const getir: OranGetir = async () => yanit({ acik: true, son4: "", sonKontrol: null, hata: null, oneriler: [{ ...oneri, b }] });
     ac(t, getir);
-    const onayla = await screen.findByRole("button", { name: /onayla$/ });
+    const k = await kaydet("Ticari avans faizi 01\\.01\\.2027");
     b = 99;
-    fireEvent.click(onayla);
+    fireEvent.click(k);
     expect(await screen.findByText(/Öneri değişti/)).toBeTruthy();
     expect(satirYazildi(t, "ticari-avans")).toBe(false);
   });
 });
 
-describe("20-UB-10: bulk review of proposals", () => {
+describe("2.20.1: Hepsini kaydet", () => {
   const oniki = Array.from({ length: 12 }, (_, n) => (n < 8 ? TAVAN(n) : { tablo: "tufe", a: `2026-0${n - 7}-01`, b: 3100 + n, kaynak: "TCMB EVDS" }));
 
-  it("Hepsini incele lists all twelve with their sources, all ticked; unticked ones are left alone; ONE confirmation writes the rest and says so", async () => {
+  it("the button says N, exactly the waiting count; one confirmation lists what will be written; no per-group button, no grouping switch", async () => {
     const t = await hazir();
     const once = ayarlar(t).length;
     ac(t, role(oniki).getir);
-    fireEvent.click(await screen.findByRole("button", { name: "Hepsini incele (12)" }));
     const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
-    const kutular = within(dlg).getAllByRole("checkbox") as HTMLInputElement[];
-    expect(kutular).toHaveLength(12);
-    expect(kutular.every((k) => k.checked)).toBe(true); // the list is shown, all ticked, BEFORE anything is written
-    expect(within(dlg).getByText("TCMB")).toBeTruthy(); // sources first
-    expect(ayarlar(t).length).toBe(once);
-    // untick the four TÜFE rows
-    for (const k of kutular.slice(8)) fireEvent.click(k);
-    fireEvent.click(within(dlg).getByRole("button", { name: "8 öneriyi onayla" }));
+    await within(dlg).findByRole("button", { name: "Hepsini kaydet (12)" });
+    expect(within(dlg).queryByRole("radiogroup", { name: "Grupla" })).toBeNull();
+    expect(within(dlg).queryByText("Tabloya göre")).toBeNull();
+    expect(within(dlg).getAllByRole("button", { name: /Hepsini kaydet/ })).toHaveLength(1);
+    fireEvent.click(within(dlg).getByRole("button", { name: "Hepsini kaydet (12)" }));
+    const onay = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
+    expect(onay.querySelectorAll("li")).toHaveLength(12);
+    expect(onay.textContent).toMatch(/Ticari avans faizi: 01\.01\.2027'den itibaren %40/);
+    expect(within(onay).getByRole("button", { name: "Vazgeç" })).toBeTruthy();
+    expect(ayarlar(t).length).toBe(once); // listed, nothing written yet
+    fireEvent.click(within(onay).getByRole("button", { name: "12 öneriyi kaydet" }));
     await waitFor(() => expect(satirYazildi(t, "ticari-avans")).toBe(true));
-    expect(satirYazildi(t, "tufe")).toBe(false);
+    expect(satirYazildi(t, "tufe")).toBe(true);
     const j = JSON.parse(String(ayarlar(t).find((r) => r[0] === "resmiTablo.ticari-avans")?.[1]));
-    expect(j.satirlar).toHaveLength(8);
     expect(j.gecmis).toHaveLength(8); // every item is still recorded singly
-    expect(await screen.findByText("8 onaylandı")).toBeTruthy();
+    expect(await screen.findByText("12 öneri kaydedildi")).toBeTruthy();
   });
 
-  it("an item that no longer stands waits with the reason; the rest is written; the line says 9 onaylandı · 1 bekliyor", async () => {
+  it("a failure names which were not saved and leaves exactly those in the list", async () => {
     const t = await hazir();
     const liste = oniki.slice(0, 10).map((o) => ({ ...o }));
     let ilkB = liste[9]!.b;
-    const getir: OranGetir = async (url) => {
-      const o = liste.map((x, i) => (i === 9 ? { ...x, b: ilkB } : x));
-      return yanit({ acik: true, son4: "", sonKontrol: null, hata: null, oneriler: o, ...(url.includes("kesin") ? {} : {}) });
-    };
+    const getir: OranGetir = async () => yanit({ acik: true, son4: "", sonKontrol: null, hata: null, oneriler: liste.map((x, i) => (i === 9 ? { ...x, b: ilkB } : x)) });
     ac(t, getir);
-    fireEvent.click(await screen.findByRole("button", { name: "Hepsini incele (10)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hepsini kaydet (10)" }));
     ilkB = 77; // the publisher replaces the last one while the list is open
-    fireEvent.click(await screen.findByRole("button", { name: "10 öneriyi onayla" }));
-    expect(await screen.findByText(/^9 onaylandı · 1 bekliyor: .*(Öneri değişti)/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "10 öneriyi kaydet" }));
+    expect(await screen.findByText(/^9 kaydedildi · 1 kaydedilemedi: .*TÜFE.*(Öneri değişti)/)).toBeTruthy();
     const j = JSON.parse(String(ayarlar(t).find((r) => r[0] === "resmiTablo.ticari-avans")?.[1]));
     expect(j.satirlar).toHaveLength(8);
   });
 
-  it("per table: Hepsini incele of one table lists only its rows", async () => {
-    const t = await hazir();
-    ac(t, role(oniki).getir);
-    fireEvent.click(await screen.findByRole("button", { name: "Ticari avans faizi: hepsini incele" }));
-    const dlg = await screen.findByRole("dialog", { name: "Ticari avans faizi" });
-    expect(within(dlg).getAllByRole("checkbox")).toHaveLength(8);
-  });
-
-  it("rows that only fill past periods are marked as such and can be taken together", async () => {
+  it("past periods are one closed line at the bottom, never in N; opened they have the same sentence, the same two buttons and their own Hepsini kaydet (M)", async () => {
     const t = await hazir();
     const gecmis = [2023, 2024].map((y) => ({ tablo: "ticari-avans", a: `${y}-01-01`, b: 20 + y - 2023, kaynak: "TCMB EVDS" }));
-    ac(t, role([], { gecmisDonemler: [{ tablo: "ticari-avans", adet: 2, satirlar: gecmis }] }).getir, { yalnizGecmis: true });
-    expect(await screen.findAllByText(/geçmiş dönem/)).toHaveLength(3); // two rows and the header
-    fireEvent.click(screen.getByRole("button", { name: "Hepsini incele (2)" }));
-    fireEvent.click(await screen.findByRole("button", { name: "2 öneriyi onayla" }));
+    ac(t, role([TAVAN(0), TAVAN(1), TAVAN(2)], { gecmisDonemler: [{ tablo: "ticari-avans", adet: 2, satirlar: gecmis }] }).getir);
+    const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
+    await within(dlg).findByRole("button", { name: "Hepsini kaydet (3)" });
+    expect(within(dlg).getByText("3 bekliyor")).toBeTruthy();
+    const ozet = within(dlg).getByText("Geçmiş dönemler (2)");
+    expect(ozet.closest("details")?.open).toBe(false);
+    fireEvent.click(ozet);
+    expect(within(dlg).getByRole("button", { name: "Hepsini kaydet (2)" })).toBeTruthy();
+    fireEvent.click(await kaydet("Ticari avans faizi 01\\.01\\.2023"));
     await waitFor(() => expect(satirYazildi(t, "ticari-avans")).toBe(true));
-    expect(await screen.findByText("2 onaylandı")).toBeTruthy();
-  });
-
-  it("2.20: waiting and past periods are two numbers: the header says both, Hepsini incele takes only the waiting, past periods are a separate opt-in", async () => {
-    const t = await hazir();
-    const gecmis = [2023, 2024, 2025].map((y) => ({ tablo: "ticari-avans", a: `${y}-01-01`, b: 20 + y - 2023, kaynak: "TCMB EVDS" }));
-    ac(t, role([TAVAN(0), TAVAN(1), TAVAN(2)], { gecmisDonemler: [{ tablo: "ticari-avans", adet: 3, satirlar: gecmis }] }).getir);
-    expect(await screen.findByText("3 bekliyor · 3 geçmiş dönem")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Hepsini incele \(6\)/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Hepsini incele (3)" }));
-    expect(await screen.findByRole("button", { name: "3 öneriyi onayla" })).toBeTruthy();
-  });
-
-  it("2.20: past periods alone: the header says only the past periods", async () => {
-    const t = await hazir();
-    const gecmis = [2023, 2024].map((y) => ({ tablo: "ticari-avans", a: `${y}-01-01`, b: 20 + y - 2023, kaynak: "TCMB EVDS" }));
-    ac(t, role([], { gecmisDonemler: [{ tablo: "ticari-avans", adet: 2, satirlar: gecmis }] }).getir);
-    expect(await screen.findByText("2 geçmiş dönem")).toBeTruthy();
+    expect(await screen.findByText("Geçmiş dönemler (1)")).toBeTruthy();
   });
 
   it("with nothing waiting: one line", async () => {
     const t = await hazir();
     ac(t, role([]).getir);
     expect(await screen.findByText("Bekleyen öneri yok.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Hepsini incele/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Hepsini|Kaydet/ })).toBeNull();
   });
 });

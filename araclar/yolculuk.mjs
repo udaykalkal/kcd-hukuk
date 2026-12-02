@@ -1157,6 +1157,30 @@ YOLCULUKLAR.push({
       bekle(o.sayfa <= 1, `${ad}: sayfa yana kaydı (${o.sayfa} px)`);
     };
     const kapat = async () => { await sayfa.keyboard.press("Escape"); await sayfa.waitForTimeout(150); };
+    // 2.20.1: in the decision sheet every sentence starts on ONE left edge, the two buttons sit on one right edge and one line on every row
+    // (under 520 px the buttons go under the sentence, left-aligned, on the sentence's own left edge)
+    const hizala = async (ad, en) => {
+      const o = await sayfa.evaluate(() => {
+        const satirlar = [...document.querySelectorAll(".cmd.pencere .ok-satir")];
+        return satirlar.map((li) => {
+          const c = li.querySelector(".ok-c").getBoundingClientRect();
+          const d = li.querySelector(".ok-dugme").getBoundingClientRect();
+          const b = [...li.querySelectorAll(".ok-dugme button")].map((x) => x.getBoundingClientRect());
+          return { csol: c.left, cust: c.top, calt: c.bottom, dsol: d.left, dsag: d.right, dust: d.top, bustler: b.map((x) => Math.round(x.top)), bsirasi: b.map((x) => Math.round(x.left)), ad: [...li.querySelectorAll(".ok-dugme button")].map((x) => x.textContent) };
+        });
+      });
+      bekle(o.length >= 2, `${ad}: karar satırı yok (${o.length})`);
+      const tek = (f, ne) => { const k = new Set(o.map((x) => Math.round(f(x)))); bekle(k.size === 1, `${ad}: ${ne} tek hizada değil: ${[...k].join(", ")}`); };
+      tek((x) => x.csol, "cümlelerin sol kenarı");
+      bekle(o.every((x) => x.ad.join() === "Kaydet,Yanlış" && x.bustler.every((t) => t === x.bustler[0]) && x.bsirasi[0] < x.bsirasi[1]), `${ad}: iki düğme aynı sırada ve aynı satırda değil`);
+      if (en > 520) {
+        tek((x) => x.dsag, "düğme gruplarının sağ kenarı");
+        tek((x) => x.dust - x.cust, "düğmelerin cümleye göre yüksekliği");
+      } else {
+        tek((x) => x.dsol, "düğme gruplarının sol kenarı");
+        bekle(o.every((x) => Math.abs(x.dsol - x.csol) <= 1 && x.dust >= x.calt - 1), `${ad}: düğmeler cümlenin altında, aynı sol kenarda değil`);
+      }
+    };
     try {
       for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844]]) {
         await sayfa.setViewportSize({ width: en, height: boy });
@@ -1169,15 +1193,17 @@ YOLCULUKLAR.push({
         await sayfa.getByRole("button", { name: "İncele" }).first().click();
         await sayfa.getByRole("dialog", { name: "Resmî oran önerileri" }).waitFor();
         await denetle(`${e} kabuktan karar penceresi`);
-        await sayfa.getByRole("button", { name: /^Hepsini incele \(/ }).click();
+        await hizala(`${e} karar penceresi`, en);
+        await sayfa.getByRole("button", { name: /^Hepsini kaydet \(/ }).first().click();
         await sayfa.locator(".ok-toplu").waitFor();
-        await denetle(`${e} toplu liste`);
+        await denetle(`${e} toplu liste (kaydedilecekler)`);
         await kapat();
         // from Resmî tablolar: the line, a table's editor
         await sayfa.evaluate(() => { location.hash = "#hukuk?s=resmi"; });
-        await sayfa.getByRole("button", { name: "Hepsini incele" }).first().waitFor();
-        await sayfa.getByRole("button", { name: "Hepsini incele" }).first().click();
+        await sayfa.getByRole("button", { name: "İncele", exact: true }).last().waitFor();
+        await sayfa.getByRole("button", { name: "İncele", exact: true }).last().click();
         await denetle(`${e} tablolardan karar penceresi`);
+        await hizala(`${e} tablolardan karar penceresi`, en);
         await kapat();
         await sayfa.getByRole("button", { name: "Yasal faiz" }).click();
         await sayfa.getByRole("dialog", { name: "Yasal faiz" }).waitFor();

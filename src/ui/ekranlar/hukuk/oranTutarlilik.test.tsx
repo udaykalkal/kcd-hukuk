@@ -78,7 +78,7 @@ const dort = () => {
   const serit = screen.queryByRole("status", { name: "Resmî oran önerileri" })?.textContent?.match(/^\s*(\d+) resmî oran önerisi/)?.[1];
   const kart = screen.queryByText(/^\d+ öneri/)?.textContent?.match(/^(\d+) öneri/)?.[1];
   const dlg = screen.queryByRole("dialog", { name: "Resmî oran önerileri" });
-  const sayfa = dlg?.querySelectorAll("li.ok-satir:not(:has(.muted:last-child))").length;
+  const sayfa = dlg ? [...dlg.querySelectorAll("li.ok-satir")].filter((l) => !l.closest(".ok-gecmis")).length : undefined;
   return { serit: serit ? Number(serit) : 0, kart: kart ? Number(kart) : 0, pill: screen.queryAllByText("Öneri bekliyor").length, sayfa: sayfa ?? -1 };
 };
 const bekle = async (f: () => void) => waitFor(f, { timeout: 4000 });
@@ -90,27 +90,26 @@ describe("2.20.1: shell, card, pill and sheet are one number", () => {
     expect(screen.getByText(/^3 tabloda: /)).toBeTruthy(); // several proposals in one table: the card says so
   });
 
-  it("Onayla on one proposal: it leaves the shell, the card, the pill's count and the sheet at once", async () => {
+  it("Kaydet on one proposal: it leaves the shell, the card, the pill's count and the sheet at once", async () => {
     const r = role();
     await ac(r.getir);
     await bekle(() => expect(dort().serit).toBe(5));
-    fireEvent.click(screen.getByRole("button", { name: "İncele" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "İncele" })[0]!);
     const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
-    fireEvent.click(await within(dlg).findByRole("button", { name: /Yasal faiz 01\.01\.2027 onayla/ }));
+    fireEvent.click(await within(dlg).findByRole("button", { name: /^Kaydet · Yasal faiz 01\.01\.2027$/ }));
     await bekle(() => expect(dort()).toMatchObject({ serit: 4, kart: 4, pill: 2 }));
-    expect(within(dlg).queryByRole("button", { name: /Yasal faiz 01\.01\.2027 onayla/ })).toBeNull();
+    expect(within(dlg).queryByRole("button", { name: /^Kaydet · Yasal faiz 01\.01\.2027$/ })).toBeNull();
     expect(r.cagrilar.some((c) => c === "POST /aktarici/oran/islendi")).toBe(true);
   });
 
-  it("Düzelt with another figure, then Kaydet: the proposal is decided and leaves everywhere", async () => {
+  it("tap the figure, type another one, Kaydet: the proposal is decided and leaves everywhere", async () => {
     await ac(role().getir);
     await bekle(() => expect(dort().serit).toBe(5));
-    fireEvent.click(screen.getByRole("button", { name: "İncele" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "İncele" })[0]!);
     const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
-    fireEvent.click(await within(dlg).findByRole("button", { name: /Yasal faiz 01\.01\.2027 düzelt/ }));
-    const f = await within(dlg).findByRole("form", { name: /Yasal faiz 01\.01\.2027 düzelt/ });
-    fireEvent.change(within(f).getByLabelText("Değer"), { target: { value: "11,5" } });
-    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    fireEvent.click(await within(dlg).findByRole("button", { name: /^Yasal faiz 01\.01\.2027: değeri değiştir$/ }));
+    fireEvent.change(within(dlg).getByLabelText("Yeni değer"), { target: { value: "11,5" } });
+    fireEvent.click(within(dlg).getByRole("button", { name: /^Kaydet · Yasal faiz 01\.01\.2027$/ }));
     await bekle(() => expect(dort()).toMatchObject({ serit: 4, kart: 4, pill: 2 }));
   });
 
@@ -128,20 +127,19 @@ describe("2.20.1: shell, card, pill and sheet are one number", () => {
   it("Hepsini incele: the whole list approved leaves nothing in any of the four places", async () => {
     await ac(role().getir);
     await bekle(() => expect(dort().serit).toBe(5));
-    fireEvent.click(screen.getByRole("button", { name: "İncele" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "İncele" })[0]!);
     const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
-    fireEvent.click(await within(dlg).findByRole("button", { name: /Hepsini incele \(5\)/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "5 öneriyi onayla" }));
+    fireEvent.click(await within(dlg).findByRole("button", { name: /^Hepsini kaydet \(5\)$/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "5 öneriyi kaydet" }));
     await bekle(() => expect(dort()).toMatchObject({ serit: 0, kart: 0, pill: 0 }));
   });
 
   it("a rejection is gone everywhere at once and its undo brings it back everywhere", async () => {
     await ac(role().getir);
     await bekle(() => expect(dort().serit).toBe(5));
-    fireEvent.click(screen.getByRole("button", { name: "İncele" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "İncele" })[0]!);
     const dlg = await screen.findByRole("dialog", { name: "Resmî oran önerileri" });
-    fireEvent.click(await within(dlg).findByRole("button", { name: /Yasal faiz 01\.01\.2027 reddet/ }));
-    fireEvent.click(await within(dlg).findByRole("button", { name: "Reddet" }));
+    fireEvent.click(await within(dlg).findByRole("button", { name: /^Yanlış · Yasal faiz 01\.01\.2027$/ }));
     await bekle(() => expect(dort()).toMatchObject({ serit: 4, kart: 4, pill: 2 }));
     fireEvent.click(await within(dlg).findByRole("button", { name: "Geri al" }));
     await bekle(() => expect(dort()).toMatchObject({ serit: 5, kart: 5, pill: 3 }));

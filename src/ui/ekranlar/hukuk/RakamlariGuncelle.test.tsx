@@ -12,18 +12,18 @@ const tablo = (ad: string, baslik: string): TabloGorunumu => ({ tanim: { ad, bas
 const getir = (async () => ({ status: 200, json: async () => ({ acik: true, son4: "1234", sonKontrol: null, hata: null, oneriler: [{ tablo: "ticari-avans", a: "2026-01-01", b: 39.75, kaynak: "TCMB EVDS · x" }] }) })) as unknown as OranGetir;
 
 describe("Rakamları güncelle (publish 1.38)", () => {
-  it("shows each found change first, with apply, correct by hand and ignore, and lists the rest to check by hand with a source", async () => {
+  it("shows each found change first, with Kaydet and Yanlış, the figure tapped to correct it, and lists the rest to check by hand with a source", async () => {
     const t = sahteOturum({});
     render(<OturumSaglayici oturum={t.oturum}><RakamlariGuncelle gorunum={[tablo("ticari-avans", "Ticari avans faizi"), tablo("aaut", "AAÜT")]} getir={getir} /></OturumSaglayici>);
     fireEvent.click(screen.getByRole("button", { name: "Güncellemeleri kontrol et" }));
-    expect(await screen.findByRole("button", { name: /^Uygula: Ticari/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Elle düzelt: Ticari/ }));
+    expect(await screen.findByRole("button", { name: /^Kaydet · Ticari/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Ticari avans faizi .*: değeri değiştir$/ }));
     expect((screen.getByLabelText("Yeni değer") as HTMLInputElement).value).toContain("39");
     expect(screen.getByText("Kaynak: Resmî Gazete")).toBeTruthy(); // a name, no link to the gazette's front page (20-UB-08)
     expect(screen.queryByRole("link", { name: /kaynağı/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Reddet: Ticari/ }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: /^Uygula: Ticari/ })).toBeNull()); // the rejection goes to the relay, then the row leaves
+    fireEvent.keyDown(screen.getByLabelText("Yeni değer"), { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: /^Yanlış · Ticari/ }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Kaydet · Ticari/ })).toBeNull()); // the rejection goes to the relay, then the row leaves
   });
 
   it("without a TCMB key it says the key is missing, not that an administrator or a connection is (found on live)", async () => {

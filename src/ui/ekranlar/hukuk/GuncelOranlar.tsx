@@ -92,7 +92,7 @@ function Ayrinti({ tam, gorunum, getir, onKapat, onYenile }: { tam: OranTam; gor
  */
 export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, simdi = new Date(), children }: { gorunum: readonly TabloGorunumu[]; getir?: OranGetir; simdi?: Date; children?: (bekleyen: ReadonlyMap<string, number>) => ReactNode }) {
   const { tam, yukle: oku, yaz: setTam } = useOranTam(getir);
-  const [sayfa, setSayfa] = useState<{ tablo?: string; yalnizGecmis?: boolean } | null>(null);
+  const [sayfa, setSayfa] = useState<{ tablo?: string } | null>(null);
   const [ayrinti, setAyrinti] = useState(false);
   const [redler, setRedler] = useState(false);
   const yukle = useCallback(async () => void (await oku()), [oku]);
@@ -106,39 +106,35 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, simdi = new Date()
   if (!tam) return <>{children?.(bekleyen)}</>;
   const bugunIso = bugun(simdi);
   const ana = liste.filter((s) => s.tur !== "gecmis");
-  const gecmis = [...new Map(liste.filter((s) => s.tur === "gecmis").map((s) => [s.tablo, s.tabloBaslik])).entries()].map(([tablo, baslik]) => ({ tablo, baslik, adet: liste.filter((s) => s.tur === "gecmis" && s.tablo === tablo).length }));
   const ogeler = tam.gazeteOgeleri.filter((o) => ikiHaftaIcindeMi(o.gun, bugunIso)).sort((a, b) => b.gun.localeCompare(a.gun));
   const adlar = [...new Set(ana.map((s) => s.tabloBaslik))];
   return (
     <>
       {ana.length > 0 ? (
         <ListeKarti etiket="Bekleyen öneriler">
-          <ListeSatiri sinif="ls-serit-yok" ton="kum" baslik={`${say.oneri} öneri bekliyor`} alt={`${say.tablo < say.oneri ? `${say.tablo} tabloda: ` : ""}${adlar.length > 3 ? `${adlar.slice(0, 3).join(", ")} ve ${adlar.length - 3} tablo daha` : adlar.join(", ")}`} eylemler={<button type="button" className="btn sm" onClick={() => setSayfa({})}>{say.oneri > 1 ? "Hepsini incele" : "İncele"}</button>} />
+          <ListeSatiri sinif="ls-serit-yok" ton="kum" baslik={`${say.oneri} öneri bekliyor`} alt={`${say.tablo < say.oneri ? `${say.tablo} tabloda: ` : ""}${adlar.length > 3 ? `${adlar.slice(0, 3).join(", ")} ve ${adlar.length - 3} tablo daha` : adlar.join(", ")}`} eylemler={<button type="button" className="btn sm" onClick={() => setSayfa({})}>İncele</button>} />
         </ListeKarti>
       ) : null}
       {children?.(bekleyen)}
-      {gecmis.length > 0 || ogeler.length > 0 ? (
+      {ogeler.length > 0 ? (
         <ListeKarti etiket="Güncel oranlar" baslik="Güncel oranlar" yalnizYonetici>
-          {gecmis.map((g) => (
-            <ListeSatiri key={g.tablo} sinif="ls-serit-yok" ton="tas" baslik={`${g.baslik}: ${g.adet} geçmiş dönem kaynaktan okunabilir`} sag={<span className="small">İncele</span>} etiket={`${g.baslik} geçmiş dönemleri incele`} onClick={() => setSayfa({ tablo: g.tablo, yalnizGecmis: true })} />
-          ))}
           {ogeler.map((o) => (
             <ListeSatiri key={`${o.gun}|${o.adres}`} sinif="ls-serit-yok" ton="tas" baslik={o.aile === "Kanun" ? o.baslik : `${o.aile} yayımlandı`} alt={`${gunYazisi(o.gun)} · ${o.neAnlama}`} href={o.adres} yeniSekme izsiz etiket={`${o.baslik} (yeni sekmede açılır)`} />
           ))}
         </ListeKarti>
       ) : null}
       <p className="small muted rt-alt">
-        {tam.reddedilenler.length > 0 ? <button type="button" className="btn link" aria-expanded={redler} onClick={() => setRedler(!redler)}>Reddedilenler ({tam.reddedilenler.length})</button> : null}
+        {tam.reddedilenler.length > 0 ? <button type="button" className="btn link" aria-expanded={redler} onClick={() => setRedler(!redler)}>Yanlış işaretlenenler ({tam.reddedilenler.length})</button> : null}
         <button type="button" className="btn link" onClick={() => setAyrinti(true)}>Ayrıntı</button>
       </p>
       {redler ? (
-        <ListeKarti etiket="Reddedilenler">
+        <ListeKarti etiket="Yanlış işaretlenenler">
           {[...tam.reddedilenler].reverse().map((r) => (
             <ListeSatiri key={r.anahtar} sinif="ls-serit-yok" ton="tas" baslik={`${gorunum.find((t) => t.tanim.ad === r.tablo)?.tanim.baslik ?? r.tablo} · ${gunYazisi(r.a)}`} alt={`${r.kim} · ${gunYazisi(r.tarih)}${r.neden ? ` · ${r.neden}` : ""}`} eylemler={<button type="button" className="btn sm ghost" aria-label={`${r.anahtar} reddini geri al`} onClick={() => void oneriRedGeriAl(getir, r.anahtar).then((t) => t && setTam(t))}>Geri al</button>} />
           ))}
         </ListeKarti>
       ) : null}
-      {sayfa ? <OranKarari acik kapat={() => { setSayfa(null); void yukle(); }} {...(sayfa.tablo ? { tablo: sayfa.tablo } : {})} yalnizGecmis={sayfa.yalnizGecmis === true} getir={getir} /> : null}
+      {sayfa ? <OranKarari acik kapat={() => { setSayfa(null); void yukle(); }} {...(sayfa.tablo ? { tablo: sayfa.tablo } : {})} getir={getir} /> : null}
       {ayrinti ? <Ayrinti tam={tam} gorunum={gorunum} getir={getir} onKapat={() => setAyrinti(false)} onYenile={() => void yukle()} /> : null}
     </>
   );

@@ -49,7 +49,7 @@ function degerGoster(s: string): string {
 
 const hesapAdlari = (tablo: string): string[] => hesapKatalogu().filter((h) => !h.paket && h.tablolar.includes(tablo)).map((h) => h.ad);
 
-function kararSatiri(s: OneriSatiri, tur: KararSatiri["tur"], gorunum: readonly TabloGorunumu[], ek: { kaynakAdres?: string; alinti?: string; kaynakHam?: string }): KararSatiri {
+export function kararSatiri(s: OneriSatiri, tur: KararSatiri["tur"], gorunum: readonly TabloGorunumu[], ek: { kaynakAdres?: string; alinti?: string; kaynakHam?: string }): KararSatiri {
   const tablo = s.girdi.tablo;
   const baslik = gorunum.find((t) => t.tanim.ad === tablo)?.tanim.baslik ?? tablo;
   const [eskiHam, yeniHam] = s.fark.split(" → ");
@@ -123,6 +123,24 @@ export function bekleyenSayilari(liste: readonly KararSatiri[]): { oneri: number
 /** The keys of every proposal (any figure) for the row of `tablo` that a person has just written under the key `a`. */
 export function donemOnerileri(liste: readonly KararSatiri[], tablo: string, a: string): string[] {
   return liste.filter((s) => s.tablo === tablo && satirAyniDonemMi(tablo, s.satirAnahtari, a)).map((s) => s.anahtar);
+}
+
+/** "64948,77 TL" → "64.948,77 TL": thousands read at a glance; the figure that is written is never this text. */
+const binlik = (d: string): string => d.replace(/^(\d{4,})(,\d+)?(?=\s|$)/, (_, t: string, k = "") => t.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + k);
+
+/**
+ * One proposal as ONE sentence a lawyer reads without knowing the system (2.20.1):
+ * `<Tablo>: <gg.aa.yyyy>'den itibaren <yeni> (şimdi <eski>)`; with no current value the bracket is left out. A row named by a period
+ * ("01.01.2027 – 30.06.2027") or a year ("2027 · 1. dilim oranı") says `<Tablo>: <dönem> için …`. The new figure is its own part, so the
+ * sheet can make it the field a lawyer taps to correct it. Never an ISO day, never a raw source string.
+ */
+export function kararCumlesi(s: Pick<KararSatiri, "tabloBaslik" | "donem" | "eski" | "yeni">): { bas: string; yeni: string; son: string; duz: string } {
+  const donem = s.donem.replace(/ \| /g, " · ");
+  const gunMu = /^\d{2}\.\d{2}\.\d{4}$/.test(donem);
+  const bas = `${s.tabloBaslik}: ${gunMu ? `${donem}'den itibaren ` : `${donem} için `}`;
+  const yeni = binlik(s.yeni);
+  const son = s.eski === "Kayıt yok" ? "" : ` (şimdi ${binlik(s.eski)})`;
+  return { bas, yeni, son, duz: `${bas}${yeni}${son}` };
 }
 
 export interface KararGrubu {
