@@ -62,7 +62,6 @@ export function YedekKarti({ d }: { d: YedekHali }) {
   return (
     <Kart
       baslik="Yedekleme"
-      yalnizYonetici
       aciklama="Her gün, ilk giren yönetici ile bütün kayıtların yedeği Drive’daki yedek klasörüne yazılır ve geri okunarak doğrulanır."
       dugmeler={
         <>

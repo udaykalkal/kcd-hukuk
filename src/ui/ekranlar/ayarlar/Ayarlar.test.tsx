@@ -135,7 +135,9 @@ describe("Ayarlar: the four pages", () => {
     await waitFor(() => expect(kartlar()).toEqual(VERI_KARTLARI));
     await waitFor(() => expect(satirAdlari("Düzeltme araçları")).toEqual(["Veri bulguları", "Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle"]));
     expect(satirAdlari("Bakım")).toEqual(["Bakım anahtarı", "Temiz başlangıç", "Verileri dışa aktar", "Denetim kaydı"]);
-    expect(isaretliKartlar()).toEqual(["Yedekleme", "Düzeltme araçları", "Bakım"]);
+    // 19-F2 item 6 (point 9): no label on each card; one quiet line at the top names the three administrator cards
+    expect(isaretliKartlar()).toEqual([]);
+    expect(screen.getByText("Yedekleme, Düzeltme araçları ve Bakım yalnız yöneticiye görünür.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
   });
 
@@ -148,6 +150,7 @@ describe("Ayarlar: the four pages", () => {
     for (const ad of ["Şimdi yedekle", "Yedekler"]) expect(screen.queryByRole("button", { name: ad })).toBeNull();
     for (const ad of ["Bakım anahtarı", "Temiz başlangıç", "Verileri dışa aktar", "Kayıt sayıları", "Veri bulguları"]) expect(screen.queryByText(ad)).toBeNull();
     expect(document.querySelector(".yonetici-isareti")).toBeNull();
+    expect(screen.queryByText(/yalnız yöneticiye görünür/)).toBeNull();
   });
 
   it("no page has more than six cards, and no card speaks of Sheets, a connection file or 'tablolara bağlan'", async () => {
