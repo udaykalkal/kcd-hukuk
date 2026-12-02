@@ -256,16 +256,16 @@ describe("Hukuk › Resmî tablolar", () => {
     ac(await hazir());
     fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
     const faiz = await screen.findByRole("region", { name: "Faiz ve endeksler" });
-    const satirlar = within(faiz).getAllByRole("button");
+    const satirlar = within(faiz).getAllByRole("listitem"); // 2.20: a person who is not an administrator reads the rows; they open only for an administrator
     expect(satirlar[0]?.textContent).toContain("Yasal faiz");
     // 19-F2-05 (point 9): nothing entered yet: the head line says so once, the rows do not repeat it
     expect(screen.getByText(/tablo girilmedi/)).toBeTruthy();
     expect(within(faiz).queryAllByText("Girilmedi")).toHaveLength(0);
     const ucret = screen.getByRole("region", { name: "Ücret tarifeleri" });
-    expect(within(ucret).getByRole("button", { name: "Bilirkişi ücreti" }).textContent).not.toContain("Girilmedi");
+    expect(within(ucret).getByText("Bilirkişi ücreti").closest("li")?.textContent).not.toContain("Girilmedi");
     // 17-U-01: the two flat tariff tables no form reads are not offered any more (their data stays in the connection file)
-    expect(within(ucret).queryByRole("button", { name: "AAÜT" })).toBeNull();
-    expect(within(ucret).queryByRole("button", { name: "Arabuluculuk ücret tarifesi" })).toBeNull();
+    expect(within(ucret).queryByText("AAÜT")).toBeNull();
+    expect(within(ucret).queryByText("Arabuluculuk ücret tarifesi")).toBeNull();
     const tatil = screen.getByRole("region", { name: "Tatiller" });
     expect(within(tatil).getAllByRole("listitem").map((l) => l.textContent)).toEqual([expect.stringContaining("Adli tatil"), expect.stringContaining("Resmî tatil")]);
     expect(within(tatil).queryAllByRole("button")).toEqual([]);

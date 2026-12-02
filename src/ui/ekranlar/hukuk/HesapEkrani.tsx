@@ -6,7 +6,7 @@ import { hesapModulu } from "../../../servis/hesapModul";
 import { giydirilmisAlani, hesapNotu, hesapOkumaciHazirla, hesapSonucu, type HesapSonucu } from "../../../servis/hesapSonuc";
 import { FormKarti, FormSatiri, useToast } from "../../ds";
 import { HesapCetveli, type CetvelEylemi } from "../../ds/HesapCetveli";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { adresteDosya, useDosyaBaglami } from "./dosyaGirdisi";
 import { AlanSatiri, GiydirilmisEkleme, ListeBolumu, type Alan, type ListeTanimi } from "./HesapAlanlari";
@@ -19,6 +19,7 @@ import { useKuralNotu } from "./KuralIncelemeleri";
 import { OnayIsareti } from "./OnayIsareti";
 import { BekleyenOranUyarisi } from "./oranOzeti";
 import { SenaryoMenusu } from "./SenaryoMenusu";
+import { TabloYanEditor } from "./TabloYanEditor";
 import { hesapTuru } from "./hesapDonemiUi";
 
 type Girdi = { ui: Record<string, string>; listeler: Record<string, string[][]> };
@@ -69,6 +70,9 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const [dokunuldu, setDokunuldu] = useState(() => aktar !== null || Object.keys(dosyadan.alanlar).length > 0);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [raporAcik, setRaporAcik] = useState(false);
+  const yonetici = useYonetici();
+  const [duzenle, setDuzenle] = useState<string | null>(null);
+  const [, setSurum] = useState(0); // a saved row of the table editor asks for a fresh calculation
   const kuralNotu = useKuralNotu(h.grup);
   const listeler = useMemo(() => listeTanimlari(h.id), [h.id]);
   const aktif = etkin === "B" && B ? B : A;
@@ -160,11 +164,20 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
         uygula={uygula}
         satirEkle={(ad, satirlar) => setAktif((g) => ({ ...g, listeler: { ...g.listeler, [ad]: [...(g.listeler[ad] ?? []).filter((r) => r.some((x) => x !== "")), ...satirlar] } }))}
       />
-      {tablolar.length > 0 ? (
+      {h.tablolar.length > 0 ? (
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
-          {tablolar.map((r) => <p key={r.tablo} className="hk-tablo small muted">{tabloBasligi(r.tablo)} · {donemMetni(r)}</p>)}
+          {h.tablolar.map((ad) => {
+            const r = tablolar.find((x) => x.tablo === ad);
+            return (
+              <p key={ad} className="hk-tablo small muted">
+                {tabloBasligi(ad)} · {r ? `${donemMetni(r)}${r.bas.startsWith("0001") ? "" : " dönemi"}` : "bu hesapta okunmadı"}
+                {yonetici ? <> · <button type="button" className="btn link" onClick={() => setDuzenle(ad)}>Tabloyu düzelt</button></> : null}
+              </p>
+            );
+          })}
         </div>
       ) : null}
+      {duzenle ? <TabloYanEditor tablo={duzenle} gun={gun} acik onKapat={() => setDuzenle(null)} onKaydedildi={() => setSurum((n) => n + 1)} /> : null}
       {(!sonuc.ok && sonuc.eksikTablo) || goster.gorunen.some((x) => x.tablo && !x.istege && gor[x.ad] === null && !(aktif.ui[x.ad] ?? "").trim()) ? (
         <p className="hk-tablo hk-tablo-eksik small" role="status">Bu hesap bir resmî tabloyu bekliyor. <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button></p>
       ) : null}
