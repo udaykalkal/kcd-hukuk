@@ -1,7 +1,7 @@
 import { googleAdresi } from "../../cekirdek/adres";
-import { useEffect, useState } from "react";
 import { useBekleyen, useBildirim, useKomut, useOturum } from "../kancalar";
 import { Ikon, type IkonAd } from "./Ikon";
+import { BILDIRIM_SURESI, GERI_ALLI_BILDIRIM_SURESI, bildirimSuresi, useBildirimSaati } from "../ds/bildirimSaati";
 import { yanitGorunumu, type YanitGorunumu } from "./yanitGorunumu";
 
 const TOAST_IKONU: Record<string, IkonAd> = { tamam: "onay", bekliyor: "hourglass", kismen: "uyari", hata: "uyari", cakisma: "uyari" };
@@ -11,32 +11,21 @@ const TOAST_IKONU: Record<string, IkonAd> = { tamam: "onay", bekliyor: "hourglas
  * written, or in conflict with a hand edit (with "Benimkini yaz" / "Kayıttakini koru"). Nothing else on a screen
  * shows an answer; a screen only calls `useKomut`.
  */
-/** How long a success notice stays before it closes itself; refusals, conflicts and waiting notices stay until closed. */
-export const BILDIRIM_SURESI = 8000;
-/** A success notice that carries "Geri al" stays longer: undoing money is not decided in eight seconds. */
-export const GERI_ALLI_BILDIRIM_SURESI = 30000;
+/** The clock is the one of every notice (`ds/bildirimSaati.ts`): refusals, conflicts and waiting notices stay until closed. */
+export { BILDIRIM_SURESI, GERI_ALLI_BILDIRIM_SURESI };
 
 export function KomutBildirimi({ sure }: { sure?: number }) {
   const { son, kapat } = useBildirim();
   const { geriAl, calisiyor } = useKomut();
   const liste = useBekleyen(() => Date.now());
   const oturum = useOturum();
-  // the pointer is over the notice or focus is inside it: the clock waits
-  const [durak, setDurak] = useState(false);
   const gorunum = son ? yanitGorunumu(son) : null;
   // a wait that has ended is not left on screen as "not written"
   const sonradanYazildi = son !== null && son !== undefined && gorunum?.tur === "bekliyor" && oturum.islem.yazildiMi(son.komutId);
   const tamamMi = gorunum?.tur === "tamam" || sonradanYazildi;
-  const sureMs = sure ?? (gorunum?.geriAl ? GERI_ALLI_BILDIRIM_SURESI : BILDIRIM_SURESI);
-  useEffect(() => {
-    if (!son) setDurak(false);
-  }, [son]);
-  useEffect(() => {
-    if (!son || !tamamMi || durak) return undefined;
-    const t = setTimeout(kapat, sureMs);
-    return () => clearTimeout(t);
-    // a new answer (a new `son`) starts the clock again
-  }, [son, tamamMi, durak, sureMs, kapat]);
+  const sureMs = bildirimSuresi({ kalici: !tamamMi, eylemli: Boolean(gorunum?.geriAl), sure });
+  // a new answer (a new `son`) starts the clock again
+  const saat = useBildirimSaati(Boolean(son), sureMs, kapat, son);
   if (!son) return null;
   const oge = oturum.bekleyen.find((x) => x.id === son.komutId);
   const g = sonradanYazildi
@@ -46,10 +35,7 @@ export function KomutBildirimi({ sure }: { sure?: number }) {
 
   return (
     <div className={`toast toast-${g.tur}`} role={uyari ? "alert" : "status"} aria-label="Komut sonucu"
-      onMouseEnter={() => setDurak(true)}
-      onMouseLeave={() => setDurak(false)}
-      onFocus={() => setDurak(true)}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurak(false); }}
+      {...saat}
     >
       <span className="toast-ikon" aria-hidden="true"><Ikon ad={TOAST_IKONU[g.tur] ?? "bilgi"} /></span>
       <div className="toast-metin">

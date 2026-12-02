@@ -28,10 +28,12 @@ describe("Toast (19-DS-06)", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("a refusal leaves too (it does not stay across pages) and is read out at once", () => {
+  it("a refusal stays until it is closed (as a command's refusal does) and is read out at once", () => {
     ac({ metin: "Neden yazın.", tur: "hata" });
     expect(screen.getByRole("alert").textContent).toContain("Neden yazın.");
-    act(() => void vi.advanceTimersByTime(TOAST_SURESI + 10));
+    act(() => void vi.advanceTimersByTime(TOAST_SURESI * 5));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

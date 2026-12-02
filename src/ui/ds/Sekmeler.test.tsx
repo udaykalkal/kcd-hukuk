@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Sekmeler } from "./ayarParcalari";
+import { Sekmeler } from "./Sekmeler";
 
 afterEach(() => {
   cleanup();
@@ -27,20 +27,28 @@ describe("Sekmeler", () => {
     expect(cagrilan.at(-1)).toBe("veritabani");
   });
 
-  it("shows an arrow with a fade where the row is cut off, and not when everything fits", () => {
+  it("fades the cut edge of a long row and draws no arrow; nothing fades when everything fits", () => {
     const sw = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(1400);
     const cw = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
-    render(<Sar />);
-    expect(screen.getByRole("button", { name: "Sonraki sekmeler" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Önceki sekmeler" })).toBeNull();
+    const { container } = render(<Sar />);
+    const sar = container.querySelector(".sekme-sar") as HTMLElement;
+    expect(sar.classList.contains("tasma-sag")).toBe(true);
+    expect(sar.classList.contains("tasma-sol")).toBe(false);
+    expect(screen.queryByRole("button", { name: /sekmeler$/ })).toBeNull();
     const liste = screen.getByRole("tablist");
     liste.scrollLeft = 300;
     fireEvent.scroll(liste);
-    expect(screen.getByRole("button", { name: "Önceki sekmeler" })).toBeTruthy();
+    expect(sar.classList.contains("tasma-sol")).toBe(true);
     sw.mockReturnValue(500);
     cw.mockReturnValue(600);
     fireEvent.scroll(liste);
-    expect(screen.queryByRole("button", { name: "Sonraki sekmeler" })).toBeNull();
+    expect(sar.classList.contains("tasma-sag")).toBe(false);
+  });
+
+  it("is light underlined tabs: a count after the name and no boxed strip", () => {
+    const { container } = render(<Sekmeler etiket="Dosyalar" secili="a" onSec={() => undefined} sekmeler={[{ id: "a", ad: "Tümü", sayi: 7 }, { id: "b", ad: "Dava", sayi: 5 }]} />);
+    expect(container.querySelector(".sekmeler .sekme .count")?.textContent).toBe("7");
+    expect(container.querySelector(".segment")).toBeNull();
   });
 
   it("the arrow keys, Home and End still move between the tabs", () => {

@@ -33,19 +33,19 @@ function ac(yanit: KomutYaniti["yanit"], geriAlinabilir = false) {
 const gorunuyor = () => screen.queryByLabelText("Komut sonucu") !== null;
 
 describe("the notice closes itself", () => {
-  it("a success notice goes after 8 seconds", () => {
+  it("a success notice goes after 6 seconds (the one clock of every notice)", () => {
     ac({ durum: "yazildi", komutId: "k1" });
     expect(gorunuyor()).toBe(true);
-    act(() => void vi.advanceTimersByTime(7900));
+    act(() => void vi.advanceTimersByTime(5900));
     expect(gorunuyor()).toBe(true);
     act(() => void vi.advanceTimersByTime(200));
     expect(gorunuyor()).toBe(false);
   });
 
-  it("a success notice that carries Geri al stays 30 seconds", () => {
+  it("a success notice that carries Geri al stays 20 seconds", () => {
     ac({ durum: "yazildi", komutId: "k1" }, true);
     expect(screen.queryByRole("button", { name: "Geri al" })).not.toBeNull();
-    act(() => void vi.advanceTimersByTime(29900));
+    act(() => void vi.advanceTimersByTime(19900));
     expect(gorunuyor()).toBe(true);
     act(() => void vi.advanceTimersByTime(200));
     expect(gorunuyor()).toBe(false);

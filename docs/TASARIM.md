@@ -1,6 +1,6 @@
 # KCD Hukuk 2.0 — Design standard
 
-How every screen of the program must look and which parts it is built from. Written from the code of release 2.19
+How every screen of the program must look and which parts it is built from. Rewritten for release 2.21 (the design pass; foundations lane)
 (`src/ui/gorunum/tokens.css`, `src/ui/ds/`, `araclar/stilKontrol.mjs`). Where the standard and the code differ, this file
 says so in the section "Where the code is not there yet". The architecture is in `docs/MIMARI.md`.
 
@@ -15,8 +15,8 @@ screen in the release's evidence file.
    controls are visible before the first row of content.
 3. **Air.** Spacing only from the scale (below). Text never touches an edge, cards are never nested, one hairline or one gap
    separates things, never both.
-4. **Quiet colour.** Black and two greys for text, one blue for action; green, amber and red only for state. No coloured rail,
-   chip or tile that does not carry a meaning the lawyer can name.
+4. **Quiet colour, rich tints.** Black and two greys for text, the look's colour for action; orange and red only for state. Lists and tables carry
+   tinted tiles, initials and soft pills (§2); no coloured rail or chip that carries no meaning the lawyer can name.
 5. **One type ramp, two weights.** Titles are not bold body text. ALL CAPS only where a court name is officially written so.
 6. **Same thing, same place, same word.** Closing a window is "Vazgeç" or ×; the saving button is on the right; a destructive
    button is red and says what it does ("Dosyayı kapat", never plain "Kapat").
@@ -37,110 +37,88 @@ Rules that follow from them:
 ## 2. Tokens
 
 All in `src/ui/gorunum/tokens.css`; one set for light and dark (`light-dark()` follows the colour scheme). A screen's style
-sheet writes `var(--…)`, never a raw number or colour for these things.
+sheet writes `var(--…)`, never a raw number or colour for these things. The shared parts' own rules are in `src/ui/gorunum/ds.css`
+(loaded last).
 
-**Control heights: three.**
+**Control heights: three.** `--h-sm` 28 (a control inside a card or a row, text actions), `--h-ctl` / `--h-btn` / `--h-field` 32,
+`--h-touch` 44. At 899 px and below the first four all become 44. `--h-row` (40; 32 / 40 / 48 by the density setting) is a list row.
 
-| Token | Value | Used for |
+**Radius:** `--r-xs` 4, `--r-sm` 6, `--r-ctl` 8 (control), `--r-field` 10, `--r-tile` 10 (icon tile, initials), `--r-card` 14 (card, table),
+`--r-menu` 14 (menu, window), `--r-pill` 999. **Spacing** (`--s-*`, 4 px grid): 4, 8, 12, 16, 20, 24, 32, 40; `--page-x` 24 (16 on a phone).
+
+**Surfaces.** Canvas `#F5F5F7` (dark `#000`); a card is white (dark `#1C1C1E`) with a hairline `--line` (`rgba(60,60,67,.12)`, dark
+`rgba(84,84,88,.58)`, 0.5 px on a sharp screen) and the soft shadow `--card-shadow-lift` (none in dark). `--line-strong` is a control's own
+edge or a divider that must be seen. A card never sits inside a card.
+
+**Type ladder** (rem, so the browser's own text size stays in charge; the phone block under 600 px adds about one pixel to the small steps):
+
+| Token | px (phone) | Meant for |
 |---|---|---|
-| `--h-sm` | 28 px | a control inside a card or a row; text actions |
-| `--h-ctl`, `--h-btn`, `--h-field` | 32 px | the default button, field, segment |
-| `--h-touch` | 44 px | a finger |
+| `--fs-large` (= `--fs-page`) | 30 (28) / 700, `--ls-large` −.03em | the page title, once per page (`SayfaBasligi`) |
+| `--fs-28` (= `--fs-26`) | 26 (24) | a record's title |
+| `--fs-title3` | 17 | a window title |
+| `--fs-20` | 18 (19) | a larger section title |
+| `--fs-16` | 15 (16) / 600 | a section or card title (no longer the body size) |
+| `--fs-14` (= `--fs-callout`) | 14 (15) | body and a list row's title (600) |
+| `--fs-13` | 13 | small: capsules, helper lines |
+| `--fs-sub` | 12.5 (13) | meta: a row's second line |
+| `--fs-12` (= `--fs-11`) | 12 | meta: badges, chart values |
+| `--fs-display`, `--fs-figure`, `--fs-paper` | 28, 22, fluid | the two big dates, a figure in a tile, document text |
 
-At 899 px and below `--h-sm`, `--h-ctl`, `--h-btn` and `--h-field` all become 44 (the media query in `tokens.css`; the older
-text said 768). `--h-row` (40 px; the density setting in `boyut.css` makes it 32, 40 or 48) is a list row, not a control.
+**Weights:** `--w-400` body, `--w-550` buttons, labels and tabs (`--w-500` is its old name), `--w-600` titles of rows and sections,
+`--w-700` the page title. Dates and money use tabular numbers (`.num`, `font-variant-numeric: tabular-nums`; `Para`, `TarihHucresi`).
 
-**Radius:** `--r-xs` 4 (a bar, a thin marker), `--r-sm` 6, `--r-ctl` 8 (control), `--r-field` 10, `--r-tile` 10, `--r-card` 12,
-`--r-menu` 14, `--r-pill` 999.
+**Colour.** `--ink`, `--ink-2`, `--ink-3` (text), `--accent-*`, `--good`, `--warn`, `--bad` (+ `-fill`, `-wash`), `--ton-*` (kinds and stages).
+`araclar/renk.mjs` fails on a hex colour outside `tokens.css`.
 
-**Spacing** (`--s-*`, a 4 px grid): 1 = 4, 2 = 8, 3 = 12, 4 = 16, 5 = 20, 6 = 24, 8 = 32, 10 = 40. The standard's scale is
-4, 8, 12, 16, 24, 32; 20 and 40 exist in the tokens and are used. Also `--page-x` 24 (16 on a phone), `--gap-section` 32,
-`--pad-card` 14.
+**The six looks.** Klasik mavi (the base, no attribute on `<html>`; new users start here), Grafit, Lagün, Zümrüt, Alacakaranlık, Pudra
+(`tercih.ts`; Gökyüzü is removed and a stored `gokyuzu` reads as `klasik`). Each look sets `--accent` (text on surface and on tint, 4.5:1),
+`--accent-fill` (the bright colour), `--accent-solid` (a filled button; white words in light, black in dark, 4.5:1) and the five kinds;
+everything else is derived: `--tint` (12 % of the fill), `--tint-hover`, `--ring` (the focus ring, 32 %). Klasik mavi: accent `#0058D0`, fill
+`#0A6CF0`, side menu `#0B4FC4`. Grafit: accent `#3A3A3F`, fill `#636368`, neutral side menu. A selected or hovered state (menu line, side
+menu place, tab, chosen option) uses the tint, never a solid block of the accent. `paletKontrast.test.ts` checks all six in light and dark
+(menu, accent text, filled button, every tint family).
 
-**Type** (every size is a `rem` clamp that grows with the window; the phone block under 600 px has its own values). Desktop
-range in px at a 16 px root:
+**Tint families** (`--t-<blue|green|orange|purple|teal|pink|red|grey>-bg|ink|dot`, light and dark; classes `.tn .tn-<family>` give an element
+`--tn-bg|ink|dot`). `tintOf(id)` (`ds/tint.ts`) gives a person or client one of blue, green, purple, teal, pink from the id: the same id has the
+same tint on every screen. Orange and red are for states only; grey is the quiet one.
 
-| Token | px | Meant for |
-|---|---|---|
-| `--fs-12` | 11–11.5 | caption: badges, chart values (`--fs-11` is an alias) |
-| `--fs-13` | 12–12.5 | footnote: capsules, meta (`--fs-sub` is an alias) |
-| `--fs-14` | 13–13.4 | body (`--fs-callout` has the same value) |
-| `--fs-16` | 13–14 | a card title, a list row's title |
-| `--fs-title3` | 14–16 | a window title |
-| `--fs-20` | 16–18 | a section title |
-| `--fs-28` | 20–24 | a record's large title (`--fs-26` is a legacy name) |
-| `--fs-large` | 18–21.6 | the page title in the top bar |
-| `--fs-display` | 24–28 | the two big dates |
-| `--fs-figure` | 18–22.4 | a figure in a tile |
-| `--fs-paper` | 15.5–18.6 | document text (`--font-paper`, Source Serif 4) |
+**Rules that belong to colour:** richer tints in every table and list (a tinted tile or initials mark, soft pills with a dot, a small tinted
+count, per-person avatar tints, the look's colour for today and amounts); the look's own colour alone on the Asistan page's icons; orange and
+red only for real states; stage colours by the calmer rule (finished green, current blue, not started grey).
 
-**Weights:** `--w-400` and `--w-600`; `--w-500` is an alias of 400 and `--w-700` of 600, so only two weights are drawn.
-Interface font `--font-ui` (SF Pro / system), paper font `--font-paper`.
-
-**Colour:** `--canvas`, `--surface`, `--ink`, `--ink-2`, `--ink-3` (text), `--line`, `--accent-*` (one blue, the look's accent),
-`--good`, `--warn`, `--bad` with `-fill` and `-wash` variants for state, `--fill` and `--tint` for quiet and secondary
-buttons, and the named tones `--ton-*` for kinds and stages. Text colours are Apple's accessible variants (4.5:1, checked by
-`paletler.test.ts`). `araclar/renk.mjs` (part of `npm run kontrol`) fails on a hex colour outside `tokens.css`.
-
-**The side menu (release 2.20, decision D-2).** In the default palette (stored id `gokyuzu`) the rail is neutral: a light grey column, grey words, the chosen place a white tile
-with the accent's words, the logo a dark tile (in dark mode a black column with an accent tint on the chosen place and a white logo tile). The earlier saturated rail is the palette
-**Klasik mavi** (`data-palet="klasik"`), and `lagun`, `zumrut`, `alacakaranlik` keep their saturated rail exactly; `pudra` is untouched. A lawyer who stored a palette keeps it. The picker lists Klasik mavi (`ayarlar/tercih.ts`). `paletKontrast.test.ts` checks every palette in light and dark; the default and Pudra meet 4.5:1, while
-the four saturated palettes keep two known weaker places as floors (light: white words on the rail's search field and a hovered place, 3.4 to 4.4:1; dark: the white logo mark on the accent tile, 1.99 to 3.65:1).
+**Other rules:** one filled button per window (a `Pencere` warns in development when it holds two); nothing twice (one control, one notice,
+one title); alignment is measured, not judged by eye (`kenarOlc`, §4).
 
 ## 3. The shared components (`src/ui/ds/`, imported from `../../ds`)
 
-Props are as in the code; a `?` is optional. "See it" names a screen of the made-up office (`npm run sahte`, then
-`npx vite preview --outDir dist-sahte`; `?sahte=vitrin` adds the show layer of files and hearings).
+Props are as in the code; `?` is optional. The gallery of the made-up build (`npm run sahte`, then open `?galeri`, `&pencere` for the real window)
+shows every part below.
 
-- **`Pencere` + `PencereAlt`** — the one window. `Pencere`: `baslik`, `altBaslik?`, `ikon?`, `onKapat`, `boyut?: "S" | "M"`
-  (480 / 640 px, centred; `"L"` 880 and `"XL"` 1120 still exist for screens not yet moved), `kenar?` (side sheet, 480 px, from the
-  right, for long pickers), `disKapatir?` (default true; false keeps a half-filled form open on a stray click), `alt?`, `sinif?`.
-  `PencereAlt`: `onVazgec`, `vazgec?` ("Vazgeç"), `eylem?` (the one filled action), `onEylem?`, `form?` (id of the body's form),
-  `tehlike?` (red; the words must name the thing), `devreDisi?`, `calisiyor?`. Footer order is always Vazgeç, then the action.
-  `<Pencere baslik="Not ekle" boyut="S" onKapat={kapat} alt={<PencereAlt onVazgec={kapat} eylem="Kaydet" form="not-formu" />}>…</Pencere>`
-  See it: file page › ⋯ › Dosyayı düzenle…; ⋯ › Dosyayı kapat (red action).
-- **`AramaliSecim`** — searchable picker. `id`, `etiket`, `secenekler: { id, ad, kod?, ek? }[]`, `deger` (chosen id, "" = nothing),
-  `onDegis(id)`, `yerTutucu?`, `bosMetin?`, `devreDisi?`, `sinir?` (rows drawn, 50), `gorunenAd?`. `secimSuz(secenekler, sorgu)` is the
-  same filter as a function. Typing filters (Turkish letters folded; name and code), Enter chooses only while the list is open,
-  Escape closes the list only; opening or leaving chooses nothing.
-  `<AramaliSecim id="dd-muvekkil" etiket="Müvekkil" secenekler={adaylar} deger={no} onDegis={setNo} />`
-  See it: file page › ⋯ › Dosyayı düzenle… › Müvekkil; the client in the money forms (Yeni › Tahsilat, Masraf, Anlaşma); the file in the hearing form.
-- **`TarihAlani`** — the one date field. `id`, `deger` (ISO `2026-12-01` or ""), `onDegis(iso)`, `simdi?`,
-  `kisayol?: boolean | "bugun" | "dun" | "yarin"` (true = a "Bugün" shortcut; `"dun"` for a service date; `"yarin"` only where a day to come is
-  usual, never in money forms), `takvim?` (calendar button inside the field), `etiket?`. Helpers `tarihMetni`, `tarihCoz`.
-  `<TarihAlani id="ts-tarih" deger={tarih} onDegis={setTarih} simdi={simdi} />` — See it: Yeni › Duruşma; Hukuk › Süre hesabı (service date, quick choice "Dün").
-- **`ParaAlani`** — money field: `id`, `deger`, `onDegis(metin)`, `etiket?`, `tamla?`; `paraBicimle`, `paraKurus`, `kurusMetni`.
-- **`DosyaAlani`** — the program's own file chooser (no native "Choose file"): `id`, `etiket`, `dosya: File | null`,
-  `onDegis`, `kabul?`, `yerTutucu?`, `devreDisi?`. Shows the name without extension, the size and "Kaldır".
-  *No screen uses it yet.*
-- **`Segment`** — compact, left-aligned tab row or choice; fades where it does not fit, no arrow. `etiket`,
-  `secenekler: { id, ad, sayi?, ikon? }[]`, `deger`, `onDegis`, `tur?: "sekme" | "secim"`, `panel?(id)`.
-  `<Segment etiket="Dosya sekmeleri" secenekler={SEKMELER} deger={sekme} onDegis={setSekme} />` — See it: the file page's tab row;
-  the document window's side tabs (Asistan, İçtihat, Kontrol, Belge). The older `Sekmeler` (with arrows) is still used by Ayarlar.
-- **`Tablo`** — table. `ad`, `etiket`, `sutunlar: TabloSutun[]` (a column has `id`, `baslik`, `hucre`, `satirBasi?`, `alta?`),
-  `satirlar`, `anahtar`, `sinif?`, `satirAc?(satir)` (the whole row is the target), `satirEylemi?` (spoken description). Empty cells are
-  drawn blank; a column marked `alta` moves under the name when the table is narrower than 560 px; rows are 40 px, 44 on touch.
-  See it: Belgeler › Şablonlar; Mali › Müvekkile göre and Masraf defteri; a client page › Mali.
-- **`BosAlan`** — the one empty state: `metin` (one line), `eylem?: { ad, onClick } | { ad, adres }`, `boyut?: "sayfa" | "satir"`.
-  (`BosDurum` is the older one.) See it: a client page with nothing open.
-- **Toast and field error** (`Bildirim.tsx`) — `ToastSaglayici` is mounted once in the shell; a screen calls
-  `const goster = useToast(); goster({ metin, tur?: "bilgi" | "tamam" | "hata", eylem?: { ad, onClick } })`. It leaves after 5 s (12 s
-  with an action) and at once on the next page; one at a time. A field error: `alanHataOzellikleri(id, hata)` on the field and
-  `<AlanHatasi id hata />` under it. *No screen calls `useToast` or `AlanHatasi` yet.*
-- **`HesapCetveli`** — the one result of a calculator (release 2.20). `sonuc: HesapSonucu | HesapReddi` (from `servis/hesapSonuc.ts`), `ad?`, `karsi?: { ad, sonuc }` (a second scenario: the box "A · B · Fark" compares
-  the results), `eylemler?: { anahtar, ad, onClick?, ana?, devre? }[]` (drawn once each, in order; only the first `ana` is filled; none passed, none drawn), `yazdir?: { baslik, girdiler?, simdi }`, `yapiskan?` (on a phone a quiet fixed
-  pill with the main figure while it is out of view). It draws the main figure, at most three summary figures (any more as one quiet line), a ledger (No · Adım with its formula · Dayanak · Tutar), the tariff day once
-  ("avukat onayı bekliyor" in amber when a row waits), the temporary-figure note once, the basis and the warnings; a refusal is one calm line. Print is its own A4 sheet. See it: the made-up build's show page `?cetvel`. Drawn by `HesapEkrani` (`ui/ekranlar/hukuk/`), the one calculator page that replaced `GenelHesap` and `ModulSayfasi`; beside it `TabloYanEditor` is the table editor (side sheet).
-- **`Anahtar`** (switch): `etiket`, `acik`, `onDegis`, `aciklama?`, `devre?`.
-- **Cards and rows:** `Bolum` (`baslik`, `eylemler?`, `etiket?`), `FormKarti` and `FormSatiri` (`etiket?`, `htmlFor?`, `not?`),
-  `ListeKarti` and `ListeSatiri` (`ton`, `baslik`, `alt?`, `sag?`, `href?`, `onClick?` …) with `Kapsul` (a tone chip), `RakamKarti`
-  and `RakamKutusu` (figure tiles), `Kart` and `SayfaliListe` (Ayarlar).
-- **Charts and state:** `Cubuklar` (bars: `ad`, `ozet`, `veri`, `yon`, …), `Avatar` (`ad`, `foto?`, `boyut?`), `YerTutucu`
-  (loading rows), `BekleSatiri` (waiting line with an optional `onVazgec`), `Dugme`, `HataKutu`, `NedenSatiri` (a reason line).
-- **Side panel:** `YanPanel`, `YanDugme`, `useYanKontrol`, `useYanYana`, and the draggable divider `Ayirici` / `useBolme`.
+- **`SayfaBasligi`** `{ baslik, ustSatir?, eylemler?, sinif? }`: eyebrow, title (30/700) and actions on one header. One per page.
+- **`Sekmeler`** `{ etiket, sekmeler: { id, ad, sayi?, ikon? }[], secili, onSec, panel? }`: a page's sections as light underlined tabs with an
+  optional count; a long row fades at the cut edge (no arrow). **`Segment`** stays only for switching a view (Hafta / Ay / Liste, Benim / Herkes).
+- **`Dugme`** `{ tur?: "dolu" | "acik" | "cerceveli" | "yazi" | "tehlike" | "tehlikeDolu" | "simge" | "menu", kucuk?, calisiyor?, ikon?, etiket?, disabled?, onClick }`
+  (`dugmeler.png`): bordered is the everyday button; `dolu` is the one main step; `tehlikeDolu` only in a confirmation, named for what it does;
+  `simge` needs `etiket`. 32 (28 small) on a computer, 44 on a phone. Plain `.btn`, `.btn.tint`, `.btn.primary`, `.btn.link`, `.btn.danger(.dolu)`,
+  `.btn.ghost.icon`, `.btn.acilir` are the same kinds as classes.
+- **`Pencere` + `PencereAlt`** — the one window (header 60 with an icon tile, body, footer whose buttons end on the controls' right edge).
+  `Pencere { baslik, altBaslik?, ikon?, onKapat, boyut?: "S" | "M", kenar?, disKapatir?, alt?, sinif? }`; `PencereAlt { onVazgec, vazgec?, eylem?, onEylem?, form?, tehlike?, devreDisi?, calisiyor? }`.
+- **`FormIzgara`** `{ etiket?, sinif? }` + **`FormAlani`** `{ etiket?, htmlFor?, yardim?, etiketsiz?, children }`: one label column (180) and one control column,
+  one left and one right edge, helper under the control left-aligned, text left and money right, a switch ends on the right edge; under 600 px
+  the label stands above. `FormKarti` / `FormSatiri` are the same grid in a card. Fields: `AramaliSecim`, `TarihAlani` (with "Bugün" inside), `ParaAlani`, `DosyaAlani`, `Anahtar`.
+- **`Tablo`** (table: columns, resize, hidden columns, `satirAc`; new `gruplar: { id, baslik, sayi?, sabit? }[]` and `grup(row)` for group heading rows with a pinned group
+  such as "Dikkat bekleyen") and the cells **`IkiSatir`** `{ baslik, alt?, ikon? | harfler?, ton?, kutu? }`, **`KisiAdi`** `{ ad, foto? }`, **`Para`** `{ metin, ton? }`,
+  **`TarihHucresi`** `{ metin, alt?, ton? }`. `ListeKarti` / `ListeSatiri` / `Kapsul` stay for the older list screens.
+- **`Rozet`** `{ ton?, nokta?, children }` (soft pill with dot), **`SayiRozeti`** `{ n, ton? }`, **`Kutucuk`** `{ ikon, ton?, boyut? }` (icon tile), **`BasHarfler`** `{ ad, ton, boyut? }` (initials mark),
+  **`Avatar`** (round, picture or initials in the person's tint), **`AsamaHaplari`** `{ asamalar, simdiki, ad? }` (finished green with a tick, current blue and filled, not started grey).
+- **Menus:** **`MenuSatiri`** `{ ad, ikon?, ton?, ipucu?, secili?, tehlike?, devreDisi?, onClick? }` (icon tile and label, tinted hover and selection, destructive last), **`MenuAyirici`**, **`MenuBasligi`**.
+- **One notice system.** `useToast()` (`ds/Bildirim.tsx`) and the command answer `KomutBildirimi` (`app/`) use one clock (`ds/bildirimSaati.ts`): a passing notice leaves after 6 s,
+  one with "Geri al" after 20 s, a refusal or a waiting notice stays until closed; the clock waits while the pointer or focus is on it.
+- **`BosAlan`**, **`HesapCetveli`**, **`Cubuklar`**, **`YerTutucu`**, **`BekleSatiri`**, `HataKutu`, `NedenSatiri`, `Bolum`, `RakamKarti`, `YanPanel` (+ `Ayirici`): as before.
+- **`tintOf(id)`**, `TINT_AILELERI`, `KISI_TINTLERI` (`ds/tint.ts`).
 
-The Yeni window (`src/ui/app/YeniMenu.tsx`) shows the eleven kinds at once under three headings, marks the last kind used and
-never chooses for the lawyer; opened from a file or client it goes straight to the form.
+The Yeni window (`src/ui/app/YeniMenu.tsx`) shows the eleven kinds at once under three headings, marks the last kind used and never chooses for the lawyer.
 
 ## 4. The style check
 
@@ -161,18 +139,14 @@ node araclar/stilKontrol.mjs --say      # prints the count per sheet as JSON
 npx vitest run araclar/stilKontrol.test.mjs
 ```
 
-Exit 1 prints each offending line and "stil: N sorun". **The check is not part of `npm run kontrol` or `npm run tam`
-(`package.json` does not call it): run it by hand before calling a style change done.**
+Exit 1 prints each offending line and "stil: N sorun". The check is part of `npm run kontrol`.
 
-## 5. Where the code is not there yet
+## 5. Alignment is measured
 
-- Raw radius, size or height values remain in the sheets listed in `ISTISNA` (for example the print sizes of
-  `hesapYazdir.css`, 17 of them).
-- Windows in size `L` and `XL`, the old `Sekmeler`, `BosDurum` and the native selects of some forms remain on screens that no
-  lane has moved yet.
-- Type: the ramp has more tokens than the "six sizes" of point 5 (several are aliases of each other, and the names no longer
-  match the pixel sizes: `--fs-16` is 13–14 px). Merging them needs `src/ui/gorunum/yaziOlcegi.test.ts` to be relaxed.
-- The first-screenful limit of point 2 (7 controls) is not met on every screen; the lane evidence files name the ones measured.
+`kenarOlc(sayfa, secici)` in `araclar/yolculuk.mjs` returns the left and right x of the labels, controls, window footer buttons and list cells under a selector;
+the journey "2.21-DS: galeri" opens the gallery at 1440×900 and 390×844, light and dark, Klasik mavi and Grafit, and fails when one set holds more than one value (1 px).
+Screen lanes add their own screens to it. Where the code is not there yet: screens still on `Segment` for sections, the older `ListeSatiri` bar, `L`/`XL` windows and native selects;
+the style sheets listed in `ISTISNA` still carry raw values.
 
 ## 6. Glossary: the words a lawyer sees
 

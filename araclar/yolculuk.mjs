@@ -1234,6 +1234,97 @@ YOLCULUKLAR.push({
   },
 });
 
+/**
+ * 2.21-DS: measures where things start and end. Returns, for the part of the page under `secici` (the whole page when it matches
+ * nothing), the left and right x of the labels, the controls, the footer buttons of a window and the cells of a list or table,
+ * one array per kind, each value to a hundredth of a pixel. A kind that holds more than one value (1 px apart) is misaligned:
+ * `genis(liste)` is the spread. Entry animations must be finished first (`denetle` below shows how): this helper only reads.
+ */
+export async function kenarOlc(sayfa, secici) {
+  return sayfa.evaluate((kok) => {
+    const ana = document.querySelector(kok) ?? document;
+    const d = (x) => Math.round(x * 100) / 100;
+    const kutu = (el) => el.getBoundingClientRect();
+    const alanlar = [...ana.querySelectorAll(".form-alani, .fk-s")];
+    const etiketli = alanlar.filter((a) => a.querySelector(".form-etiket, .fk-e"));
+    const denetim = alanlar.map((a) => a.querySelector(".form-denetim, .fk-c")?.firstElementChild).filter(Boolean);
+    const alt = [...ana.querySelectorAll(".pencere-a")].map((a) => [...a.querySelectorAll(".btn")].at(-1)).filter(Boolean);
+    const tablolar = [...ana.querySelectorAll("table")];
+    const hucre = [];
+    for (const t of tablolar) {
+      const kolonlar = [];
+      for (const tr of t.querySelectorAll("tr:not(.tablo-grup)")) [...tr.children].forEach((c, i) => { (kolonlar[i] ??= []).push(d(kutu(c).left)); });
+      kolonlar.forEach((k, i) => { (hucre[i] ??= []).push(...k); });
+    }
+    return {
+      etiketSol: etiketli.map((a) => d(kutu(a.querySelector(".form-etiket, .fk-e")).left)),
+      // a row with no label (a switch with its own words) uses both columns: its left edge is the label column's, its right edge is the controls'
+      denetimSol: etiketli.map((a) => a.querySelector(".form-denetim, .fk-c")?.firstElementChild).filter(Boolean).map((e) => d(kutu(e).left)),
+      denetimSag: denetim.map((e) => d(kutu(e).right)),
+      altSag: alt.map((e) => d(kutu(e).right)),
+      hucreSol: hucre,
+      sayfaTasma: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  }, secici);
+}
+/** The spread of a set of x values: 0 for none or one. */
+export const genis = (liste) => (liste.length ? Math.max(...liste) - Math.min(...liste) : 0);
+
+YOLCULUKLAR.push({
+  ad: "2.21-DS: galeri: etiketler, denetimler, alt düğmeler ve liste hücreleri tek hizada (1440×900 ve 390×844, açık ve koyu, Klasik mavi ve Grafit)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?galeri");
+    let adim = "";
+    const bitir = async () => {
+      await sayfa.waitForTimeout(250);
+      // entry animations are taken to their end before anything is measured (the build machine's WebKit can leave them at time 0)
+      await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* an endless one has no end */ } } });
+      await sayfa.waitForTimeout(100);
+    };
+    try {
+      for (const [en, boy] of [[1440, 900], [390, 844]]) {
+        for (const tema of ["light", "dark"]) {
+          for (const palet of ["klasik", "grafit"]) {
+            const e = `${en}×${boy} ${tema} ${palet}`;
+            adim = e;
+            await sayfa.setViewportSize({ width: en, height: boy });
+            await sayfa.goto(`${adres}?galeri`);
+            await sayfa.evaluate(([t, p]) => { document.documentElement.dataset.theme = t; document.documentElement.dataset.palet = p; }, [tema, palet]);
+            await sayfa.getByRole("heading", { name: "Dosyalar", level: 1 }).waitFor();
+            await bitir();
+            const o = await kenarOlc(sayfa, ".galeri-sayfa");
+            bekle(o.sayfaTasma <= 1, `${e}: sayfa yana kaydı (${o.sayfaTasma} px)`);
+            bekle(o.etiketSol.length >= 5 && o.denetimSol.length >= 6, `${e}: form alanları ölçülemedi (${o.etiketSol.length}/${o.denetimSol.length})`);
+            const tek = (ne, l) => bekle(genis(l) <= 1, `${e}: ${ne} tek hizada değil: ${[...new Set(l)].join(", ")}`);
+            tek("etiketlerin sol kenarı", o.etiketSol);
+            tek("denetimlerin sol kenarı", o.denetimSol);
+            tek("denetimlerin sağ kenarı", o.denetimSag);
+            if (en < 600) tek("etiket ile denetimin sol kenarı (etiket üstte)", [...o.etiketSol, ...o.denetimSol]);
+            else bekle(Math.min(...o.denetimSol) > Math.max(...o.etiketSol) + 40, `${e}: etiket sütunu ile denetim sütunu ayrı değil`);
+            bekle(o.hucreSol.length >= 5, `${e}: tablo sütunları ölçülemedi`);
+            o.hucreSol.forEach((k, i) => tek(`${i + 1}. sütunun hücre başlangıcı`, k));
+            // the real window: footer buttons end on the controls' right edge
+            await sayfa.goto(`${adres}?galeri&pencere`);
+            await sayfa.evaluate(([t, p]) => { document.documentElement.dataset.theme = t; document.documentElement.dataset.palet = p; }, [tema, palet]);
+            await sayfa.getByRole("dialog", { name: "Tahsilat ekle" }).waitFor();
+            await bitir();
+            const w = await kenarOlc(sayfa, ".cmd.pencere");
+            bekle(w.denetimSag.length === 3 && w.altSag.length === 1, `${e} pencere: ölçülemedi (${w.denetimSag.length}/${w.altSag.length})`);
+            tek("pencere: denetimlerin sol kenarı", w.denetimSol);
+            tek("pencere: denetimlerin sağ kenarı", w.denetimSag);
+            tek("pencere: alt düğmenin sağ kenarı ile denetimlerin sağ kenarı", [...w.denetimSag, ...w.altSag]);
+          }
+        }
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n")[0]}`);
+      throw x;
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 async function main() {
   if (!existsSync(join(KOK, "index.html"))) {
     console.error("dist-sahte/index.html yok: önce `vite build --mode sahte --outDir dist-sahte`");

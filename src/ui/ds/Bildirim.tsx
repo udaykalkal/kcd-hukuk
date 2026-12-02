@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../app/Ikon";
+import { BILDIRIM_SURESI, GERI_ALLI_BILDIRIM_SURESI, bildirimSuresi, useBildirimSaati } from "./bildirimSaati";
 
-/** How long a toast stays, in milliseconds. It never stays longer than this, whatever it says. */
-export const TOAST_SURESI = 5000;
-/** A toast that offers an action ("Geri al") stays a little longer. */
-export const TOAST_SURESI_EYLEMLI = 12000;
+/** How long a toast stays: the one clock of every notice (`bildirimSaati.ts`). */
+export const TOAST_SURESI = BILDIRIM_SURESI;
+/** A toast that offers an action ("Geri al") stays longer. */
+export const TOAST_SURESI_EYLEMLI = GERI_ALLI_BILDIRIM_SURESI;
 
 export type ToastTuru = "bilgi" | "tamam" | "hata";
 export interface ToastEylemi {
@@ -37,11 +38,9 @@ export function useToast(): (t: ToastIstegi) => void {
  */
 export function ToastSaglayici({ children, sure = TOAST_SURESI }: { children: ReactNode; sure?: number }) {
   const [t, setT] = useState<Toast | null>(null);
-  const [durak, setDurak] = useState(false);
   const sayac = useRef(0);
   const goster = useCallback((a: ToastIstegi) => {
     sayac.current += 1;
-    setDurak(false);
     setT({ ...a, no: sayac.current });
   }, []);
   const kapat = useCallback(() => setT(null), []);
@@ -54,12 +53,8 @@ export function ToastSaglayici({ children, sure = TOAST_SURESI }: { children: Re
       window.removeEventListener("popstate", kapat);
     };
   }, [kapat]);
-  const sureMs = t?.eylem ? Math.max(sure, TOAST_SURESI_EYLEMLI) : sure;
-  useEffect(() => {
-    if (!t || durak) return undefined;
-    const z = setTimeout(kapat, sureMs);
-    return () => clearTimeout(z);
-  }, [t, durak, sureMs, kapat]);
+  const sureMs = bildirimSuresi({ kalici: t?.tur === "hata", eylemli: Boolean(t?.eylem), sure: sure === TOAST_SURESI ? undefined : sure });
+  const saat = useBildirimSaati(t !== null, sureMs, kapat, t?.no);
   const tur = t?.tur ?? "bilgi";
   const deger = useMemo(() => goster, [goster]);
   return (
@@ -70,10 +65,7 @@ export function ToastSaglayici({ children, sure = TOAST_SURESI }: { children: Re
           key={t.no}
           className={`toast toast-yeni toast-${tur === "hata" ? "hata" : "tamam"}`}
           role={tur === "hata" ? "alert" : "status"}
-          onMouseEnter={() => setDurak(true)}
-          onMouseLeave={() => setDurak(false)}
-          onFocus={() => setDurak(true)}
-          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurak(false); }}
+          {...saat}
         >
           <span className="toast-ikon" aria-hidden="true"><Ikon ad={IKON[tur]} /></span>
           <div className="toast-metin"><p>{t.metin}</p></div>

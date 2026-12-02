@@ -41,6 +41,12 @@ export function Pencere({ baslik, altBaslik, ikon, onKapat, children, boyut = "M
       if (ustte && once instanceof HTMLElement && once.isConnected) once.focus({ preventScroll: true });
     };
   }, []);
+  // development only: one filled button per window (docs/TASARIM.md). A second filled button is a design mistake, not a crash.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const dolu = kutu.current?.querySelectorAll(".btn.primary, .btn.danger.dolu").length ?? 0;
+    if (dolu > 1) console.warn(`Pencere "${baslik}": ${dolu} dolu düğme var; bir pencerede tek dolu düğme olur.`);
+  });
   return (
     <div className={`scrim${kenar ? " scrim-kenar" : ""}`} onClick={disKapatir ? onKapat : undefined}>
       <div ref={kutu} tabIndex={-1} className={`cmd pencere ${kenar ? "pencere-kenar" : BOYUT_SINIFI[boyut]}${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
