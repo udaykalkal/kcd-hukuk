@@ -161,8 +161,8 @@ restore stops; only when that copy was too big, the administrator is asked once 
 show *doğrulandı*, *başarısız* or *doğrulanamadı*. Act on the last two the same day.
 
 **Size limit.** A backup over 50 MB (`ZIP_SINIRI` in `hizmet/aktarici/yedek.mjs`; the ZIP is built in memory) is refused with a message; it
-is never cut. Up to 5 MB (`TEK_PARCA_SINIRI`) the single-piece fallback exists as well; a larger backup has only the first route. (Before
-this was corrected the text said 5 MB was the refusal limit; the code has been 50 MB since the resumable upload.)
+is never cut. Up to 5 MB (`TEK_PARCA_SINIRI`) the single-piece fallback exists as well; a larger backup has only the first route. (Earlier
+text in this file and in `docs/VERITABANI.md` and `docs/PLAN.md` named 5 MB as the refusal limit; the code says 50 MB.)
 
 **When a backup fails** (2.19.2). The card says in words where it stopped ("Drive'a yazma başlatılırken", "Drive'a yazılırken", "Geri okunurken", …)
 and shows for the administrator one line "Ayrıntı: kod · adım · http · …". The record in `tabloDurum/yedek` (`docs/VERITABANI.md` §8.5) holds the
@@ -270,7 +270,7 @@ and a strip at the top says **Bakım**. Reading works.
 |---|---|
 | Database writes per day (the program's own ceiling) | 18,000; the count starts again at 00:00 UTC (03:00 Istanbul) |
 | Sign-in session | at most 12 hours; ends after 2 idle hours |
-| Backup size | 5 MB |
+| Backup size | 50 MB (refused above; the single-piece fallback only up to 5 MB, §4) |
 | Model questions | limited per person per minute and per day (`hizmet/aktarici/koruma.mjs`) |
 
 ## 8. Settings and secrets
