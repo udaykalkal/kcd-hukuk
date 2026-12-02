@@ -135,7 +135,7 @@
   --on-accent: light-dark(#FFFFFF, #000000);   /* text on the one primary button */
   --fill: light-dark(rgba(118, 118, 128, .12), rgba(118, 118, 128, .24));         /* Apple's tertiary system fill: a quiet button, a field, a segmented track */
   --tint: color-mix(in srgb, var(--accent-fill) 12%, transparent);   /* a secondary button: the accent's text on its own 12 % tint */
-  --tint-hover: color-mix(in srgb, var(--accent-fill) 20%, transparent);
+  --tint-hover: color-mix(in srgb, var(--accent-fill) 14%, transparent); /* 20 % failed 4.5:1 in Lagün and Zümrüt light and Alacakaranlık dark (19-F2-04) */
   --fill-hover: light-dark(rgba(118, 118, 128, .18), rgba(118, 118, 128, .34));
   --lift: 0 1px 3px light-dark(rgba(0, 0, 0, .16), rgba(0, 0, 0, .5)), 0 0 0 .5px light-dark(rgba(0, 0, 0, .05), rgba(255, 255, 255, .06));   /* the chosen segment, the switch knob */
   --on-fill: #FFFFFF;   /* the glyph on a bright system-colour tile (icon tiles of the lists), white in light and dark as on Apple's */

@@ -82,5 +82,9 @@
 
 /* 19-UB-05: the one legend of the colour rails (kind), drawn once above the agenda */
 .bg-aciklama { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-2); padding: 0; font-size: var(--fs-13); color: var(--ink-3); }
+.bg-aciklama-alt { margin: var(--s-3) 0 0; }
 .bg-aciklama li { display: inline-flex; align-items: center; gap: var(--s-2); }
 .bg-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--ton); flex: none; }
+
+/* 19-F2-05: the greeting has no second line any more: its title sits level with the avatar */
+.bugun .page-h { align-items: center; }

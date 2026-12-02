@@ -216,3 +216,6 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 
 .ayar-alt-t { font-size: var(--fs-14); font-weight: var(--w-600); margin: 0; }
 
+
+/* 19-F2-03: in Ayarlar every state is also said in words (a capsule, a line), so a row carries no coloured rail */
+.ayar .set-body .ls-cubuk { background: transparent; }

@@ -1,5 +1,6 @@
 import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
+import { SenaryoMenusu } from "./SenaryoMenusu";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { yillikVergiTablosu, tarifeDegeri } from "../../../servis/resmiGirdi";
 import { aylikUcretler, kidemTavaniGunde, resmiGirdiKur, ucretDonemi } from "../../../servis/resmiGirdi";
@@ -203,8 +204,9 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
           <OnayIsareti id={tanim.id} baslik="Ofis, çalışılmış bir örnekle doğrulayana kadar bu işaret kalır" />
         </div>
         <span className="small muted">{tanim.grup}</span>
-      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,dokunuldu,yil,kaynaklar })}>İki senaryoyu karşılaştır</button>}
+      <span className="grow" />
       <HesapGecisi sonuca/>
+      {!senaryo.acik && <SenaryoMenusu onBaslat={() => senaryo.baslat({ girdi,dokunuldu,yil,kaynaklar })} />}
       </div>
       {aktar?.eskiSonuc ? <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Aşağıdaki sonuç bugünkü tablolarla hesaplandı; kayıt değişmedi.</p> : null}
       {tabloSatiri.length > 0 ? (

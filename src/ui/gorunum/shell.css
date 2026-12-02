@@ -142,5 +142,11 @@
 /* the strips above every page: maintenance, and today's failed backup */
 .ust-serit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 4px var(--page-x) 0; padding: 8px 12px; border-radius: var(--r-field); font-size: var(--fs-13); color: var(--ink); }
 .ust-serit.bakim { background: var(--warn-wash); }
-.ust-serit.hata { background: var(--bad-wash); }
+.ust-serit.hata { background: none; color: var(--ink-3); padding: 0 12px; margin: 0 var(--page-x); font-size: var(--fs-13); }
+.ust-serit.hata a { color: var(--ink-2); }
 .ust-serit a { font-weight: 600; text-decoration: underline; }
+
+/* 19-AS-03: the page is never wider than the window: nothing in the shell may push its own edge out (guard journey at 1440, 1680, 2000) */
+.app { max-width: 100%; overflow: hidden; }
+.shell-main > * { min-width: 0; max-width: 100%; }
+.ust-serit { box-sizing: border-box; }

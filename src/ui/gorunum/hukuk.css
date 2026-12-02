@@ -4,7 +4,7 @@
 .hk-indeks > .lk + .lk { margin-top: 0; }
 
 .hk-sayfa { display: grid; gap: var(--s-4); }
-.hk-ust { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-3); }
+.hk-ust { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); }
 .hk-baslik { margin: 0; font-size: var(--fs-20); font-weight: var(--w-600); }
 
 .hk-tablolar { display: grid; gap: var(--s-1); }

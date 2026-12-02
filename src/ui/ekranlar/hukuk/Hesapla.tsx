@@ -1,5 +1,6 @@
 import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
+import { SenaryoMenusu } from "./SenaryoMenusu";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { BILIRKISI_KAYNAK, BILIRKISI_MERCILERI } from "../../../servis/hesapla";
 import { RakamlariGuncelle } from "./RakamlariGuncelle";
@@ -153,8 +154,9 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
         <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
         <div className="hg-baslik"><h3 className="hk-baslik">{baslik}</h3><OnayIsareti id={arac} /></div>
         <span className="small muted">{hesapGrubu(arac)}</span>
-      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,donem,kaynaklar })}>İki senaryoyu karşılaştır</button>}
+      <span className="grow" />
       <HesapGecisi sonuca/>
+      {!senaryo.acik && <SenaryoMenusu onBaslat={() => senaryo.baslat({ girdi,donem,kaynaklar })} />}
       </div>
       <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
         {resmi ? <p className="small"><a href={BILIRKISI_KAYNAK} target="_blank" rel="noopener">Bilirkişilik Asgari Ücret Tarifesi (2026)</a>{/* yil-izinli: the link names the published 2026 tariff it points to */} · <button type="button" className="btn link" onClick={onTablolar}>Resmî tabloları aç</button></p> : durum.tablolar.map((t) =>

@@ -58,7 +58,7 @@ export function RolPenceresi({ rol, gruplar, onKaydet, onSil, onKapat, calisiyor
         <span className="small" id="rol-efor-ad">Ayrıntı düzeyi</span>
         <Segment etiket="Ayrıntı düzeyi" tur="secim" secenekler={ROL_EFOR_SIRASI.map((x) => ({ id: x, ad: ROL_EFOR_ADI[x] }))} deger={efor} onDegis={(v) => setEfor(v as RolEfor)} />
         <span className="small" id="rol-modeller-ad">Modeller · sırayla denenir</span>
-        {adaylar.length === 0 ? <BosAlan metin="Henüz model yok. Aşağıdan bir model ekleyin." boyut="satir" /> : (
+        {adaylar.length === 0 ? <BosAlan metin="Henüz model yok." boyut="satir" /> : (
           <ol className="rol-adaylar" aria-labelledby="rol-modeller-ad">
             {adaylar.map((a, i) => (
               <li key={adayAnahtari(a)} draggable onDragStart={() => setSurukle(i)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => birak(e, i)} onDragEnd={() => setSurukle(null)} className={`rol-aday${surukle === i ? " tasiniyor" : ""}`}>
@@ -110,7 +110,7 @@ export function RollerKarti({ gruplar }: { gruplar: readonly ModelGrubu[] }) {
   return (
     <>
       <ListeKarti baslik="Roller" etiket="Roller" yalnizYonetici bilgi={ofisVar ? <button type="button" className="btn sm" onClick={() => setAcik({ rol: null })}>Rol ekle</button> : undefined}>
-        {roller.length === 0 ? <BosAlan metin="Henüz rol yok. “Hızlı”, “Ayrıntılı” gibi adlar verin; avukatlar Asistan’da yalnız bu adları görür." boyut="satir" /> : null}
+        {roller.length === 0 ? <BosAlan metin="Henüz rol yok." boyut="satir" /> : null}
         {roller.map((r) => (
           <ListeSatiri key={r.id} sinif="ay-model" ton="accent" baslik={r.ad} alt={`${ROL_EFOR_ADI[r.varsayilanEfor]} · ${r.adaylar.map((a) => modelAdi(undefined, a.model)).join(" → ")}`} sag={<Kapsul ton={rolUcreti(r) === "Ücretsiz" ? "tas" : "kiremit"}>{rolUcreti(r)}</Kapsul>} onClick={() => setAcik({ rol: r })} />
         ))}

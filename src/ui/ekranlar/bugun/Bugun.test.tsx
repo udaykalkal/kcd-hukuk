@@ -57,7 +57,8 @@ describe("Bugün", () => {
     const t = await hazir();
     ac(t);
     expect(await screen.findByText(/Günaydın, Ayşe/)).toBeTruthy();
-    expect(screen.getByText("Pazartesi 23 Kasım")).toBeTruthy();
+    // 19-F2-05 (point 9): the date is said once, in the day card (the greeting line no longer repeats it)
+    expect(screen.queryByText("Pazartesi 23 Kasım")).toBeNull();
     // a card with no value is not drawn: an empty office has no card row
     for (const ad of ["Bugün", "Bu hafta", "Süre · 14 gün", "Gecikmiş iş"]) expect(screen.queryByRole("button", { name: new RegExp(`^${ad}`) })).toBeNull();
     expect(screen.getByText("Önümüzdeki iki haftada iş yok.")).toBeTruthy();
@@ -131,7 +132,8 @@ describe("Bugün", () => {
     expect(screen.getByRole("button", { name: /^Bu hafta/ }).textContent).toBe("Bu hafta2 iş2 duruşma");
     expect((document.querySelector(".rk") as HTMLElement).textContent).not.toMatch(/kayıt/);
     // the line under the greeting
-    expect(screen.getByText("Pazartesi 23 Kasım · 2 duruşma bugün")).toBeTruthy();
+    // 19-F2-05 (point 9): the counts and the date are in the tiles and the day cards, not said again under the greeting
+    expect(screen.queryByText("Pazartesi 23 Kasım · 2 duruşma bugün")).toBeNull();
   });
 
   it("an old hearing with no result is a folded one-line notice; 'Göster' unfolds the rows with 'Sonucu gir' and 'Tamam'", async () => {
@@ -304,15 +306,14 @@ describe("Bugün", () => {
     expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-sure");
   });
 
-  it("19-UB-05: the kind rail has one legend above the agenda, naming only the kinds on the page", async () => {
+  it("19-F2-05 (point 9): no legend of the rail colours; each row's capsule already names its kind", async () => {
     const t = await hazir();
     await t.oturum.komut("gorevEkle", { komutId: "g9", is: "Cevap dilekçesini hazırla", dosya: "D-0001", son: "2026-11-24" });
     ac(t);
-    const lejant = await screen.findByRole("list", { name: "Renklerin anlamı" });
-    const adlar = within(lejant).getAllByRole("listitem").map((x) => x.textContent);
-    expect(adlar).toContain("Görev");
-    expect(new Set(adlar).size).toBe(adlar.length);
-    expect(screen.getAllByRole("list", { name: "Renklerin anlamı" })).toHaveLength(1);
+    const satir = await screen.findByText("Cevap dilekçesini hazırla");
+    expect(screen.queryByRole("list", { name: "Renklerin anlamı" })).toBeNull();
+    // the capsule names the kind, so the row carries no coloured rail that says it again
+    expect(satir.closest("li")?.className).toContain("ls-serit-yok");
   });
 
   it("19-UB-02: a court's decisions of the day are one line that opens on a press", async () => {
