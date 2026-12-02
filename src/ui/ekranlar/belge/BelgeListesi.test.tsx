@@ -208,7 +208,7 @@ describe("Belgeler", () => {
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     fireEvent.click(satir("Cevap").querySelector("button.ls-ana") as HTMLElement);
     const pano = await screen.findByRole("dialog", { name: "Cevap" });
-    expect(pano.querySelector("dl.kv")?.textContent).toContain("Dosya adı");
+    expect(pano.querySelector("dl.kv")?.textContent).toContain("Dosya"); // 19-F1 point 9: no "Dosya adı" row repeating the title
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Cevap" })).toBeNull();
   });

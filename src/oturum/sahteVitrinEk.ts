@@ -63,6 +63,8 @@ export const VITRIN_EK: Katman = {
     ],
     "BELGE KAYITLARI": [ // katman: baslik-degil
       { "KCD NO": "B-0101", "DOSYA NO": "D-0001", "AD": "Cevap dilekçesi taslağı", "TÜR": "Dilekçe", "DURUM": "Taslak", "GÖNDERİM TARİHİ": "@-2", "KANAL": "UYAP" }, // katman: baslik-degil
+      // a saved paper with a Drive file (the one in D-0007's folder), so the preview window of the Belgeler page can be looked at
+      { "KCD NO": "B-0103", "DOSYA NO": "D-0007", "AD": "Bilirkişi raporu özeti v1", "TÜR": "Rapor", "BELGE": "sahteD7Bilirkisi", "DURUM": "Taslak", "KİM": "AY", "NE ZAMAN": "@-3" }, // katman: baslik-degil
       { "KCD NO": "B-0102", "DOSYA NO": "D-0003", "AD": "Delil listesi", "TÜR": "Dilekçe", "DURUM": "Sunuldu", "GÖNDERİM TARİHİ": "@-8", "KANAL": "UYAP" }, // katman: baslik-degil
     ],
   },

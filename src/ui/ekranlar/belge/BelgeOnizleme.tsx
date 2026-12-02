@@ -81,12 +81,10 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatir
       <dl className="kv ba-bilgi">
         <dt>Dosya</dt>
         <dd>{[satir.dosyaEtiketi, satir.muvekkil].filter(Boolean).join(" · ")}</dd>
-        {satir.surum ? (<><dt>Sürüm</dt><dd>v{satir.surum}</dd></>) : null}
+        {satir.surum && satir.durum !== "Taslak" ? (<><dt>Sürüm</dt><dd>v{satir.surum}</dd></>) : null}
         {gun ? (<><dt>Tarih</dt><dd>{gun}</dd></>) : null}
         {satir.tur ? (<><dt>Tür</dt><dd>{satir.tur}</dd></>) : null}
         {satir.kim ? (<><dt>Yazan</dt><dd><KisiEtiketi kisi={satir.kim} boyut="sm" /></dd></>) : null}
-        <dt>Dosya adı</dt>
-        <dd className="small muted">{satir.ad}</dd>
       </dl>
       <div className="ba-sayfa" aria-label="İlk sayfa">
         {sayfa.durum === "okunuyor" ? <p className="small muted" role="status">İlk sayfa okunuyor…</p> : null}
