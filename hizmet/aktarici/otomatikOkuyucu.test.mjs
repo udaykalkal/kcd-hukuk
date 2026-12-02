@@ -76,7 +76,7 @@ test("20-S-02: a member never receives candidates; the source ids carry no year;
   assert.deepEqual(yonetici.adresiEksik, []);
   // in January 2027 the listed addresses are those of 2026: the status says so, and the readers propose nothing for pages of the old year
   const yeni = await kontrol(kaynaklar(), Date.parse("2027-01-15T08:00:00Z"));
-  assert.deepEqual(yeni.durum.adresiEksik.map((x) => x.tablo).sort(), ["belge-arabuluculuk", "belge-bilirkisi", "belge-damga", "belge-kidem", "belge-veraset"]);
+  assert.deepEqual(yeni.durum.adresiEksik.map((x) => x.tablo).sort(), ["belge-arabuluculuk", "belge-bilirkisi", "belge-damga", "belge-kidem", "belge-tanik", "belge-veraset"]);
   assert.deepEqual(yeni.durum.adaylar.filter((x) => x.kaynak !== "belge-kidem"), []);
   assert.deepEqual(adresiEksikKaynaklar(2026), []);
 });

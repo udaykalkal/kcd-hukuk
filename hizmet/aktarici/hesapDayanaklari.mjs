@@ -53,11 +53,13 @@ const TARIFE_KAYNAKLARI = [
   { id: "arabuluculuk", ad: "Adalet Bakanlığı · arabuluculuk tarifesi", gruplar: [usul], okuyucu: arabuluculukOnerileri,
     izle: [{ yil: 2026, adres: "https://adb.adalet.gov.tr/Resimler/SayfaDokuman/202512261346231902026%20Y%C4%B1l%C4%B1%20Arabuluculuk%20Asgari%20%C3%9Ccret%20Tarifesi.pdf" }], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
     oku: { tur: "gazete", adresler: [{ yil: 2026, adres: "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-3.htm" }] } }, // yil-izinli: the address of a published notice (RG 26.12.2025), which is how the document is identified
+  { id: "tanik", ad: "Adalet Bakanlığı · tanıklık ücret tarifesi", gruplar: [usul], okuyucu: tanikOnerileri,
+    oku: { tur: "gazete", adresler: [{ yil: 2026, adres: "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-5.htm" }] } }, // yil-izinli: the address of a published notice (RG 26.12.2025), which is how the document is identified
   { id: "spk-kar-payi", ad: "SPK · Kâr Payı Rehberi", gruplar: [ticaret], izle: [{ yil: null, adres: "https://spk.gov.tr/data/61e36c231b41c61270320816/859e4db6594df9526ad7142bdd5d9c02.pdf" }] },
 ];
 /** The newest listed address of a source (the one with the latest year), as `{ yil, adres }`. */
 const enYeni = (liste) => [...(liste ?? [])].sort((x, y) => (y.yil ?? 0) - (x.yil ?? 0))[0] ?? null;
-const tariffDocuments = TARIFE_KAYNAKLARI.map((k) => ({ tablo: "belge-" + k.id, ad: k.ad, gruplar: k.gruplar, adres: enYeni(k.izle).adres }));
+const tariffDocuments = TARIFE_KAYNAKLARI.filter((k) => k.izle).map((k) => ({ tablo: "belge-" + k.id, ad: k.ad, gruplar: k.gruplar, adres: enYeni(k.izle).adres }));
 /** The laws the calculators and deadlines rest on, for the gazette index match (20-S-06). */
 export const IZLENEN_KANUNLAR = laws.map(([file, ad]) => ({ no: file.split(".").at(-1), ad }));
 export const DAYANAKLAR = [...lawDocuments, ...tariffDocuments];
@@ -335,6 +337,28 @@ export function bilirkisiOnerileri(metin, adres, yil) {
   return [{ tablo: "bilirkisi", satir: { a: `Özel hukuk tüzel kişisi | ${yil}-01-01 – ${yil}-12-31 | RG ${bas.gun} / ${bas.sayi}`, b }, kaynakMetni: m[0], kaynakAdresi: adres }];
 }
 
+/**
+ * The witness-fee tariff of the year, from the notice's own page (article 4: the daily lower and upper fee, quoted exactly) for the
+ * two values of the program's table. Read only when the page is that year's tariff (title) and says on which day it starts (its
+ * "yürürlük" article, any day of that year); the rows are dated from that day to the end of the year. A sentence that is not there once,
+ * whole, with a lower limit above zero and not above the upper one, gives no row. Nothing else is read.
+ * The notice is issued under CMK m.61 (criminal procedure); whether the same figures are the civil courts' (HMK m.265) is a lawyer's call.
+ */
+export function tanikOnerileri(metin, adres, yil) {
+  const duz = String(metin ?? "").replace(/\s+/g, " ");
+  if (!duz.toLocaleUpperCase("tr-TR").includes(`${yil} YILI TANIKLIK ÜCRET TARİFESİ`)) return [];
+  const bas = tekEslesme(duz, "Bu Tarife (\\d{1,2})/(\\d{1,2})/(\\d{4}) tarihinde yürürlüğe girer\\.");
+  const baslangic = bas && Number(bas[3]) === yil ? gunMu(bas[1].padStart(2, "0"), bas[2].padStart(2, "0"), bas[3]) : null;
+  const tutar = "(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+,\\d{2})";
+  const m = tekEslesme(duz, `Tanığa, tanıklık nedeniyle kaybettiği zamanla orantılı olarak günlük ${tutar} ilâ ${tutar} Türk Lirasına kadar ücret ödenir\\.`);
+  const alt = m ? tlSayi(m[1]) : null, ust = m ? tlSayi(m[2]) : null;
+  if (!baslangic || !m || alt === null || ust === null || !(alt > 0) || alt > ust) return [];
+  return [["Günlük ücret · alt sınır", alt], ["Günlük ücret · üst sınır", ust]].map(([ad, b]) => ({
+    tablo: "tanik-ucreti", satir: { a: yeniSatirAdi("tanik-ucreti", ad, baslangic, `${yil}-12-31`), b }, kaynakMetni: m[0], kaynakAdresi: adres,
+    neAnlama: "Tanıklık ücret tarifesi yayımlandı (CMK m.61); hukuk davalarında uygulanacak tutarı avukat onaylar",
+  }));
+}
+
 /** The tariff source of a source id (`belge-<id>`), or null. */
 const tarifeKaynagi = (tablo) => TARIFE_KAYNAKLARI.find((k) => "belge-" + k.id === tablo) ?? null;
 
@@ -366,8 +390,8 @@ export const adayAnahtari = (a) => `aday|${a.tablo}|${a.satir.a}|${a.satir.b}`;
  */
 export async function metindenOneriler(tablo, getir, yil, kaynaklar = DAYANAKLAR) {
   const doc = kaynaklar.find((d) => d.tablo === tablo);
-  if (!doc) return { ok: false, kod: "kaynak_yok" };
   const k = tarifeKaynagi(tablo);
+  if (!doc && !k?.oku) return { ok: false, kod: "kaynak_yok" };
   const oku = k?.okuyucu, adres = enYeni(k?.oku?.adresler);
   if (!oku || !adres) return { ok: true, satirlar: [] };
   const okuYili = Math.max(adres.yil ?? 0, yil);
@@ -450,7 +474,7 @@ export const TABLO_IZLEME = {
   "arabuluculuk-dilim": { kaynak: "belge-arabuluculuk", ne: "two minimum figures proposed from the gazette notice (reader); the brackets are manual", durum: "izleniyor" },
   "harclar": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Harçlar Kanunu Genel Tebliği); figures by hand", durum: "ilan" },
   "gider-avansi": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Gider Avansı Tarifesi); figures by hand", durum: "ilan" },
-  "tanik-ucreti": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Tanıklık Ücret Tarifesi); figures by hand", durum: "ilan" },
+  "tanik-ucreti": { kaynak: "belge-tanik", ne: "two figures proposed from the gazette notice (reader), when the index announces it; for a lawyer to approve (the notice is issued under CMK m.61)", durum: "izleniyor" },
   "damga-vergisi": { kaynak: "belge-damga", ne: "announced by the gazette index (Damga Vergisi Kanunu Genel Tebliği); figures by hand", durum: "ilan" },
   "icra-harclari": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Harçlar Kanunu Genel Tebliği); figures by hand", durum: "ilan" },
   "gecikme-zammi": { kaynak: null, ne: "manual: no source", durum: "elle" },
