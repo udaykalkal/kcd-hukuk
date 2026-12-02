@@ -1,5 +1,5 @@
 import { Tablo } from "./Tablo";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 export interface CubukVeri {
   id: string;
@@ -37,11 +37,29 @@ const sar = (s: string, n: number): string[] => {
 export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec, enFazla, toplamMetni }: { ad: string; ozet: string; veri: readonly CubukVeri[]; yon: "dikey" | "yatay"; buAdi?: string; oncekiAdi?: string; onSec?: (id: string) => void; enFazla?: number; toplamMetni?: (deger: number) => string }) {
   const [tablo, setTablo] = useState(false);
   const [ipucu, setIpucu] = useState<number | null>(null);
+  // 19-F2-01: a vertical chart shows only the most recent bars that FIT its box (never a hidden sideways scroll); older ones
+  // are reached with "Önceki aylar". `geri` counts bars paged back from the newest.
+  const kap = useRef<HTMLDivElement>(null);
+  const [genislik, setGenislik] = useState(0);
+  const [geri, setGeri] = useState(0);
+  useLayoutEffect(() => {
+    const el = kap.current;
+    if (!el) return;
+    const olc = () => setGenislik(el.clientWidth);
+    olc();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(olc);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // with `enFazla` the chart keeps that many bars (in the given order) and one last bar sums the rest; the table lists everything
   const kes = enFazla !== undefined && toplamMetni !== undefined && tumVeri.length > enFazla + 1;
   const kalan = kes ? tumVeri.slice(enFazla) : [];
   const kisa: readonly CubukVeri[] = kes ? [...tumVeri.slice(0, enFazla), { id: DIGER_ID, etiket: `Diğer (${kalan.length} kalem)`, deger: kalan.reduce((t, v) => t + Math.max(0, v.deger), 0), metin: toplamMetni(kalan.reduce((t, v) => t + v.deger, 0)) }] : tumVeri;
-  const veri = tablo ? tumVeri : kisa;
+  const sigar = yon === "dikey" && !tablo && genislik > 0 ? Math.max(3, Math.floor((genislik - DIKEY.sol * 2) / DIKEY.grup)) : Infinity;
+  const gizli = Math.max(0, kisa.length - sigar);
+  const geriSinir = Math.min(geri, gizli);
+  const veri = tablo ? tumVeri : gizli > 0 ? kisa.slice(gizli - geriSinir, kisa.length - geriSinir) : kisa;
   const enCok = Math.max(1, ...veri.flatMap((v) => [v.deger, v.onceki?.deger ?? 0]));
   const boy = (d: number, tam: number): number => (d <= 0 ? 0 : Math.max(3, Math.round((d / enCok) * tam)));
   // the controls are real buttons laid over the graphic, outside the role="img" drawing (2.17): the picture is one image for a
@@ -67,7 +85,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
   const vh = DIKEY.yukseklik + DIKEY.alt + DIKEY.ust;
 
   return (
-    <div className="cb">
+    <div className="cb" ref={kap}>
       <div className="cb-ust">
         {onceki && !tablo ? (
           <span className="small muted cb-aciklama">
@@ -75,6 +93,12 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
           </span>
         ) : null}
         <span className="grow" />
+        {!tablo && gizli > 0 ? (
+          <>
+            {geriSinir < gizli ? <button type="button" className="btn ghost sm" onClick={() => { setIpucu(null); setGeri(Math.min(gizli, geriSinir + sigar)); }}>‹ Önceki aylar</button> : null}
+            {geriSinir > 0 ? <button type="button" className="btn ghost sm" onClick={() => { setIpucu(null); setGeri(Math.max(0, geriSinir - sigar)); }}>Sonraki aylar ›</button> : null}
+          </>
+        ) : null}
         <button type="button" className="btn sm" onClick={() => setTablo(!tablo)}>{tablo ? "Grafik olarak göster" : "Tablo olarak göster"}</button>
       </div>
       {tablo ? (
