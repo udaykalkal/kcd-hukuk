@@ -175,11 +175,11 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string
   return {
     async durum() {
       const r = await cagir("GET", "/durum");
-      return r.ok ? tamam(((r.deger as { kaynaklar?: KaynakDurumu[] }).kaynaklar ?? []) as KaynakDurumu[]) : r;
+      return r.ok ? tamam(((r.deger as { kaynaklar?: KaynakDurumu[] } | null)?.kaynaklar ?? []) as KaynakDurumu[]) : r;
     },
     async ara(i) {
       const r = await cagir("GET", `/ara${sorgu({ q: i.q, kaynak: i.kaynak?.join(","), mahkeme: i.mahkeme, yil_bas: i.yilBas, yil_son: i.yilSon, limit: i.limit, atla: i.atla })}`, undefined, i.sinyal);
-      return r.ok ? tamam(((r.deger as { sonuclar?: KararOzeti[] }).sonuclar ?? []).map(ozetiTemizle)) : r;
+      return r.ok ? tamam(((r.deger as { sonuclar?: KararOzeti[] } | null)?.sonuclar ?? []).map(ozetiTemizle)) : r;
     },
     async karar(kimlik) {
       const r = await cagir("GET", `/karar${sorgu({ kimlik })}`);
@@ -197,7 +197,7 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string
     },
     async kaynaklar() {
       const r = await cagir("GET", "/kaynaklar");
-      return r.ok ? tamam(((r.deger as { kaynaklar?: KaynakOzeti[] }).kaynaklar ?? []) as KaynakOzeti[]) : r;
+      return r.ok ? tamam(((r.deger as { kaynaklar?: KaynakOzeti[] } | null)?.kaynaklar ?? []) as KaynakOzeti[]) : r;
     },
     async kararOnizle(g) {
       const r = await cagir("POST", "/karar?onizle=1", istek(g)); // katman: baslik-degil
