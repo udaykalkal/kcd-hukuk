@@ -87,7 +87,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
   return (
     <div className="cb" ref={kap}>
       <div className="cb-ust">
-        {onceki && !tablo ? (
+        {onceki && !tablo && veri.some((v) => (v.onceki?.deger ?? 0) > 0) ? (
           <span className="small muted cb-aciklama">
             <span className="cb-anahtar cb-bu" aria-hidden="true" /> {buAdi ?? "Bu dönem"} <span className="cb-anahtar cb-onceki" aria-hidden="true" /> {oncekiAdi ?? "Bir yıl önce"}
           </span>
@@ -99,7 +99,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
             {geriSinir > 0 ? <button type="button" className="btn ghost sm" onClick={() => { setIpucu(null); setGeri(Math.max(0, geriSinir - sigar)); }}>Sonraki aylar ›</button> : null}
           </>
         ) : null}
-        <button type="button" className="btn sm" onClick={() => setTablo(!tablo)}>{tablo ? "Grafik olarak göster" : "Tablo olarak göster"}</button>
+        <button type="button" className="btn link sm" onClick={() => setTablo(!tablo)}>{tablo ? "Grafik olarak göster" : "Tablo olarak göster"}</button>
       </div>
       {tablo ? (
         <div className="cb-tablo">

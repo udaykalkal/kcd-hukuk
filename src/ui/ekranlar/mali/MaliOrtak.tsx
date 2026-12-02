@@ -8,7 +8,6 @@ import { csvMetni } from "../../../cekirdek/csv";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { gelirOkundu, maliGirdisi } from "../../../oturum/maliPano";
 import { Pencere, SayfaliListe, TarihAlani } from "../../ds";
-import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
@@ -75,7 +74,7 @@ export const MaliFiltre = ({ girdi, durum, guncelle, ek }: { girdi: MaliGirdi | 
 export function DonemSecici({ durum, guncelle }: { durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void }) {
   return (
     <>
-      <select className="select sm" aria-label="Dönem" value={durum.donem} onChange={(e) => guncelle({ donem: e.target.value as DonemId })}>
+      <select className="select sm" aria-label="Dönem" title="Tutarlar bu ekranda kalır, modele gitmez." value={durum.donem} onChange={(e) => guncelle({ donem: e.target.value as DonemId })}>
         {DONEMLER.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
       </select>
       {durum.donem === "aralik" ? (
@@ -167,7 +166,3 @@ export function SatirlarPenceresi({ baslik, secim, girdi, secenek, onKapat }: { 
   );
 }
 
-/** The small lock that says amounts stay on this screen; beside the period select, once per tab. */
-export function MaliKilit() {
-  return <span className="mali-kilit" role="img" title="Tutarlar bu ekranda kalır, modele gitmez." aria-label="Tutarlar bu ekranda kalır, modele gitmez."><Ikon ad="lock" sm /></span>;
-}
