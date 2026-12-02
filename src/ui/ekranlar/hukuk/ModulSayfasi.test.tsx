@@ -38,11 +38,11 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
   it("every calculator is a row of its field of law with the office-confirmation capsule", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    const usul = await screen.findByRole("region", { name: "Usul ve genel" });
+    const usul = await screen.findByRole("rowgroup", { name: "Usul ve genel" });
     for (const ad of ["Faiz", "Harçlar", "Gider avansı", "Vekâlet ücreti", "Karşı vekâlet ücreti", "Tanık ücreti", "Damga vergisi", "Kamu alacağında gecikme zammı"]) {
       expect(within(usul).getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
-    const icra = screen.getByRole("region", { name: "İcra ve iflas" });
+    const icra = screen.getByRole("rowgroup", { name: "İcra ve iflas" });
     for (const ad of ["İcra dosya hesabı", "İcra vekâlet ücreti", "Tahsil harcı", "Nafaka ve kira takibi", "İhale teminatı ve bedeli", "Sıra cetveli"]) {
       expect(within(icra).getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
@@ -56,7 +56,7 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     fireEvent.change(screen.getByLabelText("Dava ya da hüküm değeri"), { target: { value: "100.000" } });
     expect(await screen.findByText(/Harçlar tarifesi.*girilmedi · yönetici girer/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Resmî tablolar/ }));
-    expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Resmî tablolar/, selected: true })).toBeTruthy();
   });
 
   it("with its table entered, the damga vergisi is worked line by line with the rule, and the empty case waits quietly", async () => {
@@ -98,6 +98,6 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Çıkar" })[1] as HTMLElement);
     expect(screen.queryByLabelText("Ara ödemeler 2. kalem Tarih")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
-    expect(await screen.findByRole("region", { name: "İcra ve iflas" })).toBeTruthy();
+    expect(await screen.findByRole("rowgroup", { name: "İcra ve iflas" })).toBeTruthy();
   });
 });

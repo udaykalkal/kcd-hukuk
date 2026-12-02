@@ -34,7 +34,7 @@ describe("Resmî tablolar, saved", () => {
   it("19-F2-05 (point 9): with nothing entered the head line says so once; no row repeats it", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     expect(await screen.findByText(/tablo girilmedi/)).toBeTruthy();
     expect(screen.queryAllByText("Girilmedi")).toHaveLength(0);
   });
@@ -42,21 +42,21 @@ describe("Resmî tablolar, saved", () => {
   it("19-F2-03: a table row carries no coloured rail; its capsule says the state", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     const satir = (await screen.findByRole("button", { name: "Gecikme zammı" })).closest("li");
     expect(satir?.className).toContain("ls-serit-yok");
   });
 
   it("not connected: the values stay on the page, as before", async () => {
     ac(sahteOturum());
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     expect(screen.getByText(/bu bilgisayarda kalır/)).toBeTruthy();
   });
 
   it("20-UB-05 (replaces the old row window): a row is saved from the one editor, marked current, and shows its history", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Gecikme zammı" }));
     const acik = await screen.findByRole("dialog", { name: "Gecikme zammı" });
     expect(within(acik).queryByRole("button", { name: /Güncel olarak işaretle|Geçmiş/ })).toBeNull();
@@ -83,7 +83,7 @@ describe("Resmî tablolar, saved", () => {
   it("a rate that is not one stays in the form and nothing is written", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Yasal faiz" }));
     const f = within(await screen.findByRole("dialog", { name: "Yasal faiz" })).getByRole("form", { name: "Yeni dönem ekle" });
     fireEvent.change(within(f).getByLabelText("Yürürlük günü"), { target: { value: "01.01.2026" } });
@@ -96,7 +96,7 @@ describe("Resmî tablolar, saved", () => {
   it("20-UB-08: a lawyer who is not an administrator sees the tables and their states only: no row opens an editor, nothing about proposals", async () => {
     const t = await hazir(false);
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     expect(await screen.findByText("Gecikme zammı")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Gecikme zammı" })).toBeNull();
     expect(screen.queryByText(/öneri bekliyor|Reddedilenler|Ayrıntı/)).toBeNull();

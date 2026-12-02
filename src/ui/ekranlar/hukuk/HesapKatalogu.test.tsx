@@ -47,7 +47,7 @@ describe("20-UB-03: the catalogue of the calculators", () => {
 
   it("only a calculator that waits for approval is marked; approved is not labelled, and a row opens its calculator", () => {
     const onAc = ac();
-    const bolum = screen.getByRole("region", { name: "İş hukuku" });
+    const bolum = screen.getByRole("rowgroup", { name: "İş hukuku" });
     expect(within(bolum).getAllByText("Ofis onayı bekliyor").length).toBeGreaterThan(0);
     expect(screen.queryByText(/Ofis onayladı/)).toBeNull();
     fireEvent.click(within(bolum).getByRole("button", { name: /^Kıdem tazminatı/ }));

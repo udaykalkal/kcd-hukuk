@@ -108,3 +108,12 @@
   .ia-yanda .ia-karar .ic-metin { overflow: auto; flex: 1; min-height: 0; }
 }
 
+
+/* ---------- 2.21-B: Hukuk (hukuk-hesapla.png) ---------- */
+.hk-indeks { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.hk-arac { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.hk-ara { flex: 1 1 320px; max-width: 560px; }
+.hk-bekleyen { margin: 0; }
+.hk-hesap-ad { all: unset; box-sizing: border-box; display: block; max-width: 100%; min-width: 0; cursor: pointer; border-radius: var(--r-ctl); }
+.hk-hesap-ad:focus-visible { box-shadow: var(--focus); }
+.hk-katalog .rozet { font-weight: var(--w-550); }

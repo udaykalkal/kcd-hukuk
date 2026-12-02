@@ -31,10 +31,10 @@ describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
   it("the index lists the calculators by field of law as rows", async () => {
     ac();
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    const is = await screen.findByRole("region", { name: "İş hukuku" });
+    const is = await screen.findByRole("rowgroup", { name: "İş hukuku" });
     expect(within(is).getByRole("button", { name: /Kıdem tazminatı/ })).toBeTruthy();
     expect(within(is).getByRole("button", { name: /Brütten nete bordro/ })).toBeTruthy();
-    const ceza = screen.getByRole("region", { name: "Ceza" });
+    const ceza = screen.getByRole("rowgroup", { name: "Ceza" });
     expect(within(ceza).getByRole("button", { name: /Cezanın belirlenmesi/ })).toBeTruthy();
     expect(within(ceza).getByRole("button", { name: /Ön ödeme/ })).toBeTruthy();
   });
@@ -60,7 +60,7 @@ describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
     fireEvent.change(screen.getByLabelText("Tazminat (ay)"), { target: { value: "3" } });
     expect(await screen.findByText(/Damga vergisi oranı.* girilmedi · yönetici girer/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Resmî tablolar/ }));
-    expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Resmî tablolar/, selected: true })).toBeTruthy();
   });
 
   it("severance: a termination day with no ceiling row names that day, not the current year", async () => {
@@ -83,7 +83,7 @@ describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
     fireEvent.change(screen.getByLabelText("Tazminat (ay)"), { target: { value: "5" } });
     expect(await screen.findByText(/en çok dört aylık ücret/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
-    expect(await screen.findByRole("region", { name: "İş hukuku" })).toBeTruthy();
+    expect(await screen.findByRole("rowgroup", { name: "İş hukuku" })).toBeTruthy();
   });
 
   it("ceza: the order of TCK 61 is worked from the words the lawyer types", async () => {

@@ -191,15 +191,32 @@ export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif, satir
               ))}
             </tr>
           </thead>
+          {parcalar ? (
+            // grouped: one body per group (named by its heading), so a group is a place of its own for a screen reader
+            (() => {
+              const bolumler: { g: TabloGrubu | null; satirlar: Parca[] }[] = [];
+              for (const p of parcalar) {
+                if (p.t === "g") bolumler.push({ g: p.g, satirlar: [p] });
+                else if (bolumler.length === 0 || (bolumler.length > 0 && bolumler[bolumler.length - 1]?.g === null)) (bolumler.length === 0 ? bolumler.push({ g: null, satirlar: [p] }) : bolumler[bolumler.length - 1]?.satirlar.push(p));
+                else bolumler[bolumler.length - 1]?.satirlar.push(p);
+              }
+              return bolumler.map((b, i) => (
+                <tbody key={b.g?.id ?? `bos-${i}`} {...(b.g ? { "aria-label": b.g.baslik } : {})}>
+                  {b.satirlar.map((p) => (p.t === "g" ? (
+                    <tr key={`grup-${p.g.id}`} className={`tablo-grup${p.g.sabit ? " tablo-grup-sabit" : ""}`}>
+                      <th scope="colgroup" colSpan={gorunen.length}>{p.g.baslik}<span className="tablo-grup-sayi"> · {(p.g.sayi ?? p.n).toLocaleString("tr-TR")}</span></th>
+                    </tr>
+                  ) : satirCiz(p.r)))}
+                </tbody>
+              ));
+            })()
+          ) : (
           <tbody ref={govde} onKeyDown={sanal.etkin ? sanal.tus : undefined}>
             {sanal.etkin ? <tr aria-hidden="true" data-bosluk="" className="tablo-bosluk" style={{ height: sanal.ust }}><td colSpan={gorunen.length} /></tr> : null}
-            {(parcalar ?? (sanal.etkin ? satirlar.slice(sanal.bas, sanal.son) : satirlar).map((r): Parca => ({ t: "s", r }))).map((p) => (p.t === "g" ? (
-              <tr key={`grup-${p.g.id}`} className={`tablo-grup${p.g.sabit ? " tablo-grup-sabit" : ""}`}>
-                <th scope="colgroup" colSpan={gorunen.length}>{p.g.baslik}<span className="tablo-grup-sayi"> · {(p.g.sayi ?? p.n).toLocaleString("tr-TR")}</span></th>
-              </tr>
-            ) : satirCiz(p.r)))}
+            {(sanal.etkin ? satirlar.slice(sanal.bas, sanal.son) : satirlar).map((r) => satirCiz(r))}
             {sanal.etkin ? <tr aria-hidden="true" data-bosluk="" className="tablo-bosluk" style={{ height: sanal.alt }}><td colSpan={gorunen.length} /></tr> : null}
           </tbody>
+          )}
         </table>
       </div>
     </div>

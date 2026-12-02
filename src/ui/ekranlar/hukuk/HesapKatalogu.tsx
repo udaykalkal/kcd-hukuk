@@ -1,7 +1,12 @@
 import { hesapKatalogu, type HesapTanimi } from "../../../alan/hesap/sorguKatalog";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { Ikon } from "../../app/Ikon";
-import { ListeKarti, ListeSatiri } from "../../ds";
+import { useState } from "react";
+import { Ikon, type IkonAd } from "../../app/Ikon";
+import { IkiSatir, Tablo, type TabloSutun } from "../../ds";
+import type { TintAilesi } from "../../ds";
+import { ofisOnayOku } from "../../../servis/ofisOnay";
+import { onaylandiMi } from "../../../servis/hesapSonuc";
+import { useOturumOpsiyonel } from "../../kancalar";
 import { OnayIsareti } from "./OnayIsareti";
 import { RakamlariGuncelle } from "./RakamlariGuncelle";
 
@@ -23,24 +28,79 @@ export function katalogGruplari(aranan: string): { ad: string; hesaplar: HesapTa
   return KATALOG_GRUPLARI.map((ad) => ({ ad, hesaplar: hepsi.filter((h) => h.grup === ad) })).filter((g) => g.hesaplar.length > 0);
 }
 
+/** The tile of each field of law: an icon and a tint, the same on every line of the field (`hukuk-hesapla.png`). */
+const ALAN_KUTUSU: Record<string, { ikon: IkonAd; ton: TintAilesi }> = {
+  Paketler: { ikon: "folder", ton: "purple" },
+  "Usul ve genel": { ikon: "file", ton: "grey" },
+  "İcra ve iflas": { ikon: "coins", ton: "orange" },
+  "İş hukuku": { ikon: "scale", ton: "blue" },
+  Ceza: { ikon: "ceza", ton: "purple" },
+  "Aile ve miras": { ikon: "users", ton: "pink" },
+  "Kira ve taşınmaz": { ikon: "building", ton: "teal" },
+  Tazminat: { ikon: "hesap", ton: "green" },
+  Ticaret: { ikon: "table", ton: "teal" },
+  "Vergi ve idare": { ikon: "receipt", ton: "grey" },
+};
+
 /**
- * Hukuk › Hesapla: ONE search box, then the calculators by field of law (the packages first). Only a calculator that still waits
- * for the office's approval is marked; approved is the normal state and carries no label. Nothing else stands before the first row.
+ * Hukuk › Hesapla (`hukuk-hesapla.png`): one search and the field filter, then ONE table of the calculators grouped by field of
+ * law (the packages first), a tinted tile per field. Only a calculator that still waits for the office's approval carries the
+ * small pill; the quiet count in the tool line says how many wait, so the column does not read as a wall.
  */
 export function HesapKatalogu({ aranan, onAra, gorunum, onAc }: { aranan: string; onAra: (v: string) => void; gorunum: readonly TabloGorunumu[] | null; onAc: (id: string) => void }) {
-  const gruplar = katalogGruplari(aranan);
+  const [alan, setAlan] = useState("");
+  const o = useOturumOpsiyonel();
+  const harita = ofisOnayOku(o?.magaza ?? null).harita;
+  const bekleyen = hesapKatalogu().filter((h) => !onaylandiMi(harita, h.id)).length;
+  const gruplar = katalogGruplari(aranan).filter((g) => alan === "" || g.ad === alan);
+  const satirlar = gruplar.flatMap((g) => g.hesaplar);
+  const sutunlar: readonly TabloSutun<HesapTanimi>[] = [
+    {
+      id: "hesap",
+      baslik: "Hesap",
+      satirBasi: true,
+      hucre: (h) => {
+        const k = ALAN_KUTUSU[h.grup] ?? { ikon: "hesap" as IkonAd, ton: "blue" as TintAilesi };
+        return (
+          <button type="button" className="hk-hesap-ad" onClick={() => onAc(h.id)}>
+            <IkiSatir baslik={h.ad} alt={h.ne} ikon={k.ikon} ton={k.ton} />
+          </button>
+        );
+      },
+    },
+    { id: "alan", baslik: "Alan", alta: true, hucre: (h) => (h.paket ? "Paket" : h.grup) },
+    { id: "durum", baslik: "Durum", hucre: (h) => <OnayIsareti id={h.id} sadeceBekleyen /> },
+  ];
   return (
     <div className="hk-indeks">
-      <div className="btn-row"><RakamlariGuncelle gorunum={gorunum ?? []} /></div>
-      <label className="field">Hesap ara<input className="input" type="search" value={aranan} onChange={(e) => onAra(e.target.value)} placeholder="Örn. SGK rücu, pay devri, kira" /></label>
+      <div className="hk-arac">
+        <label className="input-icon hk-ara">
+          <Ikon ad="search" />
+          <input className="input" type="search" aria-label="Hesap ara" value={aranan} onChange={(e) => onAra(e.target.value)} placeholder="Hesap ara: SGK rücu, pay devri, kira…" />
+        </label>
+        <select className="select sm" aria-label="Alan" value={alan} onChange={(e) => setAlan(e.target.value)}>
+          <option value="">Alan: Hepsi</option>
+          {KATALOG_GRUPLARI.map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <span className="grow" />
+        <span className="small muted">{satirlar.length} sonuç</span>
+        <RakamlariGuncelle gorunum={gorunum ?? []} />
+      </div>
+      {bekleyen > 0 ? <p className="small muted hk-bekleyen">{bekleyen} hesap ofis onayı bekliyor</p> : null}
       {aranan && gruplar.length === 0 ? <p role="status">Eşleşen hesap yok.</p> : null}
-      {gruplar.map((g) => (
-        <ListeKarti key={g.ad} baslik={g.ad} etiket={g.ad}>
-          {g.hesaplar.map((h) => (
-            <ListeSatiri key={h.id} ton="tas" sinif="ls-serit-yok" baslik={h.ad} alt={h.ne} sag={<><OnayIsareti id={h.id} sadeceBekleyen /><Ikon ad="chevR" sm /></>} onClick={() => onAc(h.id)} />
-          ))}
-        </ListeKarti>
-      ))}
+      {satirlar.length > 0 ? (
+        <Tablo
+          ad="hukuk-hesaplar"
+          etiket="Hesaplar"
+          sutunlar={sutunlar}
+          satirlar={satirlar}
+          anahtar={(h) => h.id}
+          satirAc={(h) => onAc(h.id)}
+          gruplar={gruplar.map((g) => ({ id: g.ad, baslik: g.ad }))}
+          grup={(h) => h.grup}
+          sinif="hk-katalog"
+        />
+      ) : null}
     </div>
   );
 }
