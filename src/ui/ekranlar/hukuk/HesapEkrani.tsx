@@ -63,7 +63,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const gun = bugunIsoYap(simdi);
   const [aktar] = useState(() => hesapAktarOku(h.id));
   useMemo(() => { if (aktar) hesapAktarSil(); }, [aktar]);
-  const [A, setA] = useState<Girdi>(() => ({ ui: { ...(aktar?.girdi ?? dosyadan.alanlar) }, listeler: { ...(aktar?.listeler ?? {}) } }));
+  const [A, setA] = useState<Girdi>(() => ({ ui: Object.fromEntries(Object.entries(aktar?.girdi ?? dosyadan.alanlar).map(([k, v]) => [k, v === "1" && h.alanlar.find((x) => x.ad === k)?.tur === "evet" ? "evet" : v])), listeler: { ...(aktar?.listeler ?? {}) } }));
   const [B, setB] = useState<Girdi | null>(null);
   const [etkin, setEtkin] = useState<"A" | "B">("A");
   const [kaynaklar, setKaynaklar] = useState<Record<string, string>>(() => (aktar ? {} : dosyadan.kaynaklar));
