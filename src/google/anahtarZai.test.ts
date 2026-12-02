@@ -62,8 +62,8 @@ describe("any provider (documented shapes, not observed)", () => {
   });
 
   it("the plain Turkish of the new outcomes says what to do", () => {
-    expect(hataMetni("adres_api_degil")).toMatch(/https:\/\/api\./);
-    expect(hataMetni("adres_ulasilamadi")).toMatch(/https:\/\/api\./);
+    expect(hataMetni("adres_api_degil")).toMatch(/https:\/\/…\/v1/);
+    expect(hataMetni("adres_ulasilamadi")).toMatch(/https:\/\/…\/v1/);
     expect(hataMetni("model_gerek")).toMatch(/model listesi vermiyor/);
   });
 });

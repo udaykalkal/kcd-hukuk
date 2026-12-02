@@ -218,7 +218,7 @@ export function Anahtarlar() {
             {form.saglayici === "diger" ? (
               <div className="field">
                 <label htmlFor={`${kimlik}-t`}>Sağlayıcı adresi</label>
-                <input id={`${kimlik}-t`} className="input" placeholder="https://api.sirket.com/v1" value={form.taban} onChange={(e) => setForm({ ...form, taban: e.target.value })} />
+                <input id={`${kimlik}-t`} className="input" placeholder="https://…/v1" value={form.taban} onChange={(e) => setForm({ ...form, taban: e.target.value })} />
                 <p className="small muted">Sağlayıcının belgesindeki API adresini olduğu gibi yapıştırın; sondaki / ya da /chat/completions gibi parçalar kendiliğinden ayıklanır. Adresin ne tür bir servis olduğu soru gönderilmeden bulunur.</p>
               </div>
             ) : null}
