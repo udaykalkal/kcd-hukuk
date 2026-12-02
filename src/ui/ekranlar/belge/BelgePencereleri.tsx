@@ -2,19 +2,21 @@ import type { Taslak } from "../../../alan/belge/sorgular";
 import type { Kanal } from "../../../alan/belge/sorgular";
 import type { Bicim } from "../../../servis/disaAktar";
 import type { IctihatPlug } from "../../../servis/ictihat";
-import { NedenSatiri } from "../../ds";
+import { NedenSatiri, Pencere as Kutu } from "../../ds";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
-import type { Pencere } from "./belgeSekmeler";
+import { ISAKISI_AD, type IsAkisiPenceresi, type Pencere } from "./belgeSekmeler";
+import { BelgeIsAkisi } from "./BelgeIsAkisi";
 import { AcikSureOnerisi, DosyayaEklePenceresi } from "./DosyalaPencereleri";
 
 /** The windows that open over the document window: İçtihat, Drive, move to a dosya, deadlines to close, Sunuldu. */
 export function BelgePencereleri({
-  taslak, simdi, baglandi, pencere, setPencere, ictihatPlug, ictihatAcik, setIctihatAcik, karardanEkle, atifOnce, driveKaydet,
+  taslak, simdi, kim, baglandi, pencere, setPencere, ictihatPlug, ictihatAcik, setIctihatAcik, karardanEkle, atifOnce, driveKaydet,
   bicim, setBicim, kanal, setKanal, tarih, setTarih, evrak, setEvrak, isaretHata, isaretle,
 }: {
   taslak: Taslak;
   simdi: string;
+  kim: string;
   baglandi: boolean;
   pencere: Pencere;
   setPencere: (p: Pencere) => void;
@@ -59,6 +61,11 @@ export function BelgePencereleri({
         />
       ) : null}
       {pencere === "drive" ? <DriveFormu taslak={taslak} bicim={bicim} onBicim={setBicim} onKaydet={() => { setPencere(null); void atifOnce("Yine de kaydet", () => void driveKaydet()); }} onKapat={() => setPencere(null)} /> : null}
+      {pencere === "tur" || pencere === "inceleme" || pencere === "bagli" || pencere === "ekler" || pencere === "karsilastir" || pencere === "notlar" ? (
+        <Kutu baslik={ISAKISI_AD[pencere as IsAkisiPenceresi]} onKapat={() => setPencere(null)} boyut="M">
+          <BelgeIsAkisi taslak={taslak} kim={kim} zaman={simdi} bolum={pencere} />
+        </Kutu>
+      ) : null}
       {pencere === "dosyala" ? <DosyayaEklePenceresi taslakId={taslak.id} onKapat={() => setPencere(null)} /> : null}
       {pencere === "sureler" && baglandi ? <AcikSureOnerisi dosyaNo={taslak.dosyaNo} gun={simdi.slice(0, 10)} onKapat={() => setPencere(null)} /> : null}
       {pencere === "sunuldu" ? (

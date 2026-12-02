@@ -93,7 +93,7 @@ describe("the Agent over selected words", () => {
     await bas("Öneriyi geri al");
     expect(metinler(id)[0]).toBe("Birinci paragraf burada.");
     // one line in Sürümler for the application
-    fireEvent.click(screen.getByRole("tab", { name: "Belge" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
     expect(screen.getByText(/Asistan önerisi uygulandı/)).toBeTruthy();
   });
 

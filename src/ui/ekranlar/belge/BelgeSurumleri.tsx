@@ -6,6 +6,7 @@ import { surumEkle, taslakBul, taslakYaz } from "./taslakDurum";
 export function BelgeSurumleri({ taslak: t, kim, zaman }: { taslak: Taslak; kim: string; zaman: string }) {
   const [secim, setSecim] = useState<number | null>(null);
   const [ad, setAd] = useState("");
+  const [adAcik, setAdAcik] = useState(false);
   const s = t.surumler.find((x) => x.no === secim);
   const icerik = s?.icerik;
   const metin = (p: Taslak["paragraflar"]) => p.map((x) => x.metin).join("\n");
@@ -26,38 +27,42 @@ export function BelgeSurumleri({ taslak: t, kim, zaman }: { taslak: Taslak; kim:
   }
   return (
     <section className="bw-form" aria-label="Sürümler">
-      <label>
-        Sürüm adı (isteğe bağlı)
-        <input className="input" value={ad} onChange={(e) => setAd(e.target.value)} />
-      </label>
-      <button
-        className="btn sm"
-        onClick={() => {
-          const g = taslakBul(t.id);
-          if (g) taslakYaz(surumEkle(g, kim, ad.trim() || "Elle alınan sürüm", zaman));
-          setAd("");
-        }}
-      >
-        Sürüm al
-      </button>
-      <ul>
-        {t.surumler.map((k) => (
+      {/* one quiet action at the top right; it asks for the optional name in place, then saves */}
+      <div className="bw-surum-ust">
+        {adAcik ? (
+          <>
+            <input className="input" aria-label="Sürüm adı (isteğe bağlı)" placeholder="Sürüm adı (isteğe bağlı)" value={ad} autoFocus onChange={(e) => setAd(e.target.value)} />
+            <button
+              type="button"
+              className="btn link"
+              onClick={() => {
+                const g = taslakBul(t.id);
+                if (g) taslakYaz(surumEkle(g, kim, ad.trim() || "Elle alınan sürüm", zaman));
+                setAd("");
+                setAdAcik(false);
+              }}
+            >
+              Kaydet
+            </button>
+            <button type="button" className="btn link" onClick={() => { setAd(""); setAdAcik(false); }}>Vazgeç</button>
+          </>
+        ) : (
+          <button type="button" className="btn link" onClick={() => setAdAcik(true)}>Sürüm al</button>
+        )}
+      </div>
+      <ul className="bw-surumler">
+        {[...t.surumler].reverse().map((k) => (
           <li key={k.no}>
-            <span>
-              v{k.no} · {k.ne}
-            </span>
-            <p>
-              {k.kim === "oturum" ? "" : `${k.kim} · `}
-              {gunMetni(k.zaman)}
-            </p>
-            {k.icerik && (
-              <button
-                className="btn sm"
-                aria-pressed={secim === k.no}
-                onClick={() => setSecim(secim === k.no ? null : k.no)}
-              >
-                v{k.no} ile karşılaştır
+            {k.icerik ? (
+              <button type="button" className="bw-surum-satir" aria-label={`v${k.no} ile karşılaştır`} aria-pressed={secim === k.no} onClick={() => setSecim(secim === k.no ? null : k.no)}>
+                <span>v{k.no} · {k.ne}</span>
+                <span className="small muted">{k.kim === "oturum" ? "" : `${k.kim} · `}{gunMetni(k.zaman)}</span>
               </button>
+            ) : (
+              <div className="bw-surum-satir">
+                <span>v{k.no} · {k.ne}</span>
+                <span className="small muted">{k.kim === "oturum" ? "" : `${k.kim} · `}{gunMetni(k.zaman)}</span>
+              </div>
             )}
           </li>
         ))}

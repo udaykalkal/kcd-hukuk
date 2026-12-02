@@ -4,8 +4,9 @@ import { ekOku } from "../../../servis/ekOku";
 import { belgeOzu } from "../../../servis/belgeOzu";
 import { taslakBul, taslakMetinden, taslakYaz } from "./taslakDurum";
 import { DosyaAlani } from "../../ds";
+import { BolumKabi } from "./BolumKabi";
 
-export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zaman: string }) {
+export function DosyaIncelemesi({ t, kim, zaman, bolum }: { t: Taslak; kim: string; zaman: string; /** Only this part, drawn plainly (it has a window of its own); absent: both, folded. */ bolum?: "karsilastir" | "notlar" }) {
   const [eski, setEski] = useState<File | null>(null),
     [yeni, setYeni] = useState<File | null>(null);
   const [mesaj, setMesaj] = useState(""),
@@ -74,8 +75,8 @@ export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zam
   }
   return (
     <>
-      <details>
-        <summary>İki belgeyi karşılaştır</summary>
+      {!bolum || bolum === "karsilastir" ? (
+      <BolumKabi baslik="İki belgeyi karşılaştır" duz={bolum !== undefined}>
         <p className="hint">
           Seçilen dosyaların okunabilen metni karşılaştırılır. Taranmış sayfaları ve görsel ekleri ayrıca inceleyin.
         </p>
@@ -164,9 +165,10 @@ export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zam
             </button>
           </>
         )}
-      </details>
-      <details>
-        <summary>Kaynaklı inceleme notları</summary>
+      </BolumKabi>
+      ) : null}
+      {!bolum || bolum === "notlar" ? (
+      <BolumKabi baslik="Kaynaklı inceleme notları" duz={bolum !== undefined}>
         <label>
           Kayıt türü
           <select value={tur} onChange={(e) => setTur(e.target.value)}>
@@ -243,7 +245,8 @@ export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zam
             Çizelgeyi belgeye dönüştür
           </button>
         )}
-      </details>
+      </BolumKabi>
+      ) : null}
     </>
   );
 }

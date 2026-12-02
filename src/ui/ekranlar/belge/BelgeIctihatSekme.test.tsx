@@ -81,7 +81,7 @@ describe("the İçtihat tab of the document window", () => {
     fireEvent.click(screen.getByRole("button", { name: "Geri al" }));
     fireEvent.click(screen.getByRole("button", { name: "Geri al" }));
     expect(metinler(id)).toEqual(["Kira bedeli itirazı", "İkinci paragraf"]);
-    fireEvent.click(screen.getByRole("tab", { name: "Belge" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
     expect(screen.getAllByText(/İçtihat atfı eklendi/).length).toBeGreaterThan(0);
   });
 

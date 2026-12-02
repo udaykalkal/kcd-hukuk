@@ -408,6 +408,7 @@ function SerbestBelge({
       <BelgePencereleri
         taslak={taslak}
         simdi={simdi}
+        kim={kim}
         baglandi={baglandi}
         pencere={pencere}
         setPencere={setPencere}
