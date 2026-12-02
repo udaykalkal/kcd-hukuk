@@ -48,12 +48,16 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
   const gorunum = o.magaza !== null && o.profil !== null ? resmiTabloGorunumu(o.magaza) : null;
   const kayitli = gorunum !== null;
   const katalog = hesapKatalogu();
+  const [hesapAcik, setHesapAcik] = useState(false);
+  const baslikGoster = !(sekme === "Hesapla" && hesapAcik);
   return (
     <KuralIncelemeleri><div className="page hukuk">
+      {baslikGoster ? <>
       <SayfaBasligi ustSatir={`${katalog.filter((h) => !h.paket).length} hesap · ${katalog.filter((h) => h.paket).length} paket`} baslik="Hukuk" />
       <Sekmeler etiket="Hukuk sekmeleri" sekmeler={HUKUK.map((ad) => ({ id: ad, ad, ...(ad === "Resmî tablolar" && gorunum ? { sayi: gorunum.length } : {}) }))} secili={sekme} onSec={(id) => setSekme(id as (typeof HUKUK)[number])} />
+      </> : null}
       {/* kept mounted so what was typed in a calculator survives a look at Resmî tablolar */}
-      <div hidden={sekme !== "Hesapla"}><HesaplaKart gorunum={gorunum} simdi={simdi} onTablolar={() => setSekme("Resmî tablolar")} /></div>
+      <div hidden={sekme !== "Hesapla"}><HesaplaKart gorunum={gorunum} simdi={simdi} onTablolar={() => setSekme("Resmî tablolar")} onAcik={setHesapAcik} /></div>
       {sekme === "Süre hesabı" ? <SureSayfa simdi={simdi} /> : sekme === UYAP ? <Uyap okuma={okuma} simdi={simdi} /> : sekme === "Hesapla" ? null : sekme === "Emsal" ? <Emsal okuma={okuma} simdi={simdi} /> : sekme === "Resmî tablolar" ? (kayitli ? <ResmiTablolarKayitli simdi={simdi} /> : <ResmiTablolar tablo={yerel} onTablo={setTablo} />) : sekme === "Gündem" ? <Gundem okuma={okuma} simdi={simdi} /> : <Ictihat />}
     </div></KuralIncelemeleri>
   );

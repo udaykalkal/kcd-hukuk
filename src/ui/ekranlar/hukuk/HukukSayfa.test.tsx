@@ -155,7 +155,7 @@ describe("Hukuk › Hesapla", () => {
     alanaYaz("Taban ücret", "1.000,00");
     alanaYaz("Saat ücreti", "200,00");
     const sonuc = await screen.findByRole("region", { name: "Sonuç" });
-    expect(within(sonuc as HTMLElement).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
     expect(within(sonuc).getAllByRole("row").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
     expect(await screen.findByRole("rowgroup", { name: "Ceza" })).toBeTruthy();
@@ -229,7 +229,7 @@ describe("Hukuk › Süre hesabı", () => {
     const sonuc = screen.getByText("Sonuç").closest(".lk") as HTMLElement;
     expect(sonuc.querySelector(".hk-buyuk")?.textContent).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
     expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThan(1);
-    expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
   });
 
   it("not connected there is no save button and no word about writing being off", async () => {

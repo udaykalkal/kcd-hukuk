@@ -41,13 +41,13 @@ export function AlanSatiri({ h, a, deger, yaz, kaynak, okuma, simdi, hata, ek }:
   const tabloModu = tabloda && !farkli && deger === "";
   const not = hata ? undefined : kaynak ?? (tabloModu ? undefined : a.not);
   return (
-    <FormSatiri etiket={a.etiket} htmlFor={id} {...(not ? { not } : {})}>
+    <FormSatiri etiket={a.etiket} htmlFor={id} {...(not ? { not } : {})} {...(kaynak ? { etiketEk: <span className="hk-dosyadan">Dosyadan</span> } : {})}>
       {tabloModu ? (
         <span className="hg-tablodan">
           <output id={id}>{okuma && !okuma.sonrasi && a.tablo ? tabloSayisi(a.tablo.ad, a.tablo.deger, okuma.deger) : "Tabloda yok"}</output>
           <span className="small muted">{okuma && a.tablo ? tabloSatiriMetni(a.tablo.ad, okuma) : ""}</span>
           {okuma?.sonrasi ? <span className="small hk-tablo-eksik" role="status">Seçilen tarih son onaylı dönemden sonradır. Son onaylı dönem: {donemMetni(okuma)}.</span> : null}
-          <button type="button" className="btn link" onClick={() => setFarkli(true)}>Bu hesapta farklı değer kullan</button>
+          <button type="button" className="btn link" aria-label="Bu hesapta farklı değer kullan" onClick={() => setFarkli(true)}>Değiştir</button>
         </span>
       ) : (
         <>

@@ -49,8 +49,8 @@ describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
     const sonuc = (await screen.findByRole("region", { name: "Sonuç" })) as HTMLElement;
     expect(sonuc.querySelector(".hc-buyuk")?.textContent).toBe("104.000,00 TL");
     expect(within(sonuc).getAllByRole("row").length).toBeGreaterThanOrEqual(3);
-    expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
-    expect(within(sonuc).getByRole("button", { name: "Yazdır" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Yazdır" })).toBeTruthy();
     expect(within(sonuc).getAllByText(/4857 m\.41/)[0]).toBeTruthy();
   });
 

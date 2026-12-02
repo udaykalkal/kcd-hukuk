@@ -49,10 +49,12 @@ describe.each(TURLER)("20-UB-02: the four actions on %s (%s)", (id, ekran, ek) =
     Object.defineProperty(navigator, "clipboard", { value: { writeText: yaz }, configurable: true });
     ac(t, id, ekran, ek);
     const defter = await screen.findByRole("region", { name: "Sonuç" });
-    for (const ad of ["Paragraf olarak kopyala", "Yazdır", "Hesap raporu oluştur", "Dosyaya kaydet"]) expect(within(defter).getAllByRole("button", { name: ad })).toHaveLength(1);
-    expect(defter.querySelectorAll("button.primary")).toHaveLength(1);
+    for (const ad of ["Paragraf olarak kopyala", "Yazdır", "Hesap raporu oluştur", "Dosyaya kaydet"]) expect(screen.getAllByRole("button", { name: ad })).toHaveLength(1);
+    // 2.21: the four actions stand in the page header; the one main action is the tinted one
+    expect(document.querySelectorAll(".hc-eylem-ust button.tint")).toHaveLength(1);
+    expect(defter.querySelectorAll("button")).toHaveLength(0);
     const buyuk = defter.querySelector(".hc-buyuk")?.textContent ?? "";
-    fireEvent.click(within(defter).getByRole("button", { name: "Paragraf olarak kopyala" }));
+    fireEvent.click(screen.getByRole("button", { name: "Paragraf olarak kopyala" }));
     await waitFor(() => expect(yaz).toHaveBeenCalled());
     const metin = String((yaz.mock.calls[0] as unknown[])[0]);
     expect(metin.split("\n")[0]).toMatch(/ hesabı$/);
@@ -60,13 +62,13 @@ describe.each(TURLER)("20-UB-02: the four actions on %s (%s)", (id, ekran, ek) =
     expect(metin).toMatch(/ = /); // the typed inputs, "label = value"
     expect(metin.split("\n").length).toBeGreaterThan(4); // the steps
     // print: the sheet opens (the shared ledger's own paper)
-    fireEvent.click(within(defter).getByRole("button", { name: "Yazdır" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yazdır" }));
     await waitFor(() => expect(document.querySelector(".hk-yazdir-kok, .hk-yazdir")).not.toBeNull());
     // report and save open their windows
-    fireEvent.click(within(defter).getByRole("button", { name: "Hesap raporu oluştur" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hesap raporu oluştur" }));
     expect(await screen.findByRole("dialog", { name: "Hesap raporunun dosyası" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
-    fireEvent.click(within(defter).getByRole("button", { name: "Dosyaya kaydet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dosyaya kaydet" }));
     expect(await screen.findByRole("dialog", { name: "Dosyaya kaydet" })).toBeTruthy();
   });
 });

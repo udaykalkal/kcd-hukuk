@@ -72,8 +72,8 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     await waitFor(() => expect(sonuc.querySelector(".hc-buyuk")?.textContent).toBe("9.480,00 TL"));
     expect(within(sonuc).getAllByRole("row").length).toBeGreaterThan(1);
     expect(within(sonuc).getAllByText(/Damga Vergisi Kanunu/)[0]).toBeTruthy();
-    expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
-    expect(within(sonuc).getByRole("button", { name: "Dosyaya kaydet" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dosyaya kaydet" })).toBeTruthy();
   });
 
   it("a list in a form: part payments are added row by row and change the result", async () => {
@@ -88,7 +88,7 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     const sonuc = (await screen.findByRole("region", { name: "Sonuç" })) as HTMLElement;
     await waitFor(() => expect(sonuc.querySelector(".hc-buyuk")?.textContent).toBe("111.901,37 TL")); // 100.000 × %24 × 181 / 365
     // no payments typed: the result is there, and the card can be printed
-    expect(within(sonuc).getByRole("button", { name: "Yazdır" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Yazdır" })).toBeTruthy();
     const once = within(sonuc).getAllByRole("row").length;
     fireEvent.change(screen.getByLabelText("Ara ödemeler 1. kalem Tarih"), { target: { value: "01.03.2026" } });
     fireEvent.change(screen.getByLabelText("Ara ödemeler 1. kalem Tutar"), { target: { value: "20.000" } });
