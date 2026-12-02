@@ -41,7 +41,7 @@ export function veriCumlesi(a: { asama: string; bagli: boolean; sorun: number; g
   if (!a.bagli) return a.asama === "ulasilamadi" ? "Kayıtlara ulaşılamıyor · yeniden dene" : "Kayıtlara bağlı değil";
   const okundu = `Kayıtlar ${a.gecen === null ? "okundu" : `${gecenSure(a.gecen)} okundu`}`;
   // findings are corrections waiting for the yönetici, not faults: said as such, after the state of the records
-  if (a.sorun > 0) return `${okundu} · ${a.sorun} kayıtta düzeltme önerisi`;
+  if (a.sorun > 0) return `${okundu} · ${a.sorun} kayıtta gözden geçirilecek bilgi var`;
   return `${okundu} · her şey yerinde`;
 }
 

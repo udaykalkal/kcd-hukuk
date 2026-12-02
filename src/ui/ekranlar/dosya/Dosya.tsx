@@ -215,7 +215,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           }}>Düzenleyiciyi aç</button>);
   return (<>
     {editorAcik && taslak && <div className="page belge-page dosya-editor">
-      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Dosya sohbetine dön</button><span>{kayit} · {taslak.ad}</span></nav>
+      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Asistana dön</button><span>{kayit} · {taslak.ad}</span></nav>
       <BelgePencere key={taslak.id} taslak={taslak} mode="page" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz agent={{simdi,dosya:{kayitNo:kayit,baslik:konu,klasor:drive}}} onKapat={sohbeteDon} onTaslakAc={editoruAc} {...(sahteIctihat?{ictihat:sahteIctihat}:{})}/>
     </div>}
     <div className="split dosya-split" hidden={editorAcik && !!taslak}>
