@@ -25,6 +25,7 @@ import { SAHTE_YAPI } from "../../cekirdek/yapi";
 import { AraPenceresi, type AraKomut } from "./AraPenceresi";
 import { YER_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
+import { useBelgeAdi } from "./belgeAdi";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { KisiAvatar } from "./KisiAvatar";
 import { Sayfa } from "./Sayfalar";
@@ -73,6 +74,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const kisiOnce = useRef(tercih.kisi);
 
   // "Yeni" opened from a dosya or müvekkil page starts with that record chosen
+  // on a document page the top bar names the document (its page title), not the place
+  const belgeAdi = useBelgeAdi((yer === "dosyalar" || yer === "belgeler") && belgeOku(adres) !== null);
   const kay = yer === "dosyalar" || yer === "muvekkiller" ? kayitOku(adres) : null;
   const rotaBaglami = useRef<YeniBaglami>({});
   // an open dosya brings its müvekkil too, so a form that asks for the client starts on it (context contract, R 8-A)
@@ -270,7 +273,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
         <Ayirici bolme={rayBolme} etiket="Menü genişliği" yon="sol" />
         <div className="shell-main">
           <header className="topbar">
-            <h1>{YER_ADI[yer]}</h1>
+            <h1>{belgeAdi || YER_ADI[yer]}</h1>
             <div className="tb-r">
               {cipler.map((c) => (
                 <button key={c.metin} type="button" className={c.uyari ? "chip warn lg sync" : "chip lg sync"} onClick={() => git("ayarlar")}>
