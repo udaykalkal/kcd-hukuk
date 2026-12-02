@@ -138,11 +138,9 @@ export function BelgeYanIcerik(p: {
                     <div key={a} className="field">
                       <label htmlFor={`alan-${taslak.id}-${a}`}>
                         {yerler[0] ? <button type="button" className="btn link" onClick={() => git(yerler[0]!.paragrafId)}>{yerler.length > 1 ? `${a} (${yerler.length} yer)` : a}</button> : a}
+                        {yerler.length > 1 ? <span className="bw-yerler">{yerler.map((y, i) => <button key={y.paragrafId} type="button" className="btn link" aria-label={`${a}: ${i + 1}. yer`} onClick={() => git(y.paragrafId)}>{i + 1}</button>)}</span> : null}
                       </label>
                       <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
-                      {yerler.length > 1 ? (
-                        <span className="small">{yerler.map((y, i) => <button key={y.paragrafId} type="button" className="btn link" aria-label={`${a}: ${i + 1}. yer`} onClick={() => git(y.paragrafId)}>{i + 1}</button>)}</span>
-                      ) : null}
                     </div>
                   );
                 })}

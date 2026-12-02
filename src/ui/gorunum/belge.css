@@ -559,3 +559,8 @@
   .bw-sk { bottom: 132px; }
 }
 
+
+/* the panel's section titles are plain sentence-case words, not capitals (point 5); the numbered places of one gap sit beside its name */
+.bw-bolum .eyebrow { text-transform: none; letter-spacing: 0; font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-2); }
+.bw-bolum .field > label { display: flex; align-items: baseline; gap: var(--s-3); }
+.bw-yerler { display: inline-flex; gap: var(--s-2); }
