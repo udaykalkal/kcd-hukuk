@@ -39,7 +39,8 @@ export function kopya({ db, getir, saat }) {
   return async (yol, kisi, yontem = "POST", govde) => {
     const res = {};
     govdeIst = govde;
-    await oranIstegi({ req: { method: yontem }, res, u: new URL("http://x/" + yol), yol: "/aktarici/oran/" + yol, kisi });
+    const tam = yol.startsWith("/") ? yol : "/aktarici/oran/" + yol;
+    await oranIstegi({ req: { method: yontem }, res, u: new URL("http://x" + tam), yol: tam.split("?")[0], kisi });
     return res;
   };
 }
