@@ -49,6 +49,19 @@ describe("Asıl belgeden kopya", () => {
     sec("eski.doc", b("x"));
     expect(screen.getByRole("alert").textContent).toContain("DOCX");
   });
+
+  it("19-F1-04: under the refusal an old Word file gets the way on, and a good file takes it away", async () => {
+    render(<AsilKopyaPenceresi onKapat={() => undefined} />);
+    sec("eski.doc", b("x"));
+    expect(screen.getByText(/Farklı kaydet/).textContent).toContain(".docx olarak kaydedin, sonra yeniden seçin");
+    sec("yeni.docx", zipYap([["word/document.xml", b("<w:document/>")]]));
+    await waitFor(() => expect(screen.queryByText(/Farklı kaydet/)).toBeNull());
+  });
+  it("19-F1-04: another refused kind gets no Word advice", () => {
+    render(<AsilKopyaPenceresi onKapat={() => undefined} />);
+    sec("resim.png", b("x"));
+    expect(screen.queryByText(/Farklı kaydet/)).toBeNull();
+  });
 });
 
 describe("a model with marked fields", () => {
