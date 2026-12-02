@@ -160,7 +160,8 @@ export function Anahtarlar() {
         {ofis.map((o) => satir("ofis", o, yonetici))}
       </ListeKarti>
       {ileti ? <p role="status" className="small muted ay-not">{ileti}</p> : null}
-      <p className="small muted ay-not">{yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler."}</p>
+      {/* the sentence after adding already says the key is never shown again: it is not said twice */}
+      {ileti ? null : <p className="small muted ay-not">{yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler."}</p>}
       <ModelSecici tazele={tazele} ofisAdlandirma={yonetici} />
       {modeller ? <ModelEkleme anahtar={modeller} onKapat={() => { setModeller(null); setTazele((n) => n + 1); }} /> : null}
       {ekle ? (
