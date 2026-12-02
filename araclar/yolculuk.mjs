@@ -1140,7 +1140,9 @@ YOLCULUKLAR.push({
     const denetle = async (ad) => {
       adim = ad;
       await sayfa.waitForTimeout(300);
-      // a sheet slides in: measure it where it comes to rest (two equal readings), not half way on a slow machine
+      // a sheet slides in: measure it where it comes to rest. The build machine's WebKit can leave an entry animation
+      // "running" at time 0 for ever (seen 02.12.2026: kenar-in:running:0), so the entry animations are taken to their end first.
+      await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* an endless one has no end */ } } });
       let o = await sayfa.evaluate(pencereOlcusu);
       for (let i = 0; i < 30; i += 1) {
         await sayfa.waitForTimeout(100);
