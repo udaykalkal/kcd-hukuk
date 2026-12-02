@@ -34,9 +34,9 @@ browser ── one HTML page ──► relay (hizmet/aktarici, Cloud Run) ──
   | `rolCalistir.mjs` | runs one question through a role's own list, with the hand-over rules and times (§13.2) |
   | `anahtarSaglik.mjs` | what is known of each office key's health, kept in memory (§13.2) |
   | `ikinciKopya.mjs` | the optional second copy of a backup in a storage bucket, create-only (§8, "Second backup copy") |
-  | `drive.mjs` | the Drive door (no delete: `silmeIstegiMi`), folder roots, reading copies, the calendar list, zip and UDF readers |
+  | `drive.mjs` | the Drive door (no delete: `silmeIstegiMi`; since 2.19.2 it also keeps the upload-session ledger, §8 "The backup's way to Drive"), folder roots, reading copies, the calendar list, zip and UDF readers |
   | `belgeYolu.mjs` | the document routes (`/aktarici/belge/…`) and the calendar routes |
-  | `oranlar.mjs` | official rates and the Resmî Gazete: the proposals, the review, `POST /aktarici/oran/metinden-adaylar` |
+  | `oranlar.mjs` | official rates and the Resmî Gazete: the proposals, the review, `POST /aktarici/oran/metinden-adaylar`, the daily check, the office-wide reject (§15.7) |
   | `ictihatYolu.mjs` | the case-law proxy to the machine (`ictihatUyku.mjs` switches it) |
   | `fotoYolu.mjs` | `GET /aktarici/foto/<id>`; the writer that turns a picture into its own record; the administrator's move `POST /aktarici/foto/tasi` (§8, "Team photos") |
   | `tabloDeposu.mjs` | the table store (`docs/VERITABANI.md` §8.6), including the versioned writer (§8); `veritabani.mjs` is the one door to Firestore |
@@ -223,6 +223,32 @@ that is not a small picture. The page's one function for either form is `fotoAdr
 - **Limit.** `EKIP_HUCRE_EN_COK` (400, `koruma.mjs`): once no inline picture is left in the team table, a write of any other
   team cell longer than 400 characters is refused (403 `baglanti_yazma_yasak`); while one is left, the old rule stands.
 
+**The backup's way to Drive (patch 2.19.2).** The daily backup could not reach Drive: the second step of the two-step upload (the bytes,
+`PUT` into the upload session Google had just opened) was refused by the relay's own Drive door, which until 2.19.1 judged that address by
+a guessed pattern (`upload_id` of 8 to 300 letters, digits, `-`, `_`, and only listed query keys). The records stayed in the database;
+what was missing was the daily copy in Drive (CHANGELOG 2.19.2). What holds now:
+
+- **The session ledger** (`oturumDefteri`, `koruma.mjs`; used by `drive.mjs` through `driveOncesi` / `driveSonrasi`). When Google answers the
+  request that opens an upload session (`POST /upload/drive/v3/files?uploadType=resumable`, answer 200) the address in its `location`
+  header is remembered, exactly as given, if it has the shape of Google's upload address (https, `www.googleapis.com`, exactly the upload
+  path, a non-empty `upload_id`, nothing else hidden in the address). A `PUT` is let through only into an address that is in the ledger;
+  the address is spent by that one `PUT`. Memory only; five minutes; at most eight addresses; a restart forgets them. No pattern guesses
+  the shape of Google's session address: the door accepts what Google just gave this relay and nothing else. Every other rule of the
+  door stands, and nothing in it deletes, moves, shares or overwrites.
+- **Two routes** (`yedek.mjs`, `yedekDrive.yukle`). First the session route (open, then the bytes). If it fails **before a file can
+  exist** (the session is not opened or its address is unusable, or the bytes are refused by the door or answered with an error status)
+  and the ZIP is at most `TEK_PARCA_SINIRI` (5,000,000 bytes), the same bytes go up in one piece (`uploadType=multipart`), the route
+  that wrote the backups until 2.15. After a 2xx answer to the bytes, or with no answer at all, there is no second attempt (a file may
+  exist). A ZIP above 5 MB has no fallback. The refusal limit of a backup itself is `ZIP_SINIRI` (50,000,000 bytes).
+- **What a backup records.** The record (`tabloDurum/yedek`, `son`, `gecmis`) now carries `adim`, the step it stopped in (`klasor`,
+  `anlik`, `foto`, `liste`, `oturum`, `bayt`, `tek-parca`, `geri-okuma`, `karsilastirma`), `http` when Google answered with a status, and,
+  when the door refused a session address, only the **names** of its query keys and the length of its session id (`oturumAnahtarlari`,
+  `kimlikUzunlugu`), never a value. A backup written by the fallback is a good backup and carries `yol: "tek-parca"` and
+  `oturumHatasi` (what the session route said); one written by the first route carries `yol: "oturumlu"`. When the fallback fails too the
+  record also carries `oncekiAdim` and `oncekiHata`. The page (`ayarlar/yedekMetin.ts`) says the step in words and shows one quiet detail
+  line for the administrator; a code it does not know is shown as the code, never as "unknown". The codes `drive_yasak`, `oturum_adresi`
+  and `yedek_kod_bilinmiyor` were added to `cekirdek/hata.ts`.
+
 **Second backup copy (off by default).** `ikinciKopya.mjs`. The setting `KCD_YEDEK_KOVASI` (the name of a storage bucket) is empty
 or missing: nothing leaves the machine. When it is set, after a backup has been written to Drive **and proved** there
 (`yedek.mjs`, `uret`), the same zip is sent to that bucket under the same name with one request:
@@ -291,7 +317,7 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
   table has no such column. It writes nothing. The word is written by the ordinary write path (§4); the column itself is added by
   the one exception in §6.
 - **Dated tables** (`alan/hukuk/tablolar.ts`): `tabloDegeri(depo, ad, tarih, alan?)` answers the figure of a table row that
-  holds on a given date, or nothing.
+  holds on a given date, or nothing. Since 2.20 it is the only way a calculator reads a table (§15.3).
 
 ## 13. The assistant's engine
 
@@ -432,4 +458,167 @@ From release 2.16 these files are called by later releases and not edited (an en
 
 The lane guard `node araclar/seritKontrol.mjs <release> <lane> [base]` (e.g. `2.16 S yayin/2.16`; `frozen` as lane checks only
 the frozen list) exits 1 when the branch changes a file outside its lane's `izinli` globs in `araclar/seritler.json`, a file in
-its `haric`, or a frozen file. The freeze applies to releases 2.16 to 2.19, except lane 2.16 K1, which brought the engine in.
+its `haric`, or a frozen file. The freeze applies to releases 2.16 to 2.19, except lane 2.16 K1, which brought the engine in. In 2.20 the integrator authorised one
+addition to `servis/asistanIste.ts` (ER-K-14, commit `dc99b1d`): the optional field `kurallar` of `AsistanIstegi`, passed to the check
+after drafting (§15.9); what is read, masked or sent did not change.
+
+## 15. Calculators, tables and the daily rate check (release 2.20)
+
+What release 2.20 built under the calculators. The engine of the 74 calculators itself (`src/alan/hesap/`) is core code; the screens that
+draw it import only the door of §15.5. Where a screen is not yet built the text says so; the evidence files of the release name each one.
+
+### 15.1 The catalogue
+
+`hesapKatalogu()` (`alan/hesap/sorguKatalog.ts`) is the one list of calculators: **74** (15 module forms of `dizin.ts`, the two of the
+Hesapla page, 24 of `isCezaIndeks.ts`, 33 of `digerIndeks.ts`) **plus the 3 packages** (`paket: true`, `ekran: "PAKET"`). An entry is
+`{ id, ad, ne, grup, ekran: "MOD" | "GEN" | "HES" | "PAKET", alanlar, tablolar, paket? }`; ids never change. The three screens and the
+file's calculator menu read it. `herHesap(fn)` (`alan/hesap/herHesap.ts`) runs a function over all 74 and fails **once, naming every
+failing id**; every feature of the release has a test through it, and `node araclar/hesapSayim.mjs` prints one line per feature
+(`74 / 74`, packages `3 / 3`, tariff tables `22 / 22`). The index page offers the packages only when `PAKETLER_ACIK` is true
+(`ui/ekranlar/hukuk/HesapKatalogu.tsx`); it is false while no result screen draws them.
+
+### 15.2 What a file offers a calculator
+
+`hesapBaglami(foto, dosyaNo, hesapId)` (`alan/dosya/sorguHesapBaglami.ts`, data in `hesapBaglamVeri.ts`) answers `{ dosya, oneriler, ipuclari }`
+from one data table with an entry for every field of every calculator (74 + 3). Each field has one kind:
+
+| Kind | Meaning | Offered how |
+|---|---|---|
+| `kesin` | an exact fact of the file (`icra.acilis`, `icra.alacak` or the finalised amount, `dava.davaDegeri`, `dava.acilis`) | may be placed in the field when the calculator opens, with its source line |
+| `kural` | worked out by a fixed rule (the court kind from the court's name by a word table, the client's side, the date of a kira action only when the kind is kira, a tebligat row) | only offered; one press writes it |
+| `liste` | rows of a record the file holds (expense rows by `nevi`, debtor payments, tebligat) | only offered as rows to tick; never summed silently |
+| `secim` | the lawyer's choice or a decision (the calculation day, the day interest starts, the day of payment, a legal question) | **never offered** |
+| `yok` | the file holds no such fact; the reason is written as data | nothing; a table-fed field says "Resmî tablodan gelir" |
+
+Two things are never mapped, on purpose: the icra file's own VEKÂLET ÜCRETİ cell and the Gelir "tahsilat" of Mali. Both are the office's own
+fee income, not the debtor's payments, and an income figure must not become an input of a debtor's calculation. An unknown court fills
+nothing. The screens' strip is `ui/ekranlar/hukuk/HesapBaglamiSeridi.tsx`: the way back ("‹ D-0007") once in the header, the exact facts in
+their fields, and one quiet line "Dosyadan N bilgi daha · Göster" for the rest.
+
+### 15.3 The one table reader and the row keys
+
+`tabloDegeri(depo, tablo, gun, alan?)` and `tabloDegeriAyrinti(…)` (`alan/hukuk/tablolar.ts`) are the only way a calculator reads an official
+table (a grep test, `servis/tekOkuma.test.ts`, lists the screens still on the old reading and fails if the list changes). `tabloOkumaci(depo, gun)`
+(`alan/hesap/tabloOkumaci.ts`) is the reader of one calculation, which also records what it read (`okumalar`); make one per calculation.
+Row keys of a table that holds values by name:
+
+| Row | Key | Used by |
+|---|---|---|
+| undated (the old form) | `<ad>` | the **fallback**: it answers every day before the first yearly or dated row of that name; nothing stored is rewritten |
+| yearly | `<yıl> · <ad>` (`2027 · Genel KDV oranı`) | the 13 calendar-year tariffs: `harclar`, `icra-harclari`, `damga-vergisi`, `veraset-tarifesi`, `tapu-harci`, `sgk-parametreleri`, `kdv-oranlari`, `stopaj-oranlari`, `deger-artis-istisna`, `trafik-sigorta-limitleri`, `sermaye-giderleri`, `sinai-mulkiyet-ucretleri`, `gecikme-zammi` (and the two income-tax tables, which were yearly already) |
+| dated | `<başlangıç> – <bitiş> · <ad>` (ISO days) | the 7 tariffs that start on their publication day: `aaut-maktu`, `aaut-dilim`, `aaut`, `arabuluculuk`, `arabuluculuk-dilim`, `gider-avansi`, `tanik-ucreti` |
+
+`alan/hukuk/tarifeSatiri.ts` holds the lists (`TARIFE_YILLIK`, `TARIFE_DONEMLI`, `TARIFE_TABLOLARI`, 22 tables with the income-tax pair) and the
+parser. A day inside a row's period gets that row; before the first row the undated row answers; **after the last period the last row is
+returned marked `sonrasi: true` and a calculator treats it as "not entered"**; a gap says nothing; two rows holding one day answer
+`cakisma` (nothing). Overlapping dated rows of one value are refused when entered (`satir_var`). The relay writes the same keys
+(`yeniSatirAdi` in `resmiOran.mjs`), so a proposal for a moved table already speaks them. Rate tables (interest) keep their own form: one
+row per day from which a rate holds; an index row is one month. `resmiTabloTopluYaz` (§15.8) writes many rows of any shape in one command.
+
+### 15.4 Which day decides a tariff (D-3)
+
+`alan/hukuk/tarifeGunu.ts` holds the rule as **data**, one row per table: `{ tablo, gunKurali, kaynak, avukatOnayi }`. A row with a lawyer's
+yes (`avukatOnayi` is a day, or a yes stored in the settings key `tarifeGunuOnayi`) is firm; the others carry `avukatOnayi: null` and
+every result that rests on one prints "tarife günü: avukat onayı bekliyor". `tarifeGunu(hesapId, girdi, tablo, bugun, alan?, onaylar?)` answers
+`{ gun, neden, onayli }` in this order: the day the lawyer chose in the form (`alanlar.tarifeGunu`, ISO, "elle seçildi"), else the form's own day
+for that table (the table `GUN_ALANI`: e.g. `yardimGunu` for AAÜT in `icra-dosya`, `icra-vekalet`, `vekalet`, `karsi-vekalet`; `takip` for the
+başvurma harcı; `hesap` for the tahsil harcı; `satis`, `satisGun`, `basvuru` for the three that have one), else the calculation day
+("hesap günü"). The printed line is `tarifeGunuSatiri`: "Tarife günü: 23.11.2026 (hesap günü)". Every `hesapSonucu` carries
+`tarifeGunleri`, only for tables that answered. Firm rows today: the three AAÜT tables (Avukatlık K. m.168/son; AAÜT m.21), `bilirkisi`,
+`sgk-parametreleri`, `gecikme-zammi`; the other 15 wait for a lawyer. The table for the lawyer to confirm is part D of
+`docs/denetim/plan/HUKUKI-SATIRLAR.md` (outside git). `avukatOnayiTopluYaz` records a lawyer's yes for many rows at once (§15.8).
+
+### 15.5 The one result shape and the screens' door
+
+`hesapSonucu(id, girdi, okuma, gun)` (`alan/hesap/sonuc.ts`) answers all 74 and the packages with `HesapSonucu`
+`{ ok: true, buyuk, alt?, ikinci?, kalemler: {ad, deger, tutar?}[], adimlar: {no, ne, formul?, dayanak?, tutar?, tutarlar}[], dayanak, uyarilar, okumalar, tarifeGunleri, … }`
+or a refusal `HesapReddi` `{ ok: false, metin, bekle?, eksikTablo?, alan? }`; a package also carries `parcalar` and a result may carry `oneriler` (an offer, §15.6).
+Every step with an amount carries it; the amounts equal what the calculator printed before (74 golden files, `alan/hesap/altin/`, and a
+second set with 2027 rows, `altin2027/`). **The screens' door is `servis/hesapSonuc.ts`**: re-exports plus `hesapOkumaciHazirla(magaza | null, gun)`
+(an empty reader when the office is not connected: every table missing, never a figure). A file under `ui/` may import this door; one
+that imports `alan/hesap/sonuc` is refused by `araclar/katman.mjs`. The catalogue itself is imported from `alan/hesap/sorguKatalog`. The
+result component is `HesapCetveli` (`ui/ds/`); until the screen lane moves the calculator screens onto it, it is drawn only on the
+made-up build's show page (`?cetvel`), and the calculator screens print their old result blocks. A temporary figure for one calculation
+(`HesapGirdisi.gecici`, or a typed value in a table-fed field) is carried by the result as the warning "Resmî tablo yerine bu hesaba özel
+değer kullanıldı: <ad>".
+
+### 15.6 Packages and the embedded fee
+
+`alan/hesap/paketler.ts`: `iscilik-paketi` (giydirilmiş wage; kıdem and ihbar on it; yıllık izin on the çıplak wage; fazla mesai, hafta tatili
+and UBGT on the çıplak wage unless `mesaiUcreti = giydirilmis`; then on the total of the claims harç, gider avansı and vekâlet),
+`icra-paketi` (`icra-dosya` with its set-off and tahsil harcı, `icra-vekalet`, optionally `harc`: the cover a lawyer needs, as the
+program has no other "icra kapak"), `kira-paketi` (`kiraartisi`, then `kirafarki`). **Packages are pure composition**: each line is the result of the
+calculator the lawyer already has, run through the same `hesapSonucu` (a loop test of 30 fixtures proves each line equals the standalone result to the
+kuruş); a part that cannot be worked out refuses only itself (`parcalar[].durum`: `ok`, `red`, `atlandi`) and says why. Each package has its
+own approval id and waits as "Ofis onayı bekliyor" until all its parts are approved. In `icra-dosya`, with the vekâlet field empty, the result
+carries one **offer** (`oneriler`: label "Tarifeye göre hesapla"), never a figure: accepting it runs `icraVekaletUcreti` for the tariff day
+and prints its own line; a typed figure always wins. The optional giydirilmiş adder (`alan/hesap/giydirilmisEkle.ts`: çıplak, yol, yemek, prim,
+yıllık, diğer) sits on `kidem`, `ihbar`, `iseiade`, `kotuniyet`.
+
+### 15.7 Saved calculations, typed note rows, approvals that go stale
+
+A saved calculation is a row of NOTLAR. `hesapNotu` (`alan/hesap/kayitNotu.ts`) writes **one format for all 74**: `<ad> hesabı`, `Sonuç: …`, one
+`<etiket> = <değer>` line per typed field, the warnings, the steps with their basis, `Dayanak: …` with the tariff days; `hesapNotunuCoz` reads
+it back (the earlier formats too). The note's `tur` column carries `hesap|<json>`: a list of `{ tablo, gun, alan?, bas, bit?, deger? }` for every
+table read; a calculation that read no table says so as `hesap|[]`. Two kinds of NOTLAR rows are therefore **records, not notes**, and are typed by
+their `tur` prefix:
+
+- `hesap|…`: a saved calculation and the table periods it read (so the program can say later that a period was replaced);
+- `borclu-odeme|<json>`: a debtor payment on an icra file (D-1): `{ gun, tutar (kuruş), evre: once | sonra | satis, yer: icra | haricen, not? }`. Written
+  by `borcluOdemesiEkle` / `borcluOdemesiKaldir` (`alan/kayit/borcluOdemesi.ts`), read by `borcluOdemeleri(foto, dosyaNo)`. It is **the file's record,
+  never income**: it is not in Mali, and a calculation is only *offered* it as a `liste`.
+
+Neither is a plain note and neither is ever handed to the assistant as the file's notes: `duzNotMu` / `asistanNotlari`
+(`ui/ekranlar/asistan/notFiltre.ts`) keep them out, and `istekKur` filters at the hand-over. **Known gap:** two screens still read every row of the file's notes
+(`Dosya.tsx` builds the text of "Emsal bul" from them, and the notes list of `Dosya.tsx` and `IsBlok.tsx`); the screen lane has to apply
+the same filter there (`docs/denetim` evidence KANIT-2.20-UA, request R2). No screen yet writes a debtor payment (20-UB-07 is not built); the commands and
+the made-up office's rows exist.
+
+A calculator whose output changed in 2.20 stops counting as approved if it was approved before 02.12.2026 (`DEGISEN_HESAPLAR`, `DEGISEN_GUN`,
+`onaylandiMi`, `eskiOnayNedeni`: "2.20'de hesap değişti: …"); the 13 ids are `icra-dosya`, `icra-vekalet`, `vekalet`, `karsi-vekalet`, `mahsup`,
+`erteleme`, `sermayegider`, `miras`, `saklipay`, `kidem`, `ihbar`, `iseiade`, `kotuniyet`. The records of how each was checked are in
+`docs/hesap-onay/`.
+
+### 15.8 The daily rate check, announcements, rejection, bulk
+
+- **The check.** `POST /aktarici/oran/otomatik-kontrol` (any signed-in member, no body). It does nothing if a check began or finished in the last six hours
+  (`max(sonDeneme, sonKontrol)`). The claim is `sonDeneme` written with the store's version precondition, so two sessions or two copies of the service
+  make one check; a failing source keeps the claim and is retried after six hours, never in a loop. It reads only the relay's fixed `.gov.tr` sources, writes no
+  table, has **no timer and no scheduler**. A member's answer is `{ bekleyen, sonKontrol }`; an administrator's is the full status. The page side is
+  `useGunlukOranKontrol` (`ui/app/oranKontrol.ts`, called by `UstSerit`): the **first session of the Istanbul day**, for every member, only on a host that has the relay;
+  a failed call is silent and tried again later. The administrator alone sees one calm line "N resmî oran önerisi · İncele" (closable for the day); a member sees nothing new.
+- **Readers inside the check.** The kıdem, arabuluculuk, bilirkişi and tanıklık readers run in it. A source's id no longer carries a year; each source lists its
+  addresses as data (`TARIFE_KAYNAKLARI`), and the status's `adresiEksik` lists a source whose newest address is of an earlier year (`docs/BAKIM.md` §13).
+- **What the gazette index announces.** The daily index is matched, by title words (`TARIFE_AILELERI`, `hesapGazete.mjs`), against **11 tariff families**: the Avukatlık, Arabuluculuk, Bilirkişilik and
+  Tanıklık tariffs; the Harçlar Kanunu, Damga Vergisi Kanunu, Veraset ve İntikal Vergisi Kanunu and Gelir Vergisi general communiqués; the Türk Patent ve Marka Kurumu fee tariff; the decision on the maktu
+  damga vergisi and harç amounts; and the Gider avansı tariff. Ten were confirmed on real index pages (days read: 04.11, 26.12, 30.12 and 31.12.2025 with its fifth Mükerrer); **Gider avansı was not found
+  in them**. A match is kept (day + address) and shown as **one line in a lawyer's words**; a day's whole index is never served. Items older than 14 Istanbul days are not served and are pruned (a decision
+  already taken is kept); `GET /aktarici/gazete?gun=` answers 404 `gazete_yok` for an older day. Proposals that only fill past periods of a rate are grouped per table (`gecmisDonemler`).
+- **The three states of the 37 official tables** (`TABLO_IZLEME` in `hesapDayanaklari.mjs`, checked by `tabloIzleme.test.ts`): **14 watched, figures proposed** (`yasal-faiz`, `ticari-avans`, `tufe`,
+  `yi-ufe`, `tufe-ortalama`, `tufe-yillik`, `ufe-yillik`, `asgari-ucret`, `kidem-tavani`, `bilirkisi`, `gelir-vergisi`, `gelir-vergisi-ucret-disi`, `arabuluculuk-dilim`, `tanik-ucreti`);
+  **11 announced by the gazette index, figures by hand** (`aaut-maktu`, `aaut-dilim`, `aaut`, `arabuluculuk`, `harclar`, `gider-avansi`, `damga-vergisi`, `icra-harclari`,
+  `veraset-tarifesi`, `tapu-harci`, `sinai-mulkiyet-ucretleri`); **12 manual** (`ttk-1530`, `kamu-mevduat-faizi`, `gecikme-zammi-donem`, `adli-tatil`, `resmi-tatil`, `gecikme-zammi`,
+  `sgk-parametreleri`, `kdv-oranlari`, `stopaj-oranlari`, `deger-artis-istisna`, `trafik-sigorta-limitleri`, `sermaye-giderleri`). Nothing writes a table without a person's approval.
+- **Rejection belongs to the office.** `POST /aktarici/oran/reddet` `{ anahtar, neden? }` and `POST /aktarici/oran/red-geri-al` `{ anahtar }` (administrator). The store
+  (`ortam/<env>/oranIzleme/durum`) keeps `reddedilenler: [{ anahtar, tablo, a, b, alan?, bitis?, kaynak, kim, tarih, neden }]` (at most 500, newest last). The status's
+  `oneriler` is not filtered: the page hides a proposal whose `oneriAnahtari` (`servis/resmiOran.ts`) is in the list; a different day or figure for the same table is a new
+  proposal. A member's status counts no rejected proposal and shows no detail. The browser-only "Yoksay" is not the store any more (its replacement on the screens is not
+  built yet).
+- **Bulk commands** (`oturum/komutlar.ts`, all through the normal write path, a version conflict writes nothing): `resmiTabloTopluYaz` (rows pasted in one go: all or none,
+  `bindeYuzde` makes ‰ → % exact), `resmiOneriTopluOnayla` (many proposals, each checked and with its own history line; "geçerlileri yaz" chooses to write the valid ones when one is
+  not), `ofisOnayTopluYaz` (office approvals: each calculator checked for missing table figures; a package waits for its parts; the answer lists approved and not-approved with the reason),
+  `avukatOnayiTopluYaz` (a lawyer's yes for legal rows and tariff-day rows). The answer's line reads "9 onaylandı · 1 bekliyor (neden)". Their screens are not built yet.
+
+### 15.9 The lawyer's yes beside frozen rows
+
+The rows of `kontrolKurallari.ts` and `belgeNotlari.ts` stay frozen with `avukatOnayi: null`. A lawyer's yes is stored beside them in the office settings
+(AYARLAR rows `hukukiSatirOnayi`, `tarifeGunuOnayi`: a map `id → { kim, zaman }`, merged like `ofisOnay`). `alan/hukuk/sorguOnay.ts` (`onayliKontrolKurallari`,
+`onayliBelgeNotlari`, `onayliBelgeNotlariSec`) puts the stored yes into the rows; the paper checker and the drafting request take them from there (`surumKontrolu`,
+`belgeAcHazirla`, `istekKur`, and the optional `kurallar` field of `AsistanIstegi` for the check after drafting, §14). With no stored yes the rows are exactly today's.
+
+### 15.10 The assistant's lane
+
+Source marks: `[B1]`, `[K1]` in an answer are buttons; pressed, the read document's name and the quoted lines appear under the answer
+(`ui/ekranlar/asistan/kaynakIsareti.ts`). The text read stays in memory and is stripped before the device copy; a mark of an old answer after a reload is plain text.
+Paragraph numbers in the paper's margin (`alan/belge` `paragrafNo.ts`, `kagitDom.ts` `numaralariYaz`) are drawn by CSS from `data-sno`, so they are not text: not selected, not copied, not in
+the paragraph model, not printed, not exported; hidden when the paper is under 640 px wide; "Git" lands on the paragraph the answer names.
