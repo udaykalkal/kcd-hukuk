@@ -72,7 +72,7 @@ export interface AnahtarKasasi {
   /** The models of every key this person may use, and the effort levels. */
   modeller(): Promise<Sonuc<ModelSecenekleri>>;
   /** One tiny question with a choice: does it work? */
-  dene(secim: { anahtar?: string; model?: string; efor?: string }): Promise<Sonuc<{ model: string }>>;
+  dene(secim: { anahtar?: string; model?: string; efor?: string; ucretsiz?: boolean }): Promise<Sonuc<{ model: string; denenemedi?: boolean }>>;
 }
 
 /** What the session needs from the outside. Screens never build this: the page does, once. */

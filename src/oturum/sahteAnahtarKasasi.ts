@@ -23,6 +23,7 @@ const SAGLAYICILAR = [
   { id: "anthropic", ad: "Anthropic (Claude)" },
   { id: "nvidia", ad: "Nvidia" },
   { id: "openai", ad: "OpenAI" },
+  { id: "zai", ad: "Z.AI (GLM)" },
   { id: "diger", ad: "Başka (adresini yazın)" },
 ];
 
@@ -88,6 +89,8 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
       cagri.push(`dene:${se.anahtar || "-"}:${se.model || "-"}:${se.efor || "-"}`);
       const [kapsam, id] = (se.anahtar ?? "").split(":");
       if (se.anahtar && !(kapsam === "kendi" || kapsam === "ofis" ? depo[kapsam].some((x) => x.id === id) : false)) return red("anahtar_yok");
+      // like the relay: a provider with no free list call (Z.AI) cannot be tried without a question, and the try never sends one
+      if (se.ucretsiz) return tamam({ model: "", ...((kapsam === "kendi" || kapsam === "ofis" ? depo[kapsam] : []).find((x) => x.id === id)?.saglayici === "zai" ? { denenemedi: true } : {}) });
       return tamam({ model: se.model || modeller[0] || "" });
     },
   };
