@@ -113,8 +113,7 @@ them. A calculator's office approval (`ofisOnay`) of one of the 13 calculators c
 calculation read (`gun`: the day asked, `bas` and `bit`: the row's period, all `YYYY-MM-DD`). It lets the program tell later that the
 table's period for that day has been replaced (`hesapDonemiEskidiMi`, `src/alan/hukuk/hesapDonemi.ts`). No column was added and no
 record rewritten; an old note keeps its plain type and reads as "unknown", never as stale. The note history shows such a note as "Hesap".
-Since 2.20 one note format serves all 74 calculators (`hesapNotu`, `docs/MIMARI.md` §15.7) and each period carries the figure it read (`deger`), so a replaced single value is noticed too; the screens write it as they move onto it. Until a screen is moved it saves what it saved before. The line "Yeni oranla karşılaştır" (`hukuk/EskiHesapSatiri.tsx`) exists, but no screen mounts it
-yet, so a lawyer does not see it on a file's notes.
+Since 2.20 one note format serves all 74 calculators (`hesapNotu`, `docs/MIMARI.md` §15.7) and each period carries the figure it read (`deger`), so a replaced single value is noticed too; the one calculator page (`HesapEkrani`) writes it on "Dosyaya kaydet". The line "Yeni oranla karşılaştır" (`hukuk/EskiHesapSatiri.tsx`) is drawn under such a note in the file's notes list.
 
 ## 3. The write path
 

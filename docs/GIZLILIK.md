@@ -34,7 +34,7 @@ Yedek dosyası **büro kayıtlarının tamamını, müvekkil bilgileri dahil,** 
 yazılır. Yapay zekâ anahtarları yedeğe girmez. Dosya parola ile korunmaz: klasöre erişen ya da dosyayı indiren herkes
 okuyabilir. Klasörün paylaşımını dar tutun; indirilen kopyayı güvenli yerde saklayın.
 
-Yedek Drive'a iki yoldan biriyle yazılır; ikisi de yalnız büronun kendi yedek klasörüne yeni dosya ekler, program hiçbir dosyayı silmez. Yedek alınamazsa ekran hangi adımda
+Yedek Drive'a iki yoldan biriyle yazılır (yedek kartı hangisiyle yazıldığını söyler); ikisi de yalnız büronun kendi yedek klasörüne yeni dosya ekler, program hiçbir dosyayı silmez. Yedek alınamazsa ekran hangi adımda
 kaldığını söyler; yöneticinin gördüğü teknik satırda yalnız kod, adım, Google'ın durum numarası ve gerekirse yükleme adresindeki parametrelerin adları bulunur; hiçbir adres, anahtar, parola ya da müvekkil bilgisi bulunmaz.
 
 **İkinci kopya (kapalıdır).** Büro isterse, Drive'a yazılan ve doğrulanan aynı yedek dosyası bir de büronun Belçika'daki depolama kovasına
@@ -71,7 +71,7 @@ maskelenir. Maske kapalıysa adlar olduğu gibi gider.
 
 **Asistan dosya hakkında şunu bilir:** dosyanın konusu ve türü, müvekkilin dosyadaki sıfatı (dosyada yazılıysa: davacı, davalı vb.), açık süreler, gelecek duruşmalar, sonucu yazılmış geçmiş
 duruşmalar (son üçü, "Geçmiş duruşma" diye işaretli) ve bugünün tarihi. Dosyanın kayıtlı özeti, notları, açık görevleri ve
-klasördeki belgelerin ad listesi de gider (**not sayılmayanlar gitmez:** kaydedilmiş bir hesap ve bir borçlu ödemesi dosyanın notlar listesinde durur ama avukatın yazdığı not değildir; Asistan'a not olarak verilmez); **müvekkile gidecek işlerde (e-posta ve Durum raporu) bunlar hiç gönderilmez**,
+klasördeki belgelerin ad listesi de gider (**not sayılmayanlar gitmez:** kaydedilmiş bir hesap ve bir borçlu ödemesi dosyanın kaydıdır, avukatın yazdığı not değildir; Asistan'a, **Emsal bul** metnine ve dosya özetinin çıktısına girmez); **müvekkile gidecek işlerde (e-posta ve Durum raporu) bunlar hiç gönderilmez**,
 büro içi kayıt kodu da gönderilmez. Ücret tutarları gizlenir; ama sorunuza kendiniz bir tutar yazarsanız o gider.
 
 **Gizlenmeyenler:** adlar (maske kapalıysa), adresler, plaka, olayın anlatımı, mahkeme ve esas numarası ve metindeki diğer her şey.
@@ -94,7 +94,7 @@ bakılır; bu denemede sizin sorunuz, belgeniz ya da dosya bilgisi gitmez. Sonu�
   gönderilmez.
 - **Resmî oranların günlük kontrolü (2.20).** Giriş yapan herkesin günün ilk oturumunda program sunucuya kontrolü hatırlatır; sunucu son altı saatte kontrol yapılmışsa hiçbir şey okumaz.
   Kontrol yalnız sunucunun bilinen resmî (`.gov.tr`) adreslerini okur; bir adres ya da bilgi almaz, hiçbir büro verisi gönderilmez; yeni bir hizmet ya da zamanlayıcı yoktur.
-  Hiçbir tablo kendiliğinden değişmez: bulunan her rakam bir **öneridir** ve bir kişi onaylayana kadar hesaplara girmez. Öneri satırını ve "N resmî oran önerisi" uyarısını yalnız yönetici görür.
+  Hiçbir tablo kendiliğinden değişmez: bulunan her rakam bir **öneridir** ve bir kişi onaylayana kadar hesaplara girmez. Öneri satırını ve "N resmî oran önerisi" uyarısını yalnız yönetici görür. Yönetici bir öneriyi reddederse **kimin, ne zaman, neden** reddettiği büronun inceleme kaydında durur ve öneri bütün büro için gizlenir; reddi yönetici geri alabilir. Hesapta "Bu hesapta farklı değer kullan" ile yazdığınız rakam yalnız o hesaba aittir; tabloyu değiştirmez ve kayıtta bunu belirtir.
 
 ## Bu bilgisayarda ne kalır
 
