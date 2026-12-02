@@ -3,7 +3,10 @@ import { BELGE_TURLERI } from "../../../alan/belge/sorgular";
 import type { AsistanIstegi } from "../../../servis/asistanIste";
 import type { SeciliBelge } from "../belge/BelgeSecici";
 import type { Mesaj } from "../belge/sohbetDurum";
+import type { DosyaDeposu } from "../../../alan/dosya/depo";
 import type { AcikTaslak } from "./konusmaTipleri";
+import { asistanNotlari } from "./notFiltre";
+import { istekOnayi } from "./ofisOnaylari";
 
 type Izinli = Extract<TurKarari, { izinli: true }>;
 
@@ -22,13 +25,20 @@ export function istekKur(p: {
   dosyaNo: string | undefined;
   sablon: SeciliBelge | null;
   kaynaklar: readonly { ad: string; metin: string; belge?: true }[];
+  /** The office store: the lawyers' confirmed legal rows reach the check of the answer and the drafting notes (20-UA-03). Absent = the plain rows. */
+  depo?: DosyaDeposu | null;
+  bugun?: string;
+  /** The file's notes with their types; only the plain ones are handed to the request (20-UA-04). Absent = the request carries none and the engine reads the file's own note field as before. */
+  notlar?: readonly { metin: string; tur?: string }[];
 }): AsistanIstegi {
   const { karar: k, baglam: belge } = p;
   const gecmis = p.mesajlar.slice(-6).map((m) => `${m.kim === "ben" ? "Avukat" : "Asistan"}: ${m.metin}`).join("\n");
   const turAdi = k.motorIs === "yaz" ? BELGE_TURLERI.find((t) => t.id === p.yazTuru)?.ad : undefined;
+  const soru = turAdi ? `${turAdi} yaz: ${p.soru}` : p.soru;
+  const onay = istekOnayi(p.depo ?? null, { is: k.motorIs, soru, sablonAd: k.motorIs === "yaz" && p.sablon ? p.sablon.ad : "", dosyaNo: p.dosyaNo, bugun: p.bugun ?? "" });
   return {
     is: k.motorIs,
-    soru: turAdi ? `${turAdi} yaz: ${p.soru}` : p.soru,
+    soru,
     adlariGizle: p.adlariGizle,
     ...(gecmis ? { konusma: gecmis } : {}),
     ...(belge?.secilen ? { secim: belge.secilen } : {}),
@@ -38,5 +48,8 @@ export function istekKur(p: {
     ...(k.rapor ? { rapor: k.rapor } : {}),
     ...(k.motorIs === "yaz" && p.sablon ? { sablon: p.sablon } : {}),
     ...(p.kaynaklar.length ? { ekKaynaklar: p.kaynaklar } : {}),
+    ...(p.notlar ? { notlar: asistanNotlari(p.notlar) } : {}),
+    ...(onay.kurallar ? { kurallar: onay.kurallar } : {}),
+    ...(onay.belgeNotlari ? { belgeNotlari: onay.belgeNotlari } : {}),
   };
 }

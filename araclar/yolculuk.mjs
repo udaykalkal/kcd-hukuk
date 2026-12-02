@@ -828,6 +828,187 @@ YOLCULUKLAR.push({
   },
 });
 
+// 2.20-UA-05: every overlay of the assistant, opened every way, in every place it lives, at the sizes of a lawyer's screen.
+// Inside the window, not cut by a parent (the first and the last visible row answer to a click), not over the box's own text or controls.
+
+/** Where the assistant's box lives: the file's side panel, the Asistan page, the document window's Asistan tab. */
+const ASISTAN_YERLERI = [
+  ["dosya paneli", async (sayfa) => {
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0007"; });
+    await sayfa.waitForTimeout(300);
+    const kutu = sayfa.getByLabel("Asistana yazın");
+    if (!(await kutu.isVisible().catch(() => false))) await sayfa.locator(".dyh-araclar").getByRole("button", { name: "Asistan" }).first().click().catch(() => undefined);
+    await kutu.waitFor();
+  }],
+  ["Asistan sayfası", async (sayfa) => {
+    await sayfa.evaluate(() => { location.hash = "#asistan"; });
+    await sayfa.waitForTimeout(300);
+    await sayfa.getByLabel("Asistana yazın").waitFor();
+  }],
+  ["belge penceresi", async (sayfa) => {
+    await sayfa.evaluate(() => { location.hash = "#belgeler"; });
+    await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
+    const form = sayfa.getByRole("form", { name: "Yeni belge", exact: true });
+    const dosya = sayfa.getByRole("combobox", { name: "Neyle ilgili?" });
+    await dosya.fill("D-0007");
+    await dosya.press("Enter");
+    await form.getByRole("button", { name: /^Sözleşme/ }).click();
+    await form.getByRole("button", { name: "Taslağı başlat" }).click();
+    await sayfa.locator(".docwin .paper, .docwin [contenteditable]").first().waitFor();
+    await sayfa.waitForTimeout(500);
+    const kutu = sayfa.getByLabel("Asistana yazın");
+    if (!(await kutu.isVisible().catch(() => false))) {
+      const yan = sayfa.locator(".docwin .yan-dugme");
+      if (await yan.isVisible().catch(() => false)) await yan.click();
+      await sayfa.getByRole("tab", { name: "Asistan", exact: true }).first().click().catch(() => undefined);
+    }
+    await kutu.waitFor();
+  }],
+];
+
+/** What the page says about the box and the overlay that is open now. Everything in device pixels of the window. */
+function katmanOlcusu() {
+  const dik = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const gorunur = (e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== "hidden" && st.display !== "none"; };
+  const yazi = [...document.querySelectorAll("textarea.bst-yazi")].find(gorunur);
+  if (!yazi) return { yok: true };
+  const kok = yazi.closest(".bst-kok");
+  const kutular = [yazi, kok.querySelector(".bst-dugme"), kok.querySelector(".bst-denetim .send"), kok.querySelector(".bst-satir")].filter(Boolean).map((e) => ({ ad: e.className.toString().split(" ")[0], ...dik(e) }));
+  const gizlilik = kok.querySelector(".bst-gizlilik");
+  const kesisir = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const ikiUc = (liste, kutu) => {
+    const kr = dik(kutu);
+    const gorunenler = liste.filter((e) => { const r = dik(e); return r.b > kr.t + 1 && r.t < kr.b - 1 && r.r > 0 && r.l < vw; });
+    return [gorunenler[0], gorunenler[gorunenler.length - 1]].filter(Boolean);
+  };
+  const kesik = (uc, kutu) => { const kr = dik(kutu); return uc.filter((e) => { const r = dik(e); const x = Math.min(Math.max((r.l + r.r) / 2, 1), vw - 1); const y = Math.min(Math.max((r.t + r.b) / 2, kr.t + 2, 1), Math.min(kr.b - 2, vh - 1)); return !document.elementsFromPoint(x, y).some((n) => n === e || e.contains(n)); }).length; };
+  const katman = document.querySelector(".bst-katman");
+  const belgePaneli = kok.querySelector(".bst-kaynaklar");
+  const cikti = { vw, vh, kok: dik(kok), kutular, gizlilik: gizlilik ? dik(gizlilik) : null };
+  if (katman) {
+    const kr = dik(katman);
+    const ogeler = [...katman.querySelectorAll('[role="menuitem"]')];
+    cikti.katman = { r: kr, oge: ogeler.length, kesik: kesik(ikiUc(ogeler, katman), katman), biner: kutular.filter((k) => kesisir(kr, k)).map((k) => k.ad), sayfa: katman.classList.contains("bst-sayfa"), duzenli: katman.scrollHeight <= katman.clientHeight + 1 || getComputedStyle(katman).overflowY !== "visible" };
+  }
+  if (belgePaneli) {
+    const satirlar = [...belgePaneli.querySelectorAll("label, button.chip, .chip")];
+    const liste = belgePaneli.querySelector("ul, .bst-oneri-liste") ?? belgePaneli;
+    cikti.belgePaneli = { r: dik(belgePaneli), satir: satirlar.length, kesik: kesik(ikiUc(satirlar, liste), liste) };
+  }
+  return cikti;
+}
+
+function katmanDenetle(ad, o, tur) {
+  bekle(!o.yok, `${ad}: kutu görünmüyor`);
+  if (tur === "menu") {
+    bekle(o.katman, `${ad}: liste açılmadı`);
+    const k = o.katman;
+    bekle(k.oge > 0, `${ad}: listede görünen satır yok`);
+    bekle(k.r.t >= -1 && k.r.b <= o.vh + 1 && k.r.l >= -1 && k.r.r <= o.vw + 1, `${ad}: liste pencereden taşıyor ${JSON.stringify(k.r)}`);
+    bekle(k.kesik === 0, `${ad}: listenin ilk ya da son satırı bir üst kutu tarafından kesiliyor`);
+    // on a phone the list is the sheet at the foot of the screen (02-ASISTAN.md §3.6): it is flush with the foot and at most 60 % high; it covers the box by design
+    if (k.sayfa) bekle(k.r.b >= o.vh - 1 && k.r.b - k.r.t <= o.vh * 0.6 + 1, `${ad}: telefondaki sayfa ekranın dibine oturmuyor ya da yüzde 60'tan uzun ${JSON.stringify(k.r)}`);
+    else bekle(k.biner.length === 0, `${ad}: liste kutunun metnine ya da düğmelerine biniyor (${k.biner.join(", ")})`);
+  } else {
+    bekle(o.belgePaneli, `${ad}: belge listesi açılmadı`);
+    const b = o.belgePaneli;
+    bekle(b.r.t >= -1 && b.r.b <= o.vh + 1 && b.r.l >= -1 && b.r.r <= o.vw + 1, `${ad}: belge listesi pencereden taşıyor ${JSON.stringify(b.r)}`);
+    bekle(b.kesik === 0, `${ad}: belge listesinin ilk ya da son satırı kesiliyor`);
+    bekle(o.kok.t >= -1 && o.kok.b <= o.vh + 1, `${ad}: kutu pencereden taşıyor ${JSON.stringify(o.kok)}`);
+    for (const k of o.kutular) bekle(k.t >= -1 && k.b <= o.vh + 1, `${ad}: kutunun ${k.ad} parçası pencereden taşıyor`);
+    if (o.gizlilik) bekle(o.gizlilik.b <= o.vh + 1, `${ad}: kutunun altındaki gizlilik satırı pencerenin altında kalıyor`);
+  }
+}
+
+YOLCULUKLAR.push({
+  ad: "2.20-UA-05: asistanın katmanları (＋, /, Değiştir kademeleri, belge sayısı listesi) her yoldan açılır; kesilmez, binmez, taşmaz (1280×720, 1000×560, 390; dosya paneli, Asistan sayfası, belge penceresi)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model");
+    await baglanVeKisi(sayfa);
+    const sifirla = async () => {
+      await sayfa.keyboard.press("Escape");
+      const x = sayfa.getByRole("button", { name: /^Görevi kaldır/ });
+      if (await x.isVisible().catch(() => false)) await x.click();
+      const kutu = sayfa.getByLabel("Asistana yazın");
+      await kutu.fill("");
+    };
+    // a task that needs documents may open the document picker at once (on the Asistan page): it is closed, the task stays
+    const gorevSec = async (komut) => {
+      const kutu = sayfa.getByLabel("Asistana yazın");
+      await kutu.click();
+      await sayfa.keyboard.type(komut);
+      await sayfa.keyboard.press("Enter");
+      await sayfa.waitForTimeout(300);
+      if (await sayfa.locator(".scrim").first().isVisible().catch(() => false)) {
+        await sayfa.keyboard.press("Escape");
+        if (await sayfa.locator(".scrim").first().isVisible().catch(() => false)) await sayfa.locator(".scrim").getByRole("button", { name: /Kapat|Vazgeç|×/ }).first().click();
+        await sayfa.locator(".scrim").first().waitFor({ state: "hidden" });
+      }
+    };
+    const olculen = [];
+    const olc = async (ad, tur) => { await sayfa.waitForTimeout(250); katmanDenetle(ad, await sayfa.evaluate(katmanOlcusu), tur); olculen.push(ad); };
+    let adim = "";
+    try {
+      for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844]]) {
+        await sayfa.setViewportSize({ width: en, height: boy });
+        for (const [yer, ac] of ASISTAN_YERLERI) {
+          adim = `${yer} ${en}×${boy} açılış`;
+          await ac(sayfa);
+          const kutu = sayfa.getByLabel("Asistana yazın");
+          const ad = (n) => { adim = `${yer} ${en}×${boy} ${n}`; return adim; };
+          // ＋ and a typed "/": the one list
+          await sayfa.getByRole("button", { name: "Kaynak ekle" }).click();
+          await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
+          await olc(ad("＋"), "menu");
+          await sifirla();
+          await kutu.click();
+          await sayfa.keyboard.type("/");
+          await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
+          await olc(ad("/"), "menu");
+          await sifirla();
+          // a chosen task: "Değiştir", and for the task with levels each level in turn
+          await gorevSec("/dilekçe");
+          await sayfa.getByRole("button", { name: "Değiştir" }).click();
+          await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
+          await olc(ad("Değiştir: tür"), "menu");
+          await sayfa.getByRole("menuitem", { name: "Tür belirtmeyin" }).click();
+          await olc(ad("Değiştir: başlangıç"), "menu");
+          await sayfa.getByRole("menuitem", { name: "Şablondan başla" }).click();
+          await olc(ad("Değiştir: şablon"), "menu");
+          await sifirla();
+          await gorevSec("/rapor");
+          await sayfa.getByRole("button", { name: "Değiştir" }).click();
+          await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
+          await olc(ad("Değiştir: rapor"), "menu");
+          await sifirla();
+          // the documents behind the count (only where a file's folder is read)
+          await gorevSec("/özet");
+          const say = sayfa.getByRole("button", { name: /belge$/ });
+          if (await say.isVisible().catch(() => false)) {
+            await say.click();
+            await sayfa.locator(".bst-kaynaklar label").first().waitFor();
+            await olc(ad("belge sayısı"), "belge");
+            await sayfa.getByRole("button", { name: "Değiştir" }).click();
+            await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
+            await olc(ad("belge sayısı açıkken Değiştir"), "menu");
+          }
+          await sifirla();
+        }
+      }
+    } catch (e) {
+      if (e instanceof Error && !e.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${e.message.split("\n")[0]}`);
+      throw e;
+    }
+    if (process.env.YOLCULUK_AYRINTI) console.log(`    ölçülen katmanlar: ${olculen.length}`);
+    // the box of a file lists its folder's documents behind the count: that list must have been measured in the file's panel at every size
+    for (const en of [1280, 1000, 390]) bekle(olculen.some((a) => a.startsWith(`dosya paneli ${en}×`) && a.endsWith("belge sayısı")), `dosya paneli ${en}: belge sayısı listesi hiç ölçülmedi`);
+    bekle(olculen.length >= 3 * 3 * 5, `yalnız ${olculen.length} katman ölçüldü`);
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 async function main() {
   if (!existsSync(join(KOK, "index.html"))) {
     console.error("dist-sahte/index.html yok: önce `vite build --mode sahte --outDir dist-sahte`");

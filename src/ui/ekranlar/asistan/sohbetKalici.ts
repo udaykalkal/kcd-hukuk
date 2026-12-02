@@ -28,6 +28,7 @@ function ekGecerli(e: unknown): boolean {
   if (!nesneMi(e) || !metinler(e.okunan) || typeof e.acilabilir !== "boolean" || typeof e.baslik !== "string") return false;
   if (e.kesik !== undefined && !metinler(e.kesik)) return false;
   if (e.sigmayan !== undefined && !metinler(e.sigmayan)) return false;
+  if (e.kaynaklar !== undefined && !(Array.isArray(e.kaynaklar) && e.kaynaklar.every((k) => nesneMi(k) && typeof k.etiket === "string" && typeof k.ad === "string" && (k.takma === undefined || typeof k.takma === "string") && k.metin === undefined))) return false;
   if (e.kontrol !== undefined && !(nesneMi(e.kontrol) && typeof e.kontrol.temizMetin === "string" && Array.isArray(e.kontrol.bulgular) && metinler(e.kontrol.kontrolNotlari))) return false;
   return true;
 }
@@ -39,8 +40,9 @@ function mesajGecerli(m: unknown): m is Mesaj {
 /** What a live draft refers to cannot outlive the page: the target and the before / after of an answer are not kept. */
 function saklanacak(m: Mesaj): Mesaj {
   if (!m.ek) return m;
-  const { hedef: _h, karsilastirma: _k, ...ek } = m.ek;
-  return { ...m, ek };
+  const { hedef: _h, karsilastirma: _k, kaynaklar, ...ek } = m.ek;
+  // the marks keep their names; the text that was read is never written to the device
+  return { ...m, ek: kaynaklar ? { ...ek, kaynaklar: kaynaklar.map(({ metin: _m, ...k }) => k) } : ek };
 }
 
 function paketle(kayitlar: readonly SohbetKaydi[]): string {

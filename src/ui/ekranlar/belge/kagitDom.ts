@@ -88,3 +88,17 @@ export function domdanOku(kok: HTMLElement, onceki: readonly Paragraf[], yeniId:
   });
   return { par, duzelt };
 }
+
+/** Gives each paragraph with words its number as data of the page (the style sheet draws it in the margin; it is never text). */
+export function numaralariYaz(kok: HTMLElement): void {
+  let no = 0;
+  for (const blok of Array.from(kok.children)) {
+    const var1 = (blok.textContent ?? "").replace(/[\s\u00a0]+/g, "") !== "";
+    if (var1) no += 1;
+    const yeni = var1 ? String(no) : null;
+    if (blok.getAttribute("data-sno") !== yeni) {
+      if (yeni === null) blok.removeAttribute("data-sno");
+      else blok.setAttribute("data-sno", yeni);
+    }
+  }
+}
