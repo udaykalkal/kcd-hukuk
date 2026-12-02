@@ -4,10 +4,12 @@ import { digerHesap } from "../alan/hesap/digerIndeks";
 import { hesapModulu } from "../alan/hesap/dizin";
 import { isCezaHesabi } from "../alan/hesap/isCezaIndeks";
 import { sahteGirdi } from "../alan/hesap/sahteHesapGirdi";
-import { SAHTE_YENI_YIL, sahteTabloDeposu, sahteYeniTarifeSatirlari } from "../alan/hesap/sahteTablolar";
+import { SAHTE_YENI_YIL, sahteTabloDeposu, sahteTabloSatirlari, sahteYeniTarifeSatirlari } from "../alan/hesap/sahteTablolar";
 import type { HesapTanimi } from "../alan/hesap/sorguKatalog";
 import { hesapYurut } from "../alan/hesap/hesapYurut";
 import { tabloOkumaci } from "../alan/hesap/tabloOkumaci";
+import { hesapNotu, hesapNotunuCoz } from "../alan/hesap/kayitNotu";
+import { hesapDonemiEskidiMi, hesapDonemiOku, hesapOkumasiYokMu } from "../alan/hukuk/hesapDonemi";
 import { TARIFE_TABLOLARI } from "../alan/hukuk/tarifeSatiri";
 import { tabloDegeri } from "../alan/hukuk/tablolar";
 import { hesapSonucu } from "../alan/hesap/sonuc";
@@ -134,3 +136,36 @@ export function yeniYilSorunu(tablo: string): string | null {
   return null;
 }
 export const tarifeTablolari = TARIFE_TABLOLARI;
+
+/**
+ * 20-K-05: the problems of one calculator's saved note (empty: none). The note reads back to the same calculator and fields;
+ * its type column carries what it read, or says it read nothing; and when a row of a table it read is replaced, the stale
+ * answer names that table.
+ */
+export function kayitSorunlari(h: HesapTanimi): string[] {
+  const sorun: string[] = [];
+  const girdi = sahteGirdi(h);
+  const r = hesapSonucu(h.id, girdi, tabloOkumaci(sahteTabloDeposu(), BUGUN), BUGUN);
+  if (!r.ok) return [`refused: ${r.metin}`];
+  const n = hesapNotu(h, girdi.alanlar, r);
+  const geri = hesapNotunuCoz(n.metin);
+  if (geri?.id !== h.id) sorun.push("the note does not read back to its calculator");
+  for (const a of h.alanlar) {
+    const v = (girdi.alanlar[a.ad] ?? "").trim();
+    if (v && a.tur !== "liste" && geri && geri.girdi[a.ad] !== v) sorun.push(`field ${a.ad} lost in the note`);
+  }
+  const okunan = hesapDonemiOku({ tur: n.tur });
+  if (r.okumalar.length === 0) {
+    if (!hesapOkumasiYokMu({ tur: n.tur })) sorun.push("reads no table but does not say so");
+    return sorun;
+  }
+  if (JSON.stringify(okunan) !== JSON.stringify(r.okumalar)) sorun.push("the readings are not what the note carries");
+  if (hesapDonemiEskidiMi(sahteTabloDeposu(), { tur: n.tur }) !== null) sorun.push("stale before anything changed");
+  for (const tablo of new Set(r.okumalar.map((x) => x.tablo))) {
+    const eski = sahteTabloSatirlari()[tablo] ?? [];
+    const yeni = sahteTabloDeposu({ [tablo]: eski.map((x) => ({ ...x, b: x.b + 1 })) });
+    const s = hesapDonemiEskidiMi(yeni, { tur: n.tur });
+    if (s?.tablo !== tablo) sorun.push(`a replaced row of ${tablo} is not noticed`);
+  }
+  return sorun;
+}

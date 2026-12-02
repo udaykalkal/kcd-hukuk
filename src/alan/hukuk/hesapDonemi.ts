@@ -16,6 +16,8 @@ export interface HesapOkuma {
   alan?: string;
   bas: string;
   bit?: string;
+  /** The figure that answered (kuruş / yüzde binde), kept by the calculators of release 2.20 so a replaced single value is noticed too. */
+  deger?: number;
 }
 export interface Donem {
   bas: string;
@@ -29,8 +31,14 @@ export function hesapOkumasi(depo: DosyaDeposu, tablo: string, gun: string, alan
   return { tablo, gun, ...(alan ? { alan } : {}), bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}) };
 }
 
-/** The note's type value that carries the readings (pass it as `tur` of `notEkle`). Empty list: the plain "not". */
-export const hesapTuru = (okumalar: readonly HesapOkuma[]): string => (okumalar.length ? HESAP_TUR_ONEKI + JSON.stringify(okumalar) : "not");
+/**
+ * The note's type value that carries the readings (pass it as `tur` of `notEkle`). A calculation that read no table says so
+ * as data: `hesap|[]` (never the plain "not", which would be an old note whose readings are unknown).
+ */
+export const hesapTuru = (okumalar: readonly HesapOkuma[]): string => HESAP_TUR_ONEKI + JSON.stringify(okumalar);
+
+/** The note says its calculation read no table (a calculator with nothing to read). Old and plain notes: false. */
+export const hesapOkumasiYokMu = (not: { tur: string }): boolean => not.tur === `${HESAP_TUR_ONEKI}[]`;
 
 const gun = (x: unknown): x is string => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
 
@@ -43,7 +51,7 @@ export function hesapDonemiOku(not: { tur: string }): HesapOkuma[] | null {
     const sonuc: HesapOkuma[] = [];
     for (const x of j as Partial<HesapOkuma>[]) {
       if (typeof x?.tablo !== "string" || !gun(x.gun) || !gun(x.bas) || (x.bit !== undefined && !gun(x.bit)) || (x.alan !== undefined && typeof x.alan !== "string")) return null;
-      sonuc.push({ tablo: x.tablo, gun: x.gun, ...(x.alan ? { alan: x.alan } : {}), bas: x.bas, ...(x.bit ? { bit: x.bit } : {}) });
+      sonuc.push({ tablo: x.tablo, gun: x.gun, ...(x.alan ? { alan: x.alan } : {}), bas: x.bas, ...(x.bit ? { bit: x.bit } : {}), ...(typeof x.deger === "number" ? { deger: x.deger } : {}) });
     }
     return sonuc;
   } catch {
@@ -60,7 +68,7 @@ export function hesapDonemiEskidiMi(foto: DosyaDeposu, not: { tur: string }): { 
   for (const o of hesapDonemiOku(not) ?? []) {
     const t = tabloDegeri(foto, o.tablo, o.gun, o.alan);
     if (!t) continue;
-    if (t.donem.bas !== o.bas || t.donem.bit !== o.bit) return { tablo: o.tablo, eskiDonem: { bas: o.bas, ...(o.bit ? { bit: o.bit } : {}) }, yeniDonem: { bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}) } };
+    if (t.donem.bas !== o.bas || t.donem.bit !== o.bit || (o.deger !== undefined && t.deger !== o.deger)) return { tablo: o.tablo, eskiDonem: { bas: o.bas, ...(o.bit ? { bit: o.bit } : {}) }, yeniDonem: { bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}) } };
   }
   return null;
 }

@@ -72,7 +72,7 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
   const okunan: HesapOkuma[] = [];
   const kaydet = (tablo: string, g: string, alan: string | undefined, t: TabloDegeri): void => {
     if (t.sonrasi) return;
-    const o: HesapOkuma = { tablo, gun: g, ...(alan ? { alan } : {}), bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}) };
+    const o: HesapOkuma = { tablo, gun: g, ...(alan ? { alan } : {}), bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}), deger: t.deger };
     if (!okunan.some((x) => x.tablo === o.tablo && x.gun === o.gun && x.alan === o.alan && x.bas === o.bas && x.bit === o.bit)) okunan.push(o);
   };
   let coz: ((tablo: string, alan?: string) => TarifeGunuSonucu) | null = null;
