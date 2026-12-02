@@ -6,6 +6,7 @@ import maliKatman from "./sahteMali.json";
 import vitrinKatman from "./sahteVitrin.json";
 import { buyukKatman } from "./sahteBuyuk";
 import { SAHTE_SABLON_KLASOR } from "./sahteBelgeler";
+import { HESAP_EK } from "./sahteHesapEk";
 import { VITRIN_AYARLAR, VITRIN_EK } from "./sahteVitrinEk";
 
 interface SahteDosyaTanimi {
@@ -78,7 +79,7 @@ export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = [], mali
   for (const [id, d] of Object.entries(veri as Record<string, SahteDosyaTanimi>)) {
     if (haric.includes(id)) continue;
     const sekmeler = mali ? maliKatmaniUygula(id, d.sekmeler) : d.sekmeler;
-    const vitrinli = vitrin ? vitrinKatmaniUygula(id, vitrinKatmaniUygula(id, sekmeler, vitrin), vitrin, VITRIN_EK) : sekmeler;
+    const vitrinli = vitrin ? vitrinKatmaniUygula(id, vitrinKatmaniUygula(id, vitrinKatmaniUygula(id, sekmeler, vitrin), vitrin, VITRIN_EK), vitrin, HESAP_EK) : sekmeler; // HESAP_EK: the calculator screens' rows (20-K-17)
     // `buyuk`: a large office (400 dosya, 250 müvekkil, 800 tahsilat) for timing the lists
     f.dosyaKur(id, d.ad, buyuk ? vitrinKatmaniUygula(id, vitrinli, vitrin ?? new Date(), buyukKatman()) : vitrinli, { sekmeIdleri: d.idler });
   }
