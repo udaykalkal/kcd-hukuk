@@ -20,6 +20,15 @@ export interface CiktiSatiri {
   kural: string;
 }
 
+/** An offer the result carries instead of a figure: pressing it sets the form's field `alan` to `deger` and the calculation runs again. Nothing changes by itself. */
+export interface HesapOnerisi {
+  alan: string;
+  deger: string;
+  /** The button: "Tarifeye göre hesapla". */
+  etiket: string;
+  aciklama: string;
+}
+
 export interface HesapCikti {
   /** The figure, as the large text of the result card. */
   buyuk: string;
@@ -29,6 +38,7 @@ export interface HesapCikti {
   satirlar: CiktiSatiri[];
   dayanak: string[];
   uyarilar: string[];
+  oneriler?: HesapOnerisi[];
 }
 
 /** `bekle`: nothing typed yet (quiet hint). `eksikTablo`: a table the office has not entered. */

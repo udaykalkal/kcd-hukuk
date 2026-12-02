@@ -11,7 +11,8 @@ const ERKEN = /^(giris|baslangic|edinme|alisGun|donemBasi|faizBas|vade|ilk|kiraB
 const GEC = /^(cikis|bitis|satis|satisGun|sonAy|faizBitis|odeme|hesap|yenileme|davaTarihi|artis|tarih|yeniSuc|kontrol|dava|bildirim|takip|sucTarihi)$/;
 
 function plain(a: HesapTanimi["alanlar"][number]): string | undefined {
-  if (a.tablo || a.istege) return undefined;
+  // the day the legal help was completed is left to the calculation day (D-3)
+  if (a.tablo || a.istege || a.ad === "yardimGunu") return undefined;
   if (a.varsayilan !== undefined && a.varsayilan !== "") return a.varsayilan;
   switch (a.tur) {
     case "para": return "100.000,00";

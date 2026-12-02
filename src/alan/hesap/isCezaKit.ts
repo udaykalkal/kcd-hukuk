@@ -31,11 +31,13 @@ export interface Red {
   metin: string;
   /** Set when a table the calculation needs has not been entered. */
   eksikTablo?: string;
+  /** The form field this message belongs to (a message at that field), when it is about one input. */
+  alan?: string;
 }
 
 export type Hesap = Cikti | Red;
 
-export const red = (metin: string): Red => ({ ok: false, metin });
+export const red = (metin: string, alan?: string): Red => ({ ok: false, metin, ...(alan ? { alan } : {}) });
 export const cikti = (c: Omit<Cikti, "ok">): Cikti => ({ ok: true, ...c });
 
 /** "<tablo> <dönem> girilmedi · yönetici girer" */

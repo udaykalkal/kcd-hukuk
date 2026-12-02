@@ -1,6 +1,8 @@
 import type { Kurus } from "../../cekirdek/para";
 import type { HesapOkuma } from "../hukuk/hesapDonemi";
 import { hesapYurut, type HesapGirdisi, type YurutSonuc } from "./hesapYurut";
+import type { HesapOnerisi } from "./ortak";
+import { paketMi, paketSonucu, type PaketParcasi } from "./paketler";
 import { tarifeGunuSatiri } from "../hukuk/tarifeGunu";
 import { hesapTanimi } from "./sorguKatalog";
 import type { HesapOkumaci } from "./tabloOkumaci";
@@ -48,6 +50,10 @@ export interface HesapSonucu {
   uyarilar: string[];
   /** Every table the calculation read, with the period that answered. */
   okumalar: HesapOkuma[];
+  /** An offer instead of a figure (D-4): pressing it sets the field and the calculation runs again. Nothing changes by itself. */
+  oneriler?: HesapOnerisi[];
+  /** A package's parts in order, each with its own full result or the reason it has none (20-K-08). */
+  parcalar?: PaketParcasi[];
   /** The temporary figures this calculation used instead of an office table (20-K-09); each is also a line of `uyarilar`. */
   geciciDegerler: string[];
   /** "Tarife günü: 23.11.2026 (hesap günü)" for each tariff table read (D-3); a rule no lawyer has confirmed says so. */
@@ -60,6 +66,8 @@ export interface HesapReddi {
   metin: string;
   bekle?: true;
   eksikTablo?: string | true;
+  /** The form field the message is about (shown at that field). */
+  alan?: string;
 }
 
 /** The note every result, paragraph, print and saved note carries for a temporary figure (20-K-09). */
@@ -105,7 +113,7 @@ const KAYNAKLI = /^Tarife ücreti .* · (.+)$/;
 export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[], tarifeGunleri: string[] = [], gecici: string[] = []): HesapSonucu | HesapReddi {
   if (y.tur === "GEN") {
     const s = y.sonuc;
-    if (!s.ok) return { ok: false, metin: s.metin, ...(s.eksikTablo ? { eksikTablo: s.eksikTablo } : {}) };
+    if (!s.ok) return { ok: false, metin: s.metin, ...(s.eksikTablo ? { eksikTablo: s.eksikTablo } : {}), ...(s.alan ? { alan: s.alan } : {}) };
     const t = buyukTutar(s.sonuc.buyuk);
     return {
       ok: true,
@@ -138,6 +146,7 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[], tarifeGunleri
       uyarilar: [...c.uyarilar, ...gecici.map(geciciSatiri)],
       geciciDegerler: gecici,
       okumalar,
+      ...(c.oneriler?.length ? { oneriler: [...c.oneriler] } : {}),
       tarifeGunleri,
     };
   }
@@ -167,6 +176,7 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[], tarifeGunleri
  * Make a fresh `okuma` for each calculation: `okumalar` lists everything that reader has read. An unknown id is refused.
  */
 export function hesapSonucu(id: string, girdi: HesapGirdisi, okuma: HesapOkumaci, gun: string): HesapSonucu | HesapReddi {
+  if (paketMi(id)) return paketSonucu(id, girdi, (parca, g) => hesapSonucu(parca, g, okuma, gun));
   const y = hesapYurut(id, girdi, okuma, gun);
   if (!y) return { ok: false, metin: `Bilinmeyen hesap: ${id}` };
   const gecersiz = okuma.geciciGecersiz();

@@ -124,6 +124,7 @@ const vekaletAlanlari: AlanTanimi[] = [
   { ad: "yer", etiket: "Mahkeme", tur: "secim", secenekler: yerSecenek, varsayilan: "Asliye hukuk mahkemesi" },
   { ad: "kabul", etiket: "Kabul edilen tutar", tur: "para", not: "Davacı lehine ücretin esası" },
   { ad: "ret", etiket: "Reddedilen tutar", tur: "para", not: "Davalı lehine ücretin esası" },
+  { ad: "yardimGunu", etiket: "Karar günü", tur: "tarih", not: "Boşsa hesap günü; tarife kararın verildiği günün tarifesidir (Avukatlık K. m.168/son)" },
 ];
 
 function vekaletOku(g: Parameters<HesapModulu["hesapla"]>[0], karsi: boolean, nispi: boolean) {
@@ -262,7 +263,10 @@ const icraDosya: HesapModulu = {
     { ad: "takip", etiket: "Takip günü", tur: "tarih" },
     { ad: "hesap", etiket: "Hesap günü", tur: "tarih", not: "Boşsa bugün" },
     { ad: "masraf", etiket: "İcra masrafları", tur: "para" },
-    { ad: "vekalet", etiket: "İcra vekâlet ücreti", tur: "para", not: "İcra vekâlet ücreti hesabından alınabilir" },
+    { ad: "vekalet", etiket: "İcra vekâlet ücreti", tur: "para", not: "Boş bırakırsanız sonuçta “Tarifeye göre hesapla” önerisi çıkar" },
+    { ad: "vekaletTarife", etiket: "İcra vekâlet ücretini tarifeye göre hesapla", tur: "onay", gorunur: (a) => (a.vekalet ?? "").trim() === "", not: "Yazdığınız vekâlet ücreti her zaman önceliklidir" },
+    { ad: "yardimGunu", etiket: "Hukuki yardımın tamamlandığı gün", tur: "tarih", gorunur: (a) => a.vekaletTarife === "1" && (a.vekalet ?? "").trim() === "", not: "Boşsa hesap günü; tarife o günün tarifesidir (Avukatlık K. m.168/son)" },
+    { ad: "odendiSure", etiket: "Borç ödeme süresinde ödendi", tur: "onay", gorunur: (a) => a.vekaletTarife === "evet" && (a.vekalet ?? "").trim() === "" },
     { ad: "acilis", etiket: "Başvurma harcı masrafa eklensin, peşin harç gösterilsin", tur: "onay" },
     { ad: "evre", etiket: "Kalan borç şu evrede ödenirse", tur: "secim", secenekler: evreSecenek, varsayilan: "once" },
   ],
@@ -284,6 +288,7 @@ const icraDosya: HesapModulu = {
     const elle = o.yuzde("oran", "Yıllık oranı");
     const masraf = o.para("masraf", "Masrafı", true);
     const vekalet = o.para("vekalet", "Vekâlet ücretini", true);
+    o.gun("yardimGunu", "Hukuki yardımın tamamlandığı günü");
     const tahsilat = o.satirlar("tahsilat").map((s) => ({ gun: o.hucre.gun(s[0], "Tahsilat tarihini"), tutar: o.hucre.para(s[1], "Tahsilat tutarını"), evre: evreOku(s[2]) }));
     const h = o.hata();
     if (h) return h;
@@ -299,6 +304,8 @@ const icraDosya: HesapModulu = {
         hesapGunu: hesap ?? bugun,
         masraf,
         vekalet,
+        vekaletTarifeden: o.onay("vekaletTarife"),
+        vekaletSuredeOdendi: o.onay("odendiSure"),
         acilisHarci: o.onay("acilis"),
         tahsilatlar: tahsilat.map((t): Tahsilat => ({ gun: t.gun ?? "", tutar: t.tutar ?? (0 as Kurus), evre: t.evre })),
         bugunEvre: evreOku(o.metin("evre")),
@@ -317,11 +324,13 @@ const icraVekalet: HesapModulu = {
   alanlar: [
     { ad: "takip", etiket: "Takip miktarı", tur: "para" },
     { ad: "odendi", etiket: "Borç ödeme süresinde ödendi", tur: "onay" },
+    { ad: "yardimGunu", etiket: "Hukuki yardımın tamamlandığı gün", tur: "tarih", not: "Boşsa hesap günü; tarife o günün tarifesidir (Avukatlık K. m.168/son)" },
   ],
   tablolar: [AAUT_MAKTU, AAUT_DILIM],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
     const takip = o.para("takip", "Takip miktarını");
+    o.gun("yardimGunu", "Hukuki yardımın tamamlandığı günü");
     return o.hata() ?? icraVekaletUcreti(takip, o.onay("odendi"), okuma, yilDe(bugun));
   },
 };

@@ -31,6 +31,7 @@ import type { SureDeposu } from "../alan/sure/depo";
 import type { SurePlan } from "../alan/sure/plan";
 import { gorevleriDuzenle } from "../alan/kayit/gorevTemizle";
 import { gorevDuzenle, gorevEkle, gorevGeriAl, gorevSil, gorevTamamla, toplantiEkle } from "../alan/kayit/gorev";
+import { borcluOdemesiEkle, borcluOdemesiKaldir } from "../alan/kayit/borcluOdemesi";
 import { notDuzenle, notEkle, notKaldir } from "../alan/kayit/not";
 import { gorevTakvimKimligiYaz, gorevTakvimSecimiYaz } from "../alan/kayit/takvimKomut";
 import type { KayitDeposu, PlanSonuc } from "../alan/kayit/tipler";
@@ -150,7 +151,7 @@ function magazali<G>(f: (depo: SureDeposu, g: G, simdi: Date, kim: string) => Su
 /** What a görev, toplantı, not or süre command did, in the words the activity list and the "Kaydedildi" notice show. A name not listed is shown as it is. */
 const OLAY_ADI: Record<string, string> = {
   gorevEkle: "Görev eklendi", gorevDuzenle: "Görev düzeltildi", gorevTamamla: "Görev tamamlandı", gorevGeriAl: "Görev yeniden açıldı", gorevSil: "Görev kaldırıldı", gorevleriDuzenle: "Görevler düzenlendi",
-  toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
+  toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı", borcluOdemesiEkle: "Borçlu ödemesi eklendi", borcluOdemesiKaldir: "Borçlu ödemesi kaldırıldı",
   gorevTakvimSecimiYaz: "Takvim tercihi değişti", sureTakvimSecimiYaz: "Takvim tercihi değişti", takvimSecimiYaz: "Takvim tercihi değişti",
   gorevTakvimKimligiYaz: "Takvim kimliği yazıldı", sureTakvimKimligiYaz: "Takvim kimliği yazıldı",
   sureGeriAc: "Süre yeniden açıldı", yazimDuzelt: "Yazım düzeltildi", muvekkilleriBirlestir: "Müvekkiller birleştirildi", dosyalariBirlestir: "Dosyalar birleştirildi", kayitMuvekkileBagla: "Müvekkile bağlandı", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", uyapEvrakIsle: "UYAP evrakı işlendi", sureKuraliOnayla: "Süre kuralı onaylandı",
@@ -207,6 +208,9 @@ export const MAGAZALI = {
   notEkle: kayitMagazali<Parameters<typeof notEkle>[1]>(notEkle),
   notDuzenle: kayitMagazali<Parameters<typeof notDuzenle>[1]>(notDuzenle),
   notKaldir: kayitMagazali<Parameters<typeof notKaldir>[1]>(notKaldir),
+  // 20-K-12 (debtor payments on an icra file): one block
+  borcluOdemesiEkle: kayitMagazali<Parameters<typeof borcluOdemesiEkle>[1]>(borcluOdemesiEkle),
+  borcluOdemesiKaldir: kayitMagazali<Parameters<typeof borcluOdemesiKaldir>[1]>(borcluOdemesiKaldir),
   sureBelirle: magazali<SureBelirleGirdi>(sureBelirle),
   sureTamamla: magazali<SureTamamlaGirdi>(sureTamamla),
   sureGeriAc: magazali<Parameters<typeof sureGeriAc>[1]>(sureGeriAc),

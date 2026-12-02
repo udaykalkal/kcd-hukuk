@@ -9,7 +9,8 @@
     "donemler": "12.03.2024 - 20.09.2024",
     "hapis": "3 yıl",
     "adliPara": "",
-    "evHapsi": "yok"
+    "evHapsi": "yok",
+    "evHapsiGun": ""
   },
   "sonuc": {
     "ok": true,

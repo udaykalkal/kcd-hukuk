@@ -1,8 +1,9 @@
-import { type Kurus } from "../../../cekirdek/para";
+import { kurusOku, type Kurus } from "../../../cekirdek/para";
 import { faizHesapla } from "../../hukuk/faiz";
 import { kismiOdemeliFaiz } from "../usul/faizKismi";
 import { artikYilUyarisi, oranSecimiMi, oranSec, type FaizTuru } from "../usul/oranSec";
 import { ICRA_ADLARI, ICRA_HARC } from "../usul/tablolar";
+import { icraVekaletUcreti } from "../usul/vekalet";
 import {
   dayanakSatiri,
   eksikSonuc,
@@ -13,6 +14,7 @@ import {
   yuzdeMetni,
   type CiktiSatiri,
   type HesapDonus,
+  type HesapOnerisi,
   type TabloOkuma,
 } from "../ortak";
 
@@ -43,6 +45,13 @@ export interface DosyaGirdisi {
   /** İcra masrafları and the vekâlet ücreti typed or taken from their own calculators. */
   masraf: Kurus | null;
   vekalet: Kurus | null;
+  /**
+   * D-4: with `vekalet` empty the result carries an OFFER ("Tarifeye göre hesapla"); when the lawyer accepted it (`vekaletTarifeden`)
+   * the fee is worked out by `icraVekaletUcreti` as its own line. A typed `vekalet` always wins; nothing changes by itself.
+   */
+  vekaletTarifeden?: boolean;
+  /** The borç was paid within the ödeme süresi (the tariff's three quarters), asked only when the fee is worked out here. */
+  vekaletSuredeOdendi?: boolean;
   /** Add the table's başvurma harcı to the masraf, and show the peşin harç with its set-off. */
   acilisHarci: boolean;
   tahsilatlar: readonly Tahsilat[];
@@ -110,9 +119,26 @@ export function icraDosyaHesabi(g: DosyaGirdisi, okuma: TabloOkuma, yil: string)
     satirlar.push({ metin: `Takip öncesi işlemiş faiz: ${trGun(g.faizBaslangic)} - ${trGun(g.takipGunu)}, ${s.deger.gun} gün = ${tlMetni(onceki)}`, kural: `${sec.kural} · 365 gün üzerinden basit faiz` });
   }
 
-  let masraf = (g.masraf ?? 0) + (g.vekalet ?? 0);
+  // the fee: a typed figure always wins; accepted, the tariff's own function works it out; otherwise only an offer is carried
+  let vekalet = g.vekalet;
+  const oneriler: HesapOnerisi[] = [];
+  let tarifedenSatiri: CiktiSatiri | null = null;
+  if (vekalet === null && g.vekaletTarifeden === true) {
+    const takipMiktari = (g.ana + onceki) as Kurus;
+    const v = icraVekaletUcreti(takipMiktari, g.vekaletSuredeOdendi === true, okuma, yil);
+    if (!v.ok) return v;
+    const k = kurusOku(v.cikti.buyuk.replace(/\s*TL$/, ""));
+    if (!k.ok) return hata("Vekâlet ücreti okunamadı.");
+    vekalet = k.deger;
+    tarifedenSatiri = { metin: `İcra vekâlet ücreti (tarifeye göre hesaplandı): takip miktarı ${tlMetni(takipMiktari)} üzerinden ${tlMetni(k.deger)}${g.vekaletSuredeOdendi === true ? " (ödeme süresinde ödendiği için dörtte üçü)" : ""}`, kural: "Avukatlık asgari ücret tarifesi (AAÜT m. 13)" };
+    dayanak.push(...v.cikti.dayanak);
+  } else if (vekalet === null) {
+    oneriler.push({ alan: "vekaletTarife", deger: "1", etiket: "Tarifeye göre hesapla", aciklama: "İcra vekâlet ücreti yazılmadı. İsterseniz avukatlık asgari ücret tarifesine göre hesaplanıp ayrı bir satır olarak eklenir; siz yazmadıkça hiçbir tutar kendiliğinden eklenmez." });
+  }
+  let masraf = (g.masraf ?? 0) + (vekalet ?? 0);
   if (g.masraf !== null) satirlar.push({ metin: `İcra masrafları ${tlMetni(g.masraf)}`, kural: "Masraf dökümü" });
-  if (g.vekalet !== null) satirlar.push({ metin: `İcra vekâlet ücreti ${tlMetni(g.vekalet)}`, kural: "Avukatlık asgari ücret tarifesi" });
+  if (tarifedenSatiri) satirlar.push(tarifedenSatiri);
+  else if (vekalet !== null) satirlar.push({ metin: `İcra vekâlet ücreti ${tlMetni(vekalet)}`, kural: "Avukatlık asgari ücret tarifesi" });
   let pesin: Kurus | null = null;
   if (g.acilisHarci) {
     const b = okuma.deger(ICRA_HARC, ICRA_ADLARI.basvurma) ?? 0;
@@ -192,6 +218,7 @@ export function icraDosyaHesabi(g: DosyaGirdisi, okuma: TabloOkuma, yil: string)
       satirlar,
       dayanak,
       uyarilar,
+      ...(oneriler.length > 0 ? { oneriler } : {}),
     },
   };
 }

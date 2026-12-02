@@ -1,4 +1,3 @@
-import { sonucYok } from "../gizli";
 import type { Kurus } from "../../../cekirdek/para";
 import { ayEkle, cikti, gunEkle, oku, red, tabloYok, tlMetni, trTarih, yilEkle, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
 import { donemFaizi, kes, kesMetni, oranSatirlari, PARA, SECIM, TABLO_PARA, TARIH, type Kes } from "../ortakDiger";
@@ -271,6 +270,7 @@ export const sermayeGiderTanim: HesapTanim = {
   ne: "Artırılan sermaye üzerinden damga vergisi, Rekabet payı, harç ve ilan giderleri.",
   alanlar: [
     PARA("artirim", "Artırılan sermaye"),
+    { ad: "damgaIstisna", etiket: "Damga vergisi istisnası uygulanıyor", tur: "evet", varsayilan: "hayir", not: "Açıksa damga vergisi 0 alınır; kapalıysa tablodaki oran uygulanır. İstisnanın uygulanıp uygulanmadığına avukat karar verir" },
     { ad: "damga", etiket: "Damga vergisi oranı (%)", tur: "yuzde", not: "Yüzde yazılır: binde 9,48 → 0,948", tablo: { ad: SG, baslik: SGB, deger: "Damga vergisi oranı" } },
     { ad: "rekabet", etiket: "Rekabet Kurumu payı oranı (%)", tur: "yuzde", not: "ONBİNDE 4 = yüzde 0,04. Alana 0,04 yazın (binde 4 değil)", tablo: { ad: SG, baslik: SGB, deger: "Rekabet Kurumu payı oranı" } },
     TABLO_PARA("sicil", "Ticaret sicili harcı", SG, SGB, "Ticaret sicili harcı"),
@@ -281,10 +281,12 @@ export const sermayeGiderTanim: HesapTanim = {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
-    const sonuc = sermayeArtirimiGiderleri({ artirim: d.para("artirim"), damga: d.sayi("damga"), rekabet: d.sayi("rekabet"), sicil: d.para("sicil"), ilan: d.para("ilan"), diger: d.para("diger") });
-    // F34: papers of a capital increase may be exempt from stamp duty; the form does not ask
-    if (sonuc.ok && d.sayi("damga") > 0) return sonucYok("Sermaye artırımı kâğıtları damga vergisinden istisna olabilir ve bu hesap bunu sormuyor. İstisna olduğunu doğruladıysanız damga vergisi oranına 0 yazın.");
-    return sonuc;
+    // the lawyer's switch decides: on = no stamp duty, off = the rate of the table (or the one typed)
+    const istisna = d.evet("damgaIstisna");
+    const sonuc = sermayeArtirimiGiderleri({ artirim: d.para("artirim"), damga: istisna ? 0 : d.sayi("damga"), rekabet: d.sayi("rekabet"), sicil: d.para("sicil"), ilan: d.para("ilan"), diger: d.para("diger") });
+    if (!sonuc.ok) return sonuc;
+    const not = istisna ? "Damga vergisi istisnası uygulanıyor işaretlendi: damga vergisi 0 alındı." : d.sayi("damga") > 0 ? "Damga vergisi istisnası uygulanmadı; tablodaki oran uygulandı. Sermaye artırımı kâğıtlarında istisna varsa “Damga vergisi istisnası uygulanıyor” anahtarını açın." : "";
+    return not ? { ...sonuc, uyarilar: [not, ...sonuc.uyarilar] } : sonuc;
   },
 };
 
