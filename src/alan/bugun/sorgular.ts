@@ -120,6 +120,8 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
   const kimin = (sorumlu: string, dosya: string): string => sorumlu.trim() || dosyaSorumlusu(v, dosya).trim();
   /** `gecmis`: a görev about a hearing that has passed (its title says so, or its dosya had a hearing on its day). */
   const hepsi: { gun: string; satir: Satir; gecmis?: boolean }[] = [];
+  /** A row is a title; an empty one, or a typed record of a file's notes (`hesap|…`, `borclu-odeme|…`), is no row. */
+  const basliksiz = (b: string): boolean => b.trim() === "" || /^(hesap|borclu-odeme)\|/.test(b.trim());
 
   for (const d of v.durusmalar) {
     if (d.tarih === "" || !(p.filtre === "herkes" || durusmaBenim(d.katilan ?? "", dosyaSorumlusu(v, d.dosya), v.kim, p.rehber))) continue;
@@ -127,13 +129,13 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
   }
   for (const s of v.sureler) {
     const gun = sonKontrol(s);
-    if (kapali(s.durum) || gun === "" || !gorunur(v, p, s.sorumlu, s.dosya)) continue;
+    if (kapali(s.durum) || gun === "" || basliksiz(s.baslik) || !gorunur(v, p, s.sorumlu, s.dosya)) continue;
     const kalan = gunFarki(bugun, gun);
     const alt = [s.sonGun !== "" && s.sonGun !== gun ? `Son gün ${trGun(s.sonGun).slice(0, 5)}` : "", dosyaAlt(s.dosya)].filter((x) => x !== "").join(" · ");
     hepsi.push({ gun, satir: { tur: "sure", saat: "", baslik: s.baslik, alt, sonGun: s.sonGun || gun, ...(s.dosya ? { dosya: s.dosya } : {}), sorumlu: kimin(s.sorumlu, s.dosya), acil: kalan <= 3 ? "kirmizi" : kalan <= 7 ? "sari" : "", kayitNo: s.kayitNo } });
   }
   for (const g of v.gorevler) {
-    if (kapali(g.durum) || g.son === "" || !gorunur(v, p, g.sorumlu, g.dosya)) continue;
+    if (kapali(g.durum) || g.son === "" || basliksiz(g.is) || !gorunur(v, p, g.sorumlu, g.dosya)) continue;
     const toplanti = g.tur === "Toplantı";
     const gecmis = !toplanti && g.son < bugun && (/duruşma/i.test(g.is) || (g.dosya !== "" && v.durusmalar.some((d) => d.dosya === g.dosya && d.tarih === g.son)));
     hepsi.push({ gun: g.son, gecmis, satir: { tur: toplanti ? (arabuluculuk.has(g.dosya) ? "arabuluculuk" : "toplanti") : "gorev", saat: g.saat, baslik: gorevBasligiGorunen(g.is), alt: dosyaAlt(g.dosya), ...(g.dosya ? { dosya: g.dosya } : {}), sorumlu: kimin(g.sorumlu, g.dosya), acil: "", kayitNo: g.kayitNo } });

@@ -29,6 +29,18 @@ describe("benimMi", () => {
   });
 });
 
+describe("ikiHafta: a row always has a title", () => {
+  it("2.20: a görev or süre without a title, and a typed note row (`hesap|…`, `borclu-odeme|…`) that reached the list, are never rows", () => {
+    const v = veri({
+      gorevler: [gorev("G1", "2026-11-25"), gorev("G2", "2026-11-25", { is: "" }), gorev("G3", "2026-11-25", { is: "   " }), gorev("G4", "2026-11-25", { is: 'hesap|[{"tablo":"kidem-tavani"}]' }), gorev("G5", "2026-11-25", { is: 'borclu-odeme|{"gun":"2026-11-20"}' })],
+      sureler: [sure("S1", "2026-11-26", { baslik: "" }), sure("S2", "2026-11-26")],
+    });
+    const satirlar = ikiHafta(v, P("2026-11-23T10:00")).gunler.flatMap((g) => g.satirlar);
+    expect(satirlar.map((x) => x.kayitNo).sort()).toEqual(["G1", "S2"]);
+    expect(satirlar.every((x) => x.baslik.trim() !== "")).toBe(true);
+  });
+});
+
 describe("gelenKutusu", () => {
   it("a hearing past its time with no result is an item; one not yet past is not", () => {
     const v = veri({ durusmalar: [durusma("E-0501-k2", "2026-11-20", "14:00"), durusma("E2", "2026-11-23", "10:30")], sureler: [sure("S9", "2026-12-30")], gorevler: [gorev("G1", "2026-12-01")] });
