@@ -90,3 +90,11 @@ test("20-S-02: a candidate can be rejected for the office, like a figure", async
   assert.equal(r.govde.reddedilenler[0].anahtar, x.anahtar);
   assert.equal(r.govde.bekleyen ?? (await a("otomatik-kontrol", "uye")).govde.bekleyen, d.bekleyen - 1);
 });
+
+test("20-S-02: a review already accepted under the old id with a year is carried to the new id (no second first-sight baseline)", async () => {
+  const { hesapDayanaklariniKontrol } = await import("./hesapDayanaklari.mjs");
+  const eski = { "belge-kidem-2026": { tablo: "belge-kidem-2026", adres: KIDEM, kabul: "kabul-edilen-pasaj", surum: "eski" } };
+  const sonuc = await hesapDayanaklariniKontrol(eski, kaynaklar(), 2026, DAYANAKLAR.filter((d) => d.tablo === "belge-kidem"));
+  assert.equal(sonuc["belge-kidem"].kabul, "kabul-edilen-pasaj");
+  assert.equal("belge-kidem-2026" in sonuc, false);
+});

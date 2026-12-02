@@ -124,7 +124,9 @@ export async function hesapDayanaklariniKontrol(once, getir, year, sources = DAY
   for (let i = 0; i < documents.length; i += 5) {
     await Promise.all(documents.slice(i,i+5).map(async doc => {
       const { tablo, ad, adres, gruplar } = doc;
-      const prior = once[tablo]?.adres === adres ? once[tablo] : {};
+      // a review kept under the old id that carried a year (`belge-kidem-2026`, same address) moves to the id without it (20-S-02)
+      const eskiKimlik = Object.keys(once).find((k) => k.startsWith(tablo + "-") && /^\d{4}$/.test(k.slice(tablo.length + 1)) && once[k]?.adres === adres);
+      const prior = once[tablo]?.adres === adres ? once[tablo] : eskiKimlik ? once[eskiKimlik] : {};
       const base = { ...prior, tablo, ad, adres, gruplar, kabul: prior.kabul ?? "" };
       try {
         const headers = {};
