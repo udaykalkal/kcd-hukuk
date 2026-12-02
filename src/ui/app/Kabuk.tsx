@@ -85,7 +85,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   }, []);
   const yeniErisimi = useMemo(() => ({ ac: yeniAc }), [yeniAc]);
   // the one "+ Yeni" of a screen (the bar's button and the phone's centre +) starts on the kind the screen is about (2.26)
-  const yerinKalemi = yer === "belgeler" ? "Belge" : yer === "mali" ? (durumOku(adres).sekme === "masraf" ? "Masraf" : "Tahsilat") : "";
+  const yerinKalemi = yer === "belgeler" ? "Belge" : yer === "mali" ? ({ masraf: "Masraf", anlasma: "Anlaşma" } as Record<string, string>)[durumOku(adres).sekme] ?? "Tahsilat" : "";
 
   // Chats and drafts live in memory on this computer; the session clears them on Çıkış, a change of person and after 30 days (B-31).
   const { cihazMetni, zamanKontrolu } = oturum.islem;

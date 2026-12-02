@@ -65,8 +65,6 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   // the button counts this kind's unmatched rows of the period (the pop-up lists them all)
   const esDonem = { ad: donemAdi(durum.donem), ...(veri.secenek.bas ? { bas: veri.secenek.bas } : {}), ...(veri.secenek.bit ? { bit: veri.secenek.bit } : {}) };
 
-  const dugme = sekme === "Masraf" ? "Masraf ekle" : sekme === "Anlaşmalar" ? "Anlaşma ekle" : "Tahsilat ekle";
-  const ac = () => setAcik(sekme === "Masraf" ? { tur: "masraf" } : sekme === "Anlaşmalar" ? { tur: "anlasma" } : { tur: "tahsilat" });
   const bosPano = veri.girdi !== null && veri.girdi.tahsilatlar.length + veri.girdi.masraflar.length === 0;
 
   return (
@@ -79,7 +77,6 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         {sekme !== "Müvekkile göre" ? <MaliKilit /> : null}
         <span className="grow" />
         {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} donem={esDonem} /> : null}
-        <button type="button" className="btn" disabled={!bagli} title={bagli ? "" : "Önce büro kayıtlarına bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
       </div>
 
       {!bagli ? (

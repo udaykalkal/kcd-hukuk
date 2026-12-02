@@ -146,6 +146,21 @@ describe("Yeni: every kind saves through its own command", () => {
     expect(satir).toContain("M-0001");
   });
 
+  it("19-SB-03 Anlaşma: the müvekkil comes from the chosen dosya; the total is split into instalments and reaches TAKSİTLER", async () => {
+    const t = await hazir();
+    const kapanis = ac(t, "Anlaşma");
+    sec("D-0001");
+    const f = screen.getByRole("form", { name: "Anlaşma ekle" });
+    fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
+    fireEvent.change(within(f).getByLabelText("Taksit sayısı"), { target: { value: "3" } });
+    await gonder(f, "Anlaşmayı kaydet");
+    await waitFor(() => expect(kapanis.sayi).toBe(1));
+    const taksitler = sayfa(t, "gelir", "TAKSİTLER");
+    expect(taksitler).toHaveLength(4);
+    // the müvekkil reached the agreement through the chosen dosya
+    expect(sayfa(t, "gelir", "KCD Anlaşmalar").flat().join("|")).toContain("M-0001");
+  });
+
   it("Masraf: the expense reaches MASRAF DEFTERİ", async () => {
     const t = await hazir();
     const kapanis = ac(t, "Masraf");
@@ -251,7 +266,7 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
     ac(t, "");
     const ad = (g: string) => within(screen.getByRole("region", { name: g })).getAllByRole("button").map((b) => b.textContent);
     expect(ad("Takvim")).toEqual(["Duruşma", "Süre", "Görev", "Toplantı"]);
-    expect(ad("Para")).toEqual(["Tahsilat", "Masraf"]);
+    expect(ad("Para")).toEqual(["Tahsilat", "Masraf", "Anlaşma"]);
     expect(ad("Kayıt")).toEqual(["Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
   });
 

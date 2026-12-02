@@ -13,7 +13,7 @@ import { kagitDosyasi } from "../ekranlar/belge/kagitDosya";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../ekranlar/dosya/IsFormlari";
 import { SureFormu, TebligatFormu } from "../ekranlar/dosya/SureFormlari";
 import { YeniDosyaFormu, YeniMuvekkilFormu } from "../ekranlar/dosya/YeniFormlar";
-import { MasrafFormuGovde, TahsilatFormuGovde } from "../ekranlar/mali/MaliFormlari";
+import { AnlasmaFormuGovde, MasrafFormuGovde, TahsilatFormuGovde } from "../ekranlar/mali/MaliFormlari";
 import type { YeniBitti } from "../ekranlar/ortak/FormAlt";
 import { dosyaninMuvekkili, KayitSecici, type Secim } from "../ekranlar/ortak/KayitSecici";
 import { DurusmaFormu } from "../ekranlar/takvim/DurusmaFormlari";
@@ -40,6 +40,7 @@ export const KALEMLER: readonly { ad: string; grup: Grup; ikon: IkonAd; secici: 
   { ad: "Toplantı", ikon: KAYIT_IKONU.toplanti, grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: false } },
   { ad: "Tahsilat", ikon: KAYIT_IKONU.tahsilat, grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
   { ad: "Masraf", ikon: KAYIT_IKONU.masraf, grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
+  { ad: "Anlaşma", ikon: "anlasma", grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
   { ad: "Not", ikon: KAYIT_IKONU.not, grup: "Kayıt", secici: { dosya: true, muvekkil: true, zorunlu: true } },
   { ad: "Tebligat", ikon: KAYIT_IKONU.tebligat, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: true } },
   { ad: "Belge", ikon: KAYIT_IKONU.belge, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: false } },
@@ -250,6 +251,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       {yazabilir && kalem === "Not" ? <NotFormu dosya={dosyaNo} muvekkil={secim?.tur === "muvekkil" ? secim.no : ""} {...ortak} /> : null}
       {yazabilir && kalem === "Tahsilat" ? <TahsilatFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Masraf" ? <MasrafFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
+      {yazabilir && kalem === "Anlaşma" ? <AnlasmaFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...ortak} /> : null}
       {yazabilir && kalem === "Tebligat" ? <TebligatFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
       {yazabilir && kalem === "Belge" ? (
         <YeniBelgeFormu {...(baglam?.sablon ? { sablon: baglam.sablon } : {})} {...(baglam?.belgeTuru ? { tur: baglam.belgeTuru } : {})} dosya={dosyaSatiri ? kagitDosyasi(dosyaSatiri.tur, dosyaSatiri.satir) : null} zaman={bugun(gun)} kim={o.profil?.kisa ?? "oturum"} onAc={belgeAc} onBitti={() => onKapat()} onKapat={onKapat} />
