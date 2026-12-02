@@ -1,0 +1,45 @@
+{
+  "id": "arabuluculuk-dilimli",
+  "girdi": {
+    "alanlar": {
+      "anlasma": "evet",
+      "uyusmazlik": "aile",
+      "tutar": "100.000,00",
+      "taraf": "2"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "9.000,00 TL",
+      "alt": "Anlaşma halinde ücret",
+      "ikinci": "4.500,00 TL",
+      "ikinciAlt": "Taraf başına",
+      "satirlar": [
+        {
+          "metin": "Aile uyuşmazlığı; anlaşma tutarı 100.000,00 TL",
+          "kural": "Arabuluculuk Asgari Ücret Tarifesi (RG 26.12.2025, 33119) · nispi ücret"
+        },
+        {
+          "metin": "1. dilim: 0,00 TL - 100.000,00 TL arası 100.000,00 TL × %6 = 6.000,00 TL",
+          "kural": "Arabuluculuk Asgari Ücret Tarifesi (RG 26.12.2025, 33119) · 1. dilim"
+        },
+        {
+          "metin": "Nispi toplam 6.000,00 TL asgari ücretten (9.000,00 TL) küçük; 9.000,00 TL alınır",
+          "kural": "Arabuluculuk Asgari Ücret Tarifesi (RG 26.12.2025, 33119) · \"Anlaşma halinde asgari ücret\""
+        },
+        {
+          "metin": "2 taraf: kişi başı 4.500,00 TL",
+          "kural": "Taraflar eşit pay öder"
+        }
+      ],
+      "dayanak": [
+        "Arabuluculuk ücreti dilimleri · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Birden fazla arabulucu, seri uyuşmazlık ve kira bedeli esası bu hesapta yok; bunlar tarifede ayrı hükümlere bağlıdır."
+      ]
+    }
+  }
+}

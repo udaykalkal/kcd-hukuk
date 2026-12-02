@@ -1,0 +1,41 @@
+{
+  "id": "icra-vekalet",
+  "girdi": {
+    "alanlar": {
+      "takip": "100.000,00"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "44.500,00 TL",
+      "alt": "İcra vekâlet ücreti",
+      "satirlar": [
+        {
+          "metin": "Alacaklı lehine: 100.000,00 TL üzerinden",
+          "kural": "AAÜT m. 13 · nispi ücret"
+        },
+        {
+          "metin": "1. dilim: 0,00 TL - 100.000,00 TL arası 100.000,00 TL × %16 = 16.000,00 TL",
+          "kural": "AAÜT m. 13 · 1. dilim"
+        },
+        {
+          "metin": "Nispi toplam 16.000,00 TL",
+          "kural": "Dilimlerin toplamı"
+        },
+        {
+          "metin": "İcra dairesi maktu ücreti 44.500,00 TL nispi toplamdan büyük; 44.500,00 TL alınır",
+          "kural": "AAÜT m. 13 · maktu alt sınır"
+        }
+      ],
+      "dayanak": [
+        "AAÜT maktu tutarları · güncel olarak işaretli 01.11.2026",
+        "AAÜT nispi dilimleri · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Tarife asgaridir; hâkim işin önemine göre ücreti artırabilir (AAÜT m. 3)."
+      ]
+    }
+  }
+}

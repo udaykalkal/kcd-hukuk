@@ -1,0 +1,74 @@
+{
+  "id": "ecrimisil",
+  "girdi": {
+    "baslangic": "2023-03-15",
+    "bitis": "2026-03-20",
+    "aylik": "100.000,00"
+  },
+  "ham": {
+    "baslangic": "2023-03-15",
+    "bitis": "2026-03-20",
+    "aylik": "100.000,00",
+    "artis": "",
+    "dava": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Ecrimisil",
+      "buyuk": "3.620.000,00 TL",
+      "alt": "36 ay 6 gün",
+      "kalemler": [
+        {
+          "ad": "1. yıl",
+          "deger": "1.200.000,00 TL"
+        },
+        {
+          "ad": "2. yıl",
+          "deger": "1.200.000,00 TL"
+        },
+        {
+          "ad": "3. yıl",
+          "deger": "1.200.000,00 TL"
+        },
+        {
+          "ad": "4. yıl",
+          "deger": "20.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "1. yıl: aylık 100.000,00 TL × 12 ay = 1.200.000,00 TL",
+        "kural": "TBK m.49"
+      },
+      {
+        "ne": "2. yıl: aylık 100.000,00 TL × 12 ay = 1.200.000,00 TL",
+        "kural": "TBK m.49"
+      },
+      {
+        "ne": "3. yıl: aylık 100.000,00 TL × 12 ay = 1.200.000,00 TL",
+        "kural": "TBK m.49"
+      },
+      {
+        "ne": "4. yıl: aylık 100.000,00 TL × 0 ay + 6 gün (aylığın otuzda biri) = 20.000,00 TL",
+        "kural": "TBK m.49"
+      },
+      {
+        "ne": "15.03.2023 – 20.03.2026: 36 tam ay ve 6 gün; toplam 3.620.000,00 TL"
+      }
+    ],
+    "dayanak": [
+      "6098 sayılı TBK m.49 (haksız fiil), m.147/1 (beş yıllık zamanaşımı); ecrimisil ilkeleri Yargıtay uygulamasıdır"
+    ],
+    "uyarilar": [
+      "Ecrimisil bedeli (rayiç kira) ve haksız işgalin sınırları bilirkişi ile belirlenir; bu araç girilen aylık bedeli dönemlere uygular.",
+      "Zamanaşımı süresi ve başlangıcı konusunda yargı uygulaması ayrıca değerlendirilmelidir."
+    ],
+    "deger": {
+      "toplam": 362000000,
+      "tamAy": 36,
+      "sonGun": 6
+    }
+  }
+}

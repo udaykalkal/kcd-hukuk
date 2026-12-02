@@ -1,0 +1,70 @@
+{
+  "id": "vergigecikme",
+  "girdi": {
+    "tur": "zam",
+    "ana": "100.000,00",
+    "vade": "2023-03-15",
+    "odeme": "2026-03-20"
+  },
+  "ham": {
+    "tur": "zam",
+    "ana": "100.000,00",
+    "vade": "2023-03-15",
+    "odeme": "2026-03-20",
+    "oranDegisti": "hayir",
+    "oran": "4,5"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Gecikme zammı",
+      "buyuk": "162.750,00 TL",
+      "alt": "Toplam 262.750,00 TL",
+      "kalemler": [
+        {
+          "ad": "Asıl alacak",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Gecikme zammı",
+          "deger": "162.750,00 TL"
+        },
+        {
+          "ad": "Toplam",
+          "deger": "262.750,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Vade 15.03.2023, ödeme 20.03.2026: 36 tam ay ve 5 gün (ödeme günü dahil, vade günü hariç)",
+        "kural": "6183 sayılı Kanun m.51"
+      },
+      {
+        "ne": "Tam aylar aylık oranla, ay kesri günlük oranla (aylık oran ÷ 30, altı basamak, yukarı yuvarlanmış = 0,001500); otuz günlük kesir tam aydır; aylık oran %4,5",
+        "kural": "6183 m.51; Tahsilat Genel Tebliği Seri No: 430"
+      },
+      {
+        "ne": "100.000,00 TL × %4,5 × 36 ay = 162.000,00 TL; 100.000,00 TL × 0,001500 × 5 gün = 750,00 TL; hesaplanan 162.750,00 TL"
+      },
+      {
+        "ne": "Alacak ve gecikme zammı toplamı 262.750,00 TL"
+      }
+    ],
+    "dayanak": [
+      "6183 sayılı Kanun m.51 (gecikme zammı)",
+      "Gecikme zammı oranları tablosu"
+    ],
+    "uyarilar": [
+      "Vergi ziyaı cezası gibi VUK cezalarına tam oran uygulanır; yarı oran yalnız mahkemelerin verdiği ceza mahiyetindeki amme alacakları içindir (6183 m.51/1).",
+      "Tek oranlı hesap. Dönem içinde oran değişiyorsa tam oranlı gecikme zammı için dönemli Kamu alacağında gecikme zammı hesabını kullanın. Yarı oranlı alacakta veya VUK gecikme faizinde birden fazla oran bu formda hesaplanmaz.",
+      "Bileşik faiz usulü uygulanan dönemler kapsama girmez."
+    ],
+    "deger": {
+      "ay": 36,
+      "gun": 5,
+      "tutar": 16275000,
+      "toplam": 26275000
+    }
+  }
+}

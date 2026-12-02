@@ -1,0 +1,128 @@
+{
+  "id": "nettenbrute",
+  "girdi": {
+    "net": "100.000,00",
+    "ilkAy": "1",
+    "istisna": "evet"
+  },
+  "ham": {
+    "net": "100.000,00",
+    "ilkAy": "1",
+    "onceki": "",
+    "istisna": "evet",
+    "s1": "158.000,00",
+    "s2": "330.000,00",
+    "s3": "800.000,00",
+    "s4": "4.300.000,00",
+    "o1": "15",
+    "o2": "20",
+    "o3": "27",
+    "o4": "35",
+    "o5": "40",
+    "sgk": "14",
+    "issizlik": "1",
+    "damga": "0,759",
+    "tavan": "195.000,00",
+    "asgari": "28.075,50"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Netten brüte",
+      "buyuk": "134.572,58 TL",
+      "alt": "İlk ay brüt ücret · Ocak",
+      "kalemler": [
+        {
+          "ad": "Toplam brüt",
+          "deger": "1.926.836,97 TL"
+        },
+        {
+          "ad": "SGK ve işsizlik primi (işçi payı)",
+          "deger": "289.025,53 TL"
+        },
+        {
+          "ad": "Gelir vergisi",
+          "deger": "425.877,00 TL"
+        },
+        {
+          "ad": "Damga vergisi",
+          "deger": "11.934,44 TL"
+        },
+        {
+          "ad": "Toplam net",
+          "deger": "1.200.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "SGK işçi payı %14, işsizlik %1; aylık prim tavanı 195.000,00 TL",
+        "kural": "5510 m.81, 4447 m.51"
+      },
+      {
+        "ne": "Ocak: brüt 134.572,58 TL − SGK 18.840,16 TL − işsizlik 1.345,73 TL = matrah 114.386,69 TL; kümülatif 114.386,69 TL; gelir vergisi 17.158,00 TL − istisna 3.579,63 TL = 13.578,37 TL; damga 808,32 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Şubat: brüt 139.835,26 TL − SGK 19.576,94 TL − işsizlik 1.398,35 TL = matrah 118.859,97 TL; kümülatif 233.246,66 TL; gelir vergisi 21.591,33 TL − istisna 3.579,62 TL = 18.011,71 TL; damga 848,26 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Mart: brüt 145.917,92 TL − SGK 20.428,51 TL − işsizlik 1.459,18 TL = matrah 124.030,23 TL; kümülatif 357.276,89 TL; gelir vergisi 26.715,43 TL − istisna 3.579,63 TL = 23.135,80 TL; damga 894,43 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Nisan: brüt 156.968,06 TL − SGK 21.975,53 TL − işsizlik 1.569,68 TL = matrah 133.422,85 TL; kümülatif 490.699,74 TL; gelir vergisi 36.024,17 TL − istisna 3.579,62 TL = 32.444,55 TL; damga 978,30 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Mayıs: brüt 156.968,03 TL − SGK 21.975,52 TL − işsizlik 1.569,68 TL = matrah 133.422,83 TL; kümülatif 624.122,57 TL; gelir vergisi 36.024,16 TL − istisna 3.579,63 TL = 32.444,53 TL; damga 978,30 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Haziran: brüt 156.968,06 TL − SGK 21.975,53 TL − işsizlik 1.569,68 TL = matrah 133.422,85 TL; kümülatif 757.545,42 TL; gelir vergisi 36.024,17 TL − istisna 3.579,62 TL = 32.444,55 TL; damga 978,30 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Temmuz: brüt 168.539,94 TL − SGK 23.595,59 TL − işsizlik 1.685,40 TL = matrah 143.258,95 TL; kümülatif 900.804,37 TL; gelir vergisi 46.744,27 TL − istisna 4.529,25 TL = 42.215,02 TL; damga 1.043,93 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Ağustos: brüt 173.413,42 TL − SGK 24.277,88 TL − işsizlik 1.734,13 TL = matrah 147.401,41 TL; kümülatif 1.048.205,78 TL; gelir vergisi 51.590,49 TL − istisna 5.270,00 TL = 46.320,49 TL; damga 1.080,92 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Eylül: brüt 173.413,43 TL − SGK 24.277,88 TL − işsizlik 1.734,13 TL = matrah 147.401,42 TL; kümülatif 1.195.607,20 TL; gelir vergisi 51.590,50 TL − istisna 5.270,00 TL = 46.320,50 TL; damga 1.080,92 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Ekim: brüt 173.413,42 TL − SGK 24.277,88 TL − işsizlik 1.734,13 TL = matrah 147.401,41 TL; kümülatif 1.343.008,61 TL; gelir vergisi 51.590,49 TL − istisna 5.270,00 TL = 46.320,49 TL; damga 1.080,92 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Kasım: brüt 173.413,43 TL − SGK 24.277,88 TL − işsizlik 1.734,13 TL = matrah 147.401,42 TL; kümülatif 1.490.410,03 TL; gelir vergisi 51.590,50 TL − istisna 5.270,00 TL = 46.320,50 TL; damga 1.080,92 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      },
+      {
+        "ne": "Aralık: brüt 173.413,42 TL − SGK 24.277,88 TL − işsizlik 1.734,13 TL = matrah 147.401,41 TL; kümülatif 1.637.811,44 TL; gelir vergisi 51.590,49 TL − istisna 5.270,00 TL = 46.320,49 TL; damga 1.080,92 TL; net 100.000,00 TL",
+        "kural": "193 sayılı Kanun m.103"
+      }
+    ],
+    "dayanak": [
+      "193 sayılı Gelir Vergisi Kanunu m.103 (tarife) ve m.23/1-18 (asgari ücret istisnası)",
+      "5510 sayılı Kanun m.81; 4447 sayılı Kanun m.51",
+      "Gelir vergisi tarifesi (ücret), SGK ve damga oranları, asgari ücret tabloları"
+    ],
+    "uyarilar": [
+      "Gelir vergisi dilimi değiştikçe aylık brüt tutar yükselir.",
+      "Engelli indirimi, özel sağlık sigortası ve diğer indirimler dikkate alınmadı."
+    ],
+    "deger": {
+      "brut": 192683697,
+      "net": 120000000,
+      "sgk": 28902553,
+      "gv": 42587700,
+      "damga": 1193444
+    }
+  }
+}

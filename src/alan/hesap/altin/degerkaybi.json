@@ -1,0 +1,59 @@
+{
+  "id": "degerkaybi",
+  "girdi": {
+    "hasarsiz": "100.000,00",
+    "onarilmis": "70.000,00",
+    "kusur": "20"
+  },
+  "ham": {
+    "hasarsiz": "100.000,00",
+    "onarilmis": "70.000,00",
+    "kusur": "20",
+    "onarim": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Araç değer kaybı",
+      "buyuk": "6.000,00 TL",
+      "alt": "Değer kaybı 30.000,00 TL · kusur %20",
+      "kalemler": [
+        {
+          "ad": "Hasarsız değer",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Onarılmış değer",
+          "deger": "70.000,00 TL"
+        },
+        {
+          "ad": "Değer kaybı",
+          "deger": "30.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Hasarsız piyasa değeri 100.000,00 TL − onarılmış piyasa değeri 70.000,00 TL = değer kaybı 30.000,00 TL",
+        "kural": "Yargıtay piyasa farkı yöntemi"
+      },
+      {
+        "ne": "Karşı tarafın kusuru %20: 30.000,00 TL × %20 = 6.000,00 TL",
+        "kural": "TBK m.52 (kusur indirimi)"
+      }
+    ],
+    "dayanak": [
+      "6098 sayılı TBK m.49–52 (haksız fiil ve tazminat); 2918 sayılı KTK m.85, m.91",
+      "Yargıtay'ın piyasa farkı (rayiç değer farkı) yöntemi"
+    ],
+    "uyarilar": [
+      "Hasarsız ve onarılmış değerler bilirkişi ya da emsal ilanlarla kaza tarihine göre belirlenir.",
+      "Sigorta Genel Şartları'ndaki formül yalnız karşılaştırma içindir; mahkeme çoğu kez piyasa farkını esas alır.",
+      "Kusur oranları trafik kazası tespit tutanağı, kusur bilirkişi raporu ya da mahkeme kararına göre girilir."
+    ],
+    "deger": {
+      "fark": 3000000,
+      "alacak": 600000
+    }
+  }
+}

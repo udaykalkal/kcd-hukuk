@@ -1,0 +1,56 @@
+{
+  "id": "mahsup",
+  "girdi": {
+    "evHapsi": "yok",
+    "donemler": "12.03.2024 - 20.09.2024",
+    "hapis": "3 yıl"
+  },
+  "ham": {
+    "donemler": "12.03.2024 - 20.09.2024",
+    "hapis": "3 yıl",
+    "adliPara": "",
+    "evHapsi": "yok"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Mahsup",
+      "buyuk": "2 yıl 5 ay 17 gün",
+      "alt": "193 gün mahsup",
+      "kalemler": [
+        {
+          "ad": "Mahsup edilen gün",
+          "deger": "193 gün"
+        },
+        {
+          "ad": "Kalan hapis",
+          "deger": "2 yıl 5 ay 17 gün"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "12.03.2024 – 20.09.2024: 193 gün",
+        "kural": "TCK m.63"
+      },
+      {
+        "ne": "Toplam 193 gün",
+        "kural": "TCK m.63"
+      },
+      {
+        "ne": "Hapis 3 yıl (1080 gün) − 193 gün = 2 yıl 5 ay 17 gün (887 gün)",
+        "kural": "TCK m.63; yıl 12 ay, ay 30 gün"
+      }
+    ],
+    "dayanak": [
+      "TCK m.63"
+    ],
+    "uyarilar": [
+      "Hükümden önce şahsi hürriyeti sınırlayan her hâl (gözaltı, yakalama, tutuklama, ev hapsi gibi) mahsup edilir."
+    ],
+    "deger": {
+      "gun": 193,
+      "kalan": 887
+    }
+  }
+}

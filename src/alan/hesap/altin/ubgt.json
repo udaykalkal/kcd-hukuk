@@ -1,0 +1,57 @@
+{
+  "id": "ubgt",
+  "girdi": {
+    "aylik": "100.000,00",
+    "gun": "6",
+    "ucretTuru": "aylik"
+  },
+  "ham": {
+    "aylik": "100.000,00",
+    "gun": "6",
+    "ucretTuru": "aylik"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Genel tatil (UBGT) ücreti",
+      "buyuk": "20.000,00 TL",
+      "alt": "6 gün · brüt",
+      "kalemler": [
+        {
+          "ad": "Günlük ücret",
+          "deger": "3.333,33 TL"
+        },
+        {
+          "ad": "Brüt tutar",
+          "deger": "20.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Günlük ücret 100.000,00 TL ÷ 30 = 3.333,33 TL",
+        "kural": "4857 m.32"
+      },
+      {
+        "ne": "6 gün × 1 × 3.333,33 TL = 20.000,00 TL",
+        "kural": "2429 m.3; 4857 m.47"
+      },
+      {
+        "ne": "Aylık ücretlide tatil günü ücreti maaşta ödendiği için çalışılan her gün için ayrıca bir günlük ücret eklenir."
+      }
+    ],
+    "dayanak": [
+      "2429 sayılı Ulusal Bayram ve Genel Tatiller Hakkında Kanun m.3",
+      "4857 sayılı İş Kanunu m.47"
+    ],
+    "uyarilar": [
+      "Karar (olgulara göre; avukat sonradan değiştirebilir): varsayılan ücret türü aylıktır (+1 gün). Günlük ya da saatlik ücretlide +2 gün alınır; günlük/saatlik seçilseydi brüt tutar 40.000,00 TL olurdu.",
+      "Çalışılan günlerin sayısı puantaj, bordro ve tanıkla ispatlanır; bordroda ödenen tutarlar ayrıca düşülür.",
+      "Aynı 7,5 saat hem fazla mesai hem hafta tatili ücreti olarak iki kez hesaplanamaz (Yargıtay 9. HD 2025/10180 E., 2026/1424 K.). Aynı saatleri iki kalemde birden istemediğinizi kontrol edin."
+    ],
+    "deger": {
+      "gunluk": 333333,
+      "brut": 2000000
+    }
+  }
+}

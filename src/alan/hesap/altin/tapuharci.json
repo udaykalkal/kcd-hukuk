@@ -1,0 +1,63 @@
+{
+  "id": "tapuharci",
+  "girdi": {
+    "satis": "100.000,00"
+  },
+  "ham": {
+    "satis": "100.000,00",
+    "deger": "",
+    "hisse": "",
+    "alici": "2",
+    "satici": "2"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Tapu harcı",
+      "buyuk": "4.000,00 TL",
+      "alt": "Alıcı 2.000,00 TL · satıcı 2.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Alıcı harcı",
+          "deger": "2.000,00 TL"
+        },
+        {
+          "ad": "Satıcı harcı",
+          "deger": "2.000,00 TL"
+        },
+        {
+          "ad": "Toplam",
+          "deger": "4.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Harca esas değer: satış bedeli 100.000,00 TL = 100.000,00 TL",
+        "kural": "492 sayılı Kanun m.63/2 (matrah en az emlak vergi değeri)"
+      },
+      {
+        "ne": "Alıcı harcı 100.000,00 TL × %2 = 2.000,00 TL",
+        "kural": "492 sayılı Kanun m.57, (4) sayılı tarife"
+      },
+      {
+        "ne": "Satıcı harcı 100.000,00 TL × %2 = 2.000,00 TL",
+        "kural": "492 sayılı Kanun m.57, (4) sayılı tarife"
+      }
+    ],
+    "dayanak": [
+      "492 sayılı Harçlar Kanunu m.57 ve (4) sayılı tarife (tapu ve kadastro işlemleri), matrah için m.63/2",
+      "Tapu harcı oranları tablosu"
+    ],
+    "uyarilar": [
+      "Bu araç yalnız tapu harcını hesaplar; döner sermaye ücreti ve diğer giderler dahil değildir.",
+      "Bölünme, ifraz, ipotek ve miras intikali gibi işlemlerde başka oran ya da maktu harç uygulanır."
+    ],
+    "deger": {
+      "matrah": 10000000,
+      "alici": 200000,
+      "satici": 200000,
+      "toplam": 400000
+    }
+  }
+}

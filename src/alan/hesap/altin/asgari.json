@@ -1,0 +1,17 @@
+{
+  "id": "asgari",
+  "girdi": {
+    "brut": "100.000,00",
+    "tarih": "2026-03-20"
+  },
+  "sonuc": {
+    "ok": true,
+    "metin": "",
+    "buyuk": "71.924,50 TL",
+    "alt": "Asgari ücretin üzerinde",
+    "adimlar": [
+      "Brüt ücret 100.000,00 TL. Asgari ücret 28.075,50 TL. Fark 71.924,50 TL üzerinde.",
+      "Kıdem tazminatı tavanı 70.000,00 TL."
+    ]
+  }
+}

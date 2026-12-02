@@ -1,0 +1,56 @@
+{
+  "id": "sendikal",
+  "girdi": {
+    "aylik": "100.000,00",
+    "ay": "12"
+  },
+  "ham": {
+    "aylik": "100.000,00",
+    "ay": "12",
+    "damga": "0,759"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Sendikal tazminat",
+      "buyuk": "1.190.892,00 TL",
+      "alt": "Brüt 1.200.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Brüt sendikal tazminat",
+          "deger": "1.200.000,00 TL"
+        },
+        {
+          "ad": "Damga vergisi",
+          "deger": "9.108,00 TL"
+        },
+        {
+          "ad": "Net",
+          "deger": "1.190.892,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "100.000,00 TL × 12 ay = 1.200.000,00 TL",
+        "kural": "6356 m.25/4"
+      },
+      {
+        "ne": "Damga vergisi %0,759: 9.108,00 TL; net 1.190.892,00 TL",
+        "kural": "488 sayılı Kanun"
+      }
+    ],
+    "dayanak": [
+      "6356 sayılı Sendikalar ve Toplu İş Sözleşmesi Kanunu m.25/4",
+      "Damga vergisi oranı tablosu"
+    ],
+    "uyarilar": [
+      "İş sözleşmesi sendikal nedenle feshedilmişse, işe iade hükümleri saklı kalmak üzere bir yıllık ücretten az olmamak üzere ödenir."
+    ],
+    "deger": {
+      "tazminat": 120000000,
+      "damga": 910800,
+      "net": 119089200
+    }
+  }
+}

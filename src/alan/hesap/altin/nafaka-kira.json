@@ -1,0 +1,54 @@
+{
+  "id": "nafaka-kira",
+  "girdi": {
+    "alanlar": {
+      "tur": "nafaka",
+      "aylik": "100.000,00",
+      "ilk": "2023-03-15",
+      "ay": "3",
+      "faiz": "yasal",
+      "oran": "20",
+      "takip": "2026-03-20",
+      "hesap": "2026-03-20"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "505.298,65 TL",
+      "alt": "20.03.2026 günü itibarıyla asıl alacak ve faiz",
+      "ikinci": "300.000,00 TL",
+      "ikinciAlt": "Asıl alacak",
+      "satirlar": [
+        {
+          "metin": "1. ay, vade 15.03.2023: 100.000,00 TL; takibe kadar 1101 gün faiz 69.189,05 TL",
+          "kural": "3095 s. Kanun m. 1 · Nafaka alacağı"
+        },
+        {
+          "metin": "2. ay, vade 15.04.2023: 100.000,00 TL; takibe kadar 1070 gün faiz 68.424,66 TL",
+          "kural": "3095 s. Kanun m. 1 · Nafaka alacağı"
+        },
+        {
+          "metin": "3. ay, vade 15.05.2023: 100.000,00 TL; takibe kadar 1040 gün faiz 67.684,94 TL",
+          "kural": "3095 s. Kanun m. 1 · Nafaka alacağı"
+        },
+        {
+          "metin": "3 ay × 100.000,00 TL = 300.000,00 TL",
+          "kural": "Asıl alacak"
+        },
+        {
+          "metin": "İşlemiş faiz (takip gününe kadar) 205.298,65 TL",
+          "kural": "Takip talebindeki faiz"
+        }
+      ],
+      "dayanak": [
+        "Yasal faiz · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Nafaka alacağında her ay ayrı bir borçtur; takibe sonradan eklenen aylar ayrıca hesaplanır.",
+        "Hesap artık yılın 29 Şubat gününü içeriyor; her gün yıllık oranın 1/365'i alındı (366'ya bölen uygulamalarda sonuç biraz düşer). Hangi yöntemin kullanılacağını ofis teyit etmelidir."
+      ]
+    }
+  }
+}
