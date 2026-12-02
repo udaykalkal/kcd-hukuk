@@ -1,15 +1,18 @@
 import { gunMetni } from "../../../cekirdek/tarih";
-import { ofisOnayOku } from "../../../servis/ofisOnay";
+import { ofisOnayOku, onaylandiMi } from "../../../servis/ofisOnay";
 import { Kapsul } from "../../ds";
 import { useOturumOpsiyonel } from "../../kancalar";
 
 /**
- * The office-approval mark of a calculator or deadline family: the grey capsule "Ofis onayı bekliyor" while its id is not
- * approved in Ayarlar › Ofis › Ofis onayları, and a quiet "Ofis onayladı · gün" once it is.
+ * The office-approval mark of a calculator or deadline family: the grey capsule "Ofis onayı bekliyor" while it is not approved
+ * NOW in Ayarlar › Ofis › Ofis onayları. An approval given before a calculator changed in release 2.20 does not count
+ * (`onaylandiMi`): it looks like no approval, never like an approved one. Approved is the normal state: in a list (`sadeceBekleyen`)
+ * it is not labelled at all; on the calculator's own page it is one quiet line.
  */
-export function OnayIsareti({ id, baslik }: { id: string; baslik?: string }) {
+export function OnayIsareti({ id, baslik, sadeceBekleyen = false }: { id: string; baslik?: string; sadeceBekleyen?: boolean }) {
   const o = useOturumOpsiyonel();
-  const kayit = ofisOnayOku(o?.magaza ?? null).harita[id];
-  if (!kayit) return <Kapsul ton="kum" baslik={baslik}>Ofis onayı bekliyor</Kapsul>;
-  return <span className="small muted">Ofis onayladı · {gunMetni(kayit.zaman)}</span>;
+  const harita = ofisOnayOku(o?.magaza ?? null).harita;
+  if (!onaylandiMi(harita, id)) return <Kapsul ton="kum" baslik={harita[id] ? "Hesap değişti; önceki onay artık geçerli değil" : baslik}>Ofis onayı bekliyor</Kapsul>;
+  if (sadeceBekleyen) return null;
+  return <span className="small muted">Ofis onayladı · {gunMetni(harita[id]?.zaman ?? "")}</span>;
 }
