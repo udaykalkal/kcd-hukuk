@@ -84,5 +84,5 @@ describe("16-U-05 · pending official rates, read-only for a member", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Fazla mesai/ }));
     await screen.findByRole("heading", { name: "Fazla mesai" });
     expect(screen.queryByText(/yönetici onayı bekleyen yeni bir oran var/)).toBeNull();
-  });
+  }, 20_000); // this test opens the whole Hukuk page and a calculator: about 2.5 s alone, over the default 5 s when the machine is busy
 });
