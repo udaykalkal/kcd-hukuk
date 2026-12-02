@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { RESMI_TABLOLAR, TARIFE_GUNU_KURALLARI, onaylariOku } from "../../../alan/hukuk/sorgular";
 import { onayliBelgeNotlari, onayliKontrolKurallari } from "../../../alan/hukuk/sorguOnay";
 import type { OnayIstegi, OnayTuru } from "../../../alan/hukuk/onaylar";
 import { gunMetni } from "../../../cekirdek/tarih";
@@ -18,6 +19,22 @@ interface Satir {
   kaynak: string;
   /** Confirmed inside the file itself (the day), or by a person in the program. */
   onay: { kim: string; zaman: string } | null;
+}
+
+/** The tariff-day rows (release 2.20, D-3): the table, the day that decides it and the basis; confirmed in the data (a day) or by a person in the program. */
+function tarifeSatirlari(depo: Parameters<typeof onaylariOku>[0]): Satir[] {
+  const verilen = onaylariOku(depo, "tarife");
+  return TARIFE_GUNU_KURALLARI.map((k): Satir => {
+    const kim = verilen[k.tablo];
+    return {
+      tur: "tarife",
+      id: k.tablo,
+      baslik: `Tarife günü · ${RESMI_TABLOLAR.find((t) => t.ad === k.tablo)?.baslik ?? k.tablo}`,
+      metin: k.gunKurali,
+      kaynak: k.kaynak,
+      onay: kim ? { kim: kim.kim, zaman: kim.zaman.slice(0, 10) } : k.avukatOnayi ? { kim: "", zaman: k.avukatOnayi } : null,
+    };
+  });
 }
 
 const anahtar = (s: Pick<Satir, "tur" | "id">): string => `${s.tur}|${s.id}`;
@@ -44,6 +61,7 @@ export function AvukatOnaylari() {
     return [
       ...onayliKontrolKurallari(d.deger).map((k): Satir => ({ tur: "hukuki", id: k.id, baslik: "Denetim kuralı", metin: k.kural, kaynak: k.kaynak, onay: onayi(k.avukatOnayi) })),
       ...onayliBelgeNotlari(d.deger).map((n): Satir => ({ tur: "hukuki", id: n.id, baslik: `Belge notu · ${n.tur}`, metin: n.not, kaynak: n.kaynak, onay: onayi(n.avukatOnayi) })),
+      ...tarifeSatirlari(d.deger),
     ];
   }, [o.magaza]);
   if (!o.magaza) return null;
