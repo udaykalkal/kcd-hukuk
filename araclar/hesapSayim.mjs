@@ -41,6 +41,13 @@ for (const s of sayimlar) {
     console.log(e.eksik.length ? `cetvel: ${e.n} / ${e.toplam}  missing: ${e.eksik.join(", ")}` : `cetvel: ${e.n} / ${e.toplam}`);
     continue;
   }
+  if (ad === "paket") {
+    console.log(`paket: ${s.n} / ${s.toplam}${s.eksik.length ? "  missing: " + s.eksik.join(", ") : ""}`);
+    console.log(`paket-ekrani: ${y.paket?.n ?? 0} / ${y.paket?.toplam ?? 3}${(y.paket?.eksik ?? []).length ? "  missing: " + y.paket.eksik.join(", ") : ""}`);
+    if ((y.paket?.n ?? 0) < 3) kisa = true;
+    if (s.eksik.length) kisa = true;
+    continue;
+  }
   if (ad === "dosya-yolculugu") {
     console.log(y.eksik.length ? `dosya-yolculugu: ${y.n} / ${y.toplam}  missing: ${y.eksik.join(", ")}` : `dosya-yolculugu: ${y.n} / ${y.toplam}`);
     continue;

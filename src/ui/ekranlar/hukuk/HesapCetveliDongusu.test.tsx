@@ -42,6 +42,44 @@ async function bagli(): Promise<SahteOturum> {
   return t;
 }
 
+const PAKET_ORNEK: Record<string, Record<string, string>> = {
+  "iscilik-paketi": { ciplak: "30.000,00", giris: "2020-02-03", cikis: "2026-03-02", kidemIste: "evet", ihbarIste: "evet", harcIste: "evet", harcTuru: "pesin", giderIste: "evet", taraf: "2", vekaletIste: "evet" },
+  "icra-paketi": { ana: "250.000,00", tur: "yasal", faizBas: "2025-01-10", takip: "2025-03-03", hesap: "2026-03-20", evre: "once" },
+  "kira-paketi": { mevcut: "20.000,00", yenileme: "2026-03-20", donemBasi: "2026-03-20", davaTarihi: "2026-04-01", artisSarti: "yok", kesinlesme: "2026-10-01", sonAy: "2026-12-01", faizBitis: "2026-11-23", vadeli: "hayir", faiz: "yasal" },
+};
+
+describe("20-UB-02: the three packages on the same page", () => {
+  it("each draws one ledger whose parts are sections; a part that cannot be worked out says why and the rest stands", async () => {
+    const t = await bagli();
+    const hatalar: string[] = [];
+    let tamam = 0;
+    for (const h of hesapKatalogu().filter((x) => x.paket)) {
+      hesapAktarYaz({ id: h.id, girdi: PAKET_ORNEK[h.id] ?? {}, eskiSonuc: "" });
+      try {
+        render(<OturumSaglayici oturum={t.oturum}><HesapEkrani id={h.id} onTablolar={() => undefined} simdi={new Date("2026-11-23T07:00:00Z")} onGeri={() => undefined} /></OturumSaglayici>);
+        const sayfa = screen.getByRole("region", { name: h.ad });
+        const defter = within(sayfa).getAllByRole("region", { name: "Sonuç" })[0] as HTMLElement;
+        // the made-up office holds no table: a package whose every part needs one says which table, calmly; the others stand with the parts that can be worked out
+        const kirik = defter.querySelector(".hc-red");
+        if (kirik) {
+          if (!/girilmedi/.test(kirik.textContent ?? "")) throw new Error(`refused without saying which table: ${kirik.textContent}`);
+        } else {
+          if (sayfa.querySelectorAll(".hk-parcalar details, .hk-parcalar p").length < 1) throw new Error("no parts drawn");
+          if (within(defter).getAllByRole("row").length < 3) throw new Error("the ledger has no part lines");
+        }
+        tamam += 1;
+      } catch (e) {
+        hatalar.push(`${h.id}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
+      }
+      cleanup();
+      sessionStorage.clear();
+    }
+    if (process.env.HESAP_PAKET_EKRAN_CIKTI) writeFileSync(process.env.HESAP_PAKET_EKRAN_CIKTI, JSON.stringify({ n: tamam, toplam: 3 }));
+    expect(hatalar).toEqual([]);
+    expect(tamam).toBe(3);
+  });
+});
+
 describe("20-UB-02: all 74 through the one calculator page", () => {
   const liste = hesapKatalogu().filter((h) => !h.paket);
 
