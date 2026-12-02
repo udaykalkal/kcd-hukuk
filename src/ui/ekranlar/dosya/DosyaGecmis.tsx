@@ -3,6 +3,7 @@ import { dosyaGecmisi, type GecmisSatiri } from "../../../alan/dosya/sorgular";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { BolumBos, Kapsul, ListeKarti, ListeSatiri, tarihMetni, type ListeTon } from "../../ds";
 import { useSorgu } from "../../kancalar";
+import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 
 type Suzgec = "tumu" | "durusma" | "sure" | "gorev" | "belge" | "not";
 const SUZGECLER: readonly { id: Suzgec; ad: string; nesne: string }[] = [
@@ -31,12 +32,13 @@ export function GecmisListesi({ satirlar }: { satirlar: readonly GecmisSatiri[] 
   const secili = SUZGECLER.find((s) => s.id === suzgec);
   return (
     <div className="dy-gecmis">
-      <div className="btn-row" role="group" aria-label="Hareket türü">
-        {SUZGECLER.map((s) => (
-          <button key={s.id} type="button" className={suzgec === s.id ? "chip accent" : "chip"} aria-pressed={suzgec === s.id} onClick={() => setSuzgec(s.id)}>
-            {s.ad}
-          </button>
-        ))}
+      {/* the kinds are behind one entry point, shown once and gone after use (point 9) */}
+      <div className="dy-gecmis-ust">
+        <AcilirMenu etiket={suzgec === "tumu" ? "Filtre ▾" : `Filtre: ${secili?.ad ?? ""} ▾`} sinif="btn ghost sm" baslik="Hareket türü">
+          {(kapat) => SUZGECLER.map((s) => (
+            <MenuOgesi key={s.id} ikon={suzgec === s.id ? "check" : "listBul"} onClick={() => { kapat(); setSuzgec(s.id); }}>{s.ad}</MenuOgesi>
+          ))}
+        </AcilirMenu>
       </div>
       {gorunen.length === 0 ? (
         <BolumBos>{`Bu dosyada ${secili?.nesne ?? "hareket"} kaydı yok.`}</BolumBos>

@@ -1,3 +1,4 @@
+import { dosyaAdi } from "../../ds";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { BelgeOgesi } from "../../../oturum/oturum";
@@ -132,7 +133,7 @@ export function DriveListesi({ klasor, dosya, ictihat }: { klasor: string; dosya
                 <div className="dy-bel-dosya">
                   <a className="dy-bel-ac" href={dosyaAdresi(o.id)} target="_blank" rel="noopener">
                     <span className="dy-bel-ikon"><Ikon ad="file" sm /></span>
-                    <span className="dy-bel-ad">{o.ad}</span>
+                    <span className="dy-bel-ad">{dosyaAdi(o.ad)}</span>
                     <span className="dy-bel-not">{[tarihMetni(o.degisti), boyutMetni(o.boyut)].filter(Boolean).join(" · ")}</span>
                   </a>
                   {plug && dosya ? (

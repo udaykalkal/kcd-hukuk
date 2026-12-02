@@ -37,14 +37,16 @@ describe("DosyaGecmis · the Geçmiş tab (16-U-03)", () => {
 
   it("filters by Tümü · Duruşma · Süre · Görev · Belge · Not", () => {
     render(<GecmisListesi satirlar={HEPSI} />);
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Tümü", "Duruşma", "Süre", "Görev", "Belge", "Not"]);
-    fireEvent.click(screen.getByRole("button", { name: "Duruşma" }));
+    // 19-F1-05 (point 9): one "Filtre" entry; the kinds live in its menu
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Filtre ▾"]);
+    const sec = (ad: string) => { fireEvent.click(screen.getByRole("button", { name: /^Filtre/ })); fireEvent.click(screen.getByRole("menuitem", { name: ad })); };
+    sec("Duruşma");
     expect(basliklar()).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Süre" }));
+    sec("Süre");
     expect(basliklar().map((t) => t.includes("Süre açıldı") || t.includes("Tebliğ"))).toEqual([true, true]);
-    fireEvent.click(screen.getByRole("button", { name: "Not" }));
+    sec("Not");
     expect(basliklar()).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: "Tümü" }));
+    sec("Tümü");
     expect(basliklar()).toHaveLength(8);
   });
 
@@ -52,7 +54,8 @@ describe("DosyaGecmis · the Geçmiş tab (16-U-03)", () => {
     const { rerender } = render(<GecmisListesi satirlar={[]} />);
     expect(screen.getByText("Bu dosyada henüz kayıtlı bir hareket yok.")).toBeTruthy();
     rerender(<GecmisListesi satirlar={[HEPSI[0]!]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Görev" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Filtre/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Görev" }));
     expect(screen.getByText("Bu dosyada görev kaydı yok.")).toBeTruthy();
   });
 });

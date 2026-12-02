@@ -8,7 +8,7 @@ import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Bolum, BolumBos, ListeSatiri, Pencere, useYanKontrol, YanPanel } from "../../ds";
+import { Bolum, ListeSatiri, Pencere, useYanKontrol, YanPanel } from "../../ds";
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
@@ -357,8 +357,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 <Bolum baslik="Dosya klasörü" eylemler={<button type="button" className="btn sm" aria-label="Belge ekle" onClick={() => setYeni(true)}>Ekle</button>}>
                   <DriveListesi klasor={drive} dosya={kayit} />
                 </Bolum>
+                {yazilanlar.length ? (
                 <Bolum baslik="Bu dosyada yazılanlar">
-                  {yazilanlar.length ? (
+                  {(
                     <ul className="lk-l">
                       {yazilanlar.map((t) => (
                         <ListeSatiri
@@ -370,10 +371,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                         />
                       ))}
                     </ul>
-                  ) : (
-                    <BolumBos>Bu dosyada henüz yazılmış belge yok.</BolumBos>
                   )}
                 </Bolum>
+                ) : null}
               </div>
             ) : null}
             {sekme === "is" ? (
