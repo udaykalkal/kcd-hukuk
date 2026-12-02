@@ -81,19 +81,21 @@ Write down the revision that is live before every publish. The next publish move
 Going back to one of them after the office has started working on the database means that what was entered since is
 not in the spreadsheets. Decide this with the owner, not alone.
 
-**After release 2.19 is live: back to 2.17 or 2.18, never to 2.16 or earlier.** Release 2.19 stores a write too big for one
-commit (a restore, a bulk import) as a numbered version of the tab with a pointer (`docs/MIMARI.md` §8). Releases 2.17
-(`kcd-hukuk-00188`) and 2.18 (`kcd-hukuk-00191`) read that form, and they read **and write** such a tab correctly; their table
-store code is identical (`hizmet/aktarici/tabloDeposu.mjs` and `veritabani.mjs` did not change between them). This is proved by
-`hizmet/aktarici/tabloSurum.test.mjs`, "ROLLBACK (proof)" and the test that reads a store written by this release with a copy of
-2.17's reader, which pass. Release 2.16 and earlier do not know the pointer: on a tab that has one they refuse to read
-(`tablo_bozuk`) instead of showing old rows, so the program would not work. The first big write can come at any time, so the rule
-holds from the moment 2.19 is live. Other things to know when going back to 2.17 or 2.18:
+**After release 2.19 is live: back to 2.18.1 only (`kcd-hukuk-00194`), never to anything older.** Release 2.19 stores a write too
+big for one commit (a restore, a bulk import, opening a new year's ledger) as a numbered version of the tab with a pointer
+(`docs/MIMARI.md` §8). The reader for that pointer came with 2.17, but in 2.17 and 2.18 (`kcd-hukuk-00188`, `kcd-hukuk-00191`) it
+accepted tab numbers of at most nine digits, and Google's tab numbers go up to ten: on a store with such a pointer those two
+revisions refuse to read (`tablo_bozuk`). Patch 2.18.1 corrected that one pattern (found by the full check while 2.19 was being
+integrated), so 2.18.1 reads **and writes** such a tab correctly; its table store is otherwise the code of 2.17. Proof:
+`hizmet/aktarici/tabloSurum.test.mjs`, "ROLLBACK (proof)" and "tabs with REAL ten-digit sheet ids", and the 2.18.1 test in
+`tabloDeposu.test.mjs`. Release 2.16 and earlier do not know the pointer at all. Nothing is lost by a refusal (the records stay
+as they are), but the program does not work on such a revision. The first big write can come at any time, so the rule holds from
+the moment 2.19 is live. Other things to know when going back to 2.18.1:
 
 - Team photos saved as their own record (`foto:<id>`) are still shown (2.17 added the reader); a photo saved by an older page
   is written in the old form, which 2.19 reads too.
-- The assistant's roles: if the office's model setting has been saved in the new form (`{ roller: [...] }`), 2.17 and 2.18 do not
-  read it: they find no "Hızlı" and "Ayrıntılı" and offer the full model picker. Nothing is lost; the setting stays, and moving
+- The assistant's roles: if the office's model setting has been saved in the new form (`{ roller: [...] }`), 2.18.1 does not
+  read it: it finds no "Hızlı" and "Ayrıntılı" and offers the full model picker. Nothing is lost; the setting stays, and moving
   forward again brings the roles back.
 - An older revision does not write the second backup copy (§4a).
 
