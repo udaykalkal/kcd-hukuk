@@ -34,10 +34,36 @@ const gunAdres = (gun) =>
   gun.replaceAll("-", "") +
   ".htm";
 
+/**
+ * 20-S-05: the tariff families the tables depend on. A title announces a family when ALL its folded words are present (the words
+ * already say "Tarife" or "Genel Tebliğ"). `kesin`: the title was seen on a real page of the gazette (the two notice heads saved under
+ * `ornekler/`); the others are matched conservatively on the words the integrator gave and are NOT confirmed from a real index page.
+ * `kaynak`: the tariff source of hesapDayanaklari.mjs whose reader reads the notice, if there is one.
+ */
+export const TARIFE_AILELERI = [
+  { aile: "Avukatlık Asgari Ücret Tarifesi", sozcukler: ["avukatlik", "asgari", "ucret", "tarifesi"], tablolar: ["aaut-maktu", "aaut-dilim", "aaut"], kesin: false },
+  { aile: "Arabuluculuk Asgari Ücret Tarifesi", sozcukler: ["arabuluculuk", "asgari", "ucret", "tarifesi"], tablolar: ["arabuluculuk", "arabuluculuk-dilim"], kaynak: "belge-arabuluculuk", kesin: true },
+  { aile: "Bilirkişilik Asgari Ücret Tarifesi", sozcukler: ["bilirkisilik", "asgari", "ucret", "tarifesi"], tablolar: ["bilirkisi"], kaynak: "belge-bilirkisi", kesin: true },
+  { aile: "Harçlar Kanunu Genel Tebliği", sozcukler: ["harclar", "kanunu", "genel", "tebligi"], tablolar: ["harclar", "icra-harclari", "tapu-harci"], kesin: false },
+  { aile: "Damga Vergisi Kanunu Genel Tebliği", sozcukler: ["damga", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["damga-vergisi"], kaynak: "belge-damga", kesin: false },
+  { aile: "Veraset ve İntikal Vergisi Kanunu Genel Tebliği", sozcukler: ["veraset", "intikal", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["veraset-tarifesi"], kaynak: "belge-veraset", kesin: false },
+  { aile: "Gider Avansı Tarifesi", sozcukler: ["gider", "avansi", "tarifesi"], tablolar: ["gider-avansi"], kesin: false },
+  { aile: "Tanıklık Ücret Tarifesi", sozcukler: ["taniklik", "ucret", "tarifesi"], tablolar: ["tanik-ucreti"], kesin: false },
+  // a review item only: the figures of the income-tax tariff come from the GİB reader
+  { aile: "Gelir Vergisi Genel Tebliği", sozcukler: ["gelir", "vergisi", "genel", "tebligi"], tablolar: [], kesin: false },
+];
+const sozcukler = (b) => new Set(norm(b).split(/[^a-z0-9]+/).filter(Boolean));
+/** The families a title announces (usually none or one). */
+export function tarifeAilesi(baslik) {
+  const k = sozcukler(baslik);
+  return TARIFE_AILELERI.filter((f) => f.sozcukler.every((w) => k.has(w)));
+}
+
 export function gazeteEtki(html, gun) {
   const adres = gunAdres(gun),
     tarih = gun.replaceAll("-", "");
   const maddeler = new Set();
+  const ilanlar = new Map();
   for (const a of html.matchAll(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     let url;
     try {
@@ -50,6 +76,8 @@ export function gazeteEtki(html, gun) {
     if (!new RegExp(tarih + "(?:M[0-9]+)?[-.]", "i").test(url.pathname) || url.href === adres) continue;
     const baslik = sade(a[2]);
     if (baslik.length >= 8) maddeler.add(baslik);
+    // the address is the link the index itself gives, never a guess; one announcement per day and address
+    for (const f of baslik.length >= 8 ? tarifeAilesi(baslik) : []) ilanlar.set(gun + "|" + url.href, { gun, aile: f.aile, baslik, adres: url.href });
   }
   const govde = sade(html);
   // A late extraordinary issue may only be announced in the day's footer.
@@ -63,6 +91,7 @@ export function gazeteEtki(html, gun) {
   return {
     pasaj,
     gruplar: gruplarEtki,
+    ...(ilanlar.size ? { ilanlar: [...ilanlar.values()] } : {}),
     adres,
     surum: createHash("sha256")
       .update(adres + "\n" + pasaj)
