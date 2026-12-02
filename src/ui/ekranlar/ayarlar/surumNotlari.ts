@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.20",
+    tarih: "2026-12-02",
+    maddeler: [
+      "74 hesabın hepsi tek bir sayfada aynı biçimde çalışır: sonuç bir cetveldir, her kalemin dayanağı ve okunan tablo yazılıdır; kopyalama, yazdırma, dosyaya kaydetme her hesapta vardır.",
+      "Hesap dosyadan açılınca dosyanın bilgisini kendi alır ve neyi nereden aldığını söyler. Üç paket vardır: işçilik alacakları, icra dosyası ve kira; her biri tek cetvelde toplanır.",
+      "Tarifeler yılıyla ve dönemiyle saklanır; hesap, olayın gününe ait tarifeyi okur. Tablo eksikse hesap sıfır göstermez, hangi tablonun beklendiğini söyler.",
+      "Resmî tablolarda öneriler tek tek ya da topluca onaylanır, düzeltilir, reddedilir; reddedilen bütün büro için kapanır ve geri alınabilir. Resmî Gazete ve Hukuki gündem yalnız bugünü ve son iki haftayı gösterir.",
+      "Borçlunun ödemeleri dosyanın kendi kaydıdır, büro gelirine karışmaz. Ofis onayları ve avukat onayları topluca verilebilir.",
+    ],
+  },
+  {
     surum: "2.19",
     tarih: "2026-12-02",
     maddeler: [

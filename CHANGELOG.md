@@ -3,6 +3,19 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.20 (02.12.2026)
+
+- Yeni: 74 hesabın tamamı tek sayfada, tek biçimde çalışır. Sonuç bir cetveldir; her kalemin dayanağı, okunan tablo ve dönem yazılıdır. Kopyala, yazdır, dosyaya kaydet ve “Yeni oranla karşılaştır” her hesapta vardır. Eski iki ayrı hesap ekranı kalktı.
+- Yeni: hesap bir dosyadan açılınca dosyanın bilgisini kendi alır (kesin olanı doldurur, kurala dayananı söyler, birden çok olanı seçtirir); büronun kendi gelirini ve karar niteliğindeki tarihleri asla kendiliğinden almaz.
+- Yeni: üç paket (işçilik alacakları, icra dosyası, kira) ayrı hesapları tek cetvelde toplar. Bir bölüm hesaplanamıyorsa nedeni yazılır; hiçbiri hesaplanamıyorsa sıfır değil, neden gösterilir.
+- Yeni: 22 tarife ve tablo yılıyla ya da dönemiyle saklanır; hesap olayın gününe ait olanı okur (“Tarife günü”). Bir hesap için geçici bir değer girilebilir; kayıtlı tabloya dokunmaz. Avukatın doğrulaması gereken tarife günü kuralları “avukat onayı bekliyor” diye işaretlidir.
+- Yeni: Resmî tablolar ekranı sadeleşti. Öneri tek cümledir; Onayla, Düzelt, Reddet ve “Hepsini incele” ile topluca karar verilir. Reddetme bütün büro içindir ve geri alınabilir. Toplu yapıştırma önce gösterir, sonra tek kayıtla yazar. Resmî Gazete ve Hukuki gündem yalnız bugünü ve son 14 günü gösterir; ham yayın dizini gösterilmez.
+- Yeni: oranlar günde bir kez, ilk oturumda resmî kaynaklardan denetlenir; zamanlayıcı ya da ücretli hizmet yoktur. Yazma yine yalnız yönetici onayıyladır.
+- Yeni: borçlu ödemeleri dosyanın kendi kaydıdır (Mali’deki büro gelirinden ayrıdır) ve Geçmiş’te kendi adıyla görünür. Kaydedilmiş hesaplar ve borçlu ödemeleri not listesine, emsal metnine, çıktıya ve Asistan’a not olarak gitmez.
+- Yeni: Ofis onayları ve avukat onayları topluca verilebilir; onaylanamayanların nedeni yazılır. Asistan yanıtında kaynak işaretleri ve paragraf numaraları vardır. Yedek kartı yedeğin hangi yoldan yazıldığını gösterir. “Klasik mavi” renk seçeneği eklendi.
+- Bilinen eksik: AAÜT, harç, damga ve veraset rakamları Resmî Gazete’den yalnız duyurulur, rakam çıkarılmaz; elle girilir. 2.19.2’ye geri dönülürse büro reddleri ve duyurular kaybolur (`docs/BAKIM.md` §3).
+- Teknik: `hesapKatalogu` (74 + 3), `hesapBaglami`, `hesapSonucu`, `tarifeGunu.ts`, `paketler.ts`, `HesapEkrani`, `HesapCetveli`, `TabloYanEditor`; sayım `node araclar/hesapSayim.mjs` (74/74). Yeni paket ya da ücretli hizmet yok. Geri dönüş: 2.19.2 (00203). Yayından önce doğrulanmış yedek görülür.
+
 ## 2.19.2 (02.12.2026)
 
 - Düzeltme (önemli): 2.16’dan beri günlük yedek alınamıyordu (son sağlam yedek 01.12.2026 12:53). Yedeğin Drive’a iki adımlı gönderimi, programın kendi Drive güvenlik kapısına takılıyordu; kayıtlar veritabanında duruyordu, eksik olan Drive’daki günlük kopyaydı. Artık ikinci adım yalnız Google’ın az önce verdiği adrese yapılır; bu yol tutmazsa 5 MB’a kadar yedek, 2.15’e kadar haftalarca çalışan tek parça yolla gönderilir. Silme yasağı ve kapının öbür kuralları değişmedi.
