@@ -115,6 +115,8 @@
 /* a switch row ends on the same right edge as a field row */
 .fk-c > .anahtar, .form-denetim > .anahtar { justify-content: flex-end; }
 .form-alani-tam > .form-denetim > .anahtar { justify-content: space-between; }
+/* a row with no label uses both columns */
+.fk-s.fk-tam { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 599px) { .fk-s { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- tables and lists: header row, hairlines, two-line cells, group rows ---------- */

@@ -13,7 +13,7 @@
   .set-item:hover { background: var(--hover); }
 }
 
-.set-item[aria-current="page"] { background: var(--accent-solid); color: var(--on-accent); }
+.set-item[aria-current="page"] { background: var(--tint); color: var(--ink); }
 
 .set-ik { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: var(--ton-f); color: var(--on-fill); }
 
@@ -23,7 +23,7 @@
 
 .set-item-alt { font-size: var(--fs-12); font-weight: var(--w-400); color: var(--ink-3); }
 
-.set-item[aria-current="page"] .set-item-alt { color: var(--on-accent); }
+.set-item[aria-current="page"] .set-item-alt { color: var(--ink-2); }
 
 .set-ok, .set-geri { display: none; }
 
