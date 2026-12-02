@@ -4,13 +4,12 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(new URL("./mali.css", import.meta.url), "utf8");
 
 describe("19-UB-04: Mali charts read calmly", () => {
-  it("the comparison year is one grey, the same in light and dark (not the red/orange 'previous' token)", () => {
+  it("the comparison year is the page's grey (not the red/orange 'previous' token), a grey in light and in dark", () => {
     const m = /--grafik-karsilastirma:\s*([^;]+);/.exec(css);
     expect(m).not.toBeNull();
     const renk = (m?.[1] ?? "").trim();
-    expect(renk).not.toContain("light-dark"); // one value for both schemes
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(renk.slice(i, i + 2), 16));
-    expect(Math.max(r ?? 0, g ?? 0, b ?? 0) - Math.min(r ?? 0, g ?? 0, b ?? 0)).toBeLessThanOrEqual(12); // a grey: no hue
+    expect(renk).toBe("var(--ink-3)"); // the page's own grey text colour: grey in both schemes, no hue, no red
+    expect(renk).not.toContain("onceki");
     expect(css).toContain(".cb-onceki { fill: var(--grafik-karsilastirma); }");
     expect(css).toContain("span.cb-anahtar.cb-onceki { background: var(--grafik-karsilastirma); }");
     expect(css).not.toMatch(/\.cb-[a-z]*onceki[^}]*--grafik-onceki/);

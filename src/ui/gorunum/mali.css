@@ -48,7 +48,7 @@
 .cb-bu { fill: var(--accent); }
 .cb-bu.cb-uyari { fill: var(--warn); }
 /* the comparison year is grey (red means "wrong" everywhere else), and the pair is the same in light and dark: the blue of the page's accent and one grey */
-.cb { --grafik-karsilastirma: #8e8e93; }
+.cb { --grafik-karsilastirma: var(--ink-3); }
 .cb-onceki { fill: var(--grafik-karsilastirma); }
 @media (hover: hover) and (pointer: fine) {
   .cb-cubuk:hover { filter: brightness(0.9); outline: none; }
