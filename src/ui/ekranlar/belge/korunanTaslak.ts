@@ -19,7 +19,7 @@ export async function korunanTaslakAc(
     throw new Error("Şablonun asıl dosyasına erişilemedi. Drive bağlantısını ve dosya iznini kontrol edin.");
   const asil = await sablonuTani(kaynak.deger, tur, sablon.id);
   const icerik = sablondanTaslakIcerigi(asil.alanlar.map((a) => "{{" + a + "}}").join("\n"), dosya, zaman, ek);
-  const t = taslakSablondan(dosya, sablon.ad, icerik, zaman, kim);
+  const t = taslakSablondan(dosya, sablon.ad.replace(/_+/g, " "), icerik, zaman, kim);
   const sonuc: Taslak = {
     ...t,
     asil,

@@ -128,7 +128,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         ) : null}
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={giden.length === 0}>Yazdır / PDF</button>
-          <button type="button" className="btn ghost" onClick={onKapat}>Kapat</button>
+          <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
       {yazdir ? (
