@@ -880,6 +880,56 @@ YOLCULUKLAR.push({
   },
 });
 
+// 2.20-UB: ONE control column on the calculator form: every control has the same left and right edge, a switch ends on the same right
+// edge, a hint starts at its control's left edge (1 px tolerance), at a computer's width and at a phone's.
+YOLCULUKLAR.push({
+  ad: "Hesapla: formda tek kontrol sütunu (icra-dosya, kidem, faiz-kismi, iscilik-paketi; 1440 ve 390)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+    await baglanVeKisi(sayfa);
+    const hatalar = [];
+    for (const [en, boy] of [[1440, 900], [390, 844]]) {
+      await sayfa.setViewportSize({ width: en, height: boy });
+      for (const [id, no] of [["icra-dosya", "İ-0002"], ["kidem", "D-0007"], ["faiz-kismi", "İ-0002"], ["iscilik-paketi", "D-0007"]]) {
+        await sayfa.evaluate(([i, n]) => { location.hash = `#hukuk?s=hesap&modul=${i}&dosya=${encodeURIComponent(n)}`; }, [id, no]);
+        await sayfa.locator("section.hk-sayfa .fk-s").first().waitFor();
+        await sayfa.waitForTimeout(250);
+        const o = await sayfa.evaluate(() => {
+          const x = (e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left * 10) / 10, r: Math.round(r.right * 10) / 10 }; };
+          const satirlar = [...document.querySelectorAll("section.hk-sayfa .fk-s")];
+          const kontroller = [];
+          const ipucu = [];
+          const anahtar = [];
+          for (const s of satirlar) {
+            const c = s.querySelector(".fk-c");
+            if (!c) continue;
+            const k = [...c.children].find((e) => e.matches(".input, .select, .para-alani, .tarih-alani, .hg-tablodan, textarea"));
+            if (s.classList.contains("fk-tam")) { const a = c.querySelector(".anahtar"); if (a) anahtar.push(x(a)); continue; }
+            if (!k || !k.offsetParent) continue;
+            kontroller.push(x(k));
+            const n = c.querySelector(".fk-n");
+            if (n && n.offsetParent) ipucu.push({ n: x(n).l, k: x(k).l });
+          }
+          return { kontroller, ipucu, anahtar };
+        });
+        const ad = `${id} ${en}`;
+        const farkli = (a) => a.reduce((t, v) => (t.some((u) => Math.abs(u - v) <= 1) ? t : [...t, v]), []);
+        const sol = farkli(o.kontroller.map((k) => k.l));
+        const sag = farkli([...o.kontroller.map((k) => k.r), ...o.anahtar.map((k) => k.r)]);
+        if (o.kontroller.length < 3) hatalar.push(`${ad}: yalnız ${o.kontroller.length} kontrol ölçüldü`);
+        if (sol.length > 1) hatalar.push(`${ad}: ${sol.length} farklı sol kenar ${sol}`);
+        if (sag.length > 1) hatalar.push(`${ad}: ${sag.length} farklı sağ kenar ${sag}`);
+        const kay = o.ipucu.filter((i) => Math.abs(i.n - i.k) > 1);
+        if (kay.length) hatalar.push(`${ad}: ${kay.length} ipucu kontrolün sol kenarında başlamıyor`);
+        console.log(`    ölçü ${ad}: ${o.kontroller.length} kontrol, sol ${sol}, sağ ${sag}, ${o.ipucu.length} ipucu`);
+      }
+    }
+    await baglam.close();
+    if (hatalar.length) throw new Error(hatalar.join(" | "));
+    return sorunlar;
+  },
+});
+
 // 2.20-UA-05: every overlay of the assistant, opened every way, in every place it lives, at the sizes of a lawyer's screen.
 // Inside the window, not cut by a parent (the first and the last visible row answer to a click), not over the box's own text or controls.
 

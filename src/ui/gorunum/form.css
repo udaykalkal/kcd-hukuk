@@ -1,21 +1,28 @@
 /* Inset-grouped form (ds/Form.tsx): label left, control right on a computer; stacked on a phone. */
 .fk-g { padding: 0 0 0 var(--pad-row-x); }
-.fk-s { display: grid; grid-template-columns: minmax(120px, 40%) minmax(0, 1fr); align-items: center; gap: var(--s-1) var(--s-4); padding: 6px var(--pad-row-x) 6px 0; min-height: var(--h-row); position: relative; }
+.fk-s { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 320px); align-items: start; gap: var(--s-1) var(--s-4); padding: 6px var(--pad-row-x) 6px 0; min-height: var(--h-row); position: relative; }
 .fk-s + .fk-s::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: var(--hair); background: var(--line); }
-.fk-e { font-size: var(--fs-14); color: var(--ink); }
-.fk-c { display: grid; gap: 2px; min-width: 0; justify-items: end; }
-.fk-c > .input, .fk-c > .select, .fk-c > .para-alani, .fk-c > .tarih-alani { width: 100%; max-width: 280px; }
+/* the label stands on the control's first line (a 32 px control, a 20 px line: 6 px down); a long label wraps and stays on top */
+.fk-e { font-size: var(--fs-14); color: var(--ink); line-height: 20px; padding-top: 6px; }
+/* ONE control column: every control has the same left and right edge; the hint is left-aligned under it */
+.fk-c { display: grid; gap: 2px; min-width: 0; justify-items: stretch; }
+.fk-c > .input, .fk-c > .select, .fk-c > .para-alani, .fk-c > .tarih-alani, .fk-c > .hk-gun { width: 100%; max-width: none; }
 .fk-c > .input:not(.select) { text-align: right; }
-.fk-c > .hk-gun { width: 100%; max-width: 360px; justify-content: flex-end; }
-.fk-n { font-size: var(--fs-sub); color: var(--ink-3); text-align: right; }
+.fk-c > .hk-gun { justify-content: flex-start; }
+.fk-c > .hk-gun > .tarih-alani { flex: 1 1 100%; min-width: 0; }
+.fk-n { font-size: var(--fs-sub); color: var(--ink-3); text-align: left; }
+/* "Bugün" and the like sit inside the date field's own box, beside the calendar icon */
+.fk-c .tarih-sira { position: relative; }
+.fk-c .tarih-sira > .btn { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); height: var(--h-sm); min-height: 0; z-index: 1; }
+.fk-c .tarih-sira .tarih-girdi { padding-right: 112px; }
+.fk-c .tarih-alan { min-width: 0; }
 .fk-tam { grid-template-columns: minmax(0, 1fr); }
 .fk-tam .fk-c { justify-items: stretch; }
 .fk-tam .anahtar { width: 100%; }
 @media (max-width: 599px) {
   .fk-s { grid-template-columns: minmax(0, 1fr); padding: 10px var(--pad-row-x) 10px 0; }
+  .fk-e { padding-top: 0; }
   .fk-c { justify-items: stretch; }
-  .fk-c > .input, .fk-c > .select, .fk-c > .para-alani, .fk-c > .tarih-alani, .fk-c > .hk-gun { max-width: none; }
   .fk-c > .input:not(.select) { text-align: left; }
-  .fk-n { text-align: left; }
   .fk-tam { grid-template-columns: minmax(0, 1fr); }
 }
