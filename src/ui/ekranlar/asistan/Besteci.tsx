@@ -275,7 +275,7 @@ export function Besteci(p: BesteciProps) {
           onPaste={yapistir}
         />
         {menuAcik ? (
-          <GorevKatmani ankraj={kutuKok} adi="Kaynak ekle" odakSira={odakIndeks}>
+          <GorevKatmani ankraj={kutuKok} adi="Kaynak ekle" odakSira={odakIndeks} yazarak={slashAcik && !kaynakAcik}>
             {seviye === "tur" ? (
               <>
                 {geri("ana")}

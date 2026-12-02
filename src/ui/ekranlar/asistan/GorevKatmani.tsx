@@ -24,7 +24,7 @@ interface Yer {
  * below it otherwise, never covers the box, never leaves the window (its height is the smaller of its content and the free
  * space), and scrolls inside itself. On a phone it is the sheet at the foot of the screen.
  */
-export function GorevKatmani({ ankraj, adi, children, odakSira }: { ankraj: HTMLElement | null; adi: string; children: ReactNode; /** The index of the highlighted item, kept in view. */ odakSira?: number }) {
+export function GorevKatmani({ ankraj, adi, children, odakSira, yazarak = false }: { ankraj: HTMLElement | null; /** Opened by typing a "/": on a phone it then sits above the box (the typed text stays in sight) instead of the foot sheet (20-UA-06). */ yazarak?: boolean; adi: string; children: ReactNode; /** The index of the highlighted item, kept in view. */ odakSira?: number }) {
   const ic = useRef<HTMLDivElement>(null);
   const [yer, setYer] = useState<Yer | null>(null);
 
@@ -32,7 +32,15 @@ export function GorevKatmani({ ankraj, adi, children, odakSira }: { ankraj: HTML
     if (!ankraj) return undefined;
     const yerlestir = () => {
       const r = ankraj.getBoundingClientRect();
+      const vv = window.visualViewport;
       const vh = window.innerHeight;
+      // the part of the window the lawyer sees: the on-screen keyboard is not in it
+      const gorunen = vv?.height ?? vh;
+      if (window.innerWidth <= TELEFON && yazarak) {
+        const yeni: Yer = { left: Math.round(r.left), width: Math.round(r.width), maxH: Math.max(96, Math.round(Math.min(gorunen * 0.4, r.top - 4))), bottom: Math.round(vh - r.top + 4), sayfa: false };
+        setYer((o) => (o && o.left === yeni.left && o.width === yeni.width && o.maxH === yeni.maxH && o.bottom === yeni.bottom && !o.sayfa ? o : yeni));
+        return;
+      }
       if (window.innerWidth <= TELEFON) {
         setYer((o) => (o?.sayfa ? o : { left: 0, width: window.innerWidth, maxH: Math.round(vh * 0.6), bottom: 0, sayfa: true }));
         return;
@@ -50,13 +58,15 @@ export function GorevKatmani({ ankraj, adi, children, odakSira }: { ankraj: HTML
     izle?.observe(ankraj);
     if (ic.current) izle?.observe(ic.current);
     window.addEventListener("resize", yerlestir);
+    window.visualViewport?.addEventListener("resize", yerlestir);
     window.addEventListener("scroll", yerlestir, true);
     return () => {
       izle?.disconnect();
       window.removeEventListener("resize", yerlestir);
+      window.visualViewport?.removeEventListener("resize", yerlestir);
       window.removeEventListener("scroll", yerlestir, true);
     };
-  }, [ankraj]);
+  }, [ankraj, yazarak]);
 
   // the highlighted item stays in view inside the list
   useEffect(() => {
