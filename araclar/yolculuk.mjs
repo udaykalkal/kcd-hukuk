@@ -21,7 +21,7 @@ const AXE_SAYFALARI = [
   ["#mali", /Mali/],
   ["#belgeler", /Belgeler/],
   ["#hukuk", /Süre hesabı/],
-  ["#asistan", /Nasıl yardımcı olabilirim/],
+  ["#asistan", /Belgelerdeki gelir tutarları/],
   ["#ayarlar", /Ayarlar/],
   ["#ayarlar?g=ofis", /Ofis araçları/],
   ["#ayarlar?g=asistan", /Model ve içtihat/],

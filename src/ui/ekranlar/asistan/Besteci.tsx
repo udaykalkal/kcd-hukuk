@@ -52,8 +52,10 @@ export interface BesteciProps {
   oneri?: ReactNode;
   /** The quiet suggestion of another job for what is typed; pressing sets the chip. */
   niyet?: { etiket: string; sec: () => void } | undefined;
-  /** The privacy line under the box. */
+  /** The privacy line under the box; empty once a conversation exists. */
   gizlilik: string;
+  /** The jobs the situation makes most relevant, first first, each with its short reason (from `oneriler`; it only orders the list). */
+  siralama?: readonly { is: TurIs; neden: string }[];
   /** Raised each time the box should take the caret at the end of the text. */
   odak: number;
   kutuId?: string;
@@ -74,6 +76,7 @@ export function Besteci(p: BesteciProps) {
   const [odakIndeks, setOdakIndeks] = useState(0);
   const [kaynakAcik, setKaynakAcik] = useState(false);
   const [listeZorla, setListeZorla] = useState(false);
+  const [dahaFazla, setDahaFazla] = useState(false);
 
   const anahtar = !sustu ? komutAra(p.yazi, Math.min(imlec, p.yazi.length)) : null;
   const sorgu = anahtar?.sorgu ?? "";
@@ -142,20 +145,17 @@ export function Besteci(p: BesteciProps) {
     void p.ek.al(dosyalar);
   }
 
-  function slashDugmesi() {
-    if (listeAcik) { setListeZorla(false); setSustu(true); return; }
+  /** The ONE list of the ＋ button: sources first, then the tasks, the most relevant first (at most five, then "Diğer görevler"). */
+  const isKomutlari = kullanilabilir.filter((k) => k.kimlik !== "model" && k.kimlik !== "maskele" && k.kimlik !== "yeni");
+  const onde = (p.siralama ?? []).flatMap((o) => { const k = isKomutlari.find((x) => x.kimlik === o.is); return k ? [{ k, neden: o.neden }] : []; });
+  const gorevler = [...onde, ...isKomutlari.filter((k) => !onde.some((o) => o.k.kimlik === k.kimlik)).map((k) => ({ k, neden: "" })), ...kullanilabilir.filter((k) => !isKomutlari.includes(k)).map((k) => ({ k, neden: "" }))];
+  const gorunenGorev = dahaFazla ? gorevler : gorevler.slice(0, 5);
+  function gorevSec(k: Komut) {
     setKaynakAcik(false);
-    setSustu(false);
-    const k = kutu.current;
-    const konum = k?.selectionStart ?? p.yazi.length;
-    if (komutAra(p.yazi, konum)) { setListeZorla(true); return; }
-    const once = p.yazi.slice(0, konum);
-    const bosluk = once === "" || /\s$/.test(once) ? "" : " ";
-    const yeni = once + bosluk + "/" + p.yazi.slice(konum);
-    p.onYazi(yeni);
-    const yeniKonum = konum + bosluk.length + 1;
-    setImlec(yeniKonum);
-    requestAnimationFrame(() => { kutu.current?.focus(); kutu.current?.setSelectionRange(yeniKonum, yeniKonum); });
+    setDahaFazla(false);
+    if (k.kimlik === "model" || k.kimlik === "maskele" || k.kimlik === "yeni") p.onAyarKomutu(k.kimlik);
+    else p.onIs(k.kimlik);
+    requestAnimationFrame(() => kutu.current?.focus());
   }
 
   const m = p.kaynakMenusu;
@@ -167,7 +167,7 @@ export function Besteci(p: BesteciProps) {
 
   return (
     <div className="bst-kok" ref={kok}>
-      <div className="bst-baglam">{p.baglam}</div>
+      {p.baglam ? <div className="bst-baglam">{p.baglam}</div> : null}
       {p.oneri}
       {p.niyet ? <button type="button" className="btn ghost sm bst-niyet" onClick={p.niyet.sec}>Öneri: {p.niyet.etiket} olarak çalıştır</button> : null}
       <div className="bst-kutu">
@@ -224,14 +224,20 @@ export function Besteci(p: BesteciProps) {
         {kaynakAcik ? (
           <div className="bst-menu" role="menu" aria-label="Kaynak ekle">
             {m.dosyadanSec ? kaynakSatiri(m.dosyadanSecAd ?? "Dosyadan seç", undefined, m.dosyadanSec) : null}
-            {m.bilgisayardanEkle ? kaynakSatiri("Bilgisayardan ekle", "Sürükleyip bırakabilir ya da yapıştırabilirsiniz", () => girdi.current?.click()) : null}
+            {m.bilgisayardanEkle ? kaynakSatiri("Bilgisayardan ekle", undefined, () => girdi.current?.click()) : null}
             {m.ictihatEkle ? kaynakSatiri("İçtihat ekle", undefined, m.ictihatEkle) : null}
+            {gorevler.length > 0 ? <hr className="bst-ayrac" /> : null}
+            {gorunenGorev.map(({ k, neden }) => (
+              <button key={k.kimlik} type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => gorevSec(k)}>
+                <span>{k.baslik}</span>{neden ? <span className="bst-oge-alt">{neden}</span> : null}
+              </button>
+            ))}
+            {!dahaFazla && gorevler.length > 5 ? <button type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => setDahaFazla(true)}><span>Diğer görevler ›</span></button> : null}
           </div>
         ) : null}
         <input ref={girdi} type="file" multiple hidden accept=".docx,.udf,.pdf,.txt" aria-label="Bilgisayardan belge ekle" onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) void p.ek.al(l); }} />
         <div className="bst-denetim" role="group" aria-label="Yazma denetimleri">
-          <button type="button" className="btn ghost icon bst-dugme" aria-label="Kaynak ekle" aria-haspopup="menu" aria-expanded={kaynakAcik} disabled={p.kapali || (!m.dosyadanSec && !m.bilgisayardanEkle && !m.ictihatEkle)} onClick={() => { setListeZorla(false); setSustu(true); setKaynakAcik(!kaynakAcik); }}><Ikon ad="plus" /></button>
-          <button type="button" className="btn ghost icon bst-dugme bst-slash" aria-label="Görevler" aria-haspopup="listbox" aria-expanded={listeAcik} disabled={p.kapali} onClick={slashDugmesi}>/</button>
+          <button type="button" className="btn ghost icon bst-dugme" aria-label="Kaynak ekle" aria-haspopup="menu" aria-expanded={kaynakAcik} disabled={p.kapali || (!m.dosyadanSec && !m.bilgisayardanEkle && !m.ictihatEkle && gorevler.length === 0)} onClick={() => { setListeZorla(false); setSustu(true); setKaynakAcik(!kaynakAcik); }}><Ikon ad="plus" /></button>
           <span className="bst-ihtiyac" role="status">
             {p.eksik ? (
               <>
@@ -243,7 +249,7 @@ export function Besteci(p: BesteciProps) {
           <button type="button" className="btn icon send" aria-label="Gönder" disabled={!p.gonderilebilir} onClick={p.gonder}><Ikon ad="send" /></button>
         </div>
       </div>
-      <p className="bst-gizlilik">{p.gizlilik}</p>
+      {p.gizlilik ? <p className="bst-gizlilik">{p.gizlilik}</p> : null}
     </div>
   );
 }
