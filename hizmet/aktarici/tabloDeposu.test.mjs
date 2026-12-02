@@ -575,6 +575,15 @@ test("17-S-04: a store with a pointer reads the pointed version whole, for that 
   assert.equal(PARCALAR(f).some(([n]) => n.endsWith(`~${liste}~0`)), true);
 });
 
+test("2.18.1: a pointer that names a tab with a real ten-digit sheet id is read, not refused (Google's sheet ids go up to ten digits)", async () => {
+  const { f, yeni } = await kur();
+  const liste = (await yeni().bilgi("deneme", DOSYA)).bilgi.sekmeler.find((s) => s.ad === "liste").sekmeId;
+  surumluParcaKoy(f, liste, 2, "YENİ-v2");
+  // the pointer of a later release also names a tab of another file whose id has ten digits: this reader must still read the store
+  isaretKoy(f, { [`${DOSYA}~${liste}`]: 2, "baskaDosyaKimligi0001~1494518873": 4 });
+  assert.equal(await ilkHucre(yeni()), "YENİ-v2");
+});
+
 test("17-S-04: a pointer to a version whose parts are all there works with the old names gone", async () => {
   const { f, yeni } = await kur();
   const liste = (await yeni().bilgi("deneme", DOSYA)).bilgi.sekmeler.find((s) => s.ad === "liste").sekmeId;

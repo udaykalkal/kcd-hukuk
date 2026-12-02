@@ -213,7 +213,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     if (!v || typeof v !== "object" || Array.isArray(v)) throw at("tablo_bozuk", { neden: "isaret" });
     const cikti = new Map();
     for (const [anahtar, n] of Object.entries(v)) {
-      if (!/^[A-Za-z0-9_-]{1,100}~\d{1,9}$/.test(anahtar) || !Number.isInteger(n) || n < 1 || n > 999_999_999) throw at("tablo_bozuk", { neden: "isaret" });
+      if (!/^[A-Za-z0-9_-]{1,100}~\d{1,10}$/.test(anahtar) || !Number.isInteger(n) || n < 1 || n > 999_999_999) throw at("tablo_bozuk", { neden: "isaret" });
       cikti.set(anahtar, n);
     }
     return cikti;
