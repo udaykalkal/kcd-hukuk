@@ -11,3 +11,10 @@ describe("19-AS-03: the Asistan page is one centred column", () => {
     expect(css).toMatch(/\.as3-hello\.as-start\.as-start \{[^}]*max-width: 680px/);
   });
 });
+
+describe("19-F1-05: the paragraph tools never hang outside the paper", () => {
+  it("has no rule that moves .bw-yan to the right of its box", () => {
+    const b = readFileSync(resolve(__dirname, "../../gorunum/belge.css"), "utf8");
+    expect(b).not.toMatch(/\.bw-yan \{[^}]*left: calc\(100% \+/);
+  });
+});

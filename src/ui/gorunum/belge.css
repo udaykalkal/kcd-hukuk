@@ -439,7 +439,7 @@
 
 @container (min-width: 600px) and (max-width: 1099px) { .bw .paper.bw-kagit { padding-right: 3.5rem; } }
 
-@container (min-width: 1100px) { .bw .bw-yan { right: auto; left: calc(100% + 8px); } }
+/* the paragraph tools stay on the paper (19-F1-05): the old rule hung them outside it when the window was wide, where the paper's own box cut them */
 
 @media (max-width: 599px) {
   .bw .bw-yan { display: none; }
