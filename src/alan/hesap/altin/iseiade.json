@@ -1,0 +1,74 @@
+{
+  "id": "iseiade",
+  "girdi": {
+    "aylik": "100.000,00",
+    "bosta": "6",
+    "baslatilmadi": "evet"
+  },
+  "ham": {
+    "aylik": "100.000,00",
+    "bosta": "6",
+    "digerAylik": "",
+    "baslatilmadi": "evet",
+    "baslatmamaAy": "4",
+    "damga": "0,759"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "İşe iade alacakları",
+      "buyuk": "800.000,00 TL",
+      "alt": "Boşta geçen süre ücreti ve işe başlatmama tazminatı · brüt",
+      "kalemler": [
+        {
+          "ad": "Boşta geçen süre ücreti ve diğer haklar",
+          "deger": "400.000,00 TL"
+        },
+        {
+          "ad": "İşe başlatmama tazminatı",
+          "deger": "400.000,00 TL"
+        },
+        {
+          "ad": "Toplam brüt",
+          "deger": "800.000,00 TL"
+        },
+        {
+          "ad": "Damga vergisi (toplam)",
+          "deger": "6.072,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Boşta geçen süre 6 ay; en çok dört ay ödenir: 4 ay",
+        "kural": "4857 m.21/3"
+      },
+      {
+        "ne": "4 ay × 100.000,00 TL = 400.000,00 TL",
+        "kural": "4857 m.21/3"
+      },
+      {
+        "ne": "İşe başlatmama tazminatı 4 ay × 100.000,00 TL = 400.000,00 TL",
+        "kural": "4857 m.21/1, m.21/5"
+      },
+      {
+        "ne": "Damga vergisi %0,759: 6.072,00 TL",
+        "kural": "488 sayılı Kanun"
+      }
+    ],
+    "dayanak": [
+      "4857 sayılı İş Kanunu m.21",
+      "Gelir vergisi, SGK primi ve damga vergisi kesintileri bordro hesabıyla ayrıca bulunur."
+    ],
+    "uyarilar": [
+      "Boşta geçen süre ücreti ve diğer haklar için en çok dört ay ödenir.",
+      "İşe başlatmama tazminatının kaç ay olacağını mahkeme takdir eder; feshin geçersizliği kararıyla birlikte belirlenir.",
+      "7036 sayılı Kanundan beri işe iade davasında tutarları mahkeme, dava tarihindeki ücret üzerinden belirler (4857 m.21). Aylık ücreti dava tarihine göre girin; fesih tarihindeki ücret farklıysa dava tarihindekini esas alın."
+    ],
+    "deger": {
+      "bosta": 40000000,
+      "tazminat": 40000000,
+      "toplam": 80000000
+    }
+  }
+}

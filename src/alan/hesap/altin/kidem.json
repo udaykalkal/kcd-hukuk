@@ -1,0 +1,80 @@
+{
+  "id": "kidem",
+  "girdi": {
+    "giris": "2023-03-15",
+    "cikis": "2026-03-20",
+    "aylik": "100.000,00"
+  },
+  "ham": {
+    "giris": "2023-03-15",
+    "cikis": "2026-03-20",
+    "aylik": "100.000,00",
+    "tavan": "64.948,77",
+    "damga": "0,759"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Kıdem tazminatı",
+      "buyuk": "194.426,97 TL",
+      "alt": "Brüt 195.913,96 TL · damga vergisi 1.486,99 TL",
+      "kalemler": [
+        {
+          "ad": "Brüt kıdem tazminatı",
+          "deger": "195.913,96 TL"
+        },
+        {
+          "ad": "Damga vergisi",
+          "deger": "1.486,99 TL"
+        },
+        {
+          "ad": "Net kıdem tazminatı",
+          "deger": "194.426,97 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Çalışma süresi 15.03.2023 – 20.03.2026: 3 yıl 6 gün (giriş ve çıkış günü dahil)",
+        "kural": "1475 m.14"
+      },
+      {
+        "ne": "Giydirilmiş aylık brüt ücret 100.000,00 TL; tavan 64.948,77 TL — tavan uygulandı",
+        "kural": "1475 m.14/son"
+      },
+      {
+        "ne": "Esas alınan aylık tutar 64.948,77 TL",
+        "kural": "her tam yıl için 30 günlük ücret"
+      },
+      {
+        "ne": "3 yıl × 64.948,77 TL + 0 ay × 64.948,77 TL ÷ 12 + 6 gün × 64.948,77 TL ÷ 365 = 195.913,96 TL",
+        "kural": "1475 m.14"
+      },
+      {
+        "ne": "Damga vergisi %0,759 × 195.913,96 TL = 1.486,99 TL",
+        "kural": "488 sayılı Kanun, (1) sayılı tablo"
+      },
+      {
+        "ne": "Net tutar 195.913,96 TL − 1.486,99 TL = 194.426,97 TL; gelir vergisi ve SGK kesintisi yoktur",
+        "kural": "193 sayılı Kanun m.25/7"
+      }
+    ],
+    "dayanak": [
+      "1475 sayılı İş Kanunu m.14 (halen yürürlükte)",
+      "Kıdem tazminatı tavanı tablosu; damga vergisi oranı tablosu"
+    ],
+    "uyarilar": [
+      "Ücret tavanın üzerinde; tavan, sözleşmenin sona erdiği günde geçerli olan tutardır.",
+      "Hakkın doğup doğmadığı (feshin türü, bir yıl şartı, haklı neden) ayrıca değerlendirilir.",
+      "Süre kesirleri için ay ÷ 12 ve gün ÷ 365 uygulaması esas alınmıştır."
+    ],
+    "deger": {
+      "brut": 19591396,
+      "damga": 148699,
+      "net": 19442697,
+      "yil": 3,
+      "ay": 0,
+      "gun": 6
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "id": "karsi-vekalet",
+  "girdi": {
+    "alanlar": {
+      "yer": "Asliye hukuk mahkemesi",
+      "kabul": "100.000,00",
+      "ret": "100.000,00"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "23.500,00 TL",
+      "alt": "Davacı lehine hükmedilecek ücret",
+      "ikinci": "23.500,00 TL",
+      "ikinciAlt": "Davalı lehine hükmedilecek ücret",
+      "satirlar": [
+        {
+          "metin": "Davacı lehine (kabul edilen): 100.000,00 TL üzerinden",
+          "kural": "AAÜT m. 13 · nispi ücret"
+        },
+        {
+          "metin": "1. dilim: 0,00 TL - 100.000,00 TL arası 100.000,00 TL × %16 = 16.000,00 TL",
+          "kural": "AAÜT m. 13 · 1. dilim"
+        },
+        {
+          "metin": "Nispi toplam 16.000,00 TL",
+          "kural": "Dilimlerin toplamı"
+        },
+        {
+          "metin": "Asliye hukuk mahkemesi maktu ücreti 23.500,00 TL nispi toplamdan büyük; 23.500,00 TL alınır",
+          "kural": "AAÜT m. 13 · maktu alt sınır"
+        },
+        {
+          "metin": "Davalı lehine (reddedilen): 100.000,00 TL üzerinden",
+          "kural": "AAÜT m. 13 · nispi ücret"
+        },
+        {
+          "metin": "1. dilim: 0,00 TL - 100.000,00 TL arası 100.000,00 TL × %16 = 16.000,00 TL",
+          "kural": "AAÜT m. 13 · 1. dilim"
+        },
+        {
+          "metin": "Nispi toplam 16.000,00 TL",
+          "kural": "Dilimlerin toplamı"
+        },
+        {
+          "metin": "Asliye hukuk mahkemesi maktu ücreti 23.500,00 TL nispi toplamdan büyük; 23.500,00 TL alınır",
+          "kural": "AAÜT m. 13 · maktu alt sınır"
+        },
+        {
+          "metin": "Davacı lehine 23.500,00 TL, davalı lehine 23.500,00 TL; aradaki fark 0,00 TL (iki taraf eşit)",
+          "kural": "AAÜT m. 13 · her taraf kendi haklılık oranında"
+        }
+      ],
+      "dayanak": [
+        "AAÜT maktu tutarları · güncel olarak işaretli 01.11.2026",
+        "AAÜT nispi dilimleri · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Tarife asgaridir; hâkim işin önemine göre ücreti artırabilir (AAÜT m. 3).",
+        "Maddi tazminat davasında: kısmen redde karşı taraf vekili lehine ücret davacı vekili lehine olan ücreti geçemez (AAÜT m. 13/3); davanın tamamen reddinde maktu ücret verilir (m. 13/4). Bu hesap bu iki sınırı uygulamaz; tazminat davasıysa elle kontrol edin."
+      ]
+    }
+  }
+}

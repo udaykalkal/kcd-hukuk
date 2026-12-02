@@ -1,0 +1,53 @@
+{
+  "id": "onodeme",
+  "girdi": {
+    "tur": "adlipara-alt",
+    "adliPara": "5.000,00"
+  },
+  "ham": {
+    "tur": "adlipara-alt",
+    "adliPara": "5.000,00",
+    "hapisAlt": "",
+    "hapisUst": "",
+    "seciminlik": "hayir",
+    "giderler": "",
+    "tekrar": "hayir",
+    "taksit": "hayir"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Ön ödeme",
+      "buyuk": "5.000,00 TL",
+      "alt": "Ödeme için tebliğden sonra on gün vardır",
+      "kalemler": [
+        {
+          "ad": "Ön ödeme tutarı",
+          "deger": "5.000,00 TL"
+        },
+        {
+          "ad": "Ödenecek toplam",
+          "deger": "5.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Adli para cezasının alt sınırı: 5.000,00 TL",
+        "kural": "TCK m.75/1-a"
+      }
+    ],
+    "dayanak": [
+      "TCK m.75"
+    ],
+    "uyarilar": [
+      "Ön ödeme yalnız adli para cezasını gerektiren veya hapis cezasının üst sınırı altı ayı aşmayan suçlarda, uzlaşma kapsamı dışında yapılır.",
+      "Tebliğ üzerine on gün içinde ödenir; taksit isteği de on gün içinde yapılır ve taksitler süresinde ödenmezse ön ödeme hükümsüz kalır.",
+      "Beş yıl içinde tekrar uygulanan artırım taksirli suçlarda yapılmaz."
+    ],
+    "deger": {
+      "temel": 500000,
+      "genel": 500000
+    }
+  }
+}

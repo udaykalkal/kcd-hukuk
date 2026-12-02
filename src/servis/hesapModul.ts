@@ -1,6 +1,9 @@
 import { kurusOku } from "../cekirdek/para";
 import type { TabloOkuma } from "../alan/hesap/ortak";
 import type { TabloGorunumu } from "./resmiGirdi";
+import { tabloOkumaci, type HesapOkumaci } from "../alan/hesap/tabloOkumaci";
+import type { Magaza } from "../oturum/baglan";
+import { depoKur } from "../oturum/komutlar";
 
 export { HESAP_MODULLERI, hesapModulu } from "../alan/hesap/dizin";
 export type { AlanTanimi, Girdi, HesapModulu, ListeTanimi } from "../alan/hesap/modul";
@@ -46,4 +49,15 @@ export function tabloOkuma(gorunum: readonly TabloGorunumu[] | null): TabloOkuma
     },
     tarih: (tablo) => guncelGun(bul(tablo)),
   };
+}
+
+/**
+ * The one reader of the office tables for a calculation on `gun` (20-K-03): `hesapSonucu` and every screen of release 2.20
+ * ask it. Null when the office is not read (no connection yet). `tabloOkuma(gorunum)` above is the old reader of the three
+ * screens; it can go when they move.
+ */
+export function hesapOkumaciKur(m: Magaza | null, gun: string): HesapOkumaci | null {
+  if (!m) return null;
+  const d = depoKur(m);
+  return d.ok ? tabloOkumaci(d.deger, gun) : null;
 }

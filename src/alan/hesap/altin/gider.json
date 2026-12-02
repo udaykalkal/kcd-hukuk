@@ -1,0 +1,56 @@
+{
+  "id": "gider",
+  "girdi": {
+    "alanlar": {
+      "taraf": "3",
+      "bilirkisi": "100.000,00",
+      "kesif": "100.000,00",
+      "tanik": "100.000,00",
+      "diger": "100.000,00"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "402.030,00 TL",
+      "alt": "Yatırılacak gider avansı",
+      "satirlar": [
+        {
+          "metin": "Tebligat ve posta: 5 × 3 taraf × 100,00 TL = 1.500,00 TL",
+          "kural": "HMK 120 · HMK Gider Avansı Tarifesi (RG 28.10.2025, 33061) m. 4 · \"PTT tebligat ücreti (bir tebligat)\""
+        },
+        {
+          "metin": "Diğer iş ve işlemler 530,00 TL",
+          "kural": "HMK 120 · HMK Gider Avansı Tarifesi (RG 28.10.2025, 33061) m. 4 · \"Diğer iş ve işlemler gideri\""
+        },
+        {
+          "metin": "Bilirkişi ücreti 100.000,00 TL",
+          "kural": "Mahkemenin ara kararı"
+        },
+        {
+          "metin": "Keşif gideri 100.000,00 TL",
+          "kural": "Mahkemenin ara kararı"
+        },
+        {
+          "metin": "Tanık gideri 100.000,00 TL",
+          "kural": "Mahkemenin ara kararı"
+        },
+        {
+          "metin": "Diğer giderler 100.000,00 TL",
+          "kural": "Mahkemenin ara kararı"
+        },
+        {
+          "metin": "Toplam gider avansı 402.030,00 TL",
+          "kural": "Toplam"
+        }
+      ],
+      "dayanak": [
+        "Gider avansı tarifesi · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Avans mahkemenin istediği tutardır; kalanı yargılama sonunda iade edilir. Tarife her yıl Ekim'de yenilenir; Resmî tablolar'daki tutarların güncel olduğunu kontrol edin."
+      ]
+    }
+  }
+}

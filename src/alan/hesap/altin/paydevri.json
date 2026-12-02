@@ -1,0 +1,72 @@
+{
+  "id": "paydevri",
+  "girdi": {
+    "tur": "senet",
+    "satisGun": "2026-03-20",
+    "alisGun": "2022-01-10",
+    "alis": "500.000,00",
+    "satis": "900.000,00",
+    "onceEndeks": "1000",
+    "sonEndeks": "1500",
+    "onceMatrah": "0,00",
+    "yilTeyit": "evet"
+  },
+  "ham": {
+    "tur": "senet",
+    "alisGun": "2022-01-10",
+    "satisGun": "2026-03-20",
+    "alis": "500.000,00",
+    "satis": "900.000,00",
+    "onceEndeks": "1000",
+    "sonEndeks": "1500",
+    "gider": "",
+    "istisna": "120.000,00",
+    "onceMatrah": "0,00",
+    "s1": "158.000,00",
+    "s2": "330.000,00",
+    "s3": "1.200.000,00",
+    "s4": "4.300.000,00",
+    "o1": "15",
+    "o2": "20",
+    "o3": "27",
+    "o4": "35",
+    "o5": "40",
+    "yilTeyit": "evet",
+    "belgeVergi": "",
+    "belgeHarc": "",
+    "islem": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Pay devrinde vergi ve harç",
+      "buyuk": "0,00 TL",
+      "alt": "Satıcı için işlem yükü"
+    },
+    "satirlar": [
+      {
+        "ne": "Tam mükellef AŞ hisse senedi iki yıldan fazla elde tutuldu. Bu satış için gelir vergisi 0 TL."
+      },
+      {
+        "ne": "Salt AŞ/limited pay devri işlemi · harç ve pay devir kâğıdının damga vergisi 0 TL."
+      },
+      {
+        "ne": "Vergi 0,00 TL + harç/damga 0,00 TL + diğer giderler 0,00 TL = 0,00 TL"
+      }
+    ],
+    "dayanak": [
+      "GVK mük.80, mük.81 ve m.103",
+      "492 sayılı Kanun m.123 ve 488 sayılı Kanun (2) sayılı tablo IV/16"
+    ],
+    "uyarilar": [
+      "Gerçek kişi yolu ivazlı iktisap ve şahsi, borsa dışı satışı kapsar. Kurum, borsa, ivazsız iktisap, yabancı pay, birleşme veya ek taahhüt içeren işlemlerde özel rejimi seçin."
+    ],
+    "deger": {
+      "matrah": 0,
+      "vergi": 0,
+      "harc": 0,
+      "islem": 0,
+      "toplam": 0
+    }
+  }
+}

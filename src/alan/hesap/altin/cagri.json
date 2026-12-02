@@ -1,0 +1,50 @@
+{
+  "id": "cagri",
+  "girdi": {
+    "sirket": "as",
+    "yon": "toplanti",
+    "tarih": "2026-03-20"
+  },
+  "ham": {
+    "sirket": "as",
+    "yon": "toplanti",
+    "tarih": "2026-03-20",
+    "donemSonu": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Genel kurul çağrı süresi",
+      "buyuk": "05.03.2026",
+      "alt": "Çağrının (ilanın) yapılması gereken son gün",
+      "kalemler": [
+        {
+          "ad": "Çağrı için son gün",
+          "deger": "05.03.2026"
+        },
+        {
+          "ad": "İptal davası için son gün",
+          "deger": "20.06.2026"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Toplantı 20.03.2026; çağrı, ilan ve toplantı günleri hariç en az iki hafta önce yapılır: ilan en geç 05.03.2026",
+        "kural": "TTK m.414/1"
+      },
+      {
+        "ne": "Toplantıda alınan kararlara karşı iptal davası, karardan itibaren üç ay içinde açılır → 20.06.2026",
+        "kural": "TTK m.445"
+      }
+    ],
+    "dayanak": [
+      "6102 sayılı TTK m.414, m.409, m.445"
+    ],
+    "uyarilar": [
+      "Esas sözleşme daha uzun bir süre öngörebilir; pay defterindeki ortaklara iadeli taahhütlü mektup da gönderilir.",
+      "Günlerin hesabında ilan ve toplantı günleri sayılmamıştır; bir gün erken çağırmak sakıncayı önler."
+    ],
+    "deger": {}
+  }
+}

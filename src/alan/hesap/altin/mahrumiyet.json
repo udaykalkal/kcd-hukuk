@@ -1,0 +1,71 @@
+{
+  "id": "mahrumiyet",
+  "girdi": {
+    "kalem": "ozel",
+    "gunluk": "100.000,00",
+    "gun": "3",
+    "kusur": "20"
+  },
+  "ham": {
+    "kalem": "ozel",
+    "gunluk": "100.000,00",
+    "tasarruf": "",
+    "gun": "3",
+    "gecikme": "",
+    "kusur": "20"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Araç mahrumiyet bedeli",
+      "buyuk": "60.000,00 TL",
+      "alt": "3 gün × 100.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Günlük net",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Süre",
+          "deger": "3 gün"
+        },
+        {
+          "ad": "Toplam",
+          "deger": "300.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Günlük emsal kira 100.000,00 TL = günlük net 100.000,00 TL",
+        "kural": "TBK m.51, m.114 (zararın hesabı)"
+      },
+      {
+        "ne": "Süre 3 gün = 3 gün",
+        "kural": "makul süre"
+      },
+      {
+        "ne": "100.000,00 TL × 3 gün = 300.000,00 TL"
+      },
+      {
+        "ne": "Karşı tarafın kusuru %20 → 60.000,00 TL",
+        "kural": "TBK m.52"
+      }
+    ],
+    "dayanak": [
+      "6098 sayılı TBK m.49–52",
+      "2918 sayılı KTK m.85; Yargıtay uygulamasındaki araç mahrumiyeti ilkeleri"
+    ],
+    "uyarilar": [
+      "Makul süre onarım için gereken süredir; bilirkişi, servis giriş-çıkış kayıtları ve parça temini belirleyicidir.",
+      "Ticari araçta kazanç kaybı belgelenmelidir; ikame araç temin edilmişse bedel bununla sınırlıdır.",
+      "Kusur oranları trafik kazası tespit tutanağı, kusur bilirkişi raporu ya da mahkeme kararına göre girilir."
+    ],
+    "deger": {
+      "gunluk": 10000000,
+      "gun": 3,
+      "toplam": 30000000,
+      "alacak": 6000000
+    }
+  }
+}

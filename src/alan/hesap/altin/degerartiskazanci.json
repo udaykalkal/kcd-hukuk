@@ -1,0 +1,98 @@
+{
+  "id": "degerartiskazanci",
+  "girdi": {
+    "edinme": "2023-03-15",
+    "satis": "2026-03-20",
+    "edinmeBedeli": "1.000.000,00",
+    "satisBedeli": "9.000.000,00",
+    "endeksEdinme": "100",
+    "endeksSatis": "130"
+  },
+  "ham": {
+    "edinme": "2023-03-15",
+    "satis": "2026-03-20",
+    "edinmeBedeli": "1.000.000,00",
+    "satisBedeli": "9.000.000,00",
+    "gider": "",
+    "endeksEdinme": "100",
+    "endeksSatis": "130",
+    "istisna": "120.000,00",
+    "diger": "",
+    "s1": "158.000,00",
+    "s2": "330.000,00",
+    "s3": "1.200.000,00",
+    "s4": "4.300.000,00",
+    "o1": "15",
+    "o2": "20",
+    "o3": "27",
+    "o4": "35",
+    "o5": "40"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Değer artışı kazancı",
+      "buyuk": "2.690.000,00 TL",
+      "alt": "Vergiye tabi kazanç 7.580.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Endekslenmiş maliyet",
+          "deger": "1.300.000,00 TL"
+        },
+        {
+          "ad": "Kazanç",
+          "deger": "7.700.000,00 TL"
+        },
+        {
+          "ad": "İstisna",
+          "deger": "120.000,00 TL"
+        },
+        {
+          "ad": "Gelir vergisi",
+          "deger": "2.690.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Edinme 15.03.2023, satış 20.03.2026: beş yıl dolmamıştır (15.03.2028 son gün)",
+        "kural": "GVK mük. m.80/1"
+      },
+      {
+        "ne": "Yİ-ÜFE artışı 130.000 ÷ 100.000: yüzde 30.00 (on ve üzeri: endeksleme yapılır); satış ayından önceki ayın endeksi (GVK mük. m.81, elden çıkarıldığı ay hariç)",
+        "kural": "GVK mük. m.81/2"
+      },
+      {
+        "ne": "Endekslenmiş maliyet 1.000.000,00 TL × endeks oranı = 1.300.000,00 TL",
+        "kural": "GVK mük. m.81"
+      },
+      {
+        "ne": "Kazanç 9.000.000,00 TL − 1.300.000,00 TL = 7.700.000,00 TL",
+        "kural": "GVK mük. m.81/1"
+      },
+      {
+        "ne": "Yıllık istisna 120.000,00 TL düşülür → vergiye tabi kazanç 7.580.000,00 TL",
+        "kural": "GVK mük. m.80/son"
+      },
+      {
+        "ne": "Gelir vergisi tarifesi uygulanır: 2.690.000,00 TL = 2.690.000,00 TL",
+        "kural": "GVK m.103"
+      }
+    ],
+    "dayanak": [
+      "193 sayılı GVK mük. m.80 (kazanç), m.81 (endeksleme), m.103 (tarife)",
+      "Gelir vergisi tarifesi (ücret dışı), değer artışı kazancı istisnası tabloları; Yİ-ÜFE endeksleri girilir"
+    ],
+    "uyarilar": [
+      "Endeksleme edinme bedeline uygulanmıştır; edinme ve satış giderleri endekslenmeden düşülmüştür. Giderlerin kapsamını mali müşavirle denetleyin.",
+      "Her iki endeks de bir önceki ayındır: satıştan önceki ay ve edinmeden önceki ay (GVK mük. m.81; Gelir İdaresi değer artışı kazancı rehberi). Endeksler TÜİK yayımıdır.",
+      "Arsa ve arazi satışları ile istisna ve beyan koşulları ayrıca incelenmelidir; vergi ödeme zamanı ve beyan süreleri bu hesaba dahil değildir."
+    ],
+    "deger": {
+      "maliyet": 130000000,
+      "kazanc": 770000000,
+      "matrah": 758000000,
+      "vergi": 269000000
+    }
+  }
+}

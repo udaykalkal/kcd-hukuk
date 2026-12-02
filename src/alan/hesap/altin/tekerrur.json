@@ -1,0 +1,55 @@
+{
+  "id": "tekerrur",
+  "girdi": {
+    "kesinlesme": "2023-03-15",
+    "yeniSuc": "2026-03-20",
+    "yas": "3",
+    "ayniTur": "evet"
+  },
+  "ham": {
+    "kesinlesme": "2023-03-15",
+    "infaz": "",
+    "oncekiCeza": "",
+    "yeniSuc": "2026-03-20",
+    "yas": "3",
+    "ayniTur": "evet",
+    "yabanci": "hayir"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Tekerrür",
+      "buyuk": "Tekerrür uygulanmaz"
+    },
+    "satirlar": [
+      {
+        "ne": "Yeni suç 20.03.2026, önceki hüküm 15.03.2023 tarihinde kesinleşmiş: hüküm kesinleştikten sonra işlenmiş",
+        "kural": "TCK m.58/1"
+      },
+      {
+        "ne": "Fiili işlediği sırada on sekiz yaşını doldurmamış kişilere tekerrür uygulanmaz",
+        "kural": "TCK m.58/5"
+      },
+      {
+        "ne": "Önceki cezanın infaz tarihi yazılmadığından m.58/2 süreleri denetlenmedi; ceza infaz edilmemişse süre işlemez",
+        "kural": "TCK m.58/1-2"
+      },
+      {
+        "ne": "Tekerrür hükümleri uygulanmaz",
+        "kural": "TCK m.58"
+      }
+    ],
+    "dayanak": [
+      "TCK m.58",
+      "5275 sayılı Kanun m.108"
+    ],
+    "uyarilar": [
+      "İkinci defa tekerrürde koşullu salıverilme oranı dörtte üçtür (5275 m.108/3), ancak yalnız 04.06.2025 ve sonrası suçlarda; daha eski suçta üçte iki uygulanır (TCK m.7/3). Hükümde belirtilmelidir.",
+      "Karar (olgulara göre; avukat sonradan değiştirebilir): üç veya beş yıllık sürenin son günü zamanaşımıyla aynı kuralla (Yargıtay CGK 2021/38 E., 2023/256 K.: başlangıç günü ilk gün) bir gün erken sayıldı.",
+      "Tekerrürün uygulanması hükümde açıkça yazılır (TCK m.58/7)."
+    ],
+    "deger": {
+      "tekerrur": 0
+    }
+  }
+}

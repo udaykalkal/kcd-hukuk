@@ -1,0 +1,69 @@
+{
+  "id": "davazamanasimi",
+  "girdi": {
+    "baslangic": "2023-03-15",
+    "cins": "sureli",
+    "yas": "yok",
+    "ust": "10 yıl"
+  },
+  "ham": {
+    "baslangic": "2023-03-15",
+    "cins": "sureli",
+    "ust": "10 yıl",
+    "yas": "yok",
+    "kesilmeler": "",
+    "durma": "",
+    "kontrol": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Dava zamanaşımı",
+      "buyuk": "14.03.2038",
+      "alt": "Dolum günü",
+      "kalemler": [
+        {
+          "ad": "Süre",
+          "deger": "15 yıl"
+        },
+        {
+          "ad": "Kesilme",
+          "deger": "Yok"
+        },
+        {
+          "ad": "Klasik okumayla son gün",
+          "deger": "15.03.2038"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Süre: 15 yıl",
+        "kural": "TCK m.66/1"
+      },
+      {
+        "ne": "Başlangıç 15.03.2023 + 15 yıl = 15.03.2038",
+        "kural": "TCK m.66/6"
+      },
+      {
+        "ne": "Güvenli son gün 14.03.2038 (başlangıç günü ilk gün sayılır); klasik okumayla son gün 15.03.2038",
+        "kural": "CGK 2021/38 E., 2023/256 K."
+      }
+    ],
+    "dayanak": [
+      "TCK m.66 (dava zamanaşımı), m.67 (durma ve kesilme)",
+      "Yargıtay CGK 04.05.2023, 2021/38 E., 2023/256 K."
+    ],
+    "uyarilar": [
+      "Süre, dolum gününün bitmesiyle tamamlanmış sayılır; bu gün dahil süre işler.",
+      "Karar (olgulara göre; avukat sonradan değiştirebilir): Yargıtay Ceza Genel Kurulu 04.05.2023, 2021/38 E., 2023/256 K. kararına göre suçun işlendiği gün süreye dahildir; bu yüzden güvenli son gün 14.03.2038 gösterildi. Klasik okumayla (başlangıç günü sayılmaz) son gün 15.03.2038 olur; sınır günde erken tarihi esas alın.",
+      "Dava zamanaşımı süresi, dosyadaki delillere göre suçun nitelikli halleri de gözetilerek belirlenir (TCK m.66/3).",
+      "Zamanaşımının başladığı gün suçun türüne göre değişir (tamamlanmış suçta işlendiği gün, zincirleme suçta son suçun günü, çocuğa karşı üstsoy suçunda çocuğun on sekiz yaşını bitirdiği gün).",
+      "Kesilmeye yol açan sebepler: şüpheli veya sanığın ifadesi ya da sorgusu, tutuklama, iddianame, mahkûmiyet kararı."
+    ],
+    "deger": {
+      "dolum": 24909,
+      "doldu": 0
+    }
+  }
+}

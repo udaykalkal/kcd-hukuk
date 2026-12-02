@@ -1,0 +1,86 @@
+{
+  "id": "yillikizin",
+  "girdi": {
+    "giris": "2023-03-15",
+    "cikis": "2026-03-20",
+    "aylik": "100.000,00",
+    "kullanilan": "0"
+  },
+  "ham": {
+    "giris": "2023-03-15",
+    "cikis": "2026-03-20",
+    "aylik": "100.000,00",
+    "kullanilan": "0",
+    "yerAlti": "hayir",
+    "dogum": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Kullanılmayan yıllık izin ücreti",
+      "buyuk": "140.000,00 TL",
+      "alt": "42 gün · brüt",
+      "kalemler": [
+        {
+          "ad": "Hak edilen izin",
+          "deger": "42 gün"
+        },
+        {
+          "ad": "Kullanılan izin",
+          "deger": "0 gün"
+        },
+        {
+          "ad": "Kullanılmayan izin",
+          "deger": "42 gün"
+        },
+        {
+          "ad": "Brüt ücret",
+          "deger": "140.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Çalışma süresi 15.03.2023 – 20.03.2026: 3 yıl 6 gün",
+        "kural": "4857 m.53"
+      },
+      {
+        "ne": "1. hizmet yılı: 14 gün",
+        "kural": "4857 m.53/1"
+      },
+      {
+        "ne": "2. hizmet yılı: 14 gün",
+        "kural": "4857 m.53/1"
+      },
+      {
+        "ne": "3. hizmet yılı: 14 gün",
+        "kural": "4857 m.53/1"
+      },
+      {
+        "ne": "Toplam hak 42 gün − kullanılan 0 gün = 42 gün",
+        "kural": "4857 m.59"
+      },
+      {
+        "ne": "Günlük ücret 100.000,00 TL ÷ 30 = 3.333,33 TL",
+        "kural": "4857 m.32"
+      },
+      {
+        "ne": "42 gün × 3.333,33 TL ≈ 140.000,00 TL",
+        "kural": "4857 m.59"
+      }
+    ],
+    "dayanak": [
+      "4857 sayılı İş Kanunu m.53, m.59"
+    ],
+    "uyarilar": [
+      "Tamamlanmayan son hizmet yılı için izin ücreti hesaplanmadı.",
+      "Yıllık izin ücreti çıplak brüt ücret üzerinden ödenir; zamanaşımı (beş yıl) ayrıca değerlendirilir."
+    ],
+    "deger": {
+      "hak": 42,
+      "kalan": 42,
+      "brut": 14000000,
+      "gunluk": 333333
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "bilirkisi",
+  "girdi": {
+    "mod": "resmi",
+    "tarih": "2026-03-20",
+    "kisi": "gercek",
+    "merci": "icra-dairesi",
+    "rapor": "ilk",
+    "odeme": "normal",
+    "saat": "6"
+  },
+  "sonuc": {
+    "ok": true,
+    "metin": "",
+    "buyuk": "2.300,00 TL",
+    "alt": "Brüt ücret ve belgeli gider toplamı",
+    "adimlar": [
+      "Görevlendirme 2026-03-20 · İcra ve iflas daireleri ve satış memurlukları · Gerçek kişi.",
+      "Tarife ücreti 2.300,00 TL · sahte tarife",
+      "Brüt ücret 2.300,00 TL. Ücretten yapılacak vergi kesintisi hesaplanmadı.",
+      "Belgeli gider 0,00 TL. Ayrı sarf kararıyla ödenir; varsa önceki gider avansı ayrıca mahsup edilir."
+    ]
+  }
+}

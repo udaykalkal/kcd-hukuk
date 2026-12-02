@@ -1,0 +1,67 @@
+{
+  "id": "ceksenet",
+  "girdi": {
+    "tur": "bono-borclu",
+    "tarih": "2026-03-20",
+    "faiz": "yasal",
+    "baslangic": "2025-03-01",
+    "bitis": "2026-03-01",
+    "ana": "100.000,00"
+  },
+  "ham": {
+    "tur": "bono-borclu",
+    "tarih": "2026-03-20",
+    "ana": "100.000,00",
+    "baslangic": "2025-03-01",
+    "bitis": "2026-03-01",
+    "faiz": "yasal",
+    "yasal": "01.01.2022 9\n01.06.2023 24\n01.01.2025 24\n31.07.2026 24",
+    "avans": "01.01.2022 14\n01.06.2023 30\n01.01.2025 36"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Çek ve senet zamanaşımı",
+      "buyuk": "20.03.2029",
+      "alt": "Faiz 24.000,00 TL · anapara ve faiz 124.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Zamanaşımı",
+          "deger": "20.03.2029"
+        },
+        {
+          "ad": "Faiz",
+          "deger": "24.000,00 TL"
+        },
+        {
+          "ad": "Anapara ve faiz",
+          "deger": "124.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Bono: hamilin düzenleyene karşı istemi: vadenin geldiği tarih 20.03.2026 + 3 yıl = 20.03.2029 (zamanaşımının dolduğu tarih)",
+        "kural": "TTK m.778/1-h, m.749/1"
+      },
+      {
+        "ne": "01.03.2025 – 01.03.2026: 100.000,00 TL × 365 gün × %24 ÷ 365 = 24.000,00 TL"
+      },
+      {
+        "ne": "Anapara 100.000,00 TL + faiz 24.000,00 TL = 124.000,00 TL"
+      }
+    ],
+    "dayanak": [
+      "6102 sayılı TTK m.778/1-h, m.749/1",
+      "3095 sayılı Kanun m.1–2, m.4 ve Yasal faiz tablosu"
+    ],
+    "uyarilar": [
+      "Kambiyo senedi niteliğini yitirmiş senet ya da çekte genel zamanaşımı (TBK m.146) ve alacağın kaynağı ayrıca değerlendirilir.",
+      "Zamanaşımı dava, icra takibi ya da borçlunun ikrarıyla kesilir; tatile rastlayan son gün hesaba katılmamıştır."
+    ],
+    "deger": {
+      "faiz": 2400000,
+      "toplam": 12400000
+    }
+  }
+}

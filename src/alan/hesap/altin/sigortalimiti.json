@@ -1,0 +1,71 @@
+{
+  "id": "sigortalimiti",
+  "girdi": {
+    "limit": "arac",
+    "zarar": "100.000,00",
+    "kusur": "20"
+  },
+  "ham": {
+    "limit": "arac",
+    "zarar": "100.000,00",
+    "kusur": "20",
+    "onceki": "",
+    "police": "",
+    "l-arac": "10.000,00",
+    "l-kaza": "20.000,00",
+    "l-kisi": "30.000,00",
+    "l-kazaKisi": "40.000,00"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Sigorta sorumluluğu",
+      "buyuk": "10.000,00 TL",
+      "alt": "Limiti aşan 10.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Kusura göre talep",
+          "deger": "20.000,00 TL"
+        },
+        {
+          "ad": "Kalan limit",
+          "deger": "10.000,00 TL"
+        },
+        {
+          "ad": "Limiti aşan",
+          "deger": "10.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Zarar 100.000,00 TL × karşı kusur %20 = 20.000,00 TL",
+        "kural": "TBK m.52"
+      },
+      {
+        "ne": "Araç başına maddi hasar limiti 10.000,00 TL",
+        "kural": "KTK m.91, Zorunlu Mali Sorumluluk Sigortası Genel Şartları"
+      },
+      {
+        "ne": "Sigortacının sorumluluğu 10.000,00 TL; limiti aşan 10.000,00 TL sürücü, işleten ya da kasko sigortacısından istenir",
+        "kural": "KTK m.85, m.91"
+      }
+    ],
+    "dayanak": [
+      "2918 sayılı KTK m.85, m.91",
+      "Trafik sigortası limitleri tablosu (poliçe başlangıç tarihindeki limit)"
+    ],
+    "uyarilar": [
+      "Karar (olgulara göre; avukat sonradan değiştirebilir): SEDDK duyurusu 2026 limitlerinin yürürlükteki tüm poliçelere ek prim alınmadan uygulanacağını söylediği için hesap, tabloya girilen 2026 limitini poliçe tarihine bakmadan uygular. Bu aracın ikincil kaynağı yalnız 01.01.2026 sonrası düzenlenen poliçeleri sayıyor; poliçeniz daha eskiyse bu farkı dilekçede ve notlarda belirtin. Poliçe tarihi alanı bu not için durur.",
+      "Limit poliçenin başlangıç tarihindeki tutardır; tablodaki değerin o döneme ait olduğunu denetleyin.",
+      "Sigortacı temerrüdü ve faiz başlangıcı (başvurudan sonraki sekizinci iş günü) ayrıca değerlendirilir.",
+      "Kusur oranları trafik kazası tespit tutanağı, kusur bilirkişi raporu ya da mahkeme kararına göre girilir."
+    ],
+    "deger": {
+      "talep": 2000000,
+      "sigorta": 1000000,
+      "asan": 1000000,
+      "kalanLimit": 1000000
+    }
+  }
+}
