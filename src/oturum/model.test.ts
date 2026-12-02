@@ -86,6 +86,7 @@ describe("Asistan through the session (Y-50)", () => {
       durum: async () => (cagri.push("durum"), { ok: true, deger: { kendi: { id: "k1", ad: "", saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" }, ofis: null, kendiListe: [], ofisListe: [], azami: 3, yonetici: false, saglayicilar: [] } }),
       koy: async (a, k, se) => (cagri.push(`koy:${k}:${a.length}:${se?.saglayici ?? "-"}`), { ok: true, deger: { id: "k2", ad: se?.ad ?? "", saglayici: se?.saglayici ?? "", model: "", son4: a.slice(-4), tarih: "2026-11-24" } }),
       sil: async (k, id) => (cagri.push(`sil:${k}:${id ?? "-"}`), { ok: true, deger: undefined }),
+      yenile: async (id, a, k) => (cagri.push(`yenile:${k}:${id}:${a.length}`), { ok: true, deger: null }),
       modeller: async () => (cagri.push("modeller"), { ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b"], eforlar: ["low", "high"], gruplar: [] } }),
       dene: async (se) => (cagri.push(`dene:${se.model ?? "-"}:${se.efor ?? "-"}`), { ok: true, deger: { model: se.model ?? "" } }),
     };
@@ -93,12 +94,13 @@ describe("Asistan through the session (Y-50)", () => {
     expect(await oturum.anahtarDurumu()).toMatchObject({ ok: true, deger: { kendi: { son4: "ABCD" } } });
     expect(await oturum.anahtarKoy("  sk-ant-deneme-anahtari-0001-WXYZ  ", "kendi", { saglayici: "anthropic" })).toMatchObject({ ok: true, deger: { son4: "WXYZ", saglayici: "anthropic" } });
     expect(await oturum.anahtarSil("ofis", "k2")).toEqual({ ok: true, deger: undefined });
+    expect(await oturum.anahtarYenile("k2", "  yeni-anahtar-0002  ", "ofis")).toEqual({ ok: true, deger: null });
     expect(await oturum.modelSecenekleri()).toMatchObject({ ok: true, deger: { modeller: ["a", "b"] } });
     await oturum.modelSecimiYaz({ model: "b" });
     await oturum.modelSecimiYaz({ efor: "low" });
     expect(oturum.al().modelSecimi).toEqual({ model: "b", efor: "low" });
     await oturum.anahtarDene();
-    expect(cagri).toEqual(["durum", "koy:kendi:32:anthropic", "sil:ofis:k2", "modeller", "dene:b:low"]);
+    expect(cagri).toEqual(["durum", "koy:kendi:32:anthropic", "sil:ofis:k2", "yenile:ofis:k2:17", "modeller", "dene:b:low"]);
     const yok = await kur();
     expect(await yok.oturum.anahtarDurumu()).toEqual({ ok: false, kod: "anahtar_yok" });
   });
@@ -127,6 +129,7 @@ describe("Asistan through the session (Y-50)", () => {
       durum: async () => ({ ok: false, kod: "anahtar_yok" }),
       koy: async () => ({ ok: true, deger: null }),
       sil: async () => ({ ok: true, deger: undefined }),
+      yenile: async () => ({ ok: true, deger: null }),
       modeller: async () => ({ ok: true, deger: { saglayici: "nvidia", varsayilan: "m1", modeller: ["m1"], eforlar: [], gruplar } }),
       dene: async (se) => ({ ok: true, deger: { model: `${se.anahtar}|${se.model}` } }),
     };

@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest",
-    "kontrol": "node araclar/sureli.mjs 120 \"tsc --noEmit && node araclar/katman.mjs && node araclar/renk.mjs && node araclar/yilKontrol.mjs && vitest run\"",
+    "stil": "node araclar/stilKontrol.mjs",
+    "kontrol": "node araclar/sureli.mjs 120 \"tsc --noEmit && node araclar/katman.mjs && node araclar/renk.mjs && node araclar/stilKontrol.mjs && node araclar/yilKontrol.mjs && vitest run\"",
     "tam": "node araclar/sureli.mjs 600 \"npm run kontrol && vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs && node --test hizmet/aktarici/*.test.mjs\"",
     "sunucu-test": "node --test hizmet/aktarici/*.test.mjs",
     "sahte": "vite build --mode sahte --outDir dist-sahte",

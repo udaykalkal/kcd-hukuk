@@ -194,7 +194,6 @@ g:focus-within > .cb-alan, g.cb-secili > .cb-alan { fill: var(--hover); }
   .mali button.rk-kutu:hover .rk-deger, .mali a.rk-kutu:hover .rk-deger { color: var(--accent); }
 }
 /* "Tablo olarak göster" is a button, not a grey word */
-.cb-ust .btn { background: var(--fill); color: var(--ink); }
 
 /* on a phone the figures sit two to a row: the hairline only belongs between the two, not at the start of a new row */
 @media (max-width: 899px) {

@@ -155,7 +155,7 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     tarih: "2026-11-28",
     maddeler: [
       "Dosyalar’da “Toplu değiştir”: seçilen dosyalara bir seferde sorumlu avukat ve durum verilir; büro da değiştirilir.",
-      "Asistana ve Agent’a bilgisayardan belge sürüklenir; telefon ve T.C. kimlik numaraları yapay zekâya gitmeden gizlenir.",
+      "Asistana ve Asistan’a bilgisayardan belge sürüklenir; telefon ve T.C. kimlik numaraları yapay zekâya gitmeden gizlenir.",
       "Duruşma sonucu tek pencerede, birden çok katılımcıyla girilir; belgeler dosyaya eklenir ve başka dosyaya taşınır.",
       "Yeni: kira farkı hesabı, asıl belgeden sözleşme kopyası, “Rakamları güncelle”, emsalde “Kararı aç”, makbuzdan masraf.",
       "Kapatırken ödenmemiş ücret ve masraf yazılır; kısmi tahsilat taksiti böler; iptal ve iade edilen tutar toplanmaz.",

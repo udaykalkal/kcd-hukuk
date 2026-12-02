@@ -7,6 +7,7 @@ import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { gunMetni } from "../../../cekirdek/tarih";
 import { roller as rolleriOku } from "../../../oturum/asistanModeller";
 import { anahtarSagligi, hizmetRolleri, saglikMetni } from "./anahtarSaglik";
+import { AnahtarYenile } from "./AnahtarYenile";
 import { ModelEkleme } from "./ModelEkleme";
 import { ModelSecici } from "./ModelSecici";
 
@@ -31,6 +32,7 @@ export function Anahtarlar() {
   const [hata, setHata] = useState("");
   const [mesgul, setMesgul] = useState(false);
   const [onay, setOnay] = useState("");
+  const [yenilenen, setYenilenen] = useState<{ kapsam: Kapsam; o: AnahtarOzeti } | null>(null);
   const [sonuc, setSonuc] = useState<Record<string, Sonuc>>({});
   const kimlik = useId();
 
@@ -126,6 +128,7 @@ export function Anahtarlar() {
               {(kapat) => (
                 <>
                   <MenuOgesi ikon="onay" devre={s?.durum === "deneniyor"} onClick={() => { kapat(); void dene(kapsam, o); }}>Dene</MenuOgesi>
+                  {o.id ? <MenuOgesi ikon="yenile" onClick={() => { kapat(); setYenilenen({ kapsam, o }); }}>Anahtarı yenile</MenuOgesi> : null}
                   <MenuAyirac />
                   <MenuOgesi ikon="kapat" tehlikeli onClick={() => { kapat(); setOnay(r); }}>Kaldır</MenuOgesi>
                 </>
@@ -163,6 +166,7 @@ export function Anahtarlar() {
       {/* the sentence after adding already says the key is never shown again: it is not said twice */}
       {ileti ? null : <p className="small muted ay-not">{yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler."}</p>}
       <ModelSecici tazele={tazele} ofisAdlandirma={yonetici} />
+      {yenilenen ? <AnahtarYenile kapsam={yenilenen.kapsam} anahtar={yenilenen.o} ad={yenilenen.o.ad || adi(yenilenen.o.saglayici)} onKapat={() => setYenilenen(null)} onYenilendi={async () => { setYenilenen(null); setIleti("Anahtar yenilendi. Ad, sağlayıcı ve roller aynı kaldı; anahtar bir daha gösterilmez."); await yukle(); setTazele((n) => n + 1); }} /> : null}
       {modeller ? <ModelEkleme anahtar={modeller} onKapat={() => { setModeller(null); setTazele((n) => n + 1); }} /> : null}
       {ekle ? (
         <Pencere baslik={ekle === "ofis" ? "Ofis anahtarı ekle" : "Anahtar ekle"} onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">

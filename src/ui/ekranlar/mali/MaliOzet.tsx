@@ -37,7 +37,7 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
     return (
       <div className="empty kartta">
         <h3>Bu dönemde ve bu süzgeçlerle kayıt yok</h3>
-        <p>Dönemi ya da Filtreleri değiştirin; ya da “Tahsilat ekle” ile ilk kaydı girin.</p>
+        <p>Dönemi ya da Filtreleri değiştirin; ya da Yeni ile ilk kaydı girin.</p>
       </div>
     );
   }

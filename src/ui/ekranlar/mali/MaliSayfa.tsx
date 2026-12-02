@@ -65,8 +65,6 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   // the button counts this kind's unmatched rows of the period (the pop-up lists them all)
   const esDonem = { ad: donemAdi(durum.donem), ...(veri.secenek.bas ? { bas: veri.secenek.bas } : {}), ...(veri.secenek.bit ? { bit: veri.secenek.bit } : {}) };
 
-  const dugme = sekme === "Masraf" ? "Masraf ekle" : sekme === "Anlaşmalar" ? "Anlaşma ekle" : "Tahsilat ekle";
-  const ac = () => setAcik(sekme === "Masraf" ? { tur: "masraf" } : sekme === "Anlaşmalar" ? { tur: "anlasma" } : { tur: "tahsilat" });
   const bosPano = veri.girdi !== null && veri.girdi.tahsilatlar.length + veri.girdi.masraflar.length === 0;
 
   return (
@@ -79,7 +77,6 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         {sekme !== "Müvekkile göre" ? <MaliKilit /> : null}
         <span className="grow" />
         {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} donem={esDonem} /> : null}
-        <button type="button" className="btn" disabled={!bagli} title={bagli ? "" : "Önce büro kayıtlarına bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
       </div>
 
       {!bagli ? (
@@ -151,13 +148,13 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       {acik?.tur === "masraf" ? <MasrafFormu muvekkiller={muvekkiller} bugun={bugun} onKapat={kapat} /> : null}
       {acik?.tur === "duzenle" && veri.girdi ? <MaliDuzenle tur={acik.ne} kayitNo={acik.no} girdi={veri.girdi} onKapat={kapat} /> : null}
       {acik?.tur === "tahsilatSil" ? (
-        <NedenFormu baslik="Tahsilatı sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
+        <NedenFormu baslik="Tahsilatı sil" dugme="Tahsilatı sil" tehlike mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("tahsilatSil", { kayitNo: acik.no, neden });
           return alindi(y);
         }} />
       ) : null}
       {acik?.tur === "masrafSil" ? (
-        <NedenFormu baslik="Masrafı sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
+        <NedenFormu baslik="Masrafı sil" dugme="Masrafı sil" tehlike mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("masrafSil", { kayitNo: acik.no, ...(neden.trim() ? { neden: neden.trim() } : {}) });
           return alindi(y);
         }} />

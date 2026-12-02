@@ -36,7 +36,7 @@ describe("Yeni", () => {
     expect(kapandi).toBe(1);
   });
 
-  it("19-DS-07: with no kind given, all eleven kinds are visible at once under three small headings, none greyed out, and no tabs (replaces the three group tabs)", async () => {
+  it("19-DS-07: with no kind given, all twelve kinds (19-SB-03: Anlaşma beside Tahsilat and Masraf) are visible at once under three small headings, none greyed out, and no tabs (replaces the three group tabs)", async () => {
     const t = await hazir();
     menu(t);
     const izgara = screen.getByRole("group", { name: "Ne eklenecek" });
@@ -45,10 +45,10 @@ describe("Yeni", () => {
     expect(gruplar.map((g) => g.ad)).toEqual(["Takvim", "Para", "Kayıt"]);
     expect(gruplar.map((g) => g.kutular.map((k) => k.textContent))).toEqual([
       ["Duruşma", "Süre", "Görev", "Toplantı"],
-      ["Tahsilat", "Masraf"],
+      ["Tahsilat", "Masraf", "Anlaşma"],
       ["Not", "Tebligat", "Belge", "Dosya", "Müvekkil"],
     ]);
-    expect(within(izgara).getAllByRole("button")).toHaveLength(11);
+    expect(within(izgara).getAllByRole("button")).toHaveLength(12);
     expect(within(izgara).getAllByRole("button").some((k) => (k as HTMLButtonElement).disabled)).toBe(false);
     expect(screen.queryByRole("form")).toBeNull();
   });
@@ -127,7 +127,6 @@ describe("Yeni", () => {
     await act(async () => {
       fireEvent.click(within(g).getByRole("button", { name: "Dosyayı kaydet" }));
     });
-    // the form also holds "Kaydedince bir tane daha ekle", so the confirmation is found by its words
     const kutu = await within(g).findByRole("checkbox", { name: /Yine de aç/ });
     expect((within(g).getByRole("button", { name: "Dosyayı kaydet" }) as HTMLButtonElement).disabled).toBe(true);
     expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")).toHaveLength(4);
@@ -154,7 +153,7 @@ describe("19-DS-08: a form opened from a file shows the form", () => {
     expect(satir.textContent).toMatch(/^Dosya: .*Değiştir$/);
     expect(within(satir).queryByRole("term")).toBeNull(); // no five-row card (Müvekkil / Mahkeme / Durum / Sorumlu / Sonraki duruşma)
     const kontroller = within(p).queryAllByRole("button").length + within(p).queryAllByRole("textbox").length + within(p).queryAllByRole("combobox").length + within(p).queryAllByRole("switch").length + within(p).queryAllByRole("checkbox").length;
-    expect(kontroller).toBeLessThanOrEqual(6); // × · Değiştir · the words · "bir tane daha" · Vazgeç · Kaydet. The target is 5: the switch "bir tane daha" lives in ekranlar/ortak/FormAlt (not lane DS); see the evidence file
+    expect(kontroller).toBeLessThanOrEqual(5); // × · Değiştir · the words · Vazgeç · Kaydet (19-SB-04: the "bir tane daha" switch left the first screen; the notice after saving offers it)
     expect(within(p).getByRole("form", { name: /not/i })).toBeTruthy();
   });
 });

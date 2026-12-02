@@ -38,4 +38,11 @@ describe("19-K-03 field errors in words", () => {
     expect(reddedilenMetni("saat_gecersiz", ["saat"])).toBe("Saat SS:DD olmalı.");
     for (const s of [reddedilenMetni("zorunlu_alan", ["neden"]), reddedilenMetni("zorunlu_alan", ["is", "son"])]) expect(s).not.toMatch(/Alan:/);
   });
+  it("19-SB-06: a caller that hands the raw field names in {alan} never puts them on screen", () => {
+    // yazimKomut passes { alan: "neden, xyz" } beside the names
+    expect(reddedilenMetni("alan_salt_okunur", ["neden"], { alan: "neden" })).toBe("Neden başka kayıttan gelir; burada değişmez.");
+    expect(reddedilenMetni("alan_salt_okunur", ["kunye", "xyzAlani"], { alan: "kunye, xyzAlani" })).toBe("Künye başka kayıttan gelir; burada değişmez.");
+    expect(reddedilenMetni("alan_salt_okunur", ["xyzAlani"], { alan: "xyzAlani" })).toBe("Bu alan başka kayıttan gelir; burada değişmez.");
+    expect(reddedilenMetni("gecersiz_secim", undefined)).toBe("Bu alan: listedeki değerlerden biri olmalı.");
+  });
 });

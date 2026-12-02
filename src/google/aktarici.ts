@@ -115,6 +115,13 @@ export interface AnahtarOzeti {
   model: string;
   son4: string;
   tarih: string;
+  /** What the relay last learned about an office key; null = never tried; absent = an older relay that does not say. */
+  saglik?: AnahtarSaglik | null;
+}
+export type AnahtarSaglikDurumu = "calisiyor" | "reddedildi" | "limit_dolu" | "ulasilamadi";
+export interface AnahtarSaglik {
+  durum: AnahtarSaglikDurumu;
+  zaman: string;
 }
 export interface AnahtarDurumu {
   /** The first own key and the first office key, kept for old callers. */
@@ -150,9 +157,16 @@ export interface ModelSecenekleri {
 }
 
 const yazi = (x: unknown): string => (typeof x === "string" ? x : "");
+const SAGLIK_DURUMLARI: readonly string[] = ["calisiyor", "reddedildi", "limit_dolu", "ulasilamadi"];
+/** `saglik` as the relay sends it: a known state with its time, null for "never tried"; anything else is left out. */
+const saglikOku = (v: unknown): { saglik?: AnahtarSaglik | null } => {
+  if (v === null) return { saglik: null };
+  const o = v as { durum?: unknown; zaman?: unknown } | undefined;
+  return o && typeof o === "object" && typeof o.durum === "string" && SAGLIK_DURUMLARI.includes(o.durum) ? { saglik: { durum: o.durum as AnahtarSaglikDurumu, zaman: typeof o.zaman === "string" ? o.zaman : "" } } : {};
+};
 const ozetOku = (v: unknown): AnahtarOzeti | null => {
   const o = v as Partial<AnahtarOzeti> | null;
-  return o && typeof o.son4 === "string" && typeof o.tarih === "string" ? { id: typeof o.id === "string" ? o.id : "", ad: typeof o.ad === "string" ? o.ad : "", saglayici: typeof o.saglayici === "string" ? o.saglayici : "", model: typeof o.model === "string" ? o.model : "", son4: o.son4, tarih: o.tarih } : null;
+  return o && typeof o.son4 === "string" && typeof o.tarih === "string" ? { id: typeof o.id === "string" ? o.id : "", ad: typeof o.ad === "string" ? o.ad : "", saglayici: typeof o.saglayici === "string" ? o.saglayici : "", model: typeof o.model === "string" ? o.model : "", son4: o.son4, tarih: o.tarih, ...saglikOku(o.saglik) } : null;
 };
 const ozetListe = (v: unknown): AnahtarOzeti[] => (Array.isArray(v) ? v.flatMap((x) => ozetOku(x) ?? []) : []);
 const dizi = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -200,6 +214,22 @@ export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" 
       const k = await kodu(y);
       return red(k === "anahtar_var" ? "anahtar_var" : k === "anahtar_cok" ? "anahtar_cok" : "baglanti_yok");
     }
+    if (await kasaYok(y)) return red("anahtar_kasasi");
+    if (y.status !== 200) return red("baglanti_yok");
+    return tamam(ozetOku(((await y.json()) as { ozet?: unknown }).ozet));
+  } catch {
+    return red("baglanti_yok");
+  }
+}
+
+/** "Anahtarı yenile": the secret of the key with this id is swapped for a new one; id, name, provider and the roles stay. The new key is never read back. */
+export async function anahtarYenile(getir: Getir, id: string, anahtar: string, kapsam: "kendi" | "ofis" = "ofis", kok = ""): Promise<Sonuc<AnahtarOzeti | null>> {
+  try {
+    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar?kapsam=${kapsam}`, { method: "put", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, anahtar, yenile: true }) });
+    if (y.status === 400) return red((await kodu(y)) === "saglayici_uyumsuz" ? "saglayici_uyumsuz" : "anahtar_red");
+    if (y.status === 401) return red("giris_yok");
+    if (y.status === 403) return red("yonetici_degil");
+    if (y.status === 409) return red((await kodu(y)) === "anahtar_var" ? "anahtar_var" : "anahtar_yok");
     if (await kasaYok(y)) return red("anahtar_kasasi");
     if (y.status !== 200) return red("baglanti_yok");
     return tamam(ozetOku(((await y.json()) as { ozet?: unknown }).ozet));

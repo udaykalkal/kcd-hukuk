@@ -19,6 +19,16 @@ describe("Cubuklar enFazla", () => {
     expect(screen.getByText("Kalem 13")).toBeTruthy();
     expect(screen.queryByText(/Diğer \(/)).toBeNull();
   });
+  it("19-SB-06 (R-UB7): the view switch is a plain tinted button that changes its words, not a pressed toggle", () => {
+    render(<Cubuklar ad="Masraf" ozet="14 kalem" yon="yatay" veri={veri} onSec={() => undefined} />);
+    const d = screen.getByRole("button", { name: "Tablo olarak göster" });
+    expect(d.getAttribute("aria-pressed")).toBeNull();
+    expect(d.className).toMatch(/\bbtn\b/);
+    expect(d.className).not.toMatch(/ghost/);
+    fireEvent.click(d);
+    const geri = screen.getByRole("button", { name: "Grafik olarak göster" });
+    expect(geri.getAttribute("aria-pressed")).toBeNull();
+  });
   it("without the prop every bar is drawn", () => {
     render(<Cubuklar ad="Masraf" ozet="14 kalem" yon="yatay" veri={veri} onSec={() => undefined} />);
     expect(screen.getAllByRole("button", { name: /kayıtları aç/ })).toHaveLength(14);

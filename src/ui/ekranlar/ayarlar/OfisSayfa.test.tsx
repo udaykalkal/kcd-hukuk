@@ -70,6 +70,25 @@ describe("Ayarlar › Ofis: team and office profile", () => {
     expect((await screen.findAllByText(/KCD Hukuk/)).length).toBeGreaterThan(0);
   });
 
+  it("19-SB-06: editing a person is one form with the person's own values (no 'which field' list); only what changed is written", async () => {
+    const t = await hazir();
+    ac(t);
+    const ekip = within(await screen.findByRole("region", { name: "Ekip" }));
+    fireEvent.click(ekip.getAllByRole("button", { name: "Düzenle" })[0] as HTMLElement);
+    const f = await screen.findByRole("dialog", { name: /düzenle/ });
+    expect(within(f).queryByLabelText("Alan")).toBeNull();
+    expect((within(f).getByLabelText("Ad") as HTMLInputElement).value).toBe("Ayşe Örnek");
+    expect((within(f).getByLabelText("Rol") as HTMLSelectElement).value).toBe("Ortak");
+    expect((within(f).getByLabelText("E-posta") as HTMLInputElement).value).toBe("ayse@example.test");
+    fireEvent.change(within(f).getByLabelText("Ad"), { target: { value: "Ayşe Örnek Yılmaz" } });
+    fireEvent.change(within(f).getByLabelText("Rol"), { target: { value: "Avukat" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(tab(t, "EKİP")[1]?.[2]).toBe("Ayşe Örnek Yılmaz"));
+    await waitFor(() => expect(tab(t, "EKİP")[1]?.[3]).toBe("Avukat"));
+    expect(tab(t, "EKİP")[1]?.[5]).toBe("ayse@example.test");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /düzenle/ })).toBeNull());
+  });
+
   it("a person is made passive and the open work is handed to the successor", async () => {
     const t = await hazir();
     ac(t);
