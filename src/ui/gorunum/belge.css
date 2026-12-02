@@ -572,3 +572,6 @@
 .bw-surum-satir { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: var(--s-2) 0; border: 0; border-bottom: var(--hair) solid var(--line); background: none; font: inherit; color: inherit; text-align: left; }
 button.bw-surum-satir { cursor: pointer; }
 button.bw-surum-satir[aria-pressed="true"] { color: var(--accent); }
+
+/* the İçtihat tab's rows wrap their words (court and number are never cut) */
+.bic-liste .ls-t, .bic-liste .ls-a { white-space: normal; overflow-wrap: anywhere; }

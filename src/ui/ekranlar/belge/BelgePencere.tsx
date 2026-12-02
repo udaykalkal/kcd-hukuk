@@ -322,6 +322,8 @@ function SerbestBelge({
       ictihatPlug={ictihatPlug}
       emsalBaglami={emsalBaglami}
       ictihatSorgusu={ictihatSorgusu}
+      ictihatKaynagi={() => (kagit.current?.secilen().trim() ? "Seçili metinden aranacak" : "Dosyanın konusundan aranacak")}
+      secimVar={() => Boolean(kagit.current?.secilen().trim())}
       kaynakca={atif.kaynakca}
       setKaynakca={atif.setKaynakca}
       emsalEkle={emsalEkle}

@@ -33,6 +33,9 @@ export function BelgeYanIcerik(p: {
   ictihatPlug: IctihatPlug | null;
   emsalBaglami: EmsalBaglami | null;
   ictihatSorgusu: () => string;
+  /** The one line that says where the search starts from ("Seçili metinden aranacak" / "Dosyanın konusundan aranacak"). */
+  ictihatKaynagi: () => string;
+  secimVar: () => boolean;
   kaynakca: boolean;
   setKaynakca: (v: boolean) => void;
   emsalEkle: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined) => boolean;
@@ -50,7 +53,7 @@ export function BelgeYanIcerik(p: {
   setAlan: (a: Record<string, string>) => void;
   alanlariUygula: () => void;
 }) {
-  const { mode, taslak, simdi, kim, panel, sekmeler, setGorunum, agentAyar, setAsistanAlani, guclendir, onTaslakAc, acikTaslak, istem, ictihatPlug, emsalBaglami, ictihatSorgusu, kaynakca, setKaynakca, emsalEkle, atifEkle, alintiEkle, agenteVer, bulgular, dogrulanacakKayit, atifSonuc, atifBakiliyor, atifHatalari, atifKontroluYap, git, alan, setAlan, alanlariUygula } = p;
+  const { mode, taslak, simdi, kim, panel, sekmeler, setGorunum, agentAyar, setAsistanAlani, guclendir, onTaslakAc, acikTaslak, istem, ictihatPlug, emsalBaglami, ictihatSorgusu, ictihatKaynagi, secimVar, setKaynakca, emsalEkle, atifEkle, alintiEkle, agenteVer, bulgular, dogrulanacakKayit, atifSonuc, atifBakiliyor, atifHatalari, atifKontroluYap, git, alan, setAlan, alanlariUygula } = p;
   const bosluklar = alanlar(taslak);
   const yabanci = turkceDisiHarf(taslak);
   const bos = bosluklarYeri(taslak);
@@ -91,7 +94,9 @@ export function BelgeYanIcerik(p: {
               ust={atifBolumu}
               onEmsal={emsalEkle}
               ilkSorgu={ictihatSorgusu()}
-              kaynakca={kaynakca}
+              kaynakSatiri={ictihatKaynagi()}
+              secimVar={secimVar()}
+              taslakId={taslak.id}
               onKaynakca={setKaynakca}
               onAtif={atifEkle}
               onAlinti={alintiEkle}
