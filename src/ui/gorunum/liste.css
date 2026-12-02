@@ -109,6 +109,11 @@
 
 /* 19-F2 item 4 (point 7): on a phone a row's capsules wrap instead of being cut ("Kanun yo", "8 Ara 11:0", "Ofis onayı bekliyo") */
 @media (max-width: 599px) {
-  .ls-sag { flex-wrap: wrap; row-gap: 4px; }
-  .ls-sag .kapsul { height: auto; min-height: 24px; padding-block: 3px; max-width: 100%; white-space: normal; text-overflow: clip; text-align: center; line-height: 1.25; }
+  .ls-sag { flex-wrap: wrap; row-gap: 4px; max-width: 60%; }
+  .ls-sag .kapsul { max-width: none; text-overflow: clip; }
+}
+
+/* the approval line: what is being approved is read in full on a phone, not cut with an ellipsis */
+@media (max-width: 599px) {
+  .go-karti .ls-t, .go-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
 }
