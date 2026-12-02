@@ -1,0 +1,64 @@
+{
+  "id": "nafaka",
+  "girdi": {
+    "mevcut": "100.000,00",
+    "artis": "2026-03-20",
+    "endeks": "tufe"
+  },
+  "ham": {
+    "mevcut": "100.000,00",
+    "artis": "2026-03-20",
+    "endeks": "tufe",
+    "tufe": "33",
+    "ufe": "27",
+    "elle": "",
+    "gelir": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Artırılmış nafaka",
+      "buyuk": "133.000,00 TL",
+      "alt": "Aylık artış 33.000,00 TL (%33)",
+      "kalemler": [
+        {
+          "ad": "Mevcut nafaka",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Artış",
+          "deger": "33.000,00 TL"
+        },
+        {
+          "ad": "Yeni nafaka",
+          "deger": "133.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Mevcut nafaka 100.000,00 TL; TÜFE yıllık değişim %33",
+        "kural": "TMK m.176/4, m.182/2"
+      },
+      {
+        "ne": "Artış 100.000,00 TL × %33 = 33.000,00 TL"
+      },
+      {
+        "ne": "Yeni nafaka 100.000,00 TL + 33.000,00 TL = 133.000,00 TL"
+      }
+    ],
+    "dayanak": [
+      "4721 sayılı TMK m.176/4 (yoksulluk nafakası) ve m.182/2 (iştirak nafakası): nafakanın değiştirilmesi",
+      "TÜFE yıllık değişim tablosu"
+    ],
+    "uyarilar": [
+      "Artış oranı ve dönemi çoğu kararda hüküm fıkrasında yazılıdır; kararla bu hesap çelişirse karar esas alınır."
+    ],
+    "deger": {
+      "mevcut": 10000000,
+      "artis": 3300000,
+      "yeni": 13300000,
+      "oran": 33000
+    }
+  }
+}

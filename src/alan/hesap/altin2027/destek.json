@@ -1,0 +1,95 @@
+{
+  "id": "destek",
+  "girdi": {
+    "gelir": "50.000,00",
+    "destekOrani": "25",
+    "olenYas": "40",
+    "destekYas": "35",
+    "aktifYas": "60",
+    "pasifOran": "100",
+    "artis": "10",
+    "iskonto": "5",
+    "yontem": "ilk-yil",
+    "sira": "once-mahsup",
+    "yasam": "20;60\n21;59\n22;58\n23;57\n24;56\n25;55\n26;54\n27;53\n28;52\n29;51\n30;50\n31;49\n32;48\n33;47\n34;46\n35;45\n36;44\n37;43\n38;42\n39;41\n40;40\n41;39\n42;38\n43;37\n44;36\n45;35\n46;34\n47;33\n48;32\n49;31\n50;30\n51;29\n52;28\n53;27\n54;26\n55;25\n56;24\n57;23\n58;22\n59;21\n60;20\n61;19\n62;18\n63;17\n64;16\n65;15\n66;14\n67;13\n68;12\n69;11\n70;10\n71;9\n72;8\n73;7\n74;6\n75;5\n76;4\n77;3\n78;2\n79;1\n80;1\n81;1\n82;1\n83;1\n84;1\n85;1\n86;1\n87;1\n88;1\n89;1"
+  },
+  "ham": {
+    "gelir": "50.000,00",
+    "destekOrani": "25",
+    "olenYas": "40",
+    "destekYas": "35",
+    "destekBitis": "",
+    "yasam": "20;60\n21;59\n22;58\n23;57\n24;56\n25;55\n26;54\n27;53\n28;52\n29;51\n30;50\n31;49\n32;48\n33;47\n34;46\n35;45\n36;44\n37;43\n38;42\n39;41\n40;40\n41;39\n42;38\n43;37\n44;36\n45;35\n46;34\n47;33\n48;32\n49;31\n50;30\n51;29\n52;28\n53;27\n54;26\n55;25\n56;24\n57;23\n58;22\n59;21\n60;20\n61;19\n62;18\n63;17\n64;16\n65;15\n66;14\n67;13\n68;12\n69;11\n70;10\n71;9\n72;8\n73;7\n74;6\n75;5\n76;4\n77;3\n78;2\n79;1\n80;1\n81;1\n82;1\n83;1\n84;1\n85;1\n86;1\n87;1\n88;1\n89;1",
+    "aktifYas": "60",
+    "pasifOran": "100",
+    "artis": "10",
+    "iskonto": "5",
+    "kusur": "",
+    "sgk": "",
+    "yontem": "ilk-yil",
+    "karsilastir": "hayir",
+    "sira": "once-mahsup"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Destekten yoksun kalma tazminatı",
+      "buyuk": "17.100.977,79 TL",
+      "alt": "Peşin sermaye değeri 17.100.977,79 TL",
+      "kalemler": [
+        {
+          "ad": "Peşin sermaye değeri",
+          "deger": "17.100.977,79 TL"
+        },
+        {
+          "ad": "Tazminat",
+          "deger": "17.100.977,79 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Ölenin kalan ömrü 40 yıl 0 ay, destek alanın kalan ömrü 45 yıl 0 ay",
+        "kural": "yaşam tablosu"
+      },
+      {
+        "ne": "Destek süresi: 40 yıl 0 ay"
+      },
+      {
+        "ne": "Aylık destek 50.000,00 TL × %25 = 12.500,00 TL; yıllık 150.000,00 TL"
+      },
+      {
+        "ne": "İskonto yöntemi: İlk yıl iskontosuz",
+        "kural": "Yargıtay 4. HD E.2023/5274 K.2025/15493"
+      },
+      {
+        "ne": "İlerleyen yıllarda gelir yılda %10 artar, bugüne yılda %5 ile indirilir",
+        "kural": "progresif rant"
+      },
+      {
+        "ne": "Aktif dönem 20 yıl 0 ay, toplam süre 40 yıl 0 ay; pasif dönemde gelirin %100 kadarı"
+      },
+      {
+        "ne": "Peşin sermaye değeri 17.100.977,79 TL"
+      },
+      {
+        "ne": "Tazminat 17.100.977,79 TL"
+      }
+    ],
+    "dayanak": [
+      "6098 sayılı Borçlar Kanunu m.54 ve m.53 (bedensel zarar ve ölüm halinde tazminat)",
+      "Yaşam tablosu: kullanıcının girdiği tablo; progresif rant formülü"
+    ],
+    "uyarilar": [
+      "Yargıtay'ın hangi yaşam tablosunu ve hangi teknik faizi uyguladığı daire ve döneme göre değişir; ofis onayı gerekir.",
+      "Karar (olgulara göre; avukat sonradan değiştirebilir): varsayılan yöntem Yargıtay yöntemidir (ilk yıl iskontosuz; Yargıtay 4. HD E.2023/5274 K.2025/15493). Yıl sonu iskontosu yöntemi alandan seçilebilir; 'Yöntemleri karşılaştır' ikisini yan yana gösterir.",
+      "İlk yıl iskontosuz alınır, sonraki yıllar bugüne indirilir; olay tarihi ile hesap tarihi arasındaki bilinen dönem (gerçekleşmiş zarar, faizle) ve bilinmeyen dönem ayrımı bu hesapta yapılmaz. Bilirkişi yöntemi farklıysa sonuç değişir; ofis onayı gerekir."
+    ],
+    "deger": {
+      "zarar": 1710097779,
+      "net": 1710097779,
+      "kusurTutar": 0,
+      "sgk": 0
+    }
+  }
+}

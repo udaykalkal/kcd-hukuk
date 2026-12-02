@@ -1,0 +1,64 @@
+{
+  "id": "ihale",
+  "girdi": {
+    "alanlar": {
+      "artirma": "ilk",
+      "muhammen": "100.000,00",
+      "rucanli": "100.000,00",
+      "masraf": "100.000,00",
+      "teklif": "100.000,00",
+      "kdv": "20"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "100.000,00 TL",
+      "alt": "İhale bedeli",
+      "ikinci": "110.954,00 TL",
+      "ikinciAlt": "Teminat düşüldükten sonra, vergilerle birlikte yatırılacak",
+      "satirlar": [
+        {
+          "metin": "Teminat = 100.000,00 TL / 10 = 10.000,00 TL",
+          "kural": "İİK 114 · muhammen kıymetin yüzde onu"
+        },
+        {
+          "metin": "Birinci artırma: muhammen kıymetin yarısı 50.000,00 TL",
+          "kural": "İİK 114 (7589 s. Kanun m. 1 ile değişik)"
+        },
+        {
+          "metin": "Asgari ihale bedeli 50.000,00 TL; teklif bunu geçmelidir",
+          "kural": "İİK 114"
+        },
+        {
+          "metin": "Teklif 100.000,00 TL > 50.000,00 TL: şart sağlanıyor, ihale yapılır",
+          "kural": "İİK 115"
+        },
+        {
+          "metin": "Yedi gün içinde yatırılacak ihale bedeli = 100.000,00 TL - 10.000,00 TL (yatan teminat) = 90.000,00 TL",
+          "kural": "İİK 114 · ihale bedeli tutanağın ilanından itibaren yedi gün içinde"
+        },
+        {
+          "metin": "Damga vergisi 100.000,00 TL × %0,954 = 954,00 TL",
+          "kural": "488 s. Damga Vergisi Kanunu (1) sayılı tablo II.2 · \"İhale kararı oranı\""
+        },
+        {
+          "metin": "KDV 100.000,00 TL × %20 = 20.000,00 TL",
+          "kural": "KDV · yazılan oran"
+        },
+        {
+          "metin": "Bedel süresinde yatırılmazsa idari para cezası: teklif 100.000,00 TL × %5 = 5.000,00 TL",
+          "kural": "İİK 114"
+        }
+      ],
+      "dayanak": [
+        "Damga vergisi · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "İhale alıcısı bedeli yedi gün içinde yatırmazsa teminat iade edilmez ve teklifinin yüzde beşi idari para cezası olarak alınır (İİK 114).",
+        "Birinci artırmada asgari bedel muhammen kıymetin yarısıdır; rüçhanlı alacaklar ve masraf ikinci artırmada devreye girer (İİK 114, 16.07.2026 değişikliği). Tapu harcı, tellaliye ve diğer alıcı giderleri bu hesapta yok."
+      ]
+    }
+  }
+}

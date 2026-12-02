@@ -1,0 +1,87 @@
+{
+  "id": "saklipay",
+  "girdi": {
+    "altsoy": "2",
+    "anne": "olu-yok",
+    "baba": "olu-yok",
+    "tereke": "100.000,00",
+    "tasarruf": "100.000,00",
+    "es": "evet"
+  },
+  "ham": {
+    "es": "evet",
+    "altsoy": "2",
+    "anne": "olu-yok",
+    "baba": "olu-yok",
+    "anneAltsoy": "0",
+    "babaAltsoy": "0",
+    "buyukAnne": "0",
+    "buyukBaba": "0",
+    "tereke": "100.000,00",
+    "tasarruf": "100.000,00"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Saklı pay ve tenkis",
+      "buyuk": "Tenkis: 62.500,00 TL",
+      "alt": "Tasarruf edilebilir kısım 37.500,00 TL",
+      "kalemler": [
+        {
+          "ad": "Saklı payların toplamı",
+          "deger": "62.500,00 TL"
+        },
+        {
+          "ad": "Tasarruf edilebilir kısım",
+          "deger": "37.500,00 TL"
+        },
+        {
+          "ad": "Yapılan tasarruflar",
+          "deger": "100.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Birinci zümre (altsoy): 2 kol mirası eşit paylaşır; sağ kalan eş dörtte bir alır",
+        "kural": "TMK m.495, m.499/1"
+      },
+      {
+        "ne": "Sağ kalan eş: yasal pay 1/4 → saklı pay 1/4 (25.000,00 TL)",
+        "kural": "TMK m.506/4: altsoy veya ana-baba zümresiyle yasal payın tamamı"
+      },
+      {
+        "ne": "Altsoy kolu 1: yasal pay 3/8 → saklı pay 3/16 (18.750,00 TL)",
+        "kural": "TMK m.506/1: yasal payın yarısı"
+      },
+      {
+        "ne": "Altsoy kolu 2: yasal pay 3/8 → saklı pay 3/16 (18.750,00 TL)",
+        "kural": "TMK m.506/1: yasal payın yarısı"
+      },
+      {
+        "ne": "Saklı payların toplamı 5/8 × 100.000,00 TL = 62.500,00 TL"
+      },
+      {
+        "ne": "Tasarruf edilebilir kısım 100.000,00 TL − 62.500,00 TL = 37.500,00 TL",
+        "kural": "TMK m.505"
+      },
+      {
+        "ne": "Yapılan tasarruflar 100.000,00 TL bu kısmı 62.500,00 TL aşıyor: aşan kısım tenkise tabidir",
+        "kural": "TMK m.560"
+      }
+    ],
+    "dayanak": [
+      "4721 sayılı TMK m.505 (tasarruf nisabı), m.506 (saklı pay), m.560–571 (tenkis davası, sırası ve süresi)"
+    ],
+    "uyarilar": [
+      "Kardeşlerin saklı payı yoktur (5650 sayılı Kanunla kaldırıldı); büyük ana-baba ve altsoyları da saklı paylı değildir.",
+      "Tereke, TMK m.507 vd. kurallarına göre mirasbırakanın ölüm günündeki değerlere ve eklenecek kazandırmalara göre hesaplanmalıdır; bu araç girilen toplamı esas alır.",
+      "Tenkis davasında kazandırmaların hangi sırayla azaltılacağı ve dava süreleri ayrıca değerlendirilir (TMK m.565, m.571)."
+    ],
+    "deger": {
+      "sakliToplam": 6250000,
+      "serbest": 3750000,
+      "tenkis": 6250000
+    }
+  }
+}

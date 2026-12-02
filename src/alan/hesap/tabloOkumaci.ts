@@ -15,6 +15,8 @@ import {
 import { vergiSatirAdi } from "../hukuk/vergiTarifeYili";
 import type { BilirkisiSatiri } from "../hukuk/bilirkisiTarife";
 import { bilirkisiDonemi } from "../hukuk/bilirkisiTarife";
+import { tarifeGunuKurali, type TarifeGunuSonucu } from "../hukuk/tarifeGunu";
+import { TARIFE_DONEMLI, TARIFE_YILLIK } from "../hukuk/tarifeSatiri";
 import type { TabloOkuma } from "./ortak";
 
 /**
@@ -44,6 +46,10 @@ export interface HesapOkumaci extends TabloOkuma {
   bilirkisiSatiri(tur: string, gun: string): BilirkisiSatiri;
   /** Everything read so far. */
   okumalar(): HesapOkuma[];
+  /** Tells the reader which day decides each tariff table for THIS calculation (`tarifeGunu`); without it every table is read on `gun`. */
+  tarifeBagla(coz: (tablo: string, alan?: string) => TarifeGunuSonucu): void;
+  /** The tariff days the reads actually used (one per table and day), each with its reason and whether a lawyer confirmed the rule. */
+  tarifeGunleri(): (TarifeGunuSonucu & { tablo: string })[];
 }
 
 /** yüzde binde → the text a lawyer types: 36 500 → `36,5`, 24 000 → `24`. */
@@ -69,6 +75,15 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
     const o: HesapOkuma = { tablo, gun: g, ...(alan ? { alan } : {}), bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}) };
     if (!okunan.some((x) => x.tablo === o.tablo && x.gun === o.gun && x.alan === o.alan && x.bas === o.bas && x.bit === o.bit)) okunan.push(o);
   };
+  let coz: ((tablo: string, alan?: string) => TarifeGunuSonucu) | null = null;
+  const gunler: (TarifeGunuSonucu & { tablo: string })[] = [];
+  /** The deciding day of a tariff table for this calculation (only the tables of the day table; others keep the day they were asked on). */
+  const tarifeGunuBul = (tablo: string, alan: string | undefined, varsayilan: string): string => {
+    if (!coz || !tarifeGunuKurali(tablo) || !(TARIFE_YILLIK.includes(tablo) || TARIFE_DONEMLI.includes(tablo))) return varsayilan;
+    const r = coz(tablo, alan);
+    if (!gunler.some((x) => x.tablo === tablo && x.gun === r.gun && x.neden === r.neden)) gunler.push({ tablo, ...r });
+    return r.gun;
+  };
   const oku = (tablo: string, g: string, alan?: string): TabloDegeri | null => {
     const a = tabloDegeriAyrinti(depo, tablo, g, alan);
     if (a.durum !== "var") return null;
@@ -76,13 +91,13 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
     return a.deger;
   };
   const metin = (tablo: string, g: string, alan?: string): string | undefined => {
-    const t = oku(tablo, g, alan);
+    const t = oku(tablo, tarifeGunuBul(tablo, alan, g), alan);
     return t && !t.sonrasi ? tabloSayisiMetni(tablo, alan ?? "", t.deger) : undefined;
   };
   return {
     gun,
     deger(tablo, ad) {
-      const t = oku(tablo, gun, ad);
+      const t = oku(tablo, tarifeGunuBul(tablo, ad, gun), ad);
       return t && !t.sonrasi ? t.deger : undefined;
     },
     oranlar(tablo) {
@@ -126,5 +141,9 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
       return { durum: "var", tutar: a.deger.deger, kaynak: bilirkisiDonemi(a.anahtar)?.kaynak ?? a.deger.kaynak };
     },
     okumalar: () => [...okunan],
+    tarifeBagla(c) {
+      coz = c;
+    },
+    tarifeGunleri: () => [...gunler],
   };
 }

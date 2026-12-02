@@ -1,0 +1,41 @@
+{
+  "id": "kamu-gecikme",
+  "girdi": {
+    "alanlar": {
+      "ana": "100.000,00",
+      "vade": "2026-01-10",
+      "odeme": "2026-03-20"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "8.634,00 TL",
+      "alt": "69 gün",
+      "ikinci": "108.634,00 TL",
+      "ikinciAlt": "Asıl alacak ile toplam",
+      "satirlar": [
+        {
+          "metin": "10.01.2026 - 10.03.2026: 2 ay × aylık %3,7 = 7.400,00 TL",
+          "kural": "6183 s. Kanun m. 51 · Gecikme zammı (aylık, dönemli) (13.11.2025 günü yürürlük)"
+        },
+        {
+          "metin": "10.03.2026 - 20.03.2026: 10 gün × günlük katsayı 0,001234 (aylık %3,7) = 1.234,00 TL",
+          "kural": "6183 s. Kanun m. 51 · Gecikme zammı (aylık, dönemli) (13.11.2025 günü yürürlük)"
+        },
+        {
+          "metin": "Gecikme zammı 8.634,00 TL; ödenecek toplam 108.634,00 TL",
+          "kural": "Toplam"
+        }
+      ],
+      "dayanak": [
+        "Gecikme zammı (aylık, dönemli) · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Her ay için ayrı oran uygulanır; ay kesri günlük hesaplanır (6183 m. 51). Ay, vade gününden itibaren sayıldı. Oran ay içinde değişirse o ay eski oranla hesaplanır; yeni oran, ay kesrindeki günlere yürürlük gününden başlayarak uygulanır.",
+        "Günlük katsayı altı ondalığa yukarı tamamlanır. Otuz günlük ay kesrinde aylık oran esas alınır (Tahsilat Genel Tebliği Seri A Sıra No. 1)."
+      ]
+    }
+  }
+}

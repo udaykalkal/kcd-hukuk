@@ -4,10 +4,12 @@ import { digerHesap } from "../alan/hesap/digerIndeks";
 import { hesapModulu } from "../alan/hesap/dizin";
 import { isCezaHesabi } from "../alan/hesap/isCezaIndeks";
 import { sahteGirdi } from "../alan/hesap/sahteHesapGirdi";
-import { sahteTabloDeposu } from "../alan/hesap/sahteTablolar";
+import { SAHTE_YENI_YIL, sahteTabloDeposu, sahteYeniTarifeSatirlari } from "../alan/hesap/sahteTablolar";
 import type { HesapTanimi } from "../alan/hesap/sorguKatalog";
 import { hesapYurut } from "../alan/hesap/hesapYurut";
 import { tabloOkumaci } from "../alan/hesap/tabloOkumaci";
+import { TARIFE_TABLOLARI } from "../alan/hukuk/tarifeSatiri";
+import { tabloDegeri } from "../alan/hukuk/tablolar";
 import { hesapSonucu } from "../alan/hesap/sonuc";
 import { liraMetni } from "../cekirdek/para";
 import { eskiGenel, eskiGorunum, eskiModul, eskiSayfa } from "./sahteHesapEskiYol";
@@ -100,3 +102,35 @@ export function sonucSorunlari(h: HesapTanimi): string[] {
   if (h.tablolar.length > 0 && okunan.size === 0) sorun.push("declares tables but read none");
   return sorun;
 }
+
+/** The second golden set: the same 74 fixtures with the next year's tariff rows entered, calculated on a day of that year. */
+export const BUGUN_YENI = `${SAHTE_YENI_YIL}-03-10`;
+export const ALTIN_YENI_KLASOR = fileURLToPath(new URL("../alan/hesap/altin2027/", import.meta.url));
+export const altinYeniYolu = (id: string): string => `${ALTIN_YENI_KLASOR}${id}.json`;
+export function yeniTarifeSonucu(h: HesapTanimi, gun: string): unknown {
+  const girdi = sahteGirdi(h);
+  const y = hesapYurut(h.id, girdi, tabloOkumaci(sahteTabloDeposu(sahteYeniTarifeSatirlari()), gun), gun);
+  if (!y) throw new Error("no calculator");
+  if (y.tur === "MOD") return { girdi, sonuc: y.sonuc };
+  if (y.tur === "GEN") return { girdi: girdi.alanlar, ham: y.ham, sonuc: y.sonuc };
+  return { girdi: girdi.alanlar, sonuc: y.sonuc };
+}
+export function altinYeniOku(id: string): unknown {
+  return JSON.parse(readFileSync(altinYeniYolu(id), "utf8")) as unknown;
+}
+
+/** 20-K-04, one table: null when a 2027 row leaves a 2026 day unchanged and a 2027 day uses it; else the reason. */
+export function yeniYilSorunu(tablo: string): string | null {
+  const satirlar = sahteYeniTarifeSatirlari()[tablo] ?? [];
+  const adi = satirlar.map((x) => /^(?:\d{4} · |\d{4}-\d{2}-\d{2} – \d{4}-\d{2}-\d{2} · )(.+)$/.exec(x.a)?.[1]).find((x) => x !== undefined);
+  if (!adi) return "no 2027 row";
+  const once = tabloDegeri(sahteTabloDeposu(), tablo, "2026-06-15", adi);
+  const yeni = sahteTabloDeposu(sahteYeniTarifeSatirlari());
+  const a = tabloDegeri(yeni, tablo, "2026-06-15", adi);
+  const b = tabloDegeri(yeni, tablo, BUGUN_YENI, adi);
+  if (!once) return "2026 read says nothing";
+  if (a?.deger !== once.deger) return "2026 moved";
+  if (!b || b.deger === once.deger || !b.donem.bas.startsWith(SAHTE_YENI_YIL)) return "2027 does not use its row";
+  return null;
+}
+export const tarifeTablolari = TARIFE_TABLOLARI;

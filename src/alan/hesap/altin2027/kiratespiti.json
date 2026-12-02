@@ -1,0 +1,73 @@
+{
+  "id": "kiratespiti",
+  "girdi": {
+    "baslangic": "2023-03-15",
+    "yenileme": "2026-03-20",
+    "mevcut": "100.000,00",
+    "emsal": "100.000,00"
+  },
+  "ham": {
+    "baslangic": "2023-03-15",
+    "yenileme": "2026-03-20",
+    "mevcut": "100.000,00",
+    "emsal": "100.000,00",
+    "tufe": "33,5"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Kira tespiti",
+      "buyuk": "100.000,00 TL",
+      "alt": "Beş yıl dolmadı: TÜFE sınırı uygulanır",
+      "kalemler": [
+        {
+          "ad": "Mevcut kira",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "TÜFE sınırıyla artırılmış kira",
+          "deger": "133.500,00 TL"
+        },
+        {
+          "ad": "Emsal kira",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Sonraki beş yıllık dönem",
+          "deger": "15.03.2033"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Kira başlangıcı 15.03.2023; beş yıl 15.03.2028 tarihinde dolar. Yenileme 20.03.2026: beş yıl henüz dolmamıştır",
+        "kural": "TBK m.344/3"
+      },
+      {
+        "ne": "TÜFE sınırıyla artırılmış kira 100.000,00 TL × (1 + %33,5) = 133.500,00 TL",
+        "kural": "TBK m.344/1"
+      },
+      {
+        "ne": "Emsal kira 100.000,00 TL; mevcut kiradan fark 0,00 TL (%0)",
+        "kural": "TBK m.344/3"
+      },
+      {
+        "ne": "Beş yıl dolmadığından kira TÜFE sınırını aşamaz → en çok 100.000,00 TL",
+        "kural": "TBK m.344/1-2"
+      }
+    ],
+    "dayanak": [
+      "6098 sayılı TBK m.344/3 (beş yıl sonrası kira bedelinin belirlenmesi)",
+      "TÜFE on iki aylık ortalama değişimi tablosu"
+    ],
+    "uyarilar": [
+      "Kira bedelini hâkim emsal kiralara, kiralananın durumuna ve hakkaniyete göre belirler; bilirkişi raporu bu sonuçtan farklı çıkabilir.",
+      "Tespit davasında dava tarihi ve kira yılı başlangıcı ayrıca değerlendirilir; yenilenen dönemden sonraki her beş yılda yeniden tespit istenebilir."
+    ],
+    "deger": {
+      "tufeli": 13350000,
+      "emsal": 10000000,
+      "talep": 10000000
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "id": "markapatent",
+  "girdi": {
+    "tur": "marka",
+    "basvuru": "2023-03-15"
+  },
+  "ham": {
+    "tur": "marka",
+    "basvuru": "2023-03-15",
+    "sinif": "1",
+    "yenileme": "10.000,00",
+    "ek": "20.000,00"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Marka koruma süresi",
+      "buyuk": "15.03.2033",
+      "alt": "Koruma süresinin bitiş tarihi",
+      "kalemler": [
+        {
+          "ad": "Koruma süresinin sonu",
+          "deger": "15.03.2033"
+        },
+        {
+          "ad": "Yenileme için ilk gün",
+          "deger": "15.09.2032"
+        },
+        {
+          "ad": "Ek ücretle son gün",
+          "deger": "15.09.2033"
+        },
+        {
+          "ad": "Yenileme ücreti",
+          "deger": "10.000,00 TL"
+        },
+        {
+          "ad": "Ek ücretle yenileme",
+          "deger": "30.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Başvuru 15.03.2023; koruma süresi on yıl → 15.03.2033",
+        "kural": "SMK m.23/1"
+      },
+      {
+        "ne": "Yenileme talebi ve ücret, süre bitiminden önceki altı ayda yapılır: 15.09.2032 – 15.03.2033",
+        "kural": "SMK m.23/2"
+      },
+      {
+        "ne": "Bu sürede yapılamazsa süre bitiminden sonra altı ay içinde ek ücretle yapılabilir → 15.09.2033",
+        "kural": "SMK m.23/2"
+      },
+      {
+        "ne": "Yenileme ücreti 10.000,00 TL × 1 sınıf = 10.000,00 TL",
+        "kural": "Sınai Mülkiyet Harçları"
+      },
+      {
+        "ne": "Ek ücretle: (10.000,00 TL + 20.000,00 TL) × 1 sınıf = 30.000,00 TL",
+        "kural": "Sınai Mülkiyet Harçları"
+      }
+    ],
+    "dayanak": [
+      "6769 sayılı SMK m.23",
+      "Marka yenileme ücretleri tablosu"
+    ],
+    "uyarilar": [
+      "Yenileme onar yıllık dönemlerle yapılır; yenileme önceki sürenin bitiminden sonraki günden hüküm doğurur."
+    ],
+    "deger": {}
+  }
+}

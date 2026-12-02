@@ -1,0 +1,106 @@
+{
+  "id": "veraset",
+  "girdi": {
+    "tur": "miras",
+    "sinif": "es-furu",
+    "deger": "5.000.000,00"
+  },
+  "ham": {
+    "tur": "miras",
+    "yakinlik": "bos",
+    "sinif": "es-furu",
+    "deger": "5.000.000,00",
+    "indirim": "",
+    "miras1": "15.001,00",
+    "miras2": "30.001,00",
+    "miras3": "45.001,00",
+    "miras4": "60.001,00",
+    "mo1": "4,6",
+    "mo2": "6,85",
+    "mo3": "9,1",
+    "mo4": "11,35",
+    "mo5": "13,6",
+    "bagis1": "150.001,00",
+    "bagis2": "165.001,00",
+    "bagis3": "180.001,00",
+    "bagis4": "195.001,00",
+    "bo1": "15,85",
+    "bo2": "18,1",
+    "bo3": "20,35",
+    "bo4": "22,6",
+    "bo5": "24,85",
+    "istEs": "285.001,00",
+    "istEsYalniz": "300.001,00",
+    "istBagis": "315.001,00"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Veraset ve intikal vergisi",
+      "buyuk": "637.864,77 TL",
+      "alt": "Matrah 4.714.999,00 TL",
+      "kalemler": [
+        {
+          "ad": "Net intikal",
+          "deger": "5.000.000,00 TL"
+        },
+        {
+          "ad": "İstisna",
+          "deger": "285.001,00 TL"
+        },
+        {
+          "ad": "Vergiye tabi matrah",
+          "deger": "4.714.999,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "İntikal eden değer 5.000.000,00 TL = 5.000.000,00 TL",
+        "kural": "VİVK m.9, m.10"
+      },
+      {
+        "ne": "İstisna 285.001,00 TL düşülür → vergiye tabi matrah 4.714.999,00 TL",
+        "kural": "VİVK m.4/b"
+      },
+      {
+        "ne": "1. dilim: 15.001,00 TL × %4,6 = 690,05 TL",
+        "kural": "I sayılı tarife (veraset yoluyla intikal)"
+      },
+      {
+        "ne": "2. dilim: 15.000,00 TL × %6,85 = 1.027,50 TL",
+        "kural": "I sayılı tarife (veraset yoluyla intikal)"
+      },
+      {
+        "ne": "3. dilim: 15.000,00 TL × %9,1 = 1.365,00 TL",
+        "kural": "I sayılı tarife (veraset yoluyla intikal)"
+      },
+      {
+        "ne": "4. dilim: 15.000,00 TL × %11,35 = 1.702,50 TL",
+        "kural": "I sayılı tarife (veraset yoluyla intikal)"
+      },
+      {
+        "ne": "5. dilim: 4.654.998,00 TL × %13,6 = 633.079,73 TL",
+        "kural": "I sayılı tarife (veraset yoluyla intikal)"
+      },
+      {
+        "ne": "Hesaplanan vergi 637.864,77 TL"
+      }
+    ],
+    "dayanak": [
+      "7338 sayılı Veraset ve İntikal Vergisi Kanunu m.4 (istisnalar), m.16 (tarifeler), m.10 (değerleme)",
+      "Veraset ve intikal vergisi tarifesi (yıllık)"
+    ],
+    "uyarilar": [
+      "21.05.2026 tarihli 7582 sayılı Kanunla VİVK m.16'ya eklenen hüküm (GVK mük. m.20/D istisnasından yararlananlarda miras vergisi oranı %1) bu hesapta uygulanmaz. Bu istisnadan yararlanan bir mirasçı varsa vergiyi ayrıca kontrol edin.",
+      "İstisna tutarları ve tarife dilimleri her yıl yeniden değerleme oranıyla artar; intikalin gerçekleştiği yılın tutarları tabloda olmalıdır.",
+      "Vergi her mirasçı ya da bağışlanan için ayrı hesaplanır; birden fazla kişi varsa her biri için ayrı çalıştırın.",
+      "Beyanname ve ödeme süreleri ile kuru mülkiyet, kültür varlığı ve benzeri istisnalar bu hesaba katılmamıştır."
+    ],
+    "deger": {
+      "matrah": 471499900,
+      "vergi": 63786477,
+      "net": 500000000
+    }
+  }
+}

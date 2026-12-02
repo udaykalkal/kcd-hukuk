@@ -1,6 +1,7 @@
 import type { Kurus } from "../../cekirdek/para";
 import type { HesapOkuma } from "../hukuk/hesapDonemi";
 import { hesapYurut, type HesapGirdisi, type YurutSonuc } from "./hesapYurut";
+import { tarifeGunuSatiri } from "../hukuk/tarifeGunu";
 import type { HesapOkumaci } from "./tabloOkumaci";
 
 /**
@@ -46,6 +47,8 @@ export interface HesapSonucu {
   uyarilar: string[];
   /** Every table the calculation read, with the period that answered. */
   okumalar: HesapOkuma[];
+  /** "Tarife günü: 23.11.2026 (hesap günü)" for each tariff table read (D-3); a rule no lawyer has confirmed says so. */
+  tarifeGunleri: string[];
 }
 
 /** The calculation cannot give a figure: it is waiting for typing (`bekle`), a table is not entered (`eksikTablo`), or it says why. */
@@ -93,7 +96,7 @@ function kalem(ad: string, deger: string): HesapKalemi {
 const KAYNAKLI = /^Tarife ücreti .* · (.+)$/;
 
 /** The one adapter over the three engines' answers. */
-export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu | HesapReddi {
+export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[], tarifeGunleri: string[] = []): HesapSonucu | HesapReddi {
   if (y.tur === "GEN") {
     const s = y.sonuc;
     if (!s.ok) return { ok: false, metin: s.metin, ...(s.eksikTablo ? { eksikTablo: s.eksikTablo } : {}) };
@@ -108,6 +111,7 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
       dayanak: [...s.dayanak],
       uyarilar: [...s.uyarilar],
       okumalar,
+      tarifeGunleri,
     };
   }
   if (y.tur === "MOD") {
@@ -126,6 +130,7 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
       dayanak: [...c.dayanak],
       uyarilar: [...c.uyarilar],
       okumalar,
+      tarifeGunleri,
     };
   }
   const s = y.sonuc;
@@ -143,6 +148,7 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
     dayanak: [],
     uyarilar: [],
     okumalar,
+    tarifeGunleri,
   };
 }
 
@@ -154,5 +160,6 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
 export function hesapSonucu(id: string, girdi: HesapGirdisi, okuma: HesapOkumaci, gun: string): HesapSonucu | HesapReddi {
   const y = hesapYurut(id, girdi, okuma, gun);
   if (!y) return { ok: false, metin: `Bilinmeyen hesap: ${id}` };
-  return sonucaCevir(y, okuma.okumalar());
+  const gunler = [...new Set(okuma.tarifeGunleri().map((t) => tarifeGunuSatiri(t)))];
+  return sonucaCevir(y, okuma.okumalar(), gunler);
 }

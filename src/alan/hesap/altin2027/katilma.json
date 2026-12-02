@@ -1,0 +1,80 @@
+{
+  "id": "katilma",
+  "girdi": {
+    "de": "100.000,00",
+    "ve": "40.000,00",
+    "kusurlu": "yok"
+  },
+  "ham": {
+    "de": "100.000,00",
+    "dk": "",
+    "db": "",
+    "ve": "40.000,00",
+    "vk": "",
+    "vb": "",
+    "kusurlu": "yok",
+    "kusurluPay": "1/2"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Katılma alacağı",
+      "buyuk": "30.000,00 TL davalı lehine",
+      "alt": "Her eşin diğerinin artık değerinin yarısı üzerindeki hakkı takas edildikten sonra kalan",
+      "kalemler": [
+        {
+          "ad": "Davacının artık değeri",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Davalının artık değeri",
+          "deger": "40.000,00 TL"
+        },
+        {
+          "ad": "Davacının alacağı",
+          "deger": "20.000,00 TL"
+        },
+        {
+          "ad": "Davalının alacağı",
+          "deger": "50.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Davacı eş: 100.000,00 TL + eklenecek 0,00 TL − borç 0,00 TL = artık değer 100.000,00 TL",
+        "kural": "TMK m.229, m.231"
+      },
+      {
+        "ne": "Davalı eş: 40.000,00 TL + eklenecek 0,00 TL − borç 0,00 TL = artık değer 40.000,00 TL",
+        "kural": "TMK m.229, m.231"
+      },
+      {
+        "ne": "Davacının alacağı: davalının artık değeri 40.000,00 TL × 1/2 = 20.000,00 TL",
+        "kural": "TMK m.236/1"
+      },
+      {
+        "ne": "Davalının alacağı: davacının artık değeri 100.000,00 TL × 1/2 = 50.000,00 TL",
+        "kural": "TMK m.236/1"
+      },
+      {
+        "ne": "Alacaklar takas edilir: 20.000,00 TL − 50.000,00 TL = -30.000,00 TL",
+        "kural": "TMK m.236/1"
+      }
+    ],
+    "dayanak": [
+      "4721 sayılı TMK m.218–241: edinilmiş mallara katılma rejimi (artık değer m.231, katılma alacağı m.236)"
+    ],
+    "uyarilar": [
+      "Kişisel mallar (TMK m.220) hesaba alınmaz; edinilmiş mal değerleri tasfiye günündeki değerdir (TMK m.232).",
+      "Değer eksilmesi göz önüne alınmaz; borçlar edinilmiş mallardan fazlaysa artık değer sıfırdır."
+    ],
+    "deger": {
+      "davaciArtik": 10000000,
+      "davaliArtik": 4000000,
+      "davaciAlacak": 2000000,
+      "davaliAlacak": 5000000,
+      "net": -3000000
+    }
+  }
+}

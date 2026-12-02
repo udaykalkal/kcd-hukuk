@@ -1,4 +1,5 @@
 import { vergiSatirAdi, yillikVergiTablosu } from "./vergiTarifeYili";
+import { tarifeSatiriCoz } from "./tarifeSatiri";
 import { bilirkisiDonemi } from "./bilirkisiTarife";
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import { kurusOku, liraMetni, type Kurus } from "../../cekirdek/para";
@@ -305,7 +306,12 @@ export function tabloDegeriAyrinti(depo: DosyaDeposu, ad: string, tarih: string,
     const ek = ` · ${alan}`;
     return donemli(r.satirlar.flatMap((s) => (/^\d{4}/.test(s.a) && s.a.slice(4) === ek ? [{ s, bas: `${s.a.slice(0, 4)}-01-01`, bit: `${s.a.slice(0, 4)}-12-31` }] : [])));
   }
-  return tek();
+  // a table of single values: the dated / yearly rows of the value, the undated row before the first of them (20-K-04)
+  const adi = alan ?? (r.tanim.degerler?.length === 1 ? r.tanim.degerler[0]?.ad : undefined);
+  const tarifeli = adi === undefined ? [] : r.satirlar.flatMap((s) => { const c = tarifeSatiriCoz(r.tanim.ad, s.a); return c && c.ad === adi ? [{ s, bas: c.bas, bit: c.bit }] : []; });
+  if (tarifeli.length === 0) return tek();
+  if (t < tarifeli.reduce((m, x) => (x.bas < m ? x.bas : m), tarifeli[0]?.bas ?? "")) return tek();
+  return donemli(tarifeli);
 }
 
 /**

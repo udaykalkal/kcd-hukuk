@@ -1,0 +1,63 @@
+{
+  "id": "kotuniyet",
+  "girdi": {
+    "giris": "2023-03-15",
+    "cikis": "2026-03-20",
+    "aylik": "100.000,00"
+  },
+  "ham": {
+    "giris": "2023-03-15",
+    "cikis": "2026-03-20",
+    "aylik": "100.000,00",
+    "damga": "1,239"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Kötü niyet tazminatı",
+      "buyuk": "553.061,61 TL",
+      "alt": "Brüt 560.000,01 TL",
+      "kalemler": [
+        {
+          "ad": "Brüt kötü niyet tazminatı",
+          "deger": "560.000,01 TL"
+        },
+        {
+          "ad": "Damga vergisi",
+          "deger": "6.938,40 TL"
+        },
+        {
+          "ad": "Net",
+          "deger": "553.061,61 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "İhbar süresi 8 hafta; ihbar tazminatı 186.666,67 TL",
+        "kural": "4857 m.17/1"
+      },
+      {
+        "ne": "186.666,67 TL × 3 = 560.000,01 TL",
+        "kural": "4857 m.17/6"
+      },
+      {
+        "ne": "Damga vergisi %1,239: 6.938,40 TL; net 553.061,61 TL",
+        "kural": "488 sayılı Kanun"
+      }
+    ],
+    "dayanak": [
+      "4857 sayılı İş Kanunu m.17/6",
+      "Damga vergisi oranı tablosu"
+    ],
+    "uyarilar": [
+      "Kötü niyet tazminatı, iş güvencesi hükümlerinin uygulanmadığı işçiler için söz konusudur; ihbar tazminatından ayrıca istenir."
+    ],
+    "deger": {
+      "brut": 56000001,
+      "damga": 693840,
+      "net": 55306161,
+      "hafta": 8
+    }
+  }
+}
