@@ -204,12 +204,24 @@ test("16-S-07: a backup above 5 MB goes up by a resumable upload and is read bac
   assert.equal(kucuk.drive.cagrilar.some((c) => c.yontem === "POST" || c.yontem === "PUT"), false);
 });
 
-test("16-S-07: a resumable upload that fails says why and is never sent twice", async () => {
+test("16-S-07: a resumable upload that fails says why and is never sent twice (2.19.2: a small zip then goes up in one piece, the file once)", async () => {
   const o = await kur();
-  o.drive.durum.yukleBayt = 500; // the session opens, the bytes are refused
+  o.drive.durum.yukleBayt = 500; // the session opens, the bytes are refused with an error status: no file exists
   const r = await al(o);
-  assert.deepEqual([r.ok, r.kod], [false, "baglanti_yok"]);
-  assert.equal(o.drive.cagrilar.filter((c) => c.yontem === "PUT").length, 1, "no second attempt");
+  assert.equal(r.ok, true);
+  assert.equal(o.drive.cagrilar.filter((c) => c.yontem === "PUT").length, 1, "no second attempt on the session");
+  assert.equal(o.drive.dosyalar.size, 1, "one file, written by the single-piece route");
+  assert.equal(r.son.yol, "tek-parca");
+});
+test("2.19.2: a zip above 5 MB has no single-piece route: the refused bytes are a failed backup that says the step and the status, nothing is sent twice", async () => {
+  const o = await kur({ sinir: undefined });
+  o.drive.durum.yukleBayt = 500;
+  const buyuk = yedekDrive({ iste: o.drive.iste, bekle: async () => {}, sinir: 50_000_000 });
+  const hizmet = yedekHizmeti({ depo: o.depo, drive: { ...buyuk, yukle: (k, ad, zip, not) => buyuk.yukle(k, ad, Buffer.concat([zip, Buffer.alloc(5_100_000, 1)]), not) }, klasor: async () => YEDEK_KLASORU, baglanti: () => BAG, surum: "x", saat: () => AN });
+  const r = await hizmet.al("deneme", { kim: "ayse@example.test" });
+  assert.deepEqual([r.ok, r.kod, r.adim, r.http], [false, "baglanti_yok", "bayt", 500]);
+  assert.equal(o.drive.cagrilar.filter((c) => c.yontem === "PUT").length, 1);
+  assert.equal(o.drive.cagrilar.filter((c) => /multipart/.test(c.adres)).length, 0);
   assert.equal(o.drive.dosyalar.size, 0);
 });
 
@@ -608,3 +620,73 @@ async function sonDosyaOlustur(o) {
   await al(o);
   return sonDosya(o).icerik;
 }
+
+// ---------- 2.19.2: the live backup stopped (drive_yasak): the session address of Google is not the fake's old one ----------
+
+test("2.19.2: the session address of Google's real shape (a long session id, upload_protocol) is accepted: the reproduction of the live fault", async () => {
+  const o = await kur();
+  const r = await al(o);
+  assert.equal(r.ok, true);
+  assert.equal(r.son.yol, "oturumlu");
+  const put = o.drive.cagrilar.find((c) => c.yontem === "PUT");
+  assert.ok(put && /upload_protocol=resumable/.test(put.adres) && new URL(put.adres).searchParams.get("upload_id").length > 150);
+});
+
+test("2.19.2: the session is refused, or its address is unusable: the small zip goes up in one piece, once, and the record says so", async () => {
+  for (const ayar of [(d) => { d.durum.oturum = 500; }, (d) => { d.durum.konum = () => "https://www.googleapis.com/upload/drive/v3/files/1AbCdEf?uploadType=resumable&upload_id=abcdefghij"; }]) {
+    const o = await kur();
+    ayar(o.drive);
+    const r = await al(o);
+    assert.equal(r.ok, true);
+    assert.equal(r.son.yol, "tek-parca");
+    assert.equal(o.drive.dosyalar.size, 1);
+    assert.equal(o.drive.cagrilar.filter((c) => c.yontem === "PUT").length, 0);
+    assert.equal(o.drive.cagrilar.filter((c) => /multipart/.test(c.adres)).length, 1);
+    assert.equal(r.son.oturumHatasi.adim, "oturum");
+  }
+});
+
+test("2.19.2: the door refuses the bytes: single-piece fallback; the record names the step and the KEYS and length of the refused address, never its values", async () => {
+  const o = await kur();
+  o.drive.durum.konum = (kimlik) => `https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=${kimlik}&upload_protocol=resumable#parca`;
+  const r = await al(o);
+  assert.equal(r.ok, true);
+  assert.equal(r.son.yol, "tek-parca");
+  assert.deepEqual([r.son.oturumHatasi.adim, r.son.oturumHatasi.kod], ["bayt", "drive_yasak"]);
+  assert.deepEqual(r.son.oturumHatasi.oturumAnahtarlari, ["uploadType", "upload_id", "upload_protocol"]);
+  assert.ok(r.son.oturumHatasi.kimlikUzunlugu > 150);
+  assert.equal(JSON.stringify(r.son).includes("AbCd_Ef"), false, "no session id value on the record");
+});
+
+test("2.19.2: after the bytes were answered 2xx there is NO second route (a file may exist), and a big zip has none at all", async () => {
+  const o = await kur();
+  o.drive.durum.baytIdsiz = true;
+  const r = await al(o);
+  assert.deepEqual([r.ok, r.kod, r.adim], [false, "baglanti_yok", "bayt"]);
+  assert.equal(o.drive.cagrilar.filter((c) => /multipart/.test(c.adres)).length, 0);
+  // a refused door with a zip above 5 MB: failed, with the diagnostic, nothing sent twice
+  const p = await kur();
+  p.drive.durum.konum = (kimlik) => `https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=${kimlik}&upload_protocol=resumable#parca`;
+  const buyuk = yedekDrive({ iste: p.drive.iste, bekle: async () => {} });
+  const hizmet = yedekHizmeti({ depo: p.depo, drive: { ...buyuk, yukle: (k, ad, zip, not) => buyuk.yukle(k, ad, Buffer.concat([zip, Buffer.alloc(5_100_000, 1)]), not) }, klasor: async () => YEDEK_KLASORU, baglanti: () => BAG, surum: "x", saat: () => AN });
+  const q = await hizmet.al("deneme", { kim: "ayse@example.test" });
+  assert.deepEqual([q.ok, q.kod, q.adim, q.son.adim], [false, "drive_yasak", "bayt", "bayt"]);
+  assert.deepEqual(q.son.oturumAnahtarlari, ["uploadType", "upload_id", "upload_protocol"]);
+  assert.equal(p.drive.dosyalar.size, 0);
+});
+
+test("2.19.2: every failed backup names the step it stopped in", async () => {
+  const o = await kur();
+  o.drive.durum.indir = 500; // read-back fails (the file was written)
+  const r = await al(o);
+  assert.deepEqual([r.ok, r.kod, r.son.adim], [false, "baglanti_yok", "geri-okuma"]);
+  const p = await kur({ klasor: null });
+  const q = await al(p);
+  assert.deepEqual([q.kod, q.son.adim], ["yedek_klasoru_yok", "klasor"]);
+  const l = await kur();
+  l.drive.durum.liste = 500;
+  assert.equal((await al(l)).son.adim, "liste");
+  const f = await kur();
+  f.drive.durum.degistir = (b) => b.subarray(0, 10); // a cut file: it cannot be opened
+  assert.equal((await al(f)).son.adim, "geri-okuma");
+});

@@ -3,6 +3,7 @@ import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { bakimYaz } from "../cekirdek/bakim";
 import type { Getir, GetirYanit } from "./oauth";
 import { hataCevir } from "./sheetsDb";
+import { hataKoduMu, yedekAdimiMetni } from "../cekirdek/hata";
 
 /**
  * The page's side of backup, restore and maintenance (hizmet/aktarici/yedek.mjs). Every call is the yönetici's alone;
@@ -21,6 +22,16 @@ export interface YedekKaydi {
   bayt?: number;
   dosyaId?: string;
   hata?: string;
+  /** Where a failed attempt stopped (anlik, foto, klasor, liste, oturum, bayt, tek-parca, geri-okuma, karsilastirma), the HTTP status when Google answered, and for a refused session address the NAMES of its query keys and the length of its id (never the values). */
+  adim?: string;
+  http?: number;
+  oturumAnahtarlari?: string[];
+  kimlikUzunlugu?: number;
+  /** Which route wrote the file: the resumable one or a single piece. When the resumable one failed first, `oturumHatasi` says where and why. */
+  yol?: "oturumlu" | "tek-parca";
+  oturumHatasi?: { adim?: string; kod?: string; http?: number; oturumAnahtarlari?: string[]; kimlikUzunlugu?: number };
+  oncekiAdim?: string;
+  oncekiHata?: string;
   /** The second copy (a bucket in Belgium); absent when the feature is off. The Drive backup's own result is never changed by it. */
   ikinciKopya?: IkinciKopyaKaydi;
 }
@@ -96,6 +107,7 @@ type Govde = Record<string, unknown>;
 function hata(durum: number, g: Govde | null): Sonuc<never> {
   const kod = String(g?.kod ?? "");
   const p: Record<string, string> = { ...(g?.yarim === true ? { yarim: "1" } : {}), ...(typeof g?.neden === "string" ? { neden: g.neden } : {}), ...(typeof g?.once === "string" ? { once: g.once } : {}), ...(typeof g?.dosya === "string" ? { dosya: g.dosya } : {}) };
+  if (typeof g?.adim === "string") p["adim"] = yedekAdimiMetni(g.adim);
   const ek = Object.keys(p).length ? p : undefined;
   switch (kod) {
     case "yedek_yazilamadi":
@@ -114,11 +126,16 @@ function hata(durum: number, g: Govde | null): Sonuc<never> {
     case "yedek_izinli_yok":
     case "yedek_dosya_bozuk":
       return red(kod === "zip_bozuk" ? "yedek_bozuk" : kod, ek);
+    case "drive_yasak":
+    case "oturum_adresi":
+      return red(kod, { ...(ek ?? {}), adim: yedekAdimiMetni(g?.adim) });
     case "onay_gerekli":
       // the program uses that code elsewhere for another sentence
       return red("geri_yukleme_onayi", ek);
     default: {
       const genel = hataCevir(durum, g);
+      // a code the page does not know is never turned into "no connection": the code itself is shown (2.19.2)
+      if (!genel.ok && genel.kod === "baglanti_yok" && kod !== "" && kod !== "baglanti_yok") return hataKoduMu(kod) ? red(kod, ek) : red("yedek_kod_bilinmiyor", { ...(ek ?? {}), kod, adim: yedekAdimiMetni(g?.adim) });
       return genel.ok || !ek ? genel : red(genel.kod, ek);
     }
   }

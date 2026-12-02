@@ -79,7 +79,6 @@ test("R-04: Drive istekleri izin listesiyle: programın kullandığı biçimler 
     [`${U}?uploadType=multipart&ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", body: coklu({ name: "okuma x", mimeType: "application/vnd.google-apps.document", parents: ["1AbCdEfGhIjKl"] }) }],
     // 16-S-07: a resumable upload of a NEW file: the session is opened with plain JSON details, then the bytes go into it
     [`${U}?uploadType=resumable&fields=id&supportsAllDrives=true`, { method: "POST", body: JSON.stringify({ name: "KCD Yedek.zip", mimeType: "application/zip", parents: ["1AbCdEfGhIjKl"] }) }],
-    [`${U}?uploadType=resumable&supportsAllDrives=true&fields=id&upload_id=AEnB2UoABCdef_123-xyz`, { method: "PUT", body: Buffer.from("zip") }],
   ];
   for (const [adres, init] of izinli) assert.deepEqual(K.driveIstegiDenetle(adres, init), { ok: true }, `${init.method ?? "GET"} ${adres}`);
   const yasak = [

@@ -1,4 +1,4 @@
-import { hataKoduMu, hataMetni } from "../../../cekirdek/hata";
+import { hataKoduMu, hataMetni, yedekAdimiMetni } from "../../../cekirdek/hata";
 import type { YedekKaydi } from "../../../oturum/yedekTipleri";
 import { anMetni, gunMetni } from "../../../cekirdek/tarih";
 
@@ -13,8 +13,36 @@ export function yedekBasligi(ad: string): { gun: string; baslik: string } {
   return { gun, baslik: `${gun}${m[2] ? ` ${m[2]}:${m[3]}` : ""}${m[4] ? " · geri yükleme öncesi" : ""}` };
 }
 
-/** Why a backup failed, in words; a code the page does not know is not shown as it is. */
-export const yedekNedeni = (kod: string | undefined): string => (kod && hataKoduMu(kod) ? hataMetni(kod) : "Neden bilinmiyor.");
+/** Why a backup failed, in words and with the step it stopped in; a code the page does not know is shown as it is, never as "unknown". */
+export function yedekNedeni(kod: string | undefined, adim?: string): string {
+  if (!kod) return "Neden kaydedilmemiş.";
+  const adimMetni = yedekAdimiMetni(adim);
+  if (hataKoduMu(kod)) {
+    const metin = hataMetni(kod, { adim: adimMetni, kod });
+    return adim && !hataMetni(kod).includes("{adim}") ? `${metin} (${adimMetni})` : metin;
+  }
+  return hataMetni("yedek_kod_bilinmiyor", { kod, adim: adimMetni });
+}
+
+/** For the administrator: one quiet line with the technical detail of a failed or roundabout backup, to copy to support. Never a value, never a token. */
+export function yedekAyrintisi(son: YedekKaydi): string | null {
+  const parca: string[] = [];
+  if (son.durum !== "tamam") {
+    if (son.hata) parca.push(`kod: ${son.hata}`);
+    if (son.adim) parca.push(`adım: ${son.adim}`);
+    if (son.http !== undefined) parca.push(`http: ${son.http}`);
+    if (son.oturumAnahtarlari) parca.push(`oturum adresi anahtarları: ${son.oturumAnahtarlari.join(", ")}`);
+    if (son.kimlikUzunlugu !== undefined) parca.push(`oturum kimliği uzunluğu: ${son.kimlikUzunlugu}`);
+    if (son.oncekiHata) parca.push(`önce: ${son.oncekiAdim ?? "?"}/${son.oncekiHata}`);
+  } else if (son.oturumHatasi) {
+    const h = son.oturumHatasi;
+    parca.push("tek parça yolla alındı", `oturumlu yol: ${h.adim ?? "?"}/${h.kod ?? "?"}`);
+    if (h.http !== undefined) parca.push(`http: ${h.http}`);
+    if (h.oturumAnahtarlari) parca.push(`oturum adresi anahtarları: ${h.oturumAnahtarlari.join(", ")}`);
+    if (h.kimlikUzunlugu !== undefined) parca.push(`oturum kimliği uzunluğu: ${h.kimlikUzunlugu}`);
+  }
+  return parca.length ? parca.join(" · ") : null;
+}
 
 /** The state of the second backup copy (a bucket in Belgium), drawn only when the feature is on: the relay then names it in the backup record. */
 export interface IkinciKopya {

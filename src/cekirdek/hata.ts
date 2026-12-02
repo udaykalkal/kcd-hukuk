@@ -323,6 +323,9 @@ export const HATA_METNI = {
   db_tablo_yok: "Kayıtlar veritabanında bulunamadı. Yönetici Ayarlar › Veri ve bakım'dan bir yedeği geri yükleyebilir.",
   bakimda: "Bakım yapılıyor; şu an kayıt yazılmıyor. Bakım bitince yeniden denenecek.",
   bakim_okunamadi: "Şimdi yapılamadı, yeniden deneyin.",
+  drive_yasak: "Program bu Drive isteğine izin vermedi; yedek alınamadı. Destek ile paylaşın: {adim}.",
+  oturum_adresi: "Drive yükleme adresi vermedi; yedek alınamadı. Destek ile paylaşın: {adim}.",
+  yedek_kod_bilinmiyor: "Yedek alınamadı. Destek ile paylaşın: {kod} ({adim}).",
   yedek_yazilamadi: "Yedek klasörüne yazılamadı. Klasörün büro hesabıyla paylaşılmış ve yazmaya açık olması gerekir.",
   yedek_klasoru_yok: "Yedek klasörü bulunamadı. Yönetici klasörü yeniden bağlamalı.",
   yedek_klasoru_copte: "Yedek klasörü Drive’ın çöp kutusunda; yedek yazılmadı. Yönetici klasörü geri almalı ya da yenisini bağlamalı.",
@@ -345,6 +348,20 @@ export const HATA_METNI = {
 } as const satisfies Record<string, string>;
 
 export type HataKodu = keyof typeof HATA_METNI;
+
+/** The step a backup stopped in, in a lawyer's words (the relay names the step in its failed record). */
+const YEDEK_ADIMI: Record<string, string> = {
+  klasor: "Yedek klasörü bulunurken",
+  anlik: "Kayıtlar okunurken",
+  foto: "Fotoğraflar okunurken",
+  liste: "Klasördeki yedekler listelenirken",
+  oturum: "Drive'a yazma başlatılırken",
+  bayt: "Drive'a yazılırken",
+  "tek-parca": "Drive'a tek parça yazılırken",
+  "geri-okuma": "Geri okunurken",
+  karsilastirma: "Kayıtlarla karşılaştırılırken",
+};
+export const yedekAdimiMetni = (adim: unknown): string => (typeof adim === "string" && Object.hasOwn(YEDEK_ADIMI, adim) ? YEDEK_ADIMI[adim]! : "adım bilinmiyor");
 
 /** Is this one of the program's codes? For a code that arrives as plain text from the relay. */
 export const hataKoduMu = (kod: string): kod is HataKodu => Object.hasOwn(HATA_METNI, kod);
