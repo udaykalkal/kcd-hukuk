@@ -8,7 +8,7 @@ import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Bolum, BolumBos, ListeSatiri, Pencere, Segment, useYanKontrol, YanPanel } from "../../ds";
+import { Bolum, BolumBos, ListeSatiri, Pencere, useYanKontrol, YanPanel } from "../../ds";
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
@@ -20,7 +20,8 @@ import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya
 import { YeniBelge } from "../belge/YeniBelge";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { bilgiBolumleri } from "./bilgiBolumleri";
-import { DosyaBasligi } from "./DosyaBasligi";
+import { AsamaYeri, DosyaBasligi } from "./DosyaBasligi";
+import { DosyaSekmeleri } from "./DosyaSekmeleri";
 import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DosyaDuzenle } from "./DosyaDuzenle";
 import { DosyaDuzenleSayfasi } from "./DosyaDuzenleSayfasi";
@@ -332,7 +333,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
               }}
             />
           <div className="dy-sekmeler">
-            <Segment etiket="Dosya sekmeleri" secenekler={sekmeler} deger={sekme} onDegis={(id) => setSekme(id as Sekme)} />
+            <DosyaSekmeleri secenekler={sekmeler} deger={sekme} onDegis={(id) => setSekme(id as Sekme)} />
           </div>
           <div className="tab-body" role="tabpanel">
             {sekme==="hazirlik" && <DurusmaHazirligi key={[o.profil?.kisa, kayit, sira.find(r => r.tur === "durusma" && !r.bekliyor)?.anahtar, sira.find(r => r.tur === "durusma" && r.bekliyor)?.anahtar].join("|")} kisi={o.profil?.kisa ?? ""} no={kayit} sira={sira} isSayisi={acikIs} belgeSayisi={yazilanlar.length} git={setSekme}/>}
@@ -348,6 +349,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 sira={kalan}
                 bosMetin={sira.length === 0 ? "Yaklaşan duruşma ya da süre yok." : ""}
                 onGorev={() => setSekme("is")}
+                asama={<AsamaYeri g={{ tur, satir, asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" }, kapali, yazabilir, onAsama: (adim: string) => setDurumFormu({ asama: adim }) }} />}
               />
             ) : null}
             {sekme === "belgeler" ? (
