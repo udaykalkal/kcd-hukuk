@@ -3,6 +3,12 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.19.2 (02.12.2026)
+
+- Düzeltme (önemli): 2.16’dan beri günlük yedek alınamıyordu (son sağlam yedek 01.12.2026 12:53). Yedeğin Drive’a iki adımlı gönderimi, programın kendi Drive güvenlik kapısına takılıyordu; kayıtlar veritabanında duruyordu, eksik olan Drive’daki günlük kopyaydı. Artık ikinci adım yalnız Google’ın az önce verdiği adrese yapılır; bu yol tutmazsa 5 MB’a kadar yedek, 2.15’e kadar haftalarca çalışan tek parça yolla gönderilir. Silme yasağı ve kapının öbür kuralları değişmedi.
+- Düzeltme: başarısız yedek artık hangi adımda ve neden kaldığını söyler; “Neden bilinmiyor” ve yanlış “internet bağlantınızı kontrol edin” satırı kalktı.
+- Teknik: `hizmet/aktarici/koruma.mjs` (oturum defteri), `yedek.mjs`, `drive.mjs`; yeni paket ya da hizmet yok. Yayından sonra yönetici “Şimdi yedekle” ile dener. Geri dönüş: 2.19.1 (00200).
+
 ## 2.19.1 (02.12.2026)
 
 - Düzeltme: Asistan kutusuna “/” yazınca açılan liste kesiliyor, kutunun üstüne biniyor ya da hiç görünmüyordu; ayrıca ＋ ile açılandan farklı, eski iki satırlı listeydi. Artık “/” ve ＋ aynı tek listeyi açar; yazdıkça süzülür; liste kutunun üstünde (yer yoksa altında) açılır, pencereden taşmaz, kendi içinde kayar. Dosya panelinde, Asistan sayfasında ve belge penceresinde aynıdır.
