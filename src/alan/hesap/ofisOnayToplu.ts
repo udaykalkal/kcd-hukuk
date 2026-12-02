@@ -2,7 +2,7 @@ import type { Baglam, DosyaDeposu } from "../dosya/depo";
 import { ayarYaz } from "../ayar/komut";
 import { resmiTablo } from "../hukuk/tablolar";
 import { reddet, type KomutSonuc } from "../ortak";
-import { OFIS_ONAY_ANAHTARI, OFIS_ONAY_GECMIS_ANAHTARI, eksikRakamlar, onayKalemleri, onayHaritasi, onaylandiMi } from "./ofisOnay";
+import { OFIS_ONAY_ANAHTARI, OFIS_ONAY_GECMIS_ANAHTARI, eksikRakamlar, onayKalemleri, onayHaritasi, onaylandiMi, onaysizParcalar, eskiOnayNedeni } from "./ofisOnay";
 import { ayarDegeriOku } from "./ofisOnayOku";
 
 /**
@@ -19,6 +19,14 @@ export interface OfisOnaySatiri {
   eksik?: string[];
 }
 
+/** Would this part itself be approvable (its own table figures there)? Used for a package asked together with its parts. */
+function paketParcaDurumu(depo: DosyaDeposu, id: string, kalemler: ReturnType<typeof onayKalemleri>, harita: ReturnType<typeof onayHaritasi>): "zaten" | "onaylanabilir" | "bekliyor" {
+  const k = kalemler.find((x) => x.id === id);
+  if (!k) return "bekliyor";
+  if (onaylandiMi(harita, id)) return "zaten";
+  return eksikRakamlar(k, (t) => (resmiTablo(depo, t)?.satirlar.length ?? 0) > 0).length === 0 ? "onaylanabilir" : "bekliyor";
+}
+
 const TABLO_ADI = (depo: DosyaDeposu, t: string): string => resmiTablo(depo, t)?.tanim.baslik ?? t;
 
 /** What approving each id would do: the list a person sees before the one confirmation. */
@@ -32,9 +40,13 @@ export function ofisOnayTopluDenetle(depo: DosyaDeposu, idler: readonly string[]
     if (goruldu.has(id)) return { id, ad: k.ad, durum: "bekliyor", neden: "Aynı hesap iki kez istendi." };
     goruldu.add(id);
     if (onaylandiMi(harita, id)) return { id, ad: k.ad, durum: "zaten" };
+    // a package needs every part approved (in the office, or in this very batch) and every part's table figures
+    const onaysiz = onaysizParcalar(k, harita).filter((p) => !(idler.includes(p) && (paketParcaDurumu(depo, p, kalemler, harita) === "onaylanabilir")));
+    if (onaysiz.length > 0) return { id, ad: k.ad, durum: "bekliyor", neden: `Önce şu hesapları onaylayın: ${onaysiz.map((p) => kalemler.find((x) => x.id === p)?.ad ?? p).join(", ")}.` };
     const eksik = eksikRakamlar(k, (t) => (resmiTablo(depo, t)?.satirlar.length ?? 0) > 0);
     if (eksik.length > 0) return { id, ad: k.ad, durum: "bekliyor", eksik, neden: `Önce Resmî tablolar'a rakamı girin: ${eksik.map((t) => TABLO_ADI(depo, t)).join(", ")}.` };
-    return { id, ad: k.ad, durum: "onaylanabilir" };
+    const eski = eskiOnayNedeni(harita, id);
+    return { id, ad: k.ad, durum: "onaylanabilir", ...(eski ? { neden: eski } : {}) };
   });
 }
 

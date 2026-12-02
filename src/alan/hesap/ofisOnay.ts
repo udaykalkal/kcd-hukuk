@@ -2,6 +2,8 @@ import { SURE_AILELERI, ailenin } from "../../cekirdek/sure/onayAilesi";
 import { DIGER_HESAPLAR } from "./digerIndeks";
 import { HESAP_MODULLERI } from "./dizin";
 import { IS_CEZA_HESAPLARI } from "./isCezaIndeks";
+import { hesapKatalogu } from "./sorguKatalog";
+import { GIYDIRILMIS_ALANLARI } from "./giydirilmisEkle";
 import { AAUT_DILIM, AAUT_MAKTU, ARB_DILIM, DAMGA, GIDER, HARC, ICRA_HARC, KAMU_GECIKME, TANIK } from "./usul/tablolar";
 
 /** The office-wide settings keys: the approvals (id → who and when) and the append-only history of changes. */
@@ -37,10 +39,38 @@ export interface OnayKalemi {
   kontrol: string;
   /** The Resmî tablolar tables whose figure must exist before the office can approve; empty when none. */
   rakam: readonly string[];
+  /** A package (20-K-15): the calculators it is made of; it can be approved only when each of them is approved. */
+  parcalar?: readonly string[];
 }
 
+/**
+ * Release 2.20 changed what these calculators print or ask (20-K-15): an approval given BEFORE `gun` does not count for them.
+ * `ne` is the reason shown ("2.20'de hesap değişti: <ne>"). Data: the day is the first day an approval of the changed calculator counts.
+ */
+export const DEGISEN_GUN = "2026-12-02"; // yil-izinli: the first day an approval of a calculator changed in release 2.20 counts (data)
+const GIYD = "aylık giydirilmiş ücret için isteğe bağlı ekleme alanı";
+export const DEGISEN_HESAPLAR: Readonly<Record<string, string>> = {
+  "icra-dosya": "icra vekâlet ücreti tarifeye göre hesaplanabiliyor, hukuki yardımın tamamlandığı gün sorulur",
+  "icra-vekalet": "tarife günü hukuki yardımın tamamlandığı gün",
+  vekalet: "tarife günü karar günü",
+  "karsi-vekalet": "tarife günü karar günü",
+  mahsup: "ev hapsi günleri ayrı sorulur, iki gün bir sayılır (CMK m.109/6)",
+  erteleme: "12 yaş altı için cevap veriliyor (TCK m.31/1)",
+  sermayegider: "damga vergisi istisnası seçilebiliyor",
+  miras: "üçüncü zümre için büyük ana-baba satırları sorulur",
+  saklipay: "üçüncü zümre için büyük ana-baba satırları sorulur",
+  ...Object.fromEntries(GIYDIRILMIS_ALANLARI.map((x) => [x.id, GIYD])),
+};
+
+/** The calculators each package is made of (its parts run through `hesapSonucu`). */
+export const PAKET_PARCALARI: Readonly<Record<string, readonly string[]>> = {
+  "iscilik-paketi": ["giydirilmis", "kidem", "ihbar", "yillikizin", "fazlamesai", "haftatatili", "ubgt", "harc", "gider", "vekalet"],
+  "icra-paketi": ["icra-dosya", "icra-vekalet", "harc"],
+  "kira-paketi": ["kiraartisi", "kirafarki"],
+};
+
 /** The fields of law in the order of the Hesapla index; the deadline rules come last. */
-export const ONAY_GRUPLARI = ["Usul ve genel", "İcra ve iflas", "İş hukuku", "Ceza", "Aile ve miras", "Kira ve taşınmaz", "Tazminat", "Ticaret", "Vergi ve idare", "Süre hesabı"] as const;
+export const ONAY_GRUPLARI = ["Paketler", "Usul ve genel", "İcra ve iflas", "İş hukuku", "Ceza", "Aile ve miras", "Kira ve taşınmaz", "Tazminat", "Ticaret", "Vergi ve idare", "Süre hesabı"] as const;
 
 const GENEL = "Programın gösterdiği çalışılmış örneği, elinizdeki gerçek bir hesapla ya da kanun metniyle karşılaştırın.";
 const AAUT_KONTROL = "Yeni AAÜT'nin maktu tutarlarını ve nispi dilimlerini Resmî tablolar'a girin; çıkan ücreti Resmî Gazete'deki tarifeyle karşılaştırın.";
@@ -124,6 +154,11 @@ export function onayKalemleri(): OnayKalemi[] {
     kontrol: KONTROL[h.id] ?? GENEL,
     rakam: RAKAM[h.id] ?? [],
   }));
+  const paketler: OnayKalemi[] = hesapKatalogu().filter((h) => h.paket).map((h) => {
+    const parcalar = PAKET_PARCALARI[h.id] ?? [];
+    const rakam = [...new Set(parcalar.flatMap((p) => RAKAM[p] ?? []))];
+    return { id: h.id, grup: "Paketler", ad: h.ad, ne: h.ne, kontrol: "Paketin her satırını ayrı hesapla karşılaştırın; toplamı elle toplayın. Paket, parçaları onaylanmadan onaylanamaz.", rakam, parcalar };
+  });
   const sure: OnayKalemi[] = SURE_AILELERI.map((a) => ({
     id: a.id,
     grup: "Süre hesabı",
@@ -134,7 +169,7 @@ export function onayKalemleri(): OnayKalemi[] {
   }));
   sure.push({ id: "sure:tatil", grup: "Süre hesabı", ad: "Resmî tatil günleri (2029 sonrası)", ne: "Süre sayımında atlanan resmî ve dini tatiller", kontrol: "Kurban Bayramı 2030'u (13 - 16 Nisan, arife 12 Nisan) Diyanet takvimi yayımlanınca doğrulayın.", rakam: [] });
   const sira = (g: string): number => ONAY_GRUPLARI.indexOf(g as (typeof ONAY_GRUPLARI)[number]);
-  return [...hesaplar, ...sure].map((k, i) => ({ k, i })).sort((a, b) => sira(a.k.grup) - sira(b.k.grup) || a.i - b.i).map((x) => x.k);
+  return [...hesaplar, ...paketler, ...sure].map((k, i) => ({ k, i })).sort((a, b) => sira(a.k.grup) - sira(b.k.grup) || a.i - b.i).map((x) => x.k);
 }
 
 const nesne = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -154,7 +189,22 @@ export function gecmisOku(ham: unknown): GecmisSatiri[] {
   return l.slice(-GECMIS_SINIRI).reverse();
 }
 
-export const onaylandiMi = (h: OnayHaritasi, id: string): boolean => Object.prototype.hasOwnProperty.call(h, id);
+/**
+ * Is the calculator approved NOW? An approval of a calculator changed in release 2.20 that was given before `DEGISEN_GUN` does
+ * not count (the calculator shows "Ofis onayı bekliyor" again).
+ */
+export const onaylandiMi = (h: OnayHaritasi, id: string): boolean => {
+  if (!Object.prototype.hasOwnProperty.call(h, id)) return false;
+  return !(DEGISEN_HESAPLAR[id] && (h[id]?.zaman ?? "").slice(0, 10) < DEGISEN_GUN);
+};
+
+/** The reason a once-approved calculator waits again ("2.20'de hesap değişti: …"), or null. */
+export function eskiOnayNedeni(h: OnayHaritasi, id: string): string | null {
+  return Object.prototype.hasOwnProperty.call(h, id) && !onaylandiMi(h, id) ? `2.20'de hesap değişti: ${DEGISEN_HESAPLAR[id] ?? ""}` : null;
+}
+
+/** The parts of a package that are not approved (empty for a calculator, or when all are). */
+export const onaysizParcalar = (k: OnayKalemi, h: OnayHaritasi): string[] => (k.parcalar ?? []).filter((p) => !onaylandiMi(h, p));
 
 /** The tables of the row that hold no figure yet; empty means the office can approve. `var_` says whether a table has its figures. */
 export function eksikRakamlar(k: OnayKalemi, var_: (tablo: string) => boolean): string[] {

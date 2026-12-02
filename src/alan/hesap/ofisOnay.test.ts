@@ -14,7 +14,7 @@ describe("onayKalemleri", () => {
     expect(new Set(liste.map((k) => k.id)).size).toBe(liste.length);
     expect(liste.filter((k) => k.id.startsWith("sure:")).length).toBeGreaterThanOrEqual(5);
     for (const id of ["bilirkisi","asgari","sgkrucu","paydevri"]) expect(liste.some(k=>k.id===id)).toBe(true);
-    expect(liste.length).toBe(2 + hesaplar.length + liste.filter((k) => k.id.startsWith("sure:")).length);
+    expect(liste.length).toBe(2 + 3 + hesaplar.length + liste.filter((k) => k.id.startsWith("sure:")).length);
   });
   it("every row says what to check and what the calculator works out", () => {
     for (const k of liste) {
@@ -44,8 +44,10 @@ describe("onayHaritasi, gecmisOku", () => {
     expect(gecmisOku("x")).toEqual([]);
   });
   it("onaylandiMi", () => {
-    expect(onaylandiMi({ kidem: K }, "kidem")).toBe(true);
-    expect(onaylandiMi({ kidem: K }, "ihbar")).toBe(false);
+    expect(onaylandiMi({ fazlamesai: K }, "fazlamesai")).toBe(true);
+    expect(onaylandiMi({ fazlamesai: K }, "haftatatili")).toBe(false);
+    // 20-K-15: kidem changed in 2.20 (the adder), so the same approval of 26.11.2026 does not count for it
+    expect(onaylandiMi({ kidem: K }, "kidem")).toBe(false);
   });
 });
 
@@ -64,7 +66,7 @@ describe("eksikRakamlar (the un-approvable rule)", () => {
 describe("suz and sayilar", () => {
   const liste = onayKalemleri();
   it("counts approved and waiting once", () => {
-    expect(sayilar(liste, { kidem: K, ihbar: K })).toEqual({ onayli: 2, bekleyen: liste.length - 2 });
+    expect(sayilar(liste, { fazlamesai: K, haftatatili: K })).toEqual({ onayli: 2, bekleyen: liste.length - 2 });
   });
   it("searches the name, the group and the check line, ignoring Turkish capitals", () => {
     const r = suz(liste, {}, { sorgu: "KIDEM", yalnizBekleyen: false });
@@ -73,8 +75,8 @@ describe("suz and sayilar", () => {
     expect(suz(liste, {}, { sorgu: "zzzz yok", yalnizBekleyen: false })).toEqual([]);
   });
   it("'Yalnız bekleyenler' hides the approved ones", () => {
-    const r = suz(liste, { kidem: K }, { sorgu: "", yalnizBekleyen: true });
-    expect(r.some((k) => k.id === "kidem")).toBe(false);
+    const r = suz(liste, { fazlamesai: K }, { sorgu: "", yalnizBekleyen: true });
+    expect(r.some((k) => k.id === "fazlamesai")).toBe(false);
     expect(r.length).toBe(liste.length - 1);
   });
 });
