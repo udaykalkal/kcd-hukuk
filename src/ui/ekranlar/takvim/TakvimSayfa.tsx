@@ -221,16 +221,21 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       )}
     </div>
   );
+  // 19-F2-02: the person scope lives in the Filtre sheet (one control for scope and filters); the line says so only when it is not the default
   const kimin = liste ? null : (
-    <div className="seg tkv-kimin" role="group" aria-label="Kimin kayıtları">
-      {([["benim", "Benim"], ["herkes", "Herkes"]] as const).map(([id, ad]) => (
-        <button key={id} type="button" aria-pressed={d.sorumlular.length === 0 && d.k === id} onClick={() => degistir({ k: id, sorumlular: [] })}>{ad}</button>
-      ))}
+    <div className="tkv-ek-grup">
+      <span className="tkv-ek-b">Kimin kayıtları</span>
+      <div className="seg tkv-kimin" role="group" aria-label="Kimin kayıtları">
+        {([["benim", "Benim"], ["herkes", "Herkes"]] as const).map(([id, ad]) => (
+          <button key={id} type="button" aria-pressed={d.sorumlular.length === 0 && d.k === id} onClick={() => degistir({ k: id, sorumlular: [] })}>{ad}</button>
+        ))}
+      </div>
     </div>
   );
   // the kinds and the weekend switch live in the Filtre sheet, so the line above stays short
   const sheetEk = (
     <>
+      {kimin}
       <div className="tkv-ek-grup">
         <span className="tkv-ek-b">Kayıt türleri</span>
         <div className="tkv-turler" role="group" aria-label="Kayıt türleri">
@@ -276,9 +281,9 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   );
 
   const kapsam=(<div className="tkv-suzgec">
-          {kimin}
           {suzgecPaneli}
           <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{liste ? listeOgeleri.length : ogeler.length} kayıt</span>
+          {!liste && d.sorumlular.length === 0 && d.k === "herkes" ? <span className="small faint tkv-kimin-not">Herkesin kayıtları</span> : null}
         </div>);
   return (
     <div className="page tk tkv">
@@ -294,13 +299,6 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       {cikti ? <TakvimCikti baslik={liste ? "Ajanda listesi" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
       {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
-      {/* the one legend of the colour rails: kind. Drawn once, for the kinds on this page. */}
-      {(liste ? listeOgeleri : ogeler).length > 0 ? (
-        <ul className="tkv-aciklama" aria-label="Renklerin anlamı">
-          {TUR_SIRASI.filter((tur) => (liste ? listeOgeleri : ogeler).some((x) => x.tur === tur)).map((tur) => <li key={tur} className={`tkv-t-${tur}`}><span className="tkv-nokta" />{TUR_ADI[tur]}</li>)}
-        </ul>
-      ) : null}
-
       {cak.length > 0 && !liste ? (
         <button type="button" className="chip warn tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}>{cak.length} çakışma · Göster</button>
       ) : null}
@@ -341,6 +339,13 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
           {ogeler.length === 0 && !yukleniyor ? <p className="small faint tkv-bos">Bu aralıkta kayıt yok.</p> : null}
         </>
       )}
+
+      {/* the one legend of the colour rails: kind. Drawn once, at the foot, for the kinds on this page (19-F2-02). */}
+      {(liste ? listeOgeleri : ogeler).length > 0 ? (
+        <ul className="tkv-aciklama" aria-label="Renklerin anlamı">
+          {TUR_SIRASI.filter((tur) => (liste ? listeOgeleri : ogeler).some((x) => x.tur === tur)).map((tur) => <li key={tur} className={`tkv-t-${tur}`}><span className="tkv-nokta" />{TUR_ADI[tur]}</li>)}
+        </ul>
+      ) : null}
 
       {sonucsuzAcik ? <SonucsuzPenceresi sonuc={sonucsuz} yazabilir={yazabilir} buYil={bugunIso.slice(0, 4)} onSonuc={(no) => setForm({ tur: "sonuc", kayitNo: no })} onKapat={() => setSonucsuzAcik(false)} /> : null}
       {form ? (

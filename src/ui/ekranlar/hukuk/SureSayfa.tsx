@@ -1,5 +1,6 @@
 import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
+import { SenaryoMenusu } from "./SenaryoMenusu";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { useMemo, useState } from "react";
 import { type Birim, gunEtiketi, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
@@ -86,9 +87,10 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
     {senaryo.etkin && (    <section className="hk-sayfa" aria-label="Süre hesabı">
       <div className="hk-ust">
         <h3 className="hk-baslik">Süre hesabı</h3>
-        <span className="small muted">Usul ve genel</span>
-      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ ara,secili,gun,n,birim,ivedi,tutuklu,teblig:tebligSecim })}>İki senaryoyu karşılaştır</button>}
-      <HesapGecisi sonuca/>
+        <span className="grow" />
+        <HesapGecisi sonuca/>
+        {/* 19-F2-02: the secondary action lives in the page's ⋯ menu, not beside the title */}
+        {!senaryo.acik && <SenaryoMenusu onBaslat={() => senaryo.baslat({ ara,secili,gun,n,birim,ivedi,tutuklu,teblig:tebligSecim })} />}
       </div>
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
       <div className="hk-iki">

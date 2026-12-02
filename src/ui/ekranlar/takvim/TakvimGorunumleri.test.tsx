@@ -126,7 +126,7 @@ describe("Takvim: week and month", () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
     const benim = Number((await sayi())?.split(" ")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Herkes" }));
+    fireEvent.click(filtreAc().getByRole("button", { name: "Herkes" }));
     await waitFor(() => expect(Number(screen.getByRole("status", { name: "Kayıt sayısı" }).textContent?.split(" ")[0])).toBe(benim + 1));
     expect(screen.getByRole("button", { name: /^Duruşma, 26 Kasım 11:00/ })).toBeTruthy();
   });
@@ -345,10 +345,12 @@ describe("Takvim: phone", () => {
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Önceki hafta" })).toBeTruthy();
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Bugün" })).toBeTruthy();
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Hafta" })).toBeTruthy();
-    expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Herkes" })).toBeTruthy();
+    // 19-F2-02: the person scope is inside the one Filtre control, not beside it
+    expect(within(satirlar[1] as HTMLElement).queryByRole("button", { name: "Herkes" })).toBeNull();
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: /^Filtre/ })).toBeTruthy();
     expect(within(satirlar[1] as HTMLElement).queryByRole("button", { name: "Duruşma" })).toBeNull();
     expect(filtreAc().getByRole("button", { name: "Duruşma" })).toBeTruthy();
+    expect(filtreAc().getByRole("button", { name: "Herkes" })).toBeTruthy();
   });
 
   it("the week is an agenda (empty days collapsed), the month a grid of dots with the chosen day below", async () => {
@@ -378,7 +380,7 @@ describe("Takvim: address", () => {
     await screen.findByRole("grid", { name: "Hafta" });
     expect(location.hash).toBe("#takvim");
     fireEvent.click(arac().getByRole("button", { name: "Ay" }));
-    fireEvent.click(screen.getByRole("button", { name: "Herkes" }));
+    fireEvent.click(filtreAc().getByRole("button", { name: "Herkes" }));
     fireEvent.click(filtreAc().getByRole("button", { name: "Görev" }));
     await waitFor(() => expect(location.hash).toBe("#takvim?g=ay&k=herkes&tur=durusma&tur=sure&tur=toplanti&tur=arabuluculuk"));
     cleanup();
@@ -386,7 +388,7 @@ describe("Takvim: address", () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Ay" });
     expect(aralik()).toBe("Aralık 2026");
-    expect(screen.getByRole("button", { name: "Herkes" }).getAttribute("aria-pressed")).toBe("true");
+    expect(filtreAc().getByRole("button", { name: "Herkes" }).getAttribute("aria-pressed")).toBe("true");
     const sheet = filtreAc();
     expect(sheet.getByRole("button", { name: "Görev" }).getAttribute("aria-pressed")).toBe("false");
     expect(sheet.getByRole("button", { name: "Duruşma" }).getAttribute("aria-pressed")).toBe("true");
@@ -409,7 +411,7 @@ describe("Takvim: hearings waiting for a result", () => {
     const bildirim = screen.getByRole("status", { name: "Sonuç bekleyen duruşmalar" });
     expect(bildirim.textContent).toContain("42 duruşmanın sonucu bekleniyor");
     expect(screen.queryByText(/E-1000/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Herkes" }));
+    fireEvent.click(filtreAc().getByRole("button", { name: "Herkes" }));
     await waitFor(() => expect(screen.getByRole("status", { name: "Sonuç bekleyen duruşmalar" }).textContent).toContain("47 duruşmanın sonucu bekleniyor"));
   });
 

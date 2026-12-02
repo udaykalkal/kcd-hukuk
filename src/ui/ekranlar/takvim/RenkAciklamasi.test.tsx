@@ -24,7 +24,8 @@ describe("19-UB-05: the colour rail has one legend", () => {
     await t.oturum.komut("durusmaEkle", { komutId: "d1", dosya: "D-0001", tarih: "2026-11-25", saat: "10:00", sekil: "Fiziki" });
     render(<OturumSaglayici oturum={t.oturum}><Kabuk simdi={new Date("2026-11-23T07:00:00Z")} /></OturumSaglayici>);
     await screen.findByRole("grid", { name: "Hafta" });
-    fireEvent.click(screen.getByRole("button", { name: "Herkes" }));
+    fireEvent.click(within(screen.getByRole("toolbar", { name: "Takvim araçları" })).getByRole("button", { name: /^Filtre/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Filtre" })).getByRole("button", { name: "Herkes" }));
     fireEvent.click(within(screen.getByRole("toolbar", { name: "Takvim araçları" })).getByRole("button", { name: "Ay" }));
     await screen.findByRole("grid", { name: "Ay" });
     const lejant = await screen.findAllByRole("list", { name: "Renklerin anlamı" });

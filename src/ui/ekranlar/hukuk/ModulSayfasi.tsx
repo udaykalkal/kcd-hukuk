@@ -1,5 +1,6 @@
 import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
+import { SenaryoMenusu } from "./SenaryoMenusu";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
@@ -129,8 +130,9 @@ function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
         <h3 className="hk-baslik">{modul.ad}</h3>
         <span className="small muted">{modul.grup}</span>
         <OnayIsareti id={modul.id} />
-      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,kaynaklar })}>İki senaryoyu karşılaştır</button>}
+      <span className="grow" />
       <HesapGecisi sonuca/>
+      {!senaryo.acik && <SenaryoMenusu onBaslat={() => senaryo.baslat({ girdi,kaynaklar })} />}
       </div>
       {!sonuc.ok && sonuc.eksikTablo ? (
         <p className="hk-tablo hk-tablo-eksik small" role="status">

@@ -228,7 +228,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
       {kartlar.length > 0 ? (
         <RakamKarti etiket="Özet">
           {kartlar.map((k) => (
-            <RakamKutusu key={k.id} ad={k.ad} deger={k.birim ? `${k.sayi} ${k.birim}` : String(k.sayi)} alt={k.alt} ton={k.acil ? "bad" : undefined} baslik={k.alt} onClick={() => { if (k.id === "geciken" && gozdenVar) { setGozdenAcik(true); window.setTimeout(() => kaydir(k.git), 0); } else kaydir(k.git); }} />
+            <RakamKutusu key={k.id} ad={k.ad} deger={k.birim ? <>{k.sayi}<span className="rk-birim"> {k.birim}</span></> : String(k.sayi)} alt={k.alt} ton={k.acil ? "bad" : undefined} baslik={k.alt} onClick={() => { if (k.id === "geciken" && gozdenVar) { setGozdenAcik(true); window.setTimeout(() => kaydir(k.git), 0); } else kaydir(k.git); }} />
           ))}
         </RakamKarti>
       ) : null}
@@ -283,11 +283,6 @@ export function Bugun({ simdi }: { simdi: Date }) {
             {eskiler.length > eskiSayi ? <button type="button" className="btn link" onClick={() => setEskiSayi((n) => n + SAYFA_ESIK)}>Daha fazla</button> : null}
             </>
           ) : null}
-          {dolu.length > 0 ? (
-            <ul className="bg-aciklama" aria-label="Renklerin anlamı">
-              {(["durusma", "arabuluculuk", "toplanti", "sure", "gorev"] as const).filter((t) => dolu.some((g) => g.satirlar.some((x) => x.tur === t))).map((t) => <li key={t} className={`t-${t}`}><span className="bg-nokta" />{TUR_ETIKET[t]}</li>)}
-            </ul>
-          ) : null}
           <section className="bg-ajanda" aria-label="Ajanda">
             {dolu.length === 0 ? <p className="bg-bos-tum">Önümüzdeki iki haftada iş yok.</p> : null}
             {dolu.length > 0
@@ -296,6 +291,11 @@ export function Bugun({ simdi }: { simdi: Date }) {
                 )
               : null}
           </section>
+          {dolu.length > 0 ? (
+            <ul className="bg-aciklama bg-aciklama-alt" aria-label="Renklerin anlamı">
+              {(["durusma", "arabuluculuk", "toplanti", "sure", "gorev"] as const).filter((t) => dolu.some((g) => g.satirlar.some((x) => x.tur === t))).map((t) => <li key={t} className={`t-${t}`}><span className="bg-nokta" />{TUR_ETIKET[t]}</li>)}
+            </ul>
+          ) : null}
         </div>
         <aside className="card bg-gundem" aria-label="Hukuki gündem">
           <div className="card-h">

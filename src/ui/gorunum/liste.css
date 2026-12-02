@@ -79,6 +79,8 @@
 }
 .rk-ad { font-size: var(--fs-sub); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-deger { font-size: min(var(--fs-figure), 12cqw); font-weight: var(--w-600); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; }
+.rk-birim { font-size: var(--fs-13); font-weight: var(--w-400, 400); color: var(--ink-3); letter-spacing: 0; }
+.bugun .rk-deger { font-size: var(--fs-figure); }
 .rk-deger.bad { color: var(--bad); }
 .rk-deger.good { color: var(--good); }
 .rk-alt { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
