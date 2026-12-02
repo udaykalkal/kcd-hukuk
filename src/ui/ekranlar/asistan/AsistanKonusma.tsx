@@ -36,6 +36,7 @@ import { Secimler } from "./Secimler";
 import { KaynakDegisti, kaynakDosyalari } from "./KaynakDegisti";
 import { paragrafNolari } from "../belge/paragrafNo";
 import { kaynaklariKur } from "./kaynakIsareti";
+import { onayDeposu, onayliKurallar } from "./ofisOnaylari";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
 import { ModelPaneli } from "./ModelPaneli";
 import { BekleyenYanit, HataKarti, MesajKarti } from "./YanitKartlari";
@@ -235,7 +236,7 @@ export function AsistanKonusma({
       }
       const belge = taslak?.baglam?.();
       const okunacak: readonly SeciliBelge[] = k.klasordenOner ? [...belgeler, ...oneriListesi.filter((b) => secili.has(b.id)).map((b) => ({ id: b.id, ad: b.ad }))] : belgeler;
-      const istek = istekKur({ karar: k, soru, yazTuru, adlariGizle, mesajlar: mesaj, baglam: belge, belgeler: okunacak, dosyaNo: dosya?.kayitNo, sablon, kaynaklar: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
+      const istek = istekKur({ depo: onayDeposu(oturum.magaza), bugun: bugun(simdi), karar: k, soru, yazTuru, adlariGizle, mesajlar: mesaj, baglam: belge, belgeler: okunacak, dosyaNo: dosya?.kayitNo, sablon, kaynaklar: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
       const kes = new AbortController();
       durdurucu.current = kes;
       let toplanan = "";
@@ -371,7 +372,7 @@ export function AsistanKonusma({
               ...(burada?.acilabilir ? { onAc: () => {
                 const id = uretilen.current.get(m);
                 if (id && taslakBul(id) && onTaslakAc) { onTaslakAc(id); return; }
-                const hazir = belgeAcHazirla(m.metin, burada);
+                const hazir = belgeAcHazirla(m.metin, burada, onayliKurallar(onayDeposu(oturum.magaza)));
                 const yeni = onBelgeAc(burada.baslik, hazir.metin);
                 if (yeni) { uretilen.current.set(m, yeni); void hazir.sonra(yeni, oturum.islem, { simdi: bugun(simdi), ...(dosya ? { dosyaNo: dosya.kayitNo } : {}) }); }
               } } : {}),

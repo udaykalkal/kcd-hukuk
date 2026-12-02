@@ -1,4 +1,5 @@
 import { belgeKontrolu, surumleriSuz, type KontrolDosyasi, type KontrolTuru } from "../../../alan/belge/sorgular";
+import type { KontrolKurali } from "../../../alan/hukuk/kontrolKurallari";
 import { bulguSatiri } from "./bulguMetni";
 
 /** The kinds of finding that make a rewritten version unfit to show: a fact, a decision number, an admit / deny flip, the client's side turned round. */
@@ -16,7 +17,7 @@ export interface KontrolluSurum {
  * are still refused by the engine's own name check. A statute citation (`mevzuat`) keeps the version and travels with it as a calm
  * note: the rewrite is the lawyer's to read, the citation is the lawyer's to verify.
  */
-export function surumleriKontrolEt(surumler: readonly string[], kaynaklar: readonly string[], dosya?: KontrolDosyasi): { kalan: KontrolluSurum[]; reddedilen: { metin: string; uydurma: string[] }[] } {
+export function surumleriKontrolEt(surumler: readonly string[], kaynaklar: readonly string[], dosya?: KontrolDosyasi, kurallar?: readonly KontrolKurali[]): { kalan: KontrolluSurum[]; reddedilen: { metin: string; uydurma: string[] }[] } {
   const kalan: KontrolluSurum[] = [];
   const reddedilen: { metin: string; uydurma: string[] }[] = [];
   for (const metin of surumler) {
@@ -24,6 +25,7 @@ export function surumleriKontrolEt(surumler: readonly string[], kaynaklar: reado
       kaynaklar: kaynaklar.length ? kaynaklar.map((m, i) => ({ ad: `kaynak ${i + 1}`, metin: m })) : [{ ad: "", metin: "" }],
       verilenKararlar: kaynaklar,
       ...(dosya ? { dosya } : {}),
+      ...(kurallar ? { kurallar } : {}),
     });
     const sert = r.bulgular.filter((b) => SURUM_REDDEDEN.includes(b.tur) && b.seviye !== "bilgi");
     // the engine's own guard also names invented persons and figures in its own form

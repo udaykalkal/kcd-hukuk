@@ -3,6 +3,7 @@ import type { MesajEk } from "../belge/sohbetDurum";
 import { dogrulanacakKur } from "../belge/dogrulanacak";
 import { taslakBul, taslakYaz } from "../belge/taslakDurum";
 import { kagitDosyasi } from "../belge/kagitDosya";
+import type { KontrolKurali } from "../../../alan/hukuk/kontrolKurallari";
 import type { Oturum } from "../../../oturum/oturum";
 
 /**
@@ -12,8 +13,8 @@ import type { Oturum } from "../../../oturum/oturum";
  * same way. The findings stay beside the draft (shown, never blocking, never corrected) and a template's pattern (`kalip`) is put
  * on the draft so "Şablona uygun" stays live in the editor.
  */
-export function belgeAcHazirla(metin: string, ek: Pick<MesajEk, "baslik" | "kontrol" | "sablon">): { metin: string; sonra: (taslakId: string, islem: Pick<Oturum, "belgeMetni">, baglam: { simdi: string; dosyaNo?: string }) => Promise<void> } {
-  const kontrol: Pick<KontrolSonucu, "temizMetin" | "kontrolNotlari" | "bulgular"> = ek.kontrol ?? belgeKontrolu(metin, { kaynaklar: [{ ad: "Avukatın sorusu", metin: ek.baslik }] });
+export function belgeAcHazirla(metin: string, ek: Pick<MesajEk, "baslik" | "kontrol" | "sablon">, kurallar?: readonly KontrolKurali[]): { metin: string; sonra: (taslakId: string, islem: Pick<Oturum, "belgeMetni">, baglam: { simdi: string; dosyaNo?: string }) => Promise<void> } {
+  const kontrol: Pick<KontrolSonucu, "temizMetin" | "kontrolNotlari" | "bulgular"> = ek.kontrol ?? belgeKontrolu(metin, { kaynaklar: [{ ad: "Avukatın sorusu", metin: ek.baslik }], ...(kurallar ? { kurallar } : {}) });
   return {
     metin: kontrol.temizMetin,
     async sonra(taslakId, islem, baglam) {
