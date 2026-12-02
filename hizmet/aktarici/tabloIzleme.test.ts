@@ -16,10 +16,10 @@ describe("every official table is named as watched or manual", () => {
     expect(k.kaynak === null || /^[a-z0-9-]+$/.test(k.kaynak)).toBe(true);
     expect(k.ne.length).toBeGreaterThan(5);
   });
-  it("three states, counted: figures proposed 13, announced by the gazette index 11, manual 13", () => {
+  it("three states, counted: figures proposed 13, announced by the gazette index 12, manual 12", () => {
     const hepsi = Object.values(TABLO_IZLEME) as { durum: string }[];
     const say = (d: string) => hepsi.filter((x) => x.durum === d).length;
-    expect([say("izleniyor"), say("ilan"), say("elle")]).toEqual([13, 11, 13]);
+    expect([say("izleniyor"), say("ilan"), say("elle")]).toEqual([13, 12, 12]);
     expect(hepsi.length).toBe(RESMI_TABLOLAR.length);
   });
   it("every table of a tariff family the gazette index announces is announced or proposed, none is manual", () => {
