@@ -3,6 +3,11 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.19.1 (02.12.2026)
+
+- Düzeltme: Asistan kutusuna “/” yazınca açılan liste kesiliyor, kutunun üstüne biniyor ya da hiç görünmüyordu; ayrıca ＋ ile açılandan farklı, eski iki satırlı listeydi. Artık “/” ve ＋ aynı tek listeyi açar; yazdıkça süzülür; liste kutunun üstünde (yer yoksa altında) açılır, pencereden taşmaz, kendi içinde kayar. Dosya panelinde, Asistan sayfasında ve belge penceresinde aynıdır.
+- Teknik: yalnız ekran (liste kendi katmanında çizilir); sunucu ve veri değişmedi. Geri dönüş: 2.19 (00197).
+
 ## 2.19 (02.12.2026)
 
 - Yeni: Asistan her yerde yalnız bir kutudur. İki denetim vardır (＋ ve gönder); ＋ ya da “/” tek bir liste açar: Belge ekle, sonra dosyaya en uygun görev başta olmak üzere görevler. Dilekçe türü ve şablon aynı listenin içinde seçilir; seçim kutuda tek bir bilgi olarak durur (“Cevap dilekçesi · şablon · 8 belge”, Değiştir ve ×). Okunacak belgeler bu bilgiye dokununca görülür ve çıkarılabilir; gönderilmeden hiçbir şey okunmaz. Asistan sayfası aynı kutudur, ortada.

@@ -301,3 +301,10 @@
 .as-main.as-main { max-width: 680px; }
 .as-msgs:has(> .as-start) { display: flex; flex-direction: column; justify-content: center; }
 .as3-hello.as-start.as-start { max-width: 680px; width: 100%; margin: 0 auto; padding-top: 0; padding-bottom: 0; }
+
+/* the ONE list of the assistant's box (＋ or a typed "/"): drawn in a layer of its own, as wide as the box, scrolling inside itself */
+.bst-katman { position: fixed; z-index: 80; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-1); margin: 0; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-overlay); }
+.bst-katman .bst-oge { flex: none; }
+.bst-katman .bst-oge.on { background: var(--hover); }
+.bst-katman .bst-oge-alt { color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); white-space: nowrap; }
+.bst-katman.bst-sayfa { border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: var(--s-4); }

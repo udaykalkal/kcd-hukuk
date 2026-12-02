@@ -780,6 +780,54 @@ YOLCULUKLAR.push({
   },
 });
 
+YOLCULUKLAR.push({
+  ad: "2.19.1: asistan listesi (＋ ve yazılan /) kesilmez, kutunun üstüne binmez, pencereden taşmaz (1280×720, 1440×900, 390; dosya paneli ve Asistan sayfası)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model");
+    await baglanVeKisi(sayfa);
+    for (const [en, boy] of [[1280, 720], [1440, 900], [390, 844]]) {
+      await sayfa.setViewportSize({ width: en, height: boy });
+      for (const hash of ["#dosyalar?k=D-0007", "#asistan"]) {
+        for (const yol of ["slash", "arti"]) {
+          await sayfa.evaluate((h) => { location.hash = h; }, hash);
+          await sayfa.waitForTimeout(300);
+          const kutu = sayfa.getByLabel("Asistana yazın");
+          if (!(await kutu.isVisible().catch(() => false))) await sayfa.locator(".dyh-araclar").getByRole("button", { name: "Asistan" }).first().click().catch(() => undefined);
+          await kutu.waitFor();
+          if (yol === "slash") {
+            await kutu.click();
+            await sayfa.keyboard.type("/");
+          } else {
+            await sayfa.getByRole("button", { name: "Kaynak ekle" }).click();
+          }
+          const liste = sayfa.getByRole("menu", { name: "Kaynak ekle" });
+          await liste.waitFor();
+          await sayfa.waitForTimeout(250);
+          const ad = `${hash} ${en}×${boy} ${yol}`;
+          const o = await sayfa.evaluate(() => {
+            const dik = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+            const l = document.querySelector(".bst-katman");
+            const lr = dik(l);
+            const kutular = [document.querySelector("textarea.bst-yazi"), document.querySelector(".bst-dugme"), document.querySelector(".bst-denetim .send")].filter(Boolean).map(dik);
+            const ogeler = [...l.querySelectorAll('[role="menuitem"]')].filter((e) => { const r = dik(e); return r.b > lr.t + 1 && r.t < lr.b - 1; });
+            const uc = [ogeler[0], ogeler[ogeler.length - 1]].filter(Boolean);
+            const kesik = uc.filter((e) => { const r = dik(e); const x = (r.l + r.r) / 2; const y = Math.min(Math.max((r.t + r.b) / 2, lr.t + 2), lr.b - 2); return !document.elementsFromPoint(x, y).some((n) => n === e || e.contains(n)); }).length;
+            const kesisir = kutular.filter((k) => lr.l < k.r && lr.r > k.l && lr.t < k.b && lr.b > k.t).length;
+            return { lr, kutular: kutular.length, kesisir, kesik, ogeSayisi: ogeler.length, vw: window.innerWidth, vh: window.innerHeight, sayfa: l.classList.contains("bst-sayfa") };
+          });
+          bekle(o.ogeSayisi > 0, `${ad}: listede görünen satır yok`);
+          bekle(o.lr.t >= -1 && o.lr.b <= o.vh + 1 && o.lr.l >= -1 && o.lr.r <= o.vw + 1, `${ad}: liste pencereden taşıyor ${JSON.stringify(o.lr)}`);
+          bekle(o.kesik === 0, `${ad}: listenin satırı bir üst kutu tarafından kesiliyor`);
+          if (!o.sayfa) bekle(o.kesisir === 0, `${ad}: liste kutunun metnine ya da düğmelerine biniyor`);
+          await sayfa.keyboard.press("Escape");
+        }
+      }
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 async function main() {
   if (!existsSync(join(KOK, "index.html"))) {
     console.error("dist-sahte/index.html yok: önce `vite build --mode sahte --outDir dist-sahte`");

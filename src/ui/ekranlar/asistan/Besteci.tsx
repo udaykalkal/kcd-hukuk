@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { TurIs } from "../../../alan/asistan/sorgular";
 import { Ikon } from "../../app/Ikon";
+import { GorevKatmani } from "./GorevKatmani";
 import type { BilgisayardanEk } from "./BilgisayardanEk";
 import { KOMUTLAR, isAdi, komutAra, komutSuz, komutuCikar, yerTutucu, type Komut, type KomutKimligi } from "./komutlar";
 
@@ -82,11 +83,11 @@ export function Besteci(p: BesteciProps) {
   const kutu = useRef<HTMLTextAreaElement>(null);
   const girdi = useRef<HTMLInputElement>(null);
   const kok = useRef<HTMLDivElement>(null);
+  const [kutuKok, setKutuKok] = useState<HTMLDivElement | null>(null);
   const [imlec, setImlec] = useState(0);
   const [sustu, setSustu] = useState(false);
   const [odakIndeks, setOdakIndeks] = useState(0);
   const [kaynakAcik, setKaynakAcik] = useState(false);
-  const [listeZorla, setListeZorla] = useState(false);
   const [dahaFazla, setDahaFazla] = useState(false);
   // the level of the ＋ list: the main list, or one step of a task's own choices (kind → start → template; report kind)
   const [seviye, setSeviye] = useState<"ana" | "tur" | "baslangic" | "sablon" | "rapor">("ana");
@@ -96,10 +97,10 @@ export function Besteci(p: BesteciProps) {
   const anahtar = !sustu ? komutAra(p.yazi, Math.min(imlec, p.yazi.length)) : null;
   const sorgu = anahtar?.sorgu ?? "";
   const kullanilabilir = KOMUTLAR.filter((k) => p.komutlar.includes(k.kimlik));
-  const liste = anahtar || listeZorla ? komutSuz(kullanilabilir, sorgu) : [];
-  const listeAcik = liste.length > 0 && (anahtar !== null || listeZorla) && !p.kapali;
-
-  useEffect(() => { setOdakIndeks(0); }, [sorgu, listeAcik]);
+  // ONE list for both ways of opening: ＋, or a typed "/" at the start of a word (more letters filter its tasks)
+  const slashAcik = anahtar !== null && !p.kapali && (sorgu === "" || komutSuz(kullanilabilir, sorgu).length > 0);
+  const menuAcik = kaynakAcik || slashAcik;
+  const filtre = slashAcik && !kaynakAcik ? sorgu : "";
 
   useEffect(() => {
     if (p.odak === 0) return;
@@ -113,40 +114,32 @@ export function Besteci(p: BesteciProps) {
 
   // a menu closes when the lawyer presses outside it
   useEffect(() => {
-    if (!kaynakAcik && !listeAcik) return;
+    if (!menuAcik) return;
     const disarida = (e: MouseEvent) => {
-      if (kok.current && !kok.current.contains(e.target as Node)) { setKaynakAcik(false); setSeviye("ana"); setListeZorla(false); setSustu(true); }
+      const hedef = e.target as Element;
+      if (kok.current && !kok.current.contains(hedef) && !hedef.closest?.(".bst-katman")) { setKaynakAcik(false); setSeviye("ana"); setSustu(true); }
     };
     document.addEventListener("mousedown", disarida);
     return () => document.removeEventListener("mousedown", disarida);
-  }, [kaynakAcik, listeAcik]);
+  }, [menuAcik]);
 
-  function sec(k: Komut) {
-    const bas = anahtar?.bas ?? imlec;
-    const son = anahtar?.son ?? imlec;
-    const yeni = komutuCikar(p.yazi, bas, son);
-    setListeZorla(false);
-    setSustu(false);
-    if (k.kimlik === "model" || k.kimlik === "maskele" || k.kimlik === "yeni") {
-      p.onYazi(yeni);
-      p.onAyarKomutu(k.kimlik);
-    } else {
-      p.onYazi(yeni);
-      p.onIs(k.kimlik);
-    }
-    const konum = Math.min(bas, yeni.length);
+  /** The typed slash word leaves the text when a line is chosen (the rest of the text stays as typed). */
+  function slashiTemizle() {
+    if (!anahtar) return;
+    const yeni = komutuCikar(p.yazi, anahtar.bas, anahtar.son);
+    p.onYazi(yeni);
+    const konum = Math.min(anahtar.bas, yeni.length);
     setImlec(konum);
     requestAnimationFrame(() => { kutu.current?.focus(); kutu.current?.setSelectionRange(konum, konum); });
   }
 
   function tus(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (listeAcik) {
-      if (e.key === "ArrowDown") { e.preventDefault(); setOdakIndeks((i) => (i + 1) % liste.length); return; }
-      if (e.key === "ArrowUp") { e.preventDefault(); setOdakIndeks((i) => (i - 1 + liste.length) % liste.length); return; }
-      if ((e.key === "Enter" || e.key === "Tab") && !e.nativeEvent.isComposing) { e.preventDefault(); const k = liste[odakIndeks]; if (k) sec(k); return; }
-      if (e.key === "Escape") { e.preventDefault(); setSustu(true); setListeZorla(false); return; }
+    if (slashAcik && seviye === "ana" && anaOgeler.length > 0) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setOdakIndeks((i) => (i + 1) % anaOgeler.length); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); setOdakIndeks((i) => (i - 1 + anaOgeler.length) % anaOgeler.length); return; }
+      if ((e.key === "Enter" || e.key === "Tab") && !e.nativeEvent.isComposing) { e.preventDefault(); anaOgeler[Math.min(odakIndeks, anaOgeler.length - 1)]?.calistir(); return; }
     }
-    if (e.key === "Escape" && kaynakAcik) { setKaynakAcik(false); return; }
+    if (e.key === "Escape" && menuAcik) { e.preventDefault(); setSustu(true); setKaynakAcik(false); setSeviye("ana"); return; }
     // Enter sends, Shift+Enter starts a new line; an Enter that only finishes composing a letter is left alone
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
@@ -169,14 +162,19 @@ export function Besteci(p: BesteciProps) {
     setKaynakAcik(false);
     setDahaFazla(false);
     setSeviye("ana");
+    setSustu(true);
     requestAnimationFrame(() => kutu.current?.focus());
   }
   function gorevSec(k: Komut) {
+    // a typed command only sets the job (its kind / template are chosen later with "Değiştir"); the ＋ list goes one level down
+    const yazilanKomut = !kaynakAcik;
+    slashiTemizle();
+    setSustu(false);
     if (k.kimlik === "model" || k.kimlik === "maskele" || k.kimlik === "yeni") { p.onAyarKomutu(k.kimlik); menuKapat(); return; }
     p.onIs(k.kimlik);
     // a task with choices of its own goes on one level down; the list closes after the last choice
-    if (k.kimlik === "dilekce") { setSeviye("tur"); return; }
-    if (k.kimlik === "rapor") { setSeviye("rapor"); return; }
+    if (!yazilanKomut && k.kimlik === "dilekce") { setSeviye("tur"); return; }
+    if (!yazilanKomut && k.kimlik === "rapor") { setSeviye("rapor"); return; }
     menuKapat();
   }
   function degistir() {
@@ -191,18 +189,25 @@ export function Besteci(p: BesteciProps) {
   );
 
   const m = p.kaynakMenusu;
-  const kaynakSatiri = (ad: string, alt: string | undefined, calistir: () => void) => (
-    <button type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => { setKaynakAcik(false); setSeviye("ana"); calistir(); }}>
-      <span>{ad}</span>{alt ? <span className="bst-oge-alt">{alt}</span> : null}
-    </button>
-  );
+  type Oge = { anahtar: string; ad: string; sag: string; tur: "kaynak" | "gorev" | "daha"; calistir: () => void };
+  const kaynakGit = (f: () => void) => () => { slashiTemizle(); setKaynakAcik(false); setSeviye("ana"); f(); };
+  const kaynakOgeleri: Oge[] = filtre !== "" ? [] : [
+    ...(m.dosyadanSec ? [{ anahtar: "k-dosya", ad: m.dosyadanSecAd ?? "Dosyadan seç", sag: "", tur: "kaynak" as const, calistir: kaynakGit(m.dosyadanSec) }] : []),
+    ...(m.bilgisayardanEkle ? [{ anahtar: "k-bilgisayar", ad: "Bilgisayardan ekle", sag: "", tur: "kaynak" as const, calistir: kaynakGit(() => girdi.current?.click()) }] : []),
+    ...(m.ictihatEkle ? [{ anahtar: "k-ictihat", ad: "İçtihat ekle", sag: "", tur: "kaynak" as const, calistir: kaynakGit(m.ictihatEkle) }] : []),
+  ];
+  const gorevOgeleri: Oge[] = (filtre !== "" ? komutSuz(kullanilabilir, filtre).map((k) => ({ k, neden: "" })) : gorunenGorev).map(({ k, neden }) => ({ anahtar: k.kimlik, ad: k.baslik, sag: neden || `/${k.ad}`, tur: "gorev" as const, calistir: () => gorevSec(k) }));
+  const dahaOgesi: Oge[] = filtre === "" && !dahaFazla && gorevler.length > 5 ? [{ anahtar: "daha", ad: "Diğer görevler ›", sag: "", tur: "daha", calistir: () => setDahaFazla(true) }] : [];
+  const anaOgeler: Oge[] = [...kaynakOgeleri, ...gorevOgeleri, ...dahaOgesi];
+  const ilkGorev = Math.max(0, anaOgeler.findIndex((o) => o.tur === "gorev"));
+  useEffect(() => { setOdakIndeks(ilkGorev); }, [filtre, menuAcik, seviye, dahaFazla, ilkGorev]);
 
   return (
     <div className="bst-kok" ref={kok}>
       {p.baglam ? <div className="bst-baglam">{p.baglam}</div> : null}
       {p.oneri}
       {p.niyet ? <button type="button" className="btn ghost sm bst-niyet" onClick={p.niyet.sec}>Öneri: {p.niyet.etiket} olarak çalıştır</button> : null}
-      <div className="bst-kutu">
+      <div className="bst-kutu" ref={setKutuKok}>
         {p.panel ? (
           <div className="bst-panel">
             {p.panel}
@@ -244,24 +249,13 @@ export function Besteci(p: BesteciProps) {
           placeholder={p.kapali && !p.gonderiliyor ? "Bu açılışta soru gitmez" : yerTutucu(p.is)}
           value={p.yazi}
           disabled={p.kapali}
-          onChange={(e) => { p.onYazi(e.target.value); setImlec(e.target.selectionStart); setSustu(false); setListeZorla(false); }}
+          onChange={(e) => { p.onYazi(e.target.value); setImlec(e.target.selectionStart); setSustu(false); if (kaynakAcik) { setKaynakAcik(false); setSeviye("ana"); } }}
           onSelect={(e) => setImlec(e.currentTarget.selectionStart)}
           onKeyDown={tus}
           onPaste={yapistir}
         />
-        {listeAcik ? (
-          <ul className="bst-komutlar" role="listbox" aria-label="Görevler">
-            {liste.map((k, i) => (
-              <li key={k.kimlik} role="option" aria-selected={i === odakIndeks} className={i === odakIndeks ? "bst-komut on" : "bst-komut"} onMouseDown={(e) => { e.preventDefault(); sec(k); }} onMouseEnter={() => setOdakIndeks(i)}>
-                <span className="bst-komut-ad">{k.baslik}</span>
-                <span className="bst-komut-yaz">/{k.ad}</span>
-                <span className="bst-komut-alt">{k.aciklama}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {kaynakAcik ? (
-          <div className="bst-menu" role="menu" aria-label="Kaynak ekle">
+        {menuAcik ? (
+          <GorevKatmani ankraj={kutuKok} adi="Kaynak ekle" odakSira={odakIndeks}>
             {seviye === "tur" ? (
               <>
                 {geri("ana")}
@@ -291,24 +285,23 @@ export function Besteci(p: BesteciProps) {
                 {p.raporlar.map((r) => seviyeSatiri(r, () => { p.onRapor(r); menuKapat(); }, p.rapor === r))}
               </>
             ) : (
-              <>
-                {m.dosyadanSec ? kaynakSatiri(m.dosyadanSecAd ?? "Dosyadan seç", undefined, m.dosyadanSec) : null}
-                {m.bilgisayardanEkle ? kaynakSatiri("Bilgisayardan ekle", undefined, () => girdi.current?.click()) : null}
-                {m.ictihatEkle ? kaynakSatiri("İçtihat ekle", undefined, m.ictihatEkle) : null}
-                {gorevler.length > 0 ? <hr className="bst-ayrac" /> : null}
-                {gorunenGorev.map(({ k, neden }) => (
-                  <button key={k.kimlik} type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => gorevSec(k)}>
-                    <span>{k.baslik}</span>{neden ? <span className="bst-oge-alt">{neden}</span> : null}
-                  </button>
-                ))}
-                {!dahaFazla && gorevler.length > 5 ? <button type="button" role="menuitem" className="btn ghost bst-oge" onClick={() => setDahaFazla(true)}><span>Diğer görevler ›</span></button> : null}
-              </>
+              anaOgeler.map((o, i) => {
+                const secili = slashAcik && !kaynakAcik && i === odakIndeks;
+                return (
+                  <Fragment key={o.anahtar}>
+                    {o.tur === "gorev" && i > 0 && anaOgeler[i - 1]?.tur === "kaynak" ? <hr className="bst-ayrac" /> : null}
+                    <button type="button" role="menuitem" data-secili={secili ? "true" : "false"} className={`btn ghost bst-oge${secili ? " on" : ""}`} onClick={o.calistir} onMouseEnter={() => setOdakIndeks(i)}>
+                      <span>{o.ad}</span>{o.sag ? <span className="bst-oge-alt">{o.sag}</span> : null}
+                    </button>
+                  </Fragment>
+                );
+              })
             )}
-          </div>
+          </GorevKatmani>
         ) : null}
         <input ref={girdi} type="file" multiple hidden accept=".docx,.udf,.pdf,.txt" aria-label="Bilgisayardan belge ekle" onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) void p.ek.al(l); }} />
         <div className="bst-denetim" role="group" aria-label="Yazma denetimleri">
-          <button type="button" className="btn ghost icon bst-dugme" aria-label="Kaynak ekle" aria-haspopup="menu" aria-expanded={kaynakAcik} disabled={p.kapali || (!m.dosyadanSec && !m.bilgisayardanEkle && !m.ictihatEkle && gorevler.length === 0)} onClick={() => { setListeZorla(false); setSustu(true); setKaynakAcik(!kaynakAcik); }}><Ikon ad="plus" /></button>
+          <button type="button" className="btn ghost icon bst-dugme" aria-label="Kaynak ekle" aria-haspopup="menu" aria-expanded={kaynakAcik} disabled={p.kapali || (!m.dosyadanSec && !m.bilgisayardanEkle && !m.ictihatEkle && gorevler.length === 0)} onClick={() => { setSustu(true); setSeviye("ana"); setKaynakAcik(!kaynakAcik); }}><Ikon ad="plus" /></button>
           <span className="bst-ihtiyac" role="status">
             {p.eksik ? (
               <>
