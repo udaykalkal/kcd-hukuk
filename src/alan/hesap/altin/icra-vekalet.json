@@ -2,7 +2,8 @@
   "id": "icra-vekalet",
   "girdi": {
     "alanlar": {
-      "takip": "100.000,00"
+      "takip": "100.000,00",
+      "tamam": "2025-06-10"
     },
     "listeler": {}
   },
@@ -31,7 +32,8 @@
       ],
       "dayanak": [
         "AAÜT maktu tutarları · güncel olarak işaretli 01.11.2026",
-        "AAÜT nispi dilimleri · güncel olarak işaretli 01.11.2026"
+        "AAÜT nispi dilimleri · güncel olarak işaretli 01.11.2026",
+        "Tarife günü: 10.06.2025 (hukuki yardımın tamamlandığı gün; Avukatlık K. m.168/son, AAÜT m.21)"
       ],
       "uyarilar": [
         "Tarife asgaridir; hâkim işin önemine göre ücreti artırabilir (AAÜT m. 3)."

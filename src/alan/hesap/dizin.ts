@@ -8,6 +8,7 @@ import { damgaVergisi, giderAvansi, kamuGecikmeZammi, tanikUcreti, type DamgaTur
 import { kismiOdemeliFaiz } from "./usul/faizKismi";
 import { harc, HARC_TURLERI, type HarcTuru } from "./usul/harc";
 import { FAIZ_TURLERI, oranSec, oranSecimiMi, type FaizTuru } from "./usul/oranSec";
+import { okumaGunlu, tarifeGunuMetni, vekaletTarifeGunu } from "./vekaletGunu";
 import { AAUT_DILIM, AAUT_MAKTU, ARB_DILIM, ARB_TURLERI, DAMGA, GIDER, HARC, HARC_MAHKEMELERI, ICRA_HARC, KAMU_GECIKME, MAKTU_YERLER, TANIK, type ArbTuru, type HarcMahkeme } from "./usul/tablolar";
 import { arabuluculukDilimli, icraVekaletUcreti, vekaletUcreti, type Yer } from "./usul/vekalet";
 import type { Kurus } from "../../cekirdek/para";
@@ -262,7 +263,10 @@ const icraDosya: HesapModulu = {
     { ad: "takip", etiket: "Takip günü", tur: "tarih" },
     { ad: "hesap", etiket: "Hesap günü", tur: "tarih", not: "Boşsa bugün" },
     { ad: "masraf", etiket: "İcra masrafları", tur: "para" },
-    { ad: "vekalet", etiket: "İcra vekâlet ücreti", tur: "para", not: "İcra vekâlet ücreti hesabından alınabilir" },
+    { ad: "vekalet", etiket: "İcra vekâlet ücreti", tur: "para", not: "Boş bırakırsanız sonuçta “Tarifeye göre hesapla” önerisi çıkar" },
+    { ad: "vekaletTarife", etiket: "İcra vekâlet ücretini tarifeye göre hesapla", tur: "onay", gorunur: (a) => (a.vekalet ?? "").trim() === "", not: "Yazdığınız vekâlet ücreti her zaman önceliklidir" },
+    { ad: "tamam", etiket: "Hukuki yardımın tamamlandığı gün", tur: "tarih", gorunur: (a) => a.vekaletTarife === "evet" && (a.vekalet ?? "").trim() === "", not: "Boşsa hesap günü; tarife o günün tarifesidir (Avukatlık K. m.168/son)" },
+    { ad: "odendiSure", etiket: "Borç ödeme süresinde ödendi", tur: "onay", gorunur: (a) => a.vekaletTarife === "evet" && (a.vekalet ?? "").trim() === "" },
     { ad: "acilis", etiket: "Başvurma harcı masrafa eklensin, peşin harç gösterilsin", tur: "onay" },
     { ad: "evre", etiket: "Kalan borç şu evrede ödenirse", tur: "secim", secenekler: evreSecenek, varsayilan: "once" },
   ],
@@ -284,6 +288,7 @@ const icraDosya: HesapModulu = {
     const elle = o.yuzde("oran", "Yıllık oranı");
     const masraf = o.para("masraf", "Masrafı", true);
     const vekalet = o.para("vekalet", "Vekâlet ücretini", true);
+    const tamam = o.gun("tamam", "Hukuki yardımın tamamlandığı günü");
     const tahsilat = o.satirlar("tahsilat").map((s) => ({ gun: o.hucre.gun(s[0], "Tahsilat tarihini"), tutar: o.hucre.para(s[1], "Tahsilat tutarını"), evre: evreOku(s[2]) }));
     const h = o.hata();
     if (h) return h;
@@ -299,6 +304,10 @@ const icraDosya: HesapModulu = {
         hesapGunu: hesap ?? bugun,
         masraf,
         vekalet,
+        vekaletTarifeden: o.onay("vekaletTarife"),
+        vekaletSuredeOdendi: o.onay("odendiSure"),
+        vekaletTarifeGunu: vekaletTarifeGunu(tamam, hesap ?? bugun),
+        vekaletOkuma: okumaGunlu(okuma, vekaletTarifeGunu(tamam, hesap ?? bugun).gun),
         acilisHarci: o.onay("acilis"),
         tahsilatlar: tahsilat.map((t): Tahsilat => ({ gun: t.gun ?? "", tutar: t.tutar ?? (0 as Kurus), evre: t.evre })),
         bugunEvre: evreOku(o.metin("evre")),
@@ -317,12 +326,18 @@ const icraVekalet: HesapModulu = {
   alanlar: [
     { ad: "takip", etiket: "Takip miktarı", tur: "para" },
     { ad: "odendi", etiket: "Borç ödeme süresinde ödendi", tur: "onay" },
+    { ad: "tamam", etiket: "Hukuki yardımın tamamlandığı gün", tur: "tarih", not: "Boşsa hesap günü; tarife o günün tarifesidir (Avukatlık K. m.168/son)" },
   ],
   tablolar: [AAUT_MAKTU, AAUT_DILIM],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
     const takip = o.para("takip", "Takip miktarını");
-    return o.hata() ?? icraVekaletUcreti(takip, o.onay("odendi"), okuma, yilDe(bugun));
+    const tamam = o.gun("tamam", "Hukuki yardımın tamamlandığı günü");
+    const tg = vekaletTarifeGunu(tamam, bugun);
+    const h = o.hata();
+    if (h) return h;
+    const d = icraVekaletUcreti(takip, o.onay("odendi"), okumaGunlu(okuma, tg.gun), yilDe(bugun));
+    return d.ok ? { ok: true, cikti: { ...d.cikti, dayanak: [...d.cikti.dayanak, tarifeGunuMetni(tg)] } } : d;
   },
 };
 

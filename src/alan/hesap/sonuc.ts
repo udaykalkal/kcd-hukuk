@@ -1,6 +1,7 @@
 import type { Kurus } from "../../cekirdek/para";
 import type { HesapOkuma } from "../hukuk/hesapDonemi";
 import { hesapYurut, type HesapGirdisi, type YurutSonuc } from "./hesapYurut";
+import type { HesapOnerisi } from "./ortak";
 import type { HesapOkumaci } from "./tabloOkumaci";
 
 /**
@@ -46,6 +47,8 @@ export interface HesapSonucu {
   uyarilar: string[];
   /** Every table the calculation read, with the period that answered. */
   okumalar: HesapOkuma[];
+  /** An offer instead of a figure (D-4): pressing it sets the field and the calculation runs again. Nothing changes by itself. */
+  oneriler?: HesapOnerisi[];
 }
 
 /** The calculation cannot give a figure: it is waiting for typing (`bekle`), a table is not entered (`eksikTablo`), or it says why. */
@@ -126,6 +129,7 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
       dayanak: [...c.dayanak],
       uyarilar: [...c.uyarilar],
       okumalar,
+      ...(c.oneriler?.length ? { oneriler: [...c.oneriler] } : {}),
     };
   }
   const s = y.sonuc;
