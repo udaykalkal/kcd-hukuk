@@ -1,0 +1,11 @@
+{
+  "_not": "Shared sample keys (20-S-03): the page's `oneriAnahtari` (src/servis/resmiOran.ts) and the relay's `oneriAnahtari` (hizmet/aktarici/resmiOran.mjs) must give exactly these strings. Written by hand, not produced by either function.",
+  "ornekler": [
+    { "ad": "plain rate", "oneri": { "tablo": "yasal-faiz", "a": "2026-07-01", "b": 37.5, "kaynak": "TCMB" }, "anahtar": "yasal-faiz|2026-07-01|37.5" },
+    { "ad": "whole-number index", "oneri": { "tablo": "tufe", "a": "2026-10-01", "b": 3150, "kaynak": "TCMB EVDS · TP.FG.J0" }, "anahtar": "tufe|2026-10-01|3150" },
+    { "ad": "income tax field", "oneri": { "tablo": "gelir-vergisi", "alan": "1. dilim üst sınırı", "a": "2027-01-01", "b": 158000, "kaynak": "GİB · https://x.gov.tr/a.pdf · abc" }, "anahtar": "gelir-vergisi|2027-01-01|158000|1. dilim üst sınırı|GİB · https://x.gov.tr/a.pdf · abc" },
+    { "ad": "minimum wage period", "oneri": { "tablo": "asgari-ucret", "a": "2026-07-01", "bitis": "2026-12-31", "b": 28075.5, "alinti": "28.075,50", "kaynak": "ÇSGB" }, "anahtar": "asgari-ucret|2026-07-01|28075.5|2026-12-31|ÇSGB|28.075,50" },
+    { "ad": "a different day is a different key", "oneri": { "tablo": "yasal-faiz", "a": "2027-01-01", "b": 37.5, "kaynak": "TCMB" }, "anahtar": "yasal-faiz|2027-01-01|37.5" },
+    { "ad": "field with a period", "oneri": { "tablo": "x", "alan": "f", "a": "2027-01-01", "bitis": "2027-12-31", "b": 1, "alinti": "q", "kaynak": "k" }, "anahtar": "x|2027-01-01|1|f|k|2027-12-31|k|q" }
+  ]
+}

@@ -13,7 +13,7 @@ import { DAYANAKLAR } from "./hesapDayanaklari.mjs";
 const SIR = "deneme-sirri";
 const ORIGIN = "http://localhost:0";
 const cerez = (eposta) => ({ cookie: `kcd_o=${oturumImzala(SIR, eposta, Date.now() + 60_000)}`, origin: ORIGIN, "content-type": "application/json" });
-const KIDEM = DAYANAKLAR.find((d) => d.tablo === "belge-kidem-2026");
+const KIDEM = DAYANAKLAR.find((d) => d.tablo === "belge-kidem");
 const YIL = Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date()));
 const METIN = `Kıdem Tazminatı Tavanı (TL)
 01.01.${YIL - 1} - 30.06.${YIL - 1}   40.000,00
@@ -27,7 +27,7 @@ const PDF = Buffer.concat([
 
 const acik = [];
 after(() => { for (const s of acik) { s.closeAllConnections?.(); s.close(); } });
-async function kur(getir, yayinlar = { "belge-kidem-2026": { tablo: "belge-kidem-2026", ad: KIDEM.ad, adres: KIDEM.adres, gruplar: KIDEM.gruplar, kabul: "", surum: "x" } }) {
+async function kur(getir, yayinlar = { "belge-kidem": { tablo: "belge-kidem", ad: KIDEM.ad, adres: KIDEM.adres, gruplar: KIDEM.gruplar, kabul: "", surum: "x" } }) {
   const veri = mkdtempSync(join(tmpdir(), "oranaday-"));
   writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
@@ -44,7 +44,7 @@ test("17-S-03: the administrator gets the proposed rows of a source (C-4.6) with
   const getir = async (adres, init) => { gidenler.push(String(adres)); return String(adres) === KIDEM.adres ? new Response(PDF, { headers: { "content-type": "application/pdf" } }) : new Response("{}", { status: 404 }); };
   const a = await kur(getir);
   const oranOnce = readFileSync(join(a.veri, "oran.json"), "utf8");
-  const y = await cagir(a, "sahip@example.test", { tablo: "belge-kidem-2026" });
+  const y = await cagir(a, "sahip@example.test", { tablo: "belge-kidem" });
   assert.equal(y.status, 200);
   const satirlar = await y.json();
   assert.ok(Array.isArray(satirlar));
@@ -64,8 +64,8 @@ test("17-S-03: the proposal route is the administrator's POST only; the source m
   const gidenler = [];
   const getir = async (adres) => { gidenler.push(String(adres)); return new Response(PDF, { headers: { "content-type": "application/pdf" } }); };
   const a = await kur(getir);
-  assert.deepEqual([(await cagir(a, null, { tablo: "belge-kidem-2026" })).status], [401]);
-  const uye = await cagir(a, "uye@example.test", { tablo: "belge-kidem-2026" });
+  assert.deepEqual([(await cagir(a, null, { tablo: "belge-kidem" })).status], [401]);
+  const uye = await cagir(a, "uye@example.test", { tablo: "belge-kidem" });
   assert.deepEqual([uye.status, (await uye.json()).kod], [403, "yonetici_degil"]);
   assert.equal((await cagir(a, "sahip@example.test", {}, "GET")).status, 405);
   const bozuk = await cagir(a, "sahip@example.test", "{kirik");
@@ -79,14 +79,14 @@ test("17-S-03: the proposal route is the administrator's POST only; the source m
 });
 
 test("17-S-03: a source with no reader gives an empty list, and a page that cannot be read gives 502 ulasilamadi (never an invented row)", async () => {
-  const damga = DAYANAKLAR.find((d) => d.tablo === "belge-damga-2026");
+  const damga = DAYANAKLAR.find((d) => d.tablo === "belge-damga");
   const a = await kur(async () => new Response("bozuk", { headers: { "content-type": "application/pdf" } }), {
-    "belge-kidem-2026": { tablo: "belge-kidem-2026", adres: KIDEM.adres },
-    "belge-damga-2026": { tablo: "belge-damga-2026", adres: damga.adres },
+    "belge-kidem": { tablo: "belge-kidem", adres: KIDEM.adres },
+    "belge-damga": { tablo: "belge-damga", adres: damga.adres },
   });
-  const yok = await cagir(a, "sahip@example.test", { tablo: "belge-damga-2026" });
+  const yok = await cagir(a, "sahip@example.test", { tablo: "belge-damga" });
   assert.deepEqual([yok.status, await yok.json()], [200, []]);
-  const bozuk = await cagir(a, "sahip@example.test", { tablo: "belge-kidem-2026" });
+  const bozuk = await cagir(a, "sahip@example.test", { tablo: "belge-kidem" });
   assert.deepEqual([bozuk.status, (await bozuk.json()).kod], [502, "ulasilamadi"]);
   await a.kapat();
 });

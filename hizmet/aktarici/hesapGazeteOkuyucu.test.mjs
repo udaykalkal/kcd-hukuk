@@ -31,8 +31,8 @@ test("19-S-07 Arabuluculuk: the two minimum amounts of article 7 of the tariff, 
   const { metin } = ayir("rg-arabuluculuk.txt");
   const r = arabuluculukOnerileri(metin, ARB, 2026);
   assert.deepEqual(r.map((x) => [x.tablo, x.satir.a, x.satir.b]), [
-    ["arabuluculuk-dilim", "Anlaşma halinde asgari ücret", 9000],
-    ["arabuluculuk-dilim", "Anlaşma halinde asgari ücret · ticari ve ortaklığın giderilmesi", 13000],
+    ["arabuluculuk-dilim", "2026-01-01 – 2026-12-31 · Anlaşma halinde asgari ücret", 9000], // 20-S-04: dated row key (was the bare value name)
+    ["arabuluculuk-dilim", "2026-01-01 – 2026-12-31 · Anlaşma halinde asgari ücret · ticari ve ortaklığın giderilmesi", 13000],
   ]);
   for (const x of r) {
     assert.equal(x.kaynakAdresi, ARB);
@@ -94,20 +94,20 @@ test("19-S-07: through the proposal function: the notice is fetched ONCE from it
     cagrilar.push({ adres, init });
     return sayfalar[adres] ? new Response(sayfa(sayfalar[adres]), { status: 200 }) : new Response("", { status: 404 });
   };
-  const a = await metindenOneriler("belge-arabuluculuk-2026", getir, 2026);
+  const a = await metindenOneriler("belge-arabuluculuk", getir, 2026);
   assert.deepEqual([a.ok, a.satirlar.map((x) => x.satir.b)], [true, [9000, 13000]]);
-  const b = await metindenOneriler("belge-bilirkisi-2026", getir, 2026);
+  const b = await metindenOneriler("belge-bilirkisi", getir, 2026);
   assert.deepEqual([b.ok, b.satirlar.map((x) => x.satir.b)], [true, [5900]]);
   assert.deepEqual(cagrilar.map((c) => c.adres), [ARB, BIL], "one fetch each, from the gazette's own address");
   for (const c of cagrilar) assert.deepEqual(Object.keys(c.init).sort(), ["redirect", "signal"], "no header, no key, no account");
   // a page that cannot be had is "could not be reached", never an empty success
-  assert.deepEqual(await metindenOneriler("belge-bilirkisi-2026", async () => new Response("", { status: 503 }), 2026), { ok: false, kod: "ulasilamadi" });
-  assert.deepEqual(await metindenOneriler("belge-bilirkisi-2026", getir, 2027), { ok: true, satirlar: [] }, "next year's tariff is not this notice");
+  assert.deepEqual(await metindenOneriler("belge-bilirkisi", async () => new Response("", { status: 503 }), 2026), { ok: false, kod: "ulasilamadi" });
+  assert.deepEqual(await metindenOneriler("belge-bilirkisi", getir, 2027), { ok: true, satirlar: [] }, "next year's tariff is not this notice");
 });
 
 test("19-S-07: the families with no reader say so: nothing is proposed for them, and an unknown source is refused", async () => {
   const getir = async () => { throw new Error("no call may leave for a source without a reader"); };
-  for (const id of ["belge-veraset-2026", "belge-damga-2026", "belge-spk-kar-payi"]) {
+  for (const id of ["belge-veraset", "belge-damga", "belge-spk-kar-payi"]) {
     assert.ok(DAYANAKLAR.some((d) => d.tablo === id), id);
     assert.deepEqual(await metindenOneriler(id, getir, 2026), { ok: true, satirlar: [] }, id);
   }
