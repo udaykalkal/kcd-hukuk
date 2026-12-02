@@ -1,6 +1,6 @@
 import { hesapKatalogu } from "../../../alan/hesap/sorguKatalog";
 import { gunleriYaz, type TabloGorunumu } from "../../../servis/resmiGirdi";
-import { oneriDogrula, oneriSatirlari, oneriTopluDogrula, type OneriSatiri, type OranGetir } from "../../../servis/resmiOran";
+import { ayniDeger, oneriDogrula, oneriSatirlari, oneriTopluDogrula, type OneriSatiri, type OranGetir } from "../../../servis/resmiOran";
 import { birlesikGetir, gunYazisi, oranTamOku, type OranTam } from "./oranIstemci";
 
 /** One proposal as a person decides on it: what, for which period, from what to what, from whom, and which calculators it moves. */
@@ -93,9 +93,10 @@ export function kararListesi(tam: OranTam, gorunum: readonly TabloGorunumu[]): K
     if (!t || t.bozuk || !Number.isFinite(x.satir.b)) continue;
     const b = x.satir.b.toFixed(2).replace(".", ",");
     const var_ = t.satirlar.find((r) => r.a === x.satir.a);
-    if (var_ && var_.b === b) continue;
+    if (var_ && ayniDeger(var_.b, b)) continue;
     const oneri: OneriSatiri = {
       anahtar: x.anahtar,
+      satirAnahtari: x.satir.a,
       baslik: `${t.tanim.baslik} · ${gunler(x.satir.a)}`,
       alt: x.kaynak,
       fark: `${var_?.b ?? "Kayıt yok"} → ${b}${/asgari|kidem|bilirkisi/.test(x.tablo) ? " TL" : ""}`,

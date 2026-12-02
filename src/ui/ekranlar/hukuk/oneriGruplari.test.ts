@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OneriSatiri } from "../../../servis/resmiOran";
 import { oneriGrupla } from "./oneriGruplari";
 
-const s = (tablo: string, a: string): OneriSatiri => ({ anahtar: `${tablo}|${a}`, baslik: tablo, alt: "TCMB", fark: "→", komut: "resmiTabloSatirEkle", girdi: { tablo, a, b: "1", kaynak: "TCMB EVDS" } });
+const s = (tablo: string, a: string): OneriSatiri => ({ anahtar: `${tablo}|${a}`, baslik: tablo, alt: "TCMB", fark: "→", komut: "resmiTabloSatirEkle", satirAnahtari: a, girdi: { tablo, a, b: "1", kaynak: "TCMB EVDS" } });
 
 describe("19-UB-10: proposals are grouped by table", () => {
   it("one group per table, in the order they appeared, with the count and the source", () => {

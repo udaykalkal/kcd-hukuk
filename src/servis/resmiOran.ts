@@ -84,7 +84,21 @@ export async function yayinIncelendi(getir:Getir,tablo:string,surum:string,eylem
 }
 
 
-const sayi = (metin: string): number => Number(metin.replace(",", "."));
+/**
+ * The number inside a figure as the table's view spells it: "%39,75", "64.948,77", "3150,10", "15". The comma is the decimal point
+ * and, when there is one, the dots are thousands; a plain "39.75" is read as typed. NaN when there is no number.
+ */
+export function degerSayisi(metin: string): number {
+  const t = metin.replace(/[%₺\s]|TL|endeks/gi, "");
+  if (t === "") return Number.NaN;
+  return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
+}
+/** Two spellings of one figure (the table's view and the text a proposal would write). */
+export const ayniDeger = (a: string, b: string): boolean => {
+  const x = degerSayisi(a), y = degerSayisi(b);
+  return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 1e-9;
+};
+const sayi = degerSayisi;
 const gg = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
 /** The rows the office holds for the tables the service feeds, as the relay wants them. */
@@ -102,6 +116,8 @@ export interface OneriSatiri {
   fark: string;
   komut: "resmiTabloSatirEkle" | "resmiTabloSatirDuzelt";
   girdi: { tablo: string; a: string; b: string; kaynak: string; eskiA?: string; beklenenB?: string };
+  /** The row's own key in the table (a rate: the ISO day; a dated or yearly row: its name): what a hand-written row is matched by. */
+  satirAnahtari: string;
 }
 
 const yazi = (b: number, endeks: boolean): string => (endeks ? b.toFixed(2) : String(Number(b.toFixed(3)))).replace(".", ",");
@@ -124,8 +140,8 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
       const amount = kurusOku(o.b);
       if (!amount.ok || o.b <= 0) continue;
       const value = money ? liraMetni(amount.deger) : yazi(o.b,false);
-      if (existing?.b === value) continue;
-      satirlar.push({anahtar:oneriAnahtari(o), baslik:t.tanim.baslik+" · "+key,
+      if (existing && ayniDeger(existing.b, value)) continue;
+      satirlar.push({anahtar:oneriAnahtari(o), satirAnahtari:key, baslik:t.tanim.baslik+" · "+key,
         alt:"GİB · GVK m.103 · "+year, fark:(existing?.b ?? "Kayıt yok")+" → "+value+(money ? " TL" : " %"),
         komut:existing ? "resmiTabloSatirDuzelt" : "resmiTabloSatirEkle",
         girdi:{tablo:o.tablo,a:key,b:value,kaynak:o.kaynak,...(existing ? {eskiA:key,beklenenB:existing.b} : {})}});
@@ -137,9 +153,9 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
       if (!ucretDonemi(ad) || !para.ok || para.deger <= 0 || !o.alinti) continue;
       const deger = liraMetni(para.deger);
       const ayni = t.satirlar.find(r => ucretDonemi(r.a)?.bas === o.a);
-      if (ayni?.a === ad && ayni.b === deger) continue;
+      if (ayni?.a === ad && ayniDeger(ayni.b, deger)) continue;
       const onceki = ayni ?? [...t.satirlar].filter(r => (ucretDonemi(r.a)?.son ?? "9999") < o.a).sort((a,b) => b.a.localeCompare(a.a))[0] ?? t.satirlar.find(r => r.a === "Brüt asgari ücret");
-      satirlar.push({ anahtar: oneriAnahtari(o), baslik: t.tanim.baslik + " · " + deger + " TL",
+      satirlar.push({ anahtar: oneriAnahtari(o), satirAnahtari: ad, baslik: t.tanim.baslik + " · " + deger + " TL",
         fark: (onceki ? onceki.b + " TL (" + onceki.a + ")" : "Kayıt yok") + " → " + deger + " TL",
         alt: gg(o.a) + " – " + gg(o.bitis!) + " · Aylık brüt · " + o.alinti + " · " + o.kaynak,
         komut: ayni ? "resmiTabloSatirDuzelt" : "resmiTabloSatirEkle",
@@ -150,11 +166,12 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
     const son = t.satirlar.reduce((m, s) => (s.a > m ? s.a : m), "");
     const ayni = t.satirlar.find((s) => s.a === o.a);
     const endeks = t.tanim.birim === "endeks";
-    if (ayni ? sayi(ayni.b) === o.b : o.a <= son && !["ticari-avans", "yasal-faiz"].includes(o.tablo)) continue;
-    const deger = yazi(o.b, endeks);
+    const deger = yazi(o.b, endeks); // what approving would write: the figure is compared in that form, rounded as it is stored
+    if (ayni ? ayniDeger(ayni.b, deger) : o.a <= son && !["ticari-avans", "yasal-faiz"].includes(o.tablo)) continue;
     const kaynak = (o.kaynak.endsWith(" · hesaplandı") || o.kaynak.includes("3095 m.")) ? o.kaynak : (o.kaynak.split(" · ")[0] ?? o.kaynak);
     satirlar.push({
       anahtar: oneriAnahtari(o),
+      satirAnahtari: o.a,
       baslik: `${t.tanim.baslik} · ${endeks ? deger : `%${deger}`}`,
       fark: (ayni?.b ?? [...t.satirlar].filter(r => r.a <= o.a).sort((a,b) => b.a.localeCompare(a.a))[0]?.b ?? "Kayıt yok") + " → " + deger + (endeks ? " endeks" : " %"),
       alt: `${endeks ? "Dönem" : "Yürürlük"} ${endeks ? gg(o.a).slice(3) : gg(o.a)} · Kaynak ${kaynak}`,

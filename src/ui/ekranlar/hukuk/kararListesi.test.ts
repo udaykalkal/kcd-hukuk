@@ -75,3 +75,13 @@ describe("20-UB-04: the proposals as a person decides on them", () => {
     expect(sonucSatiri("Resmî tablo önerileri · 3 onaylandı", 3, [])).toBe("3 onaylandı");
   });
 });
+
+describe("2.20.1: a row read from a source's text is gone once the table holds it", () => {
+  it("the money the table holds is spelled 64.948,77; the candidate's figure 64948.77 is the same figure", () => {
+    const ad = { anahtar: "aday|kidem-tavani|2026-07-01 – 2026-12-31|64948.77", kaynak: "belge-kidem", tablo: "kidem-tavani", satir: { a: "2026-07-01 – 2026-12-31", b: 64948.77 }, kaynakMetni: "x", kaynakAdresi: "" };
+    const var_ = [g("kidem-tavani", [{ a: "2026-07-01 – 2026-12-31", goster: "x", b: "64.948,77" }])];
+    expect(kararListesi(tam({ adaylar: [ad] }), var_)).toEqual([]);
+    const baska = [g("kidem-tavani", [{ a: "2026-07-01 – 2026-12-31", goster: "x", b: "60.000,00" }])];
+    expect(kararListesi(tam({ adaylar: [ad] }), baska)).toHaveLength(1);
+  });
+});
