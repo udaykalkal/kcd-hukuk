@@ -885,7 +885,9 @@ function katmanOlcusu() {
   const kesik = (uc, kutu) => { const kr = dik(kutu); return uc.filter((e) => { const r = dik(e); const x = Math.min(Math.max((r.l + r.r) / 2, 1), vw - 1); const y = Math.min(Math.max((r.t + r.b) / 2, kr.t + 2, 1), Math.min(kr.b - 2, vh - 1)); return !document.elementsFromPoint(x, y).some((n) => n === e || e.contains(n)); }).length; };
   const katman = document.querySelector(".bst-katman");
   const belgePaneli = kok.querySelector(".bst-kaynaklar");
-  const cikti = { vw, vh, kok: dik(kok), kutular, gizlilik: gizlilik ? dik(gizlilik) : null };
+  const yr = dik(yazi);
+  const nokta = document.elementsFromPoint((yr.l + yr.r) / 2, (yr.t + yr.b) / 2);
+  const cikti = { yazi: yr, yaziGorunur: nokta[0] === yazi, vw, vh, kok: dik(kok), kutular, gizlilik: gizlilik ? dik(gizlilik) : null };
   if (katman) {
     const kr = dik(katman);
     const ogeler = [...katman.querySelectorAll('[role="menuitem"]')];
@@ -899,7 +901,7 @@ function katmanOlcusu() {
   return cikti;
 }
 
-function katmanDenetle(ad, o, tur) {
+function katmanDenetle(ad, o, tur, yazarak = false) {
   bekle(!o.yok, `${ad}: kutu görünmüyor`);
   if (tur === "menu") {
     bekle(o.katman, `${ad}: liste açılmadı`);
@@ -907,8 +909,13 @@ function katmanDenetle(ad, o, tur) {
     bekle(k.oge > 0, `${ad}: listede görünen satır yok`);
     bekle(k.r.t >= -1 && k.r.b <= o.vh + 1 && k.r.l >= -1 && k.r.r <= o.vw + 1, `${ad}: liste pencereden taşıyor ${JSON.stringify(k.r)}`);
     bekle(k.kesik === 0, `${ad}: listenin ilk ya da son satırı bir üst kutu tarafından kesiliyor`);
-    // on a phone the list is the sheet at the foot of the screen (02-ASISTAN.md §3.6): it is flush with the foot and at most 60 % high; it covers the box by design
-    if (k.sayfa) bekle(k.r.b >= o.vh - 1 && k.r.b - k.r.t <= o.vh * 0.6 + 1, `${ad}: telefondaki sayfa ekranın dibine oturmuyor ya da yüzde 60'tan uzun ${JSON.stringify(k.r)}`);
+    // 02-ASISTAN §3.6 (changed by the owner's delegation, 02.12.2026): opened with ＋ on a phone it is the sheet at the foot; opened by typing "/" it sits above the box
+    if (yazarak && o.vw <= 600) {
+      bekle(!k.sayfa, `${ad}: yazılırken liste ekran dibindeki sayfa olmamalı`);
+      bekle(k.r.b <= o.yazi.t + 1, `${ad}: yazılırken liste kutunun üstünde değil ${JSON.stringify(k.r)}`);
+      bekle(o.yaziGorunur, `${ad}: yazılan metnin ortasını liste örtüyor`);
+      bekle(k.r.b - k.r.t <= o.vh * 0.4 + 1, `${ad}: yazılırken liste görünen yüksekliğin yüzde 40'ından uzun`);
+    } else if (k.sayfa) bekle(k.r.b >= o.vh - 1 && k.r.b - k.r.t <= o.vh * 0.6 + 1, `${ad}: telefondaki sayfa ekranın dibine oturmuyor ya da yüzde 60'tan uzun ${JSON.stringify(k.r)}`);
     else bekle(k.biner.length === 0, `${ad}: liste kutunun metnine ya da düğmelerine biniyor (${k.biner.join(", ")})`);
   } else {
     bekle(o.belgePaneli, `${ad}: belge listesi açılmadı`);
@@ -947,10 +954,10 @@ YOLCULUKLAR.push({
       }
     };
     const olculen = [];
-    const olc = async (ad, tur) => { await sayfa.waitForTimeout(250); katmanDenetle(ad, await sayfa.evaluate(katmanOlcusu), tur); olculen.push(ad); };
+    const olc = async (ad, tur, yazarak = false) => { await sayfa.waitForTimeout(250); katmanDenetle(ad, await sayfa.evaluate(katmanOlcusu), tur, yazarak); olculen.push(ad); };
     let adim = "";
     try {
-      for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844]]) {
+      for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844], [390, 500]]) {
         await sayfa.setViewportSize({ width: en, height: boy });
         for (const [yer, ac] of ASISTAN_YERLERI) {
           adim = `${yer} ${en}×${boy} açılış`;
@@ -965,7 +972,7 @@ YOLCULUKLAR.push({
           await kutu.click();
           await sayfa.keyboard.type("/");
           await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
-          await olc(ad("/"), "menu");
+          await olc(ad("/"), "menu", true);
           await sifirla();
           // a chosen task: "Değiştir", and for the task with levels each level in turn
           await gorevSec("/dilekçe");
