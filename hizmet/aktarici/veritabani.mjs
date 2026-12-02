@@ -19,7 +19,7 @@ export const OFIS_ORTAMI = "canli";
 /** Google's free allowance is 20,000 writes a day; the program stops well before it. */
 export const GUNLUK_YAZMA_SINIRI = 18_000;
 /** The only names `parcaSil` may remove: a part of a numbered VERSION of a tab, in the `tablo` collection of a known environment. */
-export const SURUMLU_PARCA = /^ortam\/(deneme|canli)\/tablo\/[A-Za-z0-9_-]{1,100}~\d{1,9}~v[1-9]\d{0,8}~\d{1,6}$/;
+export const SURUMLU_PARCA = /^ortam\/(deneme|canli)\/tablo\/[A-Za-z0-9_-]{1,100}~\d{1,10}~v[1-9]\d{0,8}~\d{1,6}$/;
 
 /** A JavaScript value as a Firestore value. Dates stay text (`YYYY-MM-DD`), money is whole kuruş (an integer). */
 export function degerYaz(v) {
