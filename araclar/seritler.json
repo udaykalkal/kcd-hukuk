@@ -361,7 +361,8 @@
         "izinli": [
           "src/ui/ekranlar/**",
           "src/ui/gorunum/**",
-          "araclar/yolculuk.mjs"
+          "araclar/yolculuk.mjs",
+          "araclar/hesapSayim.mjs"
         ],
         "haric": [
           "src/ui/ekranlar/asistan/**",

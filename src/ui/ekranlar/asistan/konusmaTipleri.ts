@@ -23,6 +23,8 @@ export interface KonusmaDosyasi {
   klasor: string;
   /** What "Emsal bul" reads when no draft is open: the dosya's fields, saved Dava özeti and latest notes as one text, and the names that never go into a search. */
   emsal?: { metin: string; adlar: readonly string[] };
+  /** The file's notes (the notes list, oldest first, each with its type). What goes to the assistant is filtered here, at the hand-over: a saved calculation and a debtor's payment are never notes (20-UA-04). */
+  notlar?: readonly { metin: string; tur?: string }[];
   /** What the empty conversation suggests: days to the next hearing (0 = today) and the name of the nearest open deadline. */
   oneri?: { durusmaGunSonra: number | null; acikSure: string | null; /** "14.12.2026 10:00" or "bugün 14:45". */ durusmaZamani?: string; /** "10.12.2026". */ sureSonGun?: string };
 }

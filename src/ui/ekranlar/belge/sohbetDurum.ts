@@ -24,6 +24,8 @@ export interface MesajEk {
   hedef?: OneriHedefi;
   karsilastirma?: { ad: string; once: string; surum?: number };
   okunan: string[];
+  /** The marks [B1] … of the answer and what each stands for (20-UA-01); the read text is kept in memory only and never saved on the device. */
+  kaynaklar?: { etiket: string; ad: string; takma?: string; metin?: string }[];
   /** Of those, the ones only partly sent; and the ones the size limit left out. */
   kesik?: string[];
   sigmayan?: string[];

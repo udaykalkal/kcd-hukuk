@@ -4,6 +4,7 @@ import { hataMetni } from "../../../cekirdek/hata";
 import { asistanIste } from "../../../servis/asistanIste";
 import { kunyeGirdisi } from "./EmsalBul";
 import { KAYNAK_SECENEK, type GuclendirBaglami, type Karar, type Surum } from "./guclendirTipleri";
+import { onayDeposu, onayliKurallar } from "../asistan/ofisOnaylari";
 import { surumleriKontrolEt } from "./surumKontrolu";
 
 /** After this many seconds of waiting the panel says the model is slow. */
@@ -200,7 +201,7 @@ export function EmsalleGuclendir({ b }: { b: GuclendirBaglami }) {
     }
     const t = b.taslak();
     const hedef = paragrafId ? t.paragraflar.find((p) => p.id === paragrafId) : undefined;
-    const suzulen = surumleriKontrolEt(okunan, kaynaklar(ek), b.kontrolDosyasi);
+    const suzulen = surumleriKontrolEt(okunan, kaynaklar(ek), b.kontrolDosyasi, onayliKurallar(onayDeposu(b.oturum.al().magaza)));
     // a version that would take the draft out of its şablon is never shown
     const sablonsuz = suzulen.kalan.filter((s) => !(hedef && sablonaAykiri(t.kalip, t.paragraflar, hedef.id, secili || hedef.metin, s.metin)));
     const sablonRed = suzulen.kalan.length - sablonsuz.length;

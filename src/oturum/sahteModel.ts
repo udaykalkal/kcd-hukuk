@@ -28,8 +28,18 @@ function emsalYaniti(istem: string): string {
  * The made-up model of the FAKE build only (`?sahte=model`), so a conversation can be looked at in a browser. The published
  * page never contains this file (docs/MIMARI.md §11).
  */
+/**
+ * When the request carries a read document under the label [B1], the made-up answer quotes its first words and marks them [B1], so
+ * the source mark and its quote can be looked at in the fake build (owner's delegation, 02.12.2026).
+ */
+function kaynakli(istem: string, metin: string): string {
+  const m = /\[B1\][^\n]*\n+([^\n]{12,})/.exec(istem);
+  const alinti = m?.[1]?.trim().split(/\s+/).slice(0, 8).join(" ");
+  return alinti ? `${metin}\n\nBelgede şöyle yazıyor: “${alinti}” [B1].` : metin;
+}
+
 export const sahteModel: ClaudeHost = {
-  sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : /tebliğ günlerini ve süre ifadelerini/.test(istem) ? TARIHLER : GENEL, model: "sahte" }),
+  sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : /tebliğ günlerini ve süre ifadelerini/.test(istem) ? TARIHLER : kaynakli(istem, GENEL), model: "sahte" }),
 };
 
 /** The made-up model that refuses its key (`?sahte=model,modelred`), so the assistant's error card can be looked at in the fake build. */
