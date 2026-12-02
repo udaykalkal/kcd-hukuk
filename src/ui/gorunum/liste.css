@@ -100,3 +100,9 @@
 
 /* a row whose state is already said by its capsule has no rail (the space stays, so the texts keep their line) */
 .ls.ls-serit-yok .ls-cubuk { background: transparent; }
+
+/* 19-F2 item 3 (point 9). Dosyalar (the page with the Davalar / İcra tabs): the capsule says "Kanun yolu", so neither a rail nor a legend of rails says it again.
+   Belgeler (tab row + list): a blue rail on every row means nothing. Müvekkiller keeps its rails: Aday and Pasif have no capsule. */
+.page.dl2:has(> .tabs[role="tablist"]) .dl2-aciklama { display: none; }
+.page.dl2:has(> .tabs[role="tablist"]) .ls-cubuk, .page.dl2:has(> .tabs-row) .ls-cubuk { background: transparent; }
+.page.dl2:has(> .tabs[role="tablist"]) .dd-kart::before { background: transparent; }
