@@ -74,6 +74,10 @@ describe.each(PALETLER)("palette %s", (ad) => {
       }
     });
 
+    it("19-SON-02: keeps the text of the filled red button (Dosyayı kapat) at 4.5:1 on its red", () => {
+      expect(karsit(al(ORTAK, "--on-fill"), al(ORTAK, "--bad-solid"))).toBeGreaterThanOrEqual(4.5);
+    });
+
     it("keeps the filled button's text at 4.5:1 on the accent", () => {
       expect(karsit(al(ORTAK, "--on-accent"), al(blk, "--accent"))).toBeGreaterThanOrEqual(4.5);
     });
