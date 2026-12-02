@@ -287,3 +287,12 @@
 .ag-yazim.ag-yazim:has(.bst-menu), .ag-sade:has(.bst-menu) .ag-yazim.ag-yazim { overflow: visible; max-height: none; }
 .as-start .bst-menu { bottom: auto; top: calc(100% + var(--s-1)); }
 .bst-ayrac { border: 0; border-top: var(--hair) solid var(--line); margin: var(--s-1) 0; }
+
+/* the ONE line of a chosen task, inside the box above the text (19-AS-02) */
+.bst-satir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); padding: 0 var(--s-1); color: var(--ink-2); font-size: var(--fs-14); }
+.bst-satir-ad { color: var(--ink); font-weight: var(--w-600); overflow-wrap: anywhere; }
+.bst-satir .btn.link { font-size: var(--fs-14); }
+.bst-satir .as2-x { margin-left: auto; }
+.bst-kaynaklar { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-1); border-radius: var(--r-tile); background: var(--fill); }
+.bst-geri { color: var(--accent); }
+.bst-not-satir { margin: 0; padding: var(--s-2) var(--s-3); }

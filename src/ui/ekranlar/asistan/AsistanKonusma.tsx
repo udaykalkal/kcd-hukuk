@@ -21,11 +21,12 @@ import { belgeAcHazirla } from "./belgeAcHazirla";
 import { Besteci, type BestecideEksik } from "./Besteci";
 import { useBilgisayardanEk } from "./BilgisayardanEk";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
-import { type KomutKimligi } from "./komutlar";
+import { isAdi, type KomutKimligi } from "./komutlar";
 import { useKlasorOnerisi } from "./klasorAgaci";
 import { KlasorOnerisi } from "./KlasorOnerisi";
 import { belgeOlarakAcilabilir } from "./yanitYeri";
-import { YazSecimi, sablonAdi } from "./YazSecimi";
+import { sablonAdi, turuneGore, useSablonlar } from "./YazSecimi";
+import { BELGE_TURLERI } from "../../../alan/belge/sorgular";
 import type { SureSatiri } from "./sureAyikla";
 import { turGirdisi } from "./turGirdisi";
 import { cipListesi } from "./cipler";
@@ -286,12 +287,20 @@ export function AsistanKonusma({
   const komutlar: KomutKimligi[] = ["ozetle", "karsilastir", "takvim", "eksik", "arastir", "gozden", "dilekce", "eposta", "rapor", "model", "maskele", "yeni"];
   if (dosya && ictihatPlug) komutlar.splice(6, 0, "emsal");
 
-  const cipler = cipListesi({ belgeli, belgeler, onBelgeler: setBelgeler, sablon: is === "dilekce" ? sablon : null, onSablon: setSablon, kararlar, onKararlar: setKararlar, adlariGizle, onAdlariGizle: setAdlariGizle });
+  const cipler = cipListesi({ belgeli, belgeler, onBelgeler: setBelgeler, sablon: null, onSablon: setSablon, kararlar, onKararlar: setKararlar, adlariGizle, onAdlariGizle: setAdlariGizle });
 
   // the file is named once, in the page's header; only an open document is named here (19-AS-01)
   const baglamSatiri = baglam ? <span className="bst-ad">Belge: {baglam.ad}</span> : null;
   // the situation orders the ＋ list (a hearing near, an open deadline); it draws no rows of its own
   const siralama = oneriListesiBos.map((o) => ({ is: o.is, neden: o.is === "ozetle" && o.etiket.startsWith("Duruşma") ? "duruşma yakın" : o.is === "dilekce" ? (dosya?.oneri?.acikSure?.trim() ?? "") : "" }));
+  // the ONE line of a chosen task (19-AS-02): kind or task, template, and how many documents will be read
+  const [sablondanAc, setSablondanAc] = useState(sablon !== null);
+  const sablonlar = useSablonlar(is === "dilekce" && sablondanAc);
+  const turAdi = BELGE_TURLERI.find((t) => t.id === yazTuru)?.ad ?? "";
+  const klasorSayisi = oneriVar ? oneriListesi.filter((b) => secili.has(b.id)).length : 0;
+  const belgeSayisi = (belgeli ? belgeler.length : 0) + klasorSayisi + ek.ekler.length;
+  const satirParcalari = is === "sor" ? [] : [is === "dilekce" && turAdi ? turAdi : is === "rapor" ? `${isAdi(is)} · ${rapor}` : isAdi(is), ...(is === "dilekce" && sablon ? [sablonAdi(sablon.ad)] : [])];
+  const belgePaneli = oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} acik /> : null;
   const besteci = (
     <Besteci
       yazi={yazi}
@@ -321,7 +330,9 @@ export function AsistanKonusma({
       baglam={baglamSatiri}
       siralama={siralama}
       niyet={niyet ? { etiket: niyet.etiket, sec: () => isSec(niyet.is) } : undefined}
-      oneri={<>{is === "dilekce" && modelli ? <YazSecimi tur={yazTuru} onTur={setYazTuru} sablon={sablon} onSablon={(x) => { setSablon(x); setOdak((n) => n + 1); }} kapali={gonderiliyor} /> : null}{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}{oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : null}</>}
+      satir={{ parcalar: satirParcalari, belgeSayisi, sayiMetni: belgeSayisi > 0 ? `${belgeSayisi} belge` : oneriVar ? "Yalnız kayıt bilgilerine bakılacak" : null, belgePaneli }}
+      yaz={{ turler: BELGE_TURLERI.filter((t) => t.id !== "bos-sayfa"), tur: yazTuru, onTur: setYazTuru, sablondanAc: setSablondanAc, sablon: { durum: sablonlar.durum, liste: turuneGore(sablonlar.liste, turAdi) }, onSablon: (id) => { setSablon(id === null ? null : (sablonlar.liste.find((x) => x.id === id) ?? null)); setOdak((n) => n + 1); }, sablonAdi }}
+      oneri={<>{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}</>}
       gizlilik={mesaj.length > 0 || gonderiliyor ? "" : modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
       odak={odak}
       kutuId="as-in"

@@ -57,7 +57,7 @@ describe("18-A-01 the composer", () => {
     const liste = await screen.findByRole("listbox", { name: "Görevler" });
     expect(within(liste).getAllByRole("option")[0]?.textContent).toContain("Özetle");
     fireEvent.keyDown(kutu(), { key: "Enter" });
-    expect(screen.getByRole("button", { name: "İşi kaldır: Özetle" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Görevi kaldır: Özetle" })).toBeTruthy();
     expect(kutu().value).toBe("kira alacağı");
     expect(screen.queryByRole("listbox", { name: "Görevler" })).toBeNull();
   });
@@ -88,7 +88,7 @@ describe("18-A-01 the composer", () => {
     expect(satirlar.filter((t) => !/Bilgisayardan|Dosyadan|Dosya klasöründen|İçtihat|Diğer görevler/.test(t))).toHaveLength(5);
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Diğer görevler ›" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /Eksikleri bul/ }));
-    expect(screen.getByRole("button", { name: "İşi kaldır: Eksikleri bul" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Görevi kaldır: Eksikleri bul" })).toBeTruthy();
     expect(kutu().value).toBe("");
   });
 
@@ -96,6 +96,7 @@ describe("18-A-01 the composer", () => {
     await kur();
     yaz("/maskele");
     fireEvent.keyDown(kutu(), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Kaynaklar" }));
     expect(screen.getByRole("button", { name: "Maskelemeyi kapat" })).toBeTruthy();
     yaz("/model");
     fireEvent.keyDown(kutu(), { key: "Enter" });
@@ -139,10 +140,10 @@ describe("18-A-05 suggestions that fit, and the quiet hint", () => {
     yaz("Kira alacağı için dilekçe yaz");
     const ipucu = screen.getByRole("button", { name: "Öneri: Dilekçe yaz olarak çalıştır" });
     fireEvent.click(ipucu);
-    expect(screen.getByRole("button", { name: "İşi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Görevi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
     expect(kutu().value).toBe("Kira alacağı için dilekçe yaz");
     expect(screen.queryByRole("button", { name: /^Öneri:/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "İşi kaldır: Dilekçe ya da belge yaz" }));
+    fireEvent.click(screen.getByRole("button", { name: "Görevi kaldır: Dilekçe ya da belge yaz" }));
     expect(screen.getByRole("button", { name: /^Öneri:/ })).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Gönder" })); });
     await screen.findByText("Yanıt metni");
