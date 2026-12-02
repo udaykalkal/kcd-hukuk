@@ -335,10 +335,13 @@ const YOLCULUKLAR = [
       while (gun.getUTCDay() === 0 || gun.getUTCDay() === 6) gun.setUTCDate(gun.getUTCDate() + 1);
       const iso = gun.toISOString().slice(0, 10);
       const form = async () => {
-        await sayfa.getByRole("button", { name: /Yeni kayıt/ }).click();
-        const f = sayfa.getByRole("form", { name: "Yeni duruşma" });
-        // the form starts on no dosya (context contract): the lawyer chooses the first one
-        await f.getByLabel("Dosya").selectOption({ index: 1 });
+        // the page has no add button of its own (19-UB-11): the shell's "Yeni", the Duruşma tile, then the dosya is chosen ("Neyle ilgili?")
+        await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
+        const pen = sayfa.getByRole("dialog", { name: "Yeni" });
+        await pen.getByRole("button", { name: "Duruşma", exact: true }).click();
+        await pen.getByRole("combobox", { name: "Neyle ilgili?" }).fill("D-0001");
+        await pen.getByRole("listbox").getByRole("option").first().click();
+        const f = pen.getByRole("form", { name: "Yeni duruşma" });
         await f.getByLabel("Tarih").fill(iso);
         await f.getByLabel("Saat").fill("10:30");
         return f;

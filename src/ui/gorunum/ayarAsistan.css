@@ -62,3 +62,5 @@
 
 /* a key row's second line may take two lines: the date is never cut with an ellipsis */
 .an-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
+
+.ft-karti .ls-t, .ft-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }

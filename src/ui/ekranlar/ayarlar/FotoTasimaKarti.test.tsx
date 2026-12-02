@@ -29,7 +29,7 @@ describe("19-UB-15: Ayarlar › Ofis › Fotoğrafları taşı", () => {
   it("the administrator sees the count; counting alone moves nothing; the move waits for a second, named press", async () => {
     const r = role(4);
     await ac(r);
-    expect((await screen.findByText("4 fotoğraf ekip tablosunun içinde duruyor")).textContent).toBeTruthy();
+    expect((await screen.findByText("4 fotoğraf taşınmayı bekliyor")).textContent).toBeTruthy();
     expect(r.istekler).toEqual([{}]); // only the count was asked
     fireEvent.click(screen.getByRole("button", { name: "Fotoğrafları taşı" }));
     const pen = await screen.findByRole("dialog", { name: "Fotoğrafları taşı" });
@@ -48,11 +48,11 @@ describe("19-UB-15: Ayarlar › Ofis › Fotoğrafları taşı", () => {
     const bos = role(0);
     await ac(bos);
     await waitFor(() => expect(bos.istekler).toHaveLength(1));
-    expect(screen.queryByText(/fotoğraf ekip tablosunun/)).toBeNull();
+    expect(screen.queryByText(/fotoğraf taşınmayı bekliyor/)).toBeNull();
     cleanup();
     const avukat = role(4);
     await ac(avukat, false);
     expect(avukat.istekler).toEqual([]);
-    expect(screen.queryByText(/fotoğraf ekip tablosunun/)).toBeNull();
+    expect(screen.queryByText(/fotoğraf taşınmayı bekliyor/)).toBeNull();
   });
 });
