@@ -28,14 +28,34 @@ const lawDocuments = laws.map(([file,name,gruplar]) => ({
   adres: "https://www.mevzuat.gov.tr/MevzuatMetin/" + file + ".pdf",
 }));
 
-const tariffDocuments = [
-  ["veraset-2026", "GİB · 2026 veraset ve intikal vergisi tarifesi", [aile], "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2F7338_Teblig57.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
-  ["damga-2026", "GİB · 2026 damga vergisi tebliği", [usul,is,ticaret], "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2F488_Teblig71.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
-  ["kidem-2026", "ÇSGB · kıdem tazminatı tavanları", [is], "https://csgb.gov.tr/Media/ydelgoxf/kidem-tazminati-yillar-1980-2026.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
-  ["bilirkisi-2026", "Adalet Bakanlığı · 2026 bilirkişilik tarifesi", [usul], "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
-  ["arabuluculuk-2026", "Adalet Bakanlığı · 2026 arabuluculuk tarifesi", [usul], "https://adb.adalet.gov.tr/Resimler/SayfaDokuman/202512261346231902026%20Y%C4%B1l%C4%B1%20Arabuluculuk%20Asgari%20%C3%9Ccret%20Tarifesi.pdf"], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
-  ["spk-kar-payi", "SPK · Kâr Payı Rehberi", [ticaret], "https://spk.gov.tr/data/61e36c231b41c61270320816/859e4db6594df9526ad7142bdd5d9c02.pdf"],
-].map(([id, ad, gruplar, adres]) => ({tablo: "belge-" + id, ad, gruplar, adres}));
+/**
+ * The tariff sources (20-S-02). Their ids carry no year, so a new year needs no new id and no code. What changes with the calendar is
+ * DATA: each source lists the addresses of the published documents with the year each covers (`yil`), and the newest is used.
+ * `izle`: the published document watched for change; `oku`: the page a reader reads (`pdf` = the Ministry's list, `gazete` = the notice's
+ * own page of the public gazette). A person adds ONE line to `adresler` when a new year's document is published (docs/BAKIM.md);
+ * until then the status says the new year's address is missing and the reader proposes nothing for it.
+ */
+const TARIFE_KAYNAKLARI = [
+  { id: "veraset", ad: "GİB · veraset ve intikal vergisi tarifesi", gruplar: [aile], izle: [
+    { yil: 2026, adres: "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2F7338_Teblig57.pdf" }, // yil-izinli: the address of a published notice, which is how the document is identified (source data)
+  ] },
+  { id: "damga", ad: "GİB · damga vergisi tebliği", gruplar: [usul, is, ticaret], izle: [
+    { yil: 2026, adres: "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2F488_Teblig71.pdf" }, // yil-izinli: the address of a published notice, which is how the document is identified (source data)
+  ] },
+  { id: "kidem", ad: "ÇSGB · kıdem tazminatı tavanları", gruplar: [is], okuyucu: kidemOnerileri,
+    izle: [{ yil: 2026, adres: "https://csgb.gov.tr/Media/ydelgoxf/kidem-tazminati-yillar-1980-2026.pdf" }], // yil-izinli: the address of the Ministry's list, which is how the document is identified (source data)
+    oku: { tur: "pdf", adresler: [{ yil: 2026, adres: "https://csgb.gov.tr/Media/ydelgoxf/kidem-tazminati-yillar-1980-2026.pdf" }] } }, // yil-izinli: the address of the Ministry's list, which is how the document is identified (source data)
+  { id: "bilirkisi", ad: "Adalet Bakanlığı · bilirkişilik tarifesi", gruplar: [usul], okuyucu: bilirkisiOnerileri,
+    izle: [{ yil: 2026, adres: "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf" }], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
+    oku: { tur: "gazete", adresler: [{ yil: 2026, adres: "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-4.htm" }] } }, // yil-izinli: the address of a published notice (RG 26.12.2025), which is how the document is identified
+  { id: "arabuluculuk", ad: "Adalet Bakanlığı · arabuluculuk tarifesi", gruplar: [usul], okuyucu: arabuluculukOnerileri,
+    izle: [{ yil: 2026, adres: "https://adb.adalet.gov.tr/Resimler/SayfaDokuman/202512261346231902026%20Y%C4%B1l%C4%B1%20Arabuluculuk%20Asgari%20%C3%9Ccret%20Tarifesi.pdf" }], // yil-izinli: the address of a published notice, which is how the document is identified (source data)
+    oku: { tur: "gazete", adresler: [{ yil: 2026, adres: "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-3.htm" }] } }, // yil-izinli: the address of a published notice (RG 26.12.2025), which is how the document is identified
+  { id: "spk-kar-payi", ad: "SPK · Kâr Payı Rehberi", gruplar: [ticaret], izle: [{ yil: null, adres: "https://spk.gov.tr/data/61e36c231b41c61270320816/859e4db6594df9526ad7142bdd5d9c02.pdf" }] },
+];
+/** The newest listed address of a source (the one with the latest year), as `{ yil, adres }`. */
+const enYeni = (liste) => [...(liste ?? [])].sort((x, y) => (y.yil ?? 0) - (x.yil ?? 0))[0] ?? null;
+const tariffDocuments = TARIFE_KAYNAKLARI.map((k) => ({ tablo: "belge-" + k.id, ad: k.ad, gruplar: k.gruplar, adres: enYeni(k.izle).adres }));
 export const DAYANAKLAR = [...lawDocuments, ...tariffDocuments];
 
 /**
@@ -309,36 +329,109 @@ export function bilirkisiOnerileri(metin, adres, yil) {
   return [{ tablo: "bilirkisi", satir: { a: `Özel hukuk tüzel kişisi | ${yil}-01-01 – ${yil}-12-31 | RG ${bas.gun} / ${bas.sayi}`, b }, kaynakMetni: m[0], kaynakAdresi: adres }];
 }
 
-/** The sources that have a text reader. The rest are watched for change (the review) but have no reader yet. */
-const OKUYUCULAR = { "belge-kidem-2026": kidemOnerileri, "belge-arabuluculuk-2026": arabuluculukOnerileri, "belge-bilirkisi-2026": bilirkisiOnerileri }; // yil-izinli: the ids the review already uses for these sources
-/** Sources read from the gazette's own page of the notice (HTML), not from the PDF the review watches. A new year's notice needs its address here. */
-const GAZETE_ADRESLERI = {
-  "belge-arabuluculuk-2026": "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-3.htm", // yil-izinli: the address of a published notice (RG 26.12.2025), which is how the document is identified
-  "belge-bilirkisi-2026": "https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-4.htm", // yil-izinli: the address of a published notice (RG 26.12.2025), which is how the document is identified
-};
+/** The tariff source of a source id (`belge-<id>`), or null. */
+const tarifeKaynagi = (tablo) => TARIFE_KAYNAKLARI.find((k) => "belge-" + k.id === tablo) ?? null;
 
 /**
- * On request (never by itself): reads the published PDF of one known source from the address the relay holds for it and
- * returns the rows its reader proposes. `{ ok: true, satirlar }`; `kaynak_yok` for a source nobody listed; `ulasilamadi` when
- * the page cannot be read as a PDF. Nothing is written anywhere; the address is never one the caller named.
+ * The sources whose newest listed address is older than the year asked for: the tariff of a new year may be out and nobody has listed its
+ * address yet. `{ tablo, ad, sonYil }`; a source with no year (it is not a yearly document) is never listed. A person adds one line.
+ */
+export function adresiEksikKaynaklar(bugunYili) {
+  return TARIFE_KAYNAKLARI.flatMap((k) => {
+    const sonYil = Math.max(enYeni(k.izle)?.yil ?? 0, enYeni(k.oku?.adresler)?.yil ?? 0);
+    return sonYil > 0 && sonYil < bugunYili ? [{ tablo: "belge-" + k.id, ad: k.ad, sonYil }] : [];
+  });
+}
+
+/** One proposal of a reader: its identity. The same fact from a re-read is the same proposal; another day or figure is another. */
+export const adayAnahtari = (a) => `aday|${a.tablo}|${a.satir.a}|${a.satir.b}`;
+
+/**
+ * On request or in the daily check (never by itself otherwise): reads the newest listed page of one known source from the address the
+ * relay holds for it and returns the rows its reader proposes. `{ ok: true, satirlar }`; `kaynak_yok` for a source nobody listed;
+ * `ulasilamadi` when the page cannot be read. Nothing is written anywhere; the address is never one the caller named. The reader is told
+ * the later of the address's year and today's year, so a page of an older year proposes nothing (it says its own year).
  */
 export async function metindenOneriler(tablo, getir, yil, kaynaklar = DAYANAKLAR) {
   const doc = kaynaklar.find((d) => d.tablo === tablo);
   if (!doc) return { ok: false, kod: "kaynak_yok" };
-  const oku = OKUYUCULAR[tablo];
-  if (!oku) return { ok: true, satirlar: [] };
+  const k = tarifeKaynagi(tablo);
+  const oku = k?.okuyucu, adres = enYeni(k?.oku?.adresler);
+  if (!oku || !adres) return { ok: true, satirlar: [] };
+  const okuYili = Math.max(adres.yil ?? 0, yil);
   try {
-    const gazete = GAZETE_ADRESLERI[tablo];
-    if (gazete) {
+    if (k.oku.tur === "gazete") {
       // the notice's own page on the gazette's public site: a plain GET, no account, nothing paid
-      const response = await getir(gazete, { redirect: "error", signal: AbortSignal.timeout(15000) });
+      const response = await getir(adres.adres, { redirect: "error", signal: AbortSignal.timeout(15000) });
       if (response.status !== 200) throw Error();
-      return { ok: true, satirlar: oku(gazeteMetni(Buffer.from(await response.arrayBuffer()).subarray(0, 2_000_000)), gazete, yil) };
+      return { ok: true, satirlar: oku(gazeteMetni(Buffer.from(await response.arrayBuffer()).subarray(0, 2_000_000)), adres.adres, okuYili) };
     }
-    const response = await getir(doc.adres, { redirect: "error", signal: AbortSignal.timeout(15000) });
+    const response = await getir(adres.adres, { redirect: "error", signal: AbortSignal.timeout(15000) });
     const { metin } = await pdfOzeti(response, true);
-    return { ok: true, satirlar: oku(metin, doc.adres, yil) };
+    return { ok: true, satirlar: oku(metin, adres.adres, okuYili) };
   } catch {
     return { ok: false, kod: "ulasilamadi" };
   }
 }
+
+/**
+ * The daily check's readers (20-S-02): every source that has a reader is read once; what a reader proposes literally becomes a
+ * candidate `{ anahtar, kaynak, tablo, satir: { a, b }, kaynakMetni, kaynakAdresi }`. `okunanlar` are the sources that could be read
+ * (an empty list from a page that was read means "nothing proposed", a page that could not be read keeps its earlier candidates).
+ */
+export async function okuyuculariCalistir(getir, bugunYili) {
+  const adaylar = [], okunanlar = [];
+  for (const k of TARIFE_KAYNAKLARI) {
+    if (!k.okuyucu) continue;
+    const tablo = "belge-" + k.id, r = await metindenOneriler(tablo, getir, bugunYili);
+    if (!r.ok) continue;
+    okunanlar.push(tablo);
+    for (const x of r.satirlar) adaylar.push({ ...x, anahtar: adayAnahtari(x), kaynak: tablo });
+  }
+  return { adaylar, okunanlar };
+}
+
+/**
+ * Which source watches each official table (20-S-02), for EVERY table of the program: `kaynak` is a source name or null = manual (no
+ * source; a person types the figure from the official publication). `ne` says what the watching gives: figures proposed for a person
+ * to approve, or only a change alert of the published document. The list is checked against the program's whole table list by a test.
+ */
+export const TABLO_IZLEME = {
+  "yasal-faiz": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (reeskont rate)" },
+  "ticari-avans": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (avans rate)" },
+  "ttk-1530": { kaynak: null, ne: "manual: no source" },
+  "tufe": { kaynak: "tcmb-evds", ne: "figures proposed from TCMB EVDS (needs the administrator's free key)" },
+  "yi-ufe": { kaynak: "tcmb-evds", ne: "figures proposed from TCMB EVDS (needs the administrator's free key)" },
+  "tufe-ortalama": { kaynak: "tcmb-evds", ne: "figures derived from the EVDS index (needs the administrator's free key)" },
+  "tufe-yillik": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (and EVDS)" },
+  "ufe-yillik": { kaynak: "tcmb-sayfa", ne: "figures proposed from the TCMB public page (and EVDS)" },
+  "kamu-mevduat-faizi": { kaynak: null, ne: "manual: no source" },
+  "gecikme-zammi-donem": { kaynak: null, ne: "manual: no source" },
+  "adli-tatil": { kaynak: null, ne: "manual: no source (read-only in the program)" },
+  "resmi-tatil": { kaynak: null, ne: "manual: no source (read-only in the program)" },
+  "asgari-ucret": { kaynak: "csgb-asgari-ucret", ne: "period rows proposed from the ÇSGB page" },
+  "kidem-tavani": { kaynak: "belge-kidem", ne: "period rows proposed from the Ministry's list (reader)" },
+  "bilirkisi": { kaynak: "belge-bilirkisi", ne: "one figure proposed from the gazette notice (reader); the courts' fees are manual" },
+  "gelir-vergisi": { kaynak: "gib-tarife", ne: "yearly rows proposed from the GİB tariff PDF" },
+  "gelir-vergisi-ucret-disi": { kaynak: "gib-tarife", ne: "yearly rows proposed from the GİB tariff PDF" },
+  "aaut-maktu": { kaynak: null, ne: "manual: no source" },
+  "aaut-dilim": { kaynak: null, ne: "manual: no source" },
+  "aaut": { kaynak: null, ne: "manual: no source" },
+  "arabuluculuk": { kaynak: null, ne: "manual: no source (legacy table)" },
+  "arabuluculuk-dilim": { kaynak: "belge-arabuluculuk", ne: "two minimum figures proposed from the gazette notice (reader); the brackets are manual" },
+  "harclar": { kaynak: null, ne: "manual: no source" },
+  "gider-avansi": { kaynak: null, ne: "manual: no source" },
+  "tanik-ucreti": { kaynak: null, ne: "manual: no source" },
+  "damga-vergisi": { kaynak: "belge-damga", ne: "change alert of the published notice only; no figure is proposed" },
+  "icra-harclari": { kaynak: null, ne: "manual: no source" },
+  "gecikme-zammi": { kaynak: null, ne: "manual: no source" },
+  "sgk-parametreleri": { kaynak: null, ne: "manual: no source" },
+  "kdv-oranlari": { kaynak: null, ne: "manual: no source" },
+  "stopaj-oranlari": { kaynak: null, ne: "manual: no source" },
+  "veraset-tarifesi": { kaynak: "belge-veraset", ne: "change alert of the published notice only; no figure is proposed" },
+  "tapu-harci": { kaynak: null, ne: "manual: no source" },
+  "deger-artis-istisna": { kaynak: null, ne: "manual: no source" },
+  "trafik-sigorta-limitleri": { kaynak: null, ne: "manual: no source" },
+  "sermaye-giderleri": { kaynak: null, ne: "manual: no source" },
+  "sinai-mulkiyet-ucretleri": { kaynak: null, ne: "manual: no source" },
+};

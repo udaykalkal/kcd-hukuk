@@ -8,7 +8,7 @@ import { ORTAMLAR } from "./veritabani.mjs";
 import { oranDeposu } from "./oranDeposu.mjs";
 import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
 import { hesapGazeteleri } from "./hesapGazete.mjs";
-import { hesapDayanaklariniKontrol, gibTarifeOnerileri, metindenOneriler } from "./hesapDayanaklari.mjs";
+import { TABLO_IZLEME, adayAnahtari, adresiEksikKaynaklar, hesapDayanaklariniKontrol, gibTarifeOnerileri, metindenOneriler, okuyuculariCalistir } from "./hesapDayanaklari.mjs";
 import { asgariGetir } from "./asgariKaynak.mjs";
 import { SAYFADAN_OKUNAN, endeksSerileri, oneriAnahtari, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
 
@@ -29,21 +29,21 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
   let oranZamani = null, oranOkundu = 0, oranOkuma = null;
   const oranKayit = jsonOku(oranYolu) ?? {};
   const yayinlar = yayinKurallari(process.env.KCD_RESMI_YAYINLAR);
-  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonDeneme: oranKayit.sonDeneme ?? null, reddedilenler: Array.isArray(oranKayit.reddedilenler) ? oranKayit.reddedilenler : [], sonKontrol: oranKayit.surum === 3 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 3 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
+  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonDeneme: oranKayit.sonDeneme ?? null, reddedilenler: Array.isArray(oranKayit.reddedilenler) ? oranKayit.reddedilenler : [], adaylar: Array.isArray(oranKayit.adaylar) ? oranKayit.adaylar : [], sonKontrol: oranKayit.surum === 3 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 3 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
   const oranYukle = async () => {
     if (!kaliciOran || (oranOkundu && Date.now() - oranOkundu < 60000)) return;
     oranOkuma ??= (async () => {
       const k = await kaliciOran.oku();
       oranZamani = k.zaman;
       const veri = k.veri ?? {};
-      Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null, sonDeneme: veri.sonDeneme ?? null, reddedilenler: Array.isArray(veri.reddedilenler) ? veri.reddedilenler : [],
+      Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null, sonDeneme: veri.sonDeneme ?? null, reddedilenler: Array.isArray(veri.reddedilenler) ? veri.reddedilenler : [], adaylar: Array.isArray(veri.adaylar) ? veri.adaylar : [],
         sonKontrol: veri.surum === 3 ? veri.sonKontrol : null, hata: veri.hata ?? null, oneriler: veri.surum === 3 ? (veri.oneriler ?? []) : [] });
       oranOkundu = Date.now();
     })().finally(() => { oranOkuma = null; });
     await oranOkuma;
   };
   const oranKaydet = async () => {
-    const veri = { surum: 3, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonDeneme: oran.sonDeneme, reddedilenler: oran.reddedilenler, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+    const veri = { surum: 3, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonDeneme: oran.sonDeneme, reddedilenler: oran.reddedilenler, adaylar: oran.adaylar, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
     if (kaliciOran) {
       try { oranZamani = await kaliciOran.yaz(veri, oranZamani); oranOkundu = Date.now(); }
       catch (e) { oranOkundu = 0; throw e; }
@@ -66,13 +66,17 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
         oran.eksikKaynaklar = [...SAYFADAN_OKUNAN.filter(id=>!sayfa.oranlar.some(o=>o.tablo===id)),
           ...(k ? endeksSerileri().filter(s=>!evds.oranlar.some(o=>o.tablo===s.tablo)).map(s=>s.tablo) : [])];
         oran.asgariHata = ucret ? null : "ÇSGB dönem ve tutarı doğrulanamadı.";
-        const bugunYili = Number(new Intl.DateTimeFormat("en", { year:"numeric", timeZone:"Europe/Istanbul" }).format(new Date()));
+        const bugunYili = Number(new Intl.DateTimeFormat("en", { year:"numeric", timeZone:"Europe/Istanbul" }).format(new Date(simdi())));
         const [izlenen, gazeteler, dayanaklar] = await Promise.all([
 
           yayinlariKontrol(yayinlar, oran.yayinlar, getir),
           hesapGazeteleri(oran.yayinlar, getir),
           hesapDayanaklariniKontrol(oran.yayinlar, getir, bugunYili),
         ]);
+        // 20-S-02: the readers that exist (kıdem tavanı, arabuluculuk, bilirkişi) read their pages; a page that was read replaces that
+        // source's candidates (an unchanged layout gives the same rows, a changed one gives none), a page that could not be read keeps them
+        const okunan = await okuyuculariCalistir(getir, bugunYili);
+        oran.adaylar = [...oran.adaylar.filter((x) => !okunan.okunanlar.includes(x.kaynak)), ...okunan.adaylar];
         oran.yayinlar = { ...izlenen, ...gazeteler, ...dayanaklar };
         oran.sonKontrol = new Date(simdi()).toISOString();
         oran.hata = oranlar.size ? null : (evds.hata ?? sayfa.hata ?? "ulasilamadi");
@@ -111,12 +115,12 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
     return otomatikIs;
   };
   /** A rejection belongs to the office (20-S-03): the proposals nobody has set aside yet. */
-  const bekleyenler = () => { const red = new Set(oran.reddedilenler.map((r) => r.anahtar)); return oran.oneriler.filter((x) => !red.has(oneriAnahtari(x))); };
+  const bekleyenler = () => { const red = new Set(oran.reddedilenler.map((r) => r.anahtar)); return [...oran.oneriler.filter((x) => !red.has(oneriAnahtari(x))), ...oran.adaylar.filter((x) => !red.has(x.anahtar))]; };
   const bekleyenSayisi = () => bekleyenler().length;
   const durumGovdesi = async () => {
         const o = await anahtarlar.ozet(ORAN_ANAHTARI);
         const okunan = [...new Set(oran.oneriler.map(x => x.tablo))];
-        return { acik: true, eksikKaynaklar:oran.eksikKaynaklar, anahtarli: Boolean(o), yayinlar:Object.values(oran.yayinlar), asgariHata: oran.asgariHata, okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler, reddedilenler: oran.reddedilenler };
+        return { acik: true, eksikKaynaklar:oran.eksikKaynaklar, anahtarli: Boolean(o), yayinlar:Object.values(oran.yayinlar), asgariHata: oran.asgariHata, okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler, adaylar: oran.adaylar, reddedilenler: oran.reddedilenler, adresiEksik: adresiEksikKaynaklar(Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date(simdi())))), tabloKaynaklari: TABLO_IZLEME };
   };
   /** One call: answers the rates and gazette routes, or `false` when the path is not theirs. */
   async function oranIstegi({ req, res, u, yol, kisi }) {
@@ -229,9 +233,10 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
         const onceki = oran.reddedilenler;
         if (yol === `${KOK}/oran/reddet`) {
           const oneri = oran.oneriler.find((x) => oneriAnahtari(x) === anahtar);
-          if (!oneri) return yanit(res, 404, { kod: "oneri_yok" });
+          const aday = oneri ? null : oran.adaylar.find((x) => x.anahtar === anahtar);
+          if (!oneri && !aday) return yanit(res, 404, { kod: "oneri_yok" });
           if (onceki.some((r) => r.anahtar === anahtar)) return yanit(res, 200, await durum());
-          const { tablo, a, b, alan, bitis, kaynak } = oneri;
+          const { tablo, a, b, alan, bitis, kaynak } = oneri ?? { tablo: aday.tablo, a: aday.satir.a, b: aday.satir.b, kaynak: aday.kaynakAdresi };
           oran.reddedilenler = [...onceki, { anahtar, tablo, a, b, ...(alan ? { alan } : {}), ...(bitis ? { bitis } : {}), kaynak, kim: kisi, tarih: new Date(simdi()).toISOString(), neden: neden.trim() }].slice(-500);
         } else {
           if (!onceki.some((r) => r.anahtar === anahtar)) return yanit(res, 404, { kod: "red_yok" });

@@ -44,9 +44,10 @@ export function kopya({ db, getir, saat }) {
   };
 }
 export const kur = (getirIc) => {
-  const saat = { an: Date.parse("2026-12-02T08:00:00Z"), govdeOkundu: false };
+  const saat = { an: Date.parse("2026-12-02T08:00:00Z"), govdeOkundu: false }; // yil-izinli: a fixed day of the test clock, never used by the service
   const giden = [];
-  const getir = async (adres, init) => { giden.push(String(adres)); return getirIc(String(adres), init); };
+  const sar = (ic) => async (adres, init) => { giden.push(String(adres)); return ic(String(adres), init); };
   const db = ortakDb();
-  return { saat, giden, db, getir, yeni: () => kopya({ db, getir, saat }) };
+  /** A copy of the service over the shared store; `ic` gives it another way out (what the sources answer). */
+  return { saat, giden, db, yeni: (ic = getirIc) => kopya({ db, getir: sar(ic), saat }) };
 };

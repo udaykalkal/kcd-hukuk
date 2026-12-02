@@ -123,12 +123,12 @@ test("17-S-03: the severance ceiling reader withholds everything it is not sure 
 test("17-S-03: the proposals of a source are read from its PDF text on request; an unknown source, a bad download or a source with no reader gives none", async () => {
   const { metindenOneriler, DAYANAKLAR } = await import("./hesapDayanaklari.mjs");
   const { deflateSync } = await import("node:zlib");
-  const kidem = DAYANAKLAR.find((d) => d.tablo === "belge-kidem-2026");
+  const kidem = DAYANAKLAR.find((d) => d.tablo === "belge-kidem");
   const akis = deflateSync(Buffer.from("BT\n" + KIDEM_METNI.split("\n").map((x) => "<" + Buffer.from(x, "utf16le").swap16().toString("hex") + "> Tj\n").join("") + "ET\n", "latin1"));
   const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n1 0 obj\n<< /Filter /FlateDecode >>\nstream\n"), akis, Buffer.from("\nendstream\nendobj\n%%EOF")]);
   const gidenler = [];
   const getir = async (url, init) => { gidenler.push([url, init?.redirect]); return url === kidem.adres ? new Response(pdf, { headers: { "content-type": "application/pdf" } }) : new Response("", { status: 404 }); };
-  const r = await metindenOneriler("belge-kidem-2026", getir, 2026);
+  const r = await metindenOneriler("belge-kidem", getir, 2026);
   assert.equal(r.ok, true);
   assert.deepEqual(r.satirlar.map((s) => s.satir.b), [40000, 41500.5, 43000, 44250.25]);
   assert.ok(r.satirlar.every((s) => s.kaynakAdresi === kidem.adres));
@@ -138,8 +138,8 @@ test("17-S-03: the proposals of a source are read from its PDF text on request; 
   assert.deepEqual(await metindenOneriler("belge-yok", getir, 2026), { ok: false, kod: "kaynak_yok" });
   assert.equal(gidenler.length, 1);
   // a source that exists but has no reader (yet): no rows, and the page is not even fetched
-  assert.deepEqual(await metindenOneriler("belge-damga-2026", getir, 2026), { ok: true, satirlar: [] }); // 19-S-07: bilirkişi now has a reader; damga has none (replaces the source named here)
+  assert.deepEqual(await metindenOneriler("belge-damga", getir, 2026), { ok: true, satirlar: [] }); // 19-S-07: bilirkişi now has a reader; damga has none (replaces the source named here)
   assert.equal(gidenler.length, 1);
   // a bad download is an error, not an empty answer
-  assert.deepEqual(await metindenOneriler("belge-kidem-2026", async () => new Response("not a PDF", { headers: { "content-type": "application/pdf" } }), 2026), { ok: false, kod: "ulasilamadi" });
+  assert.deepEqual(await metindenOneriler("belge-kidem", async () => new Response("not a PDF", { headers: { "content-type": "application/pdf" } }), 2026), { ok: false, kod: "ulasilamadi" });
 });
