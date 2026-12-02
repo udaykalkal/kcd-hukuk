@@ -21,7 +21,7 @@ const AXE_SAYFALARI = [
   ["#mali", /Mali/],
   ["#belgeler", /Belgeler/],
   ["#hukuk", /Süre hesabı/],
-  ["#asistan", /Belgelerdeki gelir tutarları/],
+  ["#asistan", /Belgelerdeki gelir tutarları|Soru gönderilmez/],
   ["#ayarlar", /Ayarlar/],
   ["#ayarlar?g=ofis", /Ofis araçları/],
   ["#ayarlar?g=asistan", /Model ve içtihat/],
@@ -517,8 +517,8 @@ const YOLCULUKLAR = [
       await kutu.fill("Kira artış oranı nedir?");
       await sayfa.getByRole("button", { name: "Gönder", exact: true }).click();
       await sayfa.getByText("Kaynaklar:").first().waitFor();
-      // three controls only, a command sets one chip and leaves the typed words
-      bekle((await sayfa.getByRole("group", { name: "Yazma denetimleri" }).getByRole("button").count()) === 3, "kutuda üç denetim olmalı");
+      // two controls only (＋ and send), a command sets one chip and leaves the typed words
+      bekle((await sayfa.getByRole("group", { name: "Yazma denetimleri" }).getByRole("button").count()) === 2, "kutuda iki denetim olmalı");
       await kutu.fill("kira alacağı /eksik");
       await kutu.press("Enter");
       await sayfa.getByRole("button", { name: "İşi kaldır: Eksikleri bul" }).waitFor();
@@ -559,14 +559,18 @@ YOLCULUKLAR.push({
     await baglanVeKisi(sayfa);
     await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
     await sayfa.getByRole("tab", { name: "Geçmiş" }).click();
-    const suzgec = sayfa.getByRole("group", { name: "Hareket türü" });
+    // the kinds live behind one "Filtre" entry (point 9)
+    const suzgec = sayfa.getByRole("button", { name: /^Filtre/ });
     await suzgec.waitFor();
-    const adlar = (await suzgec.getByRole("button").allTextContents()).map((t) => t.trim());
-    bekle(adlar.join("|") === "Tümü|Duruşma|Süre|Görev|Belge|Not", `süzgeç düğmeleri: ${adlar.join("|")}`);
+    await suzgec.click();
+    const adlar = (await sayfa.getByRole("menuitem").allTextContents()).map((t) => t.trim());
+    bekle(adlar.join("|") === "Tümü|Duruşma|Süre|Görev|Belge|Not", `süzgeç satırları: ${adlar.join("|")}`);
+    await sayfa.keyboard.press("Escape");
     bekle((await sayfa.getByText("Bu dosyada henüz kayıtlı bir hareket yok.").count()) === 0, "D-0001 için hareketler görünmeli");
     const tumu = await sayfa.locator(".dy-gecmis li.ls").count();
     bekle(tumu > 0, "en az bir hareket satırı");
-    await suzgec.getByRole("button", { name: "Duruşma", exact: true }).click();
+    await suzgec.click();
+    await sayfa.getByRole("menuitem", { name: "Duruşma", exact: true }).click();
     const durusma = await sayfa.locator(".dy-gecmis li.ls").count();
     const bos = await sayfa.getByText("Bu dosyada duruşma kaydı yok.").count();
     bekle(durusma <= tumu && (durusma > 0 || bos === 1), "Duruşma süzgeci hareketleri daraltır; hiç yoksa bunu söyler");
