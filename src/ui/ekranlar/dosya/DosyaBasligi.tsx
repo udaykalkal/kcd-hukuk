@@ -62,6 +62,8 @@ export interface DosyaBasligiGirdi {
   hesaplar?: readonly { id: string; ad: string; adres: string }[];
   onRapor?: () => void;
   onYeniBelge: () => void;
+  /** An icra file only: opens the form of a debtor's payment. */
+  onBorcluOdemesi?: () => void;
   /** The one primary action the fixed rules chose for this file (`akilliEylem`), and what pressing it does. */
   akilli: AkilliEylem;
   onAkilli: (e: AkilliEylem) => void;
@@ -192,6 +194,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                     <MenuOgesi key={k} ikon={EKLE_IKONU[k]} onClick={() => { kapat(); yeni.ac(k, { dosya: g.kayit }); }}>{k}</MenuOgesi>
                   ))}
                   <MenuOgesi ikon={KAYIT_IKONU.belge} onClick={() => { kapat(); g.onYeniBelge(); }}>Belge</MenuOgesi>
+                  {g.onBorcluOdemesi ? <MenuOgesi ikon="tahsilat" onClick={() => { kapat(); g.onBorcluOdemesi?.(); }}>Borçlu ödemesi</MenuOgesi> : null}
                 </>
               )}
             </AcilirMenu>

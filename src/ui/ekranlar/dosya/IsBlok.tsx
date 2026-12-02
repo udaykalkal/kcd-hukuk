@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { dosyaGorevleri, dosyaNotlari } from "../../../alan/kayit/sorgular";
+import { notListesi } from "./notSuzgeci";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { useKomut, useOturum } from "../../kancalar";
@@ -55,7 +56,7 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
   const [gorev, setGorev] = useState("");
   const [not, setNot] = useState("");
   const okunanGorev = dosyaGorevleri(okuma?.gorevler, dosyaNo, okuma?.emekli);
-  const okunanNot = dosyaNotlari(okuma?.notlar, dosyaNo, okuma?.emekli);
+  const okunanNot = notListesi(dosyaNotlari(okuma?.notlar, dosyaNo, okuma?.emekli));
   const yerelG = yerelGorevler(dosyaNo);
   const yerelN = yerelNotlar(dosyaNo);
   const gun = bugun(simdi ?? new Date());

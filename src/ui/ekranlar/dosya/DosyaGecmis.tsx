@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { dosyaGecmisi, type GecmisSatiri } from "../../../alan/dosya/sorgular";
+import { borcluOdemeleri, evreAdi } from "../../../alan/dosya/sorguBorcluOdemesi";
+import { kurusMetni } from "../mali/maliDurum";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { BolumBos, Kapsul, ListeKarti, ListeSatiri, tarihMetni, type ListeTon } from "../../ds";
 import { useSorgu } from "../../kancalar";
@@ -56,6 +58,13 @@ export function GecmisListesi({ satirlar }: { satirlar: readonly GecmisSatiri[] 
 /** A file's Geçmiş tab: everything the office recorded on this file (hearings, periods, service, tasks, notes, documents, expenses). */
 export function DosyaGecmis({ kayitNo }: { kayitNo: string }) {
   const foto = useSorgu(ofisFotografi);
-  const satirlar = useMemo(() => dosyaGecmisi(foto, kayitNo), [foto, kayitNo]);
+  // a debtor's payment is its own line ("Borçlu ödemesi · 5.000,00 TL"), not a plain note
+  const satirlar = useMemo(() => {
+    const odemeler = foto ? borcluOdemeleri(foto, kayitNo) : [];
+    if (odemeler.length === 0) return dosyaGecmisi(foto, kayitNo);
+    const notlarsiz = dosyaGecmisi(foto, kayitNo).filter((s) => !(s.tur === "not" && /^Borçlu ödemesi · /.test(s.baslik)));
+    const satir = odemeler.map((p): GecmisSatiri => ({ tarih: p.gun, tur: "odeme", baslik: "Borçlu ödemesi", ayrinti: [`${kurusMetni(p.tutar)} TL`, evreAdi(p.evre), p.yer === "haricen" ? "Haricen ödendi" : "İcra dairesine ödendi", p.not].filter(Boolean).join(" · ") }));
+    return [...notlarsiz, ...satir].sort((a, b) => (a.tarih === b.tarih ? 0 : a.tarih === "" ? 1 : b.tarih === "" ? -1 : b.tarih.localeCompare(a.tarih)));
+  }, [foto, kayitNo]);
   return <GecmisListesi satirlar={satirlar} />;
 }
