@@ -7,7 +7,7 @@ import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
 import { depoKur } from "../../../oturum/komutlar";
 import { kisiAdi } from "../../../servis/ofisOnay";
 import { ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
 import { topluSonucSatiri } from "./topluSonuc";
 
@@ -64,7 +64,9 @@ export function AvukatOnaylari() {
       ...tarifeSatirlari(d.deger),
     ];
   }, [o.magaza]);
-  if (!o.magaza) return null;
+  // the confirming of legal rows is an administrator's: nobody else is offered it (2.21)
+  const yonetici = useYonetici();
+  if (!o.magaza || !yonetici) return null;
   const bekleyen = satirlar.filter((s) => !s.onay);
   const onayli = satirlar.filter((s) => s.onay);
   const degis = (s: Satir) => setSecili((x) => { const y = new Set(x); if (y.has(anahtar(s))) y.delete(anahtar(s)); else y.add(anahtar(s)); return y; });

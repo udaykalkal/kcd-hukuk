@@ -5,7 +5,7 @@ import { Kart, useYogunluk } from "../../ds";
 export function SatirYuksekligiKarti({ altta }: { altta?: boolean } = {}) {
   const [yogunluk, yogunlukKoy] = useYogunluk();
   return (
-    <Kart altta={altta} baslik="Satır yüksekliği" aciklama="Listelerde ve tablolarda satırların ne kadar yer kapladığı. Sıkı daha çok satır sığdırır, Geniş daha rahat okutur. Bu cihazda saklanır.">
+    <Kart altta={altta} baslik="Liste sıklığı" etiket="Satır yüksekliği" aciklama="Listelerde bir kaydın ne kadar yer tuttuğu">
       <div className="seg" role="group" aria-label="Satır yüksekliği">
         {YOGUNLUKLAR.map((y) => (
           <button key={y.id} type="button" aria-pressed={yogunluk === y.id} onClick={() => yogunlukKoy(y.id)}>

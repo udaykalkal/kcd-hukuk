@@ -6,6 +6,7 @@ import { BekleyenPaneli } from "../baglan/Bekleyen";
 import { YazimDuzeltmePaneli } from "../baglan/YazimDuzeltme";
 import { BakimSatiri } from "./BakimSatiri";
 import { Denetim } from "./Denetim";
+import { Gelismis } from "./Gelismis";
 import { GorevTemizleKarti } from "./GorevTemizle";
 import { HakkindaKarti } from "./HakkindaKarti";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
@@ -37,12 +38,13 @@ export function VeriSayfa() {
   }
   return (
     <>
-      <VeriDurumu yedek={d.durum} />
+      <VeriDurumu />
       <BekleyenPaneli simdi={() => Date.now()} />
-      {yonetici ? <p className="small muted yonetici-not">Yedekleme, Düzeltme araçları ve Bakım yalnız yöneticiye görünür.</p> : null}
       {yedek}
+      <KaldirilanlarKarti />
+      <HakkindaKarti />
       {yonetici ? (
-        <>
+        <Gelismis ozet="Dışa aktarma, denetim kaydı, bakım, düzeltme araçları" ikon="scale">
           <ListeKarti baslik="Düzeltme araçları" etiket="Düzeltme araçları">
             <VeriBulgulari />
             <YazimDuzeltmePaneli />
@@ -55,10 +57,8 @@ export function VeriSayfa() {
             <VeriDisaAktarSatiri />
             <Denetim />
           </ListeKarti>
-        </>
+        </Gelismis>
       ) : null}
-      <KaldirilanlarKarti />
-      <HakkindaKarti />
     </>
   );
 }

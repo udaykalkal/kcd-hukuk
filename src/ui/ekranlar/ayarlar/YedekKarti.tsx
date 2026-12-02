@@ -5,31 +5,26 @@ import type { YedekDurumu } from "../../../oturum/yedekTipleri";
 import { Kart } from "../../ds";
 import { yedekUyarisiYaz } from "../../app/yedekUyari";
 import type { YedekHali } from "./useYedekDurumu";
-import { ikinciKopyaMetni, ikinciKopyaOku, yedekAyrintisi, yedekNedeni, yedekYolUyarisi } from "./yedekMetin";
+import { yedekNedeni } from "./yedekMetin";
 import { YedekPenceresi } from "./YedekPenceresi";
 
 /** What happened to the backups, newest attempt first; a failure is never silent. */
 function Durum({ d }: { d: YedekDurumu }) {
   const { son, sonBasarili, sonIndirme, sonGeriYukleme } = d;
-  const ikinci = ikinciKopyaOku(son);
   return (
     <>
       {!son ? <p className="small">Henüz yedek yok.</p> : son.durum === "tamam" ? (
         <>
           <p className="small">Son yedek: {anMetni(son.zaman)} · doğrulandı</p>
-          {yedekYolUyarisi(son) ? <p className="small ayar-uyari" role="status">{yedekYolUyarisi(son)}</p> : null}
-          {yedekAyrintisi(son) ? <p className="small muted yedek-ayrinti">Ayrıntı: {yedekAyrintisi(son)}</p> : null}
         </>
       ) : (
         <>
           <p role="alert" className="small bad">
             {son.durum === "dogrulanamadi" ? "Son yedek doğrulanamadı" : "Son yedek denemesi başarısız"} ({anMetni(son.zaman)}). {yedekNedeni(son.hata, son.adim)}
           </p>
-          {yedekAyrintisi(son) ? <p className="small muted">Ayrıntı: {yedekAyrintisi(son)}</p> : null}
           {sonBasarili ? <p className="small">Son sağlam yedek: {anMetni(sonBasarili.zaman)}</p> : <p className="small">Sağlam bir yedek yok.</p>}
         </>
       )}
-      {ikinci ? <p role={ikinci.durum === "alinamadi" ? "alert" : undefined} className={ikinci.durum === "alinamadi" ? "small bad" : "small muted"}>{ikinciKopyaMetni(ikinci)}</p> : null}
       {sonIndirme ? <p className="small muted">Bilgisayara son indirme: {gunMetni(bugun(new Date(sonIndirme.zaman)))}</p> : sonBasarili && !d.indirmeGerekli ? <p className="small muted">Henüz hiçbir yedek bilgisayara indirilmedi.</p> : null}
       {d.indirmeGerekli ? <p className="small ayar-uyari">Bu ay bir yedeği kendi bilgisayarınıza indirin: büro hesabı kaybolursa Drive’daki yedekler de gider.</p> : null}
       {sonGeriYukleme?.durum === "yarim" ? (

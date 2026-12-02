@@ -41,7 +41,7 @@ export function SablonKlasoruKarti() {
           kok ? (
             <>
               <button type="button" className="btn" onClick={() => setSecici(true)}>Değiştir</button>
-              <button type="button" className="btn ghost" onClick={() => { setHata(""); setKaldirAcik(true); }}>Eşlemeyi kaldır</button>
+              <button type="button" className="btn ghost" onClick={() => { setHata(""); setKaldirAcik(true); }}>Klasör bağlantısını kaldır</button>
             </>
           ) : (
             <button type="button" className="btn primary" onClick={() => setSecici(true)}>Seç</button>
@@ -64,14 +64,14 @@ export function SablonKlasoruKarti() {
       {!yonetici ? <p className="small muted">{kok ? "Klasörü yönetici değiştirir." : "Şablon klasörünü yönetici seçer."}</p> : null}
       {secici ? <SablonKlasoruPenceresi {...(kok ? { baslangic: kok.id } : {})} onKapat={() => setSecici(false)} /> : null}
       {kaldirAcik ? (
-        <Pencere baslik="Eşlemeyi kaldır" onKapat={() => setKaldirAcik(false)} boyut="S">
+        <Pencere baslik="Klasör bağlantısını kaldır" onKapat={() => setKaldirAcik(false)} boyut="S">
           <p>Şablon klasörü eşlemesi kaldırılsın mı? Şablonlar sekmesi boşalır; yönetici yeniden bir klasör seçebilir.</p>
           <p className="small muted">Drive’daki klasöre ve dosyalara dokunulmaz; hiçbir şey silinmez.</p>
           {hata ? <p role="alert" className="bs-hata">{hata}</p> : null}
           <div className="bs-alt">
             <span className="bs-bosluk" />
             <button type="button" className="btn" disabled={mesgul} onClick={() => setKaldirAcik(false)}>Vazgeç</button>
-            <button type="button" className="btn primary" disabled={mesgul} onClick={() => void kaldir()}>Eşlemeyi kaldır</button>
+            <button type="button" className="btn primary" disabled={mesgul} onClick={() => void kaldir()}>Klasör bağlantısını kaldır</button>
           </div>
         </Pencere>
       ) : null}

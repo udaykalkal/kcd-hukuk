@@ -11,7 +11,7 @@ const TEMALAR = [
 /** "Tema" (Ayarlar › Ben): light, dark, or what the device says. */
 export function TemaKarti({ tercih, onTercih, altta }: { tercih: Tercih; onTercih: (t: Tercih) => void; altta?: boolean }) {
   return (
-    <Kart altta={altta} baslik="Tema" aciklama="Sistem, cihazın açık veya koyu ayarını izler.">
+    <Kart altta={altta} baslik="Tema" aciklama="Sistem, cihazın açık ya da koyu ayarını izler">
       <div className="seg" role="group" aria-label="Tema">
         {TEMALAR.map(([id, ad, ikon]) => (
           <button key={id} type="button" aria-pressed={tercih.tema === id} onClick={() => onTercih({ ...tercih, tema: id })}>

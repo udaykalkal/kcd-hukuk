@@ -4,7 +4,6 @@ import type { AnahtarDurumu, AnahtarOzeti } from "../../../oturum/oturum";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
-import { gunMetni } from "../../../cekirdek/tarih";
 import { roller as rolleriOku } from "../../../oturum/asistanModeller";
 import { anahtarSagligi, hizmetRolleri, saglikMetni } from "./anahtarSaglik";
 import { AnahtarYenile } from "./AnahtarYenile";
@@ -128,7 +127,7 @@ export function Anahtarlar() {
         key={r}
         ton={ton}
         baslik={ad}
-        alt={`${adi(o.saglayici)} · …${o.son4} · ${gunMetni(o.tarih)}${kapsam === "ofis" ? " · Ofis" : ""}`}
+        alt={`${adi(o.saglayici)}${kapsam === "ofis" ? " · Ofis" : ""}`}
         sag={s ? <Kapsul ton={ton}>{sonucAd}</Kapsul> : saglik ? <Kapsul ton={saglik.ton}>{saglik.ad}</Kapsul> : undefined}
         ek={kisaOnay === r ? <p role="status" className="small an-sonuc">Bu, sağlayıcıya gerçek bir istek gönderir (en çok 5 sözcüklük cevap); sağlayıcı ücret alabilir. Gönderilsin mi?</p> : s?.durum === "kotu" || s?.durum === "denenemedi" ? <p role="status" className="small an-sonuc">{s.metin}</p> : altSatir ? <p className="small muted an-sonuc">{altSatir}</p> : undefined}
         eylemler={

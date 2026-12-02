@@ -7,17 +7,17 @@ import { SatirYuksekligiKarti } from "./SatirYuksekligiKarti";
 import { TemaKarti } from "./TemaKarti";
 import type { Tercih } from "./tercih";
 
-/** The page "Ben": three cards: who is at the keyboard, the look of the page, and this device with its screen lock. */
+/** The page "Ben": who is at the keyboard, then the look and this computer, one setting per line. */
 export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => void }) {
   return (
     <>
       <ProfilKarti tercih={tercih} onTercih={onTercih} />
-      <Kart baslik="Görünüm, tema ve yoğunluk" aciklama="Bu cihazda programın nasıl göründüğü: tema, renk ailesi ve listelerin sıklığı.">
+      <Kart baslik="Görünüm" aciklama="">
         <TemaKarti altta tercih={tercih} onTercih={onTercih} />
         <GorunumKarti altta tercih={tercih} onTercih={onTercih} />
         <SatirYuksekligiKarti altta />
       </Kart>
-      <Kart baslik="Bu cihaz ve ekran kilidi" aciklama="Bu bilgisayara özgü ayarlar: ne kadar kullanılmayınca oturumun kapanacağı, taslakların saklanması ve ortak bilgisayar.">
+      <Kart baslik="Bu bilgisayar" aciklama="">
         <KilitKarti altta />
         <BuCihazKarti altta />
       </Kart>

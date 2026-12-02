@@ -2,9 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { baglantiDurumu } from "../../../oturum/durum";
 import type { Magaza } from "../../../oturum/baglan";
-import { anMetni } from "../../../cekirdek/tarih";
-import type { YedekDurumu } from "../../../oturum/yedekTipleri";
-import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 
 /** How long ago a read was, in the words a lawyer would use. */
@@ -45,32 +42,15 @@ export function veriCumlesi(a: { asama: string; bagli: boolean; sorun: number; g
   return `${okundu} · her şey yerinde`;
 }
 
-/** The rows of each table of the database, one list card for each file. */
-function SatirSayilari({ tablolar, onKapat }: { tablolar: YedekDurumu["tablolar"]; onKapat: () => void }) {
-  const kitaplar = [...new Set(tablolar.map((t) => t.kitap))];
-  return (
-    <Pencere baslik="Kayıt sayıları" boyut="M" onKapat={onKapat}>
-      <div className="ayar-pencere">
-        {kitaplar.map((k) => (
-          <ListeKarti key={k} baslik={k} etiket={k}>
-            {tablolar.filter((t) => t.kitap === k).map((t) => <ListeSatiri key={t.ad} ton="tas" baslik={t.ad} sag={`${t.satir.toLocaleString("tr-TR")} satır`} />)}
-          </ListeKarti>
-        ))}
-      </div>
-    </Pencere>
-  );
-}
-
 /**
  * The top of Ayarlar › Veri ve bakım: one status sentence built from the data and "Yeniden oku"; a part that could not be
- * read is named with its own "Yeniden dene". The yönetici also sees when the database was last written and the rows per table.
+ * read is named with its own "Yeniden dene". No last-write time and no record counts (2.21).
  */
-export function VeriDurumu({ yedek }: { /** The database's own state, read for the yönetici only. */ yedek: YedekDurumu | null }) {
+export function VeriDurumu(_: { /** Kept for the page's call; the database's own counts are no longer shown (2.21). */ yedek?: unknown } = {}) {
   const o = useOturum();
   const rapor = useSorgu(DURUM);
   const m = o.magaza;
   const gecen = useOkunduZamani(m);
-  const [sayilar, setSayilar] = useState(false);
   const sorun = m ? rapor.toplam.sorun + m.basarisiz.length : 0;
   const cumle = veriCumlesi({ asama: o.asama, bagli: m !== null, sorun, gecen: gecen === null ? null : Date.now() - gecen });
   const okunuyor = o.asama === "okunuyor";
@@ -83,7 +63,6 @@ export function VeriDurumu({ yedek }: { /** The database's own state, read for t
         <p role="status" className="veri-cumle">{cumle}</p>
         <button type="button" className={m ? "btn" : "btn primary"} disabled={okunuyor} onClick={yeniden}>{m ? "Yeniden oku" : "Bağlan"}</button>
       </div>
-      {o.profil ? <p className="small muted ayar-durum-alt">Çalışan: <b>{o.profil.kisa}</b></p> : null}
       {okunamayan.length > 0 ? (
         <ul className="set-list">
           {okunamayan.slice(0, 5).map((d) => (
@@ -95,9 +74,6 @@ export function VeriDurumu({ yedek }: { /** The database's own state, read for t
         </ul>
       ) : null}
       {o.red && (o.asama === "ulasilamadi" || o.asama === "baglanti_hatali") ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
-      {yedek?.sonYazma ? <p className="small ayar-durum-alt">Son kayıt: {anMetni(yedek.sonYazma)}</p> : null}
-      {yedek && yedek.tablolar.length > 0 ? <div className="btn-row"><button type="button" className="btn ghost sm" onClick={() => setSayilar(true)}>Kayıt sayıları</button></div> : null}
-      {sayilar && yedek ? <SatirSayilari tablolar={yedek.tablolar} onKapat={() => setSayilar(false)} /> : null}
     </section>
   );
 }

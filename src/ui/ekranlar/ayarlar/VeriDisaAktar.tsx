@@ -128,7 +128,7 @@ function DisaAktarPenceresi({ onKapat }: { onKapat: () => void }) {
     <Pencere baslik="Verileri dışa aktar" altBaslik={`${sayi(liste.length)} tablo`} boyut="L" disKapatir={false} onKapat={() => { durdurIstendi.current = true; onKapat(); }} alt={alt} sinif="vda-pencere">
       <div className="ayar-pencere vda-g">
         <p className="vda-uyari" role="note">{UYARI_METNI}</p>
-        <p className="small muted">Seçtiğiniz tablolar tek bir Excel dosyasına yazılır: her tablo ayrı bir sayfadır, ilk sayfa (Okunuşu) neyin nerede olduğunu anlatır. Dosya bu cihazda hazırlanır ve indirilir; hiçbir yere kaydedilmez, hiçbir şey silinmez ya da değişmez.</p>
+        <p className="small muted">Seçtiğiniz tablolar tek bir Excel dosyasına yazılır: ilk sayfa (Okunuşu) neyin nerede olduğunu anlatır. Dosya bu cihazda hazırlanır ve indirilir; hiçbir yere kaydedilmez, hiçbir şey silinmez ya da değişmez.</p>
 
         <div className="btn-row">
           <Dugme disabled={mesgul} onClick={() => setSecili(new Set(liste.map((t) => t.anahtar)))}>Hepsini seç</Dugme>
@@ -178,7 +178,7 @@ function DisaAktarPenceresi({ onKapat }: { onKapat: () => void }) {
             <p>İndirildi: <strong>{son.ad}</strong> · {sayi(son.tablo)} tablo · {sayi(son.satir)} kayıt.</p>
             {son.hatali.length > 0 ? (
               <>
-                <p className="vda-uyari">Şu tablolar okunamadı; dosyada yerlerine bir not yazıldı ve ilk sayfada (Okunuşu) görünüyor:</p>
+                <p className="vda-uyari">Şu tablolar okunamadı; dosyada yerlerine bir not yazıldı; ilk sayfada (Okunuşu) görünüyor:</p>
                 <ul className="vda-hatali">{son.hatali.map((h) => <li key={h.ad}><strong>{h.ad}</strong> · {h.neden}</li>)}</ul>
               </>
             ) : null}

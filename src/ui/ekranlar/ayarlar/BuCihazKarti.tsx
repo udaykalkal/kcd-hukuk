@@ -12,18 +12,23 @@ export function BuCihazKarti({ altta }: { altta?: boolean } = {}) {
     <>
       <Kart
         altta={altta}
-        baslik="Bu cihaz"
-        aciklama="Kaydedilmemiş taslaklarınız çıkışta bu cihazda yalnız sizin için saklanır, 30 gün sonra silinir; başka bir yere gönderilmez. Program ekranı kendiliğinden kilitlemez: bilgisayarın başından ayrılırken kilitleyin."
-        durum={silindi ? "Taslaklarınızın bu cihazdaki kopyaları silindi. Drive dosyalarına dokunulmadı." : undefined}
-        dugmeler={<button type="button" className="btn ghost" onClick={() => silSorKoy(true)}>Taslaklarımı bu cihazdan sil</button>}
+        baslik="Ortak bilgisayar"
+        aciklama="Açıkken bu bilgisayarda taslak ve konuşma saklanmaz"
       >
         <Anahtar
           etiket="Ortak bilgisayar"
-          aciklama="Açıkken bu bilgisayarda hiçbir taslak ya da bekleyen değişiklik saklanmaz ve çıkışta bu sayfanın sakladığı her şey silinir. Ortak kullanılan bir bilgisayardaysanız açın."
+          yalniz
           acik={ortak}
           onDegis={(a) => { if (ortakYaz(typeof localStorage === "undefined" ? null : localStorage, a)) ortakKoy(a); }}
         />
       </Kart>
+      <Kart
+        altta={altta}
+        baslik="Taslaklarım"
+        aciklama="Bu bilgisayardaki kopyalar; Drive'daki belgelere dokunulmaz"
+        durum={silindi ? "Taslaklarınızın bu cihazdaki kopyaları silindi. Drive dosyalarına dokunulmadı." : undefined}
+        dugmeler={<button type="button" className="btn" onClick={() => silSorKoy(true)}>Taslaklarımı bu cihazdan sil</button>}
+      />
       {silSor ? (
         <Pencere
           baslik="Taslaklarımı bu cihazdan sil"

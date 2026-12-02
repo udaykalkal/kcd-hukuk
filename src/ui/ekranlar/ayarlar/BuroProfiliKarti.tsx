@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { buroEkipGorunumu, type BuroProfili } from "../../../oturum/ayarVeri";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { Alan, Cerceve } from "./FormPenceresi";
 import { alindi } from "../../../oturum/kayitSonucu";
 
@@ -28,6 +28,8 @@ export function BuroProfiliKarti() {
   const o = useOturum();
   const g = useMemo(() => (o.magaza ? buroEkipGorunumu(o.magaza) : null), [o.magaza]);
   const [acik, setAcik] = useState<string | null>(null);
+  // only an administrator edits the office profile: the control is not offered to anybody else (the relay refuses it anyway)
+  const yonetici = useYonetici();
   if (!g) return null;
   const secili = g.burolar.find((b) => b.kod === acik);
   return (
@@ -39,7 +41,7 @@ export function BuroProfiliKarti() {
         {g.burolar.map((b) => (
           <div className="set-row" key={b.kod}>
             <div className="set-l"><div className="set-lt"><div className="set-label">{b.kod}{b.ana ? " · ana büro" : ""}</div><div className="set-desc">{[b.tamAd, b.vekil].filter(Boolean).join(" · ") || "Henüz yazılmadı"}</div></div></div>
-            <div className="set-c"><button type="button" className="btn ghost sm" onClick={() => setAcik(b.kod)}>Düzenle</button></div>
+            {yonetici ? <div className="set-c"><button type="button" className="btn ghost sm" onClick={() => setAcik(b.kod)}>Düzenle</button></div> : null}
           </div>
         ))}
       </div>

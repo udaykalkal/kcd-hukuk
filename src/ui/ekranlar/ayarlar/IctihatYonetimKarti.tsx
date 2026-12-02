@@ -1,5 +1,6 @@
 import { ListeKarti } from "../../ds";
 import { useYonetici } from "../../kancalar";
+import { Gelismis } from "./Gelismis";
 import { IctihatYonetimi } from "./IctihatYonetimi";
 import { KararYonetimi } from "./KararYonetimi";
 
@@ -7,9 +8,11 @@ import { KararYonetimi } from "./KararYonetimi";
 export function IctihatYonetimKarti() {
   if (!useYonetici()) return null;
   return (
-    <ListeKarti baslik="İçtihat yönetimi" etiket="İçtihat yönetimi" yalnizYonetici>
-      <IctihatYonetimi />
-      <KararYonetimi />
-    </ListeKarti>
+    <Gelismis ozet="İçtihat kaynakları, güncelleme ve kendi kararlarımız" ikon="scale">
+      <ListeKarti baslik="İçtihat yönetimi" etiket="İçtihat yönetimi">
+        <IctihatYonetimi />
+        <KararYonetimi />
+      </ListeKarti>
+    </Gelismis>
   );
 }
