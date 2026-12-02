@@ -174,7 +174,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   // the price indices are a help for the calculators, not a table a calculation waits for
   const eksik = satirlar.filter((s) => !s.var && g.find((t) => t.tanim.ad === s.ad)?.tanim.birim !== "endeks").length;
   // 19-F2-05 (point 9): when nothing is entered yet the head line says so once; a "Girilmedi" capsule on every row would say it again
-  const hicGirilmedi = satirlar.every((s) => !s.var);
+  const hicGirilmedi = satirlar.filter((s) => !s.salt).every((s) => !s.var);
   const acilan = pencere ? g.find((t) => t.tanim.ad === pencere) : undefined;
   const acilanSatir = pencere ? satirlar.find((s) => s.ad === pencere) : undefined;
   return (
