@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.20.1",
+    tarih: "2026-12-03",
+    maddeler: [
+      "Resmî tablolarda öneri sayısı artık her yerde aynıdır: şeritte, kartta, tablonun yanında ve pencerede.",
+      "Her öneri tek cümledir; yanında yalnız Kaydet ve Yanlış vardır. Rakam yanlışsa rakama dokunup doğrusunu yazarsınız.",
+      "Kaydettiğiniz, elle yazdığınız ya da Yanlış dediğiniz öneri hemen kalkar ve ertesi gün geri gelmez.",
+      "Hepsini kaydet yazılacakları listeler ve bir kez sorar. Eski dönemler pencerenin altında kapalı durur.",
+      "“N tablo girilmedi” rozeti, Girilmedi yazan tablolarla aynı sayıdır.",
+    ],
+  },
+  {
     surum: "2.20",
     tarih: "2026-12-02",
     maddeler: [

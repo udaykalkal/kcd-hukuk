@@ -84,6 +84,11 @@ gcloud run services update-traffic kcd-hukuk --to-revisions=REVISION=100 \
 
 Write down the revision that is live before every publish. The next publish moves traffic to the newest version again.
 
+**Rolling back across 2.20.1.** Release 2.20.1 adds the field `islenenler` to the rate review store (`oranIzleme/durum`, `docs/VERITABANI.md`). An older revision
+(2.20 and before) does not know the field: it reads and writes only the fields it knows, so the first time it saves the store (a check or a rejection) `islenenler` is dropped. Nothing in a table changes and
+rejections stay. The effect is small and visible: a proposal that was saved with a corrected figure, or whose row was written by hand with another figure, waits again once; a proposal saved as proposed is still hidden by
+the figure in the table. Going forward again keeps working (the field is simply empty).
+
 **Careful at the move to the database.** Revision `kcd-hukuk-00107` and older still work with the old spreadsheets.
 Going back to one of them after the office has started working on the database means that what was entered since is
 not in the spreadsheets. Decide this with the owner, not alone.

@@ -599,6 +599,18 @@ A calculator whose output changed in 2.20 stops counting as approved if it was a
   (`ortam/<env>/oranIzleme/durum`) keeps `reddedilenler: [{ anahtar, tablo, a, b, alan?, bitis?, kaynak, kim, tarih, neden }]` (at most 500, newest last). The status's
   `oneriler` is not filtered: the page hides a proposal whose `oneriAnahtari` (`servis/resmiOran.ts`) is in the list; a different day or figure for the same table is a new
   proposal. A member's status counts no rejected proposal and shows no detail. The browser-only "Yoksay" is not the store any more; the decision sheet (`OranKarari.tsx`) calls `reddet` and shows "Reddedildi" with a "Geri al" that calls `red-geri-al`.
+- **Decided proposals (2.20.1).** `POST /aktarici/oran/islendi` `{ anahtarlar }` (administrator, at most 200 keys, unknown keys ignored) writes
+  `islenenler: [{ anahtar, tablo, a, b, kim, tarih }]` (at most 500, newest last) into the same store (`ortam/<env>/oranIzleme/durum`). It is called after "Kaydet" (also with a corrected
+  figure), after "Hepsini kaydet" and after a row written by hand in the table editor for a period a proposal covers (`oranIslendi.ts`: same table, same or overlapping period). The key is the proposal's
+  own (`oneriAnahtari`), so the next daily check, which rebuilds `oneriler`, does not bring it back; another published day or figure has another key and returns once as new. The status carries `islenenler`.
+  The page hides a decided proposal only while the table holds a row for its period (`kararListesi`), so taking a save back ("Geri al" of the command notice) brings it back.
+- **What "waiting" means, in one place.** A proposal waits when it is not rejected, not decided, not already in the table in its own spelling (`degerSayisi`/`ayniDeger`: "%39,75", "64.948,77" and "39.75" are one figure,
+  compared as the figure approving would write it) and is not a row that only fills a past period. The relay counts that way for members (`bekleyen`, the summary); the page counts it with the tables as they are now
+  (`bekleyenSayilari` over `kararListesi`). Past periods are never in N: one closed line "Geçmiş dönemler (M)" at the bottom of the sheet. **One shared copy**: the page keeps the relay's status once
+  (`oranTamiYaz` in `ui/app/oranKontrol.ts`; screens read it through `useOranTam`); the shell line, the card "N öneri bekliyor" (+ "M tabloda"), the row capsules "Öneri bekliyor" (one per table) and the sheet all
+  read it, so a decision changes the four in the same moment. "N tablo girilmedi" is the number of rows that carry "Girilmedi" (`girilmediOzeti`).
+- **The decision sheet.** One sentence per proposal (`kararCumlesi`), one quiet line (source in words, "N hesabı etkiler"), two buttons on every line, "Kaydet" and "Yanlış" (reject, office-wide, undo "Geri al"); the figure in the sentence is
+  tapped to correct it (‰ → % exact). "Hepsini kaydet (N)" lists what it will write and asks once; a failure names the ones not saved. `RakamlariGuncelle` draws the same row (`KararSatiriGorunumu`).
 - **Bulk commands** (`oturum/komutlar.ts`, all through the normal write path, a version conflict writes nothing): `resmiTabloTopluYaz` (rows pasted in one go: all or none,
   `bindeYuzde` makes ‰ → % exact), `resmiOneriTopluOnayla` (many proposals, each checked and with its own history line; "geçerlileri yaz" chooses to write the valid ones when one is
   not), `ofisOnayTopluYaz` (office approvals: each calculator checked for missing table figures; a package waits for its parts; the answer lists approved and not-approved with the reason),

@@ -214,6 +214,11 @@ değildir** ve Mali'ye girmez. Dosyanın kendi listesinde durur, Geçmiş'te "Bo
 
 **Yönetici: resmî tablolar ve oran önerileri.** Program günde bir kez, giriş yapan ilk kişinin oturumunda resmî sitelerden yeni oran ve tarife yayımlanıp yayımlanmadığına bakar. Bir şey bulunursa yalnız yönetici
 üst şeritte **"N resmî oran önerisi · İncele"** satırını görür (× ile o gün kapanır); diğer üyeler hiçbir şey görmez. Hukuk › **Resmî tablolar** büronun tablolarıyla ve durumlarıyla (güncel, rakamı eksik, öneri bekliyor) açılır.
+
+**Öneriler nasıl kaydedilir (2.20.1).** Üst şeritteki satırda ya da Resmî tablolar'daki kartta **İncele**'ye basın; aynı pencere açılır. Her öneri tek cümledir: "Yasal faiz: 01.07.2026'den itibaren %10,75 (şimdi %9)". Altında kaynağı ve kaç hesabı etkilediği yazar.
+Her satırda iki düğme vardır: **Kaydet** (değeri tabloya yazar) ve **Yanlış** (öneriyi bütün büro için kapatır). Rakam yanlışsa cümledeki rakama dokunun, doğrusunu yazın (binde için ‰ koyabilirsiniz) ve **Kaydet**'e basın; Esc ya da boşaltmak önerilen rakamı geri getirir.
+Satır hemen kalkar; pencerenin altında kısa bir not görünür ("Yanlış olarak işaretlendi · Geri al"). **Hepsini kaydet (N)** yazılacakları listeler, bir kez sorar. Eski dönemlere ait öneriler pencerenin altında kapalı bir satırdadır: "Geçmiş dönemler (M)"; sayıya katılmaz.
+Aynı tablo ve dönem için tabloya elle bir değer yazarsanız ilgili öneri de kalkar.
 Geçmiş dönemleri dolduran öneriler tablo başına **tek satırdır**. Karar penceresinde her öneri için eski ve yeni rakam, kaynak ve etkilediği hesaplar görünür:
 - **Onayla**, **Düzelt** ya da **Reddet**. Reddetme **bütün büro için** geçerlidir ve hemen yanında **Geri al** çıkar.
 - Çok öneri varsa **Hepsini incele**: liste kaynaklarıyla birlikte, hepsi işaretli gelir; kuşkulu olanın işaretini kaldırır, bir kez onaylarsınız; sonuç "9 onaylandı · 1 bekliyor" gibi tek satırda yazılır.

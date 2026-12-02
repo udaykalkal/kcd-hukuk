@@ -3,6 +3,12 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.20.1 (03.12.2026)
+
+- Düzeltme: Resmî tablolarda önerileri kaydetmek karışıktı: şeritteki sayı, kartın sayısı ve satırdaki “Öneri bekliyor” işareti birbirini tutmuyor, kaydedilen öneri listeden kalkmıyordu. Artık tek sayı vardır; kaydedilen, düzeltilip kaydedilen, elle yazılan ya da “Yanlış” denen öneri dört yerden birden kalkar ve ertesi günkü denetimde, kaynak başka bir rakam yayımlamadıkça geri gelmez. “N tablo girilmedi” rozeti, “Girilmedi” yazan satırlarla aynı sayıdır.
+- Yeni: öneri pencereleri sadeleşti. Her öneri tek cümledir; her satırda yalnız **Kaydet** ve **Yanlış** vardır; rakamı düzeltmek için rakama dokunulur. “Hepsini kaydet (N)” yazılacakları listeler ve bir kez sorar. Eski dönemler pencerenin altında kapalı tek satırdadır.
+- Teknik: rakam karşılaştırması yazılışa bakmaz (%39,75 ile 39,75 aynı rakam); aktarıcıda `oran/islendi` ve `islenenler`; sayfada tek paylaşılan durum kopyası. Geri dönüş 2.20 (`docs/BAKIM.md` §3: `islenenler` bir kez kaybolur, tablolara dokunulmaz).
+
 ## 2.20 (02.12.2026)
 
 - Yeni: 74 hesabın tamamı tek sayfada, tek biçimde çalışır. Sonuç bir cetveldir; her kalemin dayanağı, okunan tablo ve dönem yazılıdır. Kopyala, yazdır, dosyaya kaydet ve “Yeni oranla karşılaştır” her hesapta vardır. Eski iki ayrı hesap ekranı kalktı.
