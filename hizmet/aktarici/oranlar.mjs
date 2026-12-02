@@ -10,7 +10,7 @@ import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
 import { hesapGazeteleri } from "./hesapGazete.mjs";
 import { hesapDayanaklariniKontrol, gibTarifeOnerileri, metindenOneriler } from "./hesapDayanaklari.mjs";
 import { asgariGetir } from "./asgariKaynak.mjs";
-import { SAYFADAN_OKUNAN, endeksSerileri, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
+import { SAYFADAN_OKUNAN, endeksSerileri, oneriAnahtari, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
 
 const KOK = "/aktarici";
 
@@ -29,21 +29,21 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
   let oranZamani = null, oranOkundu = 0, oranOkuma = null;
   const oranKayit = jsonOku(oranYolu) ?? {};
   const yayinlar = yayinKurallari(process.env.KCD_RESMI_YAYINLAR);
-  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonDeneme: oranKayit.sonDeneme ?? null, sonKontrol: oranKayit.surum === 3 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 3 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
+  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonDeneme: oranKayit.sonDeneme ?? null, reddedilenler: Array.isArray(oranKayit.reddedilenler) ? oranKayit.reddedilenler : [], sonKontrol: oranKayit.surum === 3 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 3 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
   const oranYukle = async () => {
     if (!kaliciOran || (oranOkundu && Date.now() - oranOkundu < 60000)) return;
     oranOkuma ??= (async () => {
       const k = await kaliciOran.oku();
       oranZamani = k.zaman;
       const veri = k.veri ?? {};
-      Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null, sonDeneme: veri.sonDeneme ?? null,
+      Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null, sonDeneme: veri.sonDeneme ?? null, reddedilenler: Array.isArray(veri.reddedilenler) ? veri.reddedilenler : [],
         sonKontrol: veri.surum === 3 ? veri.sonKontrol : null, hata: veri.hata ?? null, oneriler: veri.surum === 3 ? (veri.oneriler ?? []) : [] });
       oranOkundu = Date.now();
     })().finally(() => { oranOkuma = null; });
     await oranOkuma;
   };
   const oranKaydet = async () => {
-    const veri = { surum: 3, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonDeneme: oran.sonDeneme, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+    const veri = { surum: 3, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonDeneme: oran.sonDeneme, reddedilenler: oran.reddedilenler, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
     if (kaliciOran) {
       try { oranZamani = await kaliciOran.yaz(veri, oranZamani); oranOkundu = Date.now(); }
       catch (e) { oranOkundu = 0; throw e; }
@@ -110,11 +110,13 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
     })().finally(() => { otomatikIs = null; });
     return otomatikIs;
   };
-  const bekleyenSayisi = () => oran.oneriler.length;
+  /** A rejection belongs to the office (20-S-03): the proposals nobody has set aside yet. */
+  const bekleyenler = () => { const red = new Set(oran.reddedilenler.map((r) => r.anahtar)); return oran.oneriler.filter((x) => !red.has(oneriAnahtari(x))); };
+  const bekleyenSayisi = () => bekleyenler().length;
   const durumGovdesi = async () => {
         const o = await anahtarlar.ozet(ORAN_ANAHTARI);
         const okunan = [...new Set(oran.oneriler.map(x => x.tablo))];
-        return { acik: true, eksikKaynaklar:oran.eksikKaynaklar, anahtarli: Boolean(o), yayinlar:Object.values(oran.yayinlar), asgariHata: oran.asgariHata, okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+        return { acik: true, eksikKaynaklar:oran.eksikKaynaklar, anahtarli: Boolean(o), yayinlar:Object.values(oran.yayinlar), asgariHata: oran.asgariHata, okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler, reddedilenler: oran.reddedilenler };
   };
   /** One call: answers the rates and gazette routes, or `false` when the path is not theirs. */
   async function oranIstegi({ req, res, u, yol, kisi }) {
@@ -155,7 +157,7 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
       return yanit(res,200,{incelemeler});
     }
     // ---- official rates: the yönetici adds the key and may ask now; proposals are never written into a table here ----
-    if (yol === `${KOK}/oran/yayin-incele` || yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
+    if (yol === `${KOK}/oran/yayin-incele` || yol === `${KOK}/oran/reddet` || yol === `${KOK}/oran/red-geri-al` || yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       const yontem = req.method ?? "GET";
       // Contract C-3.6: a member may read a summary of the pending figures (table names and counts, last check), nothing else.
@@ -164,7 +166,7 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
       try { if (!oran.calisiyor) await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
       if (sadeceOzet) {
         const sayac = new Map();
-        for (const x of oran.oneriler) sayac.set(x.tablo, (sayac.get(x.tablo) ?? 0) + 1);
+        for (const x of bekleyenler()) sayac.set(x.tablo, (sayac.get(x.tablo) ?? 0) + 1);
         return yanit(res, 200, { ozet: { tablolar: [...sayac].map(([ad, bekleyen]) => ({ ad, bekleyen })), sonKontrol: oran.sonKontrol ?? "" } });
       }
       const durum = durumGovdesi;
@@ -218,6 +220,29 @@ export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku
           return yanit(res,409,{kod:"oran_kayit_cakismasi"});
         }
         return yanit(res,200,await durum());
+      }
+      if (yol === `${KOK}/oran/reddet` || yol === `${KOK}/oran/red-geri-al`) {
+        const anahtar = typeof g?.anahtar === "string" ? g.anahtar : "";
+        const neden = g?.neden === undefined ? "" : g.neden;
+        if (!anahtar || anahtar.length > 800 || typeof neden !== "string" || neden.trim().length > 500) return yanit(res, 400, { kod: "red_bilgisi" });
+        if (oran.calisiyor) await oran.calisiyor;
+        const onceki = oran.reddedilenler;
+        if (yol === `${KOK}/oran/reddet`) {
+          const oneri = oran.oneriler.find((x) => oneriAnahtari(x) === anahtar);
+          if (!oneri) return yanit(res, 404, { kod: "oneri_yok" });
+          if (onceki.some((r) => r.anahtar === anahtar)) return yanit(res, 200, await durum());
+          const { tablo, a, b, alan, bitis, kaynak } = oneri;
+          oran.reddedilenler = [...onceki, { anahtar, tablo, a, b, ...(alan ? { alan } : {}), ...(bitis ? { bitis } : {}), kaynak, kim: kisi, tarih: new Date(simdi()).toISOString(), neden: neden.trim() }].slice(-500);
+        } else {
+          if (!onceki.some((r) => r.anahtar === anahtar)) return yanit(res, 404, { kod: "red_yok" });
+          oran.reddedilenler = onceki.filter((r) => r.anahtar !== anahtar);
+        }
+        try { await oranKaydet(); } catch {
+          oran.reddedilenler = onceki;
+          oranOkundu = 0;
+          return yanit(res, 409, { kod: "oran_kayit_cakismasi" });
+        }
+        return yanit(res, 200, await durum());
       }
       const mevcut = g && typeof g.mevcut === "object" && g.mevcut !== null && !Array.isArray(g.mevcut) ? g.mevcut : undefined;
       await oranKontrol();

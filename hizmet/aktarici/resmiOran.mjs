@@ -215,3 +215,9 @@ export function yeniOneriler(mevcutTablolar, gelen) {
     return ayni ? Number(ayni.b) !== g.b : ["ticari-avans","yasal-faiz"].includes(g.tablo);
   });
 }
+
+/**
+ * One proposal's identity (20-S-03). The SAME string as the page's `oneriAnahtari` (src/servis/resmiOran.ts): a newer day or another
+ * figure is a different proposal, so a rejected one comes back then. Shared sample keys prove the two agree (oneriAnahtari.test.ts).
+ */
+export const oneriAnahtari = (o) => `${o.tablo}|${o.a}|${o.b}` + (o.alan ? "|" + o.alan + "|" + o.kaynak : "") + (o.bitis ? "|" + o.bitis + "|" + o.kaynak + "|" + o.alinti : "");

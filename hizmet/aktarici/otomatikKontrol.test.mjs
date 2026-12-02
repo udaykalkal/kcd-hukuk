@@ -4,54 +4,8 @@
 // start a loop of retries. Costs nothing: no timer, only the relay's fixed .gov.tr sources.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { oranlarKur } from "./oranlar.mjs";
+import { ALTI_SAAT, kur } from "./oranSahte.mjs";
 
-const ALTI_SAAT = 6 * 3600 * 1000;
-
-/** One shared Firestore stand-in with version preconditions (as oranDeposu.test.mjs), so two service copies can race. */
-function ortakDb() {
-  const docs = new Map();
-  let rev = 0;
-  return {
-    belge: async (p) => (docs.has(p) ? { ok: true, belge: docs.get(p) } : { ok: true, yok: true }),
-    yazdir: async (f) => {
-      const writes = f("root"), pre = writes[0].currentDocument, ad = writes[0].update.name.slice(5);
-      const var_ = docs.get(ad);
-      if (pre.exists === false ? Boolean(var_) : !var_ || var_.updateTime !== pre.updateTime) return { ok: false, kod: "cakisma" };
-      rev++;
-      for (const w of writes) docs.set(w.update.name.slice(5), { fields: w.update.fields, updateTime: String(rev) });
-      return { ok: true, sonuclar: [{ updateTime: String(rev) }] };
-    },
-  };
-}
-
-function kopya({ db, getir, saat }) {
-  const eskiOrtam = process.env.KCD_DB_ORTAM;
-  process.env.KCD_DB_ORTAM = "deneme";
-  const { oranIstegi } = oranlarKur({
-    veri: mkdtempSync(join(tmpdir(), "otokontrol-")), getir, simdi: () => saat.an, db,
-    anahtarlar: { al: async () => null, ozet: async () => null },
-    yanit: (res, durum, govde) => { res.durum = durum; res.govde = govde; return true; },
-    govdeOku: async () => { saat.govdeOkundu = true; return Buffer.from("{}"); },
-    yoneticiMi: (k) => k === "sahip",
-  });
-  if (eskiOrtam === undefined) delete process.env.KCD_DB_ORTAM; else process.env.KCD_DB_ORTAM = eskiOrtam;
-  return async (yol, kisi, yontem = "POST") => {
-    const res = {};
-    await oranIstegi({ req: { method: yontem }, res, u: new URL("http://x/" + yol), yol: "/aktarici/oran/" + yol, kisi });
-    return res;
-  };
-}
-const kur = (getirIc) => {
-  const saat = { an: Date.parse("2026-12-02T08:00:00Z"), govdeOkundu: false };
-  const giden = [];
-  const getir = async (adres, init) => { giden.push(String(adres)); return getirIc(String(adres), init); };
-  const db = ortakDb();
-  return { saat, giden, db, getir, yeni: () => kopya({ db, getir, saat }) };
-};
 const bos = async () => new Response("", { status: 404 });
 const asgari = (giden) => giden.filter((a) => a.startsWith("https://www.csgb.gov.tr/poco-pages/asgari-ucret"));
 
