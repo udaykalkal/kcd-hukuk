@@ -19,6 +19,11 @@ const yolculuk = join(klasor, "yolculuk.json");
 spawnSync("npx", ["vitest", "run", "src/ui/ekranlar/hukuk/HesapDosyaYolculugu.test.tsx"], { env: { ...process.env, HESAP_YOLCULUK_CIKTI: yolculuk }, encoding: "utf8" });
 const y = (() => { try { return JSON.parse(readFileSync(yolculuk, "utf8")); } catch { return { n: 0, toplam: 74, eksik: ["not run"] }; } })();
 
+// 20-UB-02 (lane UB): the 74 through the one calculator page, from the golden inputs
+const ekran = join(klasor, "ekran.json");
+spawnSync("npx", ["vitest", "run", "src/ui/ekranlar/hukuk/HesapCetveliDongusu.test.tsx"], { env: { ...process.env, HESAP_CETVEL_EKRAN_CIKTI: ekran }, encoding: "utf8" });
+const e = (() => { try { return JSON.parse(readFileSync(ekran, "utf8")); } catch { return { n: 0, toplam: 74, eksik: ["not run"] }; } })();
+
 let sayimlar;
 try {
   sayimlar = JSON.parse(readFileSync(dosya, "utf8"));
@@ -29,9 +34,13 @@ try {
 }
 rmSync(klasor, { recursive: true, force: true });
 
-let kisa = c.eksik.length > 0 || y.eksik.length > 0;
+let kisa = c.eksik.length > 0 || y.eksik.length > 0 || e.eksik.length > 0;
 for (const s of sayimlar) {
   const ad = s.ozellik;
+  if (ad === "cetvel") {
+    console.log(e.eksik.length ? `cetvel: ${e.n} / ${e.toplam}  missing: ${e.eksik.join(", ")}` : `cetvel: ${e.n} / ${e.toplam}`);
+    continue;
+  }
   if (ad === "dosya-yolculugu") {
     console.log(y.eksik.length ? `dosya-yolculugu: ${y.n} / ${y.toplam}  missing: ${y.eksik.join(", ")}` : `dosya-yolculugu: ${y.n} / ${y.toplam}`);
     continue;

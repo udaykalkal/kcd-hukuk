@@ -92,6 +92,16 @@ describe("19-SON-04: addresses, both ways, for every tab and a calculator", () =
   });
 });
 
+/** Types a figure into a field; a field an office table feeds is first opened for this calculation (asked for, not standing). */
+function alanaYaz(etiket: string, deger: string) {
+  let el = screen.getByLabelText(etiket);
+  if (el.tagName === "OUTPUT") {
+    fireEvent.click(within(el.closest(".fk-s") as HTMLElement).getByRole("button", { name: "Bu hesapta farklı değer kullan" }));
+    el = screen.getByLabelText(etiket);
+  }
+  fireEvent.change(el, { target: { value: deger } });
+}
+
 describe("Hukuk › Hesapla", () => {
   it("is an index by field of law: built calculators are rows of a list card, the rest one quiet Yakında card", async () => {
     ac(sahteOturum());
@@ -114,11 +124,11 @@ describe("Hukuk › Hesapla", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
     fireEvent.change(screen.getByLabelText("Hesap türü"), { target: { value: "ozel" } });
-    const satir = await screen.findByText(/Bilirkişi ücreti 2026 girilmedi · Resmî tablolar'dan yönetici girer/);
-    expect(satir).toBeTruthy();
-    expect(screen.getByText(/Bilirkişi ücreti girilmemiş/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Çalışma saati"), { target: { value: "6" } });
+    expect((await screen.findAllByText("Tabloda yok")).length).toBe(2);
+    expect(await screen.findByText(/Bu hesap bir resmî tabloyu bekliyor/)).toBeTruthy();
     expect(screen.queryByText("—")).toBeNull();
-    fireEvent.click(within(satir.closest("p")!).getByRole("button", { name: /Resmî tablolar/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Resmî tablolar/ }));
     expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
   });
 
@@ -142,11 +152,11 @@ describe("Hukuk › Hesapla", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
     fireEvent.change(screen.getByLabelText("Hesap türü"), { target: { value: "ozel" } });
     fireEvent.change(screen.getByLabelText("Çalışma saati"), { target: { value: "6" } });
-    fireEvent.change(screen.getByLabelText("Taban ücret"), { target: { value: "1.000,00" } });
-    fireEvent.change(screen.getByLabelText("Saat ücreti"), { target: { value: "200,00" } });
-    const sonuc = (await screen.findByText("Sonuç")).closest(".lk")!;
+    alanaYaz("Taban ücret", "1.000,00");
+    alanaYaz("Saat ücreti", "200,00");
+    const sonuc = await screen.findByRole("region", { name: "Sonuç" });
     expect(within(sonuc as HTMLElement).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
-    expect((sonuc as HTMLElement).querySelectorAll("ol li").length).toBeGreaterThan(0);
+    expect(within(sonuc).getAllByRole("row").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
     expect(await screen.findByRole("region", { name: "Ceza" })).toBeTruthy();
   });
@@ -159,8 +169,8 @@ describe("19-SON-05: passing messages are toasts, not lines that stay on the pag
     fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
     fireEvent.change(screen.getByLabelText("Hesap türü"), { target: { value: "ozel" } });
     fireEvent.change(screen.getByLabelText("Çalışma saati"), { target: { value: "6" } });
-    fireEvent.change(screen.getByLabelText("Taban ücret"), { target: { value: "1.000,00" } });
-    fireEvent.change(screen.getByLabelText("Saat ücreti"), { target: { value: "200,00" } });
+    alanaYaz("Taban ücret", "1.000,00");
+    alanaYaz("Saat ücreti", "200,00");
     fireEvent.click(await screen.findByRole("button", { name: "Paragraf olarak kopyala" }));
     const t = await waitFor(() => {
       const el = document.querySelector(".toast-yeni");
@@ -180,8 +190,8 @@ describe("Hukuk › Dosyaya kaydet", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
     fireEvent.change(screen.getByLabelText("Hesap türü"), { target: { value: "ozel" } });
     fireEvent.change(screen.getByLabelText("Çalışma saati"), { target: { value: "6" } });
-    fireEvent.change(screen.getByLabelText("Taban ücret"), { target: { value: "1.000,00" } });
-    fireEvent.change(screen.getByLabelText("Saat ücreti"), { target: { value: "200,00" } });
+    alanaYaz("Taban ücret", "1.000,00");
+    alanaYaz("Saat ücreti", "200,00");
     fireEvent.click(await screen.findByRole("button", { name: "Dosyaya kaydet" }));
     const pencere = await screen.findByRole("dialog", { name: "Dosyaya kaydet" });
     fireEvent.change(within(pencere).getByLabelText("Hangi dosya?"), { target: { value: "D-0001" } });
