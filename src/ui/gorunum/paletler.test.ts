@@ -14,6 +14,8 @@ const blok = (baslangic: string): string => {
   return css.slice(i, css.indexOf("\n}", i));
 };
 const ORTAK = blok(":root {");
+/** The hover tint of the secondary button as tokens.css writes it (`--tint-hover: color-mix(… N%, transparent)`). */
+const TINT_HOVER = Number(/--tint-hover:\s*color-mix\(in srgb, var\(--accent-fill\) (\d+)%/.exec(css)?.[1]) / 100;
 const PALETLER = ["gokyuzu", "lagun", "zumrut", "alacakaranlik", "pudra"] as const;
 const baslik = (ad: string): string => (ad === "gokyuzu" ? ':root, [data-palet="gokyuzu"]:not(:root) {' : `:root[data-palet="${ad}"], [data-palet="${ad}"]:not(:root) {`);
 
@@ -67,10 +69,10 @@ describe.each(PALETLER)("palette %s", (ad) => {
       }
     });
 
-    it("19-SON-02: keeps the accent's text readable on its own 12 % tint (the secondary button), over the canvas and the surface", () => {
+    it("19-SON-02: keeps the accent's text readable on its own 12 % tint and its 20 % hover tint (the secondary button), over the canvas and the surface", () => {
       const dolgu = al(blk, "--accent-fill");
       for (const zemin of [canvas, yuzey]) {
-        for (const oran of [0.12]) expect(karsit(al(blk, "--accent"), karisim(dolgu, zemin, oran)), `accent on ${oran} tint over ${zemin}`).toBeGreaterThanOrEqual(4.5);
+        for (const oran of [0.12, TINT_HOVER]) expect(karsit(al(blk, "--accent"), karisim(dolgu, zemin, oran)), `accent on ${oran} tint over ${zemin}`).toBeGreaterThanOrEqual(4.5);
       }
     });
 

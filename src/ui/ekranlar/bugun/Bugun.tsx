@@ -7,13 +7,14 @@ import { OranOzetiSatiri } from "../hukuk/oranOzeti";
 import { VekaletUyarisi } from "./VekaletUyarisi";
 import { useEffect, useMemo, useState } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
-import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, gunOzeti, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
+import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
 import { gundemSirala } from "../../../alan/hukuk/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
+import { sahteGazeteAcik, sahteGazeteGetir } from "../../../oturum/sahteGazete";
 import { gazeteGetir, maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { Ikon } from "../../app/Ikon";
@@ -96,7 +97,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     let iptal = false;
     setGazete({ faz: "okunuyor" });
     // The made-up office build has no relay and no network: the service answers with its own refusal instead of a failed request.
-    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? () => Promise.reject(new Error("no network")) : fetch;
+    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? (sahteGazeteAcik(location.search) ? sahteGazeteGetir(gunIso) : () => Promise.reject(new Error("no network"))) : fetch;
     void gazeteGetir(gunIso, import.meta.env.DEV, getir).then((s) => {
       if (iptal) return;
       setGazete(s.ok ? { faz: "hazir", tarih: s.tarih, maddeler: s.maddeler } : { faz: "hata", metin: s.metin });
@@ -178,7 +179,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
       <ListeSatiri
         key={`${x.tur}-${x.kayitNo}`}
         ton={x.tur}
-        sinif={yapildi ? "bitti" : undefined}
+        sinif={yapildi ? "bitti ls-serit-yok" : "ls-serit-yok"}
         baslik={!ince && x.saat ? `${x.saat} · ${x.baslik}` : x.baslik}
         alt={alt}
         sag={<>{kim ? <KisiAvatar kisi={kim} boyut="sm" /> : null}{bekliyor ? <Kapsul ton="kum">Sonuç bekleniyor</Kapsul> : <Kapsul ton={x.tur}>{TUR_ETIKET[x.tur]}</Kapsul>}</>}
@@ -213,7 +214,6 @@ export function Bugun({ simdi }: { simdi: Date }) {
         <KisiAvatar kisi={o.profil?.kisa ?? ""} boyut="lg" sinif="bg-selam-av" />
         <div className="grow">
           <h2>{selam(simdi)}, {veri.ad}</h2>
-          <p>{gunOzeti(h)}</p>
         </div>
         <div className="seg" role="group" aria-label="Kimin işleri">
           <button type="button" aria-pressed={filtre === "benim"} onClick={() => secimDegis("benim")}>Benim</button>
@@ -228,7 +228,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
       {kartlar.length > 0 ? (
         <RakamKarti etiket="Özet">
           {kartlar.map((k) => (
-            <RakamKutusu key={k.id} ad={k.ad} deger={k.birim ? `${k.sayi} ${k.birim}` : String(k.sayi)} alt={k.alt} ton={k.acil ? "bad" : undefined} baslik={k.alt} onClick={() => { if (k.id === "geciken" && gozdenVar) { setGozdenAcik(true); window.setTimeout(() => kaydir(k.git), 0); } else kaydir(k.git); }} />
+            <RakamKutusu key={k.id} ad={k.ad} deger={k.birim ? <>{k.sayi}<span className="rk-birim"> {k.birim}</span></> : String(k.sayi)} alt={k.alt} ton={k.acil ? "bad" : undefined} baslik={k.alt} onClick={() => { if (k.id === "geciken" && gozdenVar) { setGozdenAcik(true); window.setTimeout(() => kaydir(k.git), 0); } else kaydir(k.git); }} />
           ))}
         </RakamKarti>
       ) : null}
@@ -282,11 +282,6 @@ export function Bugun({ simdi }: { simdi: Date }) {
             </ListeKarti>
             {eskiler.length > eskiSayi ? <button type="button" className="btn link" onClick={() => setEskiSayi((n) => n + SAYFA_ESIK)}>Daha fazla</button> : null}
             </>
-          ) : null}
-          {dolu.length > 0 ? (
-            <ul className="bg-aciklama" aria-label="Renklerin anlamı">
-              {(["durusma", "arabuluculuk", "toplanti", "sure", "gorev"] as const).filter((t) => dolu.some((g) => g.satirlar.some((x) => x.tur === t))).map((t) => <li key={t} className={`t-${t}`}><span className="bg-nokta" />{TUR_ETIKET[t]}</li>)}
-            </ul>
           ) : null}
           <section className="bg-ajanda" aria-label="Ajanda">
             {dolu.length === 0 ? <p className="bg-bos-tum">Önümüzdeki iki haftada iş yok.</p> : null}

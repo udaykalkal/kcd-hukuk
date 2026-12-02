@@ -248,9 +248,11 @@ describe("Hukuk › Resmî tablolar", () => {
     const faiz = await screen.findByRole("region", { name: "Faiz ve endeksler" });
     const satirlar = within(faiz).getAllByRole("button");
     expect(satirlar[0]?.textContent).toContain("Yasal faiz");
-    expect(within(faiz).getAllByText("Girilmedi").length).toBeGreaterThan(0);
+    // 19-F2-05 (point 9): nothing entered yet: the head line says so once, the rows do not repeat it
+    expect(screen.getByText(/tablo girilmedi/)).toBeTruthy();
+    expect(within(faiz).queryAllByText("Girilmedi")).toHaveLength(0);
     const ucret = screen.getByRole("region", { name: "Ücret tarifeleri" });
-    expect(within(ucret).getByRole("button", { name: "Bilirkişi ücreti" }).textContent).toContain("Girilmedi");
+    expect(within(ucret).getByRole("button", { name: "Bilirkişi ücreti" }).textContent).not.toContain("Girilmedi");
     // 17-U-01: the two flat tariff tables no form reads are not offered any more (their data stays in the connection file)
     expect(within(ucret).queryByRole("button", { name: "AAÜT" })).toBeNull();
     expect(within(ucret).queryByRole("button", { name: "Arabuluculuk ücret tarifesi" })).toBeNull();

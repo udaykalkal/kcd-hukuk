@@ -1,6 +1,6 @@
 import { paletRengi } from "../../gorunum/ozelRenk";
 import { OzelRenk } from "./OzelRenk";
-import { Kapsul, Kart } from "../../ds";
+import { Kart } from "../../ds";
 import { PALETLER, type Tercih } from "./tercih";
 
 /** "Görünüm" (Ayarlar › Ben): the colour family of the app. */
@@ -16,7 +16,7 @@ export function GorunumKarti({ tercih, onTercih, altta }: { tercih: Tercih; onTe
             </span>
             <span className="palet-ad">
               <span className="ad">{p.ad}</span>
-              {!tercih.ozelRenk && tercih.palet === p.id ? <Kapsul ton="accent">Seçili</Kapsul> : null}
+              
             </span>
             <span className="noktalar" aria-hidden="true">
               {(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t) => (

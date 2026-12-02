@@ -749,6 +749,28 @@ const TARAYICILAR = [
   ["chromium", chromium],
 ];
 
+YOLCULUKLAR.push({
+  ad: "19-AS-03: sayfa hiçbir geniş pencerede pencereden geniş olmaz (1440, 1680, 2000: Bugün, panel açık dosya sayfası, Asistan)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model");
+    await baglanVeKisi(sayfa);
+    for (const en of [1440, 1680, 2000]) {
+      await sayfa.setViewportSize({ width: en, height: 900 });
+      for (const hash of ["#bugun", "#dosyalar?k=D-0001", "#asistan"]) {
+        const u = new URL(sayfa.url());
+        u.hash = hash;
+        await sayfa.goto(u.toString());
+        await sayfa.locator(".yeni-dugme").waitFor();
+        const o = await sayfa.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth, yeni: document.querySelector(".yeni-dugme")?.getBoundingClientRect().right ?? 0 }));
+        bekle(o.sw === o.w, `${hash} ${en}: sayfa ${o.sw} px, pencere ${o.w} px`);
+        bekle(o.yeni <= o.w, `${hash} ${en}: Yeni düğmesi pencerenin dışına taşıyor (${Math.round(o.yeni)} > ${o.w})`);
+      }
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 async function main() {
   if (!existsSync(join(KOK, "index.html"))) {
     console.error("dist-sahte/index.html yok: önce `vite build --mode sahte --outDir dist-sahte`");

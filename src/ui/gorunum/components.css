@@ -14,7 +14,7 @@
   text-decoration: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover { background: var(--tint-hover); text-decoration: none; opacity: 1; }
+  .btn:hover { background: var(--tint-hover); color: color-mix(in srgb, var(--accent) 88%, var(--ink)); text-decoration: none; opacity: 1; }
 }   /* a button that is a link does not dim like one */
 .btn:active { background: var(--press); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
@@ -497,3 +497,7 @@ p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-o
 @keyframes toast-yeni-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (max-width: 899px) { .toast-yeni .btn.icon, .toast-yeni .btn.link { min-height: var(--h-touch); min-width: var(--h-touch); } }
 .alan-hata { margin: var(--s-1) 0 0; }
+
+/* 19-F2-02: a tab row with "Diğer ▾" keeps its menu button at the right edge, quiet like a tab */
+.sekme-seridi { overflow: visible; }
+.sekme-seridi .sekme-diger { flex: 0 0 auto; border: 0; background: none; box-shadow: none; }

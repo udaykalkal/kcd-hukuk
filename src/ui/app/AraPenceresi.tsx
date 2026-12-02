@@ -135,7 +135,7 @@ export function AraPenceresi({ simdi, komutlar, onKapat }: { simdi: Date; komutl
             aria-controls={`${kimlik}-liste`}
             aria-autocomplete="list"
             aria-activedescendant={satirlar.length ? `${kimlik}-${aktif}` : undefined}
-            placeholder="Dosya, müvekkil, esas no, duruşma, belge veya komut"
+            placeholder="Dosya, müvekkil veya komut ara"
             autoComplete="off"
             spellCheck={false}
             value={sorgu}

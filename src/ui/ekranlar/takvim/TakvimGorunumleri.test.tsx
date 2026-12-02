@@ -90,11 +90,11 @@ const filtreAc = () => {
   return within(screen.getByRole("dialog", { name: "Filtre" }));
 };
 
-function telefon(acik: boolean) {
+function telefon(acik: boolean, yalnizTablet = false) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     writable: true,
-    value: (q: string) => ({ matches: acik && q.includes("599"), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false }),
+    value: (q: string) => ({ matches: acik && (q.includes("899") || (!yalnizTablet && q.includes("599"))), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false }),
   });
 }
 
@@ -126,7 +126,7 @@ describe("Takvim: week and month", () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
     const benim = Number((await sayi())?.split(" ")[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Herkes" }));
+    fireEvent.click(filtreAc().getByRole("button", { name: "Herkes" }));
     await waitFor(() => expect(Number(screen.getByRole("status", { name: "Kayıt sayısı" }).textContent?.split(" ")[0])).toBe(benim + 1));
     expect(screen.getByRole("button", { name: /^Duruşma, 26 Kasım 11:00/ })).toBeTruthy();
   });
@@ -345,10 +345,12 @@ describe("Takvim: phone", () => {
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Önceki hafta" })).toBeTruthy();
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Bugün" })).toBeTruthy();
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Hafta" })).toBeTruthy();
-    expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Herkes" })).toBeTruthy();
+    // 19-F2-02: the person scope is inside the one Filtre control, not beside it
+    expect(within(satirlar[1] as HTMLElement).queryByRole("button", { name: "Herkes" })).toBeNull();
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: /^Filtre/ })).toBeTruthy();
     expect(within(satirlar[1] as HTMLElement).queryByRole("button", { name: "Duruşma" })).toBeNull();
     expect(filtreAc().getByRole("button", { name: "Duruşma" })).toBeTruthy();
+    expect(filtreAc().getByRole("button", { name: "Herkes" })).toBeTruthy();
   });
 
   it("the week is an agenda (empty days collapsed), the month a grid of dots with the chosen day below", async () => {
@@ -372,13 +374,23 @@ describe("Takvim: phone", () => {
   });
 });
 
+describe("Takvim: tablet", () => {
+  it("19-F2-05: up to 899 px the week is the agenda (the grid would cut its last days), the controls stay the desktop ones", async () => {
+    telefon(true, true);
+    ac(await hazir());
+    await screen.findByLabelText("Hafta");
+    expect(screen.queryByRole("grid", { name: "Hafta" })).toBeNull();
+    expect(aralik()).toBe("23–29 Kasım 2026");
+  });
+});
+
 describe("Takvim: address", () => {
   it("the state is written to the hash and read back from it", async () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
     expect(location.hash).toBe("#takvim");
     fireEvent.click(arac().getByRole("button", { name: "Ay" }));
-    fireEvent.click(screen.getByRole("button", { name: "Herkes" }));
+    fireEvent.click(filtreAc().getByRole("button", { name: "Herkes" }));
     fireEvent.click(filtreAc().getByRole("button", { name: "Görev" }));
     await waitFor(() => expect(location.hash).toBe("#takvim?g=ay&k=herkes&tur=durusma&tur=sure&tur=toplanti&tur=arabuluculuk"));
     cleanup();
@@ -386,7 +398,7 @@ describe("Takvim: address", () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Ay" });
     expect(aralik()).toBe("Aralık 2026");
-    expect(screen.getByRole("button", { name: "Herkes" }).getAttribute("aria-pressed")).toBe("true");
+    expect(filtreAc().getByRole("button", { name: "Herkes" }).getAttribute("aria-pressed")).toBe("true");
     const sheet = filtreAc();
     expect(sheet.getByRole("button", { name: "Görev" }).getAttribute("aria-pressed")).toBe("false");
     expect(sheet.getByRole("button", { name: "Duruşma" }).getAttribute("aria-pressed")).toBe("true");
@@ -409,7 +421,7 @@ describe("Takvim: hearings waiting for a result", () => {
     const bildirim = screen.getByRole("status", { name: "Sonuç bekleyen duruşmalar" });
     expect(bildirim.textContent).toContain("42 duruşmanın sonucu bekleniyor");
     expect(screen.queryByText(/E-1000/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Herkes" }));
+    fireEvent.click(filtreAc().getByRole("button", { name: "Herkes" }));
     await waitFor(() => expect(screen.getByRole("status", { name: "Sonuç bekleyen duruşmalar" }).textContent).toContain("47 duruşmanın sonucu bekleniyor"));
   });
 
@@ -605,12 +617,12 @@ describe("Takvim › Liste: every chosen kind (2.18)", () => {
     expect(screen.queryByText("26 Kas 11:00 · Konya 1. İş · D-0001")).toBeNull();
   });
 
-  it("the heading counts each kind that is chosen", async () => {
+  it("19-F2-05 (point 9): the list says its count once (the line beside Filtre), not again per kind in the heading", async () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
     fireEvent.click(arac().getByRole("button", { name: "Liste" }));
-    const sayim = await screen.findByRole("status", { name: "Türlere göre kayıt sayısı" });
-    expect(sayim.textContent).toMatch(/duruşma/);
-    expect(sayim.textContent).toMatch(/1 süre/);
+    await screen.findByText("Ajanda listesi");
+    expect(screen.queryByRole("status", { name: "Türlere göre kayıt sayısı" })).toBeNull();
+    expect(screen.getByRole("status", { name: "Kayıt sayısı" }).textContent).toMatch(/kayıt/);
   });
 });

@@ -31,6 +31,22 @@ const ac = (t: SahteOturum) =>
 const ayarlar = (t: SahteOturum) => (t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR") as string[][]).slice(1);
 
 describe("Resmî tablolar, saved", () => {
+  it("19-F2-05 (point 9): with nothing entered the head line says so once; no row repeats it", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    expect(await screen.findByText(/tablo girilmedi/)).toBeTruthy();
+    expect(screen.queryAllByText("Girilmedi")).toHaveLength(0);
+  });
+
+  it("19-F2-03: a table row carries no coloured rail; its capsule says the state", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    const satir = (await screen.findByRole("button", { name: "Gecikme zammı" })).closest("li");
+    expect(satir?.className).toContain("ls-serit-yok");
+  });
+
   it("not connected: the values stay on the page, as before", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));

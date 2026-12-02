@@ -41,7 +41,7 @@
 
 /* bar charts: colours from the tokens, sizes from SVG attributes */
 .cb { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; width: 100%; }
-.cb-ust { display: flex; align-items: center; gap: var(--s-3); }
+.cb-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
 .cb-kaydir { overflow-x: auto; max-width: 100%; }
 .cb-svg { display: block; max-width: none; }
 .cb-cubuk { stroke: none; }
