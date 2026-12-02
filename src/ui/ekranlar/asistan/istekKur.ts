@@ -5,6 +5,7 @@ import type { SeciliBelge } from "../belge/BelgeSecici";
 import type { Mesaj } from "../belge/sohbetDurum";
 import type { DosyaDeposu } from "../../../alan/dosya/depo";
 import type { AcikTaslak } from "./konusmaTipleri";
+import { asistanNotlari } from "./notFiltre";
 import { istekOnayi } from "./ofisOnaylari";
 
 type Izinli = Extract<TurKarari, { izinli: true }>;
@@ -27,6 +28,8 @@ export function istekKur(p: {
   /** The office store: the lawyers' confirmed legal rows reach the check of the answer and the drafting notes (20-UA-03). Absent = the plain rows. */
   depo?: DosyaDeposu | null;
   bugun?: string;
+  /** The file's notes with their types; only the plain ones are handed to the request (20-UA-04). Absent = the request carries none and the engine reads the file's own note field as before. */
+  notlar?: readonly { metin: string; tur?: string }[];
 }): AsistanIstegi {
   const { karar: k, baglam: belge } = p;
   const gecmis = p.mesajlar.slice(-6).map((m) => `${m.kim === "ben" ? "Avukat" : "Asistan"}: ${m.metin}`).join("\n");
@@ -45,6 +48,7 @@ export function istekKur(p: {
     ...(k.rapor ? { rapor: k.rapor } : {}),
     ...(k.motorIs === "yaz" && p.sablon ? { sablon: p.sablon } : {}),
     ...(p.kaynaklar.length ? { ekKaynaklar: p.kaynaklar } : {}),
+    ...(p.notlar ? { notlar: asistanNotlari(p.notlar) } : {}),
     ...(onay.kurallar ? { kurallar: onay.kurallar } : {}),
     ...(onay.belgeNotlari ? { belgeNotlari: onay.belgeNotlari } : {}),
   };
