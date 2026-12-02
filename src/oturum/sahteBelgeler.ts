@@ -2,7 +2,6 @@ import type { BelgeKaynagi, BelgeKoku } from "../google/aktarici";
 import { tamam } from "../cekirdek/yanit";
 import { driveSahte } from "../google/drive.sahte";
 import type { DrivePlug } from "../google/drive";
-import { zipYap } from "../servis/disaAktar";
 import { belgeAgaciSahte, DOCX_MIME, type SahteDugum } from "./sahteBelgeAgaci";
 
 /** Show layer only (`?sahte=vitrin`): the Drive folder of D-0007 and the office's template folder. Every name and fact is made up. */
@@ -91,7 +90,26 @@ export function sahteBelgeler(): BelgeKaynagi {
 export function sahteSablonDrive(): DrivePlug {
   const metin = "Sayın {{Mahkeme}}\nMüvekkil: {{Müvekkil adı}}\n";
   const xml = `<template><content><![CDATA[${metin}]]></content><elements><paragraph><content startOffset="0" length="${metin.length - 1}" /></paragraph></elements></template>`;
-  const bayt = zipYap([["content.xml", new TextEncoder().encode(xml)]]);
+  const bayt = tekDosyaZip("content.xml", new TextEncoder().encode(xml));
   const d = driveSahte();
   return { ...d, oku: async (id) => (id === "sahteSablonVekalet" ? tamam(bayt) : d.oku(id)) };
+}
+
+/** A zip with one stored entry (the fake build's own, so this folder needs nothing from the services). */
+function tekDosyaZip(ad: string, veri: Uint8Array): Uint8Array {
+  const adB = new TextEncoder().encode(ad);
+  const yerel = new Uint8Array(30);
+  const y = new DataView(yerel.buffer);
+  y.setUint32(0, 0x04034b50, true); y.setUint32(18, veri.length, true); y.setUint32(22, veri.length, true); y.setUint16(26, adB.length, true);
+  const merkez = new Uint8Array(46);
+  const m = new DataView(merkez.buffer);
+  m.setUint32(0, 0x02014b50, true); m.setUint32(20, veri.length, true); m.setUint32(24, veri.length, true); m.setUint16(28, adB.length, true);
+  const son = new Uint8Array(22);
+  const e = new DataView(son.buffer);
+  const yerelUz = 30 + adB.length + veri.length;
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, 1, true); e.setUint16(10, 1, true); e.setUint32(12, 46 + adB.length, true); e.setUint32(16, yerelUz, true);
+  const cikti = new Uint8Array(yerelUz + 46 + adB.length + 22);
+  let i = 0;
+  for (const x of [yerel, adB, veri, merkez, adB, son]) { cikti.set(x, i); i += x.length; }
+  return cikti;
 }
