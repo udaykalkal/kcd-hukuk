@@ -3,6 +3,17 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.19 (02.12.2026)
+
+- Yeni: Asistan her yerde yalnız bir kutudur. İki denetim vardır (＋ ve gönder); ＋ ya da “/” tek bir liste açar: Belge ekle, sonra dosyaya en uygun görev başta olmak üzere görevler. Dilekçe türü ve şablon aynı listenin içinde seçilir; seçim kutuda tek bir bilgi olarak durur (“Cevap dilekçesi · şablon · 8 belge”, Değiştir ve ×). Okunacak belgeler bu bilgiye dokununca görülür ve çıkarılabilir; gönderilmeden hiçbir şey okunmaz. Asistan sayfası aynı kutudur, ortada.
+- Yeni: bütün ekranlar dokuz ölçüye göre gözden geçirildi; dokuzuncusu “hiçbir şey iki kez, hiçbir şey istenmeden”. Yinelenen şeritler, etiketler, açıklamalar ve düğmeler kalktı; içerikten önce en çok yedi denetim vardır; telefonda sekme adları kesilmez (sığmayanlar “Diğer”de), aylık grafik sığan ayları gösterir (“Önceki aylar”).
+- Yeni: dosya işlemleri yedi başlık; “Dosyayı düzenle…” tek pencere; “Dosyayı kapat”, kaldırma ve iptal düğmeleri kırmızı ve adlı; toplu değiştirme hiçbir dosya seçili olmadan açılır; kapalı dosyalar “Eski kayıtlar” altında.
+- Yeni: aranabilir müvekkil ve dosya seçici, tek tarih alanı, iki boyda pencere, tek adımda “Yeni” (on iki tür, Anlaşma dahil), ortak liste ve boş durum; geçici bildirimler kendiliğinden kaybolur, eksik alan alanın yanında sözle söylenir (“Neden yazın”).
+- Yeni (yönetici): modeller adlı görevlere bağlanır ve istek görev adıyla gider; ilk model reddeder ya da susarsa yalnız büronun kendi listesindeki sıradaki model denenir, yanıtın altında görev adı ve “yedek model” yazar. Anahtarlar durumunu gösterir (çalışıyor, reddedildi, henüz denenmedi) ve yenilenebilir; durum denetimi hiçbir ücretli istek göndermez. Reddedilen anahtarın büronun mu sizin mi olduğu söylenir.
+- Yeni: kaydedilmiş hesap, kullandığı dönemi hatırlar; dönem değişince “Yeni oranla karşılaştır” çıkar. Arabuluculuk ve bilirkişi tarifeleri ile kıdem tavanı için Resmî Gazete’den aday rakam çıkarılır (yine yalnız yönetici onayıyla yazılır); AAÜT, harç, damga ve veraset tebliğleri için okuyucu yoktur.
+- Sunucu: tek seferde sığmayan büyük yazmalar (geri yükleme, toplu aktarma, yeni yıl defteri) sürümlü yazılır ve yarıda kalırsa eski hâl bütün kalır; olağan kayıt bugünkü kadar yazma yapar. Ekip fotoğrafı kendi kaydında saklanır; eski fotoğraflar yalnız yönetici “Fotoğrafları taşı” deyip onaylarsa taşınır. Yedeğin ikinci kopyası kapalıdır; elle açılana kadar hiçbir şey gönderilmez. Sürümlü yazmadan sonra artakalan eski tablo parçaları veritabanından kaldırılır (Drive’a dokunulmaz).
+- Teknik: yeni paket ya da ücretli hizmet açılmadı. **Geri dönüş yalnız 2.18.1’e (00194) yapılabilir**; 2.18 ve öncesi, büyük bir yazmadan sonra kayıtları okumayı reddeder (`docs/BAKIM.md` §3). Yayından önce doğrulanmış yedek alınır.
+
 ## 2.18.1 (02.12.2026)
 
 - Düzeltme (yalnız sunucu, görünen bir değişiklik yok): tablo parçalarının sürüm işaretçisi on haneli sekme numaralarını da okur. 2.19 büyük yazmalarda (geri yükleme, toplu aktarma, yeni yıl defteri) bu işaretçiyi yazmaya başlayacak; bu düzeltme olmadan 2.19'dan geri dönüş kayıtları “bozuk” diye reddederdi. 2.19 için geri dönüş sürümü budur.

@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.19",
+    tarih: "2026-12-02",
+    maddeler: [
+      "Asistan yalnız bir kutudur: ＋ ile belge eklenir ya da görev seçilir, seçtiğiniz görev kutunun içinde tek bir bilgi olarak durur. Örnek düğmeler, açılır listeler ve etiketler kalktı.",
+      "Dosyada işlemler yedi başlıktır ve “Dosyayı düzenle…” tek penceredir. “Dosyayı kapat” kırmızıdır, açık duruşma ve süreyi söyler; hiçbir şey yanlışlıkla kapanmaz.",
+      "Her ekranda bir şey bir kez söylenir: yinelenen renkli şeritler, etiketler ve düğmeler kalktı; telefonda sekmeler kesilmez, grafik ayları gizlemez.",
+      "Müvekkil, dosya ve tarih alanları her formda aynıdır ve aranabilir. “Yeni” tek adımdır; eksik alan, alanın yanında sözle söylenir.",
+      "Yönetici için: modeller adlı görevlere bağlanır, bir model yanıt vermezse büronun listesindeki sıradaki denenir; anahtarların durumu görünür.",
+    ],
+  },
+  {
     surum: "2.18",
     tarih: "2026-12-02",
     maddeler: [
