@@ -150,16 +150,16 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
                       const i = suzulen.indexOf(s);
                       const satir = (
                         <tr key={s.id}>
-                          <td className="num">{gunMetni(s.tarih, s.ay) || "Tarih yok"}{s.tarih === "" && s.ay !== "" ? <span className="mpk-sessiz"> gün yok</span> : null}</td>
-                          <td>
+                          <td className="num gp-tarih">{gunMetni(s.tarih, s.ay) || "Tarih yok"}{s.tarih === "" && s.ay !== "" ? <span className="mpk-sessiz"> gün yok</span> : null}</td>
+                          <td className="gp-ad">
                             {s.muvekkilNo ? <a href={muvAdresi(s.muvekkilNo)}>{s.ad || "Müvekkil"}</a> : s.ad}
                             {s.otomatik ? <button type="button" className="mpk-oto" title={s.otomatik} onClick={() => esAc(true)}>otomatik</button> : null}
                             <BeklemeIsareti kayitNo={s.kayitNo} />
                           </td>
-                          {dosyaVar ? <td className="num">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : null}</td> : null}
-                          {tablo.turVar ? <td>{s.tur}</td> : null}
-                          <td className="num r"><span className="num">{paraMetni({ [s.kod]: s.tutar })}</span></td>
-                          <td><SatirMenusu ad={`${s.ad || "Tahsilat"} tahsilatı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} /></td>
+                          {dosyaVar ? <td className="num gp-ek">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : null}</td> : null}
+                          {tablo.turVar ? <td className="gp-ek">{s.tur}</td> : null}
+                          <td className="num r gp-tutar"><span className="num">{paraMetni({ [s.kod]: s.tutar })}</span></td>
+                          <td className="gp-islem"><SatirMenusu ad={`${s.ad || "Tahsilat"} tahsilatı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} /></td>
                         </tr>
                       );
                       if (!aySonu(suzulen, i)) return [satir];
@@ -169,9 +169,9 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
                       return [
                         satir,
                         <tr key={`t-${s.ay}`} className="mpk-toplam">
-                          <td colSpan={kolon(tablo.turVar, dosyaVar) - 2}>{s.ay === "" ? "Tarihi okunamayanların toplamı" : `${ayAdi(s.ay)} toplamı`}</td>
-                          <td className="num r"><span className="num">{paraMetni(toplam)}</span></td>
-                          <td />
+                          <td className="gp-toplam-ad" colSpan={kolon(tablo.turVar, dosyaVar) - 2}>{s.ay === "" ? "Tarihi okunamayanların toplamı" : `${ayAdi(s.ay)} toplamı`}</td>
+                          <td className="num r gp-toplam-tutar"><span className="num">{paraMetni(toplam)}</span></td>
+                          <td className="gp-islem" />
                         </tr>,
                       ];
                     })}

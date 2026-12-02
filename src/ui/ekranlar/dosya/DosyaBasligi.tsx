@@ -132,8 +132,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         </div>
         <div className="dyh-araclar">
           {drive ? <a className="btn dyh-drive" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
-          {g.yan ? <YanDugme kontrol={g.yan} ad="Asistan" /> : null}
-          <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha" baslik="İşlemler" onKapandi={() => setAltListe(null)}>
+          {g.yan ? <YanDugme kontrol={g.yan} ad="Asistan" etiketli /> : null}
+          <AcilirMenu etiket="İşlemler" ikon="more" kisaAd="İşlemler" sinif="btn icon dyh-daha" baslik="İşlemler" onKapandi={() => setAltListe(null)}>
             {(kapat) => altListe ? (
               // a second small list (Yazdır, Hesapla, Devam dosyası aç); the first line goes back
               <>

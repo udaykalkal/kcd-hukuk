@@ -62,10 +62,11 @@ export function useYanKontrol(ad: string): YanKontrol {
 }
 
 /** The header button that shows and hides a side panel (the sidebar-right glyph). `ad` is the panel's name in the label. */
-export function YanDugme({ kontrol, ad = "Asistan", belirtili = `${ad}'ı` }: { kontrol: YanKontrol; ad?: string; /** The name as the sentence needs it ("Belge panelini"); "Asistan'ı" by default. */ belirtili?: string }) {
+export function YanDugme({ kontrol, ad = "Asistan", belirtili = `${ad}'ı`, etiketli = false }: { kontrol: YanKontrol; ad?: string; /** Also writes the name beside the sign on a phone (the file header). */ etiketli?: boolean; /** The name as the sentence needs it ("Belge panelini"); "Asistan'ı" by default. */ belirtili?: string }) {
   return (
     <button type="button" className="btn icon yan-dugme" aria-label={kontrol.acik ? `${belirtili} gizle` : `${belirtili} göster`} aria-pressed={kontrol.acik} title={`${belirtili} göster / gizle (⌘⌥0)`} onClick={kontrol.degistir}>
       <Ikon ad="sidebarR" />
+      {etiketli ? <span className="yan-dugme-ad">{ad}</span> : null}
     </button>
   );
 }
