@@ -7,6 +7,7 @@ import { bugun } from "../../../cekirdek/tarih";
 import { Ikon } from "../../app/Ikon";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere, Tablo, type ListeTon } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
+import { useOranOzeti } from "./oranOzeti";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { GuncelOranlar } from "./GuncelOranlar";
 import { yenilemeNotu } from "./yenilemeNotu";
@@ -164,6 +165,7 @@ function TabloPenceresi({ tablo, satir, onKapat, onEkle, onDuzelt }: { tablo: Ta
 export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   const o = useOturum();
   const yonetici = useYonetici();
+  const ozet = useOranOzeti();
   const g = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza) : null), [o.magaza]);
   const [acik, setAcik] = useState<Acik>(null);
   const [pencere, setPencere] = useState<string | null>(null);
@@ -177,14 +179,10 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   const hicGirilmedi = satirlar.filter((s) => !s.salt).every((s) => !s.var);
   const acilan = pencere ? g.find((t) => t.tanim.ad === pencere) : undefined;
   const acilanSatir = pencere ? satirlar.find((s) => s.ad === pencere) : undefined;
-  return (
-    <div className="rt-sayfa">
-      <div className="rt-baslik">
-        <h3 className="lk-t">Resmî tablolar</h3>
-        {eksik > 0 ? <Kapsul ton="kum">{eksik} tablo girilmedi</Kapsul> : null}
-      </div>
-      <p className="small muted rt-bilgi">Değerleri ofis girer; örnek tarife yoktur. Girilmeyen tabloya bağlı hesap sonuç vermez.</p>
-      {yonetici && o.kimlikli ? <GuncelOranlar gorunum={g} onTablo={setPencere} /> : null}
+  // a member sees only the tables' states; the administrator's list comes with the proposals
+  const uyeBekleyen = new Map((ozet?.tablolar ?? []).filter((t) => t.bekleyen > 0).map((t) => [t.ad, t.bekleyen] as const));
+  const tablolar = (bekleyen: ReadonlyMap<string, number>) => (
+    <>
       {TABLO_GRUPLARI.map((grup) => {
         const grubunkiler = satirlar.filter((s) => tabloGrubu(s.ad) === grup);
         if (grubunkiler.length === 0) return null;
@@ -196,6 +194,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
               if (s.salt) return <ListeSatiri key={s.ad} ton="tas" baslik={s.baslik} alt={degerSatiri(s, t)} />;
               const not = yenilemeNotu(t, bugunIso);
               const guncel = t.elle !== null;
+              const bekliyor = (bekleyen.get(s.ad) ?? 0) > 0;
               const ton: ListeTon = !s.var || not ? "kum" : guncel ? "yaprak" : "deniz";
               return (
                 <ListeSatiri
@@ -206,7 +205,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
                   alt={degerSatiri(s, t) || not ? <>{degerSatiri(s, t)}{not ? <span className="rt-not">{not}</span> : null}</> : undefined}
                   sag={
                     <>
-                      {!s.var ? (hicGirilmedi ? null : <Kapsul ton="kum">Girilmedi</Kapsul>) : not ? <Kapsul ton="kum">Kontrol edilmeli</Kapsul> : guncel ? <Kapsul ton="yaprak">Güncel</Kapsul> : null}
+                      {bekliyor ? <Kapsul ton="kiremit">Öneri bekliyor</Kapsul> : !s.var ? (hicGirilmedi ? null : <Kapsul ton="kum">Girilmedi</Kapsul>) : not ? <Kapsul ton="kum">Kontrol edilmeli</Kapsul> : guncel ? <Kapsul ton="yaprak">Güncel</Kapsul> : null}
                       <Ikon ad="chevR" sm />
                     </>
                   }
@@ -218,7 +217,16 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
           </ListeKarti>
         );
       })}
-      {acilan && acilanSatir && !acik ? (
+    </>
+  );
+  return (
+    <div className="rt-sayfa">
+      <div className="rt-baslik">
+        <h3 className="lk-t">Resmî tablolar</h3>
+        {eksik > 0 ? <Kapsul ton="kum">{eksik} tablo girilmedi</Kapsul> : null}
+      </div>
+      {yonetici && o.kimlikli ? <GuncelOranlar gorunum={g} simdi={simdi}>{tablolar}</GuncelOranlar> : tablolar(uyeBekleyen)}
+      {pencere && acilan && acilanSatir && !acik ? (
         <TabloPenceresi
           key={acilan.tanim.ad}
           tablo={acilan}

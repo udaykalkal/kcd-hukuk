@@ -19,11 +19,11 @@ describe("Rakamları güncelle (publish 1.38)", () => {
     expect(await screen.findByRole("button", { name: /^Uygula: Ticari/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Elle düzelt: Ticari/ }));
     expect((screen.getByLabelText("Yeni değer") as HTMLInputElement).value).toContain("39");
-    expect((screen.getByRole("link", { name: "AAÜT kaynağı" }) as HTMLAnchorElement).href).toContain("resmigazete.gov.tr");
-    expect(screen.queryByRole("link", { name: "Ticari avans faizi kaynağı" })).toBeNull();
+    expect(screen.getByText("Kaynak: Resmî Gazete")).toBeTruthy(); // a name, no link to the gazette's front page (20-UB-08)
+    expect(screen.queryByRole("link", { name: /kaynağı/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Yoksay: Ticari/ }));
-    expect(screen.queryByRole("button", { name: /^Uygula: Ticari/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Reddet: Ticari/ }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Uygula: Ticari/ })).toBeNull()); // the rejection goes to the relay, then the row leaves
   });
 
   it("without a TCMB key it says the key is missing, not that an administrator or a connection is (found on live)", async () => {

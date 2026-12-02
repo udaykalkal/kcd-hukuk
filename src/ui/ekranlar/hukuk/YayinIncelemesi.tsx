@@ -27,29 +27,24 @@ export function YayinIncelemesi({
     setBekliyor(true);
     try { await incele(eylem,not.trim()); } finally { setBekliyor(false); }
   }
-  const gazete = y.tablo.startsWith("rg-");
+  const gazete = false;
   const belge = y.tablo.startsWith("kanun-") || y.tablo.startsWith("belge-") || y.tablo.startsWith("gib-tarife-");
   const once = (y.kabul ?? "").split("\n").filter(Boolean),
     sonra = (y.pasaj ?? "").split("\n").filter(Boolean);
   return (
     <details className="card">
       <summary>
-        {gazete ? "Resmî Gazete · " + y.tablo.slice(3) : (baslik ?? y.ad ?? y.tablo)} ·{" "}
-        {y.hata ? "Kaynak okunamadı" : y.acikIs ? "Hesap kuralı incelemede" : belge && !y.kabul ? "İlk kaynak kaydı" : "Yayın incelemesi"}
+        {baslik ?? y.ad ?? y.tablo} ·{" "}
+        {y.hata ? "Kaynak okunamadı" : y.acikIs ? "Hesap kuralı incelemede" : belge && !y.kabul ? "İlk kaynak kaydı" : "Kaynak metni değişti"}
       </summary>
       <div className="card-b">
         <a href={y.adres} target="_blank" rel="noreferrer">
-          Resmî yayını aç
+          Kaynağı aç
         </a>
         {y.hata ? (
           <p role="status">Fihrist veya kaynak doğrulanamadı. Sonraki kontrolde yeniden denenir.</p>
         ) : (
           <>
-            {gazete ? (
-              <p className="small">
-                Başlığa göre olası kapsam. Yürürlük tarihini, mükerrer sayıları ve değişen hükmü asıl metinde inceleyin.
-              </p>
-            ) : null}
             {once
               .filter((l) => !sonra.includes(l))
               .map((l) => (
@@ -60,7 +55,7 @@ export function YayinIncelemesi({
             {sonra.map((l) => (
               <p key={l}>{once.includes(l) ? l : <ins>{l}</ins>}</p>
             ))}
-            {belge ? <p className="small">{y.kabul ? "Yayımlanan PDF değişti. Hangi hükmün ve yürürlük tarihinin hesabı etkilediğini metinde kontrol edin." : "Karşılaştırma için ilk kaynak sürümü. Sonraki kontroller bu sürümdeki değişiklikleri gösterir."}</p> : null}
+            {belge ? <p className="small">{y.kabul ? "Kaynak metni değişti; hesabı etkileyen hüküm var mı, metinde bakın." : "İlk kaynak sürümü kaydedildi. Sonraki kontroller bu sürümdeki değişiklikleri gösterir."}</p> : null}
             {gazete || belge ? (
               <details>
                 <summary>İlgili olabilecek hesaplar</summary>

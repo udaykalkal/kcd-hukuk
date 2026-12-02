@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { yayinIncelendi, oneriDogrula, mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir, type YayinFarki } from "../../../servis/resmiOran";
+import { yayinIncelendi, oneriDogrula, mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, type OneriSatiri, type OranDurumu, type OranGetir, type YayinFarki } from "../../../servis/resmiOran";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { DIGER_HESAPLAR, IS_CEZA_HESAPLARI } from "../../../servis/hesapIsCeza";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { YayinIncelemesi } from "./YayinIncelemesi";
 import { Pencere, useToast } from "../../ds";
 import { useKomut } from "../../kancalar";
+import { oneriReddet, oranTamOku } from "./oranIstemci";
 
 const SAYFA_GETIR: OranGetir = (u, i) => fetch(u, i);
 
@@ -28,7 +29,6 @@ const KAYNAK: Record<string, string> = {
   "gelir-vergisi": "Gelir İdaresi", // katman: baslik-degil
   "gelir-vergisi-ucret-disi": "Gelir İdaresi", // katman: baslik-degil
 };
-const GAZETE = "https://www.resmigazete.gov.tr";
 const NOT: Record<string, string> = { "yasal-faiz": "31.07.2026’dan itibaren TCMB reeskont oranının %80’i (3095 s. Kanun m.1)." };
 
 /** The latest figure of a table of dated rates, with the day it is in force from; other tables only say when they were saved. */
@@ -50,7 +50,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
   const [uyari, setUyari] = useState("");
   const bildir = useToast();
   const [bakiyor, setBakiyor] = useState(false);
-  const [yoksayilan, setYoksayilan] = useState<Set<string>>(() => yoksayilanlariOku());
+  const [yoksayilan, setYoksayilan] = useState<ReadonlySet<string>>(new Set());
   const [limit,setLimit] = useState(8);
   const [duzelt, setDuzelt] = useState<{ anahtar: string; b: string } | null>(null);
   const ilgili = tablolar ? gorunum.filter((t) => tablolar.includes(t.tanim.ad)) : gorunum;
@@ -72,6 +72,8 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
     setBakiyor(true);
     // The status read is local. Only the explicit POST checks sources.
     const once = await oranDurumuOku(getir);
+    const tamDurum = await oranTamOku(getir);
+    if (tamDurum) setYoksayilan(new Set(tamDurum.reddedilenler.map((r) => r.anahtar)));
     setDurum(once?.acik ? ((await oranKontrolEt(getir, mevcutSatirlar(gorunum))) ?? { ...once, hata: "kontrol", oneriler: [] }) : once);
     setBakiyor(false);
   }
@@ -107,7 +109,6 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
           {durum && !durum.acik ? <p role="status" className="small">Kaynak bağlantısı kapalı: TCMB veri servisi anahtarı eklenmemiş. Anahtarı yönetici, Resmî tablolar sayfasındaki “Güncel oranlar” bölümünden ekler.</p> : null}
           {durum?.hata ? <p role="alert" className="small">TCMB’den şu an okunamadı. Aşağıdakileri kaynağından bakıp girin.</p> : null}
           {durum?.acik && !missing && !durum.hata && !durum.asgariHata && !durum.eksikKaynaklar?.length && satirlar.length === 0 && !durum.yayinlar?.some(y => y.hata || y.acikIs || y.pasaj !== y.kabul) ? <p role="status" className="small">Okunabilen tablolarda yeni değer yok.</p> : null}
-          {issues.length ? <p className="small">Resmî Gazete kapsamı · {issues[0]} — {issues.at(-1)}{missing > 0 ? " · " + missing + " gün bekliyor. Kalan günler için yeniden kontrol edin." : ""}</p> : null}
           {durum?.asgariHata ? <p className="small" role="status">{durum.asgariHata}</p> : null}
           {durum?.eksikKaynaklar?.length ? <p role="alert" className="small">Kısmi kontrol · Okunamayan kaynaklar: {durum.eksikKaynaklar.join(", ")}</p> : null}
           {publications.filter(y => !first(y)).map(renderPublication)}
@@ -136,7 +137,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
                       <>
                         <button type="button" className="btn sm" disabled={bakiyor || komut.calisiyor} aria-label={`Uygula: ${s.baslik}`} onClick={() => void uygula(s)}>Uygula</button>
                         <button type="button" className="btn ghost sm" aria-label={`Elle düzelt: ${s.baslik}`} onClick={() => setDuzelt({ anahtar: s.anahtar, b: s.girdi.b })}>Elle düzelt</button>
-                        <button type="button" className="btn ghost sm" aria-label={`Yoksay: ${s.baslik}`} onClick={() => setYoksayilan(yoksayilanEkle(s.anahtar))}>Yoksay</button>
+                        <button type="button" className="btn ghost sm" aria-label={`Reddet: ${s.baslik}`} onClick={() => void oneriReddet(getir, s.anahtar).then((t) => t && setYoksayilan(new Set([...t.reddedilenler.map((r) => r.anahtar), s.anahtar])))}>Reddet</button>
                       </>
                     )}
                   </li>
@@ -153,7 +154,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
                   <li key={t.tanim.ad} className="set-row">
                     <span className="set-n">{t.tanim.baslik}</span>
                     <span className="set-status">{sonDeger(t)}{NOT[t.tanim.ad] ? ` · ${NOT[t.tanim.ad]}` : ""}</span>
-                    {KAYNAK[t.tanim.ad] ? <span className="small muted">Kaynak: {KAYNAK[t.tanim.ad]}</span> : <a className="btn ghost sm" href={GAZETE} target="_blank" rel="noopener noreferrer" aria-label={`${t.tanim.baslik} kaynağı`}>Resmî Gazete</a>}
+                    {KAYNAK[t.tanim.ad] ? <span className="small muted">Kaynak: {KAYNAK[t.tanim.ad]}</span> : <span className="small muted">Kaynak: Resmî Gazete</span>}
                   </li>
                 ))}
               </ul>

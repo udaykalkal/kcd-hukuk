@@ -93,3 +93,4 @@
 .ok-tik input { margin-top: var(--s-1); }
 .ok-metin { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex: 1; flex-wrap: wrap; min-width: 0; }
 .ok-alinti { display: block; margin: var(--s-1) 0 0 calc(var(--s-3) + 16px); overflow-wrap: anywhere; }
+.rt-alt { display: flex; gap: var(--s-4); margin: 0; }

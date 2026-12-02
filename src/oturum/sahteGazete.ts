@@ -23,3 +23,26 @@ export function sahteGazeteGetir(gun: string): typeof fetch {
   ].map((m) => ({ ...m, tarih: gun }));
   return () => Promise.resolve(new Response(JSON.stringify({ tarih: gun, maddeler }), { status: 200, headers: { "content-type": "application/json" } }));
 }
+
+/**
+ * The made-up gazette of the last two weeks (FAKE build, 20-UB-09): a day's issue is asked for by its day, so a few days of the
+ * window hold titles, most hold none, and a day OUTSIDE the window holds a title that must never reach the screen.
+ */
+export function sahteGazete14(bugun: string): typeof fetch {
+  const gunFarki = (gun: string): number => Math.round((Date.parse(`${bugun}T00:00:00Z`) - Date.parse(`${gun}T00:00:00Z`)) / 86400000);
+  const yaz = (m: GazeteMadde[], gun: string) => m.map((x, i) => ({ ...x, id: `${x.id}-${gun}-${i}`, tarih: gun }));
+  const gunun: Record<number, GazeteMadde[]> = {
+    0: [
+      madde(1, "Yürütme ve idare", "Tebliğ", "İcra ve iflas harçlarına ilişkin örnek tebliğ", ["icra", "harç"]),
+      madde(2, "Yargı", "AYM kararı", "Anayasa Mahkemesinin örnek bir esas sayılı kararı", ["anayasa"]),
+      madde(3, "Yargı", "AYM kararı", "Anayasa Mahkemesinin ikinci örnek kararı", ["anayasa"]),
+    ],
+    3: [madde(4, "Yürütme ve idare", "Kanun", "Hukuk Muhakemeleri Kanununda değişiklik yapılmasına dair örnek kanun", ["muhakeme"])],
+    9: [madde(5, "Yürütme ve idare", "Yönetmelik", "Arabuluculuk uygulamasına ilişkin örnek yönetmelik", ["arabulucu"])],
+    16: [madde(6, "Yürütme ve idare", "Kanun", "On altı gün önceki örnek kanun (ekranda görünmemeli)", ["muhakeme"])],
+  };
+  return (url) => {
+    const gun = new URL(String(url), "http://yerel").searchParams.get("gun") ?? bugun;
+    return Promise.resolve(new Response(JSON.stringify({ tarih: gun, maddeler: yaz(gunun[gunFarki(gun)] ?? [], gun) }), { status: 200, headers: { "content-type": "application/json" } }));
+  };
+}
