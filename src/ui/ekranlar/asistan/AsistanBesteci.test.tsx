@@ -35,10 +35,10 @@ const kutu = () => screen.getByLabelText("Asistana yazın") as HTMLTextAreaEleme
 const yaz = (v: string) => fireEvent.change(kutu(), { target: { value: v } });
 
 describe("18-A-01 the composer", () => {
-  it("has exactly three controls: ＋, / and send; nothing of the old bar is left", async () => {
+  it("19-AS-01: has exactly two controls, ＋ and send (the separate / button is gone); nothing of the old bar is left", async () => {
     await kur();
     const grup = screen.getByRole("group", { name: "Yazma denetimleri" });
-    expect(within(grup).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Kaynak ekle", "Görevler", "Gönder"]);
+    expect(within(grup).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Kaynak ekle", "Gönder"]);
     const metin = document.body.textContent ?? "";
     for (const yasak of ["Araçlar", "Agent", "Hesap aç", "Şablonla yaz", "Ayrıca", "Dosya asistanı"]) expect(metin).not.toContain(yasak);
     expect(screen.queryByRole("group", { name: "Çalışma türü" })).toBeNull();
@@ -78,11 +78,16 @@ describe("18-A-01 the composer", () => {
     expect(kutu().value).toBe("/");
   });
 
-  it("the / button opens the same list and a click on a line chooses it", async () => {
+  it("19-AS-01: ＋ opens ONE list (sources, a hairline, at most five tasks, then Diğer görevler) and a line chooses the job", async () => {
     await kur();
-    fireEvent.click(screen.getByRole("button", { name: "Görevler" }));
-    expect(await screen.findByRole("listbox", { name: "Görevler" })).toBeTruthy();
-    fireEvent.mouseDown(screen.getByRole("option", { name: /Eksikleri bul/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    const menu = screen.getByRole("menu", { name: "Kaynak ekle" });
+    expect(menu.querySelector("hr")).not.toBeNull();
+    const satirlar = within(menu).getAllByRole("menuitem").map((b) => b.textContent ?? "");
+    expect(satirlar).toContain("Diğer görevler ›");
+    expect(satirlar.filter((t) => !/Bilgisayardan|Dosyadan|Dosya klasöründen|İçtihat|Diğer görevler/.test(t))).toHaveLength(5);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Diğer görevler ›" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Eksikleri bul/ }));
     expect(screen.getByRole("button", { name: "İşi kaldır: Eksikleri bul" })).toBeTruthy();
     expect(kutu().value).toBe("");
   });
@@ -109,11 +114,11 @@ describe("18-A-01 the composer", () => {
     expect(istemler[0]).toContain("Kira artış oranı nedir?");
   });
 
-  it("the + menu offers the computer, with the drag-and-drop hint; with no model nothing can be sent", async () => {
+  it("the + menu offers the computer (no helper text: point 9); with no model nothing can be sent", async () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
     const menu = screen.getByRole("menu", { name: "Kaynak ekle" });
-    expect(within(menu).getByRole("menuitem", { name: /Bilgisayardan ekle/ }).textContent).toContain("Sürükleyip bırakabilir");
+    expect(within(menu).getByRole("menuitem", { name: /Bilgisayardan ekle/ }).textContent).toBe("Bilgisayardan ekle");
     cleanup();
     await kur(false);
     expect(kutu().disabled).toBe(true);
@@ -122,16 +127,11 @@ describe("18-A-01 the composer", () => {
 });
 
 describe("18-A-05 suggestions that fit, and the quiet hint", () => {
-  it("the empty page shows three example questions; pressing one sends a turn and fills nothing", async () => {
-    const istemler = await kur();
-    const liste = screen.getByRole("list", { name: "Öneriler" });
-    const dugmeler = within(liste).getAllByRole("button");
-    expect(dugmeler).toHaveLength(3);
-    await act(async () => { fireEvent.click(dugmeler[0]!); });
-    expect(await screen.findByText("Yanıt metni")).toBeTruthy();
-    expect(istemler[0]).toContain("GÖREV\nSoruyu yanıtla");
-    expect(istemler[0]).toContain("zamanaşımı süresi");
-    expect(kutu().value).toBe("");
+  it("19-AS-01: the empty page is the box alone: no example rows, no heading", async () => {
+    await kur();
+    expect(screen.queryByRole("list", { name: "Öneriler" })).toBeNull();
+    expect(screen.queryByText("Nasıl yardımcı olabilirim?")).toBeNull();
+    expect(kutu().placeholder).toBe("Sorun ya da / ile görev seçin");
   });
 
   it("'…dilekçe yaz' shows the hint; pressing it sets the chip and keeps the text; ignoring it sends as cevap", async () => {

@@ -74,7 +74,7 @@ export function BelgeUst({
   return (
     <>
       <div className="dw-h bw-h">
-        {mode === "page" ? (
+        {mode === "page" && !dosyadayiz ? (
           <a className="btn ghost icon bw-geri" href={taslak.dosyaNo ? dosyaAdresi : "#dosyalar"} aria-label={`Dosyaya dön: ${dosyaAdi}`} title={`Dosyaya dön: ${dosyaAdi}`}>‹<span className="bw-geri-ad"> {dosyaAdi}</span></a>
         ) : taslak.dosyaNo && !dosyadayiz ? (
           // the docked view has the same way back as the page (2.11)

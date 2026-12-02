@@ -18,7 +18,7 @@ import { useKlasoruAc } from "./KlasoruSimdiAc";
 import type { SiraSatiri } from "./siradaki";
 import type { AkilliEylem } from "./akilliEylem";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
-import { Kapsul, ListeKarti, ListeSatiri, YanDugme, type ListeTon, type YanKontrol } from "../../ds";
+import { Kapsul, YanDugme, type ListeTon, type YanKontrol } from "../../ds";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -99,6 +99,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   const altKonu = taraflar.length ? [konu, konuMetni && konuMetni !== konu ? konuMetni : ""].filter(Boolean).join(" · ") : "";
   const sekmeAdi = LISTE_SEKME[g.tur];
   const yaz = g.yazabilir ? undefined : YAZMA_KAPALI;
+  // the full stage rail lives in the Özet tab (AsamaYeri); above the tabs one short phrase is enough
+  const asamaSozu = ASAMA_ADIMLARI[g.tur].includes(g.asama.gecerli) ? `Aşama: ${g.asama.gecerli}` : g.kapali ? asamaNotu({ kapali: true, alanVar: true, neden: h("kapanisNedeni") }) : undefined;
   return (
     <div className="dyh">
       <div className="dyh-kafa">
@@ -201,30 +203,36 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         ) : null}
       </p>
       </div>
-      {g.bekleyen ? (
-        <ListeKarti etiket="Sıradaki" sinif="dyh-sira">
-          <ListeSatiri
-            sinif="dyh-siradaki dyh-bekliyor"
-            ton="durusma"
-            baslik={g.bekleyen.ne}
-            alt={[buyuk(g.bekleyen.zaman), g.bekleyen.alt].filter(Boolean).join(" · ")}
-            eylemler={g.bekleyen.kayit ? <KayitEylemleri tur="durusma" kayitNo={g.bekleyen.kayit} baslik={g.bekleyen.ad ?? g.bekleyen.ne} dosya={g.kayit} simdi={g.simdi} /> : null}
-          />
-        </ListeKarti>
-      ) : g.ilk ? (
-        <ListeKarti etiket="Sıradaki" sinif="dyh-sira">
-          <ListeSatiri
-            sinif="dyh-siradaki"
-            ton={SIRA_TONU[g.ilk.tur]}
-            baslik={`Sıradaki: ${g.ilk.ne}`}
-            alt={g.ilk.alt}
-            sag={<Kapsul ton={SIRA_TONU[g.ilk.tur]}>{buyuk(g.ilk.zaman)}</Kapsul>}
-          />
-        </ListeKarti>
+      {g.bekleyen || g.ilk || asamaSozu ? (
+        <div className="dyh-satir">
+          {asamaSozu ? <span className="dyh-asama">{asamaSozu}</span> : null}
+          {g.bekleyen ? (
+            <span className="dyh-siradaki dyh-bekliyor">
+              <span className="dyh-ne">{g.bekleyen.ne}</span>
+              <span className="muted">{[buyuk(g.bekleyen.zaman), g.bekleyen.alt].filter(Boolean).join(" · ")}</span>
+              {g.bekleyen.kayit ? <KayitEylemleri tur="durusma" kayitNo={g.bekleyen.kayit} baslik={g.bekleyen.ad ?? g.bekleyen.ne} dosya={g.kayit} simdi={g.simdi} /> : null}
+            </span>
+          ) : g.ilk ? (
+            <span className="dyh-siradaki">
+              <span className="dyh-ne">{`Sıradaki: ${g.ilk.ne}`}</span>
+              <Kapsul ton={SIRA_TONU[g.ilk.tur]}>{buyuk(g.ilk.zaman)}</Kapsul>
+            </span>
+          ) : null}
+        </div>
       ) : null}
       {klasor.calisiyor ? <p role="status" className="small muted dyh-not">Drive klasörü açılıyor…</p> : null}
       {klasor.hata ? <p role="alert" className="small dyh-not">{klasor.hata}</p> : null}
-      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} {...(() => { const not = asamaNotu({ kapali: g.kapali, alanVar: "asama" in g.satir, neden: h("kapanisNedeni") }); return not ? { kapanis: not } : {}; })()} {...(g.yazabilir && !g.kapali && "asama" in g.satir ? { secilir: secilirAsamalar(g.tur), onSec: g.onAsama } : {})} />
+    </div>
+  );
+}
+
+/** The full stage rail of a dosya: the first card of the Özet tab (the header above the tabs keeps one short phrase). */
+export function AsamaYeri({ g }: { g: Pick<DosyaBasligiGirdi, "tur" | "satir" | "asama" | "kapali" | "yazabilir" | "onAsama"> }) {
+  const neden = g.satir["kapanisNedeni"] ?? "";
+  const not = asamaNotu({ kapali: g.kapali, alanVar: "asama" in g.satir, neden });
+  return (
+    <div className="dy-asama-yer">
+      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} {...(not ? { kapanis: not } : {})} {...(g.yazabilir && !g.kapali && "asama" in g.satir ? { secilir: secilirAsamalar(g.tur), onSec: g.onAsama } : {})} />
     </div>
   );
 }

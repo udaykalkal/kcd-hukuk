@@ -37,7 +37,7 @@ export function DurusmaHazirligi({kisi,no,sira,isSayisi,belgeSayisi,git}:{kisi:s
  // the hearing itself and the file code are in the header strip above the tabs: only the check list is drawn here
  return <div className="dy-yigin">
  {!durusma&&!bekleyen?<p className="small muted">Yeni duruşma tarihi görünmüyor.</p>:null}
- <Bolum baslik="Hazırlık listem" etiket="Hazırlık listem" eylemler={<><button type="button" className="btn sm" onClick={()=>yeni.ac("Not",{dosya:no})}>Hazırlık notu ekle</button><button type="button" className="btn sm" onClick={()=>yeni.ac("Görev",{dosya:no})}>Görev ekle</button></>}>
+ <Bolum baslik="Hazırlık listem" etiket="Hazırlık listem" eylemler={<><button type="button" className="btn sm" onClick={()=>yeni.ac("Not",{dosya:no})}>Hazırlık notu ekle</button><button type="button" className="btn link" onClick={()=>yeni.ac("Görev",{dosya:no})}>Görev ekle</button></>}>
  <p className="small" role="status">{checked.length} / 3 gözden geçirildi · {yazabilir?"Dosyada saklanır":"Bağlı değil; yalnız bu ekranda"}</p>
  {rows.map(r=><div className="prep-row" key={r.id}><label><input type="checkbox" checked={checked.includes(r.id)} onChange={()=>toggle(r.id)}/><span>{r.title}<small>{r.detail}</small></span></label><button type="button" className="btn ghost sm" onClick={r.go}>{r.link}</button></div>)}</Bolum></div>;
 }

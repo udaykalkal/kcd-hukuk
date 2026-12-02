@@ -192,7 +192,7 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     // 19-UA-09: inside a card only a small "Ekle"
     expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
     expect(screen.getByRole("button", { name: "Belge ekle" }).textContent).toBe("Ekle");
-    expect(screen.getByText("Bu dosyada yazılanlar")).toBeTruthy();
+    expect(screen.queryByText("Bu dosyada yazılanlar")).toBeNull();
     expect(screen.getByRole("tabpanel").textContent).not.toContain("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
   });
 
@@ -200,17 +200,17 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     const k = kaynak({ klasor12345: [klasor("alt1", "Ekler"), dosya("f1", "Dava dilekçesi.pdf")], alt1: [dosya("f2", "Cevap.pdf")] });
     await kur(sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" })), { belgeler: k });
     sekmeAc("Belgeler");
-    const dilekce = await screen.findByText("Dava dilekçesi.pdf");
+    const dilekce = await screen.findByText("Dava dilekçesi");
     const baglanti = dilekce.closest("a");
     expect(baglanti?.getAttribute("href")).toContain("/file/d/f1");
     expect(baglanti?.getAttribute("target")).toBe("_blank");
     expect(screen.getByText("02.11.2026 · 2 KB")).toBeTruthy();
     expect(document.body.textContent).not.toContain("https://drive.google.com/drive/folders/klasor12345");
     fireEvent.click(screen.getByText("Ekler"));
-    expect(await screen.findByText("Cevap.pdf")).toBeTruthy();
+    expect(await screen.findByText("Cevap")).toBeTruthy();
     expect(k.listelenen).toEqual(["klasor12345", "alt1"]);
     fireEvent.click(screen.getByText("‹ Üst klasör"));
-    expect(await screen.findByText("Dava dilekçesi.pdf")).toBeTruthy();
+    expect(await screen.findByText("Dava dilekçesi")).toBeTruthy();
     expect(screen.queryByText("‹ Üst klasör")).toBeNull();
   });
 

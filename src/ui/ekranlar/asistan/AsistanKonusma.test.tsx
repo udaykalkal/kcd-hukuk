@@ -367,16 +367,18 @@ describe("18-A-05 the empty file panel", () => {
     const k = kaynak();
     await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Özet yanıtı", model: "sahte" }) }, belgeler: k });
     await agentAc();
-    const liste = await screen.findByRole("list", { name: "Öneriler" });
-    expect(within(liste).getAllByRole("button").map((b) => b.textContent)).toEqual(["Dosyayı özetle", "Eksikleri bul", "Tarih ve süreleri çıkar"]);
+    expect(screen.queryByRole("list", { name: "Öneriler" })).toBeNull();
     expect(k.okunan).toEqual([]);
     await new Promise((r) => setTimeout(r, 50));
-    await act(async () => { fireEvent.click(within(liste).getByRole("button", { name: "Dosyayı özetle" })); });
+    // the situation orders the ＋ list: the file summary first
+    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    const gorevler = within(screen.getByRole("menu", { name: "Kaynak ekle" })).getAllByRole("menuitem").map((b) => b.textContent ?? "").filter((t) => /^(Özetle|Eksikleri bul|Tarih ve süreleri çıkar)/.test(t));
+    expect(gorevler[0]).toMatch(/^Özetle/);
+    await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: /^Özetle/ })); });
     // nothing was sent and nothing was read: the lawyer sees the job, the sentence and the documents that would be read
     expect(istemler).toEqual([]);
     expect(k.okunan).toEqual([]);
     expect(screen.getByRole("button", { name: "İşi kaldır: Özetle" })).toBeTruthy();
-    expect(kutu().value).toContain("özetle");
     fireEvent.click(await screen.findByRole("button", { name: /Dosya klasöründen \d+ belge okunacak/ }));
     // only now, on Gönder, is the folder read
     await gonder();

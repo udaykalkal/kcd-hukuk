@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { niyetOner, oneriler, turKur, type Oneri, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
+import { niyetOner, oneriler, turKur, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
 import { sablonTuru } from "../../../alan/belge/sorgular";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
@@ -184,23 +184,6 @@ export function AsistanKonusma({
   // would the folder be proposed (whatever is ticked)? asked of the engine with every proposed document counted
   const oneriVar = (() => { const k = turKur(girdi(is, yazi, oneriListesi.length)); return k.izinli && k.klasordenOner; })();
   const oneriListesiBos = oneriler({ dosyaVar: dosya !== undefined, durusmaGunSonra: dosya?.oneri?.durusmaGunSonra ?? null, acikSure: dosya?.oneri?.acikSure ?? null });
-  /**
-   * Pressing a suggestion sets the job and writes its sentence in the box; it sends nothing. The lawyer first sees the chip, the
-   * sentence and the "N belge okunacak" line, then presses Gönder (19-UA-13). When the engine lacks something the job's picker opens.
-   * (In the general chat the example questions read nothing and go at once.)
-   */
-  function oneriGonder(o: Oneri) {
-    // a general question reads no documents: nothing to show first, it goes at once
-    if (!dosya) {
-      const k = turKur(girdi(o.is, o.soru));
-      if (k.izinli) void gonder({ karar: k, soru: o.soru });
-      else isSec(o.is);
-      return;
-    }
-    isSec(o.is);
-    setYazi(o.soru);
-    setOdak((n) => n + 1);
-  }
   // a quiet line when the sentence clearly asks for another job; nothing changes by itself
   const niyet = is === "sor" ? niyetOner(yazi, belgeler.length + ek.ekler.length) : null;
   const gonderilebilir = modelli && !gonderiliyor && karar.izinli;
@@ -305,12 +288,10 @@ export function AsistanKonusma({
 
   const cipler = cipListesi({ belgeli, belgeler, onBelgeler: setBelgeler, sablon: is === "dilekce" ? sablon : null, onSablon: setSablon, kararlar, onKararlar: setKararlar, adlariGizle, onAdlariGizle: setAdlariGizle });
 
-  const baglamSatiri = dosya ? (
-    <span className="bst-ad">Dosya: {dosya.baslik && dosya.baslik !== dosya.kayitNo ? `${dosya.baslik} · ${dosya.kayitNo}` : dosya.kayitNo}{baglam ? ` · Belge: ${baglam.ad}` : ""}</span>
-  ) : (
-    <span className="bst-ad">Genel sohbet{baglam ? ` · Belge: ${baglam.ad}` : ""}</span>
-  );
-
+  // the file is named once, in the page's header; only an open document is named here (19-AS-01)
+  const baglamSatiri = baglam ? <span className="bst-ad">Belge: {baglam.ad}</span> : null;
+  // the situation orders the ＋ list (a hearing near, an open deadline); it draws no rows of its own
+  const siralama = oneriListesiBos.map((o) => ({ is: o.is, neden: o.is === "ozetle" && o.etiket.startsWith("Duruşma") ? "duruşma yakın" : o.is === "dilekce" ? (dosya?.oneri?.acikSure?.trim() ?? "") : "" }));
   const besteci = (
     <Besteci
       yazi={yazi}
@@ -338,9 +319,10 @@ export function AsistanKonusma({
       kapali={!modelli || gonderiliyor}
       gonder={() => void gonder()}
       baglam={baglamSatiri}
+      siralama={siralama}
       niyet={niyet ? { etiket: niyet.etiket, sec: () => isSec(niyet.is) } : undefined}
       oneri={<>{is === "dilekce" && modelli ? <YazSecimi tur={yazTuru} onTur={setYazTuru} sablon={sablon} onSablon={(x) => { setSablon(x); setOdak((n) => n + 1); }} kapali={gonderiliyor} /> : null}{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}{oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} /> : null}</>}
-      gizlilik={modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
+      gizlilik={mesaj.length > 0 || gonderiliyor ? "" : modelli ? GIZLILIK : "Bu oturumda model yok. Soru gönderilmez."}
       odak={odak}
       kutuId="as-in"
       etiket="Asistana yazın"
@@ -403,7 +385,6 @@ export function AsistanKonusma({
       ek={ek}
       besteci={besteci}
       konusma={konusma}
-      oneriler={modelli ? <ul className="bst-oneriler" aria-label="Öneriler">{oneriListesiBos.map((o) => <li key={o.etiket}><button type="button" className="btn ghost bst-oneriler-dugme" disabled={gonderiliyor} onClick={() => oneriGonder(o)}>{o.etiket}</button></li>)}</ul> : null}
       secimler={secimler}
       emsal={dosya && emsalAcik && ictihatPlug ? <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} /> : null}
     />

@@ -8,7 +8,8 @@ import { bugun } from "../../../cekirdek/tarih";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
-import { Segment, type SegmentSecenegi } from "../../ds";
+import { type SegmentSecenegi } from "../../ds";
+import { DosyaSekmeleri } from "./DosyaSekmeleri";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { BirlestirPenceresi } from "../ayarlar/BirlestirPenceresi";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
@@ -229,7 +230,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           </div>
           <Serit ozet={ozet} mali={ozetleri} masraf={mali?.masraf != null} onSec={(id) => sec(id)} />
           <div className="dy-sekmeler">
-            <Segment etiket="Müvekkil sekmeleri" secenekler={sekmeler} deger={acik} onDegis={(id) => sec(id)} />
+            <DosyaSekmeleri etiket="Müvekkil sekmeleri" telefonda={3} secenekler={sekmeler} deger={acik} onDegis={(id) => sec(id)} />
           </div>
           <div className="tab-body" role="tabpanel">
             {acik === "genel" ? <GenelSekmesi ozet={ozet} mali={mali} ozetleri={ozetleri} simdi={simdi} onSekme={(id) => sec(id)} /> : null}

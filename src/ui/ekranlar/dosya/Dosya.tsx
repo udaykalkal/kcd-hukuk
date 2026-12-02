@@ -8,7 +8,7 @@ import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Bolum, BolumBos, ListeSatiri, Pencere, Segment, useYanKontrol, YanPanel } from "../../ds";
+import { Bolum, ListeSatiri, Pencere, useYanKontrol, YanPanel } from "../../ds";
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
@@ -20,7 +20,8 @@ import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya
 import { YeniBelge } from "../belge/YeniBelge";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { bilgiBolumleri } from "./bilgiBolumleri";
-import { DosyaBasligi } from "./DosyaBasligi";
+import { AsamaYeri, DosyaBasligi } from "./DosyaBasligi";
+import { DosyaSekmeleri } from "./DosyaSekmeleri";
 import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DosyaDuzenle } from "./DosyaDuzenle";
 import { DosyaDuzenleSayfasi } from "./DosyaDuzenleSayfasi";
@@ -215,7 +216,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           }}>Düzenleyiciyi aç</button>);
   return (<>
     {editorAcik && taslak && <div className="page belge-page dosya-editor">
-      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Asistana dön</button><span>{kayit} · {taslak.ad}</span></nav>
+      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Asistana dön</button></nav>
       <BelgePencere key={taslak.id} taslak={taslak} mode="page" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz agent={{simdi,dosya:{kayitNo:kayit,baslik:konu,klasor:drive}}} onKapat={sohbeteDon} onTaslakAc={editoruAc} {...(sahteIctihat?{ictihat:sahteIctihat}:{})}/>
     </div>}
     <div className="split dosya-split" hidden={editorAcik && !!taslak}>
@@ -332,7 +333,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
               }}
             />
           <div className="dy-sekmeler">
-            <Segment etiket="Dosya sekmeleri" secenekler={sekmeler} deger={sekme} onDegis={(id) => setSekme(id as Sekme)} />
+            <DosyaSekmeleri secenekler={sekmeler} deger={sekme} onDegis={(id) => setSekme(id as Sekme)} />
           </div>
           <div className="tab-body" role="tabpanel">
             {sekme==="hazirlik" && <DurusmaHazirligi key={[o.profil?.kisa, kayit, sira.find(r => r.tur === "durusma" && !r.bekliyor)?.anahtar, sira.find(r => r.tur === "durusma" && r.bekliyor)?.anahtar].join("|")} kisi={o.profil?.kisa ?? ""} no={kayit} sira={sira} isSayisi={acikIs} belgeSayisi={yazilanlar.length} git={setSekme}/>}
@@ -348,6 +349,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 sira={kalan}
                 bosMetin={sira.length === 0 ? "Yaklaşan duruşma ya da süre yok." : ""}
                 onGorev={() => setSekme("is")}
+                asama={<AsamaYeri g={{ tur, satir, asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" }, kapali, yazabilir, onAsama: (adim: string) => setDurumFormu({ asama: adim }) }} />}
               />
             ) : null}
             {sekme === "belgeler" ? (
@@ -355,8 +357,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 <Bolum baslik="Dosya klasörü" eylemler={<button type="button" className="btn sm" aria-label="Belge ekle" onClick={() => setYeni(true)}>Ekle</button>}>
                   <DriveListesi klasor={drive} dosya={kayit} />
                 </Bolum>
+                {yazilanlar.length ? (
                 <Bolum baslik="Bu dosyada yazılanlar">
-                  {yazilanlar.length ? (
+                  {(
                     <ul className="lk-l">
                       {yazilanlar.map((t) => (
                         <ListeSatiri
@@ -368,10 +371,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                         />
                       ))}
                     </ul>
-                  ) : (
-                    <BolumBos>Bu dosyada henüz yazılmış belge yok.</BolumBos>
                   )}
                 </Bolum>
+                ) : null}
               </div>
             ) : null}
             {sekme === "is" ? (

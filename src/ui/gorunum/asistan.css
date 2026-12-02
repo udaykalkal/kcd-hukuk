@@ -125,7 +125,7 @@
 
 /* before the first message the document tree takes the free height down to the composer */
 
-.ag-msgs:empty { flex: none; }
+.ag-msgs:empty { flex: 1; }
 
 .ag-model { margin: 0; min-width: 0; }
 
@@ -204,11 +204,11 @@
 
 .bst-eylem { flex: none; color: var(--accent); }
 
-.bst-menu, .bst-komutlar { position: absolute; left: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + 32px + var(--s-2)); z-index: 30; margin: 0; padding: var(--s-1); max-height: 288px; overflow: auto; list-style: none; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); border: var(--hair) solid var(--line); }
+.bst-menu, .bst-komutlar { position: absolute; left: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + 32px + var(--s-2)); z-index: 30; margin: 0; padding: var(--s-1); max-height: 360px; overflow: auto; list-style: none; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); border: var(--hair) solid var(--line); }
 
 .bst-menu { right: auto; min-width: 260px; max-width: calc(100% - 2 * var(--s-3)); }
 
-.bst-oge { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; height: auto; min-height: 32px; padding: var(--s-2) var(--s-3); text-align: left; justify-content: flex-start; }
+.bst-oge { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; height: auto; min-height: 32px; padding: var(--s-2) var(--s-3); text-align: left; }
 
 .bst-oge-alt { color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); }
 
@@ -282,3 +282,8 @@
 /* the dates of a takvim answer, each with "Süre olarak ekle" */
 .as-sureler { margin: var(--s-2) 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s-1); }
 .as-sureler li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+
+/* the ＋ list must never be cut by the panel's own scroll box, and on the Asistan page (the box in the middle) it opens below the box */
+.ag-yazim.ag-yazim:has(.bst-menu), .ag-sade:has(.bst-menu) .ag-yazim.ag-yazim { overflow: visible; max-height: none; }
+.as-start .bst-menu { bottom: auto; top: calc(100% + var(--s-1)); }
+.bst-ayrac { border: 0; border-top: var(--hair) solid var(--line); margin: var(--s-1) 0; }
