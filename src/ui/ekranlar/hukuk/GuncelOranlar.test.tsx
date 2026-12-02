@@ -101,7 +101,7 @@ describe("Güncel oranlar (20-UB-08)", () => {
     expect(satir.textContent).toContain("Ticari avans faizi: 3 geçmiş dönem kaynaktan okunabilir");
     expect(screen.queryByText(/%20/)).toBeNull();
     fireEvent.click(satir);
-    expect(await screen.findAllByText(/geçmiş dönem$/)).toHaveLength(3);
+    expect(await screen.findAllByText(/geçmiş dönem$/)).toHaveLength(4);
   });
 
   it("Reddedilenler (n) is a quiet line that lists the rejections with Geri al", async () => {
