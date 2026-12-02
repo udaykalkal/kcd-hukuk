@@ -11,3 +11,9 @@
   body.belge-acik .belge-page { padding-bottom: 0; }
 }
 
+
+/* ---------- 2.21-B: Belgeler table (belgeler.png) ---------- */
+.bl-tablo-ad { all: unset; cursor: pointer; color: inherit; font: inherit; }
+.bl-tablo-ad:hover { color: var(--accent); }
+.bl-tablo-ad:focus-visible { box-shadow: var(--focus); border-radius: var(--r-xs); }
+.bl-tablo-dosya { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; font-size: var(--fs-14); }
