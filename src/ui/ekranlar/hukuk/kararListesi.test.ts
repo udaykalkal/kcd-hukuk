@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { ikiHaftaIcindeMi, oranTamCoz } from "./oranIstemci";
-import { kararGrupla, kararListesi, kaynakAdi, sonucSatiri } from "./oranKarari";
+import { kararGrupla, kararListesi, kaynakAdi, sonucSatiri } from "./kararListesi";
 
 const g = (ad: string, satirlar: TabloGorunumu["satirlar"] = []): TabloGorunumu => {
   const tanim = RESMI_TABLOLAR.find((t) => t.ad === ad)!;

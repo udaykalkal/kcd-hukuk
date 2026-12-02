@@ -79,7 +79,7 @@ export function oranTamCoz(ham: unknown): OranTam | null {
   };
 }
 
-async function iste(getir: OranGetir, yol: string, yontem: "GET" | "POST", govde?: unknown): Promise<OranTam | null> {
+async function iste(getir: OranGetir, yol: string, yontem: "GET" | "POST", govde?: unknown): Promise<OranTam | null> { // katman: baslik-degil
   try {
     const y = await getir(`${KOK}/${yol}`, { method: yontem, headers: govde === undefined ? {} : { "content-type": "application/json" }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) }); // katman: baslik-degil
     if (y.status !== 200) return null;
@@ -93,10 +93,10 @@ async function iste(getir: OranGetir, yol: string, yontem: "GET" | "POST", govde
 export const oranTamOku = (getir: OranGetir, kesin = false): Promise<OranTam | null> => iste(getir, kesin ? "durum?kesin=1" : "durum", "GET");
 
 /** An office-wide rejection (administrator): every administrator sees it gone; the answer is the new status. */
-export const oneriReddet = (getir: OranGetir, anahtar: string, neden = ""): Promise<OranTam | null> => iste(getir, "reddet", "POST", { anahtar, ...(neden.trim() ? { neden: neden.trim() } : {}) });
+export const oneriReddet = (getir: OranGetir, anahtar: string, neden = ""): Promise<OranTam | null> => iste(getir, "reddet", "POST", { anahtar, ...(neden.trim() ? { neden: neden.trim() } : {}) }); // katman: baslik-degil
 
 /** Takes a rejection back. */
-export const oneriRedGeriAl = (getir: OranGetir, anahtar: string): Promise<OranTam | null> => iste(getir, "red-geri-al", "POST", { anahtar });
+export const oneriRedGeriAl = (getir: OranGetir, anahtar: string): Promise<OranTam | null> => iste(getir, "red-geri-al", "POST", { anahtar }); // katman: baslik-degil
 
 /**
  * Wraps the page's way of asking so that, in an answer of `durum`, the rows of the past periods count among the proposals: the

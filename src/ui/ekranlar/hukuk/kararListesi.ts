@@ -32,8 +32,8 @@ export function kaynakAdi(ham: string, tablo = ""): string {
   if (/^belge-tanik/.test(k)) return "Tanıklık Ücret Tarifesi (Resmî Gazete)";
   if (/^gib-tarife|^GİB/i.test(k)) return "Gelir İdaresi tarifesi (GİB)";
   if (/3095/.test(k)) return "3095 sayılı Kanun";
-  if (/^TCMB|tcmb/i.test(k)) return "TCMB";
-  if (/^TÜİK|tuik/i.test(k)) return "TÜİK";
+  if (/^TCMB|tcmb/i.test(k)) return "TCMB"; // katman: baslik-degil
+  if (/^TÜİK|tuik/i.test(k)) return "TÜİK"; // katman: baslik-degil
   if (/csgb|çalışma|asgari/i.test(k) || tablo === "asgari-ucret") return "Çalışma Bakanlığı";
   return "Resmî kaynak";
 }
