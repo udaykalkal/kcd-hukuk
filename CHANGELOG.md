@@ -3,6 +3,11 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.18.1 (02.12.2026)
+
+- Düzeltme (yalnız sunucu, görünen bir değişiklik yok): tablo parçalarının sürüm işaretçisi on haneli sekme numaralarını da okur. 2.19 büyük yazmalarda (geri yükleme, toplu aktarma, yeni yıl defteri) bu işaretçiyi yazmaya başlayacak; bu düzeltme olmadan 2.19'dan geri dönüş kayıtları “bozuk” diye reddederdi. 2.19 için geri dönüş sürümü budur.
+- Teknik: `hizmet/aktarici/tabloDeposu.mjs` içinde tek bir desen (`\d{1,9}` → `\d{1,10}`) ve bir test. Veri değişikliği yok. Geri dönüş: 2.18 (00191).
+
 ## 2.18 (02.12.2026)
 
 - Yeni: Asistan her yerde tek kutudur (＋ belge ekle, / görev seç, gönder). Görevler komutla (/özetle, /karşılaştır, /süreler, /eksik, /ara, /gözden, /dilekçe, /müvekkil, /rapor, /emsal, /model…) ya da komutsuz düz yazıyla verilir; iş yalnız o tura aittir, eksik olan gönder düğmesinin yanında yazar. On üç satırlık menü, “Araçlar” ve ayrı model seçicileri kalktı.
