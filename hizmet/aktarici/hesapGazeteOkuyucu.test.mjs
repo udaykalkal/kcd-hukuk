@@ -31,8 +31,8 @@ test("19-S-07 Arabuluculuk: the two minimum amounts of article 7 of the tariff, 
   const { metin } = ayir("rg-arabuluculuk.txt");
   const r = arabuluculukOnerileri(metin, ARB, 2026);
   assert.deepEqual(r.map((x) => [x.tablo, x.satir.a, x.satir.b]), [
-    ["arabuluculuk-dilim", "Anlaşma halinde asgari ücret", 9000],
-    ["arabuluculuk-dilim", "Anlaşma halinde asgari ücret · ticari ve ortaklığın giderilmesi", 13000],
+    ["arabuluculuk-dilim", "2026-01-01 – 2026-12-31 · Anlaşma halinde asgari ücret", 9000], // 20-S-04: dated row key (was the bare value name)
+    ["arabuluculuk-dilim", "2026-01-01 – 2026-12-31 · Anlaşma halinde asgari ücret · ticari ve ortaklığın giderilmesi", 13000],
   ]);
   for (const x of r) {
     assert.equal(x.kaynakAdresi, ARB);

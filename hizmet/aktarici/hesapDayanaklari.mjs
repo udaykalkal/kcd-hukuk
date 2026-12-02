@@ -1,6 +1,7 @@
 // Consolidated primary texts supplement the Gazette index when an amendment has an uninformative title.
 import { createHash } from "node:crypto";
 import { inflateSync } from "node:zlib";
+import { yeniSatirAdi } from "./resmiOran.mjs";
 const usul = "Usul ve genel", icra = "İcra ve iflas", is = "İş hukuku", ceza = "Ceza";
 const aile = "Aile ve miras", kira = "Kira ve taşınmaz", zarar = "Tazminat", ticaret = "Ticaret", vergi = "Vergi ve idare";
 const laws = [
@@ -194,7 +195,7 @@ export function gibTarifeOnerileri(document) {
   if (!tablolar["gelir-vergisi"] || !tablolar["gelir-vergisi-ucret-disi"]) return [];
   const oneriler = [];
   for (const [tablo, t] of Object.entries(tablolar)) {
-    const ekle = (alan, b) => oneriler.push({ tablo, alan, b, a: `${yil}-01-01`, kaynak: "GİB · " + document.adres + " · " + document.surum });
+    const ekle = (alan, b) => oneriler.push({ tablo, alan, b, a: `${yil}-01-01`, satir: yeniSatirAdi(tablo, alan, `${yil}-01-01`, `${yil}-12-31`), kaynak: "GİB · " + document.adres + " · " + document.surum });
     t.sinirlar.forEach((n, i) => ekle((i + 1) + ". dilim üst sınırı", n));
     t.oranlar.forEach((n, i) => ekle((i + 1) + ". dilim oranı", n));
   }
@@ -312,7 +313,7 @@ export function arabuluculukOnerileri(metin, adres, yil) {
   return satirlar.flatMap(([alan, desen]) => {
     const m = tekEslesme(duz, desen);
     const b = m ? tlSayi(m[1]) : null;
-    return m && b !== null && b > 0 ? [{ tablo: "arabuluculuk-dilim", satir: { a: alan, b }, kaynakMetni: m[0], kaynakAdresi: adres }] : [];
+    return m && b !== null && b > 0 ? [{ tablo: "arabuluculuk-dilim", satir: { a: yeniSatirAdi("arabuluculuk-dilim", alan, `${yil}-01-01`, `${yil}-12-31`), b }, kaynakMetni: m[0], kaynakAdresi: adres }] : [];
   });
 }
 

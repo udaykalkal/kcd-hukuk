@@ -221,3 +221,18 @@ export function yeniOneriler(mevcutTablolar, gelen) {
  * figure is a different proposal, so a rejected one comes back then. Shared sample keys prove the two agree (oneriAnahtari.test.ts).
  */
 export const oneriAnahtari = (o) => `${o.tablo}|${o.a}|${o.b}` + (o.alan ? "|" + o.alan + "|" + o.kaynak : "") + (o.bitis ? "|" + o.bitis + "|" + o.kaynak + "|" + o.alinti : "");
+
+// ---------- 20-S-04: the row keys of contract C-tablo ----------
+/** Tables that hold one row per calendar year: `<yıl> · <ad>`. */
+export const YILLIK_TABLOLAR = ["gelir-vergisi", "gelir-vergisi-ucret-disi", "harclar", "icra-harclari", "damga-vergisi", "veraset-tarifesi", "tapu-harci", "sgk-parametreleri", "kdv-oranlari", "stopaj-oranlari", "deger-artis-istisna", "trafik-sigorta-limitleri", "sermaye-giderleri", "sinai-mulkiyet-ucretleri", "gecikme-zammi"];
+/** Tables whose tariff starts on its own publication day: one row per period, `<başlangıç> – <bitiş> · <ad>`. */
+export const TARIHLI_TABLOLAR = ["aaut-maktu", "aaut-dilim", "aaut", "arabuluculuk", "arabuluculuk-dilim", "gider-avansi", "tanik-ucreti"];
+/**
+ * The row name a proposal for `ad` of `tablo` is made under (ISO days `bas`, `bit`), or null for a table that keeps its own key.
+ * ASSUMED form of the dated rows of several values: the period, then the value name (lane K's 20-K-04 decides; change it here only).
+ */
+export function yeniSatirAdi(tablo, ad, bas, bit) {
+  if (YILLIK_TABLOLAR.includes(tablo)) return `${bas.slice(0, 4)} · ${ad}`;
+  if (TARIHLI_TABLOLAR.includes(tablo)) return `${bas} – ${bit} · ${ad}`;
+  return null;
+}
