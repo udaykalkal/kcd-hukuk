@@ -24,11 +24,11 @@ describe("2.16 the list bar", () => {
   it("on a wide screen the sort is on the bar (not in the Filtre panel) and the view selector is drawn once", () => {
     render(bar());
     expect(screen.getAllByRole("group", { name: "Görünümler" })).toHaveLength(1);
-    const sirala = screen.getByLabelText("Sırala");
+    const sirala = screen.getByRole("button", { name: /^Sırala/ });
     expect(sirala.closest(".dl2-panel")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Filtre/ }));
     expect(screen.getAllByRole("group", { name: "Görünümler" })).toHaveLength(1);
-    expect(screen.getByLabelText("Sırala").closest(".dl2-panel")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Sırala/ }).closest(".dl2-panel")).toBeNull();
   });
   it("19-UB-09: the sheet names its two parts: the view and sort first, then the filters; a group may explain itself", () => {
     const grup: FiltreGrubu[] = [{ id: "e", ad: "Eski kayıtlar", aciklama: ESKI_KAYITLAR_ACIKLAMASI, secili: [], secenekler: [{ deger: "Kapalı dosyalar", adet: 4 }] }];
