@@ -119,8 +119,6 @@ function KayitSatiri({ secim, dosya, onDegistir }: { secim: Secim; dosya: Record
 export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: boolean; baslangic: string; baglam?: YeniBaglami; simdi?: Date; onKapat: () => void }) {
   const [kalem, setKalem] = useState(baslangic);
   const [secim, setSecim] = useState<Secim | null>(null);
-  const [ardisik, setArdisik] = useState(false);
-  const [son, setSon] = useState<Sonuc | null>(null);
   const [sonKalemAd, setSonKalemAd] = useState("");
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
   const o = useOturum();
@@ -137,8 +135,6 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
     setKalem(k);
     setSonKalemAd(sonKalem(kisi));
     setSecim(c);
-    setArdisik(false);
-    setSon(null);
     setSonuc(null);
   }, [acik, baslangic, baglamDosya, baglamMuvekkil, kisi]);
   // the notice that stays after the window closes goes away by itself
@@ -162,8 +158,6 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
 
   function kalemSec(ad: string) {
     setKalem(ad);
-    setArdisik(false);
-    setSon(null);
     if (kisi && ad) sonKalemYaz(kisi, ad);
     if (!uyumlu(secim, secici(ad))) {
       const c = baglamSecimi({ ...(baglamDosya ? { dosya: baglamDosya } : {}), ...(baglamMuvekkil ? { muvekkil: baglamMuvekkil } : {}) }, secici(ad));
@@ -171,7 +165,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       }
   }
 
-  /** A save went through: say what was made with a link; close, or (with "bir tane daha") stay for the next one. */
+  /** A save went through: say what was made with a link; then close (the notice offers "Bir tane daha"). */
   function bitti(b: YeniBitti) {
     const no = yeniNo(b.etkinlik);
     const sonuc: Sonuc = {
@@ -181,12 +175,8 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       baglam: { ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(secim?.tur === "muvekkil" ? { muvekkil: secim.no } : {}) },
     };
     if (kisi) sonKalemYaz(kisi, kalem);
-    if (!ardisik) {
-      setSonuc(sonuc);
-      onKapat();
-      return;
-    }
-    setSon(sonuc);
+    setSonuc(sonuc);
+    onKapat();
   }
 
   if (!acik) {
@@ -201,7 +191,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
     );
   }
 
-  const ortak = { onBitti: bitti, onKapat, ardisik, onArdisik: setArdisik };
+  const ortak = { onBitti: bitti, onKapat };
   const belgeAc = (id: string, no: string) => {
     // a draft without a dosya (İhtarname, Sözleşme, Boş sayfa) opens from the Belgeler list
     location.hash = no ? `dosyalar?k=${encodeURIComponent(no)}&b=${encodeURIComponent(id)}` : `belgeler?b=${encodeURIComponent(id)}`;
@@ -229,9 +219,6 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
         </div>
       )}
       {!yazabilir ? <p role="status" className="small">{YAZMA_YOK_NEDENI}</p> : null}
-      {yazabilir && son ? (
-        <p role="status" className="small muted yn-son">{son.metin}{son.baglanti ? <> <a href={son.baglanti.adres}>{son.baglanti.metin}</a></> : null}</p>
-      ) : null}
       {yazabilir && s && kalem !== "" ? (
         <div className="yn-secici">
           {secim?.tur === "dosya" ? (
