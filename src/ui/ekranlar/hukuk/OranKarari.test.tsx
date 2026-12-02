@@ -173,11 +173,28 @@ describe("20-UB-10: bulk review of proposals", () => {
     const t = await hazir();
     const gecmis = [2023, 2024].map((y) => ({ tablo: "ticari-avans", a: `${y}-01-01`, b: 20 + y - 2023, kaynak: "TCMB EVDS" }));
     ac(t, role([], { gecmisDonemler: [{ tablo: "ticari-avans", adet: 2, satirlar: gecmis }] }).getir, { yalnizGecmis: true });
-    expect(await screen.findAllByText(/geçmiş dönem/)).toHaveLength(2);
+    expect(await screen.findAllByText(/geçmiş dönem/)).toHaveLength(3); // two rows and the header
     fireEvent.click(screen.getByRole("button", { name: "Hepsini incele (2)" }));
     fireEvent.click(await screen.findByRole("button", { name: "2 öneriyi onayla" }));
     await waitFor(() => expect(satirYazildi(t, "ticari-avans")).toBe(true));
     expect(await screen.findByText("2 onaylandı")).toBeTruthy();
+  });
+
+  it("2.20: waiting and past periods are two numbers: the header says both, Hepsini incele takes only the waiting, past periods are a separate opt-in", async () => {
+    const t = await hazir();
+    const gecmis = [2023, 2024, 2025].map((y) => ({ tablo: "ticari-avans", a: `${y}-01-01`, b: 20 + y - 2023, kaynak: "TCMB EVDS" }));
+    ac(t, role([TAVAN(0), TAVAN(1), TAVAN(2)], { gecmisDonemler: [{ tablo: "ticari-avans", adet: 3, satirlar: gecmis }] }).getir);
+    expect(await screen.findByText("3 bekliyor · 3 geçmiş dönem")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Hepsini incele \(6\)/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Hepsini incele (3)" }));
+    expect(await screen.findByRole("button", { name: "3 öneriyi onayla" })).toBeTruthy();
+  });
+
+  it("2.20: past periods alone: the header says only the past periods", async () => {
+    const t = await hazir();
+    const gecmis = [2023, 2024].map((y) => ({ tablo: "ticari-avans", a: `${y}-01-01`, b: 20 + y - 2023, kaynak: "TCMB EVDS" }));
+    ac(t, role([], { gecmisDonemler: [{ tablo: "ticari-avans", adet: 2, satirlar: gecmis }] }).getir);
+    expect(await screen.findByText("2 geçmiş dönem")).toBeTruthy();
   });
 
   it("with nothing waiting: one line", async () => {

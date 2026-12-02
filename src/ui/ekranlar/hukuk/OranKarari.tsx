@@ -188,8 +188,18 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
 
   // ------------------------------------------------------------------ the list
   const gruplar = kararGrupla(gosterilen, grup);
+  // one number, one meaning: "bekliyor" is what the shell line and the tables screen count; past periods are counted apart
+  const bekleyenler = gosterilen.filter((s) => s.tur !== "gecmis");
+  const gecmisler = gosterilen.filter((s) => s.tur === "gecmis");
+  // a group's count and its bulk button follow the same rule: the waiting rows; past periods are named apart and are not walked by it
+  const gToplu = (l: readonly (typeof gosterilen)[number][]) => (bekleyenler.length > 0 ? l.filter((s) => s.tur !== "gecmis") : [...l]);
+  const gSayi = (l: readonly (typeof gosterilen)[number][]): string => {
+    const gec = l.filter((s) => s.tur === "gecmis").length;
+    return bekleyenler.length > 0 && gec > 0 ? `${l.length - gec} bekliyor · ${gec} geçmiş dönem` : String(l.length);
+  };
+  const baslikSayi = [bekleyenler.length > 0 ? `${bekleyenler.length} bekliyor` : "", gecmisler.length > 0 ? `${gecmisler.length} geçmiş dönem` : ""].filter(Boolean).join(" · ");
   return (
-    <Pencere baslik={baslik} sinif="ok-pencere" {...(gosterilen.length > 0 ? { altBaslik: `${gosterilen.length} bekliyor` } : {})} kenar onKapat={kapat} disKapatir>
+    <Pencere baslik={baslik} sinif="ok-pencere" {...(baslikSayi ? { altBaslik: baslikSayi } : {})} kenar onKapat={kapat} disKapatir>
       {ileti ? <p className="ok-ileti" role="status">{ileti}</p> : null}
       {geriAl ? <p className="ok-ileti" role="status">Reddedildi. <button type="button" className="btn link" disabled={mesgul} onClick={() => void redGeriAl(geriAl)}>Geri al</button></p> : null}
       {faz === "okunuyor" ? <p className="small muted" role="status">Okunuyor…</p> : null}
@@ -197,7 +207,9 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
       {faz === "hazir" && gosterilen.length === 0 ? <p className="ok-bos">Bekleyen öneri yok.</p> : null}
       {gosterilen.length > 1 ? (
         <div className="ok-ust">
-          <button type="button" className="btn primary" onClick={() => topluAc(baslik, gosterilen)}>Hepsini incele ({gosterilen.length})</button>
+          {bekleyenler.length > 1 ? <button type="button" className="btn primary" onClick={() => topluAc(baslik, bekleyenler)}>Hepsini incele ({bekleyenler.length})</button> : null}
+          {bekleyenler.length === 0 ? <button type="button" className="btn primary" onClick={() => topluAc(baslik, gecmisler)}>Hepsini incele ({gecmisler.length})</button> : null}
+          {bekleyenler.length > 0 && gecmisler.length > 0 ? <button type="button" className="btn ghost" onClick={() => topluAc(baslik, gecmisler)}>Geçmiş dönemleri incele ({gecmisler.length})</button> : null}
           {new Set(gosterilen.map((s) => s.tablo)).size > 1 ? <Segment etiket="Grupla" tur="secim" secenekler={[{ id: "tablo", ad: "Tabloya göre" }, { id: "kaynak", ad: "Kaynağa göre" }]} deger={grup} onDegis={(id) => setGrup(id as "tablo" | "kaynak")} /> : null}
         </div>
       ) : null}
@@ -205,8 +217,8 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
         <section key={g.anahtar} className="ok-grup" aria-label={g.baslik}>
           {tablo && gruplar.length === 1 ? null : (
             <header className="ok-gb">
-              <h3>{g.baslik}<span className="muted"> · {g.satirlar.length}</span></h3>
-              {g.satirlar.length > 1 && gosterilen.length > g.satirlar.length ? <button type="button" className="btn ghost sm" aria-label={`${g.baslik}: hepsini incele`} onClick={() => topluAc(g.baslik, g.satirlar)}>Hepsini incele</button> : null}
+              <h3>{g.baslik}<span className="muted"> · {gSayi(g.satirlar)}</span></h3>
+              {gToplu(g.satirlar).length > 1 && gosterilen.length > g.satirlar.length ? <button type="button" className="btn ghost sm" aria-label={`${g.baslik}: hepsini incele`} onClick={() => topluAc(g.baslik, gToplu(g.satirlar))}>Hepsini incele</button> : null}
             </header>
           )}
           <ul className="ok-liste">
