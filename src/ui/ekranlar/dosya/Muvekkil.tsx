@@ -1,14 +1,14 @@
 import { KisiEtiketi } from "../../app/KisiAvatar";
 import { VekaletKarti } from "./VekaletKarti";
 import { Ikon } from "../../app/Ikon";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { birlesmisBul, muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
-import { Sekmeler, type SekmeTanimi } from "../../ds/ayarParcalari";
+import { Segment, type SegmentSecenegi } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { BirlestirPenceresi } from "../ayarlar/BirlestirPenceresi";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
@@ -62,7 +62,6 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const [sorumluFormu, setSorumluFormu] = useState(false);
   const [buroFormu, setBuroFormu] = useState(false);
   const [kaldirFormu, setKaldirFormu] = useState(false);
-  const sekmeKutusu = useRef<HTMLDivElement>(null);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
   const zaman = zamanIso(simdi);
@@ -115,7 +114,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
 
   const yazabilir = o.magaza !== null && o.profil !== null;
   const pasif = pasifMi(m.durum ?? "");
-  const sekmeler: SekmeTanimi[] = [
+  const sekmeler: SegmentSecenegi[] = [
     { id: "genel", ad: "Genel" },
     { id: "dosyalar", ad: "Dosyalar", sayi: ozet.dosyalar.length },
     { id: "is", ad: "İş", sayi: ozet.gorevler.filter((g) => !/^(tamam|yapıld|iptal)/i.test(g.durum.trim().toLocaleLowerCase("tr"))).length },
@@ -134,15 +133,6 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const donemSec = (d: MuvDonem) => {
     setDonem(d);
     history.replaceState(null, "", muvekkilAdresi(no, "mali", d));
-  };
-  // arrow keys, Home and End walk the tabs
-  const oklar = (e: KeyboardEvent) => {
-    const i = sekmeler.findIndex((s) => s.id === acik);
-    const git = e.key === "ArrowRight" ? (i + 1) % sekmeler.length : e.key === "ArrowLeft" ? (i - 1 + sekmeler.length) % sekmeler.length : e.key === "Home" ? 0 : e.key === "End" ? sekmeler.length - 1 : -1;
-    if (git < 0 || !(e.target as HTMLElement).closest('[role="tab"]')) return;
-    e.preventDefault();
-    sec(sekmeler[git]?.id ?? "genel");
-    requestAnimationFrame(() => sekmeKutusu.current?.querySelectorAll<HTMLElement>('[role="tab"]')[git]?.focus());
   };
   const bekleyen = ozet.takvim.find((x) => x.bekliyor);
   const siradaki = ozet.takvim.find((x) => !x.bekliyor);
@@ -238,8 +228,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           ) : null}
           </div>
           <Serit ozet={ozet} mali={ozetleri} masraf={mali?.masraf != null} onSec={(id) => sec(id)} />
-          <div ref={sekmeKutusu} className="dy-sekmeler" onKeyDown={oklar}>
-            <Sekmeler etiket="Müvekkil sekmeleri" sekmeler={sekmeler} secili={acik} onSec={(id) => sec(id)} />
+          <div className="dy-sekmeler">
+            <Segment etiket="Müvekkil sekmeleri" secenekler={sekmeler} deger={acik} onDegis={(id) => sec(id)} />
           </div>
           <div className="tab-body" role="tabpanel">
             {acik === "genel" ? <GenelSekmesi ozet={ozet} mali={mali} ozetleri={ozetleri} simdi={simdi} onSekme={(id) => sec(id)} /> : null}

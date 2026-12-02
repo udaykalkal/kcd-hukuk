@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, listeDurumu, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { BOS_SUZGEC, DIGER, satirlariHazirla, secenekSayimi, sirala, suz, type Gorunum, type Satir, type Sira } from "../../../alan/dosya/sorguListe";
+import { acikMi } from "../../../alan/dosya/sorguSecim";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { Ikon } from "../../app/Ikon";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { useOturum } from "../../kancalar";
 import { ListeKarti } from "../../ds";
-import { KartGorunum, SatirGorunum } from "./DosyaSatiri";
-import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
+import { KartGorunum, SatirGorunum, SeritAciklamasi } from "./DosyaSatiri";
+import { SuzgecCipleri, SuzgecPaneli, type EskiKayitlar, type Secenek } from "./DosyaSuzgec";
 import { TopluPenceresi } from "./TopluPenceresi";
 import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
 import { YINELENEN } from "../../app/bosMetin";
@@ -81,6 +82,8 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const [bicim, setBicim] = useState<Bicim>(bicimOku);
   const [esAcik, setEsAcik] = useState(false);
   const [topluAcik, setTopluAcik] = useState(false);
+  // closed files wait under "Eski kayıtlar" until the person asks for them; a status filter that names them asks too
+  const [eskiAcik, setEskiAcik] = useState(false);
   const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   // rows know the hour too: a hearing that has passed reads "Sonuç bekleniyor", not "Bugün" in red
   const zaman = zamanIso(simdi);
@@ -92,7 +95,11 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const kisa = oturum.profil?.kisa;
   const ben = kisa && ekip.some((e) => e.kisa === kisa) ? kisa : "";
   const planli = useMemo(() => isiPlanliDosyalar({ gorevler: okuma?.gorevler, sureler: okuma?.sureler, durusmalar: durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), bugun: zaman.slice(0, 10) }), [okuma, zaman]);
-  const kayitlar = useMemo(() => sirala(suz(ham, f, zaman, ben, planli), sira, zaman), [ham, f, zaman, ben, sira, planli]);
+  const eskiAdet = useMemo(() => ham.filter((r) => !acikMi(r.durum ?? "")).length, [ham]);
+  const eski: EskiKayitlar = { acik: eskiAcik, adet: eskiAdet, onDegis: setEskiAcik };
+  // a search by name or number still finds a closed file
+  const eskiGizli = !eskiAcik && f.durumlar.length === 0 && f.sorgu.trim() === "";
+  const kayitlar = useMemo(() => sirala(suz(eskiGizli ? ham.filter((r) => acikMi(r.durum ?? "")) : ham, f, zaman, ben, planli), sira, zaman), [ham, f, zaman, ben, sira, planli, eskiGizli]);
   const secenekler = useMemo(() => {
     const adlar = new Map(ekip.map((e) => [e.kisa, e.ad]));
     const say = (grup: Parameters<typeof secenekSayimi>[2]): Secenek[] => secenekSayimi(ham, f, grup, zaman, ben);
@@ -137,8 +144,8 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
     bicimYaz(b);
   }
   const suzguc = (yeni: typeof f) => setD({ ...d, f: yeni });
-  const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && f.durumlar.length + f.sorumlular.length + f.burolar.length + f.mahkemeler.length + f.turler.length + f.asamalar.length + f.sonrakiler.length === 0;
-  const hepsiniTemizle = () => setD({ ...d, f: { ...BOS_SUZGEC, gorunum: "hepsi" } });
+  const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && f.durumlar.length + f.sorumlular.length + f.burolar.length + f.mahkemeler.length + f.turler.length + f.asamalar.length + f.sonrakiler.length === 0 && !eskiAcik;
+  const hepsiniTemizle = () => { setEskiAcik(false); setD({ ...d, f: { ...BOS_SUZGEC, gorunum: "hepsi" } }); };
 
   return (
     <div className="page dl2">
@@ -154,7 +161,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         aramaAdi="Hızlı filtre"
         sorgu={f.sorgu}
         onSorgu={(sorgu) => suzguc({ ...f, sorgu })}
-        filtre={(ek) => <SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} ek={ek} />}
+        filtre={(ek) => <SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} ek={ek} eski={eski} />}
         sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as Sira }) }}
         ekstra={
           <>
@@ -174,7 +181,8 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         gorunum={f.gorunum}
         onGorunum={(id) => { gorunumYaz(id as Gorunum); suzguc({ ...f, gorunum: id as Gorunum }); }}
       />
-      <SuzgecCipleri f={f} onF={suzguc} />
+      <SuzgecCipleri f={f} onF={suzguc} eski={eski} />
+      <SeritAciklamasi durumlar={kayitlar.map((r) => r.durum)} />
       {topluAcik ? <TopluPenceresi kayitlar={kayitlar} sekme={sekme} onKapat={() => setTopluAcik(false)} /> : null}
       <div className="dl2-liste">
         {kayitlar.length > 1 ? <button type="button" className="btn ghost sm dl2-toplu" onClick={() => setTopluAcik(true)}>Toplu değiştir</button> : null}

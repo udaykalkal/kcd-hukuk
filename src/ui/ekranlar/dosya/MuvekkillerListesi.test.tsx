@@ -55,9 +55,9 @@ describe("MuvekkillerListesi", () => {
     expect(within(satir).getByText("Zeki Ltd.")).toBeTruthy();
     expect(within(satir).getByText("2 süren dosya · sıradaki 3 Ara")).toBeTruthy();
     expect(satir.textContent).not.toContain("M-0003");
-    // no icon tile any more: a coloured bar (müvekkil tone) and nothing else on the left
+    // no icon tile any more; an active client has no rail (19-SA-02)
     expect(satir.querySelector(".dd-kutu")).toBeNull();
-    expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-gok");
+    expect(satir.closest("li")?.className).toContain("ls-serit-yok");
     expect(satirDe("M-0001")).toBeTruthy();
   });
 

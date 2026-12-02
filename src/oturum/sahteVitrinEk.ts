@@ -54,6 +54,8 @@ export const VITRIN_EK: Katman = {
     NOTLAR: [
       { "KCD NO": "N-0101", "TARİH": "@-4 10:15", "KİM": "AY", "KAYIT": "D-0001", "NOT": "Müvekkil bilirkişi raporuna itiraz edilmesini istiyor." }, // katman: baslik-degil
       { "KCD NO": "N-0102", "TARİH": "@-1 16:40", "KİM": "AY", "KAYIT": "D-0003", "NOT": "Karşı taraf avukatı sulh görüşmesine açık." }, // katman: baslik-degil
+      // a saved calculation whose stored table period (2026-07-01 – 2026-09-30) was replaced since by the row 2026-07-01 – 2026-12-31 (to look at "Yeni oranla karşılaştır")
+      { "KCD NO": "N-0103", "TARİH": "@-12 11:20", "KİM": "AY", "KAYIT": "D-0001", "NOT": "Kıdem tazminatı hesabı\nSonuç: 412.500,00 TL\nİşe giriş tarihi = 01.03.2018\nİşten çıkış tarihi = 15.08.2026\nAylık giydirilmiş brüt ücret = 60.000,00", "TÜR": 'hesap|[{"tablo":"kidem-tavani","gun":"2026-08-15","bas":"2026-07-01","bit":"2026-09-30"}]' }, // katman: baslik-degil
     ],
     TEBLİGAT: [
       { "KCD NO": "T-0101", "DOSYA NO": "D-0001", "DOSYA": "Kurgu Ltd", "TEBLİĞ TARİHİ": "@-3", "KONU": "Cevap dilekçesi tebliği", "KAYNAK": "UYAP", "DURUM": "Süre açıldı" }, // katman: baslik-degil

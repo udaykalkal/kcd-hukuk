@@ -252,6 +252,8 @@ export interface DosyaNot {
   /** Who wrote it and when, as the sheet shows them. */
   kim: string;
   tarih: string;
+  /** The type cell as written; a saved calculation carries its stored table periods here (`hesap|…`). */
+  tur?: string;
 }
 
 function emekliKume(emekli?: readonly string[]): Set<string> {
@@ -291,7 +293,7 @@ export function dosyaNotlari(grid: string[][] | undefined, dosyaNo: string, emek
   const kume = emekliKume(emekli);
   return izgara(grid, NOT_ALAN, "no")
     .filter((s) => s.kayit === dosyaNo && !kume.has(kayitAnahtari(s.no ?? "")))
-    .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "", kim: s.kim ?? "", tarih: s.tarih ?? "" }));
+    .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "", kim: s.kim ?? "", tarih: s.tarih ?? "", tur: s.tur ?? "" }));
 }
 
 /** A görev or toplantı of a client page: the row, and the dosya (or client) it is tied to. */
@@ -326,7 +328,7 @@ export function muvekkilNotlari(grid: string[][] | undefined, nolar: readonly st
   const hedef = new Set(nolar.map(buyuk));
   return izgara(grid, NOT_ALAN, "no")
     .filter((s) => hedef.has(buyuk(s.kayit)) && !kume.has(kayitAnahtari(s.no ?? "")))
-    .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "", kim: s.kim ?? "", tarih: s.tarih ?? "", bagli: s.kayit ?? "" }));
+    .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "", kim: s.kim ?? "", tarih: s.tarih ?? "", tur: s.tur ?? "", bagli: s.kayit ?? "" }));
 }
 
 /** A date as the sheet shows it (GG.AA.YYYY or already YYYY-AA-GG) as the day a date field takes; "" when it is neither. */
