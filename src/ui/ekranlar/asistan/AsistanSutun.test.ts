@@ -18,3 +18,11 @@ describe("19-F1-05: the paragraph tools never hang outside the paper", () => {
     expect(b).not.toMatch(/\.bw-yan \{[^}]*left: calc\(100% \+/);
   });
 });
+
+import { oncelikSirasi } from "./Besteci";
+describe("19-AS-01 order: the task that carries a reason leads the ＋ list", () => {
+  it("puts reasons first and keeps the given order inside each group", () => {
+    const l = [{ is: "ozetle", neden: "" }, { is: "dilekce", neden: "son gün 09.12.2026" }, { is: "takvim", neden: "" }];
+    expect(oncelikSirasi(l).map((x) => x.is)).toEqual(["dilekce", "ozetle", "takvim"]);
+  });
+});

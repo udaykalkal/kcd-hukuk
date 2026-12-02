@@ -134,3 +134,7 @@
 .muv-borclu { font-weight: var(--w-600); }
 .muv-ilerleme-kutu { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
 .muv-ilerleme-kutu .muv-ilerleme { width: 72px; margin: 0; }
+
+/* the month chart's two controls are quiet text links here: one control row, no tinted button in the card (point 9) */
+.muv-mini .cb-ust .btn { background: none; height: auto; padding: 0; color: var(--accent); font-weight: var(--w-500); }
+.muv-mini .cb-ust { justify-content: flex-end; }

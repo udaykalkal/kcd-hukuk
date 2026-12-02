@@ -18,6 +18,11 @@ export interface BestecideEksik {
   eylem?: { ad: string; calistir: () => void };
 }
 
+/** The most relevant task leads: the ones that carry a reason (a date, an hour) come first, the order the situation gave is kept otherwise. */
+export function oncelikSirasi<T extends { neden: string }>(liste: readonly T[]): T[] {
+  return [...liste.filter((o) => o.neden !== ""), ...liste.filter((o) => o.neden === "")];
+}
+
 export interface BesteciProps {
   yazi: string;
   onYazi: (y: string) => void;
@@ -154,7 +159,7 @@ export function Besteci(p: BesteciProps) {
 
   /** The ONE list of the ＋ button: sources first, then the tasks, the most relevant first (at most five, then "Diğer görevler"). */
   const isKomutlari = kullanilabilir.filter((k) => k.kimlik !== "model" && k.kimlik !== "maskele" && k.kimlik !== "yeni");
-  const onde = (p.siralama ?? []).flatMap((o) => { const k = isKomutlari.find((x) => x.kimlik === o.is); return k ? [{ k, neden: o.neden }] : []; });
+  const onde = oncelikSirasi(p.siralama ?? []).flatMap((o) => { const k = isKomutlari.find((x) => x.kimlik === o.is); return k ? [{ k, neden: o.neden }] : []; });
   const gorevler = [...onde, ...isKomutlari.filter((k) => !onde.some((o) => o.k.kimlik === k.kimlik)).map((k) => ({ k, neden: "" })), ...kullanilabilir.filter((k) => !isKomutlari.includes(k)).map((k) => ({ k, neden: "" }))];
   const gorunenGorev = dahaFazla ? gorevler : gorevler.slice(0, 5);
   function menuKapat() {
