@@ -62,7 +62,7 @@ export function rolleriCoz(metin, saglayiciBul = () => null) {
     }
     if (!x || typeof x !== "object" || typeof x.anahtar !== "string" || typeof x.model !== "string" || !x.model.trim()) return [];
     const saglayici = saglayiciBul(x.anahtar);
-    const aday = saglayici ? adayTemiz({ saglayici, model: x.model, ucretli: true }) : null;
+    const aday = saglayici ? adayTemiz({ saglayici, model: x.model, ucretli: true, anahtar: x.anahtar }) : null;
     return aday ? [{ id, ad, varsayilanEfor: efor, adaylar: [aday] }] : [];
   });
 }

@@ -64,7 +64,7 @@ export type ModelSecenekleriOturum = ModelSecenekleri & { bildirim?: string };
 /** The host's key store (the relay): a key goes in once and only its last four characters ever come back. */
 export interface AnahtarKasasi {
   durum(): Promise<Sonuc<AnahtarDurumu>>;
-  koy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
+  koy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string; model?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   /** One key by its id, or (no id) every key of that owner. */
   sil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
   /** "Anahtarı yenile": the key with this id gets a new secret; id, name, provider and roles stay. */
@@ -72,7 +72,7 @@ export interface AnahtarKasasi {
   /** The models of every key this person may use, and the effort levels. */
   modeller(): Promise<Sonuc<ModelSecenekleri>>;
   /** One tiny question with a choice: does it work? */
-  dene(secim: { anahtar?: string; model?: string; efor?: string; ucretsiz?: boolean }): Promise<Sonuc<{ model: string; denenemedi?: boolean }>>;
+  dene(secim: { anahtar?: string; model?: string; efor?: string; ucretsiz?: boolean; kisa?: boolean }): Promise<Sonuc<{ model: string; denenemedi?: boolean }>>;
 }
 
 /** What the session needs from the outside. Screens never build this: the page does, once. */
@@ -216,11 +216,11 @@ export interface Oturum {
   /** Backup, restore and maintenance, or null where the host has none. */
   yedekKapisi(): YedekKapisi | null;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
-  anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
+  anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string; model?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
   anahtarYenile(id: string, anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
   modelSecenekleri(): Promise<Sonuc<ModelSecenekleriOturum>>;
-  anahtarDene(secim?: Partial<ModelSecimi> & { ucretsiz?: boolean }): Promise<Sonuc<{ model: string; denenemedi?: boolean }>>;
+  anahtarDene(secim?: Partial<ModelSecimi> & { ucretsiz?: boolean; kisa?: boolean }): Promise<Sonuc<{ model: string; denenemedi?: boolean }>>;
   /** The dropdowns: the choice is kept on this device and used from the next question on. */
   /** Stores the person's default (and uses it at once). */
   modelSecimiYaz(secim: Partial<ModelSecimi>): Promise<void>;

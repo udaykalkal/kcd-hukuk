@@ -4,7 +4,7 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { saglayiciTani } from "./modelAdaptor.mjs";
+import { SAGLAYICILAR, saglayiciTani } from "./modelAdaptor.mjs";
 
 const kucuk = (s) => String(s ?? "").trim().toLowerCase();
 
@@ -139,7 +139,7 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
     else delete h[kucuk(kim)];
     await kasa.yaz(JSON.stringify(h));
   };
-  const ozeti = (k) => ({ id: k.id, ad: k.ad, saglayici: k.saglayici ?? saglayiciTani(String(k.anahtar)) ?? "anthropic", model: k.model ?? "", son4: String(k.anahtar).slice(-4), tarih: k.tarih });
+  const ozeti = (k) => ({ id: k.id, ad: k.ad, saglayici: k.saglayici ?? saglayiciTani(String(k.anahtar)) ?? "anthropic", model: k.model ?? "", son4: String(k.anahtar).slice(-4), tarih: k.tarih, ...(SAGLAYICILAR[k.saglayici]?.listeYok || k.liste === false ? { denemeYok: true } : {}) });
   return {
     /** Refuses when the store cannot be read, so a screen never says "no keys" about a store it could not see. */
     denetle: async () => void (await kesinOku()),

@@ -13,7 +13,7 @@ import { ModelSecici } from "./ModelSecici";
 
 type Kapsam = "kendi" | "ofis";
 type Sonuc = { durum: "deneniyor" | "iyi" | "kotu" | "denenemedi"; metin: string };
-const BOS_FORM = { anahtar: "", ad: "", saglayici: "", taban: "" };
+const BOS_FORM = { anahtar: "", ad: "", saglayici: "", taban: "", model: "" };
 
 /**
  * The model keys: the person's own and the office's (owners manage those), kept at the host. A key is typed once, in a
@@ -32,6 +32,10 @@ export function Anahtarlar() {
   const [hata, setHata] = useState("");
   const [mesgul, setMesgul] = useState(false);
   const [onay, setOnay] = useState("");
+  // the explicit "Kısa bir soruyla dene": the row that is asked to confirm that one real request is sent
+  const [kisaOnay, setKisaOnay] = useState("");
+  // an address with no model list: the window then also asks for a model name
+  const [modelGerek, setModelGerek] = useState(false);
   const [yenilenen, setYenilenen] = useState<{ kapsam: Kapsam; o: AnahtarOzeti } | null>(null);
   const [sonuc, setSonuc] = useState<Record<string, Sonuc>>({});
   const kimlik = useId();
@@ -53,6 +57,7 @@ export function Anahtarlar() {
   function ac(kapsam: Kapsam) {
     setForm(BOS_FORM);
     setHata("");
+    setModelGerek(false);
     setEkle(kapsam);
   }
 
@@ -60,17 +65,25 @@ export function Anahtarlar() {
     if (!ekle || !form.anahtar.trim() || mesgul) return;
     setMesgul(true);
     setHata("");
-    const s = await oturum.islem.anahtarKoy(form.anahtar, ekle, { ...(form.ad.trim() ? { ad: form.ad.trim() } : {}), ...(form.saglayici ? { saglayici: form.saglayici } : {}), ...(form.saglayici === "diger" && form.taban.trim() ? { taban: form.taban.trim() } : {}) });
+    const s = await oturum.islem.anahtarKoy(form.anahtar, ekle, { ...(form.ad.trim() ? { ad: form.ad.trim() } : {}), ...(form.saglayici ? { saglayici: form.saglayici } : {}), ...(form.saglayici === "diger" && form.taban.trim() ? { taban: form.taban.trim() } : {}), ...(form.saglayici === "diger" && modelGerek && form.model.trim() ? { model: form.model.trim() } : {}) });
     setMesgul(false);
     // a refusal keeps what was typed, the key included, so it can be corrected
     if (!s.ok) {
+      if (s.kod === "model_gerek") setModelGerek(true);
       setHata(hataMetni(s.kod, parametre(s.p)));
       return;
     }
     // saved: the key leaves this page's memory with the window
     setForm(BOS_FORM);
     setEkle(null);
-    setIleti("Anahtar eklendi. Bir daha gösterilmez. ⋯ menüsünden “Dene” ile deneyin.");
+    const b = s.deger?.bulgu;
+    setIleti(
+      b?.durum === "bulundu" ? `Anahtar eklendi; ${b.modelSayisi ?? 0} model bulundu. Hepsi “Ücretli” başlar, ücretsiz olanları siz işaretlersiniz. Bir daha gösterilmez.`
+      : b?.durum === "liste_yok" ? "Anahtar eklendi. Bu adreste model listesi yok; yazdığınız model kaydedildi. Anahtar henüz denenmedi: ⋯ menüsünden “Kısa bir soruyla dene” ile deneyebilirsiniz."
+      : s.deger?.denemeYok ? "Anahtar eklendi. Bu sağlayıcı anahtarı soru göndermeden denemeye izin vermiyor: henüz denenmedi. ⋯ menüsünden “Kısa bir soruyla dene” ile deneyebilirsiniz."
+      : "Anahtar eklendi. Bir daha gösterilmez. ⋯ menüsünden “Dene” ile deneyin.",
+    );
+    setModelGerek(false);
     if (ekle === "ofis" && s.deger?.id) setModeller(`ofis:${s.deger.id}`);
     await yukle();
     setTazele((n) => n + 1);
@@ -87,12 +100,13 @@ export function Anahtarlar() {
     setTazele((n) => n + 1);
   }
 
-  async function dene(kapsam: Kapsam, o: AnahtarOzeti) {
+  async function dene(kapsam: Kapsam, o: AnahtarOzeti, kisa = false) {
     const r = ref(kapsam, o);
     if (sonuc[r]?.durum === "deneniyor") return;
     setSonuc((x) => ({ ...x, [r]: { durum: "deneniyor", metin: "Deneniyor…" } }));
     // this key only, and only with the provider's free list call: "Dene" never sends a question to a (maybe paid) model
-    const s = await oturum.islem.anahtarDene({ anahtar: r, ucretsiz: true });
+    // "Kısa bir soruyla dene" is the person's explicit click: ONE real request of at most 5 tokens
+    const s = await oturum.islem.anahtarDene(kisa ? { anahtar: r, kisa: true } : { anahtar: r, ucretsiz: true });
     setSonuc((x) => ({ ...x, [r]: !s.ok ? { durum: "kotu", metin: hataMetni(s.kod, parametre(s.p)) } : s.deger.denenemedi ? { durum: "denenemedi", metin: "Bu sağlayıcı anahtarı soru göndermeden denemeye izin vermiyor, bu yüzden henüz denenmedi. Anahtar ilk gerçek soruda anlaşılır; kabul edilmezse burada görünür." } : { durum: "iyi", metin: "Çalışıyor" } }));
   }
 
@@ -116,9 +130,14 @@ export function Anahtarlar() {
         baslik={ad}
         alt={`${adi(o.saglayici)} · …${o.son4} · ${gunMetni(o.tarih)}${kapsam === "ofis" ? " · Ofis" : ""}`}
         sag={s ? <Kapsul ton={ton}>{sonucAd}</Kapsul> : saglik ? <Kapsul ton={saglik.ton}>{saglik.ad}</Kapsul> : undefined}
-        ek={s?.durum === "kotu" || s?.durum === "denenemedi" ? <p role="status" className="small an-sonuc">{s.metin}</p> : altSatir ? <p className="small muted an-sonuc">{altSatir}</p> : undefined}
+        ek={kisaOnay === r ? <p role="status" className="small an-sonuc">Bu, sağlayıcıya gerçek bir istek gönderir (en çok 5 sözcüklük cevap); sağlayıcı ücret alabilir. Gönderilsin mi?</p> : s?.durum === "kotu" || s?.durum === "denenemedi" ? <p role="status" className="small an-sonuc">{s.metin}</p> : altSatir ? <p className="small muted an-sonuc">{altSatir}</p> : undefined}
         eylemler={
-          !yonet ? undefined : onay === r ? (
+          !yonet ? undefined : kisaOnay === r ? (
+            <>
+              <button type="button" className="btn sm" onClick={() => { setKisaOnay(""); void dene(kapsam, o, true); }}>Gönder</button>
+              <button type="button" className="btn sm ghost" onClick={() => setKisaOnay("")}>Vazgeç</button>
+            </>
+          ) : onay === r ? (
             <>
               <span className="small">Kaldırılsın mı?</span>
               <button type="button" className="btn sm" disabled={mesgul} onClick={() => void kaldir(kapsam, o)}>Evet</button>
@@ -129,6 +148,7 @@ export function Anahtarlar() {
               {(kapat) => (
                 <>
                   <MenuOgesi ikon="onay" devre={s?.durum === "deneniyor"} onClick={() => { kapat(); void dene(kapsam, o); }}>Dene</MenuOgesi>
+                  {o.denemeYok ? <MenuOgesi ikon="onay" devre={s?.durum === "deneniyor"} onClick={() => { kapat(); setKisaOnay(r); }}>Kısa bir soruyla dene</MenuOgesi> : null}
                   {o.id ? <MenuOgesi ikon="yenile" onClick={() => { kapat(); setYenilenen({ kapsam, o }); }}>Anahtarı yenile</MenuOgesi> : null}
                   <MenuAyirac />
                   <MenuOgesi ikon="kapat" tehlikeli onClick={() => { kapat(); setOnay(r); }}>Kaldır</MenuOgesi>
@@ -198,7 +218,14 @@ export function Anahtarlar() {
             {form.saglayici === "diger" ? (
               <div className="field">
                 <label htmlFor={`${kimlik}-t`}>Sağlayıcı adresi</label>
-                <input id={`${kimlik}-t`} className="input" placeholder="https://…/v1" value={form.taban} onChange={(e) => setForm({ ...form, taban: e.target.value })} />
+                <input id={`${kimlik}-t`} className="input" placeholder="https://api.sirket.com/v1" value={form.taban} onChange={(e) => setForm({ ...form, taban: e.target.value })} />
+                <p className="small muted">Sağlayıcının belgesindeki API adresini olduğu gibi yapıştırın; sondaki / ya da /chat/completions gibi parçalar kendiliğinden ayıklanır. Adresin ne tür bir servis olduğu soru gönderilmeden bulunur.</p>
+              </div>
+            ) : null}
+            {form.saglayici === "diger" && modelGerek ? (
+              <div className="field">
+                <label htmlFor={`${kimlik}-m`}>Model adı</label>
+                <input id={`${kimlik}-m`} className="input" placeholder="sağlayıcının belgesindeki model adı" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
               </div>
             ) : null}
             {hata ? <p role="alert" className="small an-hata">{hata}</p> : null}

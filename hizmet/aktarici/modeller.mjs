@@ -6,7 +6,8 @@ import { acikNumara } from "./numaraDenetimi.mjs";
 import { tabanDogrula } from "./koruma.mjs";
 import { ANAHTAR_AZAMI } from "./kasa.mjs";
 import { olay } from "./oturum.mjs";
-import { ANTHROPIC_MODEL_ADI, EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelListesi, saglayiciTani, tabanGecerli, tabani, ucretsizDene, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
+import { saglayiciBul, tabanTemizle } from "./saglayiciBul.mjs";
+import { ANTHROPIC_MODEL_ADI, anthropicBicimi, guvenliAyrinti, EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelListesi, saglayiciTani, tabanGecerli, tabani, ucretsizDene, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
 import { modelProfili } from "./modelProfili.mjs";
 import { denemeler, rolleriCoz } from "./roller.mjs";
 import { rolCalistir } from "./rolCalistir.mjs";
@@ -20,13 +21,21 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
   /** A record saved before providers existed has no provider: it is told from the key itself. */
   const tam = (kayit) => (kayit.saglayici ? kayit : { ...kayit, saglayici: saglayiciTani(kayit.anahtar) ?? "anthropic" });
   /** The person's own choice of model and effort comes with each question; the record's model is only the fallback. */
-  const sorKayitla = (ham, istem, istenenModel, efor, akis = null) => {
+  const sorKayitla = (ham, istem, istenenModel, efor, akis = null, kisa = false) => {
     const kayit = tam(ham);
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
     // a name of the shape of Anthropic's own (the provider lists its models, 19-S-03); anything else is no Claude model
     if (kayit.saglayici === "anthropic" && secilen && !MODELLER.includes(secilen) && !ANTHROPIC_MODEL_ADI.test(secilen)) throw { kod: "model_yok" };
     // a provider that takes no effort field (Z.AI) is never sent one; an office policy for the exact model still wins
-    const profil = { ...(SAGLAYICILAR[kayit.saglayici]?.eforYok ? { eforDestegi: false } : {}), ...modelProfili(kayit.saglayici,secilen || MODELLER[0],istem) };
+    const profil = { ...(SAGLAYICILAR[kayit.saglayici]?.eforYok ? { eforDestegi: false } : {}), ...modelProfili(kayit.saglayici,secilen || MODELLER[0],istem), ...(kisa ? { ciktiToken: 5, eforDestegi: false } : {}) };
+    // another address found to speak the Anthropic style: the Anthropic interface at that root, no effort field, the address checked before EVERY call
+    if (kayit.saglayici === "diger" && anthropicBicimi(kayit)) {
+      if (!secilen) return Promise.reject({ kod: "model_sec" });
+      return (async () => {
+        if (!(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
+        return model({ profil, taban: tabani(kayit), eforYok: true, tekDeneme: kisa, anahtar: kayit.anahtar, model: secilen, istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+      })();
+    }
     if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
     if (!secilen) return Promise.reject({ kod: "model_sec" });
     return (async () => {
@@ -140,11 +149,25 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           return yanit(res, 200, { kaydedildi: true, id: hedef.id, ozet: await anahtarlar.ozet(kim), liste: await listele(kim) });
         }
         const kayit = { saglayici, anahtar: a2, ad: typeof g.ad === "string" ? g.ad.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40) : "", model: typeof g.model === "string" ? g.model.trim().slice(0, 200) : (SAGLAYICILAR[saglayici].model ?? ""), tarih: new Date().toISOString().slice(0, 10) };
+        let bulgu = null;
         if (saglayici === "diger") {
-          // another address means the relay calls a place nobody vetted: owners only, and never a private one
+          // another address means the relay calls a place nobody vetted: owners only, https and a public host only
           if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
-          if (typeof g.taban !== "string" || !tabanGecerli(g.taban.trim()) || !(await tabanDogrula(g.taban.trim(), cozucu)).ok) return yanit(res, 400, { kod: "adres_gecersiz" });
-          kayit.taban = g.taban.trim();
+          // what people paste ("…/v1/chat/completions", a trailing slash, no https://) is cut back to the base; the guard is unchanged
+          const temiz = typeof g.taban === "string" ? tabanTemizle(g.taban) : null;
+          if (!temiz || !tabanGecerli(temiz) || !(await tabanDogrula(temiz, cozucu)).ok) return yanit(res, 400, { kod: "adres_gecersiz" });
+          // the format is found with FREE calls only (GET of the model list); no chat request is sent here
+          const b = await saglayiciBul({ taban: temiz, anahtar: a2, getir });
+          if (b.durum === "red") return yanit(res, 400, { kod: "anahtar_red", ...(b.ayrinti ? { ayrinti: guvenliAyrinti(b.ayrinti, a2) } : {}) });
+          if (b.durum === "api_degil") return yanit(res, 400, { kod: "adres_api_degil" });
+          if (b.durum === "ulasilamadi") return yanit(res, 400, { kod: "adres_ulasilamadi" });
+          if (b.durum === "liste_yok" && !kayit.model) return yanit(res, 400, { kod: "model_gerek" });
+          // the found address is checked again (a found "/v1" is on the same host, but a name is never trusted twice)
+          if (!tabanGecerli(b.taban) || !(await tabanDogrula(b.taban, cozucu)).ok) return yanit(res, 400, { kod: "adres_gecersiz" });
+          kayit.taban = b.taban;
+          kayit.bicim = b.bicim;
+          if (b.durum === "liste_yok") kayit.liste = false;
+          bulgu = { durum: b.durum, ...(b.durum === "bulundu" ? { modelSayisi: b.modeller.length } : {}) };
         }
         // "ekle": beside the keys already there; without it the old behaviour, this key replaces what the owner had
         if (g.ekle === true) {
@@ -152,7 +175,8 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           if (e.kod) return yanit(res, 409, { kod: e.kod });
           // 19-S-03: an office key is tried when it is added
           if (kim === "ofis") await yarisla(saglik.dene("ofis", await anahtarlar.al("ofis", e.id)), 3000);
-          return yanit(res, 200, { kaydedildi: true, id: e.id, ozet: await anahtarlar.ozet(kim), liste: await listele(kim) });
+          // `ozet` is the NEW key (the window that follows an add lists ITS models, not the first key's)
+          return yanit(res, 200, { kaydedildi: true, id: e.id, ozet: (await anahtarlar.ozetler(kim)).find((o) => o.id === e.id) ?? null, ...(bulgu ? { bulgu } : {}), liste: await listele(kim) });
         }
         await anahtarlar.koy(kim, kayit);
         if (kim === "ofis") {
@@ -224,13 +248,23 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           const izin = kota.modelIzni({ kisi, istemBayt: 40 });
           if (!izin.ok) return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
           try {
-            const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", d.model, kota.eforSinirla(d.efor, yoneticiMi(kisi)));
+            // "Kısa bir soruyla dene" (`kisa`): the person's explicit click; ONE real request of at most 5 output tokens, which the provider may charge
+            const kisa = d.kisa === true;
+            const secim = kisa && !(typeof d.model === "string" && d.model.trim()) ? (kayit.model || SAGLAYICILAR[kayit.saglayici]?.ucretsiz?.[0] || "") : d.model;
+            const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", secim, kota.eforSinirla(d.efor, yoneticiMi(kisi)), null, kisa);
+            if (kisa && anahtarSahibi === "ofis" && ham.id) saglik.isaretle("ofis", ham.id, "calisiyor");
             return yanit(res, 200, { calisiyor: true, model: y.model });
           } finally {
             izin.birak();
           }
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
+          // a provider that cuts its 5-token answer short ("length") has answered: the key and the model work
+          if (kod === "model_yarim" && d.kisa === true) {
+            if (anahtarSahibi === "ofis" && ham.id) saglik.isaretle("ofis", ham.id, "calisiyor");
+            return yanit(res, 200, { calisiyor: true, model: typeof d.model === "string" ? d.model : "" });
+          }
+          if (kod === "anahtar_red" && d.kisa === true && anahtarSahibi === "ofis" && ham.id) saglik.isaretle("ofis", ham.id, "reddedildi");
           return yanit(res, hataDurumu(kod), redGovdesi(kod, e?.ayrinti));
         }
       }

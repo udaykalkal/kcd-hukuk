@@ -38,7 +38,7 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
   const modeller = secenek.modeller ?? ["model-a", "model-b"];
   let n = 0;
   type Kayit = AnahtarOzeti & { anahtar: string };
-  const yeni = (g: { ad?: string; saglayici?: string; anahtar: string; saglik?: AnahtarSaglik | null }): Kayit => ({ id: `k${++n}`, ad: g.ad ?? "", saglayici: g.saglayici ?? "nvidia", model: "", son4: g.anahtar.slice(-4), tarih: "2026-11-24", saglik: g.saglik ?? null, anahtar: g.anahtar });
+  const yeni = (g: { ad?: string; saglayici?: string; anahtar: string; saglik?: AnahtarSaglik | null; listesiz?: boolean }): Kayit => ({ id: `k${++n}`, ad: g.ad ?? "", saglayici: g.saglayici ?? "nvidia", model: "", son4: g.anahtar.slice(-4), tarih: "2026-11-24", saglik: g.saglik ?? null, anahtar: g.anahtar, ...(g.saglayici === "zai" || g.listesiz ? { denemeYok: true } : {}) });
   const depo: Record<"kendi" | "ofis", Kayit[]> = { kendi: (secenek.kendi ?? []).map(yeni), ofis: (secenek.ofis ?? []).map(yeni) };
   const cagri: string[] = [];
   const ozet = ({ anahtar: _anahtar, ...o }: Kayit): AnahtarOzeti => o;
@@ -52,9 +52,12 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
       if (anahtar.length < 20) return red("anahtar_red");
       if (depo[kapsam].some((x) => x.anahtar === anahtar)) return red("anahtar_var");
       if (depo[kapsam].length >= azami) return red("anahtar_cok");
-      const k = yeni({ anahtar, ...(se?.ad ? { ad: se.ad } : {}), ...(se?.saglayici ? { saglayici: se.saglayici } : {}) });
+      // like the relay: an address of "Başka" is looked at with free calls; this one has no model list (its address says so) and asks for a model name
+      const listesiz = se?.saglayici === "diger" && /listesiz/.test(se.taban ?? "");
+      if (listesiz && !se?.model?.trim()) return red("model_gerek");
+      const k = yeni({ anahtar, ...(se?.ad ? { ad: se.ad } : {}), ...(se?.saglayici ? { saglayici: se.saglayici } : {}), listesiz });
       depo[kapsam].push(k);
-      return tamam(ozet(k));
+      return tamam({ ...ozet(k), ...(se?.saglayici === "diger" ? { bulgu: listesiz ? { durum: "liste_yok" as const } : { durum: "bulundu" as const, modelSayisi: modeller.length } } : {}) });
     },
     sil: async (kapsam, id) => {
       cagri.push(`sil:${kapsam}:${id ?? "-"}`);
@@ -87,7 +90,7 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
       return tamam({ saglayici: ilk.saglayici, varsayilan: ilk.varsayilan, modeller: ilk.modeller, eforlar: ["low", "medium", "high"], gruplar });
     },
     dene: async (se) => {
-      cagri.push(`dene:${se.anahtar || "-"}:${se.model || "-"}:${se.efor || "-"}`);
+      cagri.push(`dene:${se.anahtar || "-"}:${se.model || "-"}:${se.efor || "-"}${se.kisa ? ":kisa" : ""}`);
       const [kapsam, id] = (se.anahtar ?? "").split(":");
       if (se.anahtar && !(kapsam === "kendi" || kapsam === "ofis" ? depo[kapsam].some((x) => x.id === id) : false)) return red("anahtar_yok");
       // like the relay: a provider with no free list call (Z.AI) cannot be tried without a question, and the try never sends one

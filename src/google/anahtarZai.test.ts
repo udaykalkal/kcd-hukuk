@@ -41,3 +41,29 @@ describe("Command Code (documented shapes, not observed)", () => {
     expect(hataMetni("anahtar_red", { ayrinti: "Invalid API key" })).toMatch(/Studio/);
   });
 });
+
+describe("any provider (documented shapes, not observed)", () => {
+  it("anahtarKoy: the typed address and model go to the relay; the new key and what was found come back; refusals carry the provider's words", async () => {
+    const { anahtarKoy } = await import("./aktarici");
+    const govdeler: Record<string, unknown>[] = [];
+    const r = await anahtarKoy(async (_u, init) => (govdeler.push(JSON.parse(init.body ?? "{}")), yanit(200, { ozet: { id: "k9", ad: "", saglayici: "diger", model: "", son4: "0001", tarih: "2026-12-02", denemeYok: true }, bulgu: { durum: "liste_yok" } })), "anahtar-anahtar-anahtar-0001", "ofis", { saglayici: "diger", taban: "https://api.ornek.com/v1/chat/completions", model: "yazilan" } as never);
+    expect(govdeler[0]).toMatchObject({ saglayici: "diger", taban: "https://api.ornek.com/v1/chat/completions", model: "yazilan", ekle: true });
+    expect(r).toMatchObject({ ok: true, deger: { id: "k9", denemeYok: true, bulgu: { durum: "liste_yok" } } });
+    for (const [kod, beklenen] of [["adres_api_degil", "adres_api_degil"], ["adres_ulasilamadi", "adres_ulasilamadi"], ["model_gerek", "model_gerek"]] as const) {
+      expect(await anahtarKoy(async () => yanit(400, { kod }), "x".repeat(24), "ofis", {})).toEqual({ ok: false, kod: beklenen });
+    }
+    expect(await anahtarKoy(async () => yanit(400, { kod: "anahtar_red", ayrinti: "Incorrect API key provided" }), "x".repeat(24), "ofis", {})).toEqual({ ok: false, kod: "anahtar_red", p: { ayrinti: "Incorrect API key provided" } });
+  });
+
+  it("Kısa bir soruyla dene: the request says so (kisa), never the free try, and carries no model unless one is named", async () => {
+    const govdeler: unknown[] = [];
+    await anahtarDene(async (_u, init) => (govdeler.push(JSON.parse(init.body ?? "{}")), yanit(200, { calisiyor: true, model: "m" })), { anahtar: "ofis:k1", kisa: true } as never);
+    expect(govdeler).toEqual([{ anahtar: "ofis:k1", kisa: true }]);
+  });
+
+  it("the plain Turkish of the new outcomes says what to do", () => {
+    expect(hataMetni("adres_api_degil")).toMatch(/https:\/\/api\./);
+    expect(hataMetni("adres_ulasilamadi")).toMatch(/https:\/\/api\./);
+    expect(hataMetni("model_gerek")).toMatch(/model listesi vermiyor/);
+  });
+});

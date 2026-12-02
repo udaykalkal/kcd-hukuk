@@ -244,7 +244,25 @@ export const ANTHROPIC_MODEL_ADI = /^claude-[a-z0-9][a-z0-9.-]{1,60}$/;
 /** One provider may not stall the list of every key (16-S-04). */
 export const MODEL_LISTESI_MS = 8_000;
 
+/** Is this key one of the Anthropic style (Anthropic itself, or another address found to speak it)? And its root. */
+export const anthropicBicimi = (kayit) => kayit.saglayici === "anthropic" || (kayit.saglayici === "diger" && kayit.bicim === "anthropic");
+const anthropicKoku = (kayit) => (kayit.saglayici === "anthropic" ? "https://api.anthropic.com" : String(kayit.taban ?? "").replace(/\/$/, ""));
+
 export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS) {
+  // an address with no model list (found when it was added): the one model the administrator typed
+  if (kayit.saglayici === "diger" && kayit.liste === false) return kayit.model ? [kayit.model] : [];
+  if (kayit.saglayici === "diger" && kayit.bicim === "anthropic") {
+    try {
+      const y = await getir(`${anthropicKoku(kayit)}/v1/models?limit=100`, { headers: { "x-api-key": kayit.anahtar, "anthropic-version": "2023-06-01" }, redirect: "error", signal: AbortSignal.timeout(sure) }); // yil-izinli: the date that names the provider's interface version, not a period
+      if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
+      if (y.status !== 200) return [];
+      const g = await y.json();
+      return [...new Set((Array.isArray(g?.data) ? g.data : []).map((m) => m?.id).filter((x) => typeof x === "string"))].sort().slice(0, 400);
+    } catch (e) {
+      if (e?.kod) throw e;
+      return [];
+    }
+  }
   if (kayit.saglayici === "anthropic") {
     // 19-S-03: Anthropic lists its own models; the built-in list is the fallback for anything that goes wrong or comes back empty
     try {
@@ -281,9 +299,9 @@ export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS
  * such call: nothing can be said of the key without using it, so no verdict is made).
  */
 export async function ucretsizDene(kayit, getir = fetch, sure = MODEL_LISTESI_MS) {
-  if (SAGLAYICILAR[kayit.saglayici]?.listeYok) throw { kod: "deneme_yok" };
-  const adres = kayit.saglayici === "anthropic" ? "https://api.anthropic.com/v1/models?limit=1" : `${tabani(kayit).replace(/\/$/, "")}/models`;
-  const basliklar = kayit.saglayici === "anthropic" ? { "x-api-key": kayit.anahtar, "anthropic-version": "2023-06-01" } : { authorization: `Bearer ${kayit.anahtar}` }; // yil-izinli: the date that names the provider's interface version, not a period
+  if (SAGLAYICILAR[kayit.saglayici]?.listeYok || (kayit.saglayici === "diger" && kayit.liste === false)) throw { kod: "deneme_yok" };
+  const adres = anthropicBicimi(kayit) ? `${anthropicKoku(kayit)}/v1/models?limit=1` : `${tabani(kayit).replace(/\/$/, "")}/models`;
+  const basliklar = anthropicBicimi(kayit) ? { "x-api-key": kayit.anahtar, "anthropic-version": "2023-06-01" } : { authorization: `Bearer ${kayit.anahtar}` }; // yil-izinli: the date that names the provider's interface version, not a period
   let y;
   try {
     y = await getir(adres, { headers: basliklar, redirect: "error", signal: AbortSignal.timeout(sure) });
@@ -312,16 +330,17 @@ export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "bakiye_yok",
 /** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
 export const VARSAYILAN_EFOR = "high";
 
-export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal }) {
+export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal, taban, eforYok = false, tekDeneme = false }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
-  const istemci = new Anthropic({ apiKey: anahtar });
+  // another address of the Anthropic style (`taban` = the root where /v1/messages hangs): no redirect is followed, so the key cannot be sent elsewhere
+  const istemci = new Anthropic({ apiKey: anahtar, ...(taban ? { baseURL: taban, fetch: (u, i) => fetch(u, { ...i, redirect: "error" }) } : {}), ...(tekDeneme ? { maxRetries: 0 } : {}) });
   let ileti;
   try {
     const akis = istemci.beta.messages.stream(
       {
         model,
         max_tokens: profil.ciktiToken ?? 32000,
-        output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR },
+        ...(eforYok ? {} : { output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR } }),
 
         messages: [{ role: "user", content: istem }],
       },

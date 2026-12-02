@@ -121,6 +121,10 @@ export interface AnahtarOzeti {
   tarih: string;
   /** What the relay last learned about an office key; null = never tried; absent = an older relay that does not say. */
   saglik?: AnahtarSaglik | null;
+  /** This key cannot be tried without a real question (no free model list): the screen offers "Kısa bir soruyla dene". */
+  denemeYok?: boolean;
+  /** Only in the answer to adding a key: what the relay found at an address the person typed ("bulundu" with how many models, or "liste_yok"). */
+  bulgu?: { durum: "bulundu" | "liste_yok"; modelSayisi?: number };
 }
 export type AnahtarSaglikDurumu = "calisiyor" | "reddedildi" | "limit_dolu" | "ulasilamadi";
 export interface AnahtarSaglik {
@@ -172,7 +176,7 @@ const saglikOku = (v: unknown): { saglik?: AnahtarSaglik | null } => {
 };
 const ozetOku = (v: unknown): AnahtarOzeti | null => {
   const o = v as Partial<AnahtarOzeti> | null;
-  return o && typeof o.son4 === "string" && typeof o.tarih === "string" ? { id: typeof o.id === "string" ? o.id : "", ad: typeof o.ad === "string" ? o.ad : "", saglayici: typeof o.saglayici === "string" ? o.saglayici : "", model: typeof o.model === "string" ? o.model : "", son4: o.son4, tarih: o.tarih, ...saglikOku(o.saglik) } : null;
+  return o && typeof o.son4 === "string" && typeof o.tarih === "string" ? { id: typeof o.id === "string" ? o.id : "", ad: typeof o.ad === "string" ? o.ad : "", saglayici: typeof o.saglayici === "string" ? o.saglayici : "", model: typeof o.model === "string" ? o.model : "", son4: o.son4, tarih: o.tarih, ...saglikOku(o.saglik), ...(o.denemeYok === true ? { denemeYok: true } : {}) } : null;
 };
 const ozetListe = (v: unknown): AnahtarOzeti[] => (Array.isArray(v) ? v.flatMap((x) => ozetOku(x) ?? []) : []);
 const dizi = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -203,15 +207,19 @@ export async function anahtarDurumu(getir: Getir, kok = ""): Promise<Sonuc<Anaht
  * never read back. `saglayici` empty = let the relay tell the provider from the key; `taban` only for "diger"; `ad` is the
  * name the person gives it.
  */
-export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" | "ofis" = "kendi", secenek: { saglayici?: string; taban?: string; ad?: string } = {}, kok = ""): Promise<Sonuc<AnahtarOzeti | null>> {
+export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" | "ofis" = "kendi", secenek: { saglayici?: string; taban?: string; ad?: string; model?: string } = {}, kok = ""): Promise<Sonuc<AnahtarOzeti | null>> {
   try {
     const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar?kapsam=${kapsam}`, {
       method: "put",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ anahtar, ekle: true, ...(secenek.ad?.trim() ? { ad: secenek.ad.trim() } : {}), ...(secenek.saglayici ? { saglayici: secenek.saglayici } : {}), ...(secenek.taban ? { taban: secenek.taban } : {}) }),
+      body: JSON.stringify({ anahtar, ekle: true, ...(secenek.ad?.trim() ? { ad: secenek.ad.trim() } : {}), ...(secenek.saglayici ? { saglayici: secenek.saglayici } : {}), ...(secenek.taban ? { taban: secenek.taban } : {}), ...(secenek.model?.trim() ? { model: secenek.model.trim() } : {}) }),
     });
     if (y.status === 400) {
-      const k = await kodu(y);
+      const g = (await y.json().catch(() => null)) as { kod?: unknown; ayrinti?: unknown } | null;
+      const k = String(g?.kod ?? "");
+      if (k === "adres_api_degil" || k === "adres_ulasilamadi" || k === "model_gerek") return red(k);
+      // the provider's own words (never the key) say why a key was refused
+      if (k === "anahtar_red" && typeof g?.ayrinti === "string" && g.ayrinti) return red("anahtar_red", { ayrinti: g.ayrinti });
       return red(k === "saglayici_sec" ? "saglayici_sec" : k === "adres_gecersiz" ? "adres_gecersiz" : "anahtar_red");
     }
     if (y.status === 401) return red("giris_yok");
@@ -222,7 +230,10 @@ export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" 
     }
     if (await kasaYok(y)) return red("anahtar_kasasi");
     if (y.status !== 200) return red("baglanti_yok");
-    return tamam(ozetOku(((await y.json()) as { ozet?: unknown }).ozet));
+    const g = (await y.json()) as { ozet?: unknown; bulgu?: { durum?: unknown; modelSayisi?: unknown } };
+    const ozet = ozetOku(g.ozet);
+    const b = g.bulgu;
+    return tamam(ozet && b && (b.durum === "bulundu" || b.durum === "liste_yok") ? { ...ozet, bulgu: { durum: b.durum, ...(typeof b.modelSayisi === "number" ? { modelSayisi: b.modelSayisi } : {}) } } : ozet);
   } catch {
     return red("baglanti_yok");
   }
@@ -282,9 +293,9 @@ export async function modelSecenekleri(getir: Getir, kok = ""): Promise<Sonuc<Mo
 }
 
 /** One tiny question with the chosen key and model: says whether they work, and which model answered. */
-export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model?: string; efor?: string; /** Only the provider's free list call; no question to any model. */ ucretsiz?: boolean } = {}, kok = ""): Promise<Sonuc<{ model: string; denenemedi?: boolean }>> {
+export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model?: string; efor?: string; /** Only the provider's free list call; no question to any model. */ ucretsiz?: boolean; /** "Kısa bir soruyla dene": one real request of at most 5 tokens, which the provider may charge. */ kisa?: boolean } = {}, kok = ""): Promise<Sonuc<{ model: string; denenemedi?: boolean }>> {
   try {
-    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.anahtar ? { anahtar: secim.anahtar } : {}), ...(secim.ucretsiz ? { ucretsiz: true } : {}), ...(secim.model && !secim.ucretsiz ? { model: secim.model } : {}), ...(secim.efor && !secim.ucretsiz ? { efor: secim.efor } : {}) }) });
+    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.anahtar ? { anahtar: secim.anahtar } : {}), ...(secim.ucretsiz ? { ucretsiz: true } : {}), ...(secim.kisa ? { kisa: true } : {}), ...(secim.model && !secim.ucretsiz ? { model: secim.model } : {}), ...(secim.efor && !secim.ucretsiz ? { efor: secim.efor } : {}) }) });
     if (y.status === 200) {
       const g = (await y.json()) as { model?: unknown; denenemedi?: unknown; kredi?: unknown };
       // `kredi`: the provider answered "no credit for this plan" to the free try; the key may well be right
