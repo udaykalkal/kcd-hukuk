@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useOturum } from "../kancalar";
 import { bugun } from "../../cekirdek/tarih";
 import { sahteOranAcik, sahteOranGetir } from "../../oturum/sahteOran";
 import type { OranGetir } from "../../servis/resmiOran";
@@ -37,8 +38,14 @@ export function bekleyenOku(govde: unknown): number | undefined {
   return undefined;
 }
 
+/**
+ * Only a host that has the relay is asked (the same sign as the daily backup: `yedekKapisi()`); a plain page or the fake build
+ * would answer 404, and a failed request is a console error.
+ */
 export function useGunlukOranKontrol(saat: () => Date, getir: OranGetir): void {
+  const o = useOturum();
   useEffect(() => {
+    if (!o.islem.yedekKapisi()) return;
     let canli = true;
     let bakilan = "";
     const bak = async () => {

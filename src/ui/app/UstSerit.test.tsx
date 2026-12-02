@@ -215,6 +215,17 @@ describe("the daily rate check (C-oran)", () => {
     expect(o.cagrilar.length).toBe(3);
   });
 
+  it("a host without the relay (the fake build, a plain page) is never asked: no failed request in the console", async () => {
+    const o = oranGetir(() => ({ status: 404 }));
+    an = new Date("2026-11-23T07:00:00Z");
+    const k = await kur({}, undefined, { yonetici: true });
+    render(<OturumSaglayici oturum={k.o}><UstSerit saat={saat} getir={o.getir} /></OturumSaglayici>);
+    await act(async () => void (await SIFIR()));
+    await gorunurOl();
+    await act(async () => void (await SIFIR()));
+    expect(o.cagrilar).toEqual([]);
+  });
+
   it("an answer that is not what C-oran says shows nothing", async () => {
     const o = oranGetir(() => ({ status: 200, govde: { bekleyen: "çok" } }));
     const t = await acOran(true, o.getir);
