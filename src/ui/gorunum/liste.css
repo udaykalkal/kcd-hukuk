@@ -106,3 +106,9 @@
 .page.dl2:has(> .tabs[role="tablist"]) .dl2-aciklama { display: none; }
 .page.dl2:has(> .tabs[role="tablist"]) .ls-cubuk, .page.dl2:has(> .tabs-row) .ls-cubuk { background: transparent; }
 .page.dl2:has(> .tabs[role="tablist"]) .dd-kart::before { background: transparent; }
+
+/* 19-F2 item 4 (point 7): on a phone a row's capsules wrap instead of being cut ("Kanun yo", "8 Ara 11:0", "Ofis onayı bekliyo") */
+@media (max-width: 599px) {
+  .ls-sag { flex-wrap: wrap; row-gap: 4px; }
+  .ls-sag .kapsul { height: auto; min-height: 24px; padding-block: 3px; max-width: 100%; white-space: normal; text-overflow: clip; text-align: center; line-height: 1.25; }
+}

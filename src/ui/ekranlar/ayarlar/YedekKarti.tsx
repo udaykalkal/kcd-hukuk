@@ -25,7 +25,7 @@ function Durum({ d }: { d: YedekDurumu }) {
         </>
       )}
       {ikinci ? <p role={ikinci.durum === "alinamadi" ? "alert" : undefined} className={ikinci.durum === "alinamadi" ? "small bad" : "small muted"}>{ikinciKopyaMetni(ikinci)}</p> : null}
-      {sonIndirme ? <p className="small muted">Bilgisayara son indirme: {gunMetni(bugun(new Date(sonIndirme.zaman)))}</p> : sonBasarili ? <p className="small muted">Henüz hiçbir yedek bilgisayara indirilmedi.</p> : null}
+      {sonIndirme ? <p className="small muted">Bilgisayara son indirme: {gunMetni(bugun(new Date(sonIndirme.zaman)))}</p> : sonBasarili && !d.indirmeGerekli ? <p className="small muted">Henüz hiçbir yedek bilgisayara indirilmedi.</p> : null}
       {d.indirmeGerekli ? <p className="small ayar-uyari">Bu ay bir yedeği kendi bilgisayarınıza indirin: büro hesabı kaybolursa Drive’daki yedekler de gider.</p> : null}
       {sonGeriYukleme?.durum === "yarim" ? (
         <p role="alert" className="small bad">{hataMetni("geri_yukleme_yarim")}</p>
