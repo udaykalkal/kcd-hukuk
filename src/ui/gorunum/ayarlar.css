@@ -1,7 +1,7 @@
 /* ayarlar: moved unchanged from screens.css (2.16 P2). */
 /* ---------- AYARLAR ---------- */
 
-.ayar { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+.ayar { display: block; }
 
 /* the groups: one inset-grouped card, a coloured icon tile and the name; the chosen row is filled with the accent (macOS System Settings) */
 
@@ -234,7 +234,7 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .ayar-satir-denetim .btn-row { margin: 0; }
 .ayar-satir-denetim .anahtar.yalniz .metin { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ayar-satir-denetim .anahtar.yalniz { width: auto; padding: 0; min-height: 0; }
-@media (max-width: 599px) { .ayar-satir { flex-wrap: wrap; align-items: flex-start; } .ayar-satir-denetim { max-width: 100%; justify-content: flex-start; } }
+@media (max-width: 599px) { .ayar-satir { flex-wrap: wrap; align-items: flex-start; } .ayar-satir-metin { flex-basis: 100%; } .ayar-satir-denetim { max-width: 100%; justify-content: flex-start; } .ayar-profil .btn-row { justify-content: flex-start; } }
 
 /* the colour: six round dots, the chosen one ringed (the name is under the line's title) */
 .palet-noktalar { display: flex; flex-wrap: wrap; gap: var(--s-3); }
@@ -257,3 +257,6 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .ayar-gelismis-govde { display: grid; gap: var(--s-4); padding: 0 var(--s-4) var(--s-4); }
 .ayar-gelismis-govde[hidden] { display: none; }
 @media (max-width: 599px) { .ayar-gelismis-ozet { display: none; } }
+.ayar-kart > .ayar-satir, .ayar-kart > .ayar-profil-metin { width: 100%; }
+.ayar-kart.ayar-profil { flex-direction: row; align-items: center; }
+.ayar .page-title { display: none; }
