@@ -462,5 +462,5 @@ export const TABLO_IZLEME = {
   "deger-artis-istisna": { kaynak: null, ne: "manual: no source", durum: "elle" },
   "trafik-sigorta-limitleri": { kaynak: null, ne: "manual: no source", durum: "elle" },
   "sermaye-giderleri": { kaynak: null, ne: "manual: no source", durum: "elle" },
-  "sinai-mulkiyet-ucretleri": { kaynak: null, ne: "manual: no source", durum: "elle" },
+  "sinai-mulkiyet-ucretleri": { kaynak: "gazete-fihristi", ne: "announced by the gazette index (Türk Patent ve Marka Kurumu Ücret Tarifesi); figures by hand", durum: "ilan" },
 };

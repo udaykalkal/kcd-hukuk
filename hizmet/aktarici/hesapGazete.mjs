@@ -25,32 +25,36 @@ const sade = (s) =>
     .trim();
 export const gunDegistir = (gun, fark) =>
   new Date(Date.parse(gun + "T12:00:00Z") + fark * 86400000).toISOString().slice(0, 10);
-const gunAdres = (gun) =>
+const gunAdres = (gun, ek = "") =>
   "https://www.resmigazete.gov.tr/eskiler/" +
   gun.slice(0, 4) +
   "/" +
   gun.slice(5, 7) +
   "/" +
   gun.replaceAll("-", "") +
+  ek +
   ".htm";
 
 /**
- * 20-S-05: the tariff families the tables depend on. A title announces a family when ALL its folded words are present (the words
- * already say "Tarife" or "Genel Tebliğ"). `kesin`: the title was seen on a real page of the gazette (the two notice heads saved under
- * `ornekler/`); the others are matched conservatively on the words the integrator gave and are NOT confirmed from a real index page.
+ * The tariff families the tables depend on (20-S-05, matchers corrected on real pages in 20-S-07). A title announces a family when ALL its
+ * folded words are present (the words already say "Tarife", "Genel Tebliğ", "Karar"). `gorulen`: the day of the REAL index page of the
+ * gazette (saved under `ornekler/rg-fihrist-*.htm`) on which the title was read; a family without it was not found in the days read.
  * `kaynak`: the tariff source of hesapDayanaklari.mjs whose reader reads the notice, if there is one.
  */
 export const TARIFE_AILELERI = [
-  { aile: "Avukatlık Asgari Ücret Tarifesi", neAnlama: "Vekâlet ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["avukatlik", "asgari", "ucret", "tarifesi"], tablolar: ["aaut-maktu", "aaut-dilim", "aaut"], kesin: false },
-  { aile: "Arabuluculuk Asgari Ücret Tarifesi", neAnlama: "Arabuluculuk ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["arabuluculuk", "asgari", "ucret", "tarifesi"], tablolar: ["arabuluculuk", "arabuluculuk-dilim"], kaynak: "belge-arabuluculuk", kesin: true },
-  { aile: "Bilirkişilik Asgari Ücret Tarifesi", neAnlama: "Bilirkişi ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["bilirkisilik", "asgari", "ucret", "tarifesi"], tablolar: ["bilirkisi"], kaynak: "belge-bilirkisi", kesin: true },
-  { aile: "Harçlar Kanunu Genel Tebliği", neAnlama: "Harç hesapları yeni tutarları bekliyor", sozcukler: ["harclar", "kanunu", "genel", "tebligi"], tablolar: ["harclar", "icra-harclari", "tapu-harci"], kesin: false },
-  { aile: "Damga Vergisi Kanunu Genel Tebliği", neAnlama: "Damga vergisi hesapları yeni tutarları bekliyor", sozcukler: ["damga", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["damga-vergisi"], kaynak: "belge-damga", kesin: false },
-  { aile: "Veraset ve İntikal Vergisi Kanunu Genel Tebliği", neAnlama: "Veraset ve intikal vergisi hesapları yeni tarifeyi bekliyor", sozcukler: ["veraset", "intikal", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["veraset-tarifesi"], kaynak: "belge-veraset", kesin: false },
-  { aile: "Gider Avansı Tarifesi", neAnlama: "Gider avansı hesapları yeni tarifeyi bekliyor", sozcukler: ["gider", "avansi", "tarifesi"], tablolar: ["gider-avansi"], kesin: false },
-  { aile: "Tanıklık Ücret Tarifesi", neAnlama: "Tanık ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["taniklik", "ucret", "tarifesi"], tablolar: ["tanik-ucreti"], kesin: false },
+  { aile: "Avukatlık Asgari Ücret Tarifesi", neAnlama: "Vekâlet ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["avukatlik", "asgari", "ucret", "tarifesi"], tablolar: ["aaut-maktu", "aaut-dilim", "aaut"], gorulen: "2025-11-04" },
+  { aile: "Arabuluculuk Asgari Ücret Tarifesi", neAnlama: "Arabuluculuk ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["arabuluculuk", "asgari", "ucret", "tarifesi"], tablolar: ["arabuluculuk", "arabuluculuk-dilim"], kaynak: "belge-arabuluculuk", gorulen: "2025-12-26" },
+  { aile: "Bilirkişilik Asgari Ücret Tarifesi", neAnlama: "Bilirkişi ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["bilirkisilik", "asgari", "ucret", "tarifesi"], tablolar: ["bilirkisi"], kaynak: "belge-bilirkisi", gorulen: "2025-12-26" },
+  { aile: "Tanıklık Ücret Tarifesi", neAnlama: "Tanık ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["taniklik", "ucret", "tarifesi"], tablolar: ["tanik-ucreti"], gorulen: "2025-12-26" },
+  { aile: "Harçlar Kanunu Genel Tebliği", neAnlama: "Harç hesapları yeni tutarları bekliyor", sozcukler: ["harclar", "kanunu", "genel", "tebligi"], tablolar: ["harclar", "icra-harclari", "tapu-harci"], gorulen: "2025-12-31" },
+  { aile: "Damga Vergisi Kanunu Genel Tebliği", neAnlama: "Damga vergisi hesapları yeni tutarları bekliyor", sozcukler: ["damga", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["damga-vergisi"], kaynak: "belge-damga", gorulen: "2025-12-31" },
+  { aile: "Maktu Damga Vergisi ve Harç Tutarları Kararı", neAnlama: "Damga vergisi ve harç tutarları yeniden belirlendi; hesaplar yeni tutarları bekliyor", sozcukler: ["maktu", "damga", "vergisi", "harc", "tutarlarinin", "yeniden", "belirlenmesi"], tablolar: ["damga-vergisi", "harclar"], gorulen: "2025-12-31" },
+  { aile: "Veraset ve İntikal Vergisi Kanunu Genel Tebliği", neAnlama: "Veraset ve intikal vergisi hesapları yeni tarifeyi bekliyor", sozcukler: ["veraset", "intikal", "vergisi", "kanunu", "genel", "tebligi"], tablolar: ["veraset-tarifesi"], kaynak: "belge-veraset", gorulen: "2025-12-31" },
+  { aile: "Türk Patent ve Marka Kurumu Ücret Tarifesi", neAnlama: "Marka ve patent ücreti hesapları yeni tarifeyi bekliyor", sozcukler: ["turk", "patent", "marka", "kurumunca", "ucret", "tarifesine", "teblig"], tablolar: ["sinai-mulkiyet-ucretleri"], gorulen: "2025-12-31" },
   // a review item only: the figures of the income-tax tariff come from the GİB reader
-  { aile: "Gelir Vergisi Genel Tebliği", neAnlama: "Gelir vergisi hesapları yeni tebliğe göre gözden geçirilmeli", sozcukler: ["gelir", "vergisi", "genel", "tebligi"], tablolar: [], kesin: false },
+  { aile: "Gelir Vergisi Genel Tebliği", neAnlama: "Gelir vergisi hesapları yeni tebliğe göre gözden geçirilmeli", sozcukler: ["gelir", "vergisi", "genel", "tebligi"], tablolar: [], gorulen: "2025-12-31" },
+  // not found in the days read (04.11.2025, 26.12.2025, 30.12.2025, 31.12.2025 with its Mükerrer 5)
+  { aile: "Gider Avansı Tarifesi", neAnlama: "Gider avansı hesapları yeni tarifeyi bekliyor", sozcukler: ["gider", "avansi", "tarifesi"], tablolar: ["gider-avansi"] },
 ];
 const sozcukler = (b) => new Set(norm(b).split(/[^a-z0-9]+/).filter(Boolean));
 /** The families a title announces (usually none or one). */
@@ -62,6 +66,8 @@ export function tarifeAilesi(baslik) {
 /** A watched law named in a title: its number ("4857 sayılı") or all the words of its name (`kanunlar`: `[{ no, ad }]`). */
 function kanunEsle(baslik, kanunlar) {
   const k = sozcukler(baslik), duz = norm(baslik);
+  // a communiqué, regulation or decision about a law is not a change of the law itself
+  if ([...k].some((t) => /^(teblig|yonetmelik|karar|genelge)/.test(t))) return null;
   for (const y of kanunlar) {
     if (new RegExp(`\\b${y.no} sayili`).test(duz)) return y;
     const adlar = [...sozcukler(y.ad)].filter((w) => !["ve", "hakkinda"].includes(w));
@@ -70,8 +76,8 @@ function kanunEsle(baslik, kanunlar) {
   return null;
 }
 
-export function gazeteEtki(html, gun, kanunlar = []) {
-  const adres = gunAdres(gun),
+export function gazeteEtki(html, gun, kanunlar = [], ek = "") {
+  const adres = gunAdres(gun, ek),
     tarih = gun.replaceAll("-", "");
   const maddeler = new Set();
   const ilanlar = new Map();
@@ -89,10 +95,11 @@ export function gazeteEtki(html, gun, kanunlar = []) {
     if (baslik.length >= 8) maddeler.add(baslik);
     // the address is the link the index itself gives, never a guess; one announcement per day and address
     const aileler = baslik.length >= 8 ? tarifeAilesi(baslik) : [];
-    for (const f of aileler) ilanlar.set(gun + "|" + url.href, { gun, aile: f.aile, baslik, adres: url.href });
+    const duzBaslik = baslik.replace(/^[–—-]+\s*/, ""); // the index puts a dash before each entry
+    for (const f of aileler) ilanlar.set(gun + "|" + url.href, { gun, aile: f.aile, baslik: duzBaslik, adres: url.href });
     // a law the calculators and deadlines rest on (20-S-06); a tariff notice is not also a law item
     const y = baslik.length >= 8 && !aileler.length ? kanunEsle(baslik, kanunlar) : null;
-    if (y) ilanlar.set(gun + "|" + url.href, { gun, tur: "kanun", aile: "Kanun", kanun: y.ad, baslik, adres: url.href });
+    if (y) ilanlar.set(gun + "|" + url.href, { gun, tur: "kanun", aile: "Kanun", kanun: y.ad, baslik: duzBaslik, adres: url.href });
   }
   const govde = sade(html);
   // A late extraordinary issue may only be announced in the day's footer.
@@ -114,8 +121,9 @@ export function gazeteEtki(html, gun, kanunlar = []) {
   };
 }
 
-async function gunuOku(gun, getir, kanunlar) {
-  const yanit = await getir(gunAdres(gun), { signal: AbortSignal.timeout(10000), redirect: "error" });
+/** The bytes of one index page (at most 2 MB); anything but 200 is an error for the caller to decide on. */
+async function sayfaBayti(adres, getir) {
+  const yanit = await getir(adres, { signal: AbortSignal.timeout(10000), redirect: "error" });
   if (yanit.status !== 200 || !yanit.body) throw Error("Gazete alınamadı");
   const okuyucu = yanit.body.getReader(),
     parcalar = [];
@@ -134,10 +142,36 @@ async function gunuOku(gun, getir, kanunlar) {
   } finally {
     okuyucu.releaseLock();
   }
-  const bayt = Buffer.concat(parcalar);
-  const kod = /windows-1254|iso-8859-9/i.test(bayt.subarray(0, 2000).toString("latin1")) ? "windows-1254" : "utf-8";
-  const etki = gazeteEtki(new TextDecoder(kod).decode(bayt), gun, kanunlar);
+  return Buffer.concat(parcalar);
+}
+const cozHtml = (bayt) => new TextDecoder(/windows-1254|iso-8859-9/i.test(bayt.subarray(0, 2000).toString("latin1")) ? "windows-1254" : "utf-8").decode(bayt);
+
+async function gunuOku(gun, getir, kanunlar) {
+  const html = cozHtml(await sayfaBayti(gunAdres(gun), getir));
+  const etki = gazeteEtki(html, gun, kanunlar);
   if (!etki) throw Error("Fihrist okunamadı");
+  // 20-S-07: the Mükerrer pages of the day (the year-end communiqués are there): those the index itself links, and M1, M2… until the
+  // first that does not exist. A missing or unreadable one is skipped, never an error.
+  const tarih = gun.replaceAll("-", "");
+  const baglanan = new Set([...html.matchAll(new RegExp(`/eskiler/\\d{4}/\\d{2}/${tarih}M(\\d{1,2})\\.htm`, "gi"))].map((m) => Number(m[1])));
+  const okunan = new Set();
+  const oku = async (n) => {
+    okunan.add(n);
+    try {
+      return gazeteEtki(cozHtml(await sayfaBayti(gunAdres(gun, "M" + n), getir)), gun, kanunlar, "M" + n);
+    } catch {
+      return null;
+    }
+  };
+  const ilanlar = new Map((etki.ilanlar ?? []).map((i) => [i.gun + "|" + i.adres, i]));
+  const ekle = (m) => { for (const i of m?.ilanlar ?? []) ilanlar.set(i.gun + "|" + i.adres, i); };
+  for (let n = 1; n <= 8; n++) {
+    const m = await oku(n);
+    if (!m && !baglanan.has(n)) break;
+    ekle(m);
+  }
+  for (const n of [...baglanan].filter((x) => x <= 12 && !okunan.has(x))) ekle(await oku(n));
+  if (ilanlar.size) etki.ilanlar = [...ilanlar.values()];
   return etki;
 }
 
