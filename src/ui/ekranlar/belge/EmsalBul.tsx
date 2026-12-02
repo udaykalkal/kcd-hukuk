@@ -39,7 +39,7 @@ export const kunyeGirdisi = (k: KararOzeti) => ({ kimlik: k.kimlik, mahkeme: k.m
  * edits them; each question is searched (about thirty candidates, Yargıtay first) and the candidates are scored by the
  * fixed rubric in one request per question. Contrary decisions are shown with the others.
  */
-export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: IctihatPlug; baglam: EmsalBaglami; onAc: (a: EmsalAday, soru: HukukiSoru) => void; onAnahtarYok: () => void; eylem?: (a: EmsalAday, soru: HukukiSoru) => ReactNode }) {
+export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem, bilgi }: { /** The one line before the first press: where the search starts from. */ bilgi?: string; plug: IctihatPlug; baglam: EmsalBaglami; onAc: (a: EmsalAday, soru: HukukiSoru) => void; onAnahtarYok: () => void; eylem?: (a: EmsalAday, soru: HukukiSoru) => ReactNode }) {
   const c = useEmsal(baglam.taslakId);
   const yaz = (f: Parameters<typeof emsalYaz>[1]) => emsalYaz(baglam.taslakId, f);
   const calisiyor = c.asama === "okunuyor" || c.sonuclar.some((s) => s.asama !== "hazir");
@@ -114,7 +114,7 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: Ic
       <div className="em-bas">
         <button type="button" className={c.asama === "bos" || c.asama === "okunuyor" ? "btn primary" : "btn"} disabled={calisiyor} onClick={() => void sorulariBul()}>{c.asama === "okunuyor" ? "Taslak okunuyor…" : "Emsal bul"}</button>
         {c.asama === "sonuc" ? <button type="button" className="btn" disabled={calisiyor} onClick={() => yaz((x) => ({ ...x, asama: "sorular" }))}>Soruları düzenle</button> : null}
-        {c.asama === "bos" || c.asama === "okunuyor" ? <span className="small muted">Asistan taslaktaki hukuki soruları çıkarır; siz düzeltirsiniz.</span> : null}
+        {c.asama === "bos" || c.asama === "okunuyor" ? <span className="small muted">{bilgi ?? ""}</span> : null}
       </div>
       {c.hata ? <p className="err" role="alert">{c.hata}</p> : null}
       {c.asama === "sorular" ? (
