@@ -1313,7 +1313,7 @@ test("only the manual check fetches sources; status, heartbeat and publication r
   const calls=[];
   const getir=async url=>{
     const u=String(url);calls.push(u);
-    if(u.includes("resmigazete.gov.tr/eskiler/"))return new Response('<a href="'+u.slice(-12,-4)+'-1.pdf">Asgari Ücret Tespit Komisyonu Kararı</a>');
+    if(u.includes("resmigazete.gov.tr/eskiler/"))return new Response('<a href="'+u.slice(-12,-4)+'-1.pdf">Asgari Ücret Tespit Komisyonu Kararı</a><a href="'+u.slice(-12,-4)+'-2.pdf">2030 YILI AVUKATLIK ASGARİ ÜCRET TARİFESİ</a>'); // 20-S-06: the review item is the announced tariff; the raw index is no longer served
     if(u.includes("csgb.gov.tr"))return new Response('<p>01/01/2030 - 31/12/2030</p><h4>ASGARİ ÜCRETİN NETİNİN HESABI (TL / AY)</h4><table><tr><td>ASGARİ ÜCRET</td><td>12.345,67</td></tr></table>');
     if(u.includes("Tuketici"))return new Response('<table><tr><td>Ay-Yıl</td><td>TÜFE (Yıllık % Değişim)</td></tr><tr><td>10-2029</td><td>18,05</td></tr></table>');
     if(u.includes("Uretici"))return new Response('<table><tr><td>Ay-Yıl</td><td>Yıllık Değişim</td></tr><tr><td></td><td>ÜFE</td><td>Yİ-ÜFE</td></tr><tr><td>10-2029</td><td></td><td>14,75</td></tr></table>');
@@ -1334,8 +1334,9 @@ test("only the manual check fetches sources; status, heartbeat and publication r
   assert.ok(afterCheck>0);
   const durum=await (await fetch(kok+"durum",{headers:h})).json();
   assert.ok(durum.oneriler.some(s=>s.tablo==="asgari-ucret" && s.b===12345.67));
-  const y=durum.yayinlar.find(x=>x.tablo.startsWith("rg-"));
-  assert.ok(y.gruplar.includes("İş hukuku"));
+  assert.equal(durum.yayinlar.some(x=>x.tablo.startsWith("rg-")),false,"20-S-06: a day's whole index is never served");
+  const y=durum.yayinlar.find(x=>x.tablo.startsWith("ilan-"));
+  assert.match(y.ad,/Avukatlık Asgari Ücret Tarifesi yayımlandı/);
   const incele=surum=>fetch(kok+"yayin-incele",{method:"POST",headers:h,body:JSON.stringify({tablo:y.tablo,surum})});
   assert.equal((await incele("eski")).status,409);
   const kayit=await (await incele(y.surum)).json();

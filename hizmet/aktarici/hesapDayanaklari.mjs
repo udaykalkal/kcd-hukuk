@@ -58,6 +58,8 @@ const TARIFE_KAYNAKLARI = [
 /** The newest listed address of a source (the one with the latest year), as `{ yil, adres }`. */
 const enYeni = (liste) => [...(liste ?? [])].sort((x, y) => (y.yil ?? 0) - (x.yil ?? 0))[0] ?? null;
 const tariffDocuments = TARIFE_KAYNAKLARI.map((k) => ({ tablo: "belge-" + k.id, ad: k.ad, gruplar: k.gruplar, adres: enYeni(k.izle).adres }));
+/** The laws the calculators and deadlines rest on, for the gazette index match (20-S-06). */
+export const IZLENEN_KANUNLAR = laws.map(([file, ad]) => ({ no: file.split(".").at(-1), ad }));
 export const DAYANAKLAR = [...lawDocuments, ...tariffDocuments];
 
 /**
