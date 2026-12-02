@@ -427,9 +427,13 @@ const YOLCULUKLAR = [
         await panel.getByText(/Değişti ·/).click();
         await panel.getByLabel("İnceleme kararı").first().selectOption("Müzakere gerekli");
         await panel.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
-        await sayfa.getByRole("heading",{name:"Karşılaştırma raporu",exact:true}).first().waitFor();
-        if (!await panel.isVisible()) await sayfa.locator(".docwin .yan-dugme").click();
-        await panel.getByRole("tab",{name:"Belge",exact:true}).click();
+        // the page title is the shell's now (the window no longer repeats it): wait for the new draft by its name
+        await sayfa.locator(".docwin .paper, .docwin [contenteditable]").first().waitFor();
+        await sayfa.waitForFunction(() => /Karşılaştırma raporu/.test(document.body.innerText));
+        const belgeSekmesi = panel.getByRole("tab",{name:"Belge",exact:true});
+        await sayfa.waitForTimeout(600);
+        if (!(await belgeSekmesi.isVisible())) await sayfa.locator(".docwin .yan-dugme").click();
+        await belgeSekmesi.click();
         await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
         await panel.getByRole("button",{name:"Sürüm al",exact:true}).click();
         await panel.getByRole("button",{name:"v2 ile karşılaştır"}).click();
