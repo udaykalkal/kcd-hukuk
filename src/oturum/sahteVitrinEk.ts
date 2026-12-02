@@ -73,6 +73,16 @@ export const VITRIN_EK: Katman = {
  * the period and source, and a day after the last row can show the notice. Rows are `[ANAHTAR, DEĞER]` of the Bağlantı file's AYARLAR tab.
  */
 export const VITRIN_AYARLAR: readonly (readonly [string, string])[] = [
+  // two made-up roles, the second one paid, so the assistant's /model chooser can be looked at (19-F1-05)
+  [
+    "asistanModelleri",
+    JSON.stringify({
+      roller: [
+        { id: "hizli", ad: "Hızlı", varsayilanEfor: "ise_gore", adaylar: [{ saglayici: "nvidia", model: "sahte-hizli", ucretli: false }] },
+        { id: "ayrintili", ad: "Ayrıntılı", varsayilanEfor: "high", adaylar: [{ saglayici: "anthropic", model: "sahte-ayrintili", ucretli: true }] },
+      ],
+    }),
+  ],
   [
     "resmiTablo.kidem-tavani",
     JSON.stringify({
