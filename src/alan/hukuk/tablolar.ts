@@ -449,12 +449,10 @@ const hataT = (x: ReturnType<typeof tabloAl>): x is KomutSonuc => "durum" in x;
 /** The line of the history for a value that came from an official service and was approved by a person. */
 const kaynakli = (ctx: Baglam, ne: string, kaynak: string | undefined): string => (kaynak ? `${ne} · kaynak ${kaynak} · onaylayan ${ctx.kim}` : ne);
 
-export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: string; a: string; b: string; kaynak?: string }): KomutSonuc {
-  const x = tabloAl(ctx, g.tablo);
-  if (hataT(x)) return x;
-  const s = satirKontrol(x.t, g);
-  if (hata(s)) return s;
-  if (x.r.bozuk && g.kaynak) return reddet("okuma_uyusmaz");
+/** What stops a new row from joining the rows already stored (an overlapping period, a repeated key); null when it may join. */
+function ekleCakismasi(t: TabloTanimi, mevcut: readonly ResmiSatir[], a: string): KomutSonuc | null {
+  const x = { t, r: { satirlar: mevcut } };
+  const s = { a };
   const uzman = x.t.ad === "bilirkisi" && bilirkisiDonemi(s.a);
   if (uzman && x.r.satirlar.some(r => { const d = bilirkisiDonemi(r.a); return d && d.tur === uzman.tur && d.bas <= uzman.son && uzman.bas <= d.son; })) return reddet("satir_var");
   const d = x.t.ad === "asgari-ucret" && ucretDonemi(s.a);
@@ -465,7 +463,20 @@ export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: st
     if (!kd) return reddet("gecersiz_tarih", ["a"]);
     if (x.r.satirlar.some(r => { const k = kidemDonemi(r.a); return k && k.bas <= kd.son && kd.bas <= k.son; })) return reddet("satir_var");
   }
+  const c = tarifeSatiriCoz(t.ad, a);
+  if (c && mevcut.some((r) => { const k = tarifeSatiriCoz(t.ad, r.a); return k && k.ad === c.ad && k.bas <= c.bit && c.bas <= k.bit; })) return reddet("satir_var");
   if (x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
+  return null;
+}
+
+export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: string; a: string; b: string; kaynak?: string }): KomutSonuc {
+  const x = tabloAl(ctx, g.tablo);
+  if (hataT(x)) return x;
+  const s = satirKontrol(x.t, g);
+  if (hata(s)) return s;
+  if (x.r.bozuk && g.kaynak) return reddet("okuma_uyusmaz");
+  const cakisma = ekleCakismasi(x.t, x.r.satirlar, s.a);
+  if (cakisma) return cakisma;
   const satirlar = [...x.r.satirlar, { a: s.a, b: s.b }];
   if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
   return yaz(ctx, g.komutId, "Resmî tabloya satır eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Eklendi: ${s.goster}`, g.kaynak) }, ...x.r.gecmis] }, `Resmî tabloya satır eklendi · ${x.t.baslik}`);
@@ -519,4 +530,76 @@ export function tabloSonDonemi(depo: DosyaDeposu, ad: string): { bas: string; so
   if (!r || r.bozuk) return null;
   const donemler = r.satirlar.flatMap((s) => { const d = ad === "kidem-tavani" ? kidemDonemi(s.a) : ucretDonemi(s.a); return d ? [d] : []; });
   return donemler.sort((x, y) => (x.bas < y.bas ? 1 : -1))[0] ?? null;
+}
+
+// ---------------------------------------------------------------- bulk rows (20-K-10)
+
+/**
+ * Per mille to per cent, exactly, as text: `68,31` ‰ → `6,831` %. The decimal point moves one place; nothing is rounded, so a
+ * value that would need more than three decimals as a per cent (more than two as a per mille) gives null.
+ */
+export function bindeYuzde(binde: string): string | null {
+  const m = /^(\d+)(?:[,.](\d{1,2}))?$/.exec(binde.trim());
+  if (!m) return null;
+  const tam = m[1] ?? "0";
+  const kesir = m[2] ?? "";
+  const yuzdeTam = tam.length > 1 ? tam.slice(0, -1) : "0";
+  const yuzdeKesir = `${tam.slice(-1)}${kesir}`.replace(/0+$/, "");
+  return yuzdeKesir ? `${yuzdeTam.replace(/^0+(?=\d)/, "")},${yuzdeKesir}` : yuzdeTam.replace(/^0+(?=\d)/, "");
+}
+
+/** Per cent to per mille, exactly (`6,831` % → `68,31` ‰); null when it needs more than two decimals. */
+export function yuzdeBinde(yuzde: string): string | null {
+  const m = /^(\d+)(?:[,.](\d{1,3}))?$/.exec(yuzde.trim());
+  if (!m) return null;
+  const kesir = (m[2] ?? "").padEnd(3, "0");
+  const tam = `${m[1]}${kesir.slice(0, 1)}`.replace(/^0+(?=\d)/, "");
+  const kalan = kesir.slice(1).replace(/0+$/, "");
+  return kalan ? `${tam},${kalan}` : tam;
+}
+
+/** Pasted rows: one per line, the row's name and its figure separated by a tab or `;` (else by the last space). */
+export function topluSatirlariOku(metin: string): { a: string; b: string }[] {
+  return metin.split(/\r?\n/).flatMap((satir) => {
+    const t = satir.trim();
+    if (!t) return [];
+    const ayrac = t.includes("\t") ? "\t" : t.includes(";") ? ";" : null;
+    if (ayrac) {
+      const i = t.lastIndexOf(ayrac);
+      return [{ a: t.slice(0, i).trim(), b: t.slice(i + 1).trim() }];
+    }
+    const i = t.lastIndexOf(" ");
+    return i < 0 ? [{ a: t, b: "" }] : [{ a: t.slice(0, i).trim(), b: t.slice(i + 1).trim() }];
+  });
+}
+
+/**
+ * Many rows of one table in ONE command: every row is checked as a single row would be, against the stored rows and against
+ * the rows before it in the paste; if one is wrong NOTHING is written and the answer names that row (`p.satir`). Each row gets its
+ * own history line. `birim: "binde"` reads the figures of rate rows as per mille (`68,31` → %6,831, exactly).
+ */
+export function resmiTabloTopluYaz(ctx: Baglam, g: { komutId: string; tablo: string; satirlar: readonly { a: string; b: string }[]; birim?: "yuzde" | "binde"; kaynak?: string }): KomutSonuc {
+  const x = tabloAl(ctx, g.tablo);
+  if (hataT(x)) return x;
+  if (g.satirlar.length === 0) return reddet("zorunlu_alan", ["satirlar"]);
+  if (x.r.bozuk && g.kaynak) return reddet("okuma_uyusmaz");
+  let satirlar: ResmiSatir[] = [...x.r.satirlar];
+  const yeniGecmis: ResmiTablo["gecmis"] = [];
+  for (const [i, ham] of g.satirlar.entries()) {
+    const yuzdeMi = x.t.tur === "oran" || x.t.degerler?.find((v) => v.ad === vergiSatirAdi(x.t.ad, ham.a.trim()))?.tur === "yuzde";
+    let b = ham.b;
+    if (g.birim === "binde" && yuzdeMi) {
+      const d = bindeYuzde(b);
+      if (d === null) return reddet("oran_gecersiz", ["b"], { satir: String(i + 1), anahtar: ham.a });
+      b = d;
+    }
+    const s = satirKontrol(x.t, { a: ham.a, b });
+    if (hata(s)) return { ...s, ...(s.durum === "reddedildi" ? { p: { ...(s.p ?? {}), satir: String(i + 1), anahtar: ham.a } } : {}) } as KomutSonuc;
+    const cakisma = ekleCakismasi(x.t, satirlar, s.a);
+    if (cakisma) return cakisma.durum === "reddedildi" ? { ...cakisma, p: { ...(cakisma.p ?? {}), satir: String(i + 1), anahtar: ham.a } } : cakisma;
+    satirlar = [...satirlar, { a: s.a, b: s.b }];
+    yeniGecmis.unshift({ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Eklendi: ${s.goster}`, g.kaynak) });
+  }
+  if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
+  return yaz(ctx, g.komutId, "Resmî tabloya satırlar eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [...yeniGecmis, ...x.r.gecmis] }, `Resmî tabloya ${g.satirlar.length} satır eklendi · ${x.t.baslik}`);
 }
