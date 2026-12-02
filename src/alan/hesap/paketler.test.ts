@@ -201,6 +201,13 @@ describe("20-K-08 kira-paketi: every line equals the standalone calculator to th
     expect(s.buyukTutar).toBe(fark.buyukTutar);
   });
 
+  it("2.20: the line that shows the new rent is called \"Yeni kira\", not \"Kira artışı\"", () => {
+    const s = calis("kira-paketi", { alanlar: KIRA_TEMEL });
+    const artis = calis("kiraartisi", { alanlar: { mevcut: KIRA_TEMEL.mevcut as string, yenileme: KIRA_TEMEL.yenileme as string } });
+    expect(s.kalemler.find((k) => k.ad === "Yeni kira")?.deger).toBe(artis.kalemler.find((k) => k.ad === "Yeni kira")?.deger);
+    expect(s.kalemler.some((k) => k.ad === "Kira artışı")).toBe(false);
+  });
+
   it("a refused rent increase refuses the difference that rests on it, and says why", () => {
     const r = dene("kira-paketi", { alanlar: { ...KIRA_TEMEL, yenileme: "" } });
     expect(r).toMatchObject({ ok: false });
@@ -211,7 +218,7 @@ describe("20-K-08 kira-paketi: every line equals the standalone calculator to th
     const s = calis("kira-paketi", { alanlar: { ...KIRA_TEMEL, yenileme: "", yeniKira: "30.000,00" } });
     expect(parca(s, "kiraartisi")).toMatchObject({ durum: "red" });
     expect(parca(s, "kirafarki")?.durum).toBe("ok");
-    expect(s.uyarilar.join("\n")).toContain("Kira artışı hesaplanamadı");
+    expect(s.uyarilar.join("\n")).toContain("Yeni kira hesaplanamadı");
   });
 });
 
