@@ -56,7 +56,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
   const kes = enFazla !== undefined && toplamMetni !== undefined && tumVeri.length > enFazla + 1;
   const kalan = kes ? tumVeri.slice(enFazla) : [];
   const kisa: readonly CubukVeri[] = kes ? [...tumVeri.slice(0, enFazla), { id: DIGER_ID, etiket: `Diğer (${kalan.length} kalem)`, deger: kalan.reduce((t, v) => t + Math.max(0, v.deger), 0), metin: toplamMetni(kalan.reduce((t, v) => t + v.deger, 0)) }] : tumVeri;
-  const sigar = yon === "dikey" && !tablo && genislik > 0 ? Math.max(3, Math.floor((genislik - DIKEY.sol * 2) / DIKEY.grup)) : Infinity;
+  const sigar = yon === "dikey" && !tablo && genislik > 0 ? Math.max(3, Math.floor((genislik - DIKEY.sol * 2) / (DIKEY.grup * 0.75))) : Infinity;
   const gizli = Math.max(0, kisa.length - sigar);
   const geriSinir = Math.min(geri, gizli);
   const veri = tablo ? tumVeri : gizli > 0 ? kisa.slice(gizli - geriSinir, kisa.length - geriSinir) : kisa;

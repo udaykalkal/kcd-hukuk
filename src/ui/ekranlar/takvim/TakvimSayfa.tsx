@@ -292,7 +292,6 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         <div className="tkv-secimler">{gorunumSecici}
           {kapsam}
 
-          <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />
         </div>
       </div>
       {takvimUyarisi}
@@ -341,6 +340,8 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         </>
       )}
 
+      {/* 19-F2 item 2: the notice of hearings still waiting for a result sits after the calendar, not among the controls above it */}
+      <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />
       {sonucsuzAcik ? <SonucsuzPenceresi sonuc={sonucsuz} yazabilir={yazabilir} buYil={bugunIso.slice(0, 4)} onSonuc={(no) => setForm({ tur: "sonuc", kayitNo: no })} onKapat={() => setSonucsuzAcik(false)} /> : null}
       {form ? (
         <Pencere baslik={form.tur === "ekle" ? "Takvim kaydı" : "Duruşma sonucu"} onKapat={() => setForm(null)} disKapatir={false}>

@@ -19,6 +19,7 @@ interface Acik {
  */
 export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean; durum: MaliDurum }) {
   const [acik, setAcik] = useState<Acik | null>(null);
+  const [uyariAcik, setUyariAcik] = useState(false);
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
   const sorumlu = useMemo(() => sorumluyaGore(girdi, secenek), [girdi, secenek]);
   const ac = (baslik: string, secim: Secim) => () => setAcik({ baslik, secim });
@@ -26,6 +27,7 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
   const masrafEs = useEslesmemisTurSayisi("masraf");
   const adres = (sekme: "gelir" | "masraf") => durumAdresi({ ...durum, sekme, p: true, es: null });
   const t = ozet.tarihsiz;
+  const uyariSayisi = [gelirEs > 0, masrafEs > 0, t.tahsilatAdet + t.masrafAdet > 0, ozet.esmmKesilmemis.adet > 0, ozet.sayilmayan > 0].filter(Boolean).length;
   // a card that only repeats another, or has no value, is not drawn: one tahsilat figure until the sheet carries brüt, KDV, stopaj and makbuz
   const brutGoster = !paraEsit(ozet.tahsilat.brut, ozet.tahsilat.net);
   const esmmGoster = ozet.esmmKesilen > 0 && ozet.esmmKesilmemis.adet > 0;
@@ -44,13 +46,6 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
 
   return (
     <div className="mali-ozet">
-      {gelirEs + masrafEs > 0 ? (
-        <p className="mali-es-baglar">
-          {gelirEs > 0 ? <a className="btn" href={adres("gelir")}>Gelirde {gelirEs} eşleşmemiş · tüm yıllar</a> : null}
-          {masrafEs > 0 ? <a className="btn" href={adres("masraf")}>Masrafta {masrafEs} eşleşmemiş · tüm yıllar</a> : null}
-        </p>
-      ) : null}
-
       <div className="mali-ozet-sira">
       <Grup baslik="Tahsilat">
         <Sayi ad={`Tahsilat (net) · ${ozet.tahsilat.adet} kayıt`} deger={ozet.tahsilat.net} acik={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
@@ -73,16 +68,17 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
         <Sayi ad={`Açık taksitlerin tümü · ${ozet.taksit.acik.adet}`} deger={ozet.taksit.acik.tutar} acik={ac("Açık taksitler", { hedef: "taksitAcik" })} />
       </Grup>
       ) : null}
-      {t.tahsilatAdet + t.masrafAdet > 0 || ozet.sayilmayan > 0 || ozet.esmmKesilmemis.adet > 0 ? (
+      {uyariSayisi > 0 ? (
         <div className="mali-serit" role="group" aria-label="Dikkat">
-          {t.tahsilatAdet + t.masrafAdet > 0 ? (
-            <button type="button" className="chip warn" title="Yalnız “Tümü” döneminde sayılırlar." onClick={ac("Tarihi okunamayan kayıtlar", { hedef: "tarihsiz" })}>{t.tahsilatAdet + t.masrafAdet} kayıtta tarih okunamadı</button>
-          ) : null}
-          {ozet.esmmKesilmemis.adet > 0 ? (
-            <button type="button" className="chip" onClick={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })}>Makbuz takibi · {ozet.esmmKesilmemis.adet} tahsilat</button>
-          ) : null}
-          {ozet.sayilmayan > 0 ? (
-            <button type="button" className="chip" title="Silinmiş, iptal ya da iade edilmiş kayıtlar hiçbir rakamda sayılmaz." onClick={ac("Sayılmayan kayıtlar", { hedef: "sayilmayan" })}>{ozet.sayilmayan} kayıt sayılmıyor</button>
+          <button type="button" className="chip warn" aria-expanded={uyariAcik} onClick={() => setUyariAcik((a) => !a)}>Uyarılar ({uyariSayisi})</button>
+          {uyariAcik ? (
+            <>
+              {gelirEs > 0 ? <a className="btn sm" href={adres("gelir")}>Gelirde {gelirEs} eşleşmemiş · tüm yıllar</a> : null}
+              {masrafEs > 0 ? <a className="btn sm" href={adres("masraf")}>Masrafta {masrafEs} eşleşmemiş · tüm yıllar</a> : null}
+              {t.tahsilatAdet + t.masrafAdet > 0 ? <button type="button" className="chip warn" title="Yalnız “Tümü” döneminde sayılırlar." onClick={ac("Tarihi okunamayan kayıtlar", { hedef: "tarihsiz" })}>{t.tahsilatAdet + t.masrafAdet} kayıtta tarih okunamadı</button> : null}
+              {ozet.esmmKesilmemis.adet > 0 ? <button type="button" className="chip" onClick={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })}>Makbuz takibi · {ozet.esmmKesilmemis.adet} tahsilat</button> : null}
+              {ozet.sayilmayan > 0 ? <button type="button" className="chip" title="Silinmiş, iptal ya da iade edilmiş kayıtlar hiçbir rakamda sayılmaz." onClick={ac("Sayılmayan kayıtlar", { hedef: "sayilmayan" })}>{ozet.sayilmayan} kayıt sayılmıyor</button> : null}
+            </>
           ) : null}
         </div>
       ) : null}

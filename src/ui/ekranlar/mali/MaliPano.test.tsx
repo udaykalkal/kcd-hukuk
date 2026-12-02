@@ -89,6 +89,9 @@ describe("Mali › Özet", () => {
 
   it("the Özet jumps to the Eşleşmemiş pop-up of Gelir and of Masraf instead of listing them", async () => {
     ac(await hazir());
+    // 19-F2-05 (point 9): the notices are ONE entry, "Uyarılar (n)", that opens them; nothing of them is on screen before it is pressed
+    expect(screen.queryByRole("link", { name: /eşleşmemiş · tüm yıllar$/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /^Uyarılar \(\d+\)$/ }));
     const g = await screen.findByRole("link", { name: /^Gelirde \d+ eşleşmemiş · tüm yıllar$/ });
     expect(g.getAttribute("href")).toContain("s=gelir");
     expect(g.getAttribute("href")).toContain("p=eslesmemis");

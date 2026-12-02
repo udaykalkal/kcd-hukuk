@@ -39,8 +39,8 @@ describe("19-F2-01 the month chart shows only the months that fit", () => {
   const aylar = Array.from({ length: 12 }, (_, i) => ({ id: `a${i}`, etiket: `Ay ${i + 1}`, deger: 100 + i, metin: `${100 + i} TL` }));
   const kutu = (w: number) => vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(w);
   afterEach(() => vi.restoreAllMocks());
-  it("in a narrow box (358) shows the newest five and pages back and forward", () => {
-    kutu(358);
+  it("in a narrow box (250) shows the newest five and pages back and forward", () => {
+    kutu(250);
     render(<Cubuklar ad="Aylık" ozet="12 ay" yon="dikey" veri={aylar} onSec={() => undefined} />);
     expect(screen.getAllByRole("button", { name: /kayıtları aç/ })).toHaveLength(5);
     expect(screen.getByRole("button", { name: /^Ay 12:/ })).toBeTruthy();
@@ -59,7 +59,7 @@ describe("19-F2-01 the month chart shows only the months that fit", () => {
     expect(screen.queryByRole("button", { name: "‹ Önceki aylar" })).toBeNull();
   });
   it("the table shows every month even in a narrow box", () => {
-    kutu(358);
+    kutu(250);
     render(<Cubuklar ad="Aylık" ozet="12 ay" yon="dikey" veri={aylar} onSec={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "Tablo olarak göster" }));
     expect(screen.getByText("Ay 1")).toBeTruthy();
