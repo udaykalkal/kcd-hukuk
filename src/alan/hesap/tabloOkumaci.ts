@@ -185,7 +185,8 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
     tarifeBagla(c) {
       coz = c;
     },
-    tarifeGunleri: () => [...gunler],
+    // only the days of tables that really answered (a table that is not entered is not "read on a day")
+    tarifeGunleri: () => gunler.filter((g) => okunan.some((o) => o.tablo === g.tablo)),
     tarifeOnaylari: () => onaylariOku(depo, "tarife"),
   };
 }
