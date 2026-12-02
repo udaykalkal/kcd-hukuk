@@ -3,6 +3,7 @@ import { belgeKontrolu, type KontrolDosyasi, type KontrolSonucu } from "../alan/
 import { maddeFarklari } from "../alan/belge/maddeFarki";
 import { sablonUslubuCikar } from "../alan/belge/sablonKilidi";
 import { belgeNotlariSec } from "../alan/hukuk/belgeNotlari";
+import type { KontrolKurali } from "../alan/hukuk/kontrolKurallari";
 import { kapsamSatiri, maskeSayilari } from "../gizlilik/denet";
 import type { IstekDosya, RaporTuru } from "../gizlilik/hazirla";
 import { belgeButcesiAdil, kesSecenegi } from "../gizlilik/kes";
@@ -36,6 +37,8 @@ export interface AsistanIstegi {
   disMetin?: boolean;
   /** Notes of the kind of paper asked for; absent = chosen here from the question for `yaz` (`belgeNotlariSec`). */
   belgeNotlari?: string[];
+  /** The legal rows of the check after drafting (`onayliKontrolKurallari`: the rows with the lawyers' confirmations); absent = the plain rows. Never sent to the model. */
+  kurallar?: readonly KontrolKurali[];
   /** The style lock of the template; absent = made here from the template's text. */
   sablonKilidi?: string;
   /** Characters of document text for the model; absent = the chosen model's profile. */
@@ -209,6 +212,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
         verilenKararlar: ekBelgeler.filter((e) => !e.belge).map((e) => `${e.ad}\n${e.metin}`),
         ...(sablonMetni ? { sablonMetni } : {}),
         disMetinMi: disMetin,
+        ...(g.kurallar ? { kurallar: g.kurallar } : {}),
       });
   return {
     durum: "yanit",
