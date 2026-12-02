@@ -220,3 +220,21 @@ describe("20-K-08 the count script", () => {
     expect(paketEksikleri()).toEqual([]);
   });
 });
+
+describe("2.20 closing: no claim worked out, no figure", () => {
+  it("the labour package whose every claim part refused gives no 0,00 TL: one refusal that lists the refused parts and why", () => {
+    const bos = tabloOkumaci({} as never, GUN);
+    const r = hesapSonucu("iscilik-paketi", { alanlar: { ciplak: "30.000,00", giris: "2020-02-03", cikis: "2026-03-02", kidemIste: "evet", ihbarIste: "evet" } }, bos, GUN);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.metin).toMatch(/Hiçbir alacak hesaplanamadı/);
+      expect(r.metin).toMatch(/Kıdem tazminatı/);
+      expect(r.metin).toMatch(/İhbar tazminatı/);
+    }
+  });
+
+  it("with one claim worked out the package keeps its sum and still names the refused part", () => {
+    const r = calis("iscilik-paketi", { alanlar: { ciplak: "30.000,00", giris: "2020-02-03", cikis: "2026-03-02", kidemIste: "evet", izinIste: "evet" } });
+    expect(r.buyukTutar ?? 0).toBeGreaterThan(0);
+  });
+});

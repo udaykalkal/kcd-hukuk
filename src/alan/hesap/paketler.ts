@@ -324,6 +324,11 @@ export function paketSonucu(id: PaketId, girdi: HesapGirdisi, yurut: ParcaYurut)
     const ilk = c.parcalar.find((p) => p.durum === "red");
     return { ok: false, metin: ilk?.neden ?? "Hiçbir parça hesaplanamadı.", ...(c.parcalar.every((p) => p.durum !== "red" || p.bekle) ? { bekle: true as const } : {}) };
   }
+  // the labour package is a sum of claims: when no claim part worked, there is no sum to show (never "0,00 TL")
+  if (id === "iscilik-paketi" && !c.parcalar.some((p) => p.talep !== undefined)) {
+    const nedenler = c.parcalar.filter((p) => p.durum === "red").map((p) => `${p.ad}: ${p.neden ?? ""}`.trim());
+    return { ok: false, metin: `Hiçbir alacak hesaplanamadı. ${nedenler.join(" · ")}`.trim() };
+  }
   const kalemler = c.parcalar.filter((p) => p.sonuc).map((p) => {
     const s = p.sonuc as HesapSonucu;
     const tutar = p.talep ?? s.buyukTutar;
