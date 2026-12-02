@@ -199,7 +199,7 @@ export const infazTarihleriTanim: HesapTanim = {
     const tur = d.sec("tur") as InfazTuru;
     if (tur === "sureli" && !d.var("ceza")) return red("Hapis cezası girilmedi.");
     // F23: before 7550 art. 108/3 stood differently; which regime applies to an older offence is not settled here
-    if (d.sec("grup") === "tekerrur2" && !((d.tarihO("sucTarihi") ?? "") >= TEKERRUR2_BASLANGIC)) return sonucYok("İkinci defa tekerrürde 04.06.2025 öncesi (ya da tarihi yazılmayan) suçlara hangi rejimin uygulanacağı bu hesapta çözülmüş değil.");
+    if (d.sec("grup") === "tekerrur2" && !((d.tarihO("sucTarihi") ?? "") >= TEKERRUR2_BASLANGIC)) return sonucYok("İkinci defa tekerrür oranı (dörtte üç) 04.06.2025 ve sonrasında işlenen suçlara uygulanır (TCK m.7/3). Suç tarihi bu günden önce ya da yazılmamış olduğundan hangi oranın uygulanacağı bu hesapta belirlenemiyor. Suç tarihini yazın; 04.06.2025 öncesi suçlar için oranı kendiniz değerlendirin.");
     return infazTarihleri({ tur, ceza: d.sureO("ceza"), baslangic: d.tarih("baslangic"), mahsup: d.tamO("mahsup") ?? 0, grup: d.sec("grup") as InfazGrubu, sucTarihi: d.tarihO("sucTarihi"), dsYil: Number(d.sec("ds")) as 1 | 2 | 3 });
   },
 };
@@ -209,13 +209,24 @@ export const infazTarihleriTanim: HesapTanim = {
 /** Days of the closed period `bas – bit`, both ends counted. */
 export const donemGunu = (bas: string, bit: string): number => gunFarki(bas, bit) + 1;
 
-export function mahsup(g: { donemler: { bas: string; bit: string }[]; hapisGun?: number | undefined; adliPara?: Kurus | undefined }): Hesap {
+/**
+ * CMK m.109/6 (added by Law 7331, 08.07.2021): every two days under house arrest (konutu terk etmeme) count as one day of
+ * tutukluluk. An odd day left over is not counted. `evHapsiGun` is the number of house-arrest days, asked apart from the
+ * gözaltı and tutukluluk periods (which count one day for one day).
+ */
+export const evHapsiMahsubu = (evHapsiGun: number): number => Math.floor(evHapsiGun / 2);
+
+export function mahsup(g: { donemler: { bas: string; bit: string }[]; hapisGun?: number | undefined; adliPara?: Kurus | undefined; evHapsiGun?: number | undefined }): Hesap {
   if (g.donemler.some((d) => d.bit < d.bas)) return red("Bitiş günü başlangıç gününden önce olamaz.");
   const sirali = [...g.donemler].sort((a, b) => a.bas.localeCompare(b.bas));
   for (let i = 1; i < sirali.length; i++) if ((sirali[i] as { bas: string }).bas <= (sirali[i - 1] as { bit: string }).bit) return red("Dönemler birbirine giriyor; aynı günü iki kez saymamak için ayrı yazın.");
-  const toplam = sirali.reduce((t, d) => t + donemGunu(d.bas, d.bit), 0);
+  const donemToplam = sirali.reduce((t, d) => t + donemGunu(d.bas, d.bit), 0);
   const satirlar: Satir[] = sirali.map((d) => ({ ne: `${trTarih(d.bas)} – ${trTarih(d.bit)}: ${donemGunu(d.bas, d.bit)} gün`, kural: "TCK m.63" }));
-  satirlar.push({ ne: `Toplam ${toplam} gün`, kural: "TCK m.63" });
+  const ev = g.evHapsiGun ?? 0;
+  const evSayilan = evHapsiMahsubu(ev);
+  if (ev > 0) satirlar.push({ ne: `Ev hapsi ${ev} gün: iki gün bir gün sayılır, ${ev} ÷ 2 = ${evSayilan} gün${ev % 2 === 1 ? " (artan tek gün sayılmaz)" : ""}`, kural: "CMK m.109/6 (7331 sayılı Kanun, 08.07.2021)" });
+  const toplam = donemToplam + evSayilan;
+  satirlar.push({ ne: ev > 0 ? `Toplam ${donemToplam} + ${evSayilan} = ${toplam} gün` : `Toplam ${toplam} gün`, kural: "TCK m.63" });
   if (g.adliPara !== undefined) {
     const indirim = (toplam * 50000) as Kurus;
     const kalan = Math.max(0, g.adliPara - indirim) as Kurus;
@@ -248,10 +259,11 @@ export const mahsupTanim: HesapTanim = {
   ad: "Mahsup",
   ne: "Gözaltı ve tutuklulukta geçen günlerin hapisten veya adli para cezasından indirilmesi.",
   alanlar: [
-    { ad: "donemler", etiket: "Tutuklu ve gözaltında geçen dönemler", tur: "liste", not: "Her satıra bir dönem: 12.03.2024 - 20.09.2024" },
+    { ad: "donemler", etiket: "Tutuklu ve gözaltında geçen dönemler", tur: "liste", istege: true, not: "Her satıra bir dönem: 12.03.2024 - 20.09.2024" },
     { ad: "hapis", etiket: "Hükmedilen hapis cezası", tur: "sure", istege: true, not: "Örnek 3 yıl 4 ay" },
     { ad: "adliPara", etiket: "Hükmedilen adli para cezası", tur: "para", istege: true, not: "Adli para cezası için bu alanı doldurun" },
-    { ad: "evHapsi", etiket: "Bu dönemlerde ev hapsi (konutu terk etmeme) var mı", tur: "secim", varsayilan: "sec", secenekler: [{ deger: "sec", etiket: "Seçin" }, { deger: "yok", etiket: "Yok" }, { deger: "var", etiket: "Var" }] },
+    { ad: "evHapsi", etiket: "Ev hapsi (konutu terk etmeme) uygulandı mı", tur: "secim", varsayilan: "sec", secenekler: [{ deger: "sec", etiket: "Seçin" }, { deger: "yok", etiket: "Yok" }, { deger: "var", etiket: "Var" }] },
+    { ad: "evHapsiGun", etiket: "Ev hapsi uygulanan gün sayısı", tur: "tam", istege: true, not: "Yukarıdaki dönemlere yazmayın; iki ev hapsi günü bir gün sayılır, artan tek gün sayılmaz (CMK m.109/6)", gorunur: (g) => g.evHapsi === "var" },
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
@@ -266,14 +278,16 @@ export const mahsupTanim: HesapTanim = {
       if (p.length !== 2 || !bas.ok || !bit.ok) return red(`Dönem okunamadı: ${satir.trim()}`);
       donemler.push({ bas: bas.deger, bit: bit.deger });
     }
-    if (!donemler.length) return red("En az bir dönem yazın.");
+    if (!donemler.length && !(d.sec("evHapsi") === "var" && d.tamO("evHapsiGun"))) return red("En az bir dönem yazın.");
     // F01: a day under house arrest does not simply count as a day
     if (d.sec("evHapsi") === "sec") return red("Ev hapsi (konutu terk etmeme) dönemi olup olmadığını seçin.");
-    if (d.sec("evHapsi") === "var") return sonucYok("Ev hapsi günleri bire bir sayılmayabilir (CMK m.109/6) ve bu hesap bunu ayırmıyor. Yalnız gözaltı ve tutukluluk dönemlerini hesaplamak için ev hapsini listeden çıkarıp “Yok” seçin.");
-    if (d.var("adliPara")) return mahsup({ donemler, adliPara: d.para("adliPara") });
+    const evVar = d.sec("evHapsi") === "var";
+    if (evVar && !d.tamO("evHapsiGun")) return red("Ev hapsi (konutu terk etmeme) uygulanan gün sayısını yazın.", "evHapsiGun");
+    const evHapsiGun = evVar ? (d.tamO("evHapsiGun") ?? 0) : 0;
+    if (d.var("adliPara")) return mahsup({ donemler, adliPara: d.para("adliPara"), evHapsiGun });
     if (!d.var("hapis")) return red("Hapis cezası ya da adli para cezası girilmedi.");
     const s = d.sure("hapis");
-    return mahsup({ donemler, hapisGun: s.yil * 360 + s.ay * 30 + s.gun });
+    return mahsup({ donemler, hapisGun: s.yil * 360 + s.ay * 30 + s.gun, evHapsiGun });
   },
 };
 
@@ -357,7 +371,7 @@ export const tekerrurTanim: HesapTanim = {
     if (!o.ok) return o;
     const d = o.d;
     // F03: whether a foreign judgment founds tekerrür depends on facts the form does not ask
-    if (d.evet("yabanci")) return sonucYok("Yabancı mahkeme hükmünün tekerrüre esas olup olmadığı suçun türüne ve burada sorulmayan koşullara bağlıdır (TCK m.58/4).");
+    if (d.evet("yabanci")) return sonucYok("Yabancı mahkeme hükmü tekerrüre ancak TCK m.58/4'te sayılan suçlarda ve bu hesabın sormadığı koşullar varsa esas olur. Bu hesap yabancı mahkeme hükümlerini değerlendirmez; önceki hükmün yerli mahkemeden olduğu durumlar için kullanın.");
     const s = d.sureO("oncekiCeza");
     return tekerrur({ oncekiKesinlesme: d.tarih("kesinlesme"), oncekiInfaz: d.tarihO("infaz"), oncekiGun: s ? s.yil * 360 + s.ay * 30 + s.gun : null, yeniSuc: d.tarih("yeniSuc"), ayniTur: d.evet("ayniTur"), yeniSucYas: d.tam("yas"), yabanci: d.evet("yabanci") });
   },

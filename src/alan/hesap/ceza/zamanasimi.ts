@@ -1,4 +1,3 @@
-import { sonucYok } from "../gizli";
 import { tarihOku } from "../../../cekirdek/tarih";
 import { ayEkle, cezaGun, cikti, gunEkle, gunFarki, oku, red, sureMetni, trTarih, type Alan, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
 
@@ -66,7 +65,7 @@ export function davaZamanasimi(g: DavaGirdi): Hesap {
   // N-11: an interruption can only restart a period that is still running
   let acik = gunEkle(sade, -1);
   for (const k of kesilmeler) {
-    if (k > acik) return sonucYok(`${trTarih(k)} tarihli kesilme, zamanaşımı ${trTarih(acik)} günü dolduktan sonraya düşüyor.`);
+    if (k > acik) return red(`Kesilme sebeplerinin tarihleri: ${trTarih(k)} tarihi, zamanaşımının dolduğu günden (${trTarih(acik)}) sonraya düşüyor. Kesilme yalnız işlemekte olan süreyi yeniden başlatır; süre dolduktan sonra kesilme olmaz. Tarihi kontrol edin.`, "kesilmeler");
     const yeni = gunEkle(ayEkle(k, ay), g.durma);
     const sinir = gunEkle(ayEkle(g.baslangic, ay + ay / 2), g.durma);
     acik = gunEkle(yeni < sinir ? yeni : sinir, -1);

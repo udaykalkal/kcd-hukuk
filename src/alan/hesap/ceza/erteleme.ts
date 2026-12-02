@@ -30,9 +30,15 @@ const ev = (b: boolean): string => (b ? "Var" : "Yok");
 
 /** TCK m.51 and CMK m.231: the conditions, one by one. */
 export function ertelemeKosullari(g: ErtelemeGirdi): Hesap {
-  if (g.tarih && g.tarih < "2026-07-31") return sonucYok("31.07.2026 öncesi kararlar için o tarihteki CMK m.231 metni ve geçiş hükümleri ayrıca incelenmelidir.");
-  if (g.yas < 12) return sonucYok("Suç tarihinde 12 yaşından küçük çocuğun ceza sorumluluğu yoktur (TCK m.31/1).");
-  if (g.yas < 15 && !g.sorumluluk) return sonucYok("12–14 yaş grubunda ceza sorumluluğu mahkemece belirlenmeden bu değerlendirme yapılamaz (TCK m.31/2).");
+  if (g.tarih && g.tarih < "2026-07-31") return sonucYok("Karar tarihi 31.07.2026'dan önce. Bu hesap yalnız 31.07.2026'da yürürlüğe giren CMK m.231 metnine göre çalışır; önceki kararlarda o günkü metin ve geçiş hükümleri uygulanır.");
+  if (g.yas < 12) return cikti({
+    sonuc: { baslik: "Erteleme ve HAGB koşulları", buyuk: "Ceza sorumluluğu yoktur (TCK m.31/1)", alt: "Erteleme ve HAGB değerlendirilmez" }, // katman: baslik-degil
+    satirlar: [{ ne: `Suç tarihinde yaş ${g.yas}: on iki yaşını doldurmamış çocuğun ceza sorumluluğu yoktur; hakkında ceza verilmez, bu yüzden hapis cezasının ertelenmesi ve hükmün açıklanmasının geri bırakılması söz konusu olmaz`, kural: "TCK m.31/1" }],
+    dayanak: ["TCK m.31/1"],
+    uyarilar: ["Çocuk hakkında ceza yerine koruma tedbirleri uygulanabilir (5395 sayılı Çocuk Koruma Kanunu)."],
+    deger: { sorumluluk: 0, erteleme: 0, hagb: 0 },
+  });
+  if (g.yas < 15 && !g.sorumluluk) return sonucYok("Suç tarihinde yaş 12 ile 14 arasında. Bu yaşta ceza sorumluluğu, kişinin fiilin anlam ve sonuçlarını algılama yeteneğine göre mahkemece belirlenir (TCK m.31/2); belirlenmeden erteleme ve HAGB değerlendirilemez. Mahkeme sorumluluk bulduysa “12–14 yaş için ceza sorumluluğu belirlendi” kutusunu işaretleyin.");
   const s = cezaBol(g.ceza);
   const cezaYaz = g.adliPara ? "adli para cezası" : sureMetni(s.yil, s.ay, s.gun);
   const sinirYil = g.yas < 18 || g.yas >= 65 ? 3 : 2;

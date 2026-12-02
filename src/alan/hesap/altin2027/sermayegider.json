@@ -1,10 +1,12 @@
 {
   "id": "sermayegider",
   "girdi": {
-    "artirim": "100.000,00"
+    "artirim": "100.000,00",
+    "damgaIstisna": "hayir"
   },
   "ham": {
     "artirim": "100.000,00",
+    "damgaIstisna": "hayir",
     "damga": "0,1",
     "rekabet": "0,16",
     "sicil": "1.801,00",

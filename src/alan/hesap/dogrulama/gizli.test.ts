@@ -25,10 +25,11 @@ describe("sonuç gösterilmeyen durumlar", () => {
     olur(infazTarihleriTanim.hesapla({ ...g, grup: "tekerrur", sucTarihi: "2024-01-01" }));
   });
 
-  it("F01: mahsup ev hapsi sorulur; varsa sonuç yok", () => {
+  it("F01: mahsup ev hapsi sorulur; varsa gün sayısı ayrı sorulur ve iki gün bir gün sayılır (20-K-11, CMK m.109/6)", () => {
     const g = { donemler: "12.03.2024 - 20.09.2024", hapis: "3 yıl" };
     red(mahsupTanim.hesapla(g), /Ev hapsi/);
-    red(mahsupTanim.hesapla({ ...g, evHapsi: "var" }), /bire bir/);
+    red(mahsupTanim.hesapla({ ...g, evHapsi: "var" }), /gün sayısını/);
+    olur(mahsupTanim.hesapla({ ...g, evHapsi: "var", evHapsiGun: "10" }));
     olur(mahsupTanim.hesapla({ ...g, evHapsi: "yok" }));
   });
 
@@ -40,7 +41,7 @@ describe("sonuç gösterilmeyen durumlar", () => {
     }
     const taksit = ertelemeTanim.hesapla({ ...g, yas: "17", zarar: "", taksit: "evet" });
     expect(taksit.ok && taksit.deger).toMatchObject({ hagb: 0, hagbKosullu: 1, hagbDenetimYili: 3 });
-    red(ertelemeTanim.hesapla({ ...g, yas: "11" }), /sorumluluğu/);
+    olur(ertelemeTanim.hesapla({ ...g, yas: "11" })); // 20-K-11: under 12 is an answer ("Ceza sorumluluğu yoktur"), not a refusal
     red(ertelemeTanim.hesapla({ ...g, yas: "12" }), /sorumluluğu/);
     olur(ertelemeTanim.hesapla({ ...g, yas: "12", sorumluluk: "evet" }));
     red(ertelemeTanim.hesapla({ ...g, yas: "30", tarih: "2026-07-30" }), /31.07.2026/);
@@ -68,6 +69,8 @@ describe("sonuç gösterilmeyen durumlar", () => {
     red(mirasTanim.hesapla(yok), /amca/i);
     red(mirasTanim.hesapla({ ...yok, es: "evet" }), /amca/i);
     red(mirasTanim.hesapla({ ...yok, buyukAnne: "1", buyukBaba: "2" }), /amca/i);
+    // 20-K-11: with the four grandparents given one by one the third zümre is computed (see acilanRedler.test.ts)
+    olur(mirasTanim.hesapla({ ...yok, anneBuyukanne: "sag", anneBuyukbaba: "olu-yok", babaBuyukanne: "olu-yok", babaBuyukbaba: "olu-yok" }));
     red(sakliPayTanim.hesapla({ ...yok, es: "evet", tereke: "1.000.000,00", tasarruf: "0,00" }), /amca/i);
     olur(mirasTanim.hesapla({ ...yok, buyukAnne: "2", buyukBaba: "2" }));
     olur(mirasTanim.hesapla({ ...yok, altsoy: "2" }));
@@ -90,9 +93,12 @@ describe("sonuç gösterilmeyen durumlar", () => {
     red(kidemTanim.hesapla({ ...g, cikis: "2027-01-01" }), /01\.01\.2027 girilmedi/);
   });
 
-  it("F34: sermaye artırımında damga vergisi istisnası sorulmadan sonuç yok", () => {
+  it("F34: sermaye artırımında damga vergisi istisnası bir anahtarla sorulur (20-K-11); anahtar kapalıyken oran uygulanır ve bunu söyler", () => {
     const g = { artirim: "1.000.000,00", damga: "0,948", rekabet: "0,04", sicil: "1.000,00", ilan: "1.000,00", diger: "0,00" };
-    red(sermayeGiderTanim.hesapla(g), /istisna/i);
+    const kapali = sermayeGiderTanim.hesapla(g);
+    olur(kapali);
+    expect(kapali.ok && kapali.uyarilar[0]).toMatch(/istisnası uygulanmadı/);
+    olur(sermayeGiderTanim.hesapla({ ...g, damgaIstisna: "evet" }));
     olur(sermayeGiderTanim.hesapla({ ...g, damga: "0" }));
   });
 });

@@ -66,6 +66,8 @@ export interface HesapReddi {
   metin: string;
   bekle?: true;
   eksikTablo?: string | true;
+  /** The form field the message is about (shown at that field). */
+  alan?: string;
 }
 
 /** The note every result, paragraph, print and saved note carries for a temporary figure (20-K-09). */
@@ -111,7 +113,7 @@ const KAYNAKLI = /^Tarife ücreti .* · (.+)$/;
 export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[], tarifeGunleri: string[] = [], gecici: string[] = []): HesapSonucu | HesapReddi {
   if (y.tur === "GEN") {
     const s = y.sonuc;
-    if (!s.ok) return { ok: false, metin: s.metin, ...(s.eksikTablo ? { eksikTablo: s.eksikTablo } : {}) };
+    if (!s.ok) return { ok: false, metin: s.metin, ...(s.eksikTablo ? { eksikTablo: s.eksikTablo } : {}), ...(s.alan ? { alan: s.alan } : {}) };
     const t = buyukTutar(s.sonuc.buyuk);
     return {
       ok: true,
