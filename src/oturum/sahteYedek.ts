@@ -12,6 +12,8 @@ export interface SahteYedekSecenegi {
   dosyalar?: YedekDosyasi[];
   /** The office is too large to copy before a restore (`?sahte=yonetici,onceyok` in the fake build). */
   onceAlinamaz?: boolean;
+  /** The second copy (a bucket) is on: every backup taken carries its state, as the relay writes it. */
+  ikinciKopya?: boolean;
 }
 
 export type SahteYedek = YedekKapisi & {
@@ -40,7 +42,7 @@ export function yedekSahte(secenek: SahteYedekSecenegi = {}): SahteYedek {
     const id = `sahte-yedek-${++n}`;
     const ad = dosyalar.some((f) => f.ad === `KCD Yedek ${gun}.zip`) || once ? `KCD Yedek ${gun} 12.00.0${n % 10}${ek}.zip` : `KCD Yedek ${gun}.zip`;
     dosyalar.unshift({ id, ad, bayt: 48_000, durum: "tamam", zaman, fazla: false });
-    return { gun, zaman, kim: KIM, durum: "tamam", ad, bayt: 48_000, dosyaId: id };
+    return { gun, zaman, kim: KIM, durum: "tamam", ad, bayt: 48_000, dosyaId: id, ...(secenek.ikinciKopya ? { ikinciKopya: { durum: "tamam" as const, ad, zaman } } : {}) };
   };
   return {
     cagri,

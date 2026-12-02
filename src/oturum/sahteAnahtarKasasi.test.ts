@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 import { sahteKaynakHazir } from "./sahteKaynak";
+import { yedekSahte } from "./sahteYedek";
 
 describe("19-SB-02: the made-up key vault tells the health of its keys and renews one", () => {
   it("each office key carries a health (or null); a renewed key keeps its id and name and is tried once", async () => {
@@ -22,5 +23,13 @@ describe("19-SB-02: the made-up key vault tells the health of its keys and renew
     expect(d?.ok && d.deger.ofisListe.map((x) => x.saglik?.durum ?? null)).toEqual(["calisiyor", "reddedildi", null]);
     const y = await k.yedek?.durum();
     expect(y?.ok && y.deger.son?.ikinciKopya?.durum).toBe("tamam");
+    // a backup taken now carries it too (the card must not lose the line after the first backup of the day)
+    const yeni = await k.yedek?.al();
+    expect(yeni?.ok && yeni.deger.son?.ikinciKopya?.durum).toBe("tamam");
+  });
+
+  it("a made-up backup has no second copy unless asked for", async () => {
+    const r = await yedekSahte().al();
+    expect(r.ok && r.deger.son?.ikinciKopya).toBeUndefined();
   });
 });

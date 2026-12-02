@@ -95,7 +95,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     ...(secenek.includes("kimlikli") ? { kimlik: async () => DENEME_KISISI.eposta } : {}),
     ...(secenek.includes("vitrin") ? { belgeler: sahteBelgeler() } : {}),
     ...(secenek.includes("model") ? { model: () => sahteModel } : {}),
-    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true, azami: 8, ofis: OFIS_ANAHTARLARI }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok"), durum: { son: IKINCI_KOPYALI_YEDEK } }) } : {}),
+    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true, azami: 8, ofis: OFIS_ANAHTARLARI }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok"), ikinciKopya: true, durum: { son: IKINCI_KOPYALI_YEDEK } }) } : {}),
   };
 }
 
