@@ -101,17 +101,12 @@ export function BelgeYanIcerik(p: {
           ) : null}
           {panel === "kontrol" ? (
             <>
-            {bos.length || yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
+            {yabanci.length || atifHatalari.length || bulgular.length || dogrulanacakKayit?.notlar.length ? (
               <>
               <ul className="lk lk-l bw-kontrol">
                 {bulgular.filter((b) => !(atifHatalari.length && b.tur === "atif" && b.seviye === "hata")).map((b, i) => (
                   <li key={`k${i}`}>
                     <button type="button" className="bw-kt" onClick={() => (b.paragrafId ? git(b.paragrafId) : undefined)}><span className={`kt-ic ${b.seviye === "hata" ? "bad" : b.seviye === "uyari" ? "warn" : "plain"}`} aria-hidden="true" /><span>{bulguSatiri(b)}</span></button>
-                  </li>
-                ))}
-                {bos.map((b, i) => (
-                  <li key={`b${i}`}>
-                    <button type="button" className="bw-kt" onClick={() => git(b.paragrafId)}><span className="kt-ic bad" aria-hidden="true" /><span>Boşluk: {b.etiket}</span></button>
                   </li>
                 ))}
                 {yabanci.map((y) => (
@@ -132,17 +127,23 @@ export function BelgeYanIcerik(p: {
                 </details>
               ) : null}
               </>
-            ) : <div className="empty compact"><p>Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.</p></div>
+            ) : bosluklar.length === 0 && bos.length === 0 ? <div className="empty compact"><p>Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.</p></div> : null
           }
             {bosluklar.length ? (
               <section className="bw-bolum" aria-label="Alanlar">
-                <h3 className="eyebrow">Alanlar</h3>
-                {bosluklar.map((a) => (
-                  <div key={a} className="field">
-                    <label htmlFor={`alan-${taslak.id}-${a}`}>{a}</label>
-                    <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
-                  </div>
-                ))}
+                {/* each open gap is ONE row: its name (press to go to the place) and its input; places of one kind are numbered */}
+                {bosluklar.map((a) => {
+                  const yerler = bos.filter((b) => b.etiket === a);
+                  return (
+                    <div key={a} className="field">
+                      <label htmlFor={`alan-${taslak.id}-${a}`}>
+                        {yerler[0] ? <button type="button" className="btn link" onClick={() => git(yerler[0]!.paragrafId)}>{yerler.length > 1 ? `${a} (${yerler.length} yer)` : a}</button> : a}
+                        {yerler.length > 1 ? <span className="bw-yerler">{yerler.map((y, i) => <button key={y.paragrafId} type="button" className="btn link" aria-label={`${a}: ${i + 1}. yer`} onClick={() => git(y.paragrafId)}>{i + 1}</button>)}</span> : null}
+                      </label>
+                      <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
+                    </div>
+                  );
+                })}
                 <button type="button" className="btn sm" onClick={alanlariUygula}>Alanları metne uygula</button>
               </section>
             ) : null}
