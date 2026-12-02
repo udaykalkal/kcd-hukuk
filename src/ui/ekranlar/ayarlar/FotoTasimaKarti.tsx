@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
+import { ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
 import { fotoSay, fotoTasi, type FotoSayisi, type Getir } from "./fotoTasi";
 
@@ -54,7 +54,7 @@ export function FotoTasimaKarti({ getir = SAYFA_GETIR }: { getir?: Getir }) {
     <>
       <ListeKarti baslik="Ekip fotoğrafları" etiket="Ekip fotoğrafları" yalnizYonetici sinif="ft-karti">
         {n > 0 ? (
-          <ListeSatiri ton="tas" baslik={`${n} fotoğraf taşınmayı bekliyor`} alt="Ekip tablosunun içinde duruyor. Her biri kendi kaydına taşınır; taşırken okunup doğrulanır." sag={<Kapsul ton="tas">{n}</Kapsul>} eylemler={<button type="button" className="btn sm" disabled={calisiyor} onClick={() => setOnay(true)}>Fotoğrafları taşı</button>} />
+          <ListeSatiri ton="tas" baslik={`${n} fotoğraf taşınmayı bekliyor`} alt="Ekip tablosunun içinde duruyor. Her biri kendi kaydına taşınır; taşırken okunup doğrulanır." eylemler={<button type="button" className="btn sm" disabled={calisiyor} onClick={() => setOnay(true)}>Fotoğrafları taşı</button>} />
         ) : null}
       </ListeKarti>
       {sonuc ? <p role="status" className="small muted ay-not">{sonuc}</p> : null}

@@ -179,7 +179,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
       <ListeSatiri
         key={`${x.tur}-${x.kayitNo}`}
         ton={x.tur}
-        sinif={yapildi ? "bitti" : undefined}
+        sinif={yapildi ? "bitti ls-serit-yok" : "ls-serit-yok"}
         baslik={!ince && x.saat ? `${x.saat} · ${x.baslik}` : x.baslik}
         alt={alt}
         sag={<>{kim ? <KisiAvatar kisi={kim} boyut="sm" /> : null}{bekliyor ? <Kapsul ton="kum">Sonuç bekleniyor</Kapsul> : <Kapsul ton={x.tur}>{TUR_ETIKET[x.tur]}</Kapsul>}</>}

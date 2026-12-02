@@ -607,12 +607,12 @@ describe("Takvim › Liste: every chosen kind (2.18)", () => {
     expect(screen.queryByText("26 Kas 11:00 · Konya 1. İş · D-0001")).toBeNull();
   });
 
-  it("the heading counts each kind that is chosen", async () => {
+  it("19-F2-05 (point 9): the list says its count once (the line beside Filtre), not again per kind in the heading", async () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
     fireEvent.click(arac().getByRole("button", { name: "Liste" }));
-    const sayim = await screen.findByRole("status", { name: "Türlere göre kayıt sayısı" });
-    expect(sayim.textContent).toMatch(/duruşma/);
-    expect(sayim.textContent).toMatch(/1 süre/);
+    await screen.findByText("Ajanda listesi");
+    expect(screen.queryByRole("status", { name: "Türlere göre kayıt sayısı" })).toBeNull();
+    expect(screen.getByRole("status", { name: "Kayıt sayısı" }).textContent).toMatch(/kayıt/);
   });
 });

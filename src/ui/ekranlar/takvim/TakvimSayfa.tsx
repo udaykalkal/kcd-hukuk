@@ -183,7 +183,6 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [veri, liste, bugunIso, simdi, listeTurleri.join("|")],
   );
-  const turSayilari = TUR_SIRASI.filter((t) => listeTurleri.includes(t)).map((t) => ({ tur: t, sayi: listeOgeleri.filter((x) => x.tur === t).length }));
 
   // one card per month, the month as its heading
   const listeAylari = useMemo(() => {
@@ -211,7 +210,6 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       {liste ? (
         <>
           <span className="tkv-aralik">Ajanda listesi</span>
-          <span className="tkv-hafta-no small faint num" role="status" aria-label="Türlere göre kayıt sayısı">{turSayilari.map((x) => `${x.sayi} ${TUR_ADI[x.tur].toLocaleLowerCase("tr")}`).join(" · ")}</span>
         </>
       ) : (
         <>
@@ -318,6 +316,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
                   <ListeSatiri
                     key={x.id}
                     ton={x.tur}
+                    sinif="ls-serit-yok"
                     baslik={baslik}
                     alt={alt}
                     sag={<>{x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />)}<Kapsul ton={x.tur}>{TUR_ADI[x.tur]}</Kapsul></>}

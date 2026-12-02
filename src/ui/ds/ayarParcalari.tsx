@@ -24,7 +24,7 @@ export function Kart({ baslik, aciklama, durum, isik, etiket, dugmeler, yalnizYo
   return (
     <section className="card ayar-kart" aria-label={etiket ?? baslik}>
       <div className="ayar-kart-ust">
-        {isik ? <span className={isik === "iyi" ? "light" : "light bad"} aria-hidden="true" /> : null}
+        {isik && !durum ? <span className={isik === "iyi" ? "light" : "light bad"} aria-hidden="true" /> : null}
         <h3 className="card-t">{baslik}</h3>
         {yalnizYonetici ? <YoneticiIsareti /> : null}
       </div>

@@ -310,8 +310,10 @@ describe("Bugün", () => {
     const t = await hazir();
     await t.oturum.komut("gorevEkle", { komutId: "g9", is: "Cevap dilekçesini hazırla", dosya: "D-0001", son: "2026-11-24" });
     ac(t);
-    await screen.findByText("Cevap dilekçesini hazırla");
+    const satir = await screen.findByText("Cevap dilekçesini hazırla");
     expect(screen.queryByRole("list", { name: "Renklerin anlamı" })).toBeNull();
+    // the capsule names the kind, so the row carries no coloured rail that says it again
+    expect(satir.closest("li")?.className).toContain("ls-serit-yok");
   });
 
   it("19-UB-02: a court's decisions of the day are one line that opens on a press", async () => {

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { YayinIncelemesi } from "./YayinIncelemesi";
+import { sahteOranAcik, sahteOranGetir } from "../../../oturum/sahteOran";
 import { oneriGrupla, type OneriGrubu } from "./oneriGruplari";
 import { oneriDogrula, yayinIncelendi, oneriSatirlari, oranAnahtariKoy, oranDurumuOku, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
 import { ListeKarti, ListeSatiri, Pencere, PencereAlt, useToast } from "../../ds";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { useKomut } from "../../kancalar";
 
-const SAYFA_GETIR: OranGetir = (u, i) => fetch(u, i);
+const SAYFA_GETIR: OranGetir = import.meta.env.MODE === "sahte" && sahteOranAcik(location.search) ? sahteOranGetir : (u, i) => fetch(u, i);
 
 /** "2026-11-26T09:12:00.000Z" → "26.11.2026 09:12" in the office's time. */
 function sonKontrolMetni(iso: string): string {
@@ -112,15 +113,15 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
     <>
       <ListeKarti baslik="Güncel oranlar" etiket="Güncel oranlar">
         {durum.acik ? (
-          <ListeSatiri ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Bekleyen tutar önerisi yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<a className="btn sm" href="#hukuk?s=hesap">Hesaplara git</a></>} />
+          <ListeSatiri sinif="ls-serit-yok" ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Bekleyen tutar önerisi yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<a className="btn sm" href="#hukuk?s=hesap">Hesaplara git</a></>} />
         ) : (
-          <ListeSatiri ton="tas" baslik="Kaynak bağlantısı kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
+          <ListeSatiri sinif="ls-serit-yok" ton="tas" baslik="Kaynak bağlantısı kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
         )}
         {durum.eksikKaynaklar?.length ? <p className="small" role="status">Okunamayan kaynaklar · {durum.eksikKaynaklar.map(id=>gorunum.find(t=>t.tanim.ad===id)?.tanim.baslik??id).join(", ")}</p> : null}
         {durum.asgariHata ? <p className="small" role="status">{durum.asgariHata}</p> : null}
         {gruplar.flatMap((g) => {
           const satirGor = (s: OneriSatiri) => (
-            <ListeSatiri
+            <ListeSatiri sinif="ls-serit-yok"
               key={s.anahtar}
               ton="kum"
               baslik={s.baslik}
@@ -137,7 +138,7 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
           if (g.satirlar.length === 1) return g.satirlar.map(satirGor);
           const acik = acikGrup.has(g.tablo);
           return [
-            <ListeSatiri
+            <ListeSatiri sinif="ls-serit-yok"
               key={`g-${g.tablo}`}
               ton="kum"
               baslik={`${g.baslik} · ${g.satirlar.length} yeni değer`}
