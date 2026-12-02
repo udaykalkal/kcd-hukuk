@@ -336,3 +336,19 @@ test("ROLLBACK (proof): after a big write, 2.17/2.18 read AND write the tab corr
   // release 2.16 and earlier must not be used: on this store its reader REFUSES for the pointed tab (it does not serve old rows)
   assert.throws(() => okuyucu216(f), /tablo_bozuk/);
 });
+
+// ---------- real tab numbers: Google's sheet ids go up to ten digits (2147483647) ----------
+
+test("19-S-04 (after integration): tabs with REAL ten-digit sheet ids: import, ordinary edits, a big write, a restore and the clean-up all work, and every reader accepts the pointer", async () => {
+  const buyuk = (etiket) => ({ ...kitap(etiket, 300), sekmeler: [1494518873, 2147483647, 12].map((id, sira) => ({ sekmeId: id, ad: `s${id}`, sira, satir: 1000, sutun: 26, hucre: Array.from({ length: 300 }, (_, i) => [`${etiket}-${id}-${i}`]), yapi: yapi() })) });
+  const { f, d, yeni } = kur({ parti: { yazma: 4 } });
+  assert.equal((await d.dosyaYaz(ORTAM, "dosya-1", "a", buyuk("A"))).ok, true);
+  assert.equal(isaret(f)["dosya-1~1494518873"], 1);
+  assert.equal((await yeni().yaz(ORTAM, "dosya-1", "a", "'s1494518873'!A2", [["DEĞİŞTİ"]])).ok, true);
+  assert.equal((await d.dosyaYaz(ORTAM, "dosya-1", "a", buyuk("B"))).ok, true);
+  assert.equal((await d.geriYaz(ORTAM, "a", new Map([["dosya-1", buyuk("R")]]))).ok, true);
+  assert.equal((await d.dosyaYaz(ORTAM, "dosya-1", "a", buyuk("C"))).ok, true);
+  assert.deepEqual(surumler(f, "dosya-1~1494518873"), [4, 5], "the older versions of such a tab ARE removed (the door accepts the name)");
+  const o = await yeni().okuCok(ORTAM, "dosya-1", ["'s2147483647'!A1", "'s12'!A300"]);
+  assert.deepEqual(o.degerler, [[["C-2147483647-0"]], [["C-12-299"]]]);
+});
