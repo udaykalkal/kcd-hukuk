@@ -5,7 +5,7 @@ import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { DIGER_HESAPLAR, IS_CEZA_HESAPLARI } from "../../../servis/hesapIsCeza";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { YayinIncelemesi } from "./YayinIncelemesi";
-import { Pencere } from "../../ds";
+import { Pencere, useToast } from "../../ds";
 import { useKomut } from "../../kancalar";
 
 const SAYFA_GETIR: OranGetir = (u, i) => fetch(u, i);
@@ -48,6 +48,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
   const [acik, setAcik] = useState(false);
   const [durum, setDurum] = useState<OranDurumu | null>(null);
   const [uyari, setUyari] = useState("");
+  const bildir = useToast();
   const [bakiyor, setBakiyor] = useState(false);
   const [yoksayilan, setYoksayilan] = useState<Set<string>>(() => yoksayilanlariOku());
   const [limit,setLimit] = useState(8);
@@ -82,7 +83,8 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
       setUyari(kontrol.uyari);
       if (kontrol.uyari) return;
       const sonuc = await komut.calistir(s.komut, b === undefined ? s.girdi : { ...s.girdi, b, kaynak: `${s.girdi.kaynak} · elle düzeltildi` });
-      setUyari(alindi(sonuc) ? (kaydedildi(sonuc) ? "Onaylanan değer kaydedildi." : "Kayıt yazılmayı bekliyor.") : "Değer kaydedilemedi. Kayıt değişmiş olabilir. Yeniden kontrol edin.");
+      if (alindi(sonuc)) bildir({ metin: kaydedildi(sonuc) ? "Onaylanan değer kaydedildi." : "Kayıt yazılmayı bekliyor.", tur: kaydedildi(sonuc) ? "tamam" : "bilgi" });
+      setUyari(alindi(sonuc) ? "" : "Değer kaydedilemedi. Kayıt değişmiş olabilir. Yeniden kontrol edin.");
       setDuzelt(null);
     } finally { setBakiyor(false); }
   }

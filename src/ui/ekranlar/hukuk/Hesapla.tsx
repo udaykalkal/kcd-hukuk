@@ -13,7 +13,7 @@ import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis
 import { donemUcreti, ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
 import { modulYaz } from "../../app/sekmeAdresi";
-import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri } from "../../ds";
+import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, useToast } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
@@ -100,7 +100,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
   const komut = useKomut();
   const [girdi, setGirdi] = useState(() => senaryo.ilk?.girdi ?? BOS);
   const [kayitAcik, setKayitAcik] = useState(false);
-  const [not, setNot] = useState("");
+  const bildir = useToast();
   const alan = girdi[arac];
   const gunIso = bugunIsoYap(simdi);
   const [donem, setDonem] = useState<string>(() => senaryo.ilk?.donem ?? gunIso);
@@ -126,7 +126,6 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
 
   function yaz(ad: string, deger: string) {
     setKaynaklar(k=>Object.fromEntries(Object.entries(k).filter(([key])=>key!==ad)));
-    setNot("");
     setGirdi((once) => ({ ...once, [arac]: { ...once[arac], [ad]: deger } }));
   }
 
@@ -140,9 +139,9 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
   async function kopyala() {
     try {
       await navigator.clipboard.writeText(metin);
-      setNot("Paragraf kopyalandı.");
+      bildir({ metin: "Paragraf kopyalandı.", tur: "tamam" });
     } catch {
-      setNot("Kopyalanamadı. Metni seçip kopyalayın.");
+      bildir({ metin: "Kopyalanamadı. Metni seçip kopyalayın.", tur: "hata" });
     }
   }
 
@@ -201,7 +200,6 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
                   <HesapRaporu baslik={baslik} metin={metin} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
-                {not ? <p className="small muted" role="status">{not}</p> : null}
               </>
             ) : (
               <>
@@ -222,7 +220,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
           kaydet={async (dosya) => {
             const y = await komut.calistir("notEkle", { dosya, metin });
             const tamam = alindi(y);
-            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
+            if (tamam) bildir({ metin: kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`, tur: kaydedildi(y) ? "tamam" : "bilgi" });
             return tamam;
           }}
         />

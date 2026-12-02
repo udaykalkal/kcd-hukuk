@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { type Birim, gunEtiketi, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
 import { hataMetni } from "../../../cekirdek/hata";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
-import { Anahtar, Bolum, FormKarti, FormSatiri, TarihAlani, tarihCoz } from "../../ds";
+import { Anahtar, Bolum, FormKarti, FormSatiri, TarihAlani, tarihCoz, useToast } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { useTebligTuru } from "../ortak/useTebligTuru";
@@ -50,8 +50,7 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
   const [tutuklu, setTutuklu] = useState(() => senaryo.ilk?.tutuklu ?? false);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
-  const [not, setNot] = useState("");
-  const [kopya, setKopya] = useState("");
+  const bildir = useToast();
   const bugunIso = bugun(simdi);
   const gruplar = useMemo(() => kuralGruplari(ara), [ara]);
   // a rule the search filtered out is not the one calculated
@@ -70,16 +69,14 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
 
   const degis = (f: () => void) => {
     f();
-    setNot("");
-    setKopya("");
   };
 
   async function kopyala() {
     try {
       await navigator.clipboard.writeText(paragraf);
-      setKopya("Paragraf kopyalandı.");
+      bildir({ metin: "Paragraf kopyalandı.", tur: "tamam" });
     } catch {
-      setKopya("Kopyalanamadı. Metni seçip kopyalayın.");
+      bildir({ metin: "Kopyalanamadı. Metni seçip kopyalayın.", tur: "hata" });
     }
   }
 
@@ -154,7 +151,6 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
-                {not || kopya ? <p className="small muted" role="status">{not || kopya}</p> : null}
               </>
             ) : h.durum === "hata" ? (
               <p className="err" role="status">{h.metin}</p>
@@ -177,7 +173,7 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
             if (!h.girdi) return false;
             const y = await komut.calistir("sureBelirle", { kaynak: "uygulama", dosya, ...h.girdi, takvim: takvimIstegi("sure", takvim, true) as string });
             const tamam = alindi(y);
-            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına süre olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
+            if (tamam) bildir({ metin: kaydedildi(y) ? `${dosya} dosyasına süre olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`, tur: kaydedildi(y) ? "tamam" : "bilgi" });
             return tamam;
           }}
         />

@@ -152,6 +152,26 @@ describe("Hukuk › Hesapla", () => {
   });
 });
 
+describe("19-SON-05: passing messages are toasts, not lines that stay on the page", () => {
+  it("copying the paragraph answers in the shared toast (which leaves by itself), not in a line inside the result", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
+    fireEvent.change(screen.getByLabelText("Hesap türü"), { target: { value: "ozel" } });
+    fireEvent.change(screen.getByLabelText("Çalışma saati"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("Taban ücret"), { target: { value: "1.000,00" } });
+    fireEvent.change(screen.getByLabelText("Saat ücreti"), { target: { value: "200,00" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Paragraf olarak kopyala" }));
+    const t = await waitFor(() => {
+      const el = document.querySelector(".toast-yeni");
+      if (!el) throw new Error("no toast");
+      return el;
+    });
+    expect(t.textContent).toMatch(/kopyala/i);
+    expect(document.querySelector(".hukuk .small.muted[role='status']")).toBeNull();
+  });
+});
+
 describe("Hukuk › Dosyaya kaydet", () => {
   it("a worked calculation is saved to the chosen dosya as a note", async () => {
     const t = await hazir();

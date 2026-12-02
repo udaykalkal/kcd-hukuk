@@ -28,4 +28,20 @@ describe("a form that asks for a reason", () => {
     render(<NedenFormu baslik="Yeniden aç" dugme="Yeniden aç" mesgul={false} onGonder={async () => true} onKapat={() => undefined} />);
     expect(screen.getByRole("button", { name: "Yeniden aç" }).className).toContain("primary");
   });
+
+  it("19-SON-05: an empty reason is not sent; the field says 'Neden yazın' under itself and the line leaves when typing", async () => {
+    let gonderilen = 0;
+    render(<NedenFormu baslik="Dosyayı kapat" dugme="Dosyayı kapat" tehlike mesgul={false} onGonder={async () => { gonderilen++; return true; }} onKapat={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dosyayı kapat" }));
+    const alan = screen.getByLabelText("Neden");
+    expect((await screen.findByRole("alert")).textContent).toBe("Neden yazın");
+    expect(alan.getAttribute("aria-invalid")).toBe("true");
+    expect(alan.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
+    expect(gonderilen).toBe(0);
+    fireEvent.change(alan, { target: { value: "Karar kesinleşti" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Dosyayı kapat" }));
+    await screen.findByLabelText("Neden");
+    expect(gonderilen).toBe(1);
+  });
 });

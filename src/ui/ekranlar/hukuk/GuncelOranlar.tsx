@@ -3,7 +3,7 @@ import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { YayinIncelemesi } from "./YayinIncelemesi";
 import { oneriGrupla, type OneriGrubu } from "./oneriGruplari";
 import { oneriDogrula, yayinIncelendi, oneriSatirlari, oranAnahtariKoy, oranDurumuOku, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
-import { ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
+import { ListeKarti, ListeSatiri, Pencere, PencereAlt, useToast } from "../../ds";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { useKomut } from "../../kancalar";
 
@@ -56,6 +56,7 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
   const [yoksayilan, setYoksayilan] = useState<Set<string>>(() => yoksayilanlariOku());
   const [bekliyor, setBekliyor] = useState(false);
   const [ileti, setIleti] = useState("");
+  const bildir = useToast();
   const [acikGrup, setAcikGrup] = useState<ReadonlySet<string>>(new Set());
   const [onaySor, setOnaySor] = useState<OneriGrubu | null>(null);
   const [toplu, setToplu] = useState(false);
@@ -89,7 +90,8 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
         }
         yazilan += 1;
       }
-      setIleti(`${g.baslik}: ${yazilan} değer onaylandı.`);
+      setIleti("");
+      bildir({ metin: `${g.baslik}: ${yazilan} değer onaylandı.`, tur: "tamam" });
     } finally {
       setToplu(false);
       setOnaySor(null);

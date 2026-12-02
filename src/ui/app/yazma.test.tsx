@@ -62,7 +62,8 @@ describe("a form reaches its cell", () => {
     const t = await hazir();
     ac(t);
     await kapat("  ");
-    expect((await screen.findByRole("alert", { name: "Komut sonucu" })).textContent).toContain("Neden yazın");
+    // 19-SON-05: the empty reason is told under the field in words; the command is not even asked
+    expect((await within(screen.getByRole("dialog", { name: "Dosyayı kapat" })).findByRole("alert")).textContent).toBe("Neden yazın");
     expect(screen.getByRole("dialog", { name: "Dosyayı kapat" })).toBeTruthy();
     expect(durumHucresi(t)).toBe("Derdest");
   });

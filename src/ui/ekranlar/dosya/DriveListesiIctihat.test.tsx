@@ -7,6 +7,7 @@ import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { ictihatSahte } from "../../../servis/ictihat";
 import { OturumSaglayici } from "../../kancalar";
+import { ToastSaglayici } from "../../ds";
 import { DriveListesi } from "./DriveListesi";
 
 const BAGLANTI = "baglantiDosyasiId000001";
@@ -28,7 +29,7 @@ async function kur(ictihat = ictihatSahte()) {
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <DriveListesi klasor="klasor12345" dosya="D-0001" ictihat={ictihat} />
+      <ToastSaglayici><DriveListesi klasor="klasor12345" dosya="D-0001" ictihat={ictihat} /></ToastSaglayici>
     </OturumSaglayici>,
   );
   await act(async () => {

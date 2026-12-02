@@ -4,6 +4,7 @@ import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { metindenAdaylar, type MetindenAday, type OranGetir, type YayinFarki } from "../../../servis/resmiOran";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { useKomut } from "../../kancalar";
+import { useToast } from "../../ds";
 
 type Aday = MetindenAday;
 
@@ -22,6 +23,7 @@ export function MetindenAdaylar({ yayin, getir, gorunum }: { yayin: YayinFarki; 
   const [bakiyor, setBakiyor] = useState(false);
   const [adaylar, setAdaylar] = useState<Aday[] | null>(null);
   const [ileti, setIleti] = useState("");
+  const bildir = useToast();
   const [yoksayilan, setYoksayilan] = useState<ReadonlySet<string>>(new Set());
   const anahtar = (x: Aday): string => `${x.tablo}|${x.satir.a}|${x.satir.b}`;
 
@@ -36,7 +38,8 @@ export function MetindenAdaylar({ yayin, getir, gorunum }: { yayin: YayinFarki; 
   }
   async function onayla(x: Aday) {
     const y = await komut.calistir("resmiTabloSatirEkle", { tablo: x.tablo, a: x.satir.a, b: x.satir.b.toFixed(2).replace(".", ","), kaynak: `Metinden: “${x.kaynakMetni}”` });
-    setIleti(alindi(y) ? (kaydedildi(y) ? "Onaylanan değer kaydedildi." : "Kayıt yazılmayı bekliyor.") : "Değer kaydedilemedi. Aynı dönem için bir değer zaten kayıtlı olabilir; Resmî tablolar sayfasına bakın.");
+    if (alindi(y)) { setIleti(""); bildir({ metin: kaydedildi(y) ? "Onaylanan değer kaydedildi." : "Kayıt yazılmayı bekliyor.", tur: kaydedildi(y) ? "tamam" : "bilgi" }); }
+    else setIleti("Değer kaydedilemedi. Aynı dönem için bir değer zaten kayıtlı olabilir; Resmî tablolar sayfasına bakın.");
     if (alindi(y)) setYoksayilan((s) => new Set(s).add(anahtar(x)));
   }
   const gorunen = (adaylar ?? []).filter((x) => !yoksayilan.has(anahtar(x)));

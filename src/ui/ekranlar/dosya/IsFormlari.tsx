@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { TarihAlani } from "../../ds";
+import { AlanHatasi, alanHataOzellikleri, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
@@ -18,6 +18,7 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
   const komut = useKomut();
   const o = useOturum();
   const [is, setIs] = useState(ilk?.is ?? "");
+  const [isHata, setIsHata] = useState("");
   const [son, setSon] = useState(ilk?.son ?? "");
   const [sorumlu, setSorumlu] = useState(ilk?.sorumlu ?? (duzenle ? "" : (o.profil?.kisa ?? "")));
   const [saat, setSaat] = useState(ilk?.saat ?? "");
@@ -29,6 +30,11 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
+    // the empty field says so under itself, in words
+    if (!is.trim()) {
+      setIsHata("Ne yapılacağını yazın");
+      return;
+    }
     if (duzenle) {
       const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is, son, saat, not, ...(ilk?.sorumlu !== undefined && sorumlu !== ilk.sorumlu ? { sorumlu } : {}), ...(takvimIstegi("gorev", takvim, son !== "") !== undefined ? { takvim: takvimIstegi("gorev", takvim, son !== "") as string } : {}) } });
       if (alindi(d)) onBitti(formSonucu(d));
@@ -44,7 +50,8 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
   return (
     <form onSubmit={(e) => void gonder(e)} aria-label={duzenle ? "Görevi düzenle" : "Yeni görev"}>
       <label className="small" htmlFor="gf-is">Ne yapılacak?</label>
-      <input id="gf-is" className="input" value={is} onChange={(e) => setIs(e.target.value)} />
+      <input id="gf-is" className="input" value={is} onChange={(e) => { setIs(e.target.value); setIsHata(""); }} {...alanHataOzellikleri("gf-is", isHata)} />
+      <AlanHatasi id="gf-is" hata={isHata} />
       <YazimNotu tur="gorev" alan="gorev" deger={is} {...(ilk ? { mevcut: ilk.is } : {})} />
       <label className="small" htmlFor="gf-son">Son gün</label>
       <TarihAlani id="gf-son" deger={son} onDegis={setSon} {...(simdi ? { simdi } : {})} />
@@ -68,7 +75,7 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
         </>
       ) : null}
       <TakvimSecimi tur="gorev" yeni={!duzenle} dosya={dosya} gun={son} sorumlu={duzenle ? sorumlu : (o.profil?.kisa ?? "")} deger={takvim} onDegis={setTakvim} />
-      <FormAlt dugme={duzenle ? "Kaydet" : "Görevi kaydet"} mesgul={komut.calisiyor} devre={!is.trim()} ipucu="Ne yapılacağını yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Görevi kaydet"} mesgul={komut.calisiyor} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }

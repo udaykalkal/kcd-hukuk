@@ -4,7 +4,7 @@ import { csvMetni } from "../../../cekirdek/csv";
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
 import { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
 import type { MuvekkilMalisi } from "../../../oturum/maliVeri";
-import { Pencere } from "../../ds";
+import { Pencere, useToast } from "../../ds";
 import { useSorgu } from "../../kancalar";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu } from "../mali/MaliFormlari";
 import { csvIndir } from "../mali/MaliOrtak";
@@ -178,7 +178,7 @@ function Bakiye({ k }: { k: number }) {
  * whole ledger with a running balance, so its newest line is the balance the strip shows; the agreements close the tab.
  */
 export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugun }: { mali: Mali; no: string; ad?: string; donem: MuvDonem; onDonem: (d: MuvDonem) => void; yazabilir: boolean; bugun: string }) {
-  const [not, setNot] = useState("");
+  const bildir = useToast();
   const [form, setForm] = useState<"tahsilat" | "masraf" | "anlasma" | null>(null);
   const [iptal, setIptal] = useState<string | null>(null);
   const [taksitNo, setTaksitNo] = useState<string | null>(null);
@@ -210,7 +210,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
       ["Toplam", "", "", "", "Masraf bakiyesi", kurusMetni(bakiye), ""],
     ];
     csvIndir(`ekstre-${ad || "muvekkil"}.csv`.replace(/[\\/:*?"<>|\s]+/g, "-"), csvMetni(["Tür", "Kayıt", "Tarih", "Dosya", "Açıklama", "Tutar", "Durum"], satirlar));
-    setNot("Ekstre CSV olarak indirildi.");
+    bildir({ metin: "Ekstre indirildi.", tur: "tamam" });
   };
 
   const yazmaIpucu = yazabilir ? undefined : YAZMA_YOK_NEDENI;
@@ -238,7 +238,6 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
                 {MUV_DONEMLER.map((d) => <button key={d.id} type="button" className="chip lg" aria-pressed={donem === d.id} onClick={() => onDonem(d.id)}>{d.ad}</button>)}
               </div>
               <span className="grow" />
-              {not ? <span className="small muted" role="status">{not}</span> : null}
               <button type="button" className="btn ghost sm" disabled={!yazabilir} title={yazmaIpucu} onClick={() => setForm("tahsilat")}>Tahsilat ekle</button>
               <button type="button" className="btn ghost sm" onClick={indir}>Ekstre indir</button>
             </div>
