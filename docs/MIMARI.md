@@ -620,5 +620,5 @@ The rows of `kontrolKurallari.ts` and `belgeNotlari.ts` stay frozen with `avukat
 
 Source marks: `[B1]`, `[K1]` in an answer are buttons; pressed, the read document's name and the quoted lines appear under the answer
 (`ui/ekranlar/asistan/kaynakIsareti.ts`). The text read stays in memory and is stripped before the device copy; a mark of an old answer after a reload is plain text.
-Paragraph numbers in the paper's margin (`alan/belge` `paragrafNo.ts`, `kagitDom.ts` `numaralariYaz`) are drawn by CSS from `data-sno`, so they are not text: not selected, not copied, not in
+Paragraph numbers in the paper's margin (`ui/ekranlar/belge/paragrafNo.ts`, `kagitDom.ts` `numaralariYaz`) are drawn by CSS from `data-sno`, so they are not text: not selected, not copied, not in
 the paragraph model, not printed, not exported; hidden when the paper is under 640 px wide; "Git" lands on the paragraph the answer names.
