@@ -30,7 +30,8 @@ describe("TopluPenceresi", () => {
     const dugme = screen.getByRole("button", { name: /^Kaydet/ }) as HTMLButtonElement;
     expect(dugme.disabled).toBe(true);
     expect(dugme.textContent).toContain("0 dosya");
-    fireEvent.change(screen.getByLabelText("Durum"), { target: { value: "Karar" } });
+    const sec = screen.getByLabelText("Durum") as HTMLSelectElement;
+    fireEvent.change(sec, { target: { value: sec.options[sec.options.length - 1].value } });
     expect(dugme.disabled).toBe(true);
     fireEvent.click(kutular[0]);
     expect(dugme.disabled).toBe(false);
