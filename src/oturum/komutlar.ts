@@ -14,7 +14,9 @@ import { anlasmaKaydet, anlasmaGeriGetir, anlasmaSil, tahsilatDuzenle, tahsilatK
 import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncelendi, masrafSil, masrafSilmeyiKaldir } from "../alan/masraf/komut";
 import { canliMasrafDefteriMi, programDefteriMi } from "../sema/masraf";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../alan/belge/komut";
-import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle, resmiTabloTopluYaz } from "../alan/hukuk/tablolar";
+import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiOneriTopluOnayla, resmiTabloSatirEkle, resmiTabloTopluYaz } from "../alan/hukuk/tablolar";
+import { ofisOnayTopluYaz } from "../alan/hesap/ofisOnayToplu";
+import { avukatOnayiTopluYaz } from "../alan/hukuk/onaylar";
 import { ayarYaz, buroProfiliKaydet, disaAktarildi, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipFoto, ekipPasifYap, ofisTalimatiKaydet, sorumluDegistir, buroDegistir, topluIceAktarildi, uslupOrnegiEkle } from "../alan/ayar/komut";
 import { dosyalariBirlestir } from "../alan/dosya/birlestirKomut";
 import { muvekkilleriBirlestir } from "../alan/muvekkil/birlestirKomut";
@@ -121,6 +123,9 @@ export const KOMUTLAR = {
   hataKaydet,
   // release 2.20, lane K-a (20-K-10, 20-K-13): the bulk commands, in one block
   resmiTabloTopluYaz,
+  resmiOneriTopluOnayla,
+  ofisOnayTopluYaz,
+  avukatOnayiTopluYaz,
 } as const;
 
 type MagazaliKomut<G> = (ctx: Baglam, m: Magaza, g: G & { komutId: string }) => KomutSonuc;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RESMI_TABLOLAR } from "../alan/hukuk/sorgular";
 import type { Getir } from "../google/oauth";
-import { metindenAdaylar, mevcutSatirlar, oranOzetiOku, oneriAnahtari, oneriSatirlari, type OranOnerisi } from "./resmiOran";
+import { metindenAdaylar, mevcutSatirlar, oranOzetiOku, oneriAnahtari, oneriSatirlari, oneriTopluDogrula, type OranOnerisi } from "./resmiOran";
 import type { TabloGorunumu } from "./resmiGirdi";
 
 const tablo = (ad: string, satirlar: TabloGorunumu["satirlar"]): TabloGorunumu => ({ tanim: RESMI_TABLOLAR.find((t) => t.ad === ad)!, durum: "Kayıtlı", satirlar, elle: null, gecmis: [], bozuk: false });
@@ -93,5 +93,31 @@ describe("metindenAdaylar (19-K-05, moved here from the screen)", () => {
     expect(await metindenAdaylar(yanit(200, { x: 1 }), "t")).toBeNull();
     expect(await metindenAdaylar(yanit(200, []), "t")).toEqual([]);
     expect(await metindenAdaylar((async () => { throw new Error("ağ"); }) as unknown as Getir, "t")).toBeNull();
+  });
+});
+
+describe("20-K-13: many proposals checked against one reading of the relay", () => {
+  const gorunum = [tablo("ticari-avans", [{ a: "2026-06-03", goster: "03.06.2026", b: "48,25" }])];
+  const onerilerSunucu = [o("ticari-avans", "2027-01-01", 46.5), o("ticari-avans", "2027-04-01", 45)];
+  const getir = (() => {
+    getirSayisi.n += 1;
+    return Promise.resolve(new Response(JSON.stringify({ acik: true, oneriler: onerilerSunucu, hata: null }), { status: 200 }));
+  }) as unknown as Getir;
+  const getirSayisi = { n: 0 };
+
+  it("one read of the relay; the ones that still stand are valid, the others wait with the reason", async () => {
+    const satirlar = oneriSatirlari([...onerilerSunucu, o("ticari-avans", "2027-07-01", 44)], gorunum, new Set());
+    const r = await oneriTopluDogrula(getir, satirlar);
+    expect(getirSayisi.n).toBe(1);
+    expect(r.gecerli.map((x) => x.girdi.a)).toEqual(["01.01.2027", "01.04.2027"]);
+    expect(r.bekleyen).toHaveLength(1);
+    expect(r.bekleyen[0]?.neden).toContain("Öneri değişti");
+  });
+
+  it("no answer from the relay: nothing is valid, each waits and says why", async () => {
+    const yok = (() => Promise.resolve(new Response("", { status: 503 }))) as unknown as Getir;
+    const r = await oneriTopluDogrula(yok, oneriSatirlari(onerilerSunucu, gorunum, new Set()));
+    expect(r.gecerli).toEqual([]);
+    expect(r.bekleyen).toHaveLength(2);
   });
 });

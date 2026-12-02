@@ -94,7 +94,7 @@ function sayfaTablosu(arac: "bilirkisi" | "asgari", alan: Readonly<Record<string
 /** Runs one calculator of the catalogue on what was typed, reading every table through `okuma` (contract C-tablo). Null for an unknown id. */
 export function hesapYurut(id: string, girdi: HesapGirdisi, okuma: HesapOkumaci, gun: string): YurutSonuc | null {
   okuma.geciciBagla(girdi.gecici ?? {});
-  okuma.tarifeBagla((tablo, alan) => tarifeGunu(id, girdi.alanlar, tablo, gun, alan));
+  okuma.tarifeBagla((tablo, alan) => tarifeGunu(id, girdi.alanlar, tablo, gun, alan, okuma.tarifeOnaylari()));
   const modul = hesapModulu(id);
   if (modul) {
     const g: Girdi = { alanlar: { ...girdi.alanlar }, listeler: { ...(girdi.listeler ?? {}) } };

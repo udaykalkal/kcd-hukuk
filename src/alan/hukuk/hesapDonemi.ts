@@ -31,11 +31,14 @@ export function hesapOkumasi(depo: DosyaDeposu, tablo: string, gun: string, alan
   return { tablo, gun, ...(alan ? { alan } : {}), bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}) };
 }
 
+/** The note's type value that carries the readings (pass it as `tur` of `notEkle`). Empty list: the plain "not" (the 2.19 form, kept for the screens that still use it). */
+export const hesapTuru = (okumalar: readonly HesapOkuma[]): string => (okumalar.length ? HESAP_TUR_ONEKI + JSON.stringify(okumalar) : "not");
+
 /**
- * The note's type value that carries the readings (pass it as `tur` of `notEkle`). A calculation that read no table says so
- * as data: `hesap|[]` (never the plain "not", which would be an old note whose readings are unknown).
+ * The same for release 2.20: a calculation that read no table says so as data, `hesap|[]` (never the plain "not", which is an
+ * old note whose readings are unknown).
  */
-export const hesapTuru = (okumalar: readonly HesapOkuma[]): string => HESAP_TUR_ONEKI + JSON.stringify(okumalar);
+export const kayitTuru = (okumalar: readonly HesapOkuma[]): string => HESAP_TUR_ONEKI + JSON.stringify(okumalar);
 
 /** The note says its calculation read no table (a calculator with nothing to read). Old and plain notes: false. */
 export const hesapOkumasiYokMu = (not: { tur: string }): boolean => not.tur === `${HESAP_TUR_ONEKI}[]`;

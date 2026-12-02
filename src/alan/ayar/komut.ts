@@ -50,7 +50,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (/^hazirlik\./.test(anahtar)) return nesne(d) && Object.keys(d).length <= 60 && Object.values(d).every((v) => Array.isArray(v) && v.length <= 3 && v.every((x) => x === "zaman" || x === "evrak" || x === "is"));
   if (anahtar === "asamaGorevleri") return nesne(d) && Object.values(d).every((v) => Array.isArray(v) && v.every((x) => typeof x === "string"));
   if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
-  if (anahtar === "ofisOnay") return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "" && (v.not === undefined || typeof v.not === "string"));
+  if (ONAY_HARITALARI.includes(anahtar)) return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "" && (v.not === undefined || typeof v.not === "string"));
   if (anahtar === "ofisOnayGecmis") return Array.isArray(d) && d.every((x) => nesne(x) && typeof x.id === "string" && x.id !== "" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string" && (x.not === undefined || typeof x.not === "string"));
   if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
   if (anahtar === "asistanModelleri") return rolleriDogrula(d);
@@ -59,6 +59,9 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "sabahOzeti" || anahtar === "sureHatirlatma" || anahtar === "masrafCanliYaz" || anahtar === "denemeKayitlariGoster") return bool(d);
   return true;
 }
+
+/** Settings that are a map "id → who and when" (an approval): merged with the sheet's, `cikar` takes ids out. The lawyer's confirmations (20-K-13) are two more of them. */
+export const ONAY_HARITALARI: readonly string[] = ["ofisOnay", "hukukiSatirOnayi", "tarifeGunuOnayi"];
 
 const ESIK = 20000;
 /** The lines the office-approval history keeps. */
@@ -110,7 +113,7 @@ export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; dege
     if (g.cikar?.length) d = (d as string[]).filter((x) => !g.cikar?.includes(x));
   }
   // the office approvals: the map is merged with the sheet's (an approval given meanwhile stays), `cikar` takes ids out; the history keeps its last 200 lines
-  if (hedef === "ofisOnay" && nesne(d)) {
+  if (ONAY_HARITALARI.includes(hedef) && nesne(d)) {
     const mevcut = ayarDegeri(ctx, hedef);
     const birlesik: Record<string, unknown> = { ...(nesne(mevcut) ? mevcut : {}), ...d };
     for (const id of g.cikar ?? []) delete birlesik[id];

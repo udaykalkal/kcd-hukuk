@@ -15,6 +15,7 @@ import {
 import { vergiSatirAdi } from "../hukuk/vergiTarifeYili";
 import type { BilirkisiSatiri } from "../hukuk/bilirkisiTarife";
 import { bilirkisiDonemi } from "../hukuk/bilirkisiTarife";
+import { onaylariOku } from "../hukuk/onaylar";
 import { tarifeGunuKurali, type TarifeGunuSonucu } from "../hukuk/tarifeGunu";
 import { TARIFE_DONEMLI, TARIFE_YILLIK } from "../hukuk/tarifeSatiri";
 import { yuzdeAl3, type TabloOkuma } from "./ortak";
@@ -55,6 +56,8 @@ export interface HesapOkumaci extends TabloOkuma {
   geciciBagla(degerler: Readonly<Record<string, string>>): void;
   geciciKullanilan(): string[];
   geciciGecersiz(): string[];
+  /** The tariff-day rows a lawyer has confirmed (stored beside the data of `tarifeGunu.ts`). */
+  tarifeOnaylari(): Record<string, unknown>;
   /** The tariff days the reads actually used (one per table and day), each with its reason and whether a lawyer confirmed the rule. */
   tarifeGunleri(): (TarifeGunuSonucu & { tablo: string })[];
 }
@@ -183,5 +186,6 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
       coz = c;
     },
     tarifeGunleri: () => [...gunler],
+    tarifeOnaylari: () => onaylariOku(depo, "tarife"),
   };
 }

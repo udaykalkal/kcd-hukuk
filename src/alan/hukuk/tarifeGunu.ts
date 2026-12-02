@@ -79,8 +79,9 @@ export function tarifeGunuKurali(tablo: string): TarifeGunuKurali | undefined {
  * The day whose tariff a calculation reads for `tablo` (and `alan`, the value asked): the day the lawyer chose in the form
  * (`alanlar.tarifeGunu`), else the form's own day for that table (`GUN_ALANI`), else the calculation day `bugun`.
  */
-export function tarifeGunu(hesapId: string, girdi: Readonly<Record<string, string>>, tablo: string, bugun: string, alan?: string): TarifeGunuSonucu {
-  const onayli = tarifeGunuKurali(tablo)?.avukatOnayi != null;
+export function tarifeGunu(hesapId: string, girdi: Readonly<Record<string, string>>, tablo: string, bugun: string, alan?: string, onaylar: Readonly<Record<string, unknown>> = {}): TarifeGunuSonucu {
+  // a row is confirmed in the data above or by a lawyer's yes stored beside it (`tarifeGunuOnayi`, 20-K-13)
+  const onayli = tarifeGunuKurali(tablo)?.avukatOnayi != null || onaylar[tablo] !== undefined;
   const elle = (girdi[TARIFE_GUNU_ALANI] ?? "").trim();
   if (ISO.test(elle)) return { gun: elle, neden: "elle seçildi", onayli };
   for (const k of GUN_ALANI[hesapId] ?? []) {

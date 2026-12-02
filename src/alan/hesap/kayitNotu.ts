@@ -1,11 +1,11 @@
-import { hesapTuru, type HesapOkuma } from "../hukuk/hesapDonemi";
+import { kayitTuru, type HesapOkuma } from "../hukuk/hesapDonemi";
 import type { HesapSonucu } from "./sonuc";
 import { hesapKatalogu, type HesapTanimi } from "./sorguKatalog";
 
 /**
  * 20-K-05: the note a saved calculation becomes, in ONE format for all 74 calculators: "<ad> hesabı", "Sonuç: …", one
  * "<etiket> = <değer>" line per typed field, the steps, the basis, the tariff days; and the note's type column
- * (`tur`) carrying what it read (`hesapTuru`: the table, the day, the period that answered; a calculation that read no table
+ * (`tur`) carrying what it read (`kayitTuru`: the table, the day, the period that answered; a calculation that read no table
  * says so as data). Pass `metin` and `tur` to `notEkle`.
  */
 export interface KayitNotu {
@@ -25,7 +25,7 @@ export function hesapNotu(h: HesapTanimi, girdi: Readonly<Record<string, string>
   satirlar.push(...sonuc.adimlar.map((x) => (x.dayanak ? `${x.ne} (${x.dayanak})` : x.ne)));
   const dayanak = [...sonuc.dayanak, ...sonuc.tarifeGunleri];
   if (dayanak.length > 0) satirlar.push(`Dayanak: ${dayanak.join("; ")}`);
-  return { metin: satirlar.join("\n"), tur: hesapTuru(sonuc.okumalar), okumalar: sonuc.okumalar };
+  return { metin: satirlar.join("\n"), tur: kayitTuru(sonuc.okumalar), okumalar: sonuc.okumalar };
 }
 
 /** A calculation read back from its note (all three old formats are this one): the calculator and the typed fields. Null for another kind of note. */
