@@ -10,7 +10,7 @@ export const TUR_AD: Record<DosyaTur, string> = {
 };
 
 /** The Dosyalar list tab that holds each kind: the crumb's second step leads back to it. */
-export const LISTE_SEKME: Record<DosyaTur, Exclude<Sekme, "Müvekkiller">> = {
+export const LISTE_SEKME: Record<DosyaTur, Exclude<Sekme, "Tümü">> = {
   dava: "Davalar",
   icra: "İcra",
   sorusturma: "Soruşturma",

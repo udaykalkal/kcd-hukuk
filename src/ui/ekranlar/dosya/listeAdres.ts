@@ -5,8 +5,10 @@ import { BOS_SUZGEC, SONRAKI_SECENEKLERI, type Gorunum, type Sira, type Suzgec }
  * the same list and a link can be shared, plus the last chosen view per device. The Müvekkiller list keeps its own
  * smaller state the same way (`#muvekkiller?ara=…`). Pure apart from localStorage.
  */
-export const SEKMELER = ["Davalar", "İcra", "Soruşturma", "Arabuluculuk"] as const;
+export const SEKMELER = ["Tümü", "Davalar", "İcra", "Soruşturma", "Arabuluculuk"] as const;
 export type Sekme = (typeof SEKMELER)[number];
+/** The word on the tab: the list names of the four kinds are plural, the tabs say the kind. */
+export const SEKME_AD: Record<Sekme, string> = { Tümü: "Tümü", Davalar: "Dava", İcra: "İcra", Soruşturma: "Soruşturma", Arabuluculuk: "Arabuluculuk" };
 
 export interface ListeDurumu {
   sekme: Sekme;
@@ -69,7 +71,7 @@ function grupYaz(p: URLSearchParams, f: Suzgec): void {
 
 export function adresOku(hash: string): ListeDurumu {
   const p = new URLSearchParams(hash.split("?")[1] ?? "");
-  const sekme = SEKMELER.find((s) => s === p.get("sekme")) ?? "Davalar";
+  const sekme = SEKMELER.find((s) => s === p.get("sekme")) ?? "Tümü";
   const sira = SIRALAR.find((s) => s === p.get("sira")) ?? "sonraki";
   const gor = GORUNUMLER.find((g) => g === p.get("gor"));
   const baz = bosDurum(sekme, sira);
@@ -79,7 +81,7 @@ export function adresOku(hash: string): ListeDurumu {
 /** The hash for a state. Only what differs from the plain list is written, so a plain list is `#dosyalar`. */
 export function adresYaz(d: ListeDurumu): string {
   const p = new URLSearchParams();
-  if (d.sekme !== "Davalar") p.set("sekme", d.sekme);
+  if (d.sekme !== "Tümü") p.set("sekme", d.sekme);
   if (d.f.sorgu) p.set("ara", d.f.sorgu);
   // a view other than "hepsi" is always written so a shared link means the same on another device
   if (!(d.f.gorunum === "hepsi" && gorunumOku() === "hepsi")) p.set("gor", d.f.gorunum);

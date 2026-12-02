@@ -12,7 +12,10 @@ import { degisecekler } from "./topluSecim";
 /** Files saved together: one save carries a limited number of changes, so a long selection goes in groups. */
 const PARTI = 15;
 
-const turu = (sekme: Sekme) => (Object.keys(LISTE_SEKME) as (keyof typeof LISTE_SEKME)[]).find((t) => LISTE_SEKME[t] === sekme) ?? "dava";
+const TURLER = Object.keys(LISTE_SEKME) as (keyof typeof LISTE_SEKME)[];
+const turu = (sekme: Sekme) => TURLER.find((t) => LISTE_SEKME[t] === sekme) ?? "dava";
+/** The statuses a list of this tab can be moved to: on "Tümü" only those every kind of file knows. */
+const durumlar = (sekme: Sekme): readonly string[] => (sekme === "Tümü" ? SECILIR_DURUMLAR.dava.filter((d) => TURLER.every((t) => SECILIR_DURUMLAR[t].includes(d))) : SECILIR_DURUMLAR[turu(sekme)]);
 
 /** "Toplu değiştir" (publish 1.34): one lawyer and/or one status for the listed open files that stay ticked. */
 export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonly Satir[]; sekme: Sekme; onKapat: () => void }) {
@@ -76,7 +79,7 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
         <label className="small" htmlFor="tp-durum">Durum</label>
         <select id="tp-durum" className="select" value={durum} onChange={(e) => setDurum(e.target.value)}>
           <option value="">Değiştirme</option>
-          {SECILIR_DURUMLAR[turu(sekme)].map((d) => <option key={d}>{d}</option>)}
+          {durumlar(sekme).map((d) => <option key={d}>{d}</option>)}
         </select>
         <label className="small">
           <input type="checkbox" checked={hepsi} onChange={() => setSecili(new Set(hepsi ? [] : liste.map((r) => r.kayit as string)))} /> Tümünü seç ({secili.size} / {liste.length})

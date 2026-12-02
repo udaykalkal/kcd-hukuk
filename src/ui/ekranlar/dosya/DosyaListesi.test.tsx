@@ -41,48 +41,49 @@ function ac(o: OfisIzgara | null = okuma) {
 
 const filtreAc = () => fireEvent.click(screen.getByRole("button", { name: /^Filtre/ }));
 /** The row's link: the kayıt no is no longer printed on the row, the address carries it. */
-const satirDe = (no: string) => document.querySelector(`a[href="#dosyalar?k=${no}"]`) as HTMLElement | null;
-const satirlar = () => Array.from(document.querySelectorAll<HTMLAnchorElement>("a.ls-ana")).map((a) => a.getAttribute("href")?.split("=")[1]);
+const satirDe = (no: string) => (document.querySelector(`a[href="#dosyalar?k=${no}"]`)?.closest("tr") ?? document.querySelector(`a[href="#dosyalar?k=${no}"]`)) as HTMLElement | null;
+const satirlar = () => Array.from(document.querySelectorAll<HTMLAnchorElement>("a.tablo-baglanti")).map((a) => a.getAttribute("href")?.split("=")[1]);
 const kartlar = () => Array.from(document.querySelectorAll(".dd-kartlar > *"));
 const sekme = (ad: RegExp) => screen.getByRole("tab", { name: ad });
 
 describe("DosyaListesi", () => {
-  it("a case row is 'Client – Other side' over court · esas · subject, with the next thing and the kayıt no at the right", () => {
+  it("a case row is the file's name over court · esas · subject, with the kind, the stage, the next thing and the sorumlu in their own columns", () => {
     ac();
     const satir = satirDe("D-0001") as HTMLElement;
     expect(within(satir).getByText("Kurgu – Örnek")).toBeTruthy();
-    const alt = satir.querySelector(".ls-a")?.textContent ?? "";
+    const alt = satir.querySelector(".iki-satir-alt")?.textContent ?? "";
     expect(alt).toContain("Ankara 3. Asliye Hukuk");
     expect(alt).toContain("2026/11 E.");
     expect(alt).toContain("Alacak");
-    // no kayıt no on the row (it lives in the record and in search); the sorumlu is the small round picture (initials here), not a pill
+    // no kayıt no on the row (it lives in the record and in search); the sorumlu is the round picture and the name
     expect(satir.textContent).not.toContain("D-0001");
-    expect(satir.querySelector(".kapsul.t-tas")).toBeNull();
     expect(satir.querySelector(".avt")?.getAttribute("title")).toBe("Ayşe Yılmaz");
-    // Derdest is the ordinary state: no pill for it
+    expect(within(satir).getAllByText("Ayşe Yılmaz").length).toBeGreaterThan(0);
+    // the type is a tinted tile and the word "Dava"
+    expect(satir.querySelector(".kutucuk.tn-blue")).toBeTruthy();
+    expect(within(satir).getAllByText("Dava").length).toBeGreaterThan(0);
+    // Derdest is the ordinary state: nothing says it
     expect(within(satir).queryByText("Derdest")).toBeNull();
-    const oge = within(satir).getByText("25 Kas 10:30");
-    expect(oge.className).toContain("kapsul");
-    expect(oge.className).toContain("t-deniz");
-    // point 9: the state is the capsule alone; no row has a rail
-    expect(satir.closest("li")?.className).toContain("ls-serit-yok");
-    expect(within(satirDe("D-0002") as HTMLElement).getByText("Karar").className).toContain("t-yaprak");
-    expect(satirDe("D-0002")?.closest("li")?.className).toContain("ls-serit-yok");
+    // the next thing: date and time, the kind under it
+    expect(within(satir).getAllByText("25 Kas 10:30").length).toBeGreaterThan(0);
+    expect(within(satir).getAllByText("Duruşma").length).toBeGreaterThan(0);
+    // the calm rule: a decided file's stage is a blue (running) pill, a closed one's is green
+    expect((within(satirDe("D-0002") as HTMLElement).getAllByText("Karar")[0] as HTMLElement).closest(".rozet")?.className).toContain("tn-blue");
     // a real link: the browser follows it (jsdom does not navigate), so Back and "open in new tab" work
-    expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
+    expect(document.querySelector('a[href="#dosyalar?k=D-0001"]')?.textContent).toBe("Kurgu – Örnek");
   });
 
-  it("at 15:00 a 10:35 hearing of today reads 'Sonuç bekleniyor' with 'bugün 10:35' under it, in the warn tone", () => {
+  it("at 15:00 a 10:35 hearing of today reads 'Sonuç bekliyor' in orange with 'bugün 10:35 duruşması' under it, pinned under 'Dikkat bekleyen'", () => {
     const o: OfisIzgara = { ...okuma, davalar: [DAVA_BASLIK, ["D-0001", "Kurgu Ltd", "Derdest", "Ayşe Yılmaz", "Ankara 3. Asliye Hukuk", "2026/11", "Örnek AŞ", "23.11.2026 10:35", "Alacak", "KCD"]] };
     const t = sahteOturum();
     render(<OturumSaglayici oturum={t.oturum}><DosyaListesi okuma={o} simdi={new Date("2026-11-23T12:00:00Z")} /></OturumSaglayici>);
     const satir = satirDe("D-0001") as HTMLElement;
-    const kapsul = within(satir).getByText(/^Sonuç bekleniyor/);
-    expect(kapsul.className).toContain("t-kum");
-    expect(kapsul.textContent).toBe("Sonuç bekleniyor");
-    expect(satir.querySelector(".ls-a")?.textContent).toMatch(/^Duruşma bugün 10:35/);
-    // never shown as an upcoming hearing: one capsule, and it is the waiting one
-    expect(satir.querySelectorAll(".kapsul")).toHaveLength(1);
+    const hucre = within(satir).getAllByText("Sonuç bekliyor")[0] as HTMLElement;
+    expect(hucre.className).toContain("tarih-warn");
+    expect(satir.querySelector(".tarih-hucre-alt")?.textContent).toBe("bugün 10:35 duruşması");
+    expect(screen.getByText("Dikkat bekleyen")).toBeTruthy();
+    // never shown as an upcoming hearing
+    expect(within(satir).queryByText(/^Duruşma$/)).toBeNull();
   });
 
   it("names, courts and parties typed in capitals are shown by the naming rule; the several parties are one short title", () => {
@@ -91,14 +92,14 @@ describe("DosyaListesi", () => {
     render(<OturumSaglayici oturum={t.oturum}><DosyaListesi okuma={o} simdi={new Date("2026-11-23T07:00:00Z")} /></OturumSaglayici>);
     const satir = satirDe("D-0001") as HTMLElement;
     expect(within(satir).getByText("Taş Kasap Et ve Et Ürünleri – Kocabaş ve diğ. (4)")).toBeTruthy();
-    expect(satir.querySelector(".ls-a")?.textContent).toContain("İstanbul 23. İş");
+    expect(satir.querySelector(".iki-satir-alt")?.textContent).toContain("İstanbul 23. İş");
   });
 
   it("a hearing of an earlier day also waits for its result, with its date under it", () => {
     const eski: OfisIzgara = { ...okuma, davalar: [DAVA_BASLIK, ["D-0009", "Eski Ltd", "Derdest", "", "", "", "", "10.11.2026 09:00", "", "KCD"]] };
     ac(eski);
-    expect(screen.getByText("Sonuç bekleniyor").className).toContain("kapsul");
-    expect(document.querySelector(".ls-a")?.textContent).toMatch(/^Duruşma 10 Kas/);
+    expect((screen.getAllByText("Sonuç bekliyor")[0] as HTMLElement).className).toContain("tarih-warn");
+    expect(document.querySelector(".tarih-hucre-alt")?.textContent).toMatch(/^10 Kas duruşması/);
   });
 
   it("the search box finds a case by kayıt no and by court", () => {
@@ -180,7 +181,7 @@ describe("DosyaListesi", () => {
     expect(screen.queryByRole("button", { name: "Tümünü temizle" })).toBeNull();
     fireEvent.click(screen.getByLabelText("Ayşe Yılmaz"));
     expect(screen.getByRole("button", { name: "Filtre · 2" })).toBeTruthy();
-    expect(screen.getByText("Sorumlu: Ayşe Yılmaz")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Etkin süzgeçler" })).getByText("Sorumlu: Ayşe Yılmaz")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tümünü temizle" }));
     expect(screen.getByText("3 dosya")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("KCD"));
@@ -292,12 +293,13 @@ describe("DosyaListesi", () => {
 
   it("tab labels carry their counts, and changing tab clears the filters", () => {
     ac();
-    expect(sekme(/Davalar/).textContent).toBe("Davalar 3");
+    expect(sekme(/^Tümü/).textContent).toBe("Tümü3");
+    expect(sekme(/^Dava/).textContent).toBe("Dava3");
     expect(screen.queryByRole("tab", { name: /Müvekkiller/ })).toBeNull();
-    expect(sekme(/İcra/).textContent).toBe("İcra 0");
+    expect(sekme(/İcra/).textContent).toBe("İcra0");
     fireEvent.change(screen.getByLabelText("Hızlı filtre"), { target: { value: "D-0002" } });
     fireEvent.click(sekme(/İcra/));
-    fireEvent.click(sekme(/Davalar/));
+    fireEvent.click(sekme(/^Dava/));
     expect((screen.getByLabelText("Hızlı filtre") as HTMLInputElement).value).toBe("");
   });
 });

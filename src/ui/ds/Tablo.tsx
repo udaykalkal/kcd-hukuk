@@ -181,6 +181,8 @@ export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif, satir
                     role="separator"
                     aria-orientation="vertical"
                     aria-label={`${s.baslik} sütun genişliği`}
+                    aria-valuenow={durum.genislik[s.id] ?? 0}
+                    aria-valuemin={0}
                     tabIndex={0}
                     className="col-resize"
                     onPointerDown={(e) => bas(e, s.id)}
