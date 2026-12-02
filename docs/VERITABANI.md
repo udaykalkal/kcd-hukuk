@@ -6,7 +6,8 @@ How the records are stored today. Section numbers are cited by comments in the c
 
 1. The record's number (`D-0118`, `M-0042`) is its identity. It is never changed and never given twice.
 2. Money is whole kuruş inside the program; a date has one form on screen (GG.AA.YYYY).
-3. Nothing is deleted. A removed record is archived (SİLİNENLER); a table, tab, row or column is never removed.
+3. Nothing of the office's is deleted. A removed record is archived (SİLİNENLER); a table, tab, row or column is never removed. The one
+   delete the database door has (`parcaSil`) removes only old numbered versions of a tab's parts, which are internal copies (§2).
 4. A write is all or nothing and is refused when somebody else changed the cells in between.
 5. Every write leaves one history line.
 6. The program's record is the truth; calendar entries are made equal to it.
@@ -21,14 +22,14 @@ only with `KCD_DB_CANLI=1`. The code still knows the name `deneme`, which the te
 | Path | What |
 |---|---|
 | `tablo/<file>~<tab id>~<part>` | rows of one tab, up to 250 rows (at most 900,000 bytes) per document, as JSON text |
-| `tablo/<file>~<tab id>~v<n>~<part>` | the same part under a second naming that carries a version. **Read only in 2.17**: the reader understands it, nothing writes it yet. A tab reads it only when the pointer below names version `n` for that tab; parts of any other version are ignored; a part missing from the pointed version is an error, never a half table |
+| `tablo/<file>~<tab id>~v<n>~<part>` | the same part under the naming that carries a version `n` (a whole number from 1). **Written** only by a write too big for one commit (a restore, a bulk import, anything over 400 writes or 9 MB): all parts of the tab are created under the tab's next number, never over an existing document. A tab reads this naming only when the pointer below names version `n` for that tab; parts of any other version are ignored; a part missing from the pointed version is an error (`tablo_bozuk`), never a half table. After the pointer has moved, the versions of that tab other than the new one and the one just replaced are removed (the one delete path, below) |
 | `tabloDosya/<file>` | the table file: name, locale, metadata, its tabs with sizes and dressing |
 | `tabloDurum/surum` | a counter that goes up with every write |
-| `tabloDurum/surum` field `parcaSurumu` | the pointer of the versioned parts: a JSON text `{"<file>~<tab id>": n}` naming the current version per tab. Absent today; **read only in 2.17**. A pointer that cannot be understood stops the read (`tablo_bozuk`) instead of being guessed at |
+| `tabloDurum/surum` field `parcaSurumu` | the pointer of the versioned parts: a JSON text `{"<file>~<tab id>": n}` naming the current version per tab. Absent until the first big write. It moves **last**, in the same commit as the counter, so a write that stops earlier leaves the old version whole. A pointer that cannot be understood stops the read (`tablo_bozuk`) instead of being guessed at. The first time a tab that still has today's names gets a pointer, its old parts are overwritten with the empty mark `{ bos: true }` in the same commit (never deleted) |
 | `tabloDurum/bakim` | the maintenance switch |
 | `tabloDurum/yedek` | what is known about backups, restores and downloads |
 | `tabloDurum/acilan` | `{ json }`: the ids of the workbooks the relay opened itself (the new year's expense ledger, `masraf-<year>-<12 hex>`) with year, who and when. Only the route `masraf-defteri-ac` writes it, in the same commit that registers the ledger in the settings file; the allow-list of workbooks (`KCD_TABLOLAR`) accepts these ids besides the configured ones; the backup and the restore count them in |
-| `ekipFoto/<id>` | `{ foto }`: one team photo in its own record, as a small jpeg, png or webp data URL (at most 45,000 characters); `<id>` is 8 to 40 letters, digits, `-`, `_`. A team row's photo cell then holds `foto:<id>`. **Read only in 2.17**: `GET /aktarici/foto/<id>` serves it, the backup carries it and the restore writes it back; nothing creates one yet (a cell may still hold the picture itself) |
+| `ekipFoto/<id>` | `{ foto }`: one team photo in its own record, as a small jpeg, png or webp data URL (at most 45,000 characters). `<id>` is `f` and the first 30 hex characters of the SHA-256 of the data URL (the relay makes it; the same picture always has the same id; ids of 8 to 40 letters, digits, `-`, `_` are read). A team row's photo cell then holds `foto:<id>`. Created by the relay when a picture is saved and by the administrator's move (`docs/MIMARI.md` §8); never overwritten, never removed (a replaced photo leaves its old record unreferenced); `GET /aktarici/foto/<id>` serves it, the backup carries it and the restore writes it back. While one team cell still holds an inline picture a cell may be long; after the last one is moved a team cell longer than 400 characters is refused |
 | `gecmis/<id>` | one line per write: who, when, which file and tabs, which action, how many cells. No cell values |
 | `kota/<day>` | the day's write count |
 | `dosyalar`, `muvekkiller`, … | typed collections left by the trial import, which was removed on 28.11.2026. **No code reads or writes them** and they are not in the backup. They stay until the owner has them deleted |
@@ -52,6 +53,12 @@ same write (`docs/MIMARI.md` §6); no existing row is rewritten. Until then the 
 Files that hold records have a SİLİNENLER tab. The columns of every tab are described in `src/sema/`; the source
 contracts are in `docs/sozlesme/`.
 
+**The one delete path.** `parcaSil` (`veritabani.mjs`) removes documents named `ortam/<env>/tablo/<file>~<tab id>~v<n>~<part>` and nothing
+else: it checks every name against that shape before anything leaves and refuses the whole call otherwise (`silme_yasak`). It never
+removes today's part names, a workbook document, a record, a photo, a history line or anything outside `tablo`, and it never touches
+Drive. It counts against the day's write ceiling like a write. Every other request that would remove rows, columns or tabs is still
+refused.
+
 ### The office settings file
 
 Called "connection file" (`baglanti`) in the code; the relay names it with `KCD_BAGLANTI`.
@@ -64,9 +71,21 @@ Called "connection file" (`baglanti`) in the code; the relay names it with `KCD_
 | TABLOLAR, SEKMELER | which file and tab is which kind | nobody |
 | TAKVİMLER | calendars per office | yönetici: the TAKVİM ID and YAZMA cells of existing rows (`docs/BAKIM.md` §8) |
 | NUMARALAR | highest number given per series | the numbering call |
-| AYARLAR | settings, one key per row, JSON values | any member |
+| AYARLAR | settings, one key per row, JSON values (see below for `asistanModelleri`) | any member; `asistanModelleri` only a yönetici |
 | EKİP | people, e-mail, role, active, photo | yönetici (a member writes only the photo cell of their own row) |
 | ETKİN | which installation was last seen; left from the earlier layout | nobody |
+
+**`asistanModelleri` (the model roles).** The AYARLAR row of that key holds a JSON text `{ "roller": [ { "id", "ad", "varsayilanEfor", "adaylar": [ { "saglayici", "model", "ucretli" } ] } ] }`:
+up to 12 roles of up to 8 candidates; `id` is `[A-Za-z0-9_-]{1,40}`; `varsayilanEfor` is `low`, `medium`, `high` or `ise_gore`; `ucretli` is
+`true` unless it says `false`. Only a yönetici writes it. The older form `{ "hizli": { "anahtar", "model" }, "ayrintili": { … } }` is read
+as two roles and is not rewritten by the program until the office saves the roles (`docs/MIMARI.md` §13.2).
+
+**A saved calculation's period.** A calculation saved as a note (NOTLAR) can carry, in the note's type column (`tur`), the text
+`hesap|<json>` instead of the plain `not`: the JSON is a list of `{ "tablo", "gun", "alan"?, "bas", "bit"? }`, one per dated table the
+calculation read (`gun`: the day asked, `bas` and `bit`: the row's period, all `YYYY-MM-DD`). It lets the program tell later that the
+table's period for that day has been replaced (`hesapDonemiEskidiMi`, `src/alan/hukuk/hesapDonemi.ts`). No column was added and no
+record rewritten; an old note keeps its plain type and reads as "unknown", never as stale. The note history shows such a note as "Hesap".
+In this branch no screen writes this form yet.
 
 ## 3. The write path
 
@@ -78,7 +97,8 @@ Called "connection file" (`baglanti`) in the code; the relay names it with `KCD_
    count and the version counter, bound to the version it read. If another write got in first, it tries once more and
    then answers `yeniden_dene`.
 
-Cells that are no longer needed after a restore or import are marked empty; documents are not deleted.
+Cells that are no longer needed after a restore or import are marked empty. Only the old versions of a tab's parts left by a big write
+are removed, by the one path described in §2.
 
 Reading: `ofis` returns every tab of the asked files in one answer.
 

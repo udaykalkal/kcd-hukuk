@@ -62,7 +62,7 @@ in its own step (`arama`), which must pass before the build.
 
 ### 2a. Before publishing release 2.19
 
-Release 2.19 changes how big writes are stored (`docs/MIMARI §8`). Immediately before the publish: (1) write down the revision that is
+Release 2.19 changes how big writes are stored (`docs/MIMARI.md` §8). Immediately before the publish: (1) write down the revision that is
 live; (2) take a backup (Ayarlar › Veri ve bakım › Yedekleme › **Şimdi yedekle**) and wait until it shows *doğrulandı* (§4,
 "Proof"); a backup that shows *başarısız* or *doğrulanamadı* is not enough; (3) note the backup's file name in the publish
 record. Only then publish. The owner's word for the publish is still needed (§2).
