@@ -384,5 +384,6 @@ export function zorunluAlanMetni(alanlar: readonly string[]): string {
 export function reddedilenMetni(kod: HataKodu, alanlar: readonly string[] | undefined, p: Record<string, string> = {}): string {
   if (kod === "zorunlu_alan") return zorunluAlanMetni(alanlar ?? []);
   const etiketler = (alanlar ?? []).flatMap((a) => alanEtiketi(a) ?? []);
-  return hataMetni(kod, { ...(etiketler.length ? { alan: etiketler.join(", ") } : {}), ...p });
+  // 19-SB-06: `{alan}` is a label or "Bu alan", never a raw internal name a caller may have passed beside the names
+  return hataMetni(kod, { ...p, alan: etiketler.length ? etiketler.join(", ") : "Bu alan" });
 }
