@@ -412,3 +412,15 @@ describe("Müvekkil page on a connected session", () => {
     expect(within(p).getByRole("button", { name: "Değiştir" })).toBeTruthy();
   });
 });
+
+describe("19-SA-05: the client page's tabs are the shared Segment", () => {
+  it("one tab row of the shared control (no arrow buttons of the old row), and the arrow keys move the choice", () => {
+    ac("M-0001");
+    const satir = screen.getByRole("tablist", { name: "Müvekkil sekmeleri" });
+    expect(satir.className).toContain("segment");
+    expect(document.querySelector(".sekme-sar, .sekme-ok")).toBeNull();
+    expect(sekme(/^Genel/).getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(satir, { key: "ArrowRight" });
+    expect(sekme(/^Dosyalar/).getAttribute("aria-selected")).toBe("true");
+  });
+});
