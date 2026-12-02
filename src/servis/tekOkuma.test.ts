@@ -28,12 +28,7 @@ const ESKI_YOLLAR: { ad: string; desen: RegExp; izinli: string[] }[] = [
 ];
 
 /** The screens still on the old way. They go in 20-UB-01 / 20-UB-02; this list may only shrink. */
-const BEKLEYEN_EKRANLAR = [
-  "ui/ekranlar/hukuk/GenelHesap.tsx",
-  "ui/ekranlar/hukuk/Hesapla.tsx",
-  "ui/ekranlar/hukuk/HukukSayfa.tsx",
-  "ui/ekranlar/hukuk/ModulSayfasi.tsx",
-];
+const BEKLEYEN_EKRANLAR: string[] = [];
 
 describe("20-K-03: every table read goes one way (tabloDegeri)", () => {
   const hepsi = dosyalar(KOK).map((y) => ({ yol: relative(KOK, y).split("\\").join("/"), metin: readFileSync(y, "utf8") }));
