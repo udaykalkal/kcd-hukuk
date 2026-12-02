@@ -1,3 +1,4 @@
+import { tarifeSatiriCoz } from "../../../alan/hukuk/sorgular";
 import { ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { bilirkisiDonemi } from "../../../servis/hesapla";
 
@@ -27,7 +28,7 @@ const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.$
  * rows) or the "geçerli dd.mm.yyyy–dd.mm.yyyy" the bulk import writes in the history line. Empty when it says nothing.
  */
 function bitisGunu(t: TabloGorunumu): string {
-  const donemler = t.satirlar.flatMap((s) => { const d = bilirkisiDonemi(s.a) ?? ucretDonemi(s.a); return d ? [d.son] : []; });
+  const donemler = t.satirlar.flatMap((s) => { const d = tarifeSatiriCoz(t.tanim.ad, s.a)?.bit ?? bilirkisiDonemi(s.a)?.son ?? ucretDonemi(s.a)?.son; return d ? [d] : []; });
   if (donemler.length) return donemler.reduce((m, x) => (x > m ? x : m), "");
   for (const g of t.gecmis) {
     const m = /geçerli \d{2}\.\d{2}\.\d{4}–(\d{2})\.(\d{2})\.(\d{4})/.exec(g.ne);
@@ -55,6 +56,8 @@ export function yenilemeNotu(t: TabloGorunumu, bugunIso: string): string {
   }
   const yil = bugunIso.slice(0, 4);
   const gun = bugunIso.slice(5, 10);
+  // a dated or yearly row (2.20 key) that reaches into this year is this year's entry, whatever day it was typed
+  if (!sonbahar && bitisGunu(t) >= `${yil}-01-01`) return "";
   if (gun >= "01-15" && son < `${yil}-01-01`) return `${yil} tarifesi henüz girilmedi`;
   if (yariyillik && gun >= "07-15" && son < `${yil}-07-01`) return `Temmuz ${yil} değeri henüz girilmedi`;
   return "";
