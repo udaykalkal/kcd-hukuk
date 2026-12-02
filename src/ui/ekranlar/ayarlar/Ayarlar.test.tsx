@@ -278,7 +278,7 @@ describe("Veri ve bakım: the state of the records", () => {
     await ac();
     git(/Veri ve bakım/);
     const durum = screen.getByRole("region", { name: "Kayıtların durumu" });
-    expect(within(durum).getByRole("status").textContent).toMatch(/^Kayıtlar (az önce |\d+ \S+ önce )?okundu · (her şey yerinde|\d+ kayıtta düzeltme önerisi)$/);
+    expect(within(durum).getByRole("status").textContent).toMatch(/^Kayıtlar (az önce |\d+ \S+ önce )?okundu · (her şey yerinde|\d+ kayıtta gözden geçirilecek bilgi var)$/);
     expect(within(durum).getByRole("button", { name: "Yeniden oku" })).toBeTruthy();
     for (const t of [/Teknik ayrıntılar/, /Okunan kayıtlar/, /gözden geçir/]) expect(screen.queryByText(t)).toBeNull();
   });

@@ -418,7 +418,8 @@ const YOLCULUKLAR = [
         await sayfa.locator(".docwin .yan-dugme").click();
         await panel.getByRole("tab",{name:"Belge",exact:true}).click();
         await panel.getByText("İki belgeyi karşılaştır",{exact:true}).click();
-        const koy = (ad,isim,metin) => panel.getByLabel(ad,{exact:true}).setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
+        // 19-SON-05: the pickers are the program's own drop areas; the browser input sits behind each (id + "-girdi")
+        const koy = (ad,isim,metin) => panel.locator(ad === "Önceki sürüm" ? "#di-eski-girdi" : "#di-yeni-girdi").setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
         await koy("Önceki sürüm","orijinal.txt","1. Bedel 30 gün.\n2. Teslim Ankara.");
         await koy("Yeni sürüm","teklif.txt","2. Teslim Ankara.\n1. Bedel 60 gün.");
         await panel.getByRole("button",{name:"Farkları göster"}).click();
@@ -710,6 +711,30 @@ YOLCULUKLAR.push({
     }
     bekle(acilan >= 3, `yalnız ${acilan} menü açılabildi`);
     bekle(bulgu.length === 0, bulgu.join(" | "));
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
+// 19-SON-01: the phone pass. A file's header buttons carry their names, a row's second line and the Mali tables are not cut
+YOLCULUKLAR.push({
+  ad: "Telefon: dosya başlığı adlı düğmelerle, Mali tabloları ve liste altyazıları kesilmeden",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model");
+    await baglanVeKisi(sayfa);
+    await sayfa.setViewportSize({ width: 390, height: 780 });
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0007"; });
+    await sayfa.locator(".dyh-araclar .yan-dugme").waitFor();
+    const adlar = await sayfa.evaluate(() => [...document.querySelectorAll(".dyh-araclar .yan-dugme, .dyh-araclar .dyh-daha")].map((b) => b.textContent.trim()));
+    bekle(adlar.length === 2 && adlar.every((a) => a.length > 0), `başlıktaki işaret düğmeleri adsız: ${JSON.stringify(adlar)}`);
+    await sayfa.evaluate(() => { location.hash = "#mali"; });
+    await sayfa.getByText("Sorumluya göre").first().waitFor();
+    const tasan = await sayfa.evaluate(() => [...document.querySelectorAll(".mali-tablo")].filter((k) => k.scrollWidth > k.clientWidth + 1).map((k) => k.querySelector("table")?.getAttribute("aria-label")));
+    bekle(tasan.length === 0, `Mali özet: kutudan taşan tablo: ${tasan.join(", ")}`);
+    await sayfa.getByRole("tab", { name: "Gelir" }).click();
+    await sayfa.getByText("En çok ödeyen müvekkiller").first().waitFor();
+    const tasan2 = await sayfa.evaluate(() => [...document.querySelectorAll('.mali-tablo:has(table[aria-label="En çok ödeyen müvekkiller"])')].filter((k) => k.scrollWidth > k.clientWidth + 1).length);
+    bekle(tasan2 === 0, "En çok ödeyen müvekkiller tablosu kutudan taşıyor");
     await baglam.close();
     return sorunlar;
   },

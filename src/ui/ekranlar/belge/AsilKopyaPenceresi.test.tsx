@@ -11,7 +11,7 @@ const udf = zipYap([["content.xml", b('<template><content><![CDATA[Davacı: Eski
 function sec(ad = "dilekce.udf", veri: Uint8Array = udf) {
   const f = new File([veri as BlobPart], ad);
   Object.defineProperty(f, "arrayBuffer", { value: async () => veri.slice().buffer });
-  fireEvent.change(screen.getByLabelText("Asıl belge (Word ya da UDF)"), { target: { files: [f] } });
+  fireEvent.change(document.getElementById("ak-dosya-girdi")!, { target: { files: [f] } });
 }
 const yaz = (eski: string, yeni: string) => {
   fireEvent.change(screen.getByLabelText("1. eski yazı"), { target: { value: eski } });
@@ -47,7 +47,7 @@ describe("Asıl belgeden kopya", () => {
   it("refuses an old Word file", () => {
     render(<AsilKopyaPenceresi onKapat={() => undefined} />);
     sec("eski.doc", b("x"));
-    expect(screen.getByRole("alert").textContent).toContain(".docx");
+    expect(screen.getByRole("alert").textContent).toContain("DOCX");
   });
 });
 

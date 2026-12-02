@@ -39,7 +39,7 @@ function kendimEkle(d: TakvimDegeri, kisa: string): TakvimDegeri {
   return kisa && !d.kisiler.includes(kisa) ? { ...d, kisiler: [kisa, ...d.kisiler] } : d;
 }
 
-export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti, onKapat, ardisik, onArdisik, eksikNeden = "Önce hangi dosya olduğunu seçin." }: { dosya: string; simdi?: Date; ilk?: DurusmaIlk; duzenle?: { kayitNo: string; mod: "tarih" | "alan" }; onTarih?: () => void; /** The sentence shown while no dosya is chosen. */ eksikNeden?: string } & YeniFormOz) {
+export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti, onKapat, eksikNeden = "Önce hangi dosya olduğunu seçin." }: { dosya: string; simdi?: Date; ilk?: DurusmaIlk; duzenle?: { kayitNo: string; mod: "tarih" | "alan" }; onTarih?: () => void; /** The sentence shown while no dosya is chosen. */ eksikNeden?: string } & YeniFormOz) {
   const komut = useKomut();
   const [tarih, setTarih] = useState(ilk?.tarih ?? "");
   const [saat, setSaat] = useState(ilk?.saat ?? "");
@@ -76,12 +76,6 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
     if (!y) return;
     if (redKodu(y)?.kod === OLAGAN_DISI) setSor(true);
     else if (alindi(y)) {
-      // "bir tane daha": the day stays, the hour is asked again
-      if (ardisik) {
-        setSaat("");
-        setSor(false);
-        setOnayla(false);
-      }
       onBitti(formSonucu(y));
     }
   }
@@ -130,7 +124,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
       ) : null}
       {takvimGoster ? <TakvimSecimi tur="durusma" yeni={!duzenle} dosya={dosya} gun={tarih || "x"} sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /> : null}
       {sor ? <label className="small"><input type="checkbox" checked={onayla} onChange={(e) => setOnayla(e.target.checked)} /> Yine de kaydet</label> : null}
-      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı kaydet"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={sor && !onayla ? "Devam etmek için “Yine de kaydet” kutusunu işaretleyin." : duzenle ? "Yeni günü yazın." : eksikNeden} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı kaydet"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={sor && !onayla ? "Devam etmek için “Yine de kaydet” kutusunu işaretleyin." : duzenle ? "Yeni günü yazın." : eksikNeden} onKapat={onKapat} />
     </form>
   );
 }

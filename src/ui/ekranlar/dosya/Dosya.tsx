@@ -1,5 +1,5 @@
 import { DurusmaHazirligi } from "./DurusmaHazirligi";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
 import { dosyaEmsalMetni } from "../../../alan/belge/sorgular";
@@ -66,6 +66,15 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     setSekmeIc(s);
     sekmeYaz(DOSYA_SEKMELERI, s);
   };
+  // an address that arrives while the file is open (back button, a pasted link) changes the tab too
+  useEffect(() => {
+    const dinle = () => {
+      if (!location.hash.startsWith("#dosyalar") || new URLSearchParams(location.hash.split("?")[1] ?? "").get("k") !== no) return;
+      setSekmeIc((sekmeOku(location.hash, DOSYA_SEKMELERI) as Sekme | null) ?? "ozet");
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, [no]);
   // the right panel is the Asistan's; a draft opened from it takes the panel until it is closed
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
@@ -206,7 +215,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           }}>Düzenleyiciyi aç</button>);
   return (<>
     {editorAcik && taslak && <div className="page belge-page dosya-editor">
-      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Dosya sohbetine dön</button><span>{kayit} · {taslak.ad}</span></nav>
+      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Asistana dön</button><span>{kayit} · {taslak.ad}</span></nav>
       <BelgePencere key={taslak.id} taslak={taslak} mode="page" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz agent={{simdi,dosya:{kayitNo:kayit,baslik:konu,klasor:drive}}} onKapat={sohbeteDon} onTaslakAc={editoruAc} {...(sahteIctihat?{ictihat:sahteIctihat}:{})}/>
     </div>}
     <div className="split dosya-split" hidden={editorAcik && !!taslak}>
@@ -365,8 +374,10 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 </Bolum>
               </div>
             ) : null}
-            {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} /> : null}
-            {sekme === "is" && !kapali ? (
+            {sekme === "is" ? (
+              <div className="dy-is-sekme">
+            <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} />
+            {!kapali ? (
               <AsamaGorevleri
                 key={`${kayit}|${asama}`}
                 tur={tur}
@@ -375,6 +386,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 sorumlu={hucre(satir, "sorumlu")}
                 acik={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr"))).map((x) => x.gorev)}
               />
+            ) : null}
+              </div>
             ) : null}
             {sekme === "mali" ? <DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} /> : null}
             {sekme === "gecmis" ? <DosyaGecmis kayitNo={kayit} /> : null}

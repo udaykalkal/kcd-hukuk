@@ -5,7 +5,7 @@
 /* the status capsule stays beside the ⋯ menu on a phone */
 .an-karti .ls:has(.ls-e) .ls-sag { display: inline-flex; }
 /* the chosen model's name is shown in full: it wraps inside its row */
-.ay-model .ls-a { white-space: normal; overflow-wrap: anywhere; }
+.ay-model .ls-a { white-space: normal; overflow-wrap: break-word; }
 .ay-model .ls-sag, .ay-efor .ls-sag { max-width: none; }
 .ay-model .ls-sag .input { width: 220px; max-width: 100%; }
 .ay-yon { color: var(--ink-3); font-size: var(--fs-20); line-height: 1; }

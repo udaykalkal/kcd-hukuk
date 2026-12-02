@@ -4,7 +4,7 @@ import type { BelgeOgesi } from "../../../oturum/oturum";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { Ikon } from "../../app/Ikon";
 import { useKomut, useOturum } from "../../kancalar";
-import { BekleSatiri } from "../../ds";
+import { BekleSatiri, useToast } from "../../ds";
 import { boyutMetni, klasorKimligi, tarihMetni } from "../belge/BelgeSecici";
 import { KararEkle } from "../hukuk/KararEkle";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
@@ -39,7 +39,7 @@ export function DriveListesi({ klasor, dosya, ictihat }: { klasor: string; dosya
   const komut = useKomut();
   const plug = useMemo(() => ictihat ?? (kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, kimlikli]);
   const [eklenecek, setEklenecek] = useState<{ id: string; ad: string } | null>(null);
-  const [bilgi, setBilgi] = useState("");
+  const bildir = useToast();
   const kok = klasor.trim() ? klasorKimligi(klasor) : "";
   const [yigin, setYigin] = useState<string[]>([]);
   const [ogeler, setOgeler] = useState<BelgeOgesi[] | null>(null);
@@ -88,14 +88,13 @@ export function DriveListesi({ klasor, dosya, ictihat }: { klasor: string; dosya
   const sirali = [...(ogeler ?? [])].sort((a, b) => (a.tur === b.tur ? trKarsilastir(a.ad, b.ad) : a.tur === "klasor" ? -1 : 1));
   return (
     <div className="dy-bel">
-      {bilgi ? <p role="status" className="small dy-bel-bos">{bilgi}</p> : null}
       {eklenecek && plug && dosya ? (
         <KararEkle
           plug={plug}
           dosyaNo={dosya}
           baslangicDosya={eklenecek}
           onKapat={() => setEklenecek(null)}
-          onEklendi={(k) => setBilgi(`Karar ofis kararlarına eklendi: ${k}.`)}
+          onEklendi={(k) => bildir({ metin: `Karar ofis kararlarına eklendi: ${k}.`, tur: "tamam" })}
           emsalaEkle={async (kunye) => alindi(await komut.calistir("emsalEkle", { dosya, kunye, not: eklenecek.ad }))}
         />
       ) : null}

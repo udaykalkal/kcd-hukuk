@@ -17,6 +17,7 @@ import { useOturumOpsiyonel } from "../../kancalar";
 import { BelgeSecici, type SeciliBelge } from "./BelgeSecici";
 import { BelgeIsAkisi } from "./BelgeIsAkisi";
 import { driveKaydiTamamla, surumEkle, taslakBul, taslakYaz } from "./taslakDurum";
+import { DosyaAlani } from "../../ds";
 
 export function KorunanBelge({
   taslak: t,
@@ -307,10 +308,10 @@ export function KorunanBelge({
         <p>
           SHA-256 · <code style={{ overflowWrap: "anywhere" }}>{asil.oz}</code>
         </p>
-        <label>
-          Asıl şablonu cihazdan seç
-          <input type="file" accept={"." + asil.tur} onChange={(e) => setYerel(e.target.files?.[0] ?? null)} />
-        </label>
+        <div>
+          <span className="small">Asıl şablonu cihazdan seç</span>
+          <DosyaAlani id="kb-yerel" etiket="Asıl şablon" dosya={yerel} onDegis={setYerel} kabul={"." + asil.tur} />
+        </div>
       </details>
       <p role="status">{mesgul ? "İşlem sürüyor…" : mesaj}</p>
       {red ? <ModelHataKarti kod={red.kod} p={red.p} /> : null}

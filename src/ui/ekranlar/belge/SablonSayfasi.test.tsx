@@ -69,9 +69,9 @@ describe("Şablonlar tab", () => {
     expect(cevap.getByText("20 KB")).toBeTruthy();
     expect(within(satir("İhtarname")).getByText("Google Docs")).toBeTruthy();
     expect(within(satir("Vekalet")).getByText("UDF")).toBeTruthy();
-    const pdf = within(satir("Tarama.pdf"));
+    const pdf = within(satir("Tarama"));
     expect(pdf.getByText("Bu tür şablon olarak kullanılamaz")).toBeTruthy();
-    expect((pdf.getByRole("button", { name: "Bununla yaz: Tarama.pdf" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((pdf.getByRole("button", { name: "Bununla yaz: Tarama" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/4 şablon/)).toBeTruthy();
   });
 
@@ -194,5 +194,23 @@ describe("Ayarlar › Şablon klasörü card", () => {
     expect(screen.queryByRole("button", { name: "Değiştir" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Eşlemeyi kaldır" })).toBeNull();
     expect(screen.getByText("Klasörü yönetici değiştirir.")).toBeTruthy();
+  });
+});
+
+describe("19-SON-03: the Şablonlar list in a lawyer's words", () => {
+  it("names without the file ending, the kind as a chip, and a kind with no template says so with a link to the folder", async () => {
+    const { ciz } = await kur({ esle: "sablonKlasoru01" });
+    ciz(<SablonSayfasi />);
+    await screen.findByText("Cevap dilekçesi");
+    expect(document.body.textContent).not.toMatch(/\.(docx|udf|txt|pdf)\b/i);
+    expect(satir("Cevap dilekçesi").querySelector(".kapsul")?.textContent).toBe("Word");
+    // a kind none of the shown files has (the only text file is taken off the list)
+    fireEvent.click(screen.getByRole("button", { name: "Listeden kaldır: Not" }));
+    await screen.findByRole("button", { name: /^Gizlenenler/ });
+    fireEvent.click(screen.getByRole("radio", { name: "Metin" }));
+    expect(await screen.findByText(/Bu türde şablon yok/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Şablon klasörü" }).getAttribute("href")).toContain("drive.google.com/drive/folders/");
+    fireEvent.click(screen.getByRole("radio", { name: "Hepsi" }));
+    expect(await screen.findByText("Cevap dilekçesi")).toBeTruthy();
   });
 });

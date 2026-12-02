@@ -9,6 +9,7 @@ import { tarihMetni } from "./BelgeSecici";
 import { belgeBaglami } from "./belgeBaglami";
 import { useOfisSablonlari } from "./ofisSablonlari";
 import { korunanTaslakAc } from "./korunanTaslak";
+import { sablonAdi } from "./sablonAdi";
 import { taslakAc, taslakSablondan, taslakYaz } from "./taslakDurum";
 import { TARAF_SECENEKLERI, tarafSorulur, tarafiIsle } from "./taslakTarafi";
 
@@ -76,7 +77,7 @@ function useBelgeTaslagi(dosyaHam: KagitDosya | null, zaman: string, kim: string
       setMesgul(false);
       if (!m.ok) return setHata(hataMetni(m.kod, m.p));
       if (m.deger.kisaltildi) return setHata(hataMetni("sablon_metin_kisa"));
-      const taslak = taslakSablondan(dosya ?? BOS_DOSYA, sablon.ad, sablondanTaslakIcerigi(m.deger.metin, dosya ?? BOS_DOSYA, zaman, baglam.ek), zaman, kim);
+      const taslak = taslakSablondan(dosya ?? BOS_DOSYA, sablonAdi(sablon.dosyaAdi), sablondanTaslakIcerigi(m.deger.metin, dosya ?? BOS_DOSYA, zaman, baglam.ek), zaman, kim);
       return onAc(isaretle(taslak).id);
     }
     if (!tur || eksik) return;
@@ -118,7 +119,7 @@ function BelgeAlanlari({ t, dosyaVar }: { t: Taslagi; dosyaVar: boolean }) {
             <div className="choices two">
               {t.ofisSablonlari.filter(x=>eslesir(x.ad)).map((x) => (
                 <button key={x.id} type="button" className="choice tpl" aria-pressed={t.sablonId === x.id} onClick={() => t.setSablonId(x.id)}>
-                  <span className="grow"><span className="t">{x.ad}</span><span className="s">{[x.tur ? SABLON_TURLERI[x.tur] : "", tarihMetni(x.degisti)].filter(Boolean).join(" · ")}</span></span>
+                  <span className="grow"><span className="t">{sablonAdi(x.dosyaAdi)}</span><span className="s">{[x.tur ? SABLON_TURLERI[x.tur] : "", tarihMetni(x.degisti)].filter(Boolean).join(" · ")}</span></span>
                 </button>
               ))}
             </div>

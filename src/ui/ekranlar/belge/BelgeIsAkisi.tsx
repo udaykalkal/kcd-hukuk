@@ -4,6 +4,7 @@ import { belgeOzu } from "../../../servis/belgeOzu";
 import { EkDosyasi } from "./EkDosyasi";
 import { DosyaIncelemesi } from "./DosyaIncelemesi";
 import { devamTaslagi, surumEkle, taslakBul, taslakYaz } from "./taslakDurum";
+import { DosyaAlani } from "../../ds";
 
 /** External events are recorded by the lawyer with an artifact or receipt reference. */
 export function BelgeIsAkisi({ taslak: t, kim, zaman }: { taslak: Taslak; kim: string; zaman: string }) {
@@ -120,10 +121,10 @@ export function BelgeIsAkisi({ taslak: t, kim, zaman }: { taslak: Taslak; kim: s
             <input className="input" value={not} onChange={(e) => setNot(e.target.value)} />
           </label>
           {kanitGerek && (
-            <label>
-              Kayda bağlanacak nüsha (isteğe bağlı)
-              <input type="file" disabled={bekle} onChange={(e) => setKanit(e.target.files?.[0] ?? null)} />
-            </label>
+            <div>
+              <span className="small">Kayda bağlanacak nüsha (isteğe bağlı)</span>
+              <DosyaAlani id="isa-kanit" etiket="Kayda bağlanacak nüsha" dosya={kanit} onDegis={setKanit} devreDisi={bekle} />
+            </div>
           )}
           {bosluk && siradaki === "Onaylandı" && <p>Açık alanları doldurduktan sonra onaylayabilirsiniz.</p>}
           <button

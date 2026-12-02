@@ -194,3 +194,13 @@ Taken from the screens (`src/ui/`). Use these; do not invent a second word.
 | **Ortak bilgisayar** | a shared computer: nothing is kept on it | — |
 | **Gündem** | the legal agenda from Resmî Gazete | — |
 | **Ofis onayı bekliyor** | a figure the office has not approved yet | — |
+| **Gözden geçirilecek bilgi** | records in the database that the program thinks need a look (Ayarlar › Veri) | "düzeltme önerisi", "öneri" |
+| **Bu bilgisayarda saklanıyor** | a draft not yet saved to Drive is kept on this computer | "Kişisel cihazda şifreli kurtarma" |
+| **Asistana dön** | the way back from the document window opened inside a file | "Dosya sohbetine dön" |
+| **Şablon türü** | the file kind of a template as a chip: **Word**, **UDF**, **Metin**, **Google Docs** | ".udf", ".docx", file endings |
+| **Bu türde şablon yok** | said when the chosen kind has no template, with a link to **Şablon klasörü** | an empty table |
+| **Neden yazın**, **Tutarı yazın**, **Ne yapılacağını yazın** | a required field says what is missing, in words, under itself | "Bu alan boş bırakılamaz. Alan: neden" |
+| **Paragraf kopyalandı**, **Onaylanan değer kaydedildi** | a passing notice: a toast that leaves by itself after a few seconds or on the next page | a line that stays on the page |
+
+### Words that are never on a screen (checked by `src/ui/kelimeler.test.ts`)
+`Agent`, `Dosya asistanı`, `Dosya sohbeti`, `Yapay zekâ`, `Free`, `uno`, `düzeltme önerisi`, `Kişisel cihazda şifreli kurtarma`, `Konu sözcüğü örtüşen`, and (by `dilYasaklari.test.ts`) program talk such as `bu okumada`, `yazma kapalı`, `iskelet`, and "satır" for an office record. A template is shown by its name (`sablonAdi`): no file ending, `_` as a space, Turkish capitals (`Işe ıade dava dilekçesı.udf` reads **İşe iade dava dilekçesi**).

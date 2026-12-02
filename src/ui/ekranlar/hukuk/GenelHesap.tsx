@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { type Alan, type HesapTanim } from "../../../servis/hesapIsCeza";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { Bolum, FormKarti, FormSatiri, ParaAlani, TarihAlani } from "../../ds";
+import { Bolum, FormKarti, FormSatiri, ParaAlani, TarihAlani, useToast } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { yenilemeNotu } from "./yenilemeNotu";
@@ -83,7 +83,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
   const [girdi, setGirdi] = useState<Record<string, string>>(() => senaryo.ilk?.girdi ?? aktar?.girdi ?? {});
   const [dokunuldu, setDokunuldu] = useState(() => senaryo.ilk?.dokunuldu ?? aktar !== null);
   const [kayitAcik, setKayitAcik] = useState(false);
-  const [not, setNot] = useState("");
+  const bildir = useToast();
   const gunIso = bugunIsoYap(simdi);
 
   const bordro = tanim.id === "bruttennete" || tanim.id === "nettenbrute";
@@ -112,7 +112,6 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
   }
   function yaz(ad: string, v: string) {
     setKaynaklar(k=>Object.fromEntries(Object.entries(k).filter(([key])=>key!==ad)));
-    setNot("");
     setDokunuldu(true);
     const yılDegisti = ["yil","satis","satisGun"].includes(ad) && v.slice(0,4) !== girdi[ad]?.slice(0,4);
     if (yılDegisti) setKaynaklar(vergiAlanlariniTemizle);
@@ -160,9 +159,9 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
   async function kopyala() {
     try {
       await navigator.clipboard.writeText(metin);
-      setNot("Paragraf kopyalandı.");
+      bildir({ metin: "Paragraf kopyalandı.", tur: "tamam" });
     } catch {
-      setNot("Kopyalanamadı. Metni seçip kopyalayın.");
+      bildir({ metin: "Kopyalanamadı. Metni seçip kopyalayın.", tur: "hata" });
     }
   }
 
@@ -281,7 +280,6 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
                   <HesapRaporu baslik={tanim.ad} metin={metin} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
-                {not ? <p className="small muted" role="status">{not}</p> : null}
               </>
             ) : sonuc.eksikTablo ? (
               <p className="hk-bos" role="status">Bu hesap için {sonuc.eksikTablo} girilmemiş; yönetici Resmî tablolar'a girince burada sonuç görünür.</p>
@@ -304,7 +302,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
             const okumalar: Okuma[] = kidemDonem && !kidemDonem.sonrasi && /^\d{4}-\d{2}-\d{2}$/.test(kidemGun) ? [{ tablo: "kidem-tavani", gun: kidemGun, bas: kidemDonem.donem.bas, ...(kidemDonem.donem.bit ? { bit: kidemDonem.donem.bit } : {}) }] : [];
             const y = await komut.calistir("notEkle", { dosya, metin, tur: hesapTuru(okumalar) });
             const tamam = alindi(y);
-            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
+            if (tamam) bildir({ metin: kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`, tur: kaydedildi(y) ? "tamam" : "bilgi" });
             return tamam;
           }}
         />

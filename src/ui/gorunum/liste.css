@@ -88,3 +88,10 @@
   .rk-kutular { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--s-2); }
   .rk-kutu { padding: 10px 12px; }
 }
+
+/* 19-SON-01: on a phone the three tiles of a row are narrow; their words wrap instead of being cut with an ellipsis */
+@media (max-width: 599px) {
+  .rk-ad, .rk-alt { white-space: normal; overflow: visible; text-overflow: clip; }
+  /* the second line of a list row may take two lines before it is cut: a figure or a court is not cut after four words */
+  .ls-a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+}

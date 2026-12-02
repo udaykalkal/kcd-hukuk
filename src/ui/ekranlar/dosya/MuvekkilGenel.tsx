@@ -98,7 +98,7 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
               {hareket.map((h) => (
                 <ListeSatiri
                   key={h.anahtar}
-                  ton="kum"
+                  ton="tas"
                   baslik={h.metin}
                   alt={[gunMetni(h.iso), h.ne].filter(Boolean).join(" · ")}
                   sag={h.kim ? <KisiAvatar kisi={h.kim} boyut="sm" /> : null}

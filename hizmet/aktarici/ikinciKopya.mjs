@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 
 const META = "http://metadata.google.internal/computeMetadata/v1";
 const DEPO = "https://storage.googleapis.com";
-/** A bucket name as Google allows it (3-63 characters of letters, digits, `-`, `_`, `.`; the long dotted domain form is not used here). */
+/** A bucket name as this program accepts it: 3-63 characters of lower-case letters, digits, `-` and `_`, starting and ending with a letter or digit. Google also allows dots (domain-style names); this pattern does not. */
 export const KOVA_ADI = /^[a-z0-9][a-z0-9_-]{1,61}[a-z0-9]$/;
 /** The name of a backup file ("KCD Yedek 2026-12-01 (deneme).zip"): letters, digits, space, dot, dash, underscore, brackets; never a slash. */
 const NESNE_ADI = /^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,200}$/;

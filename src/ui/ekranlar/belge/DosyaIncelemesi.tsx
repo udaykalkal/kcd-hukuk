@@ -3,6 +3,7 @@ import { maddeFarklari, type Taslak } from "../../../alan/belge/sorgular";
 import { ekOku } from "../../../servis/ekOku";
 import { belgeOzu } from "../../../servis/belgeOzu";
 import { taslakBul, taslakMetinden, taslakYaz } from "./taslakDurum";
+import { DosyaAlani } from "../../ds";
 
 export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zaman: string }) {
   const [eski, setEski] = useState<File | null>(null),
@@ -78,14 +79,14 @@ export function DosyaIncelemesi({ t, kim, zaman }: { t: Taslak; kim: string; zam
         <p className="hint">
           Seçilen dosyaların okunabilen metni karşılaştırılır. Taranmış sayfaları ve görsel ekleri ayrıca inceleyin.
         </p>
-        <label>
-          Önceki sürüm
-          <input type="file" accept=".docx,.udf,.pdf,.txt" onChange={(e) => setEski(e.target.files?.[0] ?? null)} />
-        </label>
-        <label>
-          Yeni sürüm
-          <input type="file" accept=".docx,.udf,.pdf,.txt" onChange={(e) => setYeni(e.target.files?.[0] ?? null)} />
-        </label>
+        <div>
+          <span className="small">Önceki sürüm</span>
+          <DosyaAlani id="di-eski" etiket="Önceki sürüm" dosya={eski} onDegis={setEski} kabul=".docx,.udf,.pdf,.txt" />
+        </div>
+        <div>
+          <span className="small">Yeni sürüm</span>
+          <DosyaAlani id="di-yeni" etiket="Yeni sürüm" dosya={yeni} onDegis={setYeni} kabul=".docx,.udf,.pdf,.txt" />
+        </div>
         <button className="btn" disabled={!eski || !yeni || busy} onClick={() => void karsilastir()}>
           Farkları göster
         </button>

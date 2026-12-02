@@ -6,7 +6,7 @@ import { bugun } from "../../../cekirdek/tarih";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { asilAlanlar, asilKopya, type Degisiklik } from "../../../servis/asilKopya";
-import { Pencere } from "../../ds";
+import { DosyaAlani, Pencere } from "../../ds";
 import { useSorgu } from "../../kancalar";
 import { useOturumOpsiyonel } from "../../kancalar/OturumBaglami";
 
@@ -115,7 +115,7 @@ export function AsilKopyaPenceresi({ onKapat }: { onKapat: () => void }) {
     <Pencere baslik="Asıl belgeden kopya" onKapat={onKapat} disKapatir={false}>
       <form aria-label="Asıl belgeden kopya" onSubmit={(e) => { e.preventDefault(); if (hazir) void indir(); }}>
         <label className="small" htmlFor="ak-dosya">Asıl belge (Word ya da UDF)</label>
-        <input id="ak-dosya" className="input" type="file" accept=".docx,.udf" onChange={(e) => void sec(e.target.files?.[0] ?? null)} />
+        <DosyaAlani id="ak-dosya" etiket="Asıl belge" dosya={dosya} onDegis={(f) => void sec(f)} kabul=".docx,.udf" />
         {dosya && !tur ? <p role="alert" className="small">Yalnız .docx ve .udf dosyaları. Eski .doc dosyasını Word’de bir kez .docx olarak kaydedin.</p> : null}
         {model ? (
           <>

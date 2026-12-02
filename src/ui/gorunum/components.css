@@ -28,7 +28,7 @@
   .btn.ghost:hover { background: var(--hover); color: var(--ink); }
 }
 .btn.danger { background: var(--bad-wash); color: var(--bad); }
-.btn.danger.dolu { background: var(--bad-fill); color: var(--on-fill); font-weight: var(--w-600); }
+.btn.danger.dolu { background: var(--bad-solid); color: var(--on-fill); font-weight: var(--w-600); }
 @media (hover: hover) and (pointer: fine) {
   .btn.danger:hover { background: var(--bad-wash); }
 }
