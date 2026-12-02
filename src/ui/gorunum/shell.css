@@ -144,3 +144,8 @@
 .ust-serit.bakim { background: var(--warn-wash); }
 .ust-serit.hata { background: var(--bad-wash); }
 .ust-serit a { font-weight: 600; text-decoration: underline; }
+
+/* 19-AS-03: the page is never wider than the window: nothing in the shell may push its own edge out (guard journey at 1440, 1680, 2000) */
+.app { max-width: 100%; overflow: hidden; }
+.shell-main > * { min-width: 0; max-width: 100%; }
+.ust-serit { box-sizing: border-box; }
