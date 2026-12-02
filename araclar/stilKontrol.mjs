@@ -16,10 +16,10 @@ const KLASOR = "src/ui/gorunum";
 
 /** Today's exceptions, per style sheet and kind (yukseklik = height, yaricap = radius, yazi = type size). Lower, never raise. */
 export const ISTISNA = {
-  "src/ui/gorunum/asistan.css": { yaricap: 4, yazi: 1, yukseklik: 3 },
+  "src/ui/gorunum/asistan.css": { yaricap: 3, yazi: 1, yukseklik: 3 },
   "src/ui/gorunum/ayarlar.css": { yaricap: 2 },
   "src/ui/gorunum/belge-asistan.css": { yazi: 1 },
-  "src/ui/gorunum/belge.css": { yaricap: 5, yazi: 2, yukseklik: 1 },
+  "src/ui/gorunum/belge.css": { yaricap: 4, yazi: 2, yukseklik: 1 },
   "src/ui/gorunum/dosya.css": { yazi: 1, yukseklik: 1 },
   "src/ui/gorunum/dosya.ekran.css": { yukseklik: 1 },
   "src/ui/gorunum/dosyalar.css": { yaricap: 1 },
