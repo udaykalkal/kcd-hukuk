@@ -94,3 +94,23 @@
 .ok-metin { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex: 1; flex-wrap: wrap; min-width: 0; }
 .ok-alinti { display: block; margin: var(--s-1) 0 0 calc(var(--s-3) + 16px); overflow-wrap: anywhere; }
 .rt-alt { display: flex; gap: var(--s-4); margin: 0; }
+
+/* 20-UB-05: the one table editor (side sheet) */
+.ty-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
+.ty-b { margin: 0; font-size: var(--fs-14); font-weight: var(--w-600); }
+.ty-liste { list-style: none; margin: 0 0 var(--s-6); padding: 0; }
+.ty-satir { padding: var(--s-3) 0; border-top: 1px solid var(--line); display: grid; gap: var(--s-2); min-width: 0; }
+.ty-liste > .ty-satir:first-child { border-top: 0; }
+.ty-satir-ust { display: flex; align-items: baseline; gap: var(--s-3); }
+.ty-satir-ust .ty-ad { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ty-ad { overflow-wrap: anywhere; }
+.ty-duzelt { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.ty-duzelt .input { width: 8rem; }
+.ty-bos { color: var(--ink-2); margin: var(--s-4) 0 var(--s-6); }
+.ty-form { display: grid; gap: var(--s-3); border-top: 1px solid var(--line); padding-top: var(--s-4); margin-top: var(--s-4); }
+.ty-iki { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+@media (max-width: 599px) { .ty-iki { grid-template-columns: 1fr; } }
+.ty-deger { display: flex; align-items: center; gap: var(--s-3); }
+.ty-deger .input { flex: 1; min-width: 0; }
+.ty-onizleme { margin: 0; color: var(--ink-2); }
+.ty-alt { margin: var(--s-4) 0 0; }
