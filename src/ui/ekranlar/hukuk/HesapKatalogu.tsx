@@ -5,8 +5,8 @@ import { ListeKarti, ListeSatiri } from "../../ds";
 import { OnayIsareti } from "./OnayIsareti";
 import { RakamlariGuncelle } from "./RakamlariGuncelle";
 
-/** The packages open on a page of their own once the result ledger draws them (20-UB-02); until then they are not offered. */
-export const PAKETLER_ACIK = false;
+/** The three packages open on the same page as the calculators (their parts are sections of one ledger). */
+export const PAKETLER_ACIK = true;
 
 /** The fields of law in the order a lawyer's day uses them; the packages come first (they are whole claims). */
 export const KATALOG_GRUPLARI = ["Paketler", "Usul ve genel", "İcra ve iflas", "İş hukuku", "Ceza", "Aile ve miras", "Kira ve taşınmaz", "Tazminat", "Ticaret", "Vergi ve idare"] as const;

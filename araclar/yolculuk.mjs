@@ -2,7 +2,7 @@
 // WebKit and Chromium one after the other. Never two browser suites at once. Run after `vite build --mode sahte --outDir dist-sahte`.
 import { availableParallelism } from "node:os";
 import { createServer } from "node:http";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -825,6 +825,57 @@ YOLCULUKLAR.push({
       }
     }
     await baglam.close();
+    return sorunlar;
+  },
+});
+
+// 2.20-UB: every calculator of the catalogue (74) and the three packages is opened from a file, the way the file's menu opens it: no error,
+// the one way back to the file, the form, and, with the golden's inputs handed in as "Yeni oranla karşılaştır" hands them, the ledger
+// shows a main figure (a calculator that needs an office table, which the made-up office does not hold, says which table instead).
+const HESAP_PAKET_ORNEK = {
+  "iscilik-paketi": { ciplak: "30.000,00", giris: "2020-02-03", cikis: "2026-03-02", kidemIste: "evet", ihbarIste: "evet", harcIste: "evet", harcTuru: "pesin", giderIste: "evet", taraf: "2", vekaletIste: "evet" },
+  "icra-paketi": { ana: "250.000,00", tur: "yasal", faizBas: "2025-01-10", takip: "2025-03-03", hesap: "2026-03-20", evre: "once" },
+  "kira-paketi": { mevcut: "20.000,00", yenileme: "2026-03-20", donemBasi: "2026-03-20", davaTarihi: "2026-04-01", artisSarti: "yok", kesinlesme: "2026-10-01", sonAy: "2026-12-01", faizBitis: "2026-11-23", vadeli: "hayir", faiz: "yasal" },
+};
+YOLCULUKLAR.push({
+  ad: "Hesapla: 74 hesap ve 3 paket dosyadan açılır; yol, form ve ana tutar (ya da hangi tablo eksik) görünür",
+  async calis(tarayici, adres) {
+    const altin = join(KOK, "..", "src", "alan", "hesap", "altin");
+    const idler = readdirSync(altin).filter((d) => d.endsWith(".json")).map((d) => d.slice(0, -5)).sort();
+    bekle(idler.length === 74, `altın dosyalar 74 olmalı: ${idler.length}`);
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+    await baglanVeKisi(sayfa);
+    const hatalar = [];
+    const tum = [...idler.map((id) => ({ id, ...(() => { const a = JSON.parse(readFileSync(join(altin, `${id}.json`), "utf8")); const g = a.girdi ?? {}; return g.alanlar ? { girdi: g.alanlar, listeler: g.listeler ?? {} } : { girdi: g, listeler: {} }; })() })), ...Object.entries(HESAP_PAKET_ORNEK).map(([id, girdi]) => ({ id, girdi, listeler: {} }))];
+    const icraTuru = new Set(["faiz-kismi", "kamu-gecikme", "icra-dosya", "icra-vekalet", "tahsil-harci", "nafaka-kira", "ihale", "sira-cetveli", "icra-paketi"]);
+    for (const { id, girdi, listeler } of tum) {
+      const no = icraTuru.has(id) ? "İ-0002" : "D-0007";
+      try {
+        await sayfa.evaluate(([i, g, l, n]) => {
+          sessionStorage.setItem("kcd2:hesapAktar", JSON.stringify({ id: i, girdi: g, eskiSonuc: "", listeler: l }));
+          location.hash = `#hukuk?s=hesap&modul=${i}&dosya=${encodeURIComponent(n)}`;
+        }, [id, girdi, listeler, no]);
+        const bolum = sayfa.locator("section.hk-sayfa").first();
+        await bolum.waitFor();
+        await sayfa.locator(`section.hk-sayfa .hc`).first().waitFor({ timeout: 8000 });
+        const o = await sayfa.evaluate((n) => {
+          const b = document.querySelector("section.hk-sayfa");
+          const geri = [...b.querySelectorAll("a")].filter((a) => a.textContent.includes(n)).length;
+          const form = b.querySelectorAll("input, select, textarea").length;
+          const buyuk = b.querySelector(".hc-buyuk")?.textContent ?? "";
+          const red = b.querySelector(".hc-red")?.textContent ?? "";
+          return { geri, form, buyuk, red, tablo: b.querySelectorAll(".hk-tablo-eksik").length, hata: b.querySelectorAll("[role=alert]").length, iki: [...b.querySelectorAll("button")].filter((x) => x.textContent === "← Hesaplamalar").length };
+        }, no);
+        if (o.geri !== 1) throw new Error(`dosyaya dönüş ${o.geri} kez`);
+        if (o.iki) throw new Error("iki geri düğmesi");
+        if (o.form < 1) throw new Error("form yok");
+        if (!o.buyuk && !o.tablo && !/girilmedi/.test(o.red)) throw new Error(`ana tutar yok, red: ${o.red}`);
+      } catch (e) {
+        hatalar.push(`${id}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
+      }
+    }
+    await baglam.close();
+    if (hatalar.length) throw new Error(`${hatalar.length} / 77: ${hatalar.join(" | ")}`);
     return sorunlar;
   },
 });

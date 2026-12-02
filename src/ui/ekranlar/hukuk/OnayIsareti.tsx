@@ -1,5 +1,6 @@
 import { gunMetni } from "../../../cekirdek/tarih";
-import { ofisOnayOku, onaylandiMi } from "../../../servis/ofisOnay";
+import { ofisOnayOku } from "../../../servis/ofisOnay";
+import { eskiOnayNedeni, onaylandiMi } from "../../../servis/hesapSonuc";
 import { Kapsul } from "../../ds";
 import { useOturumOpsiyonel } from "../../kancalar";
 
@@ -12,7 +13,7 @@ import { useOturumOpsiyonel } from "../../kancalar";
 export function OnayIsareti({ id, baslik, sadeceBekleyen = false }: { id: string; baslik?: string; sadeceBekleyen?: boolean }) {
   const o = useOturumOpsiyonel();
   const harita = ofisOnayOku(o?.magaza ?? null).harita;
-  if (!onaylandiMi(harita, id)) return <Kapsul ton="kum" baslik={harita[id] ? "Hesap değişti; önceki onay artık geçerli değil" : baslik}>Ofis onayı bekliyor</Kapsul>;
+  if (!onaylandiMi(harita, id)) return <Kapsul ton="kum" baslik={eskiOnayNedeni(harita, id) ?? baslik}>Ofis onayı bekliyor</Kapsul>;
   if (sadeceBekleyen) return null;
   return <span className="small muted">Ofis onayladı · {gunMetni(harita[id]?.zaman ?? "")}</span>;
 }

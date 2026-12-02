@@ -28,6 +28,7 @@ const DOSYA: Record<Tur, string> = { icra: "İ-0901", dava: "D-0901", sorusturma
 /** The kind of file each calculator is used on (the file's own menu offers the same pairs). */
 function dosyaTuru(id: string, grup: string): Tur {
   if (id === "arabuluculuk-dilimli") return "arabuluculuk";
+  if (id === "icra-paketi") return "icra";
   if (grup === "Ceza") return "sorusturma";
   if (grup === "İcra ve iflas" || id === "faiz-kismi" || id === "kamu-gecikme") return "icra";
   return "dava";
@@ -66,13 +67,15 @@ describe("20-UB-01: all 74 calculators, opened from a file", () => {
   it("each opens with no error, the way back to its file in the header once, and its form", async () => {
     const konsol = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const t = await hazir();
-    const liste = hesapKatalogu().filter((h) => !h.paket);
+    const tum = hesapKatalogu();
+    const liste = tum.filter((h) => !h.paket);
     expect(liste.length).toBe(74);
+    expect(tum.filter((h) => h.paket).length).toBe(3);
     location.hash = `#hukuk?s=hesap&modul=${liste[0]?.id}&dosya=${encodeURIComponent(DOSYA[dosyaTuru(liste[0]?.id ?? "", liste[0]?.grup ?? "")])}`;
     render(<OturumSaglayici oturum={t.oturum}><Kabuk simdi={new Date("2026-11-23T07:00:00Z")} /></OturumSaglayici>);
     const acilan: string[] = [];
     const hatalar: string[] = [];
-    for (const h of liste) {
+    for (const h of tum) {
       const no = DOSYA[dosyaTuru(h.id, h.grup)];
       location.hash = `#hukuk?s=hesap&modul=${h.id}&dosya=${encodeURIComponent(no)}`;
       fireEvent(window, new HashChangeEvent("hashchange"));
@@ -88,9 +91,9 @@ describe("20-UB-01: all 74 calculators, opened from a file", () => {
         hatalar.push(`${h.id}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
       }
     }
-    if (process.env.HESAP_YOLCULUK_CIKTI) writeFileSync(process.env.HESAP_YOLCULUK_CIKTI, JSON.stringify({ n: acilan.length, toplam: 74, eksik: liste.map((h) => h.id).filter((i) => !acilan.includes(i)) }));
+    if (process.env.HESAP_YOLCULUK_CIKTI) writeFileSync(process.env.HESAP_YOLCULUK_CIKTI, JSON.stringify({ n: acilan.filter((i) => liste.some((h) => h.id === i)).length, toplam: 74, eksik: liste.map((h) => h.id).filter((i) => !acilan.includes(i)), paket: { n: acilan.filter((i) => !liste.some((h) => h.id === i)).length, toplam: 3, eksik: tum.filter((h) => h.paket).map((h) => h.id).filter((i) => !acilan.includes(i)) } }));
     expect(hatalar).toEqual([]);
-    expect(acilan.length).toBe(74);
+    expect(acilan.length).toBe(77);
     await waitFor(() => expect(konsol).not.toHaveBeenCalled());
     konsol.mockRestore();
   }, 180_000);

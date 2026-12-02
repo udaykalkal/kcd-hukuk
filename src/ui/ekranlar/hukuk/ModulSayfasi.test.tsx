@@ -54,8 +54,8 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Harçlar/ }));
     fireEvent.change(screen.getByLabelText("Dava ya da hüküm değeri"), { target: { value: "100.000" } });
-    const uyari = await screen.findByText(/Harçlar tarifesi 2026 girilmedi · yönetici girer/);
-    fireEvent.click(within(uyari.closest("p") as HTMLElement).getByRole("button", { name: /Resmî tablolar/ }));
+    expect(await screen.findByText(/Harçlar tarifesi.*girilmedi · yönetici girer/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Resmî tablolar/ }));
     expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
   });
 
@@ -66,12 +66,12 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Damga vergisi/ }));
-    const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
-    expect(within(sonuc).getByText(/Bilgileri doldurun/)).toBeTruthy();
+    const sonuc = (await screen.findByRole("region", { name: "Sonuç" })) as HTMLElement;
+    expect(within(sonuc).getByText("Girdileri tamamlayın")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Tutar"), { target: { value: "1.000.000" } });
-    await waitFor(() => expect(sonuc.querySelector(".hk-buyuk")?.textContent).toBe("9.480,00 TL"));
-    expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThan(1);
-    expect(within(sonuc).getByText(/Damga Vergisi Kanunu/)).toBeTruthy();
+    await waitFor(() => expect(sonuc.querySelector(".hc-buyuk")?.textContent).toBe("9.480,00 TL"));
+    expect(within(sonuc).getAllByRole("row").length).toBeGreaterThan(1);
+    expect(within(sonuc).getAllByText(/Damga Vergisi Kanunu/)[0]).toBeTruthy();
     expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
     expect(within(sonuc).getByRole("button", { name: "Dosyaya kaydet" })).toBeTruthy();
   });
@@ -85,14 +85,14 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     fireEvent.change(screen.getByLabelText("Anapara"), { target: { value: "100.000" } });
     fireEvent.change(screen.getByLabelText("Faiz başlangıcı"), { target: { value: "01.01.2026" } });
     fireEvent.change(screen.getByLabelText("Hesap günü"), { target: { value: "01.07.2026" } });
-    const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
-    await waitFor(() => expect(sonuc.querySelector(".hk-buyuk")?.textContent).toBe("111.901,37 TL")); // 100.000 × %24 × 181 / 365
+    const sonuc = (await screen.findByRole("region", { name: "Sonuç" })) as HTMLElement;
+    await waitFor(() => expect(sonuc.querySelector(".hc-buyuk")?.textContent).toBe("111.901,37 TL")); // 100.000 × %24 × 181 / 365
     // no payments typed: the result is there, and the card can be printed
     expect(within(sonuc).getByRole("button", { name: "Yazdır" })).toBeTruthy();
-    const once = sonuc.querySelectorAll("ol li").length;
+    const once = within(sonuc).getAllByRole("row").length;
     fireEvent.change(screen.getByLabelText("Ara ödemeler 1. kalem Tarih"), { target: { value: "01.03.2026" } });
     fireEvent.change(screen.getByLabelText("Ara ödemeler 1. kalem Tutar"), { target: { value: "20.000" } });
-    await waitFor(() => expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThan(once));
+    await waitFor(() => expect(within(sonuc).getAllByRole("row").length).toBeGreaterThan(once));
     fireEvent.click(screen.getByRole("button", { name: "Ödeme ekle" }));
     expect(screen.getByLabelText("Ara ödemeler 2. kalem Tarih")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Çıkar" })[1] as HTMLElement);
