@@ -63,6 +63,8 @@ export function SecimBalon({ konum, gecmis, onIste }: { konum: BalonYeri | null;
   const [yazi, setYazi] = useState("");
   const [tumBelge, setTumBelge] = useState(false);
   const [uc, setUc] = useState(false);
+  // "3 seçenek" and "Tüm belgeyle" are not on the bubble until they are asked for: one ⋯ opens them (point 9)
+  const [secenekAcik, setSecenekAcik] = useState(false);
   const tut = (e: { preventDefault(): void }) => e.preventDefault();
   const gonder = (talimat: string) => {
     onIste(talimat, uc ? 3 : 1, tumBelge);
@@ -84,13 +86,16 @@ export function SecimBalon({ konum, gecmis, onIste }: { konum: BalonYeri | null;
       >
         <input className="input" aria-label="Asistana söyle" placeholder="Ne yapılsın?" value={yazi} onChange={(e) => setYazi(e.target.value)} />
         <button type="submit" className="btn sm" disabled={!yazi.trim()}>Gönder</button>
+        <button type="button" className="btn ghost sm" aria-label="Seçenekler" aria-expanded={secenekAcik} onMouseDown={tut} onClick={() => setSecenekAcik(!secenekAcik)}>⋯</button>
       </form>
+      {secenekAcik ? (
       <div className="bw-sc-sira bw-sc-anahtar">
         <button type="button" className="btn ghost sm bw-sc-coklu" aria-pressed={uc} onMouseDown={tut} onClick={() => setUc(!uc)}>3 seçenek</button>
         <label className="small muted bw-sc-tum" onMouseDown={tut} title="Seçili metinle birlikte belgenin tamamı modele gönderilir; kapalıyken yalnız seçim ve çevresindeki paragraflar gider.">
           <input type="checkbox" checked={tumBelge} onChange={(e) => setTumBelge(e.target.checked)} /> Tüm belgeyle
         </label>
       </div>
+      ) : null}
       {gecmis.length ? (
         <div className="bw-sc-sira bw-sc-gecmis">
           {gecmis.slice(0, 3).map((t) => (

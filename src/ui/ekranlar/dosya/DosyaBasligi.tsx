@@ -49,6 +49,8 @@ export interface DosyaBasligiGirdi {
   onKapatAc: () => void;
   /** "Dosyayı düzenle…": müvekkil, sorumlu, büro, durum and tür in one sheet (19-UA-01). */
   onDuzenle: () => void;
+  /** "Bilgileri düzenle…": the dosya's own fields (side, dates, notes); it lived as a button in the Bilgiler tab. */
+  onBilgiDuzenle: () => void;
   onBirlestir: () => void;
   onKaldir: () => void;
   onAsama: (adim: string) => void;
@@ -153,6 +155,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
             ) : (
               <>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDuzenle(); }}>Dosyayı düzenle…</MenuOgesi>
+                <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBilgiDuzenle(); }}>Bilgileri düzenle…</MenuOgesi>
                 {g.onRapor || g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => setAltListe("yazdir")}>Yazdır</MenuOgesi> : null}
                 {g.hesaplar?.length ? <MenuOgesi ikon="hesap" onClick={() => setAltListe("hesap")}>Hesapla</MenuOgesi> : null}
                 {g.onDevam ? ((g.devamYollari?.length ?? 0) > 1 ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => setAltListe("devam")}>Devam dosyası aç</MenuOgesi> : <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(0); }}>Devam dosyası aç</MenuOgesi>) : null}

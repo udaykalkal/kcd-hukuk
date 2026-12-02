@@ -63,14 +63,15 @@ describe("Dosya page: header and tabs", () => {
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     fireEvent.click(screen.getByRole("tab", { name: "Bilgiler" }));
     expect(screen.queryByText("C3 YAPILACAK")).toBeNull();
-    expect(within(screen.getByRole("tabpanel")).getByText("Dilekçeler")).toBeTruthy();
+    // point 9: the stage is said above the tabs and in the Özet rail, not again in Bilgiler
+    expect(within(screen.getByRole("tabpanel")).queryByText("Dilekçeler")).toBeNull();
   });
 
-  it("19-UA-01: İşlemler has seven lines (edit sheet, Yazdır, Hesapla, Devam dosyası, birleştir, then after a divider Dosyayı kapat and the removal), and no Yeniden aç", async () => {
+  it("19-UA-01: İşlemler has eight lines (edit sheet, edit info, Yazdır, Hesapla, Devam dosyası, birleştir, then after a divider Dosyayı kapat and the removal), and no Yeniden aç", async () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
     const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosyayı düzenle…", "Yazdır", "Hesapla", "Devam dosyası aç", "Dosyayı birleştir", "Dosyayı kapat", "Yanlış açılan dosyayı kaldır"]);
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosyayı düzenle…", "Bilgileri düzenle…", "Yazdır", "Hesapla", "Devam dosyası aç", "Dosyayı birleştir", "Dosyayı kapat", "Yanlış açılan dosyayı kaldır"]);
     // the divider sits before the two that close or remove
     const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => x.getAttribute("role") === "separator" ? "|" : x.textContent);
     expect(sira.slice(-3)).toEqual(["|", "Dosyayı kapat", "Yanlış açılan dosyayı kaldır"]);

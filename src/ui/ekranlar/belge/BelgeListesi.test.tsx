@@ -132,7 +132,9 @@ describe("Belgeler", () => {
     const taslak = within(satir("Yeni taslak")).getByText("Taslak · kaydedilmedi");
     expect(taslak.className).toContain("kapsul");
     expect(taslak.className).toContain("t-kum");
-    expect(within(satir("Cevap")).getByText("Drive'da · v1").className).toContain("t-yaprak");
+    // point 9: "Drive'da" on every row says nothing; only the rows that differ carry a mark (the version stays in the meta line)
+    expect(within(satir("Cevap")).queryByText("Drive'da · v1")).toBeNull();
+    expect(satir("Cevap").textContent).toContain("v1");
     await menu("Cevap v1.docx", "Sunuldu olarak işaretle");
     const f = await screen.findByRole("dialog", { name: "Sunuldu olarak işaretle" });
     fireEvent.change(within(f).getByLabelText("Kanal"), { target: { value: "UYAP" } });

@@ -133,18 +133,26 @@ describe("18-A-09 templates inside Yaz", () => {
   it("/dilekçe offers a kind and 'Boş başla' / 'Şablondan başla'; the office templates show under friendly names, the kind's first", async () => {
     await kur();
     komut("dilekçe");
-    const grup = screen.getByRole("group", { name: "Nasıl başlansın" });
-    expect(within(grup).getByLabelText("Belge türü")).toBeTruthy();
-    expect(within(grup).getByRole("button", { name: "Boş başla" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(within(grup).getByRole("button", { name: "Şablondan başla" }));
-    expect(screen.queryByRole("list", { name: "Şablonlar" })).toBeNull();
+    // 19-AS-02: nothing of it is on the panel; the kind, the start and the template are levels of the one list
+    expect(screen.queryByRole("group", { name: "Nasıl başlansın" })).toBeNull();
+    expect(document.querySelector(".bst-yaz, select, .seg")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Değiştir" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Tür belirtmeyin/ }));
+    expect(screen.getByRole("menuitem", { name: "Boş başla" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Şablondan başla" }));
     expect(await screen.findByText(/Ofis şablonu bulunamadı|Şablonlar okunuyor/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "‹ Geri" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Boş başla" }));
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("the kind goes into the request as a word, not into the box", async () => {
     const istemler = await kur();
     komut("dilekçe");
-    fireEvent.change(screen.getByLabelText("Belge türü"), { target: { value: "cevap-dilekcesi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Değiştir" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Cevap dilekçesi" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Boş başla" }));
+    expect(screen.getByText("Cevap dilekçesi", { selector: ".bst-satir-ad" })).toBeTruthy();
     fireEvent.change(kutu(), { target: { value: "Kira alacağı davasına" } });
     await gonder();
     await screen.findByText("Yanıt metni");
@@ -183,9 +191,11 @@ describe("18-A-09 a protected template", () => {
     await waitFor(() => expect(t.oturum.al().profil?.kisa).toBe("AY"));
     await screen.findByLabelText("Asistana yazın");
     komut("dilekçe");
-    fireEvent.click(screen.getByRole("button", { name: "Şablondan başla" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Vekalet sablonu" }));
-    expect(screen.getByText("Şablon: Vekalet sablonu")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Değiştir" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Tür belirtmeyin/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Şablondan başla" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Vekalet sablonu" }));
+    expect(screen.getByText(/Vekalet sablonu/, { selector: ".bst-satir-ad" })).toBeTruthy();
     await gonder();
     await waitFor(() => expect(document.body.textContent).toContain("Vekalet sablonu şablonu açıldı."));
     expect(document.querySelectorAll(".as2-ben").length).toBe(0);

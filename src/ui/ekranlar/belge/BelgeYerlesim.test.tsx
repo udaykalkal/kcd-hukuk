@@ -80,9 +80,10 @@ describe("editor layout: the paper is the hero", () => {
     expect(kural(".bw .bw-sarma")).toContain("max-width: 54rem");
   });
 
-  it("the paragraph pill is hidden on a phone and sits in the margin on wide editors", () => {
+  it("the paragraph pill is hidden on a phone and never hangs outside the paper", () => {
     expect(CSS).toMatch(/@media \(max-width: 599px\) \{\s*\.bw \.bw-yan \{ display: none; \}/);
-    expect(CSS).toContain("@container (min-width: 1100px) { .bw .bw-yan { right: auto; left: calc(100% + 8px); } }");
+    // 19-F1-05: the old wide-window rule that hung the pill outside the paper (and was cut there) is gone
+    expect(CSS).not.toContain("left: calc(100% + 8px)");
   });
 
   it("the paragraph door opens the bubble inside the paper's column, not the dock", async () => {

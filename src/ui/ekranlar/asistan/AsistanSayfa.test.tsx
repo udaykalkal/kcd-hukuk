@@ -91,10 +91,13 @@ describe("Asistan with documents", () => {
     await kur({ sample: async (i) => (istemler.push(i), { text: "Cevap dilekçesi metni", model: "sahte-model" }) }, kaynak());
     komut("dilekçe");
     await belgeSec();
+    fireEvent.click(screen.getByRole("button", { name: /^\d+ belge/ }));
     expect(screen.getByText("Bilirkişi raporu.pdf")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Şablondan başla" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Cevap şablonu" }));
-    expect(await screen.findByText("Şablon: Cevap şablonu")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Değiştir" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Tür belirtmeyin/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Şablondan başla" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Cevap şablonu" }));
+    expect((await screen.findByText(/Cevap şablonu/, { selector: ".bst-satir-ad" })).textContent).toContain("Dilekçe ya da belge yaz · Cevap şablonu");
     await gonder("Cevap dilekçesi yaz.");
     expect(await screen.findByText("Cevap dilekçesi metni")).toBeTruthy();
     expect(istemler).toHaveLength(1);
@@ -207,21 +210,38 @@ describe("Asistan page layout", () => {
     komut("müvekkil");
     expect((screen.getByLabelText("Asistana yazın") as HTMLTextAreaElement).value).toBe("");
     expect(screen.queryByLabelText("İş")).toBeNull();
-    expect(screen.getByText("Müvekkile yazı", { selector: ".chip" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "İşi kaldır: Müvekkile yazı" }));
+    expect(screen.getByText("Müvekkile yazı", { selector: ".bst-satir-ad" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Görevi kaldır: Müvekkile yazı" }));
     expect(screen.queryByText("Müvekkile yazı")).toBeNull();
     expect(istemler).toHaveLength(0);
+  });
+
+  it("19-AS-02: a chosen task is ONE line in the box (no select, segment or chip); × returns to the empty box; typing the command gives the same line", async () => {
+    await kur(sahte, kaynak());
+    komut("eksik");
+    expect(document.querySelectorAll(".bst-satir")).toHaveLength(1);
+    expect(document.querySelector(".bst-satir-ad")?.textContent).toBe("Eksikleri bul");
+    expect(document.querySelector(".bst-cipler, .chip, .bst-yaz, .seg, select")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Görevi kaldır: Eksikleri bul" }));
+    expect(document.querySelector(".bst-satir")).toBeNull();
+    // chosen from the + list instead of typed: the same line
+    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Eksikleri bul/ }));
+    expect(document.querySelector(".bst-satir-ad")?.textContent).toBe("Eksikleri bul");
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("free typing is Sor: no chip; /rapor and /ara set the job too, and Rapor has its kind", async () => {
     await kur(sahte, kaynak());
     expect(document.querySelector(".bst-cipler")).toBeNull();
     komut("rapor");
-    expect(screen.getByText("Rapor", { selector: ".chip" })).toBeTruthy();
-    expect(screen.getByLabelText("Rapor türü")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "İşi kaldır: Rapor" }));
+    expect(screen.getByText(/^Rapor/, { selector: ".bst-satir-ad" })).toBeTruthy();
+    // the kind is a level of the list, opened by "Değiştir"
+    fireEvent.click(screen.getByRole("button", { name: "Değiştir" }));
+    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").length).toBeGreaterThan(2);
+    fireEvent.click(screen.getByRole("button", { name: "Görevi kaldır: Rapor" }));
     komut("ara");
-    expect(screen.getByRole("button", { name: "İşi kaldır: Belgelerde ara" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Görevi kaldır: Belgelerde ara" })).toBeTruthy();
   });
 
   it("no document pane on load even with a draft in the store; 'Belge olarak aç' opens it, 'Belgeyi kapat' hides it, the draft stays", async () => {

@@ -96,7 +96,7 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
           <button type="button" className="btn sm" aria-label={`Geri getir: ${sablonAdi(d.dosyaAdi)}`} onClick={() => void geriGetir(d)}>Geri getir</button>
         ) : (
           <span className="sk-sablon-yan">
-            <button type="button" className="btn sm primary" aria-label={`Bununla yaz: ${sablonAdi(d.dosyaAdi)}`} disabled={d.tur === null} onClick={() => yeni.ac("Belge", { sablon: d.id })}>Bununla yaz</button>
+            <button type="button" className="btn link" aria-label={`Bununla yaz: ${sablonAdi(d.dosyaAdi)}`} disabled={d.tur === null} onClick={() => yeni.ac("Belge", { sablon: d.id })}>Bununla yaz</button>
             <button type="button" className="btn sm ghost" aria-label={`Listeden kaldır: ${sablonAdi(d.dosyaAdi)}`} onClick={() => void kaldir(d)}>Listeden kaldır</button>
           </span>
         ),

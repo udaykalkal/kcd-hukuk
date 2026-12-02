@@ -179,6 +179,10 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   };
   // what the Asistan suggests in an empty conversation: a hearing within days, the nearest open deadline
   const durusmaGun = sira.filter((r) => r.tur === "durusma" && !r.bekliyor).map((r) => r.gun).sort((a, b) => a - b)[0] ?? null;
+  // the real date or time that goes beside the first task of the assistant's list ("bugün 14:45", "son gün 10.12.2026")
+  const durusmaZamani = sira.find((r) => r.tur === "durusma" && !r.bekliyor)?.zaman ?? "";
+  const sureSatiri = sira.find((r) => r.tur === "sure");
+  const sureSonGun = sureSatiri?.zaman ?? "";
   const sureAdi = sureAdiTemizle(sira.find((r) => r.tur === "sure")?.ne ?? "") || null;
   const acikSure = sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit).length;
   const kalanlar = [durusmalar.length ? `${durusmalar.length} gelecek duruşma` : "", acikSure ? `${acikSure} açık süre` : "", acikIs ? `${acikIs} açık görev` : ""].filter(Boolean);
@@ -302,7 +306,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
       ) : null}
       {sayfaFormu ? <DosyaDuzenleSayfasi tur={tur} no={kayit} okuma={okuma} kapali={kapali} simdiki={{ muvekkil: muvekkil?.kayit ?? hucre(satir, "muvekkilNo"), sorumlu: hucre(satir, "sorumlu"), buro: hucre(satir, "buro"), durum: hucre(satir, "durum") }} onKapat={() => setSayfaFormu(false)} /> : null}
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
-      <div className="pane grow dosya-main">
+      <div className="pane grow dosya-main dosya-tek">
         <div className="dosya-in">
             <DosyaBasligi
               g={{
@@ -318,6 +322,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 simdi,
                 onKapatAc: () => setForm(kapali ? "ac" : "kapat"),
                 onDuzenle: () => setSayfaFormu(true),
+                onBilgiDuzenle: () => setDuzenleFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
                 onKaldir: () => setKaldirFormu(true),
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
@@ -395,7 +400,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             {sekme === "gecmis" ? <DosyaGecmis kayitNo={kayit} /> : null}
             {sekme === "bilgiler" ? (
               <div className="dy-bilgi-sekme">
-                <div className="btn-row"><button type="button" className="btn" disabled={!yazabilir} onClick={() => setDuzenleFormu(true)}>Düzenle</button></div>
                 <DosyaBilgiler no={kayit} bolumler={bilgiBolumleri(tur, satir, gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }))} />
               </div>
             ) : null}
@@ -417,7 +421,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             {...(taslakKol ? { taslak: taslakKol } : {})}
             {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
             simdi={simdi}
-            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma, oneri: { durusmaGunSonra: durusmaGun, acikSure: sureAdi } }}
+            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma, oneri: { durusmaGunSonra: durusmaGun, acikSure: sureAdi, ...(durusmaZamani ? { durusmaZamani } : {}), ...(sureSonGun ? { sureSonGun } : {}) } }}
             onTaslakAc={editoruAc}
             onBelgeAc={(baslik, metin) => {
               const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);

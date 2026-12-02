@@ -43,7 +43,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
                   baslik={r.ne}
                   alt={r.alt}
                   sag={<Kapsul ton={TON[r.tur]}>{r.zaman}</Kapsul>}
-                  eylemler={r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
+                  eylemler={r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} akilliEylemiGizle kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
                 />
               ))}
             </ul>
@@ -52,7 +52,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
           )}
         </Bolum>
       ) : null}
-      <SureBlok dosyaNo={kayit} sureli={sureli} sureler={sureler} geriAlinan={okuma?.geriAlinanSureler} simdi={simdi} tur={tur} kapaliBasla />
+      <SureBlok akilliGizle dosyaNo={kayit} sureli={sureli} sureler={sureler} geriAlinan={okuma?.geriAlinanSureler} simdi={simdi} tur={tur} kapaliBasla />
     </div>
   );
 }

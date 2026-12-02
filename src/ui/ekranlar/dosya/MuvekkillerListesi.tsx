@@ -6,7 +6,7 @@ import { muvekkilBakiyeHaritasi } from "../../../oturum/maliVeri";
 import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
-import { MuvekkilSatiri, SeritAciklamasi } from "./DosyaSatiri";
+import { MuvekkilSatiri } from "./DosyaSatiri";
 import { ListeKarti } from "../../ds";
 import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
 import { muvekkilAdresOku, muvekkilAdresYaz, type MuvekkilDurumu, type MuvekkilSira } from "./listeAdres";
@@ -96,7 +96,6 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
         onGorunum={() => undefined}
       />
       <SuzgecCipleri f={f} onF={suzguc} />
-      <SeritAciklamasi muvekkil durumlar={kayitlar.map((r) => r.durum)} />
       <div className="dl2-liste">
         {kayitlar.length === 0 ? (
           <div className="empty kartta">

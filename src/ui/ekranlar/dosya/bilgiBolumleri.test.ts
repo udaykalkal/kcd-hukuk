@@ -37,9 +37,9 @@ describe("2.10 the list search finds the subject text", () => {
 describe("19-UA-02 (b)(c) Bilgiler shows names, not imported codes or capitals", () => {
   it("the stage is the stage's name, never the sheet's code", () => {
     const a = tum("dava", { asama: "C2 YAPILACAK" }, "Dilekçeler");
-    expect(a.find((x) => x.etiket === "Hangi aşamada")?.deger).toBe("Dilekçeler");
+    // 19-F1-05 (point 9): the stage is not repeated in Bilgiler at all; the sheet's code is shown nowhere
+    expect(a.some((x) => x.etiket === "Hangi aşamada")).toBe(false);
     expect(JSON.stringify(a)).not.toContain("C2 YAPILACAK");
-    expect(tum("dava", { asama: "C2 YAPILACAK" }, "").some((x) => x.etiket === "Hangi aşamada")).toBe(false);
   });
   it("the client and the other side are in sentence case, as everywhere else; the stored value is not changed", () => {
     const satir = { muvekkil: "AKKA AKSESUAR", karsi: "ÇELİKLER ALÜMİNYUM-PLASTİK" };

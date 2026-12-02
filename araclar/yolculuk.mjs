@@ -411,7 +411,7 @@ const YOLCULUKLAR = [
         const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
         await dosya.fill("D-0001"); await dosya.press("Enter");
         await form.getByRole("button",{name:"Davacı",exact:true}).click(); // 16-U-09b: a dava record does not say our side
-        await form.getByRole("button",{name:/Sözleşme Taraflar/}).click();
+        await form.getByRole("button",{name:/^Sözleşme/}).click();
         await form.getByRole("button",{name:"Taslağı başlat"}).click();
         await sayfa.setViewportSize({width:390,height:844});
         const panel = sayfa.getByRole("dialog",{name:"Belge paneli"});
@@ -521,7 +521,7 @@ const YOLCULUKLAR = [
       bekle((await sayfa.getByRole("group", { name: "Yazma denetimleri" }).getByRole("button").count()) === 2, "kutuda iki denetim olmalı");
       await kutu.fill("kira alacağı /eksik");
       await kutu.press("Enter");
-      await sayfa.getByRole("button", { name: "İşi kaldır: Eksikleri bul" }).waitFor();
+      await sayfa.getByRole("button", { name: "Görevi kaldır: Eksikleri bul" }).waitFor();
       bekle((await kutu.inputValue()) === "kira alacağı", "yazılan yazı kutuda kalmalı");
       await baglam.close();
       return sorunlar;
