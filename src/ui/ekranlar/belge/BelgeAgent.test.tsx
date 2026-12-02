@@ -37,6 +37,7 @@ async function ac(sample: (istem: string) => Promise<{ text: string; model: stri
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   sohbetDeposu.temizle();
 });
 afterEach(() => {

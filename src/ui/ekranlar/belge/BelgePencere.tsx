@@ -200,11 +200,8 @@ function SerbestBelge({
     goster(id, false);
   }
 
-  /** The words the İçtihat tab opens searched with: what is selected in the paper, else the dosya's subject and the paragraph under the caret. */
-  const ictihatSorgusu = (): string => {
-    const sorgu = (kagit.current?.secilen().trim() || [dosya?.konu, kagit.current?.imlecMetni().split(/\s+/).slice(0, 10).join(" ")].filter(Boolean).join(" ")).replace(/\s+/g, " ").slice(0, 200);
-    return /^(sözleşme|dilekçe|taraflar|açıklamalar|konu)$/iu.test(sorgu.trim()) ? "" : sorgu;
-  };
+  /** The words the İçtihat field offers when it opens: only what is selected in the paper, never sent until "Ara" (else empty). */
+  const ictihatSorgusu = (): string => (kagit.current?.secilen().trim() ?? "").replace(/\s+/g, " ").slice(0, 200);
 
   const agenteVer = (k: SecilenKarar, metin: string) => {
     setIstem((o) => ({ n: (o?.n ?? 0) + 1, yazi: "Bu kararı dilekçedeki ilgili bölüme uygun şekilde yerleştir: ", karar: { ad: atifListeMetni(k), metin } }));

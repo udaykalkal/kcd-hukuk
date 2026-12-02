@@ -113,6 +113,7 @@ async function puanla() {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   emsalTemizle();
 });
 afterEach(() => {
@@ -128,7 +129,7 @@ describe("Emsal bul in the document window", () => {
     expect(screen.queryByLabelText("1. hukuki soru")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Soruları düzenle" }));
     expect(screen.getByLabelText("1. hukuki soru")).toBeTruthy();
-    expect(s.aranan.slice(1)).toEqual(["kira tespit emsal", "kira tespit emsal"]);
+    expect(s.aranan).toEqual(["kira tespit emsal", "kira tespit emsal"]);
     // the draft went through the gate: the request carries the draft, never the eleven-digit number
     expect(m.istemler[0]).toContain("Davacı Ayşe Yılmaz kiracıdır.");
     expect(m.istemler.join("\n")).not.toContain("12345678901");

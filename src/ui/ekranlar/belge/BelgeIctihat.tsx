@@ -116,11 +116,7 @@ export function BelgeIctihat({
     if (r.ok) setSonuc(r.deger);
     else setHata(r.kod === "ictihat_uyuyor" ? "Arama hazırlanıyor; birkaç saniye sonra yeniden arayın." : hataMetni(r.kod, r.p ?? {}));
   }
-  useEffect(() => {
-    void ara(ilkSorgu);
-    // the opening search only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // nothing is searched on opening: the field offers the selected words (or stays empty) and waits for "Ara" / Enter
 
   async function agenteVer(k: SecilenKarar) {
     const r = await plug.karar(k.kimlik);

@@ -50,6 +50,8 @@ const dugme = (ad: string) => bolge().getByRole("button", { name: ad });
 /** Opens the İçtihat tab and presses "Emsalle güçlendir" for the selection (the tab's own opening search is not counted in `istekler`). */
 async function guclendirAc(istekler?: unknown[]) {
   fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+  // nothing is searched on opening: the lawyer searches with the selected words offered in the field
+  fireEvent.submit(screen.getByLabelText("İçtihatta ara").closest("form")!);
   await act(async () => {});
   if (istekler) istekler.length = 0;
   fireEvent.click(await screen.findByRole("button", { name: "Emsalle güçlendir" }));
@@ -58,6 +60,7 @@ const json = (surumler: string[]) => JSON.stringify({ surumler });
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
@@ -84,6 +87,7 @@ describe("18-B-03: Emsalle güçlendir lives in the İçtihat tab, not in a bar 
     expect(taslakBul(id)?.drive).toBeUndefined();
     sec(1, 0, 1, 20);
     fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+    fireEvent.submit(screen.getByLabelText("İçtihatta ara").closest("form")!);
     // 19-F1 (point 9): shown only when it can act: words selected AND a decision found
     expect(await screen.findByRole("button", { name: "Emsalle güçlendir" })).toBeTruthy();
     expect(taslakBul(id)?.drive).toBeUndefined();
