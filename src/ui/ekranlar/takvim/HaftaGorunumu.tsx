@@ -128,6 +128,8 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
       <div ref={saatAlani} className="tkv-satir tkv-saatler" role="row">
         <div className="tkv-kose tkv-saat-etiketleri" aria-hidden="true">
           {saatler.map((h) => <span key={h}>{String(h).padStart(2, "0")}:00</span>)}
+          {/* the time of the red line sits in the hour column, so it never covers the title of an entry */}
+          {gunler.includes(bugunIso) && cizgi !== null ? <div className="tkv-simdi-et num" style={{ top: `calc(var(--tkv-hp) * ${cizgi})` }}>{an.slice(11, 16)}</div> : null}
         </div>
         {gunler.map((g) => (
           <div key={g} role="gridcell" className={`tkv-sutun${g === bugunIso ? " tkv-bugun" : ""}${haftaSonu(g) ? " tkv-hs" : ""}`}>
@@ -167,9 +169,7 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
               );
             })}
             {g === bugunIso && cizgi !== null ? (
-              <span className="tkv-simdi" style={{ top: `calc(var(--tkv-hp) * ${cizgi})` }} role="separator" aria-label={`Şimdi ${an.slice(11, 16)}`}>
-                <span className="tkv-simdi-et num" aria-hidden="true">{an.slice(11, 16)}</span>
-              </span>
+              <span className="tkv-simdi" style={{ top: `calc(var(--tkv-hp) * ${cizgi})` }} role="separator" aria-label={`Şimdi ${an.slice(11, 16)}`} />
             ) : null}
           </div>
         ))}

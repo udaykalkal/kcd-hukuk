@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
-import { ofisOnayOku, onayKalemleri, rakamVarMi } from "../../../servis/ofisOnay";
-import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
-import { ofisOnayOnizleme } from "./ofisOnayListe";
+import { onayKalemleri } from "../../../servis/ofisOnay";
+import { ofisOnayTopluDenetle } from "../../../alan/hesap/sorguOnayToplu";
+import { depoKur } from "../../../oturum/komutlar";
 import { Pencere, PencereAlt } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { topluSonucSatiri } from "./topluSonuc";
@@ -17,8 +17,8 @@ export function OfisOnayToplu({ baslik, idler, onKapat, onBitti }: { baslik: str
   const o = useOturum();
   const komut = useKomut();
   const liste = useMemo(() => {
-    const gorunum = o.magaza ? resmiTabloGorunumu(o.magaza) : null;
-    return ofisOnayOnizleme(idler, ofisOnayOku(o.magaza).harita, (t) => rakamVarMi(gorunum, t), (t) => gorunum?.find((x) => x.tanim.ad === t)?.tanim.baslik ?? t);
+    const d = o.magaza ? depoKur(o.magaza) : null;
+    return d?.ok ? ofisOnayTopluDenetle(d.deger, idler) : [];
   }, [o.magaza, idler]);
   const onaylanabilir = liste.filter((x) => x.durum === "onaylanabilir");
   const bekleyen = liste.filter((x) => x.durum === "bekliyor");

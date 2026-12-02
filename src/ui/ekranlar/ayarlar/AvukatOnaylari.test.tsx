@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { TARIFE_GUNU_KURALLARI } from "../../../alan/hukuk/sorgular";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { ListeKarti } from "../../ds";
@@ -27,7 +28,9 @@ async function ac(t: SahteOturum) {
   fireEvent.click(await screen.findByRole("button", { name: /Avukat onayları/ }));
   return screen.findByRole("dialog", { name: "Avukat onayları" });
 }
-const BEKLEYEN = 15; // the legal rows A1…A5 and B1…B10 (none confirmed in the file)
+const TARIFE_BEKLEYEN = TARIFE_GUNU_KURALLARI.filter((k) => !k.avukatOnayi).length; // the tariff-day rows no lawyer has confirmed yet
+const TARIFE_ONAYLI = TARIFE_GUNU_KURALLARI.length - TARIFE_BEKLEYEN;
+const BEKLEYEN = 15 + TARIFE_BEKLEYEN; // the legal rows A1…A5 and B1…B10 (none confirmed in the file) and the tariff-day rows
 const DENETIM = 5;
 
 describe("20-UB-10: the lawyer's confirmation list", () => {
@@ -64,7 +67,27 @@ describe("20-UB-10: the lawyer's confirmation list", () => {
     const p = await ac(t);
     fireEvent.click(within(p).getByRole("button", { name: "Hepsini seç" }));
     fireEvent.click(within(p).getByRole("button", { name: `${BEKLEYEN} maddeyi onayla` }));
-    await waitFor(() => expect(Object.keys(ayar(t, "hukukiSatirOnayi") ?? {})).toHaveLength(BEKLEYEN));
+    await waitFor(() => expect(Object.keys(ayar(t, "tarifeGunuOnayi") ?? {})).toHaveLength(TARIFE_BEKLEYEN));
+    expect(Object.keys(ayar(t, "hukukiSatirOnayi") ?? {})).toHaveLength(15);
     expect(await screen.findByText("Onay bekleyen madde yok.")).toBeTruthy();
+  });
+
+  it("tariff-day rows: table, deciding day and basis are shown, never ticked; the ones confirmed in the data are listed as confirmed; one Onayla stores them under tarifeGunuOnayi", async () => {
+    const t = await hazir();
+    const p = await ac(t);
+    expect(TARIFE_BEKLEYEN).toBeGreaterThan(0);
+    expect(TARIFE_ONAYLI).toBeGreaterThan(0);
+    const kutu = within(p).getByRole("checkbox", { name: "Tarife günü · Harçlar tarifesi (harclar)" }) as HTMLInputElement;
+    expect(kutu.checked).toBe(false);
+    const satir = kutu.closest("li");
+    expect(satir?.textContent).toMatch(/İşlemin yapıldığı gün/);
+    expect(satir?.textContent).toMatch(/Kaynak: gerekçe/);
+    expect(within(p).queryByRole("checkbox", { name: /\(aaut-maktu\)/ })).toBeNull(); // confirmed in the data
+    expect(within(p).getAllByRole("region", { name: "Onaylananlar" })[0]?.textContent).toMatch(/Tarife günü/);
+    fireEvent.click(kutu);
+    fireEvent.click(within(p).getByRole("button", { name: "1 maddeyi onayla" }));
+    await waitFor(() => expect(ayar(t, "tarifeGunuOnayi")).toBeDefined());
+    expect(Object.keys(ayar(t, "tarifeGunuOnayi") ?? {})).toEqual(["harclar"]);
+    expect(ayar(t, "hukukiSatirOnayi")).toBeUndefined();
   });
 });

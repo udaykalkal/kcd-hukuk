@@ -119,3 +119,8 @@ export function emsalListesi(satirlar: readonly EmsalSatir[], p: { arama?: strin
 export { RESMI_TABLOLAR, tabloDegeri, type TabloDegeri } from "./tablolar";
 /** What a saved calculation stored of the table periods it read, and whether one was replaced since (19-K-05); for the screens. */
 export { hesapDonemiEskidiMi, hesapDonemiOku, hesapTuru, type HesapOkuma } from "./hesapDonemi";
+/** Read-only doors for the table screens (R-UB2-1): the table helpers, the tariff-day rules and the stored lawyer confirmations. */
+export { bindeYuzde, topluSatirlariOku } from "./tablolar";
+export { TARIFE_YILLIK, TARIFE_DONEMLI, TARIFE_TABLOLARI, tarifeSatiriCoz, type TarifeSatiri } from "./tarifeSatiri";
+export { TARIFE_GUNU_KURALLARI, type TarifeGunuKurali } from "./tarifeGunu";
+export { onaylariOku, type AvukatOnayi } from "./onaylar";

@@ -192,7 +192,7 @@ const ADLAR: Record<string, string> = {
   vekalet: "Vekâlet ücreti",
   "icra-dosya": "İcra dosya hesabı",
   "icra-vekalet": "İcra vekâlet ücreti",
-  kiraartisi: "Kira artışı",
+  kiraartisi: "Yeni kira", // the part's figure is the new rent (the standalone calculator's headline), not the increase
   kirafarki: "Kira farkı",
 };
 

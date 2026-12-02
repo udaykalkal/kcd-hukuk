@@ -40,4 +40,13 @@ describe("yenilemeNotu", () => {
     expect(yenilemeNotu(oran("tufe", "2025-01-01"), "2027-02-01")).toBe("");
     expect(yenilemeNotu(tablo("adli-tatil"), "2027-02-01")).toBe("");
   });
+  it("2.20 rows: a dated row key `<başlangıç> – <bitiş> · <ad>` gives the end day; a yearly key `<yıl> · <ad>` counts as that year's entry", () => {
+    const g = [{ z: "05.11.2026 10:00", kim: "AY", ne: "x" }];
+    const maktu = tablo("aaut-maktu", { satirlar: [{ a: "2026-11-01 – 2027-10-31 · Asgari ücret", goster: "x", b: "1" }], gecmis: g });
+    expect(yenilemeNotu(maktu, "2027-01-20")).toBe("");
+    expect(yenilemeNotu(maktu, "2027-11-02")).toBe("Tarife 31.10.2027 günü bitti; yenisi henüz girilmedi");
+    const harc = tablo("harclar", { satirlar: [{ a: "2027 · Başvurma harcı", goster: "x", b: "1" }], gecmis: g });
+    expect(yenilemeNotu(harc, "2027-02-01")).toBe("");
+    expect(yenilemeNotu(harc, "2028-02-01")).toBe("2028 tarifesi henüz girilmedi");
+  });
 });
