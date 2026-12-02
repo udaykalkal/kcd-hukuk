@@ -328,7 +328,7 @@ describe("Mali › Özet: no card that repeats another or has no value (U26)", (
 });
 
 describe("Mali › Masraf: the ledger list follows the period like the figures above it (17-K-04 R7, question L3)", () => {
-  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("th, td")?.textContent);
+  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("th .iki-satir-alt, td .iki-satir-alt")?.textContent);
 
   it("with a period set the list keeps only the rows of that period; with the whole year both rows are there", async () => {
     const t = await hazir([], true);

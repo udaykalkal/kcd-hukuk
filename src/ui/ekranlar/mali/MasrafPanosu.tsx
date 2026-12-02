@@ -11,6 +11,7 @@ import { PanoKartlari, type PanoKartiTanimi } from "./MaliKartlar";
 import { SatirMenusu, SatirlarPenceresi, muvAdresi } from "./MaliOrtak";
 import { gunMetni, kurusMetni, type DonemId } from "./maliDurum";
 import { ayDa, donemAdi, sayiIyelik } from "./maliMetin";
+import { HareketTablosu, type Hareket } from "./HareketTablosu";
 
 interface Acik {
   baslik: string;
@@ -42,14 +43,6 @@ const bakiyeMetni = (b: number): string => `${liraMetni(Math.abs(b) as Kurus)} T
  */
 export function MasrafPanosu({ girdi, secenek, donem, defter, onSil, onDuzenle, onGeriGetir, onOdendi, onOdendiTarih, onIncelendi }: { onOdendiTarih?: (kayitNo: string) => void; onOdendi?: (kayitNo: string) => void; onIncelendi?: (kayitNo: string) => void; girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; defter: readonly DefterSatiri[]; onSil: (kayitNo: string) => void; onDuzenle?: (kayitNo: string) => void; onGeriGetir?: (kayitNo: string) => void }) {
   const [acik, setAcik] = useState<Acik | null>(null);
-  const defterSutunlari: TabloSutun<DefterSatiri>[] = [
-    { id: "tarih", baslik: "Tarih", satirBasi: true, hucre: (s) => <span className={s.silindi ? "mali-silindi" : undefined}>{gunMetni(s.tarih) || "Tarih yok"}</span> },
-    { id: "muvekkil", baslik: "Müvekkil", hucre: (s) => <span className={s.silindi ? "mali-silindi" : undefined}>{gorunenTaraf(s.muvekkil)}</span> },
-    { id: "aciklama", baslik: "Açıklama", hucre: (s) => <span className={s.silindi ? "mali-silindi" : undefined}>{s.aciklama || neviMetni(s.nevi)}</span> },
-    { id: "gelir", baslik: "Gelir", sag: true, hucre: (s) => (s.gelir ? <span className={`num${s.silindi ? " mali-silindi" : ""}`}>{kurusMetni(s.gelir)}</span> : "") },
-    { id: "gider", baslik: "Gider", sag: true, hucre: (s) => (s.gider ? <span className={`num${s.silindi ? " mali-silindi" : ""}`}>{kurusMetni(s.gider)}</span> : "") },
-    { id: "islem", baslik: "İşlemler", hucre: (s) => (s.silindi ? (onGeriGetir ? <button type="button" className="btn ghost sm" onClick={() => onGeriGetir(s.kayitNo)}>Geri getir</button> : "") : <SatirMenusu ad={`${gorunenTaraf(s.muvekkil) || neviMetni(s.nevi) || "Masraf"} masrafı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} ekler={[...(onOdendi && s.gider ? [{ ad: "Avukata ödendi (bugün)", calis: () => onOdendi(s.kayitNo) }] : []), ...(onOdendiTarih && s.gider ? [{ ad: "Avukata ödendi (tarih seç)", calis: () => onOdendiTarih(s.kayitNo) }] : []), ...(onIncelendi && s.durum.trim().toLocaleLowerCase("tr") === "incelenecek" ? [{ ad: "İncelendi", calis: () => onIncelendi(s.kayitNo) }] : [])]} />) },
-  ];
   const k = useMemo(() => masrafKartlari(girdi, secenek), [girdi, secenek]);
   const kategori = useMemo(() => kategoriyeGore(girdi, secenek), [girdi, secenek]);
   const ac = (baslik: string, secim: Secim, s: MaliSecenek = secenek) => () => setAcik({ baslik, secim, secenek: s });
@@ -109,25 +102,28 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil, onDuzenle, 
       ) : null}
 
       {defter.length > 0 ? (
-        <section className="card mpk-liste" aria-label="Masraf defteri">
-          <div className="mpk-baslik"><h3 className="card-t">Masraf defteri</h3></div>
-          <SayfaliListe
-            etiket="Masraf defteri"
-            ogeler={defter}
-            sayfaBoyu={10}
-            metin={(s) => `${s.muvekkil} ${s.aciklama} ${neviMetni(s.nevi)} ${gunMetni(s.tarih)}`}
-            satirlar={(sayfa) => (
-              <Tablo
-                ad="mali-masraf-defteri"
-                etiket="Masraf defteri tablosu"
-                sutunlar={defterSutunlari}
-                satirlar={sayfa}
-                anahtar={(s) => s.kayitNo}
-                sinif="mali-defter"
-              />
-            )}
-          />
-        </section>
+        <HareketTablosu
+          ad="mali-masraf-defteri"
+          etiket="Masraf defteri"
+          baslik="Masraf defteri"
+          hareketler={defter.map((s): Hareket => {
+            const ad = gorunenTaraf(s.muvekkil);
+            return {
+              id: s.kayitNo,
+              tur: s.gider ? "Masraf" : "Avans",
+              baslik: s.aciklama || neviMetni(s.nevi) || "Masraf",
+              tarih: gunMetni(s.tarih),
+              muvekkilNo: s.muvekkilNo,
+              ad,
+              dosyaNo: s.dosyaNo,
+              tutar: kurusMetni(s.gider ?? s.gelir ?? 0),
+              gelen: !s.gider,
+              silindi: s.silindi,
+              menu: s.silindi ? (onGeriGetir ? <button type="button" className="btn ghost sm" onClick={() => onGeriGetir(s.kayitNo)}>Geri getir</button> : null) : <SatirMenusu ad={`${ad || neviMetni(s.nevi) || "Masraf"} masrafı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} ekler={[...(onOdendi && s.gider ? [{ ad: "Avukata ödendi (bugün)", calis: () => onOdendi(s.kayitNo) }] : []), ...(onOdendiTarih && s.gider ? [{ ad: "Avukata ödendi (tarih seç)", calis: () => onOdendiTarih(s.kayitNo) }] : []), ...(onIncelendi && s.durum.trim().toLocaleLowerCase("tr") === "incelenecek" ? [{ ad: "İncelendi", calis: () => onIncelendi(s.kayitNo) }] : [])]} />,
+              aranan: `${s.muvekkil} ${s.aciklama} ${neviMetni(s.nevi)} ${gunMetni(s.tarih)}`,
+            };
+          })}
+        />
       ) : null}
 
       {acik ? <SatirlarPenceresi baslik={acik.baslik} secim={acik.secim} girdi={girdi} secenek={acik.secenek} onKapat={() => setAcik(null)} /> : null}

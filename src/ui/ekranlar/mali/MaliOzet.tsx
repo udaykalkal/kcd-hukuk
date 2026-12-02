@@ -4,6 +4,7 @@ import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
 import { Kart } from "../../ds";
 import { useEslesmemisTurSayisi } from "../ortak/EslesmemisDugmesi";
 import { AylikTahsilat, Grup, Sayi } from "./MaliKartlar";
+import { MaliOzetUst, type AnlasmaOzeti } from "./MaliOzetUst";
 import { Tutar, SatirlarPenceresi } from "./MaliOrtak";
 import { ayAdi, durumAdresi, paraEsit, paraVar, type MaliDurum } from "./maliDurum";
 import { alinacakKutusu } from "./alinacak";
@@ -17,7 +18,7 @@ interface Acik {
  * Mali › Özet: the cards of the chosen period (each opens the rows behind it), the unmatched rows kept in front, then
  * tahsilat by month with last year beside it, masraf by nevi, the ten biggest müvekkiller and the sorumlu table.
  */
-export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean; durum: MaliDurum }) {
+export function MaliOzet({ girdi, secenek, bos, durum, anlasmalar = [], onBagla }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean; durum: MaliDurum; anlasmalar?: readonly AnlasmaOzeti[]; onBagla?: (tur: "tahsilat" | "masraf") => void }) {
   const [acik, setAcik] = useState<Acik | null>(null);
   const [uyariAcik, setUyariAcik] = useState(false);
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
@@ -46,6 +47,7 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
 
   return (
     <div className="mali-ozet">
+      <MaliOzetUst girdi={girdi} secenek={secenek} donem={durum.donem} anlasmalar={anlasmalar} onAy={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} onBagla={(t) => onBagla?.(t)} />
       <div className="mali-ozet-sira">
       <Grup baslik="Tahsilat">
         <Sayi ad={`Net · ${ozet.tahsilat.adet} kayıt`} deger={ozet.tahsilat.net} acik={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
@@ -82,8 +84,11 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
           ) : null}
         </div>
       ) : null}
-      <div className="mali-grafikler">
+      <details className="mali-yil-karsi">
+        <summary>Aylara göre, geçen yılla birlikte</summary>
         <AylikTahsilat girdi={girdi} secenek={secenek} onSec={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} />
+      </details>
+      <div className="mali-grafikler">
         <Kart baslik="Sorumluya göre" aciklama="Kaydın kendi sorumlusu, yoksa müvekkilinin sorumlusu." etiket="Sorumluya göre">
           {sorumlu.satirlar.length + (sorumlu.bos ? 1 : 0) === 0 ? <p className="small muted">Bu dönemde kayıt yok.</p> : (
             <div className="grid-box mali-tablo">

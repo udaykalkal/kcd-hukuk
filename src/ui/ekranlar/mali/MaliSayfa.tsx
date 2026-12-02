@@ -6,7 +6,7 @@ import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { maliGorunumu } from "../../../oturum/maliVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
-import { Sekmeler } from "../../ds";
+import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
 import { NedenFormu } from "../dosya/NedenFormu";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { MaliOzet } from "./MaliOzet";
@@ -25,6 +25,10 @@ import { OdendiPenceresi } from "./OdendiPenceresi";
 type Acik = { tur: "odendi"; no: string } | { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | { tur: "duzenle"; ne: "tahsilat" | "masraf"; no: string } | null;
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
+const ustAdi = (d: string, simdi: Date): string => {
+  const y = simdi.getFullYear();
+  return d === "buYil" ? String(y) : d === "gecenYil" ? String(y - 1) : d === "buAy" ? `${["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"][simdi.getMonth()]} ${y}` : d === "tumu" ? "Tüm yıllar" : "Seçilen aralık";
+};
 const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as never)} TL`);
 
 /**
@@ -69,21 +73,28 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
 
   return (
     <div className="page mali">
-      <div className="tabs-row">
-        <Sekmeler etiket="Mali sekmeleri" sekmeler={SEKMELER.map((x) => ({ id: x.id, ad: x.ad }))} secili={durum.sekme} onSec={(id) => guncelle({ sekme: id as typeof durum.sekme, p: false, es: null })} />
-      </div>
-      <div className="toolbar">
-        {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
-        <span className="grow" />
-        {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} donem={esDonem} /> : null}
-      </div>
+      <SayfaBasligi
+        ustSatir={`${ustAdi(durum.donem, simdi)} · KCD Hukuk`}
+        baslik="Mali"
+        eylemler={
+          <>
+            {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
+            {bagli ? <Dugme onClick={() => setAcik({ tur: "tahsilat" })}>Makbuz oku</Dugme> : null}
+            {bagli ? <Dugme tur="dolu" ikon="plus" onClick={() => setAcik({ tur: "tahsilat" })}>Yeni tahsilat</Dugme> : null}
+          </>
+        }
+      />
+      <Sekmeler etiket="Mali sekmeleri" sekmeler={SEKMELER.map((x) => ({ id: x.id, ad: x.ad }))} secili={durum.sekme} onSec={(id) => guncelle({ sekme: id as typeof durum.sekme, p: false, es: null })} />
+      {bagli && (sekme === "Gelir" || sekme === "Masraf") ? (
+        <div className="toolbar"><EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} donem={esDonem} /></div>
+      ) : null}
 
       {!bagli ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>{sekme} şu an gösterilemiyor</h3><p>Önce büro kayıtlarına bağlanın.</p></div>
       ) : panoSekmesi && !veri.okundu ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Gelir tabloları okunamadı</h3><p>Bu tablolar size açık değil ya da okunamadı; tutarlar gösterilmez. Masraf sekmesi ayrıca okunur.</p></div>
       ) : sekme === "Özet" && veri.girdi ? (
-        <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} durum={durum} />
+        <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} durum={durum} anlasmalar={anlasmalar} onBagla={(tur) => { guncelle({ sekme: tur === "masraf" ? "masraf" : "gelir", p: true, es: null }); }} />
       ) : sekme === "Müvekkile göre" && veri.girdi ? (
         <MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} />
       ) : sekme === "Gelir" && veri.girdi ? (
