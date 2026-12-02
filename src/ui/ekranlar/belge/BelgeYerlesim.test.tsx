@@ -184,7 +184,7 @@ describe("19-UA-03 the document window's panel and menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     const menu = screen.getByRole("menu");
     const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => (x.getAttribute("role") === "separator" ? "|" : x.textContent));
-    expect(sira).toEqual(["İndir", "Yazdır", "|", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
+    expect(sira).toEqual(["İndir", "Yazdır", "|", "Adı değiştir", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
   });
 });
 

@@ -97,13 +97,13 @@ export function BelgeUst({
                 }
               }}
             />
-          ) : (
+          ) : mode === "page" ? null : (
             <h2 className="bw-ad">
               <button type="button" className="bw-ad-d" title="Adı değiştirmek için tıklayın" onClick={() => { setAdYazi(taslak.ad); setAdDuzeni(true); }}>{taslak.ad}</button>
             </h2>
           )}
           <div className="dw-meta">
-            {taslak.dosyaNo ? (dosyadayiz ? <span className="chip bw-dosyachip">{taslak.dosyaNo}</span> : <a className="chip bw-dosyachip" href={dosyaAdresi}>{taslak.dosyaNo}</a>) : null}
+            {taslak.dosyaNo && !(mode === "page" && !dosyadayiz) ? (dosyadayiz ? <span className="chip bw-dosyachip">{taslak.dosyaNo}</span> : <a className="chip bw-dosyachip" href={dosyaAdresi}>{taslak.dosyaNo}</a>) : null}
             {durumChip}
           </div>
         </div>
@@ -128,6 +128,7 @@ export function BelgeUst({
                 <MenuAyirac />
                 {/* the panel button and the back link are on the page itself; the İçtihat window stays here (eight lines at most) */}
                 {ictihatVar ? <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</MenuOgesi> : null}
+                {mode === "page" ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { kapat(); setAdYazi(taslak.ad); setAdDuzeni(true); }}>Adı değiştir</MenuOgesi> : null}
                 <MenuOgesi ikon={KAYIT_IKONU.klasor} onClick={() => { kapat(); setPencere("dosyala"); }}>{taslak.dosyaNo ? "Başka dosyaya taşı" : "Dosyaya ekle"}</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</MenuOgesi>
                 {mode === "dock" ? <MenuOgesi ikon={EYLEM_IKONU.genislet} href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi> : null}
