@@ -44,11 +44,11 @@ const dosya = (id: string, ad: string, ek: Partial<{ fazla: boolean; durum: "tam
 const pencere = () => within(screen.getByRole("dialog", { name: "Yedekler" }));
 
 describe("Ayarlar › Yedekleme: the state is said plainly", () => {
-  it("is marked for the yönetici; with no backup it says so, and 'Şimdi yedekle' takes one and shows it verified", async () => {
+  it("carries no label of its own; with no backup it says so, and 'Şimdi yedekle' takes one and shows it verified", async () => {
     const kapi = yedekSahte({ saat });
     yedekUyarisiYaz("eski uyarı");
     const t = await ac(kapi);
-    expect(t.kart.getByText("Yönetici")).toBeTruthy();
+    expect(t.kart.queryByText("Yönetici")).toBeNull(); // the page says it once, in one line above the cards
     expect(t.kart.getByText("Henüz yedek yok.")).toBeTruthy();
     fireEvent.click(t.kart.getByRole("button", { name: "Şimdi yedekle" }));
     await waitFor(() => expect(t.kart.getByText("Son yedek: 23.11.2026 10:00 · doğrulandı")).toBeTruthy());

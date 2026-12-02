@@ -39,16 +39,17 @@ export function VeriSayfa() {
     <>
       <VeriDurumu yedek={d.durum} />
       <BekleyenPaneli simdi={() => Date.now()} />
+      {yonetici ? <p className="small muted yonetici-not">Yedekleme, Düzeltme araçları ve Bakım yalnız yöneticiye görünür.</p> : null}
       {yedek}
       {yonetici ? (
         <>
-          <ListeKarti baslik="Düzeltme araçları" etiket="Düzeltme araçları" yalnizYonetici>
+          <ListeKarti baslik="Düzeltme araçları" etiket="Düzeltme araçları">
             <VeriBulgulari />
             <YazimDuzeltmePaneli />
             <MuvekkilBirlestirKarti />
             <GorevTemizleKarti />
           </ListeKarti>
-          <ListeKarti baslik="Bakım" etiket="Bakım" yalnizYonetici>
+          <ListeKarti baslik="Bakım" etiket="Bakım">
             <BakimSatiri d={d} />
             <TemizBaslangicSatiri />
             <VeriDisaAktarSatiri />

@@ -86,7 +86,7 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
                 veri={aylik.aylar.map((a) => ({ id: a.ay, etiket: ayUc(a.ay), deger: a.bu, metin: a.gelecek ? "henüz başlamadı" : a.bu > 0 ? kurusMetni(a.bu) : "tahsilat yok", onceki: { deger: a.onceki, metin: a.onceki > 0 ? kurusMetni(a.onceki) : "tahsilat yok" } }))}
                 onSec={(ay) => ac(`Tahsilat · ${ayAdi(ay)}`, { hedef: "tahsilat" }, aySecenegi(secenek, ay))()}
               />
-              {yabanci.length > 0 ? <p className="small muted">Grafik yalnız lirayı gösterir; ayrıca {paraMetni(Object.fromEntries(yabanci))} tahsil edilmiş.</p> : null}
+              {yabanci.length > 0 ? <p className="small muted">Grafik yalnız lirayı gösterir.</p> : null}
             </Kart>
           ) : null}
           {odeyenVar ? (

@@ -616,6 +616,8 @@ YOLCULUKLAR.push({
         await axeDenetle(sayfa, hash);
         // a button that is a link must stay readable while the pointer is on it
         if (hash === "#mali") {
+          // the notices are one "Uyarılar (n)" entry now: open it, then the button-links inside are there to hover
+          await sayfa.getByRole("button", { name: /^Uyarılar \(\d+\)$/ }).click();
           await sayfa.locator('a.btn[href*="p=eslesmemis"]').last().hover();
           await sayfa.waitForTimeout(300);
           await axeDenetle(sayfa, hash);

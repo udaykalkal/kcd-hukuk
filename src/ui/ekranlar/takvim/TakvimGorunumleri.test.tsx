@@ -374,6 +374,18 @@ describe("Takvim: phone", () => {
   });
 });
 
+describe("Takvim: controls before content", () => {
+  it("19-F2 item 2: at most seven controls in the bar (a segmented switch counts as one), and the result notice is not among them", async () => {
+    ac(await hazir());
+    await screen.findByRole("grid", { name: "Hafta" });
+    const bar = screen.getByRole("toolbar", { name: "Takvim araçları" });
+    const tek = [...bar.querySelectorAll("button, a")].filter((b) => !b.closest(".seg"));
+    const grup = bar.querySelectorAll(".seg").length;
+    expect(tek.length + grup).toBeLessThanOrEqual(7);
+    expect(within(bar).queryByRole("status", { name: "Sonuç bekleyen duruşmalar" })).toBeNull();
+  });
+});
+
 describe("Takvim: tablet", () => {
   it("19-F2-05: up to 899 px the week is the agenda (the grid would cut its last days), the controls stay the desktop ones", async () => {
     telefon(true, true);

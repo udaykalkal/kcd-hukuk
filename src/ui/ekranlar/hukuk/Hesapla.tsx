@@ -75,10 +75,10 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
       {HESAP_GRUPLARI.filter((g) => g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some((m) => m.grup === g.ad && uyuyor(m,g.ad))).map((g) => (
         <ListeKarti key={g.ad} baslik={g.ad} etiket={g.ad}>
           {g.var.filter(k=>uyuyor(k,g.ad)).map((k) => (
-            <ListeSatiri key={k.id} ton="tas" baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => git(k.id)} />
+            <ListeSatiri key={k.id} ton="tas" sinif="ls-serit-yok" baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => git(k.id)} />
           ))}
           {HESAP_MODULLERI.filter((m) => m.grup === g.ad && uyuyor(m,g.ad)).map((m) => (
-            <ListeSatiri key={m.id} ton="tas" baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => git(m.id)} />
+            <ListeSatiri key={m.id} ton="tas" sinif="ls-serit-yok" baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => git(m.id)} />
           ))}
         </ListeKarti>
       ))}

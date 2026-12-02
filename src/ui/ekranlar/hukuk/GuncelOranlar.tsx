@@ -111,7 +111,7 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
 
   return (
     <>
-      <ListeKarti baslik="Güncel oranlar" etiket="Güncel oranlar">
+      <ListeKarti baslik="Güncel oranlar" etiket="Güncel oranlar" sinif="go-karti">
         {durum.acik ? (
           <ListeSatiri sinif="ls-serit-yok" ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Bekleyen tutar önerisi yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<a className="btn sm" href="#hukuk?s=hesap">Hesaplara git</a></>} />
         ) : (
