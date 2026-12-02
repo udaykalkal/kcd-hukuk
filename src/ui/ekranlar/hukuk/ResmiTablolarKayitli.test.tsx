@@ -43,8 +43,9 @@ describe("Resmî tablolar, saved", () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
-    const satir = (await screen.findByRole("button", { name: "Gecikme zammı" })).closest("li");
-    expect(satir?.className).toContain("ls-serit-yok");
+    // 2.21: the row of the one table; no coloured rail on it, the state is a pill
+    const satir = (await screen.findByRole("button", { name: "Gecikme zammı" })).closest("tr");
+    expect(satir?.querySelector(".ls-cubuk, [class*='serit']")).toBeNull();
   });
 
   it("not connected: the values stay on the page, as before", async () => {
@@ -77,7 +78,7 @@ describe("Resmî tablolar, saved", () => {
     expect((await screen.findAllByText(/Elle güncel olarak işaretlendi/)).length).toBeGreaterThan(0);
     fireEvent.click(await screen.findByRole("button", { name: "Pencereyi kapat" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Gecikme zammı" })).toBeNull());
-    expect(within(await screen.findByRole("button", { name: "Gecikme zammı" })).getByText("Güncel")).toBeTruthy();
+    expect(within((await screen.findByRole("button", { name: "Gecikme zammı" })).closest("tr") as HTMLElement).getByText("Güncel")).toBeTruthy();
   }, 20_000);
 
   it("a rate that is not one stays in the form and nothing is written", async () => {

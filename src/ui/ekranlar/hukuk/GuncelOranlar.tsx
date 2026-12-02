@@ -111,9 +111,13 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, simdi = new Date()
   return (
     <>
       {ana.length > 0 ? (
-        <ListeKarti etiket="Bekleyen öneriler">
-          <ListeSatiri sinif="ls-serit-yok" ton="kum" baslik={`${say.oneri} öneri bekliyor`} alt={`${say.tablo < say.oneri ? `${say.tablo} tabloda: ` : ""}${adlar.length > 3 ? `${adlar.slice(0, 3).join(", ")} ve ${adlar.length - 3} tablo daha` : adlar.join(", ")}`} eylemler={<button type="button" className="btn sm" onClick={() => setSayfa({})}>İncele</button>} />
-        </ListeKarti>
+        <section className="rt-bant" aria-label="Bekleyen öneriler">
+          <div className="rt-bant-metin">
+            <p className="rt-bant-ba">{say.oneri} öneri bekliyor</p>
+            <p className="rt-bant-alt">{`${say.tablo < say.oneri ? `${say.tablo} tabloda: ` : ""}${adlar.length > 3 ? `${adlar.slice(0, 3).join(", ")} ve ${adlar.length - 3} tablo daha` : adlar.join(", ")}`}</p>
+          </div>
+          <button type="button" className="btn" onClick={() => setSayfa({})}>İncele</button>
+        </section>
       ) : null}
       {children?.(bekleyen)}
       {ogeler.length > 0 ? (

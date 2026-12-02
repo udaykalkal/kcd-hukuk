@@ -153,3 +153,10 @@
 .hk-alt-baslik { margin: 0 0 var(--s-1); font-size: var(--fs-13); font-weight: var(--w-550); color: var(--ink-3); }
 .hk-sonuc .hc-bas .hc-no { background: none; color: var(--ink-3); width: auto; height: auto; border-radius: 0; font-size: var(--fs-13); font-weight: var(--w-550); display: block; place-items: unset; }
 .hk-sayfa .hk-yigin { align-content: stretch; grid-template-rows: minmax(min-content, 1fr); grid-auto-rows: auto; }
+
+/* ---------- 2.21-B: Resmî tablolar (hukuk-tablolar.png) ---------- */
+.rt-bant { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; background: var(--tint); border-radius: var(--r-card); padding: var(--s-4) var(--s-5); }
+.rt-bant-metin { min-width: 0; display: grid; gap: var(--s-1); }
+.rt-bant-ba { margin: 0; font-size: var(--fs-20); font-weight: var(--w-600); color: var(--accent); }
+.rt-bant-alt { margin: 0; font-size: var(--fs-14); color: var(--accent); overflow-wrap: anywhere; }
+.rt-bant .btn { background: var(--surface); color: var(--accent); }
