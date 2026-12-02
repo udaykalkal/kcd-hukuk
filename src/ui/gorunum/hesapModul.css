@@ -1,8 +1,8 @@
 /* Hukuk › Hesapla: the Usul ve genel and İcra ve iflas calculators (ModulSayfasi). Shared tokens only. */
 
-/* one row of a list in a form (a part payment, an alacaklı): its cells side by side, each under its caption, wrapping on a narrow screen */
+/* one row of a list in a form (a part payment, an alacaklı, a faiz ara ödemesi, a mahsup): every cell under its caption on the control column's full width, so a date shows its whole placeholder and a whole date */
 .hk-satir { display: flex; flex-wrap: wrap; gap: var(--s-2); width: 100%; justify-content: flex-end; align-items: end; }
-.hk-hucre { flex: 1 1 130px; min-width: 0; display: grid; gap: 2px; }
+.hk-hucre { flex: 1 1 100%; min-width: 0; display: grid; gap: 2px; }
 .hk-satir > .btn { flex: 0 0 auto; }
 
 /* the rule a working line comes from, under the line */

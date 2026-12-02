@@ -141,3 +141,5 @@
 /* the windows of the rate and approval screens keep their words away from the edges and scroll inside */
 .ok-pencere .pencere-g { padding: var(--s-4) var(--s-5) var(--s-6); overflow-y: auto; overflow-x: hidden; display: block; }
 .ok-ust1 .ok-degisim.num, .ok-metin .ok-degisim.num { white-space: normal; max-width: 100%; min-width: 0; }
+/* a list of a calculator form sits outside the form card: on a narrow screen it takes the card's side space, so its edges are the form's edges */
+@media (max-width: 599px) { .hg-liste { padding-left: var(--s-4); } }
