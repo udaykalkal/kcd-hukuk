@@ -313,7 +313,8 @@
       "K": {
         "izinli": [
           "src/**",
-          "docs/hesap-onay/**"
+          "docs/hesap-onay/**",
+          "araclar/hesapSayim.mjs"
         ],
         "haric": [
           "src/ui/**"
