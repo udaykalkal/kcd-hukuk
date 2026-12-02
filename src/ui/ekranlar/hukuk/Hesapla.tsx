@@ -3,7 +3,6 @@ import { HesapGecisi } from "./HesapGecisi";
 import { SenaryoMenusu } from "./SenaryoMenusu";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { BILIRKISI_KAYNAK, BILIRKISI_MERCILERI } from "../../../servis/hesapla";
-import { RakamlariGuncelle } from "./RakamlariGuncelle";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
 import { useEffect, useState } from "react";
@@ -12,14 +11,14 @@ import { digerHesap, isCezaHesabi } from "../../../servis/hesapIsCeza";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import { donemUcreti, ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
-import { Ikon } from "../../app/Ikon";
 import { modulYaz } from "../../app/sekmeAdresi";
-import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, useToast } from "../../ds";
+import { Bolum, FormKarti, FormSatiri, useToast } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { GenelHesapSayfasi } from "./GenelHesap";
-import { HESAP_GRUPLARI, hesapGrubu, hesapKarti } from "./katalog";
+import { hesapGrubu, hesapKarti } from "./katalog";
+import { HesapKatalogu } from "./HesapKatalogu";
 import { ModulSayfasi } from "./ModulSayfasi";
 import { OnayIsareti } from "./OnayIsareti";
 import { paragraf } from "./paragraf";
@@ -39,8 +38,6 @@ const BOS: Record<HesapAraci, Record<string, string>> = {
 /** Hesapla: an index by field of law; a card opens that calculator's own page. */
 export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date }) {
   const [aranan,setAranan]=useState("");
-  const anahtar=(v:string)=>v.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu,"").replaceAll("ı","i");
-  const uyuyor=(k:{ad:string;ne:string},grup:string)=>anahtar(aranan).trim().split(/\s+/).every(x=>anahtar(k.ad+" "+k.ne+" "+grup).includes(x));
   // an address may name the calculator to open (`#hukuk?s=hesap&modul=icra-dosya&dosya=İ-0007`, from a dosya's İşlemler menu)
   const adresteki = () => new URLSearchParams(location.hash.split("?")[1] ?? "").get("modul") ?? "";
   const modulMu = (id: string) => HESAP_MODULLERI.some((m) => m.id === id);
@@ -70,24 +67,7 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
   const genel = acik ? (isCezaHesabi(acik) ?? digerHesap(acik)) : undefined;
   if (genel) return <GenelHesapSayfasi tanim={genel} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => git(null)} />;
   if (acik) return <HesapSayfasi arac={acik as HesapAraci} tablo={tablo} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => git(null)} />;
-  return (
-    <div className="hk-indeks">
-      <div className="btn-row"><RakamlariGuncelle gorunum={gorunum ?? []} /></div>
-      <label className="field">Hesap ara<input className="input" type="search" value={aranan} onChange={e=>setAranan(e.target.value)} placeholder="Örn. SGK rücu, pay devri, kira" /></label>
-      {aranan && !HESAP_GRUPLARI.some(g=>g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some(m=>m.grup===g.ad && uyuyor(m,g.ad))) ? <p role="status">Eşleşen hesap yok.</p> : null}
-      {HESAP_GRUPLARI.filter((g) => g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some((m) => m.grup === g.ad && uyuyor(m,g.ad))).map((g) => (
-        <ListeKarti key={g.ad} baslik={g.ad} etiket={g.ad}>
-          {g.var.filter(k=>uyuyor(k,g.ad)).map((k) => (
-            <ListeSatiri key={k.id} ton="tas" sinif="ls-serit-yok" baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => git(k.id)} />
-          ))}
-          {HESAP_MODULLERI.filter((m) => m.grup === g.ad && uyuyor(m,g.ad)).map((m) => (
-            <ListeSatiri key={m.id} ton="tas" sinif="ls-serit-yok" baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => git(m.id)} />
-          ))}
-        </ListeKarti>
-      ))}
-
-    </div>
-  );
+  return <HesapKatalogu aranan={aranan} onAra={setAranan} gorunum={gorunum} onAc={git} />;
 }
 
 type SenaryoGirdisi = { girdi: typeof BOS; donem: string; kaynaklar: Record<string,string> };
