@@ -25,7 +25,8 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
     // a name of the shape of Anthropic's own (the provider lists its models, 19-S-03); anything else is no Claude model
     if (kayit.saglayici === "anthropic" && secilen && !MODELLER.includes(secilen) && !ANTHROPIC_MODEL_ADI.test(secilen)) throw { kod: "model_yok" };
-    const profil = modelProfili(kayit.saglayici,secilen || MODELLER[0],istem);
+    // a provider that takes no effort field (Z.AI) is never sent one; an office policy for the exact model still wins
+    const profil = { ...(SAGLAYICILAR[kayit.saglayici]?.eforYok ? { eforDestegi: false } : {}), ...modelProfili(kayit.saglayici,secilen || MODELLER[0],istem) };
     if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
     if (!secilen) return Promise.reject({ kod: "model_sec" });
     return (async () => {
@@ -88,7 +89,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         return yanit(res, 200, { kullanim: [...kullanim].map(([k, v]) => ({ gun: k.split("|")[0], kisi: k.split("|")[1], ...v })) });
       }
-      const hataDurumu = (kod) => (kod === "anahtar_red" ? 401 : kod === "limit" ? 429 : kod === "model_reddetti" || kod === "model_yok" || kod === "model_sec" ? 422 : kod === "zaman_asimi" ? 504 : 502);
+      const hataDurumu = (kod) => (kod === "anahtar_red" ? 401 : kod === "limit" || kod === "bakiye_yok" ? 429 : kod === "model_reddetti" || kod === "model_yok" || kod === "model_sec" ? 422 : kod === "zaman_asimi" ? 504 : 502);
       const kapsam = u.searchParams.get("kapsam") === "ofis" ? "ofis" : "kendi";
       const kim = kapsam === "ofis" ? "ofis" : kisi;
       if (yol === `${KOK}/anahtar`) {
@@ -166,7 +167,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
        */
       // 19-S-08: whose key a request used ("ofis" | "kendi"), so a refusal can say whose key to look at; never the key or its name
       let anahtarSahibi = null;
-      const redGovdesi = (kod) => ({ kod, ...(kod === "anahtar_red" && anahtarSahibi ? { anahtarSahibi } : {}) });
+      const redGovdesi = (kod, ayrinti) => ({ kod, ...(kod === "anahtar_red" && anahtarSahibi ? { anahtarSahibi } : {}), ...(typeof ayrinti === "string" && ayrinti ? { ayrinti } : {}) });
       const anahtarBul = async (ref) => {
         const m = typeof ref === "string" ? /^(kendi|ofis):([A-Za-z0-9]{1,16})$/.exec(ref) : null;
         if (ref !== undefined && ref !== null && ref !== "" && !m) return null;
@@ -190,7 +191,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
               const t = tam(k);
               let modeller = [];
               try { modeller = await modelListesiGuvenli(t); } catch { /* shown as a key without models */ }
-              return { anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || SAGLAYICILAR[t.saglayici]?.ad || t.saglayici, saglayici: t.saglayici, son4: String(k.anahtar).slice(-4), varsayilan: t.model || SAGLAYICILAR[t.saglayici]?.model || "", modeller };
+              return { anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || SAGLAYICILAR[t.saglayici]?.ad || t.saglayici, saglayici: t.saglayici, son4: String(k.anahtar).slice(-4), varsayilan: t.model || SAGLAYICILAR[t.saglayici]?.model || "", modeller, ...(SAGLAYICILAR[t.saglayici]?.ucretsiz ? { ucretsiz: SAGLAYICILAR[t.saglayici].ucretsiz.filter((m) => modeller.includes(m)) } : {}) };
             };
             // every list is asked at the same moment, so the whole answer waits at most one limit (16-S-04)
             const [kendiG, ofisG, anaModeller] = await Promise.all([
@@ -202,6 +203,22 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
             return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: anaModeller, gruplar: hepsiK });
           }
           if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+          // "Dene" on a key row: ONLY the provider's free list call, never a question to a model (so no paid model is ever used by a try).
+          // A provider with no such call (Z.AI) says "denenemedi"; the key is then judged by its first real use.
+          if (d.ucretsiz === true) {
+            const oKim = anahtarSahibi === "ofis" ? "ofis" : null;
+            const isaretle = (durum) => { if (oKim && ham.id) saglik.isaretle("ofis", ham.id, durum); };
+            try {
+              await anahtariDene(kayit);
+              isaretle("calisiyor");
+              return yanit(res, 200, { calisiyor: true, model: "" });
+            } catch (e) {
+              if (e?.kod === "deneme_yok") return yanit(res, 200, { denenemedi: true });
+              const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
+              if (kod === "anahtar_red" || kod === "limit") isaretle(kod === "limit" ? "limit_dolu" : "reddedildi");
+              return yanit(res, hataDurumu(kod), redGovdesi(kod, e?.ayrinti));
+            }
+          }
           // a key test is a model call too: it counts against the same limits
           const izin = kota.modelIzni({ kisi, istemBayt: 40 });
           if (!izin.ok) return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
@@ -213,7 +230,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           }
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
-          return yanit(res, hataDurumu(kod), redGovdesi(kod));
+          return yanit(res, hataDurumu(kod), redGovdesi(kod, e?.ayrinti));
         }
       }
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
@@ -287,7 +304,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
           if (!yazildi && SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
-          satir(redGovdesi(kod));
+          satir(redGovdesi(kod, e?.ayrinti));
         } finally {
           clearInterval(nabiz);
           izin.birak();
@@ -302,7 +319,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
         if (SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
-        return yanit(res, hataDurumu(kod), redGovdesi(kod));
+        return yanit(res, hataDurumu(kod), redGovdesi(kod, e?.ayrinti));
       } finally {
         izin.birak();
       }

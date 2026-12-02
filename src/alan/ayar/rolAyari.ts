@@ -1,7 +1,7 @@
 // Pure reading and checking of the office's assistant roles (contract C-rol). Lives in alan so the setting's write door can check a value.
 export type RolEfor = "low" | "medium" | "high" | "ise_gore";
 export const ROL_EFORLARI: readonly RolEfor[] = ["low", "medium", "high", "ise_gore"];
-export const ROL_SAGLAYICILARI = ["anthropic", "openai", "nvidia", "google", "openrouter", "groq", "mistral", "deepseek", "diger"] as const;
+export const ROL_SAGLAYICILARI = ["anthropic", "openai", "nvidia", "google", "openrouter", "groq", "mistral", "deepseek", "zai", "diger"] as const;
 export type RolSaglayici = (typeof ROL_SAGLAYICILARI)[number];
 export const ROL_EN_COK = 12;
 export const ROL_ADAY_EN_COK = 8;
@@ -11,7 +11,7 @@ export interface RolAdayi {
   model: string;
   /** "Ücretli" until the administrator marks the entry free. */
   ucretli: boolean;
-  /** Only on a role converted from the old setting: the old key reference it named (the relay ignores it when a role is given). */
+  /** On a candidate of "another address" (`diger`): the office key it names ("ofis:<id>"), so two such keys are told apart. On a role converted from the old setting: the old key reference (the relay ignores it for a known provider). */
   anahtar?: string;
 }
 export interface Rol {
@@ -26,7 +26,8 @@ export const nesne = (x: unknown): x is Record<string, unknown> => typeof x === 
 export function adayOku(x: unknown): RolAdayi | null {
   if (!nesne(x) || typeof x.model !== "string" || x.model === "") return null;
   if (!(ROL_SAGLAYICILARI as readonly unknown[]).includes(x.saglayici)) return null;
-  return { saglayici: x.saglayici as RolSaglayici, model: x.model, ucretli: x.ucretli !== false };
+  const anahtar = x.saglayici === "diger" && typeof x.anahtar === "string" && /^ofis:[A-Za-z0-9]{1,16}$/.test(x.anahtar) ? x.anahtar : undefined;
+  return { saglayici: x.saglayici as RolSaglayici, model: x.model, ucretli: x.ucretli !== false, ...(anahtar ? { anahtar } : {}) };
 }
 export function rolOku(x: unknown): Rol | null {
   if (!nesne(x) || typeof x.id !== "string" || !KIMLIK.test(x.id) || typeof x.ad !== "string" || x.ad.trim() === "") return null;

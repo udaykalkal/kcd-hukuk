@@ -18,8 +18,37 @@ export const SAGLAYICILAR = {
   groq: { ad: "Groq", taban: "https://api.groq.com/openai/v1", onek: ["gsk_"] },
   mistral: { ad: "Mistral", taban: "https://api.mistral.ai/v1", onek: [] },
   deepseek: { ad: "DeepSeek", taban: "https://api.deepseek.com/v1", onek: [] },
+  // Z.AI (Zhipu, GLM), documented at docs.z.ai: chat-completions shape at this one address. Its documentation has NO model-list call, so a key
+  // cannot be tried for free (`listeYok`) and the models are the program's own list of documented text models (`modeller`); `ucretsiz` are the ones
+  // its pricing page prices "Free" (the "limited-time free" ones are not claimed). It takes no effort field (`eforYok`).
+  zai: {
+    ad: "Z.AI (GLM)",
+    taban: "https://api.z.ai/api/paas/v4",
+    onek: [],
+    listeYok: true,
+    eforYok: true,
+    modeller: ["glm-5.4", "glm-5.3", "glm-5.3-flash", "glm-5.3-flashx", "glm-5.2", "glm-5.1", "glm-5", "glm-4.7", "glm-4.7-flash", "glm-4.7-flashx", "glm-4.6", "glm-4.5", "glm-4.5-air", "glm-4.5-flash"],
+    ucretsiz: ["glm-4.7-flash", "glm-4.5-flash"],
+  },
   diger: { ad: "Başka (adresini yazın)", onek: [] },
 };
+
+/** What a provider's own message may show: one short line, never a key (the key, or any long token-like piece, is cut out). */
+export function guvenliAyrinti(metin, anahtar = "") {
+  if (typeof metin !== "string") return undefined;
+  let t = metin.replace(/[\u0000-\u001f]+/g, " ");
+  if (anahtar && anahtar.length >= 8) t = t.split(anahtar).join("…");
+  t = t.replace(/[A-Za-z0-9_.\-]{20,}/g, "…").replace(/\s+/g, " ").trim().slice(0, 200);
+  return t || undefined;
+}
+
+/** The provider's own error answer (`{ error: { code, message } }`, the shape Z.AI documents and OpenAI's own): the message, and whether it says "no balance". */
+async function hataAyrintisi(y, anahtar) {
+  const g = await y.clone().json().catch(() => null);
+  const e = g?.error;
+  const kodu = String(e?.code ?? "");
+  return { ayrinti: guvenliAyrinti(typeof e === "string" ? e : e?.message, anahtar), bakiye: kodu === "1113" || kodu === "insufficient_quota" };
+}
 
 /** Which provider a key looks like, by its beginning: the longest matching prefix wins. Null when it cannot be told. */
 export function saglayiciTani(anahtar) {
@@ -97,11 +126,14 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil =
   const secim = g?.choices?.[0];
   const terminal = bitisHatasi(secim?.finish_reason, secim?.message?.refusal) ?? (text && !secim?.finish_reason ? "model_yarim" : null);
   if (terminal && (text || terminal === "model_reddetti")) throw { kod: terminal };
-  const kod = y.status === 401 || y.status === 403 ? "anahtar_red" : y.status === 429 ? "limit" : y.status === 400 || y.status === 404 || y.status === 422 ? "model_yok" : y.status >= 500 ? "saglayici_hata" : y.status !== 200 ? "ulasilamadi" : text === null ? "bos_yanit" : null;
+  let kod = y.status === 401 || y.status === 403 ? "anahtar_red" : y.status === 429 ? "limit" : y.status === 400 || y.status === 404 || y.status === 422 ? "model_yok" : y.status >= 500 ? "saglayici_hata" : y.status !== 200 ? "ulasilamadi" : text === null ? "bos_yanit" : null;
   if (kod) {
     // the reason is kept for whoever looks after the service; never the key, never the text
     console.log(`model: ${kod} · ${model} · durum ${y.status}${g?.choices?.[0]?.finish_reason ? ` · ${g.choices[0].finish_reason}` : ""}`);
-    throw { kod };
+    // the provider's own words travel with a refusal, so the screen can say why (an empty balance is not a rate limit)
+    const h = y.status !== 200 ? await hataAyrintisi(y, anahtar) : {};
+    if (kod === "limit" && h.bakiye) kod = "bakiye_yok";
+    throw { kod, ...(h.ayrinti ? { ayrinti: h.ayrinti } : {}) };
   }
   return { text, model: typeof g.model === "string" ? g.model : model, kullanim: { girdi: g.usage?.prompt_tokens ?? 0, cikti: g.usage?.completion_tokens ?? 0 } };
 }
@@ -141,7 +173,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
     });
   let tamamlandi = false;
   let terminal = null;
-  let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0;
+  let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0, sonYanit = null;
   try {
     let ek = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
     let y = await gonder(ek);
@@ -149,6 +181,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
     if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder((ek = {}));
     if (y.status >= 500) y = await gonder(ek);
     durum = y.status;
+    sonYanit = y;
     if (y.status === 200 && y.body) {
       const coz = new TextDecoder();
       let artan = "";
@@ -189,10 +222,12 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
     sinyal?.removeEventListener("abort", disaridan);
   }
   if (durum === 200 && (terminal || !tamamlandi)) throw { kod: terminal ?? "model_yarim" };
-  const kod = durum === 401 || durum === 403 ? "anahtar_red" : durum === 429 ? "limit" : durum === 400 || durum === 404 || durum === 422 ? "model_yok" : durum >= 500 ? "saglayici_hata" : durum !== 200 ? "ulasilamadi" : !text.trim() ? "bos_yanit" : null;
+  let kod = durum === 401 || durum === 403 ? "anahtar_red" : durum === 429 ? "limit" : durum === 400 || durum === 404 || durum === 422 ? "model_yok" : durum >= 500 ? "saglayici_hata" : durum !== 200 ? "ulasilamadi" : !text.trim() ? "bos_yanit" : null;
   if (kod) {
     console.log(`model akış: ${kod} · ${model} · durum ${durum}`);
-    throw { kod };
+    const h = durum !== 200 && sonYanit ? await hataAyrintisi(sonYanit, anahtar) : {};
+    if (kod === "limit" && h.bakiye) kod = "bakiye_yok";
+    throw { kod, ...(h.ayrinti ? { ayrinti: h.ayrinti } : {}) };
   }
   return { text, model: gercekModel, kullanim };
 }
@@ -216,6 +251,8 @@ export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS
       return MODELLER;
     }
   }
+  // a provider with no list call (Z.AI documents none): the program's own documented list, nothing is asked of the provider
+  if (SAGLAYICILAR[kayit.saglayici]?.listeYok) return [...(SAGLAYICILAR[kayit.saglayici].modeller ?? [])];
   try {
     const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error", signal: AbortSignal.timeout(sure) });
     if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
@@ -236,6 +273,7 @@ export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS
  * such call: nothing can be said of the key without using it, so no verdict is made).
  */
 export async function ucretsizDene(kayit, getir = fetch, sure = MODEL_LISTESI_MS) {
+  if (SAGLAYICILAR[kayit.saglayici]?.listeYok) throw { kod: "deneme_yok" };
   const adres = kayit.saglayici === "anthropic" ? "https://api.anthropic.com/v1/models?limit=1" : `${tabani(kayit).replace(/\/$/, "")}/models`;
   const basliklar = kayit.saglayici === "anthropic" ? { "x-api-key": kayit.anahtar, "anthropic-version": "2023-06-01" } : { authorization: `Bearer ${kayit.anahtar}` }; // yil-izinli: the date that names the provider's interface version, not a period
   let y;
@@ -245,8 +283,10 @@ export async function ucretsizDene(kayit, getir = fetch, sure = MODEL_LISTESI_MS
     throw { kod: "ulasilamadi" };
   }
   if (y.status === 200) return true;
-  if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
-  if (y.status === 429) throw { kod: "limit" };
+  const h = y.status === 401 || y.status === 403 || y.status === 429 ? await hataAyrintisi(y, kayit.anahtar) : {};
+  const ek = h.ayrinti ? { ayrinti: h.ayrinti } : {};
+  if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red", ...ek };
+  if (y.status === 429) throw { kod: "limit", ...ek };
   throw { kod: y.status === 404 || y.status === 405 ? "deneme_yok" : "ulasilamadi" };
 }
 
@@ -258,7 +298,7 @@ export async function ucretsizDene(kayit, getir = fetch, sure = MODEL_LISTESI_MS
 export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 
 /** The provider failed before it answered: the person's per-minute and per-day counts are given back (16-S-03). */
-export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "saglayici_hata", "ulasilamadi"]);
+export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "bakiye_yok", "saglayici_hata", "ulasilamadi"]);
 
 /** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
 export const VARSAYILAN_EFOR = "high";

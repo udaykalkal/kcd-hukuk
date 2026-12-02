@@ -220,7 +220,7 @@ export interface Oturum {
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
   anahtarYenile(id: string, anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
   modelSecenekleri(): Promise<Sonuc<ModelSecenekleriOturum>>;
-  anahtarDene(secim?: Partial<ModelSecimi>): Promise<Sonuc<{ model: string }>>;
+  anahtarDene(secim?: Partial<ModelSecimi> & { ucretsiz?: boolean }): Promise<Sonuc<{ model: string; denenemedi?: boolean }>>;
   /** The dropdowns: the choice is kept on this device and used from the next question on. */
   /** Stores the person's default (and uses it at once). */
   modelSecimiYaz(secim: Partial<ModelSecimi>): Promise<void>;

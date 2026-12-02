@@ -11,7 +11,7 @@ export const SON_ILK_YASAM_MS = 120_000;
 export const DUSUNME_SONRASI_METIN_MS = 90_000;
 
 /** Failures that mean "this model cannot answer now": the next candidate may. Anything else (a refusal of the content, a too long question, a stop by the person) ends the question. */
-export const YEDEGE_GECEN = new Set(["anahtar_red", "limit", "model_yok", "saglayici_hata", "ulasilamadi", "zaman_asimi", "bos_yanit"]);
+export const YEDEGE_GECEN = new Set(["anahtar_red", "limit", "model_yok", "bakiye_yok", "saglayici_hata", "ulasilamadi", "zaman_asimi", "bos_yanit"]);
 
 /**
  * `denemeler` = [{ adayNo, aday, kayit }] (roller.mjs). `cagir(deneme, { yaz, dusun, sinyal })` makes one attempt and returns its result or throws

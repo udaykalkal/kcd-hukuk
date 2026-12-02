@@ -23,7 +23,9 @@ const adayTemiz = (a) => {
   const saglayici = typeof a.saglayici === "string" && a.saglayici in SAGLAYICILAR ? a.saglayici : null;
   const model = typeof a.model === "string" ? a.model.trim().slice(0, 200) : "";
   // `ucretli` is the office's own word, kept as written; a missing one counts as paid (the cautious reading)
-  return saglayici && model ? { saglayici, model, ucretli: a.ucretli !== false } : null;
+  // two keys of "another address" are the same provider by name: such a candidate also names its key ("ofis:<id>"), so the right address is used
+  const anahtar = saglayici === "diger" && typeof a.anahtar === "string" && /^ofis:[A-Za-z0-9]{1,16}$/.test(a.anahtar) ? a.anahtar : null;
+  return saglayici && model ? { saglayici, model, ucretli: a.ucretli !== false, ...(anahtar ? { anahtar } : {}) } : null;
 };
 
 /** The old setting: `{ hizli: { anahtar: "ofis:<id>", model }, ayrintili: { … } }`, or a word `"<anahtar>|<model>"` in place of an entry. */
@@ -77,7 +79,7 @@ export function denemeler(rol, anahtarlar, saglik = () => "bilinmiyor") {
   const cikti = [];
   rol.adaylar.forEach((aday, adayNo) => {
     const uygun = anahtarlar
-      .filter((k) => k.saglayici === aday.saglayici && (saglik(k.id) ?? "bilinmiyor") !== "reddedildi")
+      .filter((k) => k.saglayici === aday.saglayici && (!aday.anahtar || aday.anahtar === `ofis:${k.id}`) && (saglik(k.id) ?? "bilinmiyor") !== "reddedildi")
       .sort((x, y) => (SIRA[saglik(x.id)] ?? 0) - (SIRA[saglik(y.id)] ?? 0));
     for (const kayit of uygun) cikti.push({ adayNo, aday, kayit });
   });

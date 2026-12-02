@@ -11,16 +11,19 @@ import { adayAnahtari, adayEkle, adayKaldir, adayTasi, adayUcretiDegistir, ayarM
 export const rolSaglayicisi = (s: string): RolSaglayici => ((ROL_SAGLAYICILARI as readonly string[]).includes(s) ? (s as RolSaglayici) : "diger");
 
 /** The models the office's keys list, as picker rows: the model's plain name, the provider under it. */
-export function ofisModelleri(gruplar: readonly ModelGrubu[]): (SecimSecenegi & { aday: Pick<RolAdayi, "saglayici" | "model"> })[] {
+export function ofisModelleri(gruplar: readonly ModelGrubu[]): (SecimSecenegi & { aday: Pick<RolAdayi, "saglayici" | "model"> & { anahtar?: string } })[] {
   const goruldu = new Set<string>();
-  const cikti: (SecimSecenegi & { aday: Pick<RolAdayi, "saglayici" | "model"> })[] = [];
+  const cikti: (SecimSecenegi & { aday: Pick<RolAdayi, "saglayici" | "model"> & { anahtar?: string } })[] = [];
   for (const g of gruplar.filter((x) => x.kapsam === "ofis")) {
     for (const m of g.modeller) {
-      const aday = { saglayici: rolSaglayicisi(g.saglayici), model: m };
+      const saglayici = rolSaglayicisi(g.saglayici);
+      // two keys of "another address" may list the same model name: the candidate then names its key
+      const aday = { saglayici, model: m, ...(saglayici === "diger" && g.anahtar ? { anahtar: g.anahtar } : {}) };
       const k = adayAnahtari(aday);
       if (goruldu.has(k)) continue;
       goruldu.add(k);
-      cikti.push({ id: k, ad: modelAdi(undefined, m), ek: g.ad || g.saglayici, aday });
+      // the word "ücretsiz" only where the provider's own documentation says so (the relay sends `ucretsiz`); otherwise no claim about price
+      cikti.push({ id: k, ad: modelAdi(undefined, m), ek: `${g.ad || g.saglayici}${g.ucretsiz?.includes(m) ? " · ücretsiz" : ""}`, aday });
     }
   }
   return cikti;

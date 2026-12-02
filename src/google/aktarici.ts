@@ -94,7 +94,11 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
         const sahip = ((await y.json().catch(() => null)) as { anahtarSahibi?: unknown } | null)?.anahtarSahibi;
         throw new Error(sahip === "ofis" || sahip === "kendi" ? `anahtar_red:${sahip}` : "anahtar_red");
       }
-      if (y.status === 429) throw new Error("429 limit");
+      if (y.status === 429) {
+        // an empty balance is not a rate limit: the relay says which (the provider's own error code)
+        const k = ((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod;
+        throw new Error(k === "bakiye_yok" ? "bakiye_yok" : "429 limit");
+      }
       if (y.status === 422) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "model_yok"));
       // the relay names why (zaman_asimi, bos_yanit, saglayici_hata): the lawyer is told that, not a bare "unreachable"
       if (y.status !== 200) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "ulasilamadi"));
@@ -146,6 +150,8 @@ export interface ModelGrubu {
   son4: string;
   varsayilan: string;
   modeller: string[];
+  /** The models the provider's own documentation prices "free" (only some providers say so); absent = no claim about price. */
+  ucretsiz?: string[];
 }
 /** What the person may choose for their questions: the models of every key they may use, and the effort levels. */
 export interface ModelSecenekleri {
@@ -257,7 +263,7 @@ const grupOku = (v: unknown): ModelGrubu[] =>
     ? v.flatMap((x) => {
         const o = (x ?? {}) as Record<string, unknown>;
         if (typeof o.anahtar !== "string" || !o.anahtar) return [];
-        return [{ anahtar: o.anahtar, kapsam: (o.kapsam === "ofis" ? "ofis" : "kendi") as "kendi" | "ofis", ad: yazi(o.ad), saglayici: yazi(o.saglayici), son4: yazi(o.son4), varsayilan: yazi(o.varsayilan), modeller: dizi(o.modeller) }];
+        return [{ anahtar: o.anahtar, kapsam: (o.kapsam === "ofis" ? "ofis" : "kendi") as "kendi" | "ofis", ad: yazi(o.ad), saglayici: yazi(o.saglayici), son4: yazi(o.son4), varsayilan: yazi(o.varsayilan), modeller: dizi(o.modeller), ...(Array.isArray(o.ucretsiz) ? { ucretsiz: dizi(o.ucretsiz) } : {}) }];
       })
     : [];
 
@@ -276,13 +282,20 @@ export async function modelSecenekleri(getir: Getir, kok = ""): Promise<Sonuc<Mo
 }
 
 /** One tiny question with the chosen key and model: says whether they work, and which model answered. */
-export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model?: string; efor?: string } = {}, kok = ""): Promise<Sonuc<{ model: string }>> {
+export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model?: string; efor?: string; /** Only the provider's free list call; no question to any model. */ ucretsiz?: boolean } = {}, kok = ""): Promise<Sonuc<{ model: string; denenemedi?: boolean }>> {
   try {
-    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.anahtar ? { anahtar: secim.anahtar } : {}), ...(secim.model ? { model: secim.model } : {}), ...(secim.efor ? { efor: secim.efor } : {}) }) });
-    if (y.status === 200) return tamam({ model: String(((await y.json()) as { model?: unknown }).model ?? "") });
+    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.anahtar ? { anahtar: secim.anahtar } : {}), ...(secim.ucretsiz ? { ucretsiz: true } : {}), ...(secim.model && !secim.ucretsiz ? { model: secim.model } : {}), ...(secim.efor && !secim.ucretsiz ? { efor: secim.efor } : {}) }) });
+    if (y.status === 200) {
+      const g = (await y.json()) as { model?: unknown; denenemedi?: unknown };
+      return tamam({ model: String(g.model ?? ""), ...(g.denenemedi === true ? { denenemedi: true } : {}) });
+    }
     if (y.status === 409) return red("anahtar_yok");
-    if (y.status === 429) return red("claude_limit");
-    const k = await kodu(y);
+    // the provider's own words (never the key) travel with a refusal, so the screen can say why
+    const g = (await y.json().catch(() => null)) as { kod?: unknown; ayrinti?: unknown } | null;
+    const k = String(g?.kod ?? "");
+    const p = typeof g?.ayrinti === "string" && g.ayrinti ? { ayrinti: g.ayrinti } : undefined;
+    if (y.status === 429) return red(k === "bakiye_yok" ? "bakiye_yok" : "claude_limit", p);
+    if (k === "anahtar_red") return red("anahtar_red", p);
     return red(k === "anahtar_red" ? "anahtar_red" : k === "model_sec" ? "model_sec" : k === "gizlenmemis_numara" ? "gizlenmemis_numara" : k === "model_yok" ? "model_yok" : k === "model_reddetti" ? "model_reddetti" : "claude_ulasilamadi");
   } catch {
     return red("baglanti_yok");

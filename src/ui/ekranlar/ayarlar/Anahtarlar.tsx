@@ -12,7 +12,7 @@ import { ModelEkleme } from "./ModelEkleme";
 import { ModelSecici } from "./ModelSecici";
 
 type Kapsam = "kendi" | "ofis";
-type Sonuc = { durum: "deneniyor" | "iyi" | "kotu"; metin: string };
+type Sonuc = { durum: "deneniyor" | "iyi" | "kotu" | "denenemedi"; metin: string };
 const BOS_FORM = { anahtar: "", ad: "", saglayici: "", taban: "" };
 
 /**
@@ -91,9 +91,9 @@ export function Anahtarlar() {
     const r = ref(kapsam, o);
     if (sonuc[r]?.durum === "deneniyor") return;
     setSonuc((x) => ({ ...x, [r]: { durum: "deneniyor", metin: "Deneniyor…" } }));
-    // this key and its own default model, not the choice stored for questions
-    const s = await oturum.islem.anahtarDene({ anahtar: r, model: o.model, efor: "" });
-    setSonuc((x) => ({ ...x, [r]: s.ok ? { durum: "iyi", metin: "Çalışıyor" } : { durum: "kotu", metin: hataMetni(s.kod, parametre(s.p)) } }));
+    // this key only, and only with the provider's free list call: "Dene" never sends a question to a (maybe paid) model
+    const s = await oturum.islem.anahtarDene({ anahtar: r, ucretsiz: true });
+    setSonuc((x) => ({ ...x, [r]: !s.ok ? { durum: "kotu", metin: hataMetni(s.kod, parametre(s.p)) } : s.deger.denenemedi ? { durum: "denenemedi", metin: "Bu sağlayıcı anahtarı soru göndermeden denemeye izin vermiyor, bu yüzden henüz denenmedi. Anahtar ilk gerçek soruda anlaşılır; kabul edilmezse burada görünür." } : { durum: "iyi", metin: "Çalışıyor" } }));
   }
 
   const rolleri = rolleriOku(oturum.magaza);
@@ -106,6 +106,7 @@ export function Anahtarlar() {
     const saglik = kapsam === "ofis" ? saglikMetni(anahtarSagligi(o)) : null;
     const hizmet = kapsam === "ofis" ? hizmetRolleri(o, rolleri).map((x) => x.ad) : [];
     const ton = s ? (s.durum === "iyi" ? "yaprak" : s.durum === "kotu" ? "kiremit" : "tas") : (saglik?.ton ?? "tas");
+    const sonucAd = s ? (s.durum === "iyi" ? "Çalışıyor" : s.durum === "kotu" ? "Hata" : s.durum === "denenemedi" ? "Henüz denenmedi" : "Deneniyor…") : "";
     const zaman = saglik?.zaman ? `Son deneme ${saglik.zaman}` : "";
     const altSatir = [zaman, hizmet.length ? `Roller: ${hizmet.join(", ")}` : ""].filter(Boolean).join(" · ");
     return (
@@ -114,8 +115,8 @@ export function Anahtarlar() {
         ton={ton}
         baslik={ad}
         alt={`${adi(o.saglayici)} · …${o.son4} · ${gunMetni(o.tarih)}${kapsam === "ofis" ? " · Ofis" : ""}`}
-        sag={s ? <Kapsul ton={ton}>{s.durum === "iyi" ? "Çalışıyor" : s.durum === "kotu" ? "Hata" : "Deneniyor…"}</Kapsul> : saglik ? <Kapsul ton={saglik.ton}>{saglik.ad}</Kapsul> : undefined}
-        ek={s?.durum === "kotu" ? <p role="status" className="small an-sonuc">{s.metin}</p> : altSatir ? <p className="small muted an-sonuc">{altSatir}</p> : undefined}
+        sag={s ? <Kapsul ton={ton}>{sonucAd}</Kapsul> : saglik ? <Kapsul ton={saglik.ton}>{saglik.ad}</Kapsul> : undefined}
+        ek={s?.durum === "kotu" || s?.durum === "denenemedi" ? <p role="status" className="small an-sonuc">{s.metin}</p> : altSatir ? <p className="small muted an-sonuc">{altSatir}</p> : undefined}
         eylemler={
           !yonet ? undefined : onay === r ? (
             <>

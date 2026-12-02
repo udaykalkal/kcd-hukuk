@@ -60,7 +60,7 @@ export function ModelEkleme({ anahtar, onKapat }: { /** The new key's reference,
   const koy = (rolId: string, model: string) => {
     const s = secili.find((x) => x.model === model);
     if (!s) return;
-    setTaslak((t) => t.map((r) => (r.id === rolId ? { ...r, adaylar: adayEkle(r.adaylar, { saglayici, model, ucretli: s.ucretli }) } : r)));
+    setTaslak((t) => t.map((r) => (r.id === rolId ? { ...r, adaylar: adayEkle(r.adaylar, { saglayici, model, ucretli: s.ucretli, ...(grup?.anahtar ? { anahtar: grup.anahtar } : {}) }) } : r)));
   };
   const birak = (e: DragEvent, rolId: string) => {
     e.preventDefault();
@@ -91,14 +91,14 @@ export function ModelEkleme({ anahtar, onKapat }: { /** The new key's reference,
     if (adim === "modeller") {
       return (
         <>
-          <p className="small muted">Ofis bu modelleri kullanabilsin diye işaretleyin. Her biri “Ücretli” başlar; ücretsiz olanı siz işaretlersiniz.</p>
+          <p className="small muted">Ofis bu modelleri kullanabilsin diye işaretleyin. Her biri “Ücretli” başlar; ücretsiz olanı siz işaretlersiniz.{grup.ucretsiz?.length ? " Sağlayıcının kendi fiyat sayfasında ücretsiz yazan modellerin yanında bunu belirttik." : ""}</p>
           <input className="input" type="search" aria-label="Model ara" placeholder="Model ara" value={ara} onChange={(e) => setAra(e.target.value)} />
           <ul className="me-liste" aria-label="Modeller">
             {uyan.slice(0, SAYFA).map((m) => {
               const s = isaretli(m);
               return (
                 <li key={m} className="me-satir">
-                  <label className="me-ad"><input type="checkbox" checked={!!s} onChange={() => tikle(m)} /> {modelAdi(undefined, m)}</label>
+                  <label className="me-ad"><input type="checkbox" checked={!!s} onChange={() => tikle(m)} /> {modelAdi(undefined, m)}{grup.ucretsiz?.includes(m) ? <span className="small muted"> · sağlayıcıya göre ücretsiz</span> : null}</label>
                   {s ? <button type="button" className="btn ghost sm" aria-pressed={!s.ucretli} aria-label={`${modelAdi(undefined, m)}: ${s.ucretli ? "Ücretli, ücretsiz olarak işaretle" : "Ücretsiz, ücretli olarak işaretle"}`} onClick={() => ucretDegis(m)}>{s.ucretli ? "Ücretli" : "Ücretsiz"}</button> : null}
                 </li>
               );

@@ -23,12 +23,12 @@ export function rolKimligiUret(ad: string, mevcut: readonly Pick<Rol, "id">[]): 
   return `${govde}-${mevcut.length + 1}`;
 }
 
-export const adayAnahtari = (a: Pick<RolAdayi, "saglayici" | "model">): string => `${a.saglayici}|${a.model}`;
+export const adayAnahtari = (a: Pick<RolAdayi, "saglayici" | "model"> & { anahtar?: string | undefined }): string => `${a.saglayici}|${a.saglayici === "diger" ? (a.anahtar ?? "") : ""}|${a.model}`;
 
 /** A new candidate goes last and starts "Ücretli": the office marks a model free by hand, never the other way. Over the limit or already there: unchanged. */
-export function adayEkle(adaylar: readonly RolAdayi[], a: Pick<RolAdayi, "saglayici" | "model"> & { ucretli?: boolean }): RolAdayi[] {
+export function adayEkle(adaylar: readonly RolAdayi[], a: Pick<RolAdayi, "saglayici" | "model"> & { ucretli?: boolean; anahtar?: string | undefined }): RolAdayi[] {
   if (adaylar.length >= ROL_ADAY_EN_COK || adaylar.some((x) => adayAnahtari(x) === adayAnahtari(a))) return [...adaylar];
-  return [...adaylar, { saglayici: a.saglayici, model: a.model, ucretli: a.ucretli ?? true }];
+  return [...adaylar, { saglayici: a.saglayici, model: a.model, ucretli: a.ucretli ?? true, ...(a.saglayici === "diger" && a.anahtar ? { anahtar: a.anahtar } : {}) }];
 }
 
 export function adayKaldir(adaylar: readonly RolAdayi[], i: number): RolAdayi[] {
@@ -66,7 +66,7 @@ export const rolGecerli = (r: Pick<Rol, "ad" | "adaylar">): boolean => r.ad.trim
  * the office key that lists their first model. `anahtarBul` answers that key's reference, or "" when no office key lists it.
  */
 export function ayarMetni(roller: readonly Rol[], anahtarBul: (a: RolAdayi) => string): string {
-  const cikti: Record<string, unknown> = { roller: roller.map((r) => ({ id: r.id, ad: r.ad, varsayilanEfor: r.varsayilanEfor, adaylar: r.adaylar.map((a) => ({ saglayici: a.saglayici, model: a.model, ucretli: a.ucretli })) })) };
+  const cikti: Record<string, unknown> = { roller: roller.map((r) => ({ id: r.id, ad: r.ad, varsayilanEfor: r.varsayilanEfor, adaylar: r.adaylar.map((a) => ({ saglayici: a.saglayici, model: a.model, ucretli: a.ucretli, ...(a.saglayici === "diger" && a.anahtar ? { anahtar: a.anahtar } : {}) })) })) };
   for (const id of ["hizli", "ayrintili"] as const) {
     const ilk = roller.find((r) => r.id === id)?.adaylar[0];
     const k = ilk ? anahtarBul(ilk) : "";
