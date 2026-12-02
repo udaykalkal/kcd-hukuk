@@ -1124,7 +1124,9 @@ function pencereOlcusu() {
   if (!p) return null;
   const r = p.getBoundingClientRect();
   const g = p.querySelector(".pencere-g");
-  return { sol: r.left, sag: r.right, ust: r.top, alt: r.bottom, gw: window.innerWidth, gh: window.innerHeight, tasma: g ? g.scrollWidth - g.clientWidth : 0, sayfa: document.documentElement.scrollWidth - window.innerWidth };
+  const z = p.parentElement?.getBoundingClientRect();
+  // `zemin` and `belge` say where the backdrop and the document stand, so a failure names its cause
+  return { sol: r.left, sag: r.right, ust: r.top, alt: r.bottom, gw: window.innerWidth, gh: window.innerHeight, tasma: g ? g.scrollWidth - g.clientWidth : 0, sayfa: document.documentElement.scrollWidth - window.innerWidth, zemin: z ? [Math.round(z.top), Math.round(z.bottom), getComputedStyle(p.parentElement).position] : null, belge: [document.documentElement.clientHeight, document.documentElement.scrollHeight, Math.round(window.scrollY), Math.round(window.visualViewport?.height ?? -1)] };
 }
 
 YOLCULUKLAR.push({
@@ -1156,6 +1158,9 @@ YOLCULUKLAR.push({
     try {
       for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844]]) {
         await sayfa.setViewportSize({ width: en, height: boy });
+        // a real device opens the page at its own size: load it afresh at this size, so nothing is measured against the previous window
+        await sayfa.reload();
+        await baglanVeKisi(sayfa);
         const e = `${en}×${boy}`;
         // from the shell's calm line: the sheet, then the bulk list
         await sayfa.evaluate(() => { location.hash = "#bugun"; });
