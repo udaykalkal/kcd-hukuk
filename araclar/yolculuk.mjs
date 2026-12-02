@@ -1138,7 +1138,15 @@ YOLCULUKLAR.push({
     const denetle = async (ad) => {
       adim = ad;
       await sayfa.waitForTimeout(300);
-      const o = await sayfa.evaluate(pencereOlcusu);
+      // a sheet slides in: measure it where it comes to rest (two equal readings), not half way on a slow machine
+      let o = await sayfa.evaluate(pencereOlcusu);
+      for (let i = 0; i < 30; i += 1) {
+        await sayfa.waitForTimeout(100);
+        const y = await sayfa.evaluate(pencereOlcusu);
+        const durdu = o && y && Math.abs(o.ust - y.ust) < 0.5 && Math.abs(o.alt - y.alt) < 0.5 && Math.abs(o.sol - y.sol) < 0.5;
+        o = y;
+        if (durdu) break;
+      }
       bekle(o, `${ad}: pencere yok`);
       bekle(o.sol >= -1 && o.sag <= o.gw + 1 && o.ust >= -1 && o.alt <= o.gh + 1, `${ad}: pencere görünür alandan taşıyor ${JSON.stringify(o)}`);
       bekle(o.tasma <= 1, `${ad}: pencerenin içeriği yana taşıyor (${o.tasma} px)`);
