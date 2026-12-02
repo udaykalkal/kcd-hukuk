@@ -8,7 +8,10 @@ import { SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 async function foto(): Promise<OfisFotografi> {
   const f = sheetsSahte();
   sahteOfisKur(f, [], true, new Date(2026, 11, 2));
-  const oku = async (dosya: string, sekme: string) => ((await f.okuCok(dosya, [`'${sekme}'!A1:BZ300`])).deger?.[0] ?? []) as unknown[][];
+  const oku = async (dosya: string, sekme: string) => {
+    const r = await f.okuCok(dosya, [`'${sekme}'!A1:BZ300`]);
+    return (r.ok ? (r.deger[0] ?? []) : []) as unknown[][];
+  };
   const d = SAHTE_DOSYA;
   return {
     davalar: await oku(d.dosya ?? "", "DAVALAR"),
