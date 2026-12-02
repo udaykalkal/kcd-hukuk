@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sayacKaydet, sayimlar } from "../alan/hesap/hesapSayimlari";
 import { baglamEksikleri } from "../alan/dosya/sorguHesapBaglami";
+import { paketEksikleri } from "../alan/hesap/paketSayim";
 import { herHesap } from "../alan/hesap/herHesap";
 import { altinOku, json, sonucSorunlari, yeniYolSonucu } from "./sahteHesapAltin";
 
@@ -22,6 +23,7 @@ sayacKaydet("sonuc", () => herHesap((h) => h).filter(({ h }) => { try { return s
 
 // K-b block: counters of 20-K-02 (and the later K-b tasks)
 sayacKaydet("baglam", baglamEksikleri);
+sayacKaydet("paket", paketEksikleri);
 
 describe("the count of release 2.20 (read by araclar/hesapSayim.mjs)", () => {
   it("counts every feature, the catalogue fully", () => {
@@ -29,6 +31,7 @@ describe("the count of release 2.20 (read by araclar/hesapSayim.mjs)", () => {
     expect(s.map((x) => x.ozellik)).toEqual(["katalog", "baglam", "tek-okuma", "sonuc", "kayit-donemi", "cetvel", "dosya-yolculugu", "gecici-deger", "paket", "tablo"]);
     expect(s[0]).toMatchObject({ ozellik: "katalog", n: 74, toplam: 74, eksik: [], yapildi: true });
     expect(s.find((x) => x.ozellik === "sonuc")).toMatchObject({ n: 74, toplam: 74, eksik: [], yapildi: true });
+    expect(s.find((x) => x.ozellik === "paket")).toMatchObject({ n: 3, toplam: 3, eksik: [], yapildi: true });
     expect(s.find((x) => x.ozellik === "baglam")).toMatchObject({ n: 74, toplam: 74, eksik: [], yapildi: true });
     expect(s.find((x) => x.ozellik === "tek-okuma")).toMatchObject({ n: 74, toplam: 74, eksik: [], yapildi: true });
     const cikti = process.env.HESAP_SAYIM_CIKTI;

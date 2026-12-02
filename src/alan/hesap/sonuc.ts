@@ -2,6 +2,7 @@ import type { Kurus } from "../../cekirdek/para";
 import type { HesapOkuma } from "../hukuk/hesapDonemi";
 import { hesapYurut, type HesapGirdisi, type YurutSonuc } from "./hesapYurut";
 import type { HesapOnerisi } from "./ortak";
+import { paketMi, paketSonucu, type PaketParcasi } from "./paketler";
 import type { HesapOkumaci } from "./tabloOkumaci";
 
 /**
@@ -49,6 +50,8 @@ export interface HesapSonucu {
   okumalar: HesapOkuma[];
   /** An offer instead of a figure (D-4): pressing it sets the field and the calculation runs again. Nothing changes by itself. */
   oneriler?: HesapOnerisi[];
+  /** A package's parts in order, each with its own full result or the reason it has none (20-K-08). */
+  parcalar?: PaketParcasi[];
 }
 
 /** The calculation cannot give a figure: it is waiting for typing (`bekle`), a table is not entered (`eksikTablo`), or it says why. */
@@ -156,6 +159,7 @@ export function sonucaCevir(y: YurutSonuc, okumalar: HesapOkuma[]): HesapSonucu 
  * Make a fresh `okuma` for each calculation: `okumalar` lists everything that reader has read. An unknown id is refused.
  */
 export function hesapSonucu(id: string, girdi: HesapGirdisi, okuma: HesapOkumaci, gun: string): HesapSonucu | HesapReddi {
+  if (paketMi(id)) return paketSonucu(id, girdi, (parca, g) => hesapSonucu(parca, g, okuma, gun));
   const y = hesapYurut(id, girdi, okuma, gun);
   if (!y) return { ok: false, metin: `Bilinmeyen hesap: ${id}` };
   return sonucaCevir(y, okuma.okumalar());

@@ -4,9 +4,10 @@ import { HES_HESAPLARI } from "./hesapHes";
 import { IS_CEZA_HESAPLARI } from "./isCezaIndeks";
 import type { Alan } from "./isCezaKit";
 import type { HesapModulu } from "./modul";
+import { paketTanimlari } from "./paketler";
 
 /** C-katalog: one entry per calculator, whatever screen draws it. */
-export type HesapEkrani = "MOD" | "GEN" | "HES";
+export type HesapEkrani = "MOD" | "GEN" | "HES" | "PAKET"; // katman: baslik-degil
 
 export interface HesapTanimi {
   /** Never changes. */
@@ -53,13 +54,21 @@ function genelTablolar(id: string, alanlar: readonly Alan[]): string[] {
 
 let onbellek: readonly HesapTanimi[] | null = null;
 
-/** All calculators in the order of the index page: the module forms, the two page forms, then iş hukuku / ceza, then the others. */
-export function hesapKatalogu(): readonly HesapTanimi[] {
-  onbellek ??= [
+/** The 74 calculators in the order of the index page: the module forms, the two page forms, then iş hukuku / ceza, then the others. */
+function yetmisDort(): HesapTanimi[] {
+  return [
     ...HESAP_MODULLERI.map((m): HesapTanimi => ({ id: m.id, ad: m.ad, ne: m.ne, grup: m.grup, ekran: "MOD", alanlar: modulAlanlari(m), tablolar: [...m.tablolar] })),
     ...HES_HESAPLARI.map((h): HesapTanimi => ({ id: h.id, ad: h.ad, ne: h.ne, grup: h.grup, ekran: "HES", alanlar: h.alanlar, tablolar: [...h.tablolar] })),
     ...[...IS_CEZA_HESAPLARI, ...DIGER_HESAPLAR].map((h): HesapTanimi => ({ id: h.id, ad: h.ad, ne: h.ne, grup: h.grup, ekran: "GEN", alanlar: h.alanlar, tablolar: genelTablolar(h.id, h.alanlar) })),
   ];
+}
+
+/** All of the catalogue: the 74 calculators, then the three packages (`paket: true`, 20-K-08). */
+export function hesapKatalogu(): readonly HesapTanimi[] {
+  if (!onbellek) {
+    const temel = yetmisDort();
+    onbellek = [...temel, ...paketTanimlari(temel)];
+  }
   return onbellek;
 }
 

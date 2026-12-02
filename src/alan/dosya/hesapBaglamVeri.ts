@@ -167,6 +167,42 @@ export const HESAP_BAGLAMI: Readonly<Record<string, HesapBaglamTanimi>> = {
     varsayilan: "yok: dosyada dağıtılacak tutar ve alacaklı listesi tutulmuyor",
     alanlar: { masraf: l("masrafPaylastirma") },
   },
+  // ---- the three packages (20-K-08): the icra package is offered the same facts as the icra calculators
+  "iscilik-paketi": {
+    varsayilan: IS_YOK,
+    alanlar: {
+      kidemIste: s(SECIM), ihbarIste: s(SECIM), izinIste: s(SECIM), mesaiIste: s(SECIM), tatilIste: s(SECIM), ubgtIste: s(SECIM), mesaiUcreti: s(SECIM),
+      harcIste: s(SECIM), harcTuru: s(SECIM), giderIste: s(SECIM), vekaletIste: s(SECIM),
+      bilirkisi: l("masrafBilirkisi"), kesif: l("masrafKesif"), tanik: l("masrafTanik"),
+    },
+  },
+  "icra-paketi": {
+    varsayilan: "yok: dosyada böyle bir bilgi tutulmuyor",
+    alanlar: {
+      ana: k("icraAlacak"),
+      tur: s(FAIZ_TUR),
+      oran: s(FAIZ_TUR),
+      faizBas: s(FAIZ_BAS),
+      takip: k("icraAcilis"),
+      hesap: s(GUN),
+      masraf: l("masrafIcra"),
+      vekalet: y("yok: icra dosyasındaki “vekâlet ücreti” büronun kendi geliridir; borçlunun ödeyeceği vekâlet ücreti için tarifeye göre ekleme seçilir"),
+      vekaletTarife: s("Tarifeye göre ekleme avukatın isteğiyle açılır; kendiliğinden açılmaz."),
+      tamam: s(TAMAM),
+      odendi: s("Borcun ödeme süresinde ödenip ödenmediği hukuki bir değerlendirmedir; dosyadan alınmaz."),
+      takipMiktari: k("icraKesinlesenYaDaAlacak"),
+      acilis: s(SECIM),
+      evre: s("Evre avukatın seçimidir; dosyadan alınmaz."),
+      tahsilat: l("borcluOdemesi"),
+      harcIste: s(SECIM),
+      harcTuru: s(SECIM),
+      harcDeger: s("Dava değeri avukatın seçimidir; dosyadan alınmaz."),
+    },
+  },
+  "kira-paketi": {
+    varsayilan: "yok: dosyada kira bedelleri, kesinleşme ve temerrüt tarihleri tutulmuyor",
+    alanlar: { davaTarihi: r("kiraDavaTarihi"), artisSarti: s(SECIM), vadeli: s(SECIM), faiz: s(FAIZ_TUR), faizBitis: s(GUN), kiraTuru: s(SECIM) },
+  },
   // ---- Hesapla page
   bilirkisi: {
     varsayilan: "yok: dosyada bilirkişi görevlendirmesinin ücret ve karar bilgisi tutulmuyor",

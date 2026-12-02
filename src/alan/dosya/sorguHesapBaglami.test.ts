@@ -50,9 +50,21 @@ function foto(ek: Partial<OfisFotografi> = {}): OfisFotografi {
 }
 
 describe("20-K-02 the table of what the file knows", () => {
-  it("has an entry for every one of the 74 calculators and for no other", () => {
+  it("has an entry for every one of the 74 calculators and the 3 packages, and for no other", () => {
     const idler = herHesap((h) => h.id).map((x) => x.sonuc);
-    expect(Object.keys(HESAP_BAGLAMI).sort()).toEqual([...idler].sort());
+    expect(Object.keys(HESAP_BAGLAMI).sort()).toEqual([...idler, "iscilik-paketi", "icra-paketi", "kira-paketi"].sort());
+  });
+
+  it("gives every field of the three packages a rule too, and offers the icra package the facts of the icra file", () => {
+    for (const h of hesapKatalogu().filter((x) => x.paket)) {
+      const veri = HESAP_BAGLAMI[h.id];
+      expect(veri, h.id).toBeDefined();
+      for (const ad of Object.keys(veri?.alanlar ?? {})) expect(h.alanlar.some((a) => a.ad === ad), `${h.id}.${ad}`).toBe(true);
+      for (const a of h.alanlar) expect(alanKurali(h.id, a.ad), `${h.id}.${a.ad}`).not.toBeNull();
+    }
+    const b = hesapBaglami(foto(), "İ-0007", "icra-paketi");
+    expect(b.oneriler.map((o) => o.alan)).toEqual(expect.arrayContaining(["ana", "takip", "masraf", "takipMiktari"]));
+    expect(b.oneriler.map((o) => o.alan)).not.toContain("vekalet");
   });
 
   it("gives every field of every calculator a rule, and every entry names a real field", () => {
