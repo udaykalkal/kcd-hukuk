@@ -1,5 +1,4 @@
-/* Icons used as marks: the kind of a window, the cards of the assistant, the tabs of a tool. The icon itself is `.ic` (components.css). */
+/* Icons used as marks: the kind of a window, the tabs of a tool. The icon itself is `.ic` (components.css). */
 .pencere-ikon { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--r-ctl); background: var(--accent-wash); color: var(--accent); }
-.as3-kart > .ic { width: 20px; height: 20px; margin-bottom: 4px; color: var(--accent); }
 .tab .ic { color: var(--ink-3); }
 .tab[aria-selected="true"] .ic, .tab[aria-pressed="true"] .ic { color: var(--accent); }

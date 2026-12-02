@@ -4,21 +4,24 @@
 // Layout (all under `ortam/<ortam>/`):
 //   tablo/<dosya>~<sekmeId>~<parca>   one part of a tab: up to 250 rows as a JSON text (Firestore has no arrays of arrays)
 //   tablo/<dosya>~<sekmeId>~v<n>~<parca>   the same part under a second naming that carries a version (17-S-04 read it, 19-S-04 writes it,
-//                                     step 2 of 2). EVERY write of a tab puts ALL its parts under the next version number (created,
+//                                     step 2 of 2). A WHOLE-tab write (a restore, a bulk import, the opening of a ledger, and any write
+//                                     that does not fit one commit) puts ALL parts of the tab under the next version number (created,
 //                                     never overwritten) and moves the pointer `tabloDurum/surum.parcaSurumu` (a JSON text
 //                                     {"<dosya>~<sekmeId>": n}) LAST, in the same commit as the counter, so a write that dies before that
-//                                     commit leaves the old version whole and readable. Where the pointer names none, today's names are
-//                                     read as before. After the pointer has moved, the versions of that tab other than the new one and
-//                                     the one just replaced are removed (`kapi.parcaSil`: versioned parts only, database records, never Drive).
+//                                     commit leaves the old version whole and readable. An ORDINARY edit that fits one commit stays in place
+//                                     (17-S-07): only its changed parts are written, under the names the pointer says (the pointed version,
+//                                     or today's names where it names none), and the pointer does not move. After the pointer has moved, the
+//                                     versions of that tab other than the new one and the one just replaced are removed (`kapi.parcaSil`:
+//                                     versioned parts only, database records, never Drive).
 //   tabloDosya/<dosya>                the workbook: name, locale, metadata and its tabs (sizes, part count, dressing)
 //   tabloDurum/surum                  { n }: goes up with every write; a reader checks it before answering
 //   tabloDurum/bakim                  maintenance: while `acik`, every write of the page is refused (`bakimda`)
 //   tabloDurum/yedek                  what is known about the backups (written by yedek.mjs)
 //   tabloDurum/acilan                 { json }: the workbooks the relay itself opened (the new year's masraf ledger), the ids the allow-list
 //                                     accepts besides the configured ones; written only by `masrafDefteriAc`, in the commit that registers the ledger
-//   ekipFoto/<id>                     one team photo in its own record, { foto } = the picture as a small data URL (17-S-05, step 1 of 2:
-//                                     this revision only READS and backs up these records; nothing writes them yet). A team row may
-//                                     hold the picture itself (as today) or the text `foto:<id>`
+//   ekipFoto/<id>                     one team photo in its own record, { foto } = the picture as a small data URL (17-S-05 read and backed them up; 19-S-05
+//                                     writes them: `fotoYaz` creates a record and reads it back, `fotolariYaz` is the restore). A team row may
+//                                     hold the picture itself (as before) or the text `foto:<id>`
 //   gecmis/<auto id>                  one line per write
 //
 // SAFETY: nothing here deletes. A copy-in over an existing tab overwrites its documents; parts beyond the new size are

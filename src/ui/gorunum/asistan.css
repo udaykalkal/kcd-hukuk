@@ -50,12 +50,6 @@
 
 /* the Agent panel: the choice and "Yeni sohbet" share one line */
 
-@media (max-width: 599px) {
-  /* a phone gives the choice its own line (the header of the other screens that carry it) */
-  .as-ctx .mm-ekran { order: 3; flex-basis: 100%; flex-wrap: wrap; }
-  .as-ctx .mm-ekran .select { flex: 1 1 140px; max-width: 100%; }
-}
-
 /* Asistan eklemeleri (as2-) */
 
 .as2-mesaj { min-width: 0; overflow-wrap: anywhere; }
@@ -74,11 +68,7 @@
 
 .as2-okunan-liste { flex-basis: 100%; margin: 0; padding-left: var(--s-4); color: var(--ink-3); font-size: var(--fs-13); }
 
-.as2-secenek, .as2-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-bottom: var(--s-2); }
-
-.as2-secenek .input { width: auto; flex: 0 1 220px; min-width: 0; max-width: 100%; }
-
-.as2-etiket { color: var(--ink-3); font-size: var(--fs-13); }
+.as2-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-bottom: var(--s-2); }
 
 /* Who said what: the lawyer's own words sit in a tinted block on the right, the answer reads as a document. */
 
@@ -182,7 +172,6 @@
 .ag-emsal-konusma { flex: 0 1 38%; min-height: 8rem; display: flex; flex-direction: column; overflow: auto; border-bottom: 1px solid var(--line); }
 
 .ag-emsal-serit { flex: 1 1 62%; min-height: 0; overflow: auto; }
-
 
 /* ---------- the one composer (bst-): context line, chips, box, three controls ---------- */
 .as-comp { padding: 0 var(--s-4) var(--s-3); }
