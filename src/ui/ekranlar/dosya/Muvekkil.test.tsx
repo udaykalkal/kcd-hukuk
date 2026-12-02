@@ -99,13 +99,16 @@ describe("Müvekkil page: header and numbers", () => {
   it("the header names the client and carries its chips and actions", () => {
     ac("M-0001");
     expect(screen.getByRole("heading", { name: "Kurgu Ltd." })).toBeTruthy();
-    const chips = document.querySelector(".dyh-olgu") as HTMLElement;
-    expect(within(chips).getByText("M-0001")).toBeTruthy();
-    expect(within(chips).getByText("Şirket")).toBeTruthy();
+    const chips = document.querySelector(".dyh-numara") as HTMLElement;
+    expect(chips.textContent).toContain("M-0001 · Şirket");
     // owner 26.11: the normal state shows no chip
     expect(within(chips).queryByText("Aktif")).toBeNull();
     expect(within(chips).getByText("Ayşe Yılmaz")).toBeTruthy();
-    expect((screen.getByRole("link", { name: "Drive klasörü" }) as HTMLAnchorElement).href).toBe("https://drive.google.com/drive/folders/klasor1");
+    // 2.21: the initials mark in the client's tint; the folder is a line of the ⋯ menu
+    expect(chips.querySelector(".bas-harfler")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Diğer işlemler" }));
+    expect((screen.getByRole("menuitem", { name: "Drive klasörü" }) as HTMLAnchorElement).href).toBe("https://drive.google.com/drive/folders/klasor1");
+    fireEvent.keyDown(document, { key: "Escape" });
     // 19-UA-09: the page has no "Yeni ▾" of its own: the shell's one "+ Yeni" does it
     expect(screen.queryByRole("button", { name: "Bu müvekkile yeni kayıt" })).toBeNull();
     expect(screen.getByRole("button", { name: "Diğer işlemler" })).toBeTruthy();
@@ -413,12 +416,12 @@ describe("Müvekkil page on a connected session", () => {
   });
 });
 
-describe("19-SA-05: the client page's tabs are the shared Segment", () => {
+describe("2.21: the client page's tabs are the shared underlined Sekmeler", () => {
   it("one tab row of the shared control (no arrow buttons of the old row), and the arrow keys move the choice", () => {
     ac("M-0001");
     const satir = screen.getByRole("tablist", { name: "Müvekkil sekmeleri" });
-    expect(satir.className).toContain("segment");
-    expect(document.querySelector(".sekme-sar, .sekme-ok")).toBeNull();
+    expect(satir.className).toContain("sekmeler");
+    expect(document.querySelector(".sekme-ok")).toBeNull();
     expect(sekme(/^Genel/).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(satir, { key: "ArrowRight" });
     expect(sekme(/^Dosyalar/).getAttribute("aria-selected")).toBe("true");

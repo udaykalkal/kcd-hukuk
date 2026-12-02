@@ -1,0 +1,41 @@
+/* ---------- 2.21: the file page and the client page on one grid (dosya-A3, muvekkiller-renkli) ---------- */
+.dosya-in { max-width: 1320px; margin: 0; }
+.dyh-numara { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-550); }
+.dyh-alt { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1) var(--s-2); }
+.dyh-ad { gap: var(--s-1); }
+.dyh-ust { align-items: flex-end; }
+
+/* the stage: one slim card, one line */
+.dy-asama-yer { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); padding: var(--s-3) var(--s-4); background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-card); box-shadow: var(--card-shadow-lift); }
+.dy-asama-ad { font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
+.dy-asama-yer .asama-haplari { flex: 1 1 auto; min-width: 0; }
+.dy-asama-not { color: var(--ink-3); }
+.dy-asama-degistir { margin-left: auto; }
+
+/* Dosya özeti | Son işlemler: two cards that end on one line */
+.dy-ozet-izgara { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: stretch; }
+@media (min-width: 1200px) { .dy-ozet-izgara { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+.dy-ozet-izgara > .lk { margin: 0; }
+.dy-alt-bolum { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-4); }
+.dy-alt-baslik { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
+.dy-alt-baslik h4 { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
+.dy-sira, .dy-son { list-style: none; margin: 0; padding: 0; }
+.dy-sira-satir { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; }
+.dy-sira-satir + .dy-sira-satir, .dy-son li + li { border-top: var(--hair) solid var(--line); }
+.dy-sira-satir.dy-sira-bugun { margin: 0 calc(-1 * var(--s-3)); padding: var(--s-3); border-radius: var(--r-field); background: var(--tint); border-top-color: transparent; }
+.dy-sira-bugun + .dy-sira-satir { border-top-color: transparent; }
+.dy-sira-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dy-sira-baslik { font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); overflow-wrap: anywhere; }
+.dy-sira-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow-wrap: anywhere; }
+.dy-son li { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3) 0; }
+.dy-ozet-izgara .dy-ozet-metin { font-size: var(--fs-14); line-height: 1.6; color: var(--ink); }
+@media (max-width: 599px) {
+  .dy-sira-satir { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .dy-sira-satir > .rozet { grid-column: 2; justify-self: start; }
+}
+/* the pages are flex stacks with one gap: the shared head and tabs add no margin of their own */
+.dl2 > .sayfa-basligi, .dl2 > .sekme-sar, .bugun > .sayfa-basligi, .dosya-in .sekme-sar, .muv-page .sayfa-basligi, .muv-page .sekme-sar { margin: 0; }
+.dy-ozet-izgara > .lk, .dy-ozet-izgara > .lk + .lk { margin: 0; }
+
+.muv-tablo .para-hucre { color: var(--accent); font-weight: var(--w-600); }
+.muv-tablo .tablo-altta .para-hucre { color: var(--accent); }

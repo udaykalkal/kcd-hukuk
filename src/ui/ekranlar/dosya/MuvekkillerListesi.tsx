@@ -6,8 +6,12 @@ import { muvekkilBakiyeHaritasi } from "../../../oturum/maliVeri";
 import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
-import { MuvekkilSatiri } from "./DosyaSatiri";
-import { ListeKarti } from "../../ds";
+import { MuvekkilTablosu } from "./MuvekkilTablosu";
+import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
+import { useYeni } from "../../app/yeniBaglam";
+import { tuzelMi } from "../../../alan/dosya/sorguListe";
+import { bugun as bugunIso } from "../../../cekirdek/tarih";
+import { useVekaletUyarilari } from "../bugun/VekaletUyarisi";
 import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
 import { muvekkilAdresOku, muvekkilAdresYaz, type MuvekkilDurumu, type MuvekkilSira } from "./listeAdres";
 import { YINELENEN } from "../../app/bosMetin";
@@ -37,7 +41,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
   const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad, eposta: e.eposta, gelir: e.gelir, aktif: e.aktif })), [takim]);
   const ham = useMemo(() => satirlariHazirla(muvekkilListesi(okuma, zaman, bakiyeler), ekip), [okuma, zaman, bakiyeler, ekip]);
   // another order keeps the alphabetical one among equals
-  const kayitlar = useMemo(() => {
+  const kayitlar0 = useMemo(() => {
     const abc = sirala(suz(ham, f, zaman, ""), "muvekkil", zaman);
     return sira === "ad" ? abc : sirala(abc, SIRA_KURALI[sira], zaman);
   }, [ham, f, zaman, sira]);
@@ -60,7 +64,15 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
       buro: say("buro"),
     };
   }, [ham, f, zaman, ekip]);
+  const yeni = useYeni();
+  const [tur, setTur] = useState<"tumu" | "sirket" | "kisi" | "vekalet">("tumu");
+  const vekaletNolari = useVekaletUyarilari(bugunIso(simdi)).map((u) => u.muvekkil.trim().toUpperCase());
+  const turde = (r: Record<string, string>): boolean => tur === "tumu" || (tur === "vekalet" ? vekaletNolari.includes((r.kayit ?? "").trim().toUpperCase()) : tur === "sirket" ? tuzelMi(r.tur) : !tuzelMi(r.tur));
+  const sayiTur = (t: typeof tur): number => kayitlar0.filter((r) => (t === "tumu" ? true : t === "vekalet" ? vekaletNolari.includes((r.kayit ?? "").trim().toUpperCase()) : t === "sirket" ? tuzelMi(r.tur) : !tuzelMi(r.tur))).length;
+  const acikDosya = kayitlar0.reduce((n, r) => n + (Number(r.suren) || 0), 0);
+  const sorumluAdlari = new Map(ekip.map((e) => [e.kisa, e.ad]));
   const durum = listeDurumu("muvekkil", okuma?.muvekkiller);
+  const kayitlar = kayitlar0.filter(turde);
   const imza = muvekkilAdresYaz(d);
   const adet = gosterilen.imza === imza ? gosterilen.adet : SAYFA;
   const gorunen = useMemo(() => kayitlar.slice(0, adet), [kayitlar, adet]);
@@ -82,7 +94,9 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
   const hicbiri = f.sorgu === "" && f.durumlar.length + f.sorumlular.length + f.burolar.length === 0;
 
   return (
-    <div className="page dl2">
+    <div className="page dl2 muv-liste">
+      <SayfaBasligi baslik="Müvekkiller" ustSatir={`${kayitlar0.length.toLocaleString("tr-TR")} müvekkil · ${acikDosya.toLocaleString("tr-TR")} açık dosya`} eylemler={<Dugme tur="dolu" ikon="plus" onClick={() => yeni.ac("Müvekkil")}>Yeni müvekkil</Dugme>} />
+      <Sekmeler etiket="Müvekkil türleri" secili={tur} onSec={(id) => setTur(id as typeof tur)} sekmeler={[{ id: "tumu", ad: "Tümü", sayi: sayiTur("tumu") }, { id: "sirket", ad: "Şirket", sayi: sayiTur("sirket") }, { id: "kisi", ad: "Kişi", sayi: sayiTur("kisi") }, { id: "vekalet", ad: "Vekâleti yaklaşan", sayi: sayiTur("vekalet") }]} />
       <ListeCubugu
         yerTutucu="Ara: müvekkil, kayıt no, telefon  ( / )"
         aramaAdi="Hızlı filtre"
@@ -116,7 +130,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
           </div>
         ) : (
           <>
-            <ListeKarti etiket="Müvekkil listesi">{gorunen.map((r, i) => <MuvekkilSatiri key={`${r.kayit ?? ""}-${i}`} r={r} zaman={zaman} />)}</ListeKarti>
+            <MuvekkilTablosu kayitlar={gorunen} zaman={zaman} sorumluAd={(k) => sorumluAdlari.get(k) ?? k} />
             {kalan > 0 ? (
               <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
             ) : null}

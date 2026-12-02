@@ -13,7 +13,7 @@ const SURE_SINIRI = 15_000;
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 /** The pages the accessibility check opens (U13): a hash address and a word that shows the page has been drawn. */
 const AXE_SAYFALARI = [
-  ["#bugun", /Günaydın|İyi (günler|akşamlar|geceler)/], // the greeting follows the hour (src/cekirdek/selam.ts)
+  ["#bugun", /Hukuki gündem/], // 2.21: Bugün has no greeting; its last line is the closed "Hukuki gündem"
   ["#dosyalar", /Dosyalar/],
   ["#muvekkiller", /Müvekkiller/],
   ["#dosyalar?k=D-0001", /D-0001/],
@@ -233,12 +233,12 @@ const YOLCULUKLAR = [
       const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
       await bildirim.waitFor();
       bekle(((await bildirim.textContent()) ?? "").includes("Kaydedildi"), "Kaydedildi demeli");
-      await sayfa.locator(".dyh-olgu").getByText("Kapandı").waitFor();
+      await sayfa.locator(".dyh-numara").getByText("Kapandı").waitFor();
       await sayfa.getByRole("button", { name: "Geri al" }).click();
       await sayfa.getByText("Geri alındı").waitFor();
       // U10: a running dosya (Derdest) draws no durum chip, so "back to Derdest" is the Kapandı chip going away
-      await sayfa.locator(".dyh-olgu").getByText("Kapandı").waitFor({ state: "detached" });
-      bekle((await sayfa.locator(".dyh-olgu").getByText("Derdest").count()) === 0, "Derdest için çip çizilmemeli");
+      await sayfa.locator(".dyh-numara").getByText("Kapandı").waitFor({ state: "detached" });
+      bekle((await sayfa.locator(".dyh-numara").getByText("Derdest").count()) === 0, "Derdest için çip çizilmemeli");
       bekle((await sayfa.getByRole("button", { name: "Geri al" }).count()) === 0, "geri alınanın geri alması sunulmamalı");
       await baglam.close();
       return sorunlar;
@@ -255,10 +255,10 @@ const YOLCULUKLAR = [
       await uyari.waitFor();
       const metin = (await uyari.textContent()) ?? "";
       bekle(metin.includes('kayıtta "İstinaf"') && metin.includes('sizin "Kapandı"'), "iki değer de görünmeli");
-      bekle((await sayfa.locator(".dyh-olgu").getByText("Kapandı").count()) === 0, "çakışmada sayfa Kapandı dememeli");
+      bekle((await sayfa.locator(".dyh-numara").getByText("Kapandı").count()) === 0, "çakışmada sayfa Kapandı dememeli");
       await sayfa.getByRole("button", { name: "Kayıttakini koru" }).click();
       await uyari.waitFor({ state: "detached" });
-      await sayfa.locator(".dyh-olgu").getByText("İstinaf").waitFor();
+      await sayfa.locator(".dyh-numara").getByText("İstinaf").waitFor();
       await baglam.close();
       return sorunlar;
     },
@@ -292,7 +292,7 @@ const YOLCULUKLAR = [
       const u = new URL(sayfa.url());
       u.hash = "#dosyalar?k=D-0001";
       await sayfa.goto(u.toString());
-      await sayfa.locator(".dyh-olgu").getByText("Kapandı").waitFor();
+      await sayfa.locator(".dyh-numara").getByText("Kapandı").waitFor();
       await baglam.close();
       return sorunlar;
     },
@@ -1315,6 +1315,101 @@ YOLCULUKLAR.push({
             tek("pencere: alt düğmenin sağ kenarı ile denetimlerin sağ kenarı", [...w.denetimSag, ...w.altSag]);
           }
         }
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n")[0]}`);
+      throw x;
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
+YOLCULUKLAR.push({
+  ad: "2.21-A: Bugün, Dosyalar, dosya sayfası ve Müvekkiller: başlık, sekmeler, kartlar ve tablo sütunları tek sol kenarda, yana kayma yok (1440×900 ve 390×844, açık; Bugün koyu da)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli,gazete,oran&v=1");
+    // the shell's case-law pulse asks the host; the static test server has no such route
+    await sayfa.route("**/aktarici/ictihat/uyan", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    let adim = "";
+    const bitir = async () => {
+      await sayfa.waitForTimeout(300);
+      await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* an endless one has no end */ } } });
+      await sayfa.waitForTimeout(100);
+    };
+    const git = async (hash, bekleyen) => {
+      await sayfa.evaluate((h) => { location.hash = h; }, hash);
+      await sayfa.locator(bekleyen).first().waitFor();
+      await bitir();
+    };
+    const sol = (secici) => sayfa.evaluate((q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().left * 100) / 100 : null; }, secici);
+    const alt = (secici) => sayfa.evaluate((q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().bottom * 100) / 100 : null; }, secici);
+    const ust = (secici) => sayfa.evaluate((q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top * 100) / 100 : null; }, secici);
+    try {
+      await baglanVeKisi(sayfa);
+      for (const [en, boy, tema] of [[1440, 900, "light"], [1440, 900, "dark"], [390, 844, "light"]]) {
+        const e = `${en}×${boy} ${tema}`;
+        adim = e;
+        await sayfa.setViewportSize({ width: en, height: boy });
+        await sayfa.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
+        const tek = (ne, l) => bekle(l.every((x) => x !== null) && genis(l) <= 1, `${e}: ${ne} tek sol kenarda değil: ${l.join(", ")}`);
+        const tasma = async (ad) => { const o = await kenarOlc(sayfa, "main, .page, body"); bekle(o.sayfaTasma <= 1, `${e} ${ad}: sayfa yana kaydı (${o.sayfaTasma} px)`); return o; };
+
+        // Bugün: the title, the flow card and the gündem line start on one edge; the flow and the attention list start on one top
+        await git("#bugun", ".bugun .ak, .bugun .bg-bos-tum");
+        tek("Bugün: başlık, akış ve gündem satırı", [await sol(".bugun .sayfa-basligi h1"), await sol(".bugun .ak"), await sol(".bugun .gd")]);
+        if (en >= 1200 && (await sayfa.locator(".bugun .dk").count()) > 0) bekle(Math.abs((await ust(".bugun .ak")) - (await ust(".bugun .dk"))) <= 1, `${e}: Bugün: akış ile Dikkat bekleyenler aynı üstte değil`);
+        await tasma("Bugün");
+        for (const g of ["Hafta", "14 gün"]) {
+          await sayfa.getByRole("radio", { name: g, exact: true }).click();
+          await bitir();
+          tek(`Bugün ${g}: başlık ve akış`, [await sol(".bugun .sayfa-basligi h1"), await sol(".bugun .ak")]);
+          await tasma(`Bugün ${g}`);
+        }
+        await sayfa.getByRole("radio", { name: "Gün", exact: true }).click();
+        if (tema === "dark") continue;
+
+        // Dosyalar: title, tabs, tool line and table start on one edge; every table column starts on its own one value
+        await git("#dosyalar", ".dl2 table");
+        tek("Dosyalar: başlık, sekmeler, araç satırı ve tablo", [await sol(".dl2 .sayfa-basligi h1"), await sol(".dl2 .sekmeler"), await sol(".dl2 .lc"), await sol(".dl2 .tablo-kap")]);
+        if (en >= 600) {
+          const o = await kenarOlc(sayfa, ".dl2 .tablo-kap");
+          bekle(o.hucreSol.length >= 5, `${e}: Dosyalar: sütunlar ölçülemedi (${o.hucreSol.length})`);
+          o.hucreSol.forEach((k, i) => bekle(genis(k) <= 1, `${e}: Dosyalar: ${i + 1}. sütunun hücre başlangıcı tek değil: ${[...new Set(k)].join(", ")}`));
+        }
+        await tasma("Dosyalar");
+
+        // the file page: header, tabs, stage line and the two cards on one edge; the two cards end on one bottom
+        await git("#dosyalar?k=D-0001", ".dyh-baslik");
+        tek("Dosya: başlık, sekmeler, aşama satırı ve kartlar", [await sol(".dyh-baslik"), await sol(".dosya-in .sekme-sar"), await sol(".dy-asama-yer"), await sol(".dy-ozet-izgara")]);
+        if (en >= 1200) {
+          const b = await sayfa.evaluate(() => [...document.querySelectorAll(".dy-ozet-izgara > .lk")].map((x) => Math.round(x.getBoundingClientRect().bottom * 100) / 100));
+          bekle(b.length === 2 && genis(b) <= 1, `${e}: Dosya: iki kart aynı altta bitmiyor: ${b.join(", ")}`);
+        }
+        await tasma("Dosya sayfası");
+        for (const sekme of ["Belgeler", "İş", "Mali", "Geçmiş", "Bilgiler"]) {
+          await sayfa.getByRole("tab", { name: new RegExp(`^${sekme}`) }).click();
+          await bitir();
+          tek(`Dosya ${sekme}: başlık ve sekmeler`, [await sol(".dyh-baslik"), await sol(".dosya-in .sekme-sar")]);
+          await tasma(`Dosya ${sekme}`);
+        }
+
+        // Müvekkiller and the client page
+        await git("#muvekkiller", ".dl2 table");
+        tek("Müvekkiller: başlık, sekmeler, araç satırı ve tablo", [await sol(".dl2 .sayfa-basligi h1"), await sol(".dl2 .sekmeler"), await sol(".dl2 .lc"), await sol(".dl2 .tablo-kap")]);
+        if (en >= 600) {
+          const o = await kenarOlc(sayfa, ".dl2 .tablo-kap");
+          bekle(o.hucreSol.length >= 5, `${e}: Müvekkiller: sütunlar ölçülemedi (${o.hucreSol.length})`);
+          o.hucreSol.forEach((k, i) => bekle(genis(k) <= 1, `${e}: Müvekkiller: ${i + 1}. sütunun hücre başlangıcı tek değil: ${[...new Set(k)].join(", ")}`));
+        }
+        await tasma("Müvekkiller");
+        await git("#dosyalar?m=M-0001", ".muv-page .dyh-baslik");
+        tek("Müvekkil sayfası: başlık ve sekmeler", [await sol(".muv-page .dyh-baslik"), await sol(".muv-page .sekme-sar")]);
+        await tasma("Müvekkil sayfası");
+
+        // Takvim keeps its structure: only the foundations must not break it
+        await git("#takvim", ".tk");
+        await tasma("Takvim");
       }
     } catch (x) {
       if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n")[0]}`);

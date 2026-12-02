@@ -1,16 +1,13 @@
 import { useEffect, useState } from "react";
-import { KisiEtiketi } from "../../app/KisiAvatar";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
-import { derdestMi, durumTonu } from "../../../alan/dosya/sorguListe";
+import { derdestMi } from "../../../alan/dosya/sorguListe";
 import { gorunenEsas, gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
 import { Ikon } from "../../app/Ikon";
 import { useYeni } from "../../app/yeniBaglam";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
-import { AsamaCubugu } from "./AsamaCubugu";
 import { asamaNotu } from "./asamaNotu";
-import { secilirAsamalar } from "../../../alan/dosya/sorguSecim";
 import { klasorAdresi } from "./DriveListesi";
 import { ASAMA_ADIMLARI } from "../../../alan/dosya/sorguAsama";
 import { LISTE_SEKME, TUR_AD } from "./dosyaTur";
@@ -18,7 +15,9 @@ import { useKlasoruAc } from "./KlasoruSimdiAc";
 import type { SiraSatiri } from "./siradaki";
 import type { AkilliEylem } from "./akilliEylem";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
-import { Kapsul, YanDugme, type ListeTon, type YanKontrol } from "../../ds";
+import { AsamaHaplari, Dugme, Kapsul, Kutucuk, Rozet, YanDugme, type ListeTon, type YanKontrol } from "../../ds";
+import type { IkonAd } from "../../app/Ikon";
+import type { TintAilesi } from "../../ds";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -29,6 +28,14 @@ const SIRA_TONU: Record<SiraSatiri["tur"], ListeTon> = { durusma: "durusma", sur
 const EKLENEBILIR = ["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf"] as const;
 
 const EKLE_IKONU = { Duruşma: KAYIT_IKONU.durusma, Süre: KAYIT_IKONU.sure, Görev: KAYIT_IKONU.gorev, Toplantı: KAYIT_IKONU.toplanti, Not: KAYIT_IKONU.not, Tahsilat: KAYIT_IKONU.tahsilat, Masraf: KAYIT_IKONU.masraf } as const;
+
+const TUR_KUTU: Record<DosyaTur, { ikon: IkonAd; ton: TintAilesi }> = {
+  dava: { ikon: "mahkeme", ton: "blue" },
+  icra: { ikon: "icra", ton: "orange" },
+  sorusturma: { ikon: "sorusturma", ton: "teal" },
+  arabuluculuk: { ikon: "arabuluculuk", ton: "purple" },
+};
+const kapandiGoster = (d: string): boolean => /kapan|kesin/i.test(d);
 
 const buyuk = (m: string): string => m.charAt(0).toLocaleUpperCase("tr") + m.slice(1);
 
@@ -83,9 +90,6 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   useEffect(() => {
     if (altListe) document.querySelector<HTMLElement>(".bw-pop [role=\"menuitem\"]")?.focus();
   }, [altListe]);
-  const yeni = useYeni();
-  // on a phone the header hides the "Drive klasörü" button (dosya.css): the menu keeps its place
-  const telefon = typeof matchMedia === "function" && matchMedia("(max-width: 599px)").matches;
   const klasor = useKlasoruAc({ dosya: g.kayit });
   const h = (alan: string): string => g.satir[alan] ?? "";
   const drive = h("drive");
@@ -114,33 +118,37 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         <div className="dyh-ad">
           <a className="dyh-geri" href={sekmeAdi === "Davalar" ? "#dosyalar" : `#dosyalar?sekme=${encodeURIComponent(sekmeAdi)}`}>
             <Ikon ad="chevL" sm />
-            {sekmeAdi}
+            Dosyalar
           </a>
+          <p className="dyh-numara">
+            <Kutucuk ikon={TUR_KUTU[g.tur].ikon} ton={TUR_KUTU[g.tur].ton} boyut="sm" />
+            <span className="num">{[g.kayit, TUR_AD[g.tur], esas].filter(Boolean).join(" · ")}</span>
+            {durum && !derdestMi(durum) ? <Rozet ton={kapandiGoster(durum) ? "grey" : "blue"}>{durum}</Rozet> : null}
+          </p>
           <h2 className="dyh-baslik">
             {taraflar.length === 0 ? (
               baslik
             ) : (
               <>
                 {g.muvekkilNo && muvekkil ? <a href={`#dosyalar?m=${encodeURIComponent(g.muvekkilNo)}`}>{muvekkil}</a> : muvekkil}
-                {muvekkil && sifat ? <span className="dyh-sifat">{` (${sifat})`}</span> : null}
-                {muvekkil && karsi ? " – " : ""}
+                                {muvekkil && karsi ? " – " : ""}
                 {karsi}
               </>
             )}
           </h2>
-          {mahkeme || esas || altKonu ? (
+          {mahkeme || altKonu || sifat ? (
             <p className="dyh-alt">
               {mahkeme}
-              {mahkeme && esas ? " · " : ""}
-              {esas ? <span className="num">{esas}</span> : null}
-              {(mahkeme || esas) && altKonu ? " · " : ""}
+              {mahkeme && altKonu ? " · " : ""}
               {altKonu}
+              {sifat ? <> <Rozet ton="blue">{sifat}</Rozet></> : null}
             </p>
           ) : null}
         </div>
         <div className="dyh-araclar">
-          {drive ? <a className="btn dyh-drive" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
-          {g.yan ? <YanDugme kontrol={g.yan} ad="Asistan" etiketli /> : null}
+          {/* the Asistan button is hidden while its panel is open (the panel has its own handle to fold it) */}
+          {g.yan && !(g.yan.yanYana && g.yan.acik) ? <YanDugme kontrol={g.yan} ad="Asistan" etiketli /> : null}
+          {g.onRapor ? <Dugme tur="cerceveli" onClick={g.onRapor}>Müvekkil raporu</Dugme> : null}
           <AcilirMenu etiket="İşlemler" ikon="more" kisaAd="İşlemler" sinif="btn icon dyh-daha" baslik="İşlemler" onKapandi={() => setAltListe(null)}>
             {(kapat) => altListe ? (
               // a second small list (Yazdır, Hesapla, Devam dosyası aç); the first line goes back
@@ -160,11 +168,11 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
               <>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDuzenle(); }}>Dosyayı düzenle…</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBilgiDuzenle(); }}>Bilgileri düzenle…</MenuOgesi>
-                {g.onRapor || g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => setAltListe("yazdir")}>Yazdır</MenuOgesi> : null}
+                {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
                 {g.hesaplar?.length ? <MenuOgesi ikon="hesap" onClick={() => setAltListe("hesap")}>Hesapla</MenuOgesi> : null}
                 {g.onDevam ? ((g.devamYollari?.length ?? 0) > 1 ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => setAltListe("devam")}>Devam dosyası aç</MenuOgesi> : <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(0); }}>Devam dosyası aç</MenuOgesi>) : null}
                 {/* with a linked folder the "Drive klasörü" button is on the page; on a phone that button is hidden, so the menu keeps the place (19-UA-01) */}
-                {drive ? (telefon ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Drive klasörü</MenuOgesi> : null) : klasor.uygun ? (
+                {drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Drive klasörü</MenuOgesi> : klasor.uygun ? (
                   <MenuOgesi ikon={KAYIT_IKONU.drive} devre={klasor.calisiyor} onClick={() => { kapat(); void klasor.ac(); }}>Klasörü aç</MenuOgesi>
                 ) : null}
                 <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>
@@ -178,40 +186,10 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
               </>
             )}
           </AcilirMenu>
-          <span className="dyh-bolunmus">
-            {g.akilli.tur === "devam" && (g.devamYollari?.length ?? 0) > 1 ? (
-              // a decided file can go on in more than one way: the primary button asks which
-              <AcilirMenu etiket={g.akilli.etiket} sinif="btn primary dyh-ana" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
-                {(kapat) => g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" onClick={() => { kapat(); g.onDevam?.(i); }}>{etiket}</MenuOgesi>)}
-              </AcilirMenu>
-            ) : g.akilli.tur !== "yeni" ? (
-              <button type="button" className="btn primary dyh-ana" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => g.onAkilli(g.akilli)}>{g.akilli.etiket}</button>
-            ) : null}
-            <AcilirMenu etiket={g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle"} {...(g.akilli.tur === "yeni" ? {} : { ikon: "chevD" as const })} sinif={g.akilli.tur === "yeni" ? "btn primary bw-caret dyh-ana" : "btn primary icon dyh-ek"} devre={!g.yazabilir} baslik={yaz ?? (g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle")}>
-              {(kapat) => (
-                <>
-                  {EKLENEBILIR.map((k) => (
-                    <MenuOgesi key={k} ikon={EKLE_IKONU[k]} onClick={() => { kapat(); yeni.ac(k, { dosya: g.kayit }); }}>{k}</MenuOgesi>
-                  ))}
-                  <MenuOgesi ikon={KAYIT_IKONU.belge} onClick={() => { kapat(); g.onYeniBelge(); }}>Belge</MenuOgesi>
-                  {g.onBorcluOdemesi ? <MenuOgesi ikon="tahsilat" onClick={() => { kapat(); g.onBorcluOdemesi?.(); }}>Borçlu ödemesi</MenuOgesi> : null}
-                </>
-              )}
-            </AcilirMenu>
-          </span>
         </div>
       </div>
-      <p className="dyh-olgu">
-        {durum && !derdestMi(durum) ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}
-        <span className="num">{g.kayit}</span>
-        <span>{TUR_AD[g.tur]}</span>
-        {h("buro") ? <span>{h("buro")}</span> : null}
-        {h("sorumlu") ? (
-          <KisiEtiketi kisi={h("sorumlu")} boyut="xs" />
-        ) : null}
-      </p>
       </div>
-      {g.bekleyen || (!g.ozette && (g.ilk || asamaSozu)) ? (
+      {(g.bekleyen && !g.ozette) || (!g.ozette && (g.ilk || asamaSozu)) ? (
         <div className="dyh-satir">
           {asamaSozu && !g.ozette ? <span className="dyh-asama">{asamaSozu}</span> : null}
           {g.bekleyen ? (
@@ -234,13 +212,58 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   );
 }
 
-/** The full stage rail of a dosya: the first card of the Özet tab (the header above the tabs keeps one short phrase). */
-export function AsamaYeri({ g }: { g: Pick<DosyaBasligiGirdi, "tur" | "satir" | "asama" | "kapali" | "yazabilir" | "onAsama"> }) {
+/**
+ * The file's one filled button (what the fixed rules chose: "Sonucu gir", "Belge hazırla"…) and the add menu (the kinds that can be
+ * tied to this file). They sit in the header of the Özet card "Sıradaki duruşma, süre ve görevler", not in the page header.
+ */
+export function DosyaYeniEylemleri({ g }: { g: DosyaBasligiGirdi }) {
+  const yeni = useYeni();
+  const yaz = g.yazabilir ? undefined : YAZMA_KAPALI;
+  return (
+        <span className="dyh-bolunmus">
+            {g.akilli.tur === "devam" && (g.devamYollari?.length ?? 0) > 1 ? (
+              // a decided file can go on in more than one way: the primary button asks which
+              <AcilirMenu etiket={g.akilli.etiket} sinif="btn primary dyh-ana" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
+                {(kapat) => g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" onClick={() => { kapat(); g.onDevam?.(i); }}>{etiket}</MenuOgesi>)}
+              </AcilirMenu>
+            ) : g.akilli.tur !== "yeni" ? (
+              <button type="button" className="btn primary dyh-ana" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => g.onAkilli(g.akilli)}>{g.akilli.etiket}</button>
+            ) : null}
+            <AcilirMenu etiket={g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle"} {...(g.akilli.tur === "yeni" ? {} : { ikon: "chevD" as const })} sinif={g.akilli.tur === "yeni" ? "btn primary bw-caret dyh-ana" : "btn primary icon dyh-ek"} devre={!g.yazabilir} baslik={yaz ?? (g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle")}>
+              {(kapat) => (
+                <>
+                  {EKLENEBILIR.map((k) => (
+                    <MenuOgesi key={k} ikon={EKLE_IKONU[k]} onClick={() => { kapat(); yeni.ac(k, { dosya: g.kayit }); }}>{k}</MenuOgesi>
+                  ))}
+                  <MenuOgesi ikon={KAYIT_IKONU.belge} onClick={() => { kapat(); g.onYeniBelge(); }}>Belge</MenuOgesi>
+                  {g.onBorcluOdemesi ? <MenuOgesi ikon="tahsilat" onClick={() => { kapat(); g.onBorcluOdemesi?.(); }}>Borçlu ödemesi</MenuOgesi> : null}
+                </>
+              )}
+            </AcilirMenu>
+          </span>
+  );
+}
+
+/**
+ * The stage of a dosya as ONE slim line (release 2.21): "Aşama", the stage pills (finished green with a tick, current blue,
+ * not started grey) and "Değiştir". It is the first card of the Özet tab; the header above the tabs keeps no stage phrase.
+ */
+export function AsamaYeri({ g }: { g: Pick<DosyaBasligiGirdi, "tur" | "satir" | "asama" | "kapali" | "yazabilir" | "onAsama"> & { onDegistir: () => void } }) {
   const neden = g.satir["kapanisNedeni"] ?? "";
   const not = asamaNotu({ kapali: g.kapali, alanVar: "asama" in g.satir, neden });
+  const adimlar = ASAMA_ADIMLARI[g.tur];
+  const sira = adimlar.indexOf(g.asama.gecerli);
+  // a closed file with no known step reads as all finished; an unknown stage of an open file as none started
+  const simdiki = sira >= 0 ? g.asama.gecerli : g.kapali ? "__kapali" : null;
+  const asamalar = adimlar.map((ad, i) => ({ id: ad, ad: sira < 0 || i < sira ? ad : `${i + 1} · ${ad}` }));
+  const degisebilir = g.yazabilir && !g.kapali && "asama" in g.satir;
   return (
-    <div className="dy-asama-yer">
-      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} {...(not ? { kapanis: not } : {})} {...(g.yazabilir && !g.kapali && "asama" in g.satir ? { secilir: secilirAsamalar(g.tur), onSec: g.onAsama } : {})} />
-    </div>
+    <section className="dy-asama-yer" aria-label="Aşama">
+      <span className="dy-asama-ad">Aşama</span>
+      <AsamaHaplari asamalar={asamalar} simdiki={simdiki} />
+      {sira < 0 && !g.kapali ? <span className="dy-asama-not small">{g.asama.girilmis ? "Aşama belli değil" : "Aşama girilmemiş"}</span> : null}
+      {not ? <span className="dy-asama-not small">{not}</span> : null}
+      {degisebilir ? <button type="button" className="btn link dy-asama-degistir" onClick={g.onDegistir}>Değiştir</button> : null}
+    </section>
   );
 }

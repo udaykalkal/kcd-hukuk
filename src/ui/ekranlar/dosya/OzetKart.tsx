@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import type { DosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { type HataKodu } from "../../../cekirdek/hata";
@@ -30,7 +30,7 @@ interface Red {
 /** The card's title by kind of file: the name a lawyer uses for that kind (2.9). */
 export const OZET_BASLIGI: Record<DosyaTur, string> = { dava: "Dava özeti", icra: "Takip özeti", sorusturma: "Soruşturma özeti", arabuluculuk: "Arabuluculuk özeti" };
 
-export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dosyaNo: string; klasor: string; okunan: DosyaOzeti | null; simdi: Date; tur?: DosyaTur }) {
+export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava", devam }: { dosyaNo: string; klasor: string; okunan: DosyaOzeti | null; simdi: Date; tur?: DosyaTur; /** A second section drawn in the same card under the summary (the file page puts "Sıradaki duruşma, süre ve görevler" there). */ devam?: ReactNode }) {
   const baslik = OZET_BASLIGI[tur];
   const o = useOturum();
   const komut = useKomut();
@@ -143,7 +143,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
           {!duzen && !yaziyor && agentVar ? (
             <button type="button" className="btn sm" onClick={() => void agentYaz()}>{mevcut ? "Güncelle" : "Özeti yaz"}</button>
           ) : null}
-          {!duzen && !yaziyor && yazabilir ? <button type="button" className="btn sm" onClick={ac}>{mevcut ? "Düzenle" : "Elle yaz"}</button> : null}
+          {!duzen && !yaziyor && yazabilir ? <button type="button" className="btn link" onClick={ac}>{mevcut ? "Düzenle" : "Elle yaz"}</button> : null}
         </>
       }
     >
@@ -178,6 +178,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
         )}
         {!duzen && !yaziyor ? notlar.map((n) => <p key={n} className="small dy-not">{n}</p>) : null}
         {red ? <ModelHataKarti kod={red.kod} p={red.p} onYeniden={() => void agentYaz()} /> : null}
+        {devam}
     </Bolum>
   );
 }

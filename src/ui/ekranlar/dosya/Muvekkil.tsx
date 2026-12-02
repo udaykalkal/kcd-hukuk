@@ -2,14 +2,12 @@ import { KisiEtiketi } from "../../app/KisiAvatar";
 import { VekaletKarti } from "./VekaletKarti";
 import { Ikon } from "../../app/Ikon";
 import { useEffect, useMemo, useState } from "react";
-import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { birlesmisBul, muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
-import { type SegmentSecenegi } from "../../ds";
-import { DosyaSekmeleri } from "./DosyaSekmeleri";
+import { type SegmentSecenegi, BasHarfler, Rozet, Sekmeler, tintOf } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { BirlestirPenceresi } from "../ayarlar/BirlestirPenceresi";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
@@ -178,14 +176,20 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           <div className="dyh-ust">
             <div className="dyh-ad">
               <a className="dyh-geri" href="#muvekkiller"><Ikon ad="chevL" sm />Müvekkiller</a>
+              <p className="dyh-numara">
+                <BasHarfler ad={gorunenTaraf(m.ad ?? "")} ton={tintOf(kayit)} boyut="sm" />
+                <span className="num">{[kayit, m.tur ? (TUR_ETIKETI[m.tur] ?? m.tur) : "", m.buro].filter(Boolean).join(" · ")}</span>
+                {/* owner 26.11: the normal state (Aktif) shows nothing, like Derdest on a dosya page */}
+                {m.durum && m.durum.trim().toLocaleLowerCase("tr") !== "aktif" ? <Rozet ton={/pasif/i.test(m.durum) ? "grey" : "orange"}>{m.durum}</Rozet> : null}
+                {m.sorumlu ? <KisiEtiketi kisi={m.sorumlu} boyut="xs" /> : null}
+              </p>
               <h2 className="dyh-baslik muv-baslik" title={gorunenTaraf(m.ad ?? "")}>{gorunenTaraf(m.ad ?? "")}</h2>
             </div>
             <div className="dyh-araclar">
-              {m.drive ? <a className="btn dyh-drive" href={klasorAdresi(m.drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
-              <AcilirMenu etiket="Diğer işlemler" ikon="more" sinif="btn icon dyh-daha" baslik="Diğer işlemler">
+                            <AcilirMenu etiket="Diğer işlemler" ikon="more" sinif="btn icon dyh-daha" baslik="Diğer işlemler">
                 {(kapat) => (
                   <>
-                    {m.drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(m.drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi> : null}
+                    {m.drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(m.drive)} yeniSekme onClick={() => kapat()}>Drive klasörü</MenuOgesi> : null}
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setSorumluFormu(true); }}>Sorumluyu değiştir</MenuOgesi>
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBuroFormu(true); }}>Büroyu değiştir</MenuOgesi>
                     {yonetici ? <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBirlestir(true); }}>Başka bir kayıtla birleştir…</MenuOgesi> : null}
@@ -204,16 +208,6 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
               </AcilirMenu>
             </div>
           </div>
-              <p className="dyh-olgu">
-                {/* owner 26.11: the normal state (Aktif) shows nothing, like Derdest on a dosya page */}
-                {m.durum && m.durum.trim().toLocaleLowerCase("tr") !== "aktif" ? <Kapsul ton={durumTonu(m.durum)}>{m.durum}</Kapsul> : null}
-                <span className="num">{kayit}</span>
-                {m.tur ? <span>{TUR_ETIKETI[m.tur] ?? m.tur}</span> : null}
-                {m.buro ? <span>{m.buro}</span> : null}
-                {m.sorumlu ? (
-                  <KisiEtiketi kisi={m.sorumlu} boyut="xs" />
-                ) : null}
-              </p>
               <Iletisim telefon={m.telefon ?? ""} eposta={m.eposta ?? ""} />
           </div>
           {bekleyen ? (
@@ -224,7 +218,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           </div>
           <Serit ozet={ozet} mali={ozetleri} masraf={mali?.masraf != null} onSec={(id) => sec(id)} />
           <div className="dy-sekmeler">
-            <DosyaSekmeleri etiket="Müvekkil sekmeleri" telefonda={3} secenekler={sekmeler} deger={acik} onDegis={(id) => sec(id)} />
+            <Sekmeler etiket="Müvekkil sekmeleri" sekmeler={sekmeler} secili={acik} onSec={(id) => sec(id)} />
           </div>
           <div className="tab-body" role="tabpanel">
             {acik === "genel" ? <GenelSekmesi ozet={ozet} mali={mali} ozetleri={ozetleri} simdi={simdi} onSekme={(id) => sec(id)} /> : null}
