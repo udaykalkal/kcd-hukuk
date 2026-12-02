@@ -47,7 +47,7 @@ describe("Anahtarlar: any provider, and the short question that is never automat
     fireEvent.click(await screen.findByRole("button", { name: "Anahtar ekle" }));
     fireEvent.click(await screen.findByRole("button", { name: "Ofisin" }));
     fireEvent.change(screen.getByLabelText("Sağlayıcı"), { target: { value: "diger" } });
-    expect((screen.getByLabelText("Sağlayıcı adresi") as HTMLInputElement).placeholder).toMatch(/^https:\/\/api\./);
+    expect((screen.getByLabelText("Sağlayıcı adresi") as HTMLInputElement).placeholder).toMatch(/^https:\/\/…\/v1$/);
     expect(screen.queryByLabelText("Model adı")).toBeNull();
     fireEvent.change(screen.getByLabelText("Anahtar"), { target: { value: "baska-saglayici-anahtari-0000000001" } });
     fireEvent.change(screen.getByLabelText("Sağlayıcı adresi"), { target: { value: "https://listesiz.ornek.com/v1/chat/completions" } });
