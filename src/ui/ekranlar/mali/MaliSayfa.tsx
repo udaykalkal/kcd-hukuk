@@ -148,13 +148,13 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       {acik?.tur === "masraf" ? <MasrafFormu muvekkiller={muvekkiller} bugun={bugun} onKapat={kapat} /> : null}
       {acik?.tur === "duzenle" && veri.girdi ? <MaliDuzenle tur={acik.ne} kayitNo={acik.no} girdi={veri.girdi} onKapat={kapat} /> : null}
       {acik?.tur === "tahsilatSil" ? (
-        <NedenFormu baslik="Tahsilatı sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
+        <NedenFormu baslik="Tahsilatı sil" dugme="Tahsilatı sil" tehlike mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("tahsilatSil", { kayitNo: acik.no, neden });
           return alindi(y);
         }} />
       ) : null}
       {acik?.tur === "masrafSil" ? (
-        <NedenFormu baslik="Masrafı sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
+        <NedenFormu baslik="Masrafı sil" dugme="Masrafı sil" tehlike mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("masrafSil", { kayitNo: acik.no, ...(neden.trim() ? { neden: neden.trim() } : {}) });
           return alindi(y);
         }} />

@@ -75,7 +75,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
           </span>
         ) : null}
         <span className="grow" />
-        <button type="button" className="btn ghost sm" aria-pressed={tablo} onClick={() => setTablo(!tablo)}>{tablo ? "Grafik olarak göster" : "Tablo olarak göster"}</button>
+        <button type="button" className="btn sm" onClick={() => setTablo(!tablo)}>{tablo ? "Grafik olarak göster" : "Tablo olarak göster"}</button>
       </div>
       {tablo ? (
         <div className="cb-tablo">

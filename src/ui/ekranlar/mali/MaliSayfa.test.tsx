@@ -151,4 +151,19 @@ describe("Mali", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /tahsilatı işlemleri$/ })[0] as HTMLElement);
     expect(await screen.findByRole("menuitem", { name: "Sil…" })).toBeTruthy();
   });
+
+  it("19-SB-06: removing a payment ends in a red button that names the thing (\"Tahsilatı sil\"), not a plain \"Sil\"", async () => {
+    const t = await hazir();
+    ac(t);
+    const f = await yeniForm("Tahsilat", "Tahsilat ekle");
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
+    await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /tahsilatı işlemleri$/ }))[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Sil…" }));
+    const p = await screen.findByRole("dialog", { name: "Tahsilatı sil" });
+    expect(within(p).queryByRole("button", { name: "Sil" })).toBeNull();
+    expect(within(p).getByRole("button", { name: "Tahsilatı sil" }).className).toContain("danger");
+  });
 });
