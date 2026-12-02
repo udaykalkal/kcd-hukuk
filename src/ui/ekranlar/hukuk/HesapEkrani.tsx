@@ -176,7 +176,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
         </div>
       ) : null}
       {duzenle ? <TabloYanEditor tablo={duzenle} gun={gun} acik onKapat={() => setDuzenle(null)} onKaydedildi={() => setSurum((n) => n + 1)} /> : null}
-      {(!sonuc.ok && sonuc.eksikTablo) || goster.gorunen.some((x) => x.tablo && !x.istege && gor[x.ad] === null && !(aktif.ui[x.ad] ?? "").trim()) ? (
+      {(!sonuc.ok && (sonuc.eksikTablo || (h.paket && /girilmedi/.test(sonuc.metin)))) || goster.gorunen.some((x) => x.tablo && !x.istege && gor[x.ad] === null && !(aktif.ui[x.ad] ?? "").trim()) ? (
         <p className="hk-tablo hk-tablo-eksik small" role="status">
           Bu hesap bir resmî tabloyu bekliyor{okunmayan.length ? ": " : ". "}
           {okunmayan.map((ad, i) => <span key={ad}>{i > 0 ? ", " : ""}{yonetici ? <button type="button" className="btn link" onClick={() => setDuzenle(ad)}>{tabloBasligi(ad)}</button> : tabloBasligi(ad)}</span>)}

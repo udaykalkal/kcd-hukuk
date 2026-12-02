@@ -63,6 +63,7 @@ describe("20-UB-02: the three packages on the same page", () => {
         const kirik = defter.querySelector(".hc-red");
         if (kirik) {
           if (!/girilmedi/.test(kirik.textContent ?? "")) throw new Error(`refused without saying which table: ${kirik.textContent}`);
+          if (!sayfa.querySelector(".hk-tablo-eksik")) throw new Error("the waiting line that names the tables is missing"); // and, for an administrator, opens them
         } else {
           if (sayfa.querySelectorAll(".hk-parcalar details, .hk-parcalar p").length < 1) throw new Error("no parts drawn");
           if (within(defter).getAllByRole("row").length < 3) throw new Error("the ledger has no part lines");
