@@ -136,6 +136,8 @@ Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık 
   Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu da açıkça yazar.
 - **Kopyala** her yanıtta vardır. Taslak gibi yanıtlarda **Belge olarak aç**; dosyada **Nota kaydet**; tarih çıkaran görevde her tarihin
   yanında **Süre olarak ekle** (süre formunu doldurup açar; siz kaydedene kadar hiçbir şey yazılmaz).
+- Yanıtta **[B1]**, **[K1]** gibi bir işaret görürseniz, o cümle Asistan'ın okuduğu belgeden ya da eklediğiniz karardan geliyor demektir. İşarete basın: belgenin adı ve alıntılanan satırlar
+  yanıtın altında açılır; yeniden basınca kapanır. Alıntı yalnız sayfa açıkken gösterilir (sayfayı yenileyince belgenin adı kalır, alıntı metni gelmez).
 - Bir hata olursa konuşmada yanıt gibi görünmez; kutuda sorunuz kalır ve hatanın kartında nedeni ve bir düğme yazar.
 - Yanıt gelirken **Durdur** ile bırakabilirsiniz. O ana kadar yazılan kısım "Yanıt yarım" notuyla kalır.
 
@@ -145,6 +147,8 @@ Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık 
   ya da **Ne yapılsın?** satırına yazın. **3 seçenek** üç sürüm ister; **Tüm belgeyle** belgenin tamamını da modele gönderir
   (kapalıyken yalnız seçim ve çevresi gider). Öneri kartı çıkar; **Uygula** ile alırsınız, **Geri al** ile geri çevirirsiniz.
   Siz **Uygula**'ya basmadan kağıt değişmez.
+- Kağıdın kenarında paragrafların **numaraları** sessizce durur (§1, §2…). Numaralar seçilmez, kopyalanmaz, yazdırılmaz ve dışa aktarılmaz; yazdıkça ve paragraf ekledikçe kendiliğinden yenilenir.
+  Asistan yanıtında bir paragraftan söz edip **Git** diyorsa, söylenen numara kenardakiyle aynıdır ve kağıt o paragrafa kayar. Dar pencerede (kağıt yaklaşık 640 pikselden darsa) numaralar görünmez.
 - **Emsalle güçlendir**: sağdaki **İçtihat** sekmesinde. Bir cümleyi seçin (ya da imleci paragrafa koyun), düğmeye basın; program
   aranacak ifadeyi önerir; düzeltebilir ya da kendiniz yazabilirsiniz. Kaynağı seçip **Ara**'ya basın, kullanılacak kararlara bakın, **Güçlendirilmiş sürümleri iste**'ye basın.
   Çıkan önerilerden istediğinizi **Uygula**'yla alın.
@@ -184,10 +188,24 @@ Takvime yazılacaksa takvim seçimini işaretleyin. Hesabı her zaman kendiniz d
 
 ## 8. Hesaplamalar
 
-1. Hukuk › **Hesapla**; aradığınız hesabı seçin.
+1. Hukuk › **Hesapla**. Üstteki kutuya aradığınız hesabı yazın ("kira", "pay devri"…) ya da hesapları hukuk alanına göre gruplanmış listeden seçin. Yalnız büronun henüz onaylamadığı hesabın
+   yanında **Ofis onayı bekliyor** işareti durur; işaretsiz hesap onaylıdır.
 2. Bilgileri girin. Sonuç, adımlar ve dayanak görünür. **Yazdır** ile çıktı alın.
 3. Tutar ya da oran eksikse Hukuk › **Resmî tablolar**'a girin. Alanın altında nasıl yazılacağı yazar.
-4. **Ofis onayı bekliyor** yazan hesabın sonucunu büro henüz doğrulamamıştır.
+4. **Ofis onayı bekliyor** yazan hesabın sonucunu büro henüz doğrulamamıştır. Bu sürümde sonucu ya da soruları değişen hesaplar (icra dosya hesabı, icra ve genel vekâlet ücretleri, mahsup, erteleme,
+   sermaye artırımı giderleri, yasal miras payları, saklı pay, kıdem, ihbar, işe iade ve kötü niyet tazminatı) daha önce onaylanmış olsalar bile yeniden onay bekler.
+
+**Bir dosyadan hesap açmak.** Dosyanın başlığındaki **Hesapla** menüsü o dosyaya uyan hesapları (en çok sekiz) sayar. Hesap dosyanın bilgisiyle açılır:
+- Dosyada **kesin yazılı** olan bilgi (örneğin icra takip tarihi ve alacağı, dava değeri) alanda hazır gelir; alanın altında nereden alındığı yazar. İstediğinizi değiştirirsiniz.
+- Gerisi **tek satırdır:** "Dosyadan N bilgi daha · Göster". Açınca dosyadaki satırlar kaynaklarıyla görünür (masraflar, harçlar, tebligat, mahkemeye göre öneriler). Satırları işaretler ve
+  **Alana yaz**, **Bu tarihi kullan** ya da **Kayıtları forma ekle**'ye basarsınız. **Siz basmadıkça hiçbir şey alana yazılmaz.**
+- Hesap günü, faizin başladığı gün, ödeme günü gibi **sizin kararınıza bağlı** tarihleri dosya hiçbir zaman önermez.
+- Dosyanın kendi "vekâlet ücreti" kutusu ve Mali'deki tahsilat **büronun kendi gelirini** gösterir; borçlunun ödemesi olarak hiçbir hesaba önerilmez.
+- Başlıktaki **‹ D-0007** sizi dosyaya geri götürür.
+
+**Yönetici: resmî oran önerileri.** Program günde bir kez, giriş yapan ilk kişinin oturumunda resmî sitelerden yeni oran ve tarife yayımlanıp yayımlanmadığına bakar. Bir şey bulunursa yalnız
+yönetici üst şeritte **"N resmî oran önerisi · İncele"** satırını görür (× ile o gün için kapanır); diğer üyeler hiçbir şey görmez. **İncele** sizi Hukuk › Resmî tablolar'a götürür; hiçbir rakam
+siz onaylamadan hesaplara girmez.
 
 ## 9. Yönetici: yedekleme
 
@@ -196,7 +214,12 @@ Yedek, bütün kayıtların tek bir ZIP dosyasıdır ve büronun Drive'ındaki y
 **Günlük yedek** kendiliğinden alınır: gün içinde ilk giren yöneticide. Başarısız olursa ekranın üstünde uyarı çıkar;
 **Yeniden dene**'ye basın. Kimse yönetici olarak girmezse o gün yedek alınmaz.
 
-**Elle yedek:** Ayarlar › Veri ve bakım › Yedekleme › **Şimdi yedekle**.
+**Elle yedek:** Ayarlar › Veri ve bakım › Yedekleme › **Şimdi yedekle**. Bir yayından sonra, kayıtlarla ya da yedekle ilgili bir değişiklik varsa bakım sorumlusu bu düğmeye basmanızı isteyebilir:
+kart **doğrulandı** demelidir.
+
+**Yedek başarısız olursa** kart hangi adımda kaldığını söyler ("Drive'a yazma başlatılırken", "Drive'a yazılırken", "Geri okunurken"…) ve altında gri bir **Ayrıntı:** satırı çıkar. O satırı olduğu gibi
+kopyalayıp destek grubuna gönderin; içinde müvekkil bilgisi ya da anahtar yoktur. Kayıtlarınız veritabanında durur; eksik olan yalnız Drive'daki günlük kopyadır, ertesi gün ya da **Yeniden dene** ile yeniden alınır.
+Kartta ayrıntı satırında **tek parça yolla alındı** yazıyorsa yedek sağlamdır; Drive'a bir başka yoldan yazılmıştır, yapacak bir şey yok.
 
 **Ayda bir indirin:** Yedekleme › **Yedekler** › **İndir**. Drive ve program aynı Google hesabındadır; hesap giderse
 ikisi birlikte gider. İndirilen dosyada müvekkil bilgisi vardır: güvenli yerde saklayın.
