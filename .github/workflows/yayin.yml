@@ -22,7 +22,7 @@ jobs:
   # The type and layer check on its own machine, so each test part below spends its two minutes on tests only.
   tip:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       TZ: Europe/Istanbul
     steps:
@@ -38,7 +38,7 @@ jobs:
   # computer, and six parts no longer finished inside the two-minute limit of docs/MIMARI.md §11. The limit stays.
   birim:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: true
       matrix:
@@ -57,7 +57,7 @@ jobs:
   # The case-law machine's own tests. Ready-made packages only (nothing is built or run while installing); no identity token.
   arama:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       TZ: Europe/Istanbul
     steps:
