@@ -14,6 +14,7 @@ import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
+import { sahteGazeteAcik, sahteGazeteGetir } from "../../../oturum/sahteGazete";
 import { gazeteGetir, maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { Ikon } from "../../app/Ikon";
@@ -96,7 +97,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     let iptal = false;
     setGazete({ faz: "okunuyor" });
     // The made-up office build has no relay and no network: the service answers with its own refusal instead of a failed request.
-    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? () => Promise.reject(new Error("no network")) : fetch;
+    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? (sahteGazeteAcik(location.search) ? sahteGazeteGetir(gunIso) : () => Promise.reject(new Error("no network"))) : fetch;
     void gazeteGetir(gunIso, import.meta.env.DEV, getir).then((s) => {
       if (iptal) return;
       setGazete(s.ok ? { faz: "hazir", tarih: s.tarih, maddeler: s.maddeler } : { faz: "hata", metin: s.metin });

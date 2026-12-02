@@ -3,6 +3,7 @@ import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, sorusturmaSatirlar
 import { gundemIlgili, gundemSirala, type GundemDosya } from "../../../alan/hukuk/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { Bolum, Kapsul, ListeSatiri } from "../../ds";
+import { sahteGazeteAcik, sahteGazeteGetir } from "../../../oturum/sahteGazete";
 import { gazeteGetir, maddeBaglantisi, sayiBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { Ikon } from "../../app/Ikon";
 
@@ -58,7 +59,7 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
   useEffect(() => {
     let iptal = false;
     setFaz("okunuyor");
-    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? () => Promise.reject(new Error("no network")) : fetch;
+    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? (sahteGazeteAcik(location.search) ? sahteGazeteGetir(gunIso) : () => Promise.reject(new Error("no network"))) : fetch;
     void gazeteGetir(gunIso, import.meta.env.DEV, getir).then((sonuc) => {
       if (iptal) return;
       if (!sonuc.ok) {
