@@ -4,15 +4,17 @@ import { digerHesap } from "../alan/hesap/digerIndeks";
 import { hesapModulu } from "../alan/hesap/dizin";
 import { isCezaHesabi } from "../alan/hesap/isCezaIndeks";
 import { sahteGirdi } from "../alan/hesap/sahteHesapGirdi";
+import { tabloSayisiMetni } from "../alan/hesap/tabloOkumaci";
 import { SAHTE_YENI_YIL, sahteTabloDeposu, sahteTabloSatirlari, sahteYeniTarifeSatirlari } from "../alan/hesap/sahteTablolar";
 import type { HesapTanimi } from "../alan/hesap/sorguKatalog";
 import { hesapYurut } from "../alan/hesap/hesapYurut";
 import { tabloOkumaci } from "../alan/hesap/tabloOkumaci";
+import { RESMI_TABLOLAR } from "../alan/hukuk/tablolar";
 import { hesapNotu, hesapNotunuCoz } from "../alan/hesap/kayitNotu";
 import { hesapDonemiEskidiMi, hesapDonemiOku, hesapOkumasiYokMu } from "../alan/hukuk/hesapDonemi";
 import { TARIFE_TABLOLARI } from "../alan/hukuk/tarifeSatiri";
 import { tabloDegeri } from "../alan/hukuk/tablolar";
-import { hesapSonucu } from "../alan/hesap/sonuc";
+import { geciciSatiri, hesapSonucu } from "../alan/hesap/sonuc";
 import { liraMetni } from "../cekirdek/para";
 import { eskiGenel, eskiGorunum, eskiModul, eskiSayfa } from "./sahteHesapEskiYol";
 
@@ -167,5 +169,63 @@ export function kayitSorunlari(h: HesapTanimi): string[] {
     const s = hesapDonemiEskidiMi(yeni, { tur: n.tur });
     if (s?.tablo !== tablo) sorun.push(`a replaced row of ${tablo} is not noticed`);
   }
+  return sorun;
+}
+
+/** The fixed inputs of the two page calculators when their table-fed fields are visible (özel mode; the asgari fields typed). */
+const HES_GECICI_GIRDI: Record<string, Record<string, string>> = {
+  bilirkisi: { mod: "ozel", saat: "6" },
+  asgari: { brut: "100.000,00", tarih: "2026-03-20" },
+};
+
+/**
+ * 20-K-09: the problems of one calculator's temporary figures (empty: none). Every table-fed field (the fields the table feeds,
+ * and the table values a module's engine reads in this fixture) is overridden with its own current value: the result must
+ * still be the same figure and must carry "Resmî tablo yerine bu hesaba özel değer kullanıldı: <ad>"; an unreadable figure
+ * is refused by name. A calculator whose tables are rate series takes one flat rate (`<tablo>|oran`).
+ */
+export function geciciSorunlari(h: HesapTanimi): string[] {
+  const sorun: string[] = [];
+  const bugun = BUGUN;
+  const taze = () => tabloOkumaci(sahteTabloDeposu(), bugun);
+  const girdi = h.ekran === "HES" ? { alanlar: { ...(HES_GECICI_GIRDI[h.id] ?? {}) } } : sahteGirdi(h);
+  const taban = hesapSonucu(h.id, girdi, taze(), bugun);
+  if (!taban.ok) return [`refused: ${taban.metin}`];
+  if (taban.geciciDegerler.length > 0) return ["a plain calculation already reports a temporary figure"];
+  const dene = (ad: string, g: Parameters<typeof hesapSonucu>[1], ayniFigur: boolean): void => {
+    const r = hesapSonucu(h.id, g, taze(), bugun);
+    if (!r.ok) return void sorun.push(`${ad}: refused (${r.metin})`);
+    if (!r.geciciDegerler.includes(ad) || !r.uyarilar.includes(geciciSatiri(ad))) sorun.push(`${ad}: the note is missing`);
+    if (ayniFigur && r.buyuk !== taban.buyuk) sorun.push(`${ad}: the same figure typed in changed the result`);
+  };
+  let sayi = 0;
+  if (h.ekran === "MOD") {
+    for (const o of taban.okumalar) {
+      const t = RESMI_TABLOLAR.find((x) => x.ad === o.tablo);
+      if (!t) continue;
+      if (t.tur === "oran") {
+        sayi++;
+        dene(`${t.baslik} · oran`, { ...girdi, gecici: { [`${o.tablo}|oran`]: "24" } }, false);
+      } else if (o.alan && typeof o.deger === "number") {
+        sayi++;
+        dene(`${t.baslik} · ${o.alan}`, { ...girdi, gecici: { [`${o.tablo}|${o.alan}`]: tabloSayisiMetni(o.tablo, o.alan, o.deger) } }, true);
+      }
+    }
+  } else {
+    const y = hesapYurut(h.id, girdi, taze(), bugun);
+    const ham = y?.tur === "GEN" ? y.ham : {};
+    for (const a of h.alanlar) {
+      if (!a.tablo) continue;
+      const v = (h.ekran === "GEN" ? ham[a.ad] : { asgari: "28.075,50", tavan: "64.948,77", taban: "2.200,00", saatUcreti: "450,00" }[a.ad]) ?? "";
+      if (v.trim() === "" || (a.gorunur && !a.gorunur({ ...girdi.alanlar, ...ham }))) continue;
+      sayi++;
+      dene(a.etiket, { alanlar: { ...girdi.alanlar, [a.ad]: v } }, h.ekran === "GEN");
+    }
+  }
+  const okunan = taban.okumalar.length;
+  // "reads no table" is data: nothing to override; a calculator that read tables must have offered at least one figure
+  if (okunan > 0 && sayi === 0) sorun.push("reads a table but offers no temporary figure");
+  const bozuk = hesapSonucu(h.id, { ...girdi, gecici: Object.fromEntries(taban.okumalar.filter((o) => o.alan && h.ekran === "MOD").map((o) => [`${o.tablo}|${o.alan}`, "abc"])) }, taze(), bugun);
+  if (h.ekran === "MOD" && taban.okumalar.some((o) => o.alan) && bozuk.ok) sorun.push("an unreadable temporary figure was accepted");
   return sorun;
 }
