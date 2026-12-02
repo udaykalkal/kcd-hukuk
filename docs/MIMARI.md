@@ -29,13 +29,17 @@ browser ── one HTML page ──► relay (hizmet/aktarici, Cloud Run) ──
   | `sayfalar.mjs` | the pages the relay writes itself (sign-in, folder linking, privacy) and the install tags |
   | `kasa.mjs` | the vault and the keys (office approval, model keys), the JSON helpers, the one-writer-at-a-time lock |
   | `modelAdaptor.mjs` | the model adapters: which provider a key belongs to, one answer or a stream, a key's model list |
-  | `modeller.mjs` | the key and model routes, per-person limits and usage counts |
+  | `modeller.mjs` | the key and model routes (`GET /aktarici/roller`, a model request that names a role), per-person limits and usage counts |
+  | `roller.mjs` | the office's model roles: reads the setting (new and old form), orders the attempts of a role (§13.2) |
+  | `rolCalistir.mjs` | runs one question through a role's own list, with the hand-over rules and times (§13.2) |
+  | `anahtarSaglik.mjs` | what is known of each office key's health, kept in memory (§13.2) |
+  | `ikinciKopya.mjs` | the optional second copy of a backup in a storage bucket, create-only (§8, "Second backup copy") |
   | `drive.mjs` | the Drive door (no delete: `silmeIstegiMi`), folder roots, reading copies, the calendar list, zip and UDF readers |
   | `belgeYolu.mjs` | the document routes (`/aktarici/belge/…`) and the calendar routes |
   | `oranlar.mjs` | official rates and the Resmî Gazete: the proposals, the review, `POST /aktarici/oran/metinden-adaylar` |
   | `ictihatYolu.mjs` | the case-law proxy to the machine (`ictihatUyku.mjs` switches it) |
-  | `fotoYolu.mjs` | `GET /aktarici/foto/<id>` (read only) |
-  | `tabloDeposu.mjs` | the table store (`docs/VERITABANI.md` §8.6); `veritabani.mjs` is the one door to Firestore |
+  | `fotoYolu.mjs` | `GET /aktarici/foto/<id>`; the writer that turns a picture into its own record; the administrator's move `POST /aktarici/foto/tasi` (§8, "Team photos") |
+  | `tabloDeposu.mjs` | the table store (`docs/VERITABANI.md` §8.6), including the versioned writer (§8); `veritabani.mjs` is the one door to Firestore |
   | `koruma.mjs` | pure security checks (limits, the team-row rules, the photo address rules) |
   | `yedek.mjs`, `zip.mjs` | backups and their ZIP files; `klasorBagla.mjs` links the program's Drive folders again |
   | `hesapDayanaklari.mjs`, `hesapGazete.mjs`, `asgariKaynak.mjs`, `resmiOran.mjs`, `oranDeposu.mjs`, `yayinIzleme.mjs` | readers and the store of the official-figure proposals (nothing writes a table without a person's approval) |
@@ -71,7 +75,7 @@ Imports point down this list only. A module never imports one below it.
 | 6 | `alan/<slice>/` | the domain: commands are pure planners, queries live in `sorgu*.ts` | 1, 2, other slices, 5 (types only) |
 | 7 | `oturum/` | connect, the in-memory store, profile, waiting list, calendar follow-up. No React | 1–6 |
 | 8 | `servis/` | export, document reading, agent, case law. Returns results. It never writes a cell itself: where it changes records (`birlestirKos`, `eslesmemisKos`, `gorevTemizleKos`, `yazimKos`, `topluIceAktar`, `belgeDrive`, `kayitKlasoru`) it runs a named command through `oturum` (§4) | 1–7 |
-| 9 | `ui/` | `ds/` design system, `kancalar/` hooks, `app/` shell, `ekranlar/` screens | 1, 7, 8; from 6 only `sorgu*` files and types |
+| 9 | `ui/` | `ds/` design system (`docs/TASARIM.md`), `kancalar/` hooks, `app/` shell, `ekranlar/` screens | 1, 7, 8; from 6 only `sorgu*` files and types |
 
 Screens never import a planner: `oturum` exposes the command list and runs a command by name.
 
@@ -170,22 +174,68 @@ write the drafts too. The person's drafts come back when the same person signs i
 At most 25 per person, only the last 5 versions of a draft, 30 days (`taslakKalici.ts`). On **Ortak bilgisayar**, or in a browser that cannot encrypt, nothing is written and an unsaved draft is lost on
 reload.
 
-**Table parts, versions (read only in 2.17).** A tab is stored in parts of up to 250 rows (`tablo/<file>~<tabId>~<part>`). The store
-also understands a second naming that carries a version, `tablo/<file>~<tabId>~v<n>~<part>`, and a pointer
+**Table parts and versions.** A tab is stored in parts of up to 250 rows. There are two namings: today's
+`tablo/<file>~<tabId>~<part>` and a versioned one, `tablo/<file>~<tabId>~v<n>~<part>`, with a pointer
 `tabloDurum/surum.parcaSurumu` (a JSON text `{"<file>~<tabId>": n}`) that says which version of a tab is current
-(`tabloDeposu.mjs`, `tamYukle`). Where the pointer names a version the reader reads that version whole and ignores parts of
-any other version; where it names none, today's names are read exactly as before; a missing part, or a pointer it cannot
-understand, is an error (`tablo_bozuk`), never a half table. **Nothing writes the new naming or the pointer yet**: this release can
-read both forms, and a later one will write.
+(`tabloDeposu.mjs`). Reading (`tamYukle`): where the pointer names a version, that version is read whole and parts of any other
+version are ignored; where it names none, today's names are read as before; a missing part, or a pointer it cannot understand, is
+an error (`tablo_bozuk`), never a half table. Release 2.17 read both forms; release 2.19 writes the versioned one, **but only where it must**:
 
-**Team photos (read only in 2.17).** A photo cell of a team row (EKİP) holds either the picture itself (a small jpeg, png or webp
-data URL, at most 45,000 characters) or the text `foto:<id>` (`<id>`: 8 to 40 letters, digits, `-`, `_`). The picture of a reference lives in
-its own record `ortam/<environment>/ekipFoto/<id>`, and `GET /aktarici/foto/<id>` (`fotoYolu.mjs`) answers it with its content
-type and `cache-control: private, max-age=300`: 401 `giris_yok` when not signed in, 405 for any other method, 404 `foto_yok`
-for an id of the wrong shape, an unknown id, or a record that is not a small picture. The page's one function for either form is
-`fotoAdresi` (`alan/kisi/foto.ts`): an inline picture as it is, a reference as that route, anything else nothing; a person
-still writes only the inline form. Nothing writes a reference or a photo record yet; a backup carries photo records when they exist
-and a restore writes them back (`docs/VERITABANI.md` §8.5).
+- **An ordinary edit stays in place.** A write that fits one commit (under 400 writes and 9 MB, the door's counter included) changes
+  its parts under the names the pointer says (the pointed version, or today's names where there is no pointer), adds the history
+  line and moves the counter. No new version, the pointer untouched. It costs the same four documents as in 2.17 (part, history,
+  counter, the door's day counter); this keeps the daily write ceiling (§10) where it was.
+- **A write too big for one commit** (a restore, a bulk import, anything over those limits) makes a version. All parts of each
+  changed tab are created (`exists: false`, never overwritten) under the tab's next number (one past every version that exists,
+  pointed or not); the pointer and the counter move **last, in one commit** that also carries the workbook document and the history
+  line. A write that dies before that commit leaves only unpointed parts, which no reader looks at: the old version stays whole.
+  The first time a tab that still has today's names is pointed, those old parts are overwritten with the empty mark
+  `{ bos: true }` in the same commit, so a reader from before 2.17 finds them missing and refuses instead of serving old rows.
+  A restore is one such write across all its workbooks.
+- **Clean-up.** After the pointer has moved, the versions of that tab other than the new one and the one just replaced are removed
+  through `kapi.parcaSil` (`veritabani.mjs`), **the only delete the database door has**. It accepts only a name of the shape
+  `ortam/<env>/tablo/<file>~<tabId>~v<n>~<part>` (`SURUMLU_PARCA`); anything else refuses the whole call (`silme_yasak`) before
+  anything leaves. These are database records, never a Drive file. A removal that fails is not an error: the next big write of
+  that tab finishes it.
+- Two writers at once: one wins, the other is told to retry (`yeniden_dene`); nothing of either is mixed.
+- Going back: `docs/BAKIM.md` §3. The tests are `hizmet/aktarici/tabloSurum.test.mjs` (with fixture copies of the 2.17 reader and writer).
+
+**Team photos.** A photo cell of a team row (EKİP) holds either the picture itself (a small jpeg, png or webp data URL, at most
+45,000 characters) or the text `foto:<id>`. The picture of a reference lives in its own record `ortam/<environment>/ekipFoto/<id>`.
+`GET /aktarici/foto/<id>` (`fotoYolu.mjs`) answers it with its content type and `cache-control: private, max-age=300`: 401
+`giris_yok` when not signed in, 405 for any other method, 404 `foto_yok` for an id of the wrong shape, an unknown id, or a record
+that is not a small picture. The page's one function for either form is `fotoAdresi` (`alan/kisi/foto.ts`).
+
+- **Writing.** A write into the team table that carries a picture (the member's own photo cell, or an administrator's row) is
+  changed by the relay after the existing rule has judged it allowed: the picture is stored as its own record (created, never
+  written over, read back and compared) and the cell gets `foto:<id>`. `<id>` is `f` plus the first 30 hex characters of the
+  SHA-256 of the data URL, so the same picture always has the same id. A picture that cannot be stored fails the whole write (502
+  `foto_okunamadi`, 409 `foto_cakisma`) and the cell stays as it was. Records are never removed: a replaced photo leaves its
+  old record unreferenced (the backup carries photo records).
+- **The administrator's move.** `POST /aktarici/foto/tasi` (administrator only: 401 `giris_yok`, 403 `yonetici_degil`, 409
+  `baglanti_yok`). Body `{}` only counts the inline pictures still in the team rows; `{ "tasi": true }` moves them one row at a time:
+  store the record, read it back, re-read the cell, change the row only if that cell still holds that picture. A row that fails
+  is left as it was and reported. It can be run again safely (the second run finds nothing). It stops at the first `bakimda`.
+  **It touches real office data: it runs only on the owner's word at that time** (`docs/BAKIM.md` §3a). The page side is the
+  card "Ekip fotoğrafları" in Ayarlar › Ofis (`ayarlar/FotoTasimaKarti.tsx`, administrator only, drawn only while photos remain): it asks for
+  the count by itself (body `{}`, changes nothing); the move starts only when the administrator presses "N fotoğrafı taşı" in the window
+  "Fotoğrafları taşı".
+- **Limit.** `EKIP_HUCRE_EN_COK` (400, `koruma.mjs`): once no inline picture is left in the team table, a write of any other
+  team cell longer than 400 characters is refused (403 `baglanti_yazma_yasak`); while one is left, the old rule stands.
+
+**Second backup copy (off by default).** `ikinciKopya.mjs`. The setting `KCD_YEDEK_KOVASI` (the name of a storage bucket) is empty
+or missing: nothing leaves the machine. When it is set, after a backup has been written to Drive **and proved** there
+(`yedek.mjs`, `uret`), the same zip is sent to that bucket under the same name with one request:
+`POST https://storage.googleapis.com/upload/storage/v1/b/<bucket>/o?uploadType=media&name=<name>&ifGenerationMatch=0`, with the
+service's own token from the metadata server (no key file). `ifGenerationMatch=0` makes it create-only: an object of that name is
+never written over (answer 412, reported as `zaten_var`). `kovaIstegiDenetle` refuses every other shape before it leaves (any
+delete, put, patch, copy, rewrite, compose, listing, other bucket, other host, extra parameter). The copy is checked by what the
+bucket says it stored: the same size and the same MD5 as the zip that was sent (a role that only creates cannot read it back).
+A failure shows as the field `ikinciKopya` of the backup record, `{ durum: "tamam" | "alinamadi", ad, zaman, neden?, ileti? }`
+with `ileti` "ikinci kopya alınamadı" and `neden` one of `yetki`, `kova_hata`, `zaten_var`, `baglanti`, `karsilastirma`,
+`kova_adi`, `kova_yasak`; it never changes the Drive backup's own result. The field is absent when the feature is off. Steps to
+switch it on: `docs/BAKIM.md` §4a. The backup card on Ayarlar › Veri ve bakım shows the field as one line
+(`ayarlar/yedekMetin.ts`, `ikinciKopyaMetni`).
 
 **Relay route that makes a workbook: `POST /aktarici/db/tablo/masraf-defteri-ac` `{ yil }`** (`tabloDeposu.masrafDefteriAc`). The only way
 the page causes a new workbook to exist. Any signed-in member; refused during maintenance; `yil` must be the relay clock's Istanbul
@@ -323,6 +373,54 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
   Çıkış, a change of person and the hourly clock go through `sohbetDeposu` (a `CihazMetniDeposu`): Çıkış writes under the person's key and
   empties memory; "Yeni sohbet" removes that conversation from memory and, a moment later, from the device. The model is sent the last six
   messages of the conversation.
+
+### 13.2 Model roles (release 2.19)
+
+The office names a short list of **roles** (for example Hızlı, Ayrıntılı, or "Uzun belge"); each is an ordered list of models, so
+that replacing a key never orphans a role and a refused model has a next choice.
+
+- **The setting.** The AYARLAR row `asistanModelleri` (compared lower-case; only a yönetici writes it, `koruma.mjs`) holds the JSON text
+  `{"roller":[{"id","ad","varsayilanEfor":"low|medium|high|ise_gore","adaylar":[{"saglayici","model","ucretli"}]}]}`: up to 12 roles,
+  8 candidates each; `id` is `[A-Za-z0-9_-]{1,40}`; `saglayici` is one of the providers in `SAGLAYICILAR` (`modelAdaptor.mjs`). A
+  candidate is paid (`ucretli`) unless it says `ucretli: false`. The old form
+  `{"hizli":{"anahtar":"ofis:<id>","model"},"ayrintili":{…}}` (or a text `"ofis:<id>|<model>"`) is read, on every read and never
+  written back, as roles `hizli` ("Hızlı", effort `ise_gore`) and `ayrintili` ("Ayrıntılı", effort `high`) with one candidate each
+  (`roller.mjs`, `rolleriCoz`; the page side is `oturum/asistanModeller.ts`, the pure parsing is `alan/ayar/rolAyari.ts`).
+- **In the request.** The page names `rol: "<id>"` and sends no key or model with it; `anahtar` and `model` in the body are ignored
+  when `rol` is given. The page sends a role only when the setting is in the new `{ roller }` form (`istekRolu`): with the old setting,
+  an own key or no roles the request is exactly the old one. A role uses the **office's** keys only.
+- **Finding a key.** The relay itself finds an office key of the candidate's provider that is not known to be refused
+  (`denemeler`): for each candidate in the role's own order, that provider's keys, a working or untried key first. A candidate with
+  no usable key is skipped. "Anahtarı yenile" (`PUT /aktarici/anahtar?kapsam=ofis` with `yenile: true`) swaps the secret and keeps
+  id, name and roles.
+- **The next choice** (`rolCalistir.mjs`). When an attempt is refused (`anahtar_red`), rate-limited (`limit`), has no such model
+  (`model_yok`), the provider fails (`saglayici_hata`, `ulasilamadi`, `bos_yanit`, `zaman_asimi`) or shows no sign of life (no
+  thinking, no text) for 15 seconds while another attempt is still to come, the next attempt **of the same role** is tried. Once
+  thinking has started the attempt has 90 seconds to begin its text; the last attempt, with nobody to hand over to, has 120 seconds
+  before its first sign of life. It never moves on after the first piece of text, after a refusal of the content
+  (`model_reddetti`), a too long question or a stop by the person, and never to a model that is not in the role.
+  `AKIS_ILK_METIN_MS` (240 s) stays the adapter's own backstop.
+- **What comes back.** The plain answer is `{ text, model, rolAdi, yedek }`; the stream's last line is
+  `{ bitti: true, model, rolAdi, yedek }`: `model` is the model that really answered, `rolAdi` the role's `ad`, `yedek` true when it
+  was not the role's first candidate (a first candidate skipped for want of a key counts). Without `rol` the last line is as before.
+  The page keeps it by the answer's trace (`oturum.yanitRolu`) and the line under an answer shows the role name and "yedek model"
+  (`YanitSatiri`); never a provider or a model id. `GET /aktarici/roller` (any signed-in member) lists the roles with
+  `kullanilabilir` per candidate (a usable office key exists); no key is ever in an answer.
+- **Whose key was refused.** A 401 or 409 of the model route and the stream's `{ kod: "anahtar_red" }` line carry
+  `anahtarSahibi: "ofis" | "kendi"` (never the key or its name).
+- **Key health** (`anahtarSaglik.mjs`). Every office key in the key list carries `saglik: { durum: "calisiyor" | "reddedildi" |
+  "limit_dolu" | "ulasilamadi", zaman } | null`. A key is tried when it is added or renewed and once a day, on the first
+  administrator `GET /aktarici/anahtar` of that day, with **one call that spends no tokens**: the provider's list of models
+  (`ucretsizDene`). The server never sends a question to a model on its own. A provider with no such free call gets no verdict
+  (`null`); a real request refused with 401 or 403 on an office key marks that key `reddedildi`. Verdicts are kept in memory only
+  (a restart asks again). `GET /aktarici/anahtar/modeller` lists an Anthropic key's models from the provider, with the built-in list
+  as the fallback.
+- **The screens** (administrator): Ayarlar › Asistan ve İçtihat has the **Roller** card (`ayarlar/RollerKarti.tsx`: a role's name,
+  its "Ayrıntı düzeyi", its models in the order they are tried, each marked Ücretli until the administrator marks it free; the lawyers
+  see only role names), the key rows with the state word and its time (Çalışıyor, Kabul edilmedi, Sınır doldu, Ulaşılamadı,
+  Henüz denenmedi) and the roles each key serves, and one flow after adding an office key (`ModelEkleme.tsx`: its models listed with
+  search, ticked, marked, put into roles). A role whose every key was refused puts one line on the administrator's Bugün
+  (`bugun/AnahtarUyarisi.tsx`).
 
 ## 14. Frozen engine
 
