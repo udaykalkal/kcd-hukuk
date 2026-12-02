@@ -5,7 +5,7 @@ import type { YedekDurumu } from "../../../oturum/yedekTipleri";
 import { Kart } from "../../ds";
 import { yedekUyarisiYaz } from "../../app/yedekUyari";
 import type { YedekHali } from "./useYedekDurumu";
-import { ikinciKopyaMetni, ikinciKopyaOku, yedekNedeni } from "./yedekMetin";
+import { ikinciKopyaMetni, ikinciKopyaOku, yedekAyrintisi, yedekNedeni } from "./yedekMetin";
 import { YedekPenceresi } from "./YedekPenceresi";
 
 /** What happened to the backups, newest attempt first; a failure is never silent. */
@@ -15,12 +15,16 @@ function Durum({ d }: { d: YedekDurumu }) {
   return (
     <>
       {!son ? <p className="small">Henüz yedek yok.</p> : son.durum === "tamam" ? (
-        <p className="small">Son yedek: {anMetni(son.zaman)} · doğrulandı</p>
+        <>
+          <p className="small">Son yedek: {anMetni(son.zaman)} · doğrulandı</p>
+          {yedekAyrintisi(son) ? <p className="small muted">Ayrıntı: {yedekAyrintisi(son)}</p> : null}
+        </>
       ) : (
         <>
           <p role="alert" className="small bad">
-            {son.durum === "dogrulanamadi" ? "Son yedek doğrulanamadı" : "Son yedek denemesi başarısız"} ({anMetni(son.zaman)}). {yedekNedeni(son.hata)}
+            {son.durum === "dogrulanamadi" ? "Son yedek doğrulanamadı" : "Son yedek denemesi başarısız"} ({anMetni(son.zaman)}). {yedekNedeni(son.hata, son.adim)}
           </p>
+          {yedekAyrintisi(son) ? <p className="small muted">Ayrıntı: {yedekAyrintisi(son)}</p> : null}
           {sonBasarili ? <p className="small">Son sağlam yedek: {anMetni(sonBasarili.zaman)}</p> : <p className="small">Sağlam bir yedek yok.</p>}
         </>
       )}

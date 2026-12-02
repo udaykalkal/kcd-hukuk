@@ -1,6 +1,6 @@
 // For the relay's tests only (not copied into the service image): a stand-in for Drive's file list, new-file upload and
 // download. Every request first passes the relay's own two rules (no delete; only the allowed shapes), as in the service.
-import { driveIstegiDenetle, silmeIstegiMi } from "./koruma.mjs";
+import { driveOncesi, driveSonrasi, oturumDefteri } from "./koruma.mjs";
 
 export const YEDEK_KLASORU = "1YedekKlasoru00001";
 
@@ -8,7 +8,7 @@ export function driveSahte() {
   const dosyalar = new Map(); // id → { id, name, parents, icerik }
   const cagrilar = [];
   /** `durum.liste|yukle|yukleBayt|indir` = a status to answer instead; `durum.degistir(buffer)` alters what a download returns. */
-  const durum = { liste: 200, yukle: 200, yukleBayt: 200, indir: 200, degistir: null, klasor: "tamam" };
+  const durum = { liste: 200, yukle: 200, yukleBayt: 200, indir: 200, degistir: null, klasor: "tamam", konum: null, oturum: null, baytIdsiz: false };
   const oturumlar = new Map(); // upload session id → the details of the new file
   let n = 0;
   const cevap = (status, govde) => new Response(govde instanceof Uint8Array ? govde : JSON.stringify(govde), { status });
@@ -17,10 +17,16 @@ export function driveSahte() {
     dosyalar.set(id, { id, name, parents: [klasor], icerik: Buffer.from(icerik) });
     return id;
   };
+  const defter = oturumDefteri();
+  /** The relay's own door in front of the fake Google: what is let through is answered below, and a session address is remembered like the real door does. */
   const iste = async (adres, init = {}) => {
-    if (silmeIstegiMi(adres, init)) throw { kod: "silme_yasak" };
-    const izin = driveIstegiDenetle(adres, init);
+    const izin = driveOncesi(adres, init, defter);
     if (!izin.ok) throw { kod: izin.kod };
+    const y = await cevapla(adres, init);
+    driveSonrasi(adres, init, y, defter);
+    return y;
+  };
+  const cevapla = async (adres, init = {}) => {
     const u = new URL(adres);
     const yontem = init.method ?? "GET";
     cagrilar.push({ adres, yontem });
@@ -37,14 +43,19 @@ export function driveSahte() {
     // a resumable upload: the session is opened with the details, the bytes go into it (a NEW file only)
     if (u.pathname === "/upload/drive/v3/files" && u.searchParams.get("uploadType") === "resumable") {
       if (yontem === "POST") {
-        if (durum.yukle !== 200) return cevap(durum.yukle, {});
+        if ((durum.oturum ?? durum.yukle) !== 200) return cevap(durum.oturum ?? durum.yukle, {});
         const kimlik = `OTURUM${String(++n).padStart(6, "0")}`;
         oturumlar.set(kimlik, JSON.parse(init.body));
-        return new Response("{}", { status: 200, headers: { location: `https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id&upload_id=${kimlik}` } });
+        // like Google: the query is echoed, the session id is long and the address names its protocol
+        const uzun = kimlik + "-" + "AbCd_Ef".repeat(28).slice(0, 190);
+        oturumlar.set(uzun, oturumlar.get(kimlik));
+        oturumlar.delete(kimlik);
+        return new Response("{}", { status: 200, headers: { location: durum.konum ? durum.konum(uzun) : `https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id&upload_id=${uzun}&upload_protocol=resumable` } });
       }
       const ustveri = oturumlar.get(u.searchParams.get("upload_id"));
       if (!ustveri) return cevap(404, {});
       if (durum.yukleBayt !== 200) return cevap(durum.yukleBayt, {});
+      if (durum.baytIdsiz) return cevap(200, {}); // Google answered 2xx but the answer holds no file id
       oturumlar.delete(u.searchParams.get("upload_id"));
       return cevap(200, { id: ekle(ustveri.name, init.body, ustveri.parents[0]) });
     }
