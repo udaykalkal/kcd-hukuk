@@ -35,7 +35,8 @@ export function saglikKur({ dene, simdi = () => Date.now() }) {
         sonuc = "calisiyor";
       } catch (e) {
         // a provider with no free call: no verdict (the card says "henüz denenmedi"); real use sets it
-        if (e?.kod === "deneme_yok") return durum.get(k) ?? null;
+        // missing credit (Command Code) says nothing about whether the key is right: no verdict either
+        if (e?.kod === "deneme_yok" || e?.kod === "kredi_yok") return durum.get(k) ?? null;
         sonuc = saglikSozu(e && typeof e.kod === "string" ? e.kod : "ulasilamadi");
       }
       const girdi = { durum: sonuc, zaman: new Date(simdi()).toISOString() };

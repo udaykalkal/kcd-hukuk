@@ -28,3 +28,16 @@ describe("ikinci anahtar: Z.AI", () => {
     expect(hataMetni("anahtar_red")).toBe("Anahtar kabul edilmedi.");
   });
 });
+
+describe("Command Code (documented shapes, not observed)", () => {
+  it("kredi yok: anahtar yanlış denmez; ne yapılacağı söylenir; anahtar_red ayrı kalır", async () => {
+    const m = hataMetni("kredi_yok");
+    expect(m).toMatch(/anahtar doğru/i);
+    expect(m).toMatch(/kredi/);
+    expect(m).not.toMatch(/kabul edilmedi/);
+    const host = modelAktarici(async () => ({ status: 502, json: async () => ({ kod: "kredi_yok" }) }) as never);
+    await expect(host.sample("x", {} as never)).rejects.toThrow("kredi_yok");
+    expect(await anahtarDene(async () => yanit(502, { kod: "kredi_yok", ayrinti: "Go plan has no credits" }), { anahtar: "ofis:c", ucretsiz: true } as never)).toEqual({ ok: false, kod: "kredi_yok", p: { ayrinti: "Go plan has no credits" } });
+    expect(hataMetni("anahtar_red", { ayrinti: "Invalid API key" })).toMatch(/Studio/);
+  });
+});

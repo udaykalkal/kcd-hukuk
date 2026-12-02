@@ -27,6 +27,7 @@ const OFIS_ANAHTARLARI = [
   { ad: "Ofis NVIDIA", saglayici: "nvidia", anahtar: "sahte-nvidia-anahtar-0001-AB12", saglik: { durum: "calisiyor" as const, zaman: "2026-11-24T08:30:00Z" } },
   { ad: "Ofis Claude", saglayici: "anthropic", anahtar: "sahte-claude-anahtar-0002-CD34", saglik: { durum: "reddedildi" as const, zaman: "2026-11-24T08:30:00Z" } },
   { ad: "Ofis OpenAI", saglayici: "openai", anahtar: "sahte-openai-anahtar-0003-EF56", saglik: null },
+  { ad: "Ofis Command Code", saglayici: "commandcode", anahtar: "sahte-commandcode-anahtar-0004-GH78", saglik: null },
 ];
 
 /** The last backup of the made-up office carries a second-copy state, as the relay writes it when that feature is on. */

@@ -448,6 +448,8 @@ that replacing a key never orphans a role and a refused model has a next choice.
   search, ticked, marked, put into roles). A role whose every key was refused puts one line on the administrator's Bugün
   (`bugun/AnahtarUyarisi.tsx`).
 
+- **Providers added in 2.20.1** (`SAGLAYICILAR`, `modelAdaptor.mjs`; documented at docs.z.ai and commandcode.ai/docs/provider, not observed with real keys). `zai`: `https://api.z.ai/api/paas/v4`, no model-list call is documented, so `listeYok` (no free try: `deneme_yok`, state stays "Henüz denenmedi"), the models are the program's own list and `ucretsiz` marks the two its pricing page prices "Free"; no effort field (`eforYok`). `commandcode`: `https://api.commandcode.ai/provider/v1`, key tried by `GET /models` (free), models from that list (those whose `supported_endpoints`, when given, include chat/completions), no price claim; 403 `upgrade_required` ("Go plan with no credits") is `kredi_yok`, never `anahtar_red`. Provider error answers carry `ayrinti` (the provider's message, one short line, key material cut out by `guvenliAyrinti`); a 429 with code 1113 is `bakiye_yok`, not `limit`. `POST /aktarici/anahtar/dene` with `ucretsiz: true` (what "Dene" sends) uses only the free list call. A role candidate of `diger` also names its key (`anahtar: "ofis:<id>"`).
+
 ## 14. Frozen engine
 
 From release 2.16 these files are called by later releases and not edited (an engine change request goes to the integrator):

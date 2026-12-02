@@ -271,6 +271,8 @@ Ayarlar › Asistan ve İçtihat. Avukatlar Asistan'da yalnız **rol adlarını*
    olmayan bir modele hiçbir zaman geçilmez. Anahtarı yenilemek rolleri bozmaz.
 3. Her anahtarın yanında durumu ve ne zaman öğrenildiği yazar: **Çalışıyor**, **Kabul edilmedi**, **Sınır doldu**, **Ulaşılamadı** ya da **Henüz denenmedi**.
    Bir rolün bütün anahtarları kabul edilmiyorsa sizin Bugün sayfanızda tek satırlık bir uyarı çıkar.
+4. **Z.AI** ve **Command Code** listeden seçilir. Z.AI anahtarı soru göndermeden denenemez: durumu “Henüz denenmedi” kalır, ilk gerçek soruda anlaşılır; fiyat sayfasında ücretsiz yazan iki modelin yanında bu belirtilir.
+   Command Code anahtarı model listesiyle ücretsiz denenir. Command Code’un Go planında API’yi yalnız kredi öder: “Anahtar doğru; bu planda API için kredi yok” yazarsa krediyi sağlayıcıdan alırsınız (anahtar yanlış değildir). Bu sağlayıcının modelleri **Ücretli** başlar, hiçbiri kendiliğinden bir role konmaz.
 
 **Ekip fotoğrafları** (Ayarlar › Ofis): eski fotoğraflar hâlâ ekip tablosunun içindeyse bir kart bunu söyler ve **Fotoğrafları taşı** düğmesi
 çıkar. Yalnız büro sahibinin onayıyla, bir yedek alıp doğruladıktan sonra basın (`docs/BAKIM.md` §3a).

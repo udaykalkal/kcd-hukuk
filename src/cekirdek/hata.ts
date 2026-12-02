@@ -228,6 +228,7 @@ export const HATA_METNI = {
   gecersiz_secim: "{alan}: listedeki değerlerden biri olmalı.",
   anahtar_yok: "Bu bilgisayarda anahtar yok.",
   anahtar_red: "Anahtar kabul edilmedi.",
+  kredi_yok: "Anahtar doğru; ancak bu hesabın planında API kullanımı için kredi yok. Krediyi sağlayıcının sitesinden (Studio › Billing) satın alırsınız; o zamana kadar asistan rolün sıradaki modelini dener.",
   bakiye_yok: "Sağlayıcı bu istek için bakiye ya da paket bulamadı. Seçilen model ücretli olabilir: sağlayıcıdaki hesabınıza bakın ya da ücretsiz bir model seçin.",
   anahtar_var: "Bu anahtar zaten ekli.",
   saglayici_uyumsuz: "Yeni anahtar bu anahtarla aynı sağlayıcıdan değil. Aynı sağlayıcının anahtarını yazın.",
@@ -374,8 +375,8 @@ export function hataMetni(kod: HataKodu, p: Record<string, string> = {}): string
   const metin = HATA_METNI[kod].replace(/\{(\w+)\}/g, (_, ad: string) => p[ad] ?? `{${ad}}`);
   // the provider's own words, when the relay passed them (never the key): why, and what to do next
   const ayrinti = p["ayrinti"] ? ` Sağlayıcı şunu yazdı: “${p["ayrinti"]}”` : "";
-  if (kod === "anahtar_red" && ayrinti) return `${metin}${ayrinti} Anahtarı sağlayıcının sitesinden yeniden kopyalayın; ⋯ menüsünden “Anahtarı yenile” ile yazın.`;
-  return kod === "bakiye_yok" || kod === "model_yok" ? `${metin}${ayrinti}` : metin;
+  if (kod === "anahtar_red" && ayrinti) return `${metin}${ayrinti} Anahtarı sağlayıcının sitesinden (Command Code için Studio › API keys) yeniden kopyalayın; ⋯ menüsünden “Anahtarı yenile” ile yazın.`;
+  return kod === "bakiye_yok" || kod === "kredi_yok" || kod === "model_yok" ? `${metin}${ayrinti}` : metin;
 }
 
 /** What a field is called on the form (the label a lawyer reads). Unknown internal names are not here, so they are never shown. */

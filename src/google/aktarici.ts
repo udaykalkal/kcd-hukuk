@@ -286,7 +286,9 @@ export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model
   try {
     const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.anahtar ? { anahtar: secim.anahtar } : {}), ...(secim.ucretsiz ? { ucretsiz: true } : {}), ...(secim.model && !secim.ucretsiz ? { model: secim.model } : {}), ...(secim.efor && !secim.ucretsiz ? { efor: secim.efor } : {}) }) });
     if (y.status === 200) {
-      const g = (await y.json()) as { model?: unknown; denenemedi?: unknown };
+      const g = (await y.json()) as { model?: unknown; denenemedi?: unknown; kredi?: unknown };
+      // `kredi`: the provider answered "no credit for this plan" to the free try; the key may well be right
+      if (g.kredi === true) return red("kredi_yok");
       return tamam({ model: String(g.model ?? ""), ...(g.denenemedi === true ? { denenemedi: true } : {}) });
     }
     if (y.status === 409) return red("anahtar_yok");
@@ -296,6 +298,7 @@ export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model
     const p = typeof g?.ayrinti === "string" && g.ayrinti ? { ayrinti: g.ayrinti } : undefined;
     if (y.status === 429) return red(k === "bakiye_yok" ? "bakiye_yok" : "claude_limit", p);
     if (k === "anahtar_red") return red("anahtar_red", p);
+    if (k === "kredi_yok") return red("kredi_yok", p);
     return red(k === "anahtar_red" ? "anahtar_red" : k === "model_sec" ? "model_sec" : k === "gizlenmemis_numara" ? "gizlenmemis_numara" : k === "model_yok" ? "model_yok" : k === "model_reddetti" ? "model_reddetti" : "claude_ulasilamadi");
   } catch {
     return red("baglanti_yok");

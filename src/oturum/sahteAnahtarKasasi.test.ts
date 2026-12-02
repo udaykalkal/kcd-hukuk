@@ -17,10 +17,10 @@ describe("19-SB-02: the made-up key vault tells the health of its keys and renew
     expect(await anahtarKasasiSahte({ yonetici: false }).yenile("k1", "z".repeat(24), "ofis")).toEqual({ ok: false, kod: "yonetici_degil" });
   });
 
-  it("the fake office (yonetici) has three keys: working, refused, not tried yet; and a backup with a second-copy state", async () => {
+  it("the fake office (yonetici) has four keys: working, refused, two not tried yet; and a backup with a second-copy state", async () => {
     const k = await sahteKaynakHazir("?sahte=vitrin,yonetici");
     const d = await k.anahtarKasasi?.durum();
-    expect(d?.ok && d.deger.ofisListe.map((x) => x.saglik?.durum ?? null)).toEqual(["calisiyor", "reddedildi", null]);
+    expect(d?.ok && d.deger.ofisListe.map((x) => x.saglik?.durum ?? null)).toEqual(["calisiyor", "reddedildi", null, null]);
     const y = await k.yedek?.durum();
     expect(y?.ok && y.deger.son?.ikinciKopya?.durum).toBe("tamam");
     // a backup taken now carries it too (the card must not lose the line after the first backup of the day)

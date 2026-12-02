@@ -5,6 +5,8 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.20.1 (03.12.2026)
 
+- Düzeltme: İkinci anahtar eklemek çalışmıyordu. **Z.AI** ve **Command Code** artık tanınan sağlayıcıdır (adres yazmak gerekmez). **Dene** artık hiçbir modele soru göndermez, yalnız sağlayıcının ücretsiz model listesine bakar; Z.AI böyle bir liste vermediği için “Henüz denenmedi” kalır ve ekran nedenini söyler. Anahtar reddedilince sağlayıcının kendi sözü ve ne yapılacağı yazılır; bakiye ya da kredi yokluğu artık “anahtar yanlış” diye gösterilmez.
+- Teknik: `zai` ve `commandcode` sağlayıcıları (`modelAdaptor.mjs`), `bakiye_yok` ve `kredi_yok` kodları, hata yanıtında `ayrinti`, başka adresli anahtarı adayda `anahtar` ile ayırma.
 - Düzeltme: Resmî tablolarda önerileri kaydetmek karışıktı: şeritteki sayı, kartın sayısı ve satırdaki “Öneri bekliyor” işareti birbirini tutmuyor, kaydedilen öneri listeden kalkmıyordu. Artık tek sayı vardır; kaydedilen, düzeltilip kaydedilen, elle yazılan ya da “Yanlış” denen öneri dört yerden birden kalkar ve ertesi günkü denetimde, kaynak başka bir rakam yayımlamadıkça geri gelmez. “N tablo girilmedi” rozeti, “Girilmedi” yazan satırlarla aynı sayıdır.
 - Yeni: öneri pencereleri sadeleşti. Her öneri tek cümledir; her satırda yalnız **Kaydet** ve **Yanlış** vardır; rakamı düzeltmek için rakama dokunulur. “Hepsini kaydet (N)” yazılacakları listeler ve bir kez sorar. Eski dönemler pencerenin altında kapalı tek satırdadır.
 - Teknik: rakam karşılaştırması yazılışa bakmaz (%39,75 ile 39,75 aynı rakam); aktarıcıda `oran/islendi` ve `islenenler`; sayfada tek paylaşılan durum kopyası. Geri dönüş 2.20 (`docs/BAKIM.md` §3: `islenenler` bir kez kaybolur, tablolara dokunulmaz).

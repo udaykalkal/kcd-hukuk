@@ -214,6 +214,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
               return yanit(res, 200, { calisiyor: true, model: "" });
             } catch (e) {
               if (e?.kod === "deneme_yok") return yanit(res, 200, { denenemedi: true });
+              if (e?.kod === "kredi_yok") return yanit(res, 200, { denenemedi: true, kredi: true });
               const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
               if (kod === "anahtar_red" || kod === "limit") isaretle(kod === "limit" ? "limit_dolu" : "reddedildi");
               return yanit(res, hataDurumu(kod), redGovdesi(kod, e?.ayrinti));

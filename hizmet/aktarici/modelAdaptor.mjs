@@ -30,6 +30,9 @@ export const SAGLAYICILAR = {
     modeller: ["glm-5.4", "glm-5.3", "glm-5.3-flash", "glm-5.3-flashx", "glm-5.2", "glm-5.1", "glm-5", "glm-4.7", "glm-4.7-flash", "glm-4.7-flashx", "glm-4.6", "glm-4.5", "glm-4.5-air", "glm-4.5-flash"],
     ucretsiz: ["glm-4.7-flash", "glm-4.5-flash"],
   },
+  // Command Code (commandcode.ai/docs/provider): chat-completions shape and a models list, Bearer key. Every request spends the account's credits
+  // (a Go plan can use the API only with free or bought credits), so nothing of it is claimed free and its models come from its own list.
+  commandcode: { ad: "Command Code", taban: "https://api.commandcode.ai/provider/v1", onek: [] },
   diger: { ad: "Başka (adresini yazın)", onek: [] },
 };
 
@@ -47,7 +50,8 @@ async function hataAyrintisi(y, anahtar) {
   const g = await y.clone().json().catch(() => null);
   const e = g?.error;
   const kodu = String(e?.code ?? "");
-  return { ayrinti: guvenliAyrinti(typeof e === "string" ? e : e?.message, anahtar), bakiye: kodu === "1113" || kodu === "insufficient_quota" };
+  // Command Code: 403 `upgrade_required` is "Go plan with no credits": the key is right, there is no credit (never a refused key)
+  return { ayrinti: guvenliAyrinti(typeof e === "string" ? e : e?.message, anahtar), bakiye: kodu === "1113" || kodu === "insufficient_quota", kredi: kodu === "upgrade_required" || e?.type === "upgrade_required" };
 }
 
 /** Which provider a key looks like, by its beginning: the longest matching prefix wins. Null when it cannot be told. */
@@ -133,6 +137,7 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil =
     // the provider's own words travel with a refusal, so the screen can say why (an empty balance is not a rate limit)
     const h = y.status !== 200 ? await hataAyrintisi(y, anahtar) : {};
     if (kod === "limit" && h.bakiye) kod = "bakiye_yok";
+    if (h.kredi) kod = "kredi_yok";
     throw { kod, ...(h.ayrinti ? { ayrinti: h.ayrinti } : {}) };
   }
   return { text, model: typeof g.model === "string" ? g.model : model, kullanim: { girdi: g.usage?.prompt_tokens ?? 0, cikti: g.usage?.completion_tokens ?? 0 } };
@@ -227,6 +232,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
     console.log(`model akış: ${kod} · ${model} · durum ${durum}`);
     const h = durum !== 200 && sonYanit ? await hataAyrintisi(sonYanit, anahtar) : {};
     if (kod === "limit" && h.bakiye) kod = "bakiye_yok";
+    if (h.kredi) kod = "kredi_yok";
     throw { kod, ...(h.ayrinti ? { ayrinti: h.ayrinti } : {}) };
   }
   return { text, model: gercekModel, kullanim };
@@ -260,7 +266,9 @@ export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS
     const g = await y.json();
     // only models that write text: search, speech, image and filter models cannot answer a lawyer
     const yazmaz = /embed|rerank|retriev|detector|guard|safety|pii|whisper|tts|speech|audio|asr|ocr|parse|clip|vision-encoder|video|image|diffusion|starcoder|codegen|translate|moderation|dall-e|sora/i;
-    return (Array.isArray(g?.data) ? g.data : []).map((m) => m?.id).filter((x) => typeof x === "string" && !yazmaz.test(x)).sort().slice(0, 400);
+    // when the list says which endpoints a model serves (Command Code does), only those that answer chat/completions are offered
+    const sohbet = (m) => !Array.isArray(m?.supported_endpoints) || m.supported_endpoints.some((e) => String(e).includes("chat/completions"));
+    return (Array.isArray(g?.data) ? g.data : []).filter(sohbet).map((m) => m?.id).filter((x) => typeof x === "string" && !yazmaz.test(x)).sort().slice(0, 400);
   } catch (e) {
     if (e?.kod) throw e;
     return [];
@@ -285,6 +293,7 @@ export async function ucretsizDene(kayit, getir = fetch, sure = MODEL_LISTESI_MS
   if (y.status === 200) return true;
   const h = y.status === 401 || y.status === 403 || y.status === 429 ? await hataAyrintisi(y, kayit.anahtar) : {};
   const ek = h.ayrinti ? { ayrinti: h.ayrinti } : {};
+  if (h.kredi) throw { kod: "kredi_yok", ...ek };
   if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red", ...ek };
   if (y.status === 429) throw { kod: "limit", ...ek };
   throw { kod: y.status === 404 || y.status === 405 ? "deneme_yok" : "ulasilamadi" };
@@ -298,7 +307,7 @@ export async function ucretsizDene(kayit, getir = fetch, sure = MODEL_LISTESI_MS
 export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 
 /** The provider failed before it answered: the person's per-minute and per-day counts are given back (16-S-03). */
-export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "bakiye_yok", "saglayici_hata", "ulasilamadi"]);
+export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "bakiye_yok", "kredi_yok", "saglayici_hata", "ulasilamadi"]);
 
 /** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
 export const VARSAYILAN_EFOR = "high";

@@ -24,6 +24,7 @@ const SAGLAYICILAR = [
   { id: "nvidia", ad: "Nvidia" },
   { id: "openai", ad: "OpenAI" },
   { id: "zai", ad: "Z.AI (GLM)" },
+  { id: "commandcode", ad: "Command Code" },
   { id: "diger", ad: "Başka (adresini yazın)" },
 ];
 
