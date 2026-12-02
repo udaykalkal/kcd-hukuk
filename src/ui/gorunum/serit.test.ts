@@ -7,3 +7,9 @@ describe("19-F2-03 a rail only when it says something the row does not", () => {
     expect(readFileSync(new URL("./liste.css", import.meta.url), "utf8")).toMatch(/\.ls\.ls-serit-yok \.ls-cubuk \{ background: transparent; \}/);
   });
 });
+
+describe("Bugün tiles on a phone", () => {
+  it("hide the breakdown line", () => {
+    expect(readFileSync(new URL("./liste.css", import.meta.url), "utf8")).toMatch(/@media \(max-width: 599px\) \{\n  \.bugun \.rk-alt \{ display: none; \}/);
+  });
+});
