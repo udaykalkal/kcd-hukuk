@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { odagiSinirla } from "../ds/pencereOdagi";
 import { ozelRengiUygula } from "../gorunum/ozelRenk";
 import { useEslesmemisCalisiyor } from "../ekranlar/ortak/eslesmemisCalisma";
@@ -306,7 +307,8 @@ function KabukIc({ simdi }: { simdi: Date }) {
             </div>
           </header>
           <GirisBandi />
-          <UstSerit oranKarari={(k) => <OranKarari acik={k.acik} kapat={k.kapat} />} />
+          {/* the sheet is drawn on the page itself, not inside the bar: an ancestor that scrolls or filters must never become the box a fixed window is measured against */}
+          <UstSerit oranKarari={(k) => (k.acik ? createPortal(<OranKarari acik={k.acik} kapat={k.kapat} />, document.body) : null)} />
           <main className={yer === "asistan" ? "view fill" : "view"}>
             {yer === "ayarlar" ? (
               <Ayarlar tercih={tercih} onTercih={setTercih} aracDepo={aracDepo.current} />
