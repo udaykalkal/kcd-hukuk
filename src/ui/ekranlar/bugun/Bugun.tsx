@@ -1,36 +1,41 @@
-import { selam } from "../../../cekirdek/selam";
-import { AnahtarUyarisi } from "./AnahtarUyarisi";
-import { gazeteGrupla } from "./gazeteGruplari";
-import { MakineKarti } from "./MakineKarti";
-import { GUNDEM_BOS, useGundem14 } from "../hukuk/gundem14";
-import { OranOzetiSatiri } from "../hukuk/oranOzeti";
-import { VekaletUyarisi } from "./VekaletUyarisi";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
-import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
+import { ayAdi, bugunuBol, gelenKutusu, gunAdi, gunNo, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
-import { bugun as bugunIso } from "../../../cekirdek/tarih";
+import { bugun as bugunIso, gunMetni } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
-import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
-import { maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { temizBaslangic } from "../../../oturum/temizBaslangic";
+import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
-import { useOturum, useSorgu, useYonetici } from "../../kancalar";
-import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
 import { KisiAvatar } from "../../app/KisiAvatar";
-import { Kapsul, ListeKarti, ListeSatiri, RakamKarti, RakamKutusu } from "../../ds";
+import { oranOnerisiDinle, oranOnerisiOku, oranTamiDinle, oranTamiOku } from "../../app/oranKontrol";
+import { Dugme, Rozet, SayfaBasligi, Segment } from "../../ds";
+import { useOturum, useSorgu, useYonetici } from "../../kancalar";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
+import { grupAdresi } from "../ayarlar/gruplar";
+import { useGundem14 } from "../hukuk/gundem14";
+import { bekleyenSayilari, kararListesi } from "../hukuk/kararListesi";
+import { tabloAdi, useOranOzeti } from "../hukuk/oranOzeti";
+import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
+import { useAnahtarMetni } from "./AnahtarUyarisi";
+import { DikkatBekleyenler, type DikkatOgesi } from "./DikkatBekleyenler";
+import { HukukiGundem } from "./HukukiGundem";
+import { MakineKarti } from "./MakineKarti";
+import { useVekaletUyarilari } from "./VekaletUyarisi";
 
-const SAYFA_ESIK = 50;
 const GUNDEM_SINIR = 12;
+/** How many items of one kind the attention list shows before "N daha". */
+const ILK = 3;
+const GORUNUM_ANAHTARI = "kcd2:bugunGorunum";
+
+type Gorunum = "gun" | "hafta" | "14gun";
+const GORUNUMLER: { id: Gorunum; ad: string }[] = [{ id: "gun", ad: "Gün" }, { id: "hafta", ad: "Hafta" }, { id: "14gun", ad: "14 gün" }];
+const KISA_GUN = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
-
-function aralik(a: string, b: string): string {
-  if (a === b) return `${gunNo(a)} ${ayAdi(a)}`;
-  if (a.slice(0, 7) === b.slice(0, 7)) return `${gunNo(a)}–${gunNo(b)} ${ayAdi(a)}`;
-  return `${gunNo(a)} ${ayAdi(a)}–${gunNo(b)} ${ayAdi(b)}`;
-}
+const gunEkle = (iso: string, n: number): string => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+const tamTarih = (iso: string): string => `${gunNo(iso)} ${ayAdi(iso)} ${iso.slice(0, 4)} ${gunAdi(iso)}`;
 
 function tercihOku(): "benim" | "herkes" {
   try {
@@ -40,8 +45,13 @@ function tercihOku(): "benim" | "herkes" {
   }
 }
 
-function kaydir(id: string) {
-  document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+function gorunumOku(): Gorunum {
+  try {
+    const g = localStorage.getItem(GORUNUM_ANAHTARI);
+    return g === "hafta" || g === "14gun" ? g : "gun";
+  } catch {
+    return "gun";
+  }
 }
 
 /** The kind a row of the agenda is to the actions: an arabuluculuk row is a meeting when it is a görev row (G-), else a hearing. */
@@ -52,27 +62,29 @@ function eylemTuru(x: Satir): EylemTuru {
 
 const TUR_ETIKET: Record<Satir["tur"], string> = { durusma: "Duruşma", sure: "Süre", toplanti: "Toplantı", gorev: "Görev", arabuluculuk: "Arabuluculuk" };
 
-/**
- * The morning page: what I have today and in the next two weeks (durusma, süre, meeting, görev), what is overdue, and
- * on the right the day's Resmî Gazete titles. It owns no command; a görev is ticked with the görev slice's command.
- */
-/** How many overdue rows show before "N daha". */
-const GECIKEN_ILK = 3;
+/** The Istanbul clock as "HH:MM" (the same rule as the queries). */
+const yerelSaat = (simdi: Date): string => new Date(simdi.getTime() + 3 * 3_600_000).toISOString().slice(11, 16);
 
+/**
+ * The morning page (design C, release 2.21): the day's flow is the screen. The head holds the date, "Bugün", the switch
+ * Gün / Hafta / 14 gün, the day strip (Gün) and Benim / Herkes; the flow shows time, title, a plain kind line and a tick,
+ * with the next hearing tinted at its hour; on the right "Dikkat bekleyenler" is ONE list; "Hukuki gündem" is one closed line
+ * at the foot. It owns no command; a görev is ticked with the görev slice's command.
+ */
 export function Bugun({ simdi }: { simdi: Date }) {
   const o = useOturum();
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const yonetici = useYonetici();
   const baslangic = useSorgu(temizBaslangic);
   const [filtre, setFiltre] = useState<"benim" | "herkes">(tercihOku);
+  const [gorunum, setGorunumDurumu] = useState<Gorunum>(gorunumOku);
+  const [secilen, setSecilen] = useState<string | null>(null);
+  const [kayma, setKayma] = useState(0);
   const [gorulen, setGorulen] = useState<ReadonlySet<string>>(new Set());
-  const [eskiAcik, setEskiAcik] = useState(false);
-  // the overdue list never pushes today off the screen: three rows, the rest on request
   const [gecikenAcik, setGecikenAcik] = useState(false);
+  const [sonucAcik, setSonucAcik] = useState(false);
   const [gozdenAcik, setGozdenAcik] = useState(false);
-  const [eskiSayi, setEskiSayi] = useState(SAYFA_ESIK);
   const gazete = useGundem14(simdi);
-  const [gazeteAcik, setGazeteAcik] = useState<ReadonlySet<string>>(new Set());
   // what was finished on this page stays on it, struck through, until the page is left; then it leaves the open lists
   const [yapilan, setYapilan] = useState<Readonly<Record<string, { satir: Satir; bolum: string; gun: string; sira: number }>>>({});
   const veri = useMemo(() => {
@@ -84,9 +96,15 @@ export function Bugun({ simdi }: { simdi: Date }) {
     return { ...v, gorevler: v.gorevler.filter((g) => canli(g.kayitNo)), sureler: v.sureler.filter((x) => canli(x.kayitNo)), durusmalar: v.durusmalar.filter((d) => canli(d.kayitNo)) };
   }, [o.magaza, o.profil, o.bekleyen, o.pasifler, okuma]);
   const rehber = useMemo(() => rehberKur(o.magaza?.baglanti?.ekip ?? []), [o.magaza]);
-  const p = { simdi, filtre, gorulen, rehber, baslangic };
   const gunIso = bugunIso(simdi);
-
+  // the notices that used to stack above the day: each one is a line of the attention list now
+  const vekaletler = useVekaletUyarilari(gunIso);
+  const anahtarMetni = useAnahtarMetni(yonetici && o.magaza !== null);
+  const oranSade = useSyncExternalStore(oranOnerisiDinle, oranOnerisiOku, oranOnerisiOku);
+  const oranTam = useSyncExternalStore(oranTamiDinle, oranTamiOku, oranTamiOku);
+  const oranGorunum = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza) : null), [o.magaza]);
+  const oranSayisi = useMemo(() => (oranTam && oranGorunum ? bekleyenSayilari(kararListesi(oranTam, oranGorunum)).oneri : oranSade), [oranTam, oranGorunum, oranSade]);
+  const oranOzeti = useOranOzeti();
 
   const secimDegis = (f: "benim" | "herkes") => {
     setFiltre(f);
@@ -96,53 +114,41 @@ export function Bugun({ simdi }: { simdi: Date }) {
       /* the choice then lasts until the page is closed */
     }
   };
+  const gorunumDegis = (g: string) => {
+    const yeni = g === "hafta" || g === "14gun" ? g : "gun";
+    setGorunumDurumu(yeni);
+    setKayma(0);
+    setSecilen(null);
+    try {
+      localStorage.setItem(GORUNUM_ANAHTARI, yeni);
+    } catch {
+      /* the choice then lasts until the page is closed */
+    }
+  };
 
+  const baslik = <SayfaBasligi baslik="Bugün" ustSatir={tamTarih(gunIso)} sinif="bg-baslik" />;
   if (!veri) {
     return (
       <div className="page bugun">
-        <div className="page-h"><div className="grow"><h2>{selam(simdi)}</h2><p>Büro kayıtlarına bağlanın ve kim olduğunuzu seçin.</p></div></div>
-        <RakamKarti etiket="Özet">
-          {["Bugün", "Bu hafta", "Süre · 14 gün", "Gecikmiş iş"].map((ad) => (
-            <RakamKutusu key={ad} ad={ad} deger="—" />
-          ))}
-        </RakamKarti>
+        {baslik}
+        <p className="bg-bos-tum">Büro kayıtlarına bağlanın ve kim olduğunuzu seçin.</p>
       </div>
     );
   }
 
+  const p = { simdi, filtre, gorulen, rehber, baslangic };
   const h = ikiHafta(veri, p);
   const eskiler = gelenKutusu(veri, p).filter((x) => x.tur === "sonuc");
-  // a day whose only row was finished here stays on the page, with that row struck through
-  const gunDolu = (g: (typeof h.gunler)[number]): boolean => g.satirlar.length > 0 || Object.values(yapilan).some((y) => y.bolum === g.gun);
-  const dolu = h.gunler.filter(gunDolu);
-  const bloklar: ({ tur: "gun"; gun: (typeof h.gunler)[number] } | { tur: "bos"; metin: string })[] = [];
-  let bosBas = "";
-  let bosSon = "";
-  const bosKapat = () => {
-    if (bosBas !== "") bloklar.push({ tur: "bos", metin: `${aralik(bosBas, bosSon)} · boş` });
-    bosBas = "";
-  };
-  for (const g of h.gunler) {
-    if (!gunDolu(g)) {
-      if (bosBas === "") bosBas = g.gun;
-      bosSon = g.gun;
-    } else {
-      bosKapat();
-      bloklar.push({ tur: "gun", gun: g });
-    }
-  }
-  bosKapat();
-
-  // what the office's practice areas make relevant, by the one function Hukuk › Gündem also uses
-  // 20-UB-09: today and the last two weeks, newest day first, the titles that concern the office; the card holds at most GUNDEM_SINIR of them
-  const gundemGunleri = (() => {
-    let kalan = GUNDEM_SINIR;
-    return gazete.gunler.flatMap((d) => {
-      const m = d.maddeler.slice(0, Math.max(0, kalan));
-      kalan -= m.length;
-      return m.length > 0 ? [{ gun: d.gun, maddeler: m }] : [];
-    });
-  })();
+  const gundeSecili = secilen ?? gunIso;
+  const veriGunleri = h.gunler.map((g) => g.gun);
+  const ilkGun = veriGunleri[0] ?? gunIso;
+  const sonGun = veriGunleri[veriGunleri.length - 1] ?? gunIso;
+  // the days on screen: one (Gün), seven (Hafta) or fourteen; the data holds today and the next 14 days
+  const uzunluk = gorunum === "hafta" ? 7 : 14;
+  const gunler = gorunum === "gun" ? h.gunler.filter((g) => g.gun === gundeSecili) : h.gunler.slice(kayma, kayma + uzunluk);
+  const gunBos = gorunum === "gun" && gunler.length === 0;
+  const haftaBasi = gunEkle(gundeSecili, -((haftaGunu(gundeSecili) + 6) % 7));
+  const serit = Array.from({ length: 7 }, (_, i) => gunEkle(haftaBasi, i));
 
   const hatirla = (x: Satir, bolum: string, sira: number) => (r: EylemSonucu) =>
     setYapilan((m) => {
@@ -158,178 +164,150 @@ export function Bugun({ simdi }: { simdi: Date }) {
     return liste;
   };
 
-  /** One row of the agenda (ds/Liste): the kind's bar, "10:30 · İst. 3. Asliye" over its second line, the kind as a capsule
-   *  ("Sonuç bekleniyor" for a hearing that waits for its result), and the row's actions after it. */
-  function satirGor(x: Satir, bolum: string, yapildi = false, sira = 0, bekliyor = false) {
-    const ince = bolum === "geciken" || bolum === "gozden";
+  // the next hearing of the whole page: the first one still to come (a passed hour with no result waits for its result instead)
+  const bekleyenMi = (x: Satir, gun: string): boolean => gun === gunIso && bugunuBol([x], gunIso, simdi).bekleyen.length > 0;
+  const siradaki = (() => {
+    const an = yerelSaat(simdi);
+    for (const g of h.gunler) {
+      for (const x of g.satirlar) {
+        if (x.tur !== "durusma" && !(x.tur === "arabuluculuk" && !x.kayitNo.toUpperCase().startsWith("G-"))) continue;
+        if (g.gun === gunIso && (bekleyenMi(x, g.gun) || (x.saat !== "" && x.saat < an))) continue;
+        return x.kayitNo;
+      }
+    }
+    return "";
+  })();
+
+  /** One line of the flow: the hour, the title, a plain kind line, then the round tick (and the pill of a waiting result). */
+  function akisSatiri(x: Satir, bolum: string, yapildi: boolean, sira: number) {
+    const bekliyor = !yapildi && bekleyenMi(x, bolum);
+    const sirada = !yapildi && x.kayitNo === siradaki && !bekliyor;
     const kim = filtre === "herkes" && x.sorumlu ? x.sorumlu : "";
-    const alt = yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt;
+    const tur = TUR_ETIKET[x.tur === "arabuluculuk" && x.kayitNo.toUpperCase().startsWith("G-") ? "toplanti" : x.tur];
+    const alt = yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : [sirada ? "Sıradaki duruşma" : tur, x.alt].filter((t) => t !== "").join(" · ");
+    const adres = x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : undefined;
     return (
-      <ListeSatiri
-        key={`${x.tur}-${x.kayitNo}`}
-        ton={x.tur}
-        sinif={yapildi ? "bitti ls-serit-yok" : "ls-serit-yok"}
-        baslik={!ince && x.saat ? `${x.saat} · ${x.baslik}` : x.baslik}
-        alt={alt}
-        sag={<>{kim ? <KisiAvatar kisi={kim} boyut="sm" /> : null}{bekliyor ? <Kapsul ton="kum">Sonuç bekleniyor</Kapsul> : <Kapsul ton={x.tur}>{TUR_ETIKET[x.tur]}</Kapsul>}</>}
-        href={x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : undefined}
-        eylemler={<KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />}
-      />
+      <li key={`${x.tur}-${x.kayitNo}`} className={`ak-satir${yapildi ? " bitti" : ""}${sirada ? " ak-siradaki" : ""}`}>
+        <span className="ak-saat num">{x.saat || ""}</span>
+        <span className="ak-orta">
+          {adres ? <a className="ak-baslik" href={adres}>{x.baslik}</a> : <span className="ak-baslik">{x.baslik}</span>}
+          <span className="ak-alt">{alt}</span>
+        </span>
+        <span className="ak-sag">
+          {kim ? <KisiAvatar kisi={kim} boyut="sm" /> : null}
+          {bekliyor ? <Rozet ton="orange">Sonuç bekliyor</Rozet> : null}
+          {sirada && adres ? <a className="btn sm ak-ac" href={adres}>Dosyayı aç</a> : null}
+          <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />
+        </span>
+      </li>
     );
   }
 
-  /** One day's rows in one card. Today puts the hearings that wait for their result first, with that capsule. */
-  function gunKarti(g: (typeof h.gunler)[number]) {
+  function gunBolumu(g: (typeof h.gunler)[number]) {
     const liste = yapilanlarla(g.gun, g.satirlar);
     const bekNo = g.gun === gunIso ? new Set(bugunuBol(liste.map((y) => y.satir), gunIso, simdi).bekleyen.map((r) => r.kayitNo)) : new Set<string>();
+    // a hearing that waits for its result comes first today
     const sirali = [...liste.filter((y) => bekNo.has(y.satir.kayitNo)), ...liste.filter((y) => !bekNo.has(y.satir.kayitNo))];
-    const hsonu = [0, 6].includes(haftaGunu(g.gun));
     const ad = `${g.etiket ? `${g.etiket} · ` : ""}${gunAdi(g.gun)} ${gunNo(g.gun)} ${ayAdi(g.gun)}`;
+    const baslikMetni = g.etiket ? `${g.etiket}` : gunAdi(g.gun);
+    const bilgi = `${g.etiket ? `${gunAdi(g.gun)} ` : ""}${gunNo(g.gun)} ${ayAdi(g.gun)}`;
     return (
-      <div key={g.gun} id={`bg-gun-${g.gun}`}>
-        <ListeKarti baslik={g.etiket || gunAdi(g.gun)} bilgi={`${g.etiket ? `${gunAdi(g.gun)} ` : ""}${gunNo(g.gun)} ${ayAdi(g.gun)}${hsonu ? " · hafta sonu" : ""}`} etiket={ad}>
-          {sirali.map((y, i) => satirGor(y.satir, g.gun, y.yapildi, i, bekNo.has(y.satir.kayitNo)))}
-        </ListeKarti>
-      </div>
+      <section key={g.gun} id={`bg-gun-${g.gun}`} className="ak-gun" aria-label={ad}>
+        {gorunum !== "gun" ? <h3 className="ak-gun-h">{baslikMetni}<span className="ak-gun-bilgi">{bilgi}</span></h3> : null}
+        {sirali.length === 0 ? <p className="ak-bos">Bu gün için iş yok.</p> : <ul className="ak-liste">{sirali.map((y, i) => akisSatiri(y.satir, g.gun, y.yapildi, i))}</ul>}
+      </section>
     );
   }
 
-  const kartlar = bugunKartlari(h);
+  // ---- the attention list ----
+  const ogeler: DikkatOgesi[] = [];
+  const sonuclar = eskiler.filter((x) => !gorulen.has(x.id));
+  for (const x of sonucAcik ? sonuclar : sonuclar.slice(0, ILK))
+    ogeler.push({ id: x.id, ikon: "durusma", ton: "orange", baslik: "Duruşma sonucunu gir", alt: x.alt, durum: { metin: "Sonuç bekliyor", ton: "orange" }, href: x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : "#takvim", eylem: <button type="button" className="btn ghost icon" aria-label="Tamam" title="Tamam" onClick={() => setGorulen((g) => new Set([...g, x.id]))}><Ikon ad="kapat" /></button> });
+  if (sonuclar.length > ILK) ogeler.push({ id: "sonuc-daha", ikon: "durusma", ton: "grey", baslik: sonucAcik ? "Daha az göster" : `${sonuclar.length - ILK} sonuç daha`, acik: sonucAcik, onClick: () => setSonucAcik((a) => !a) });
+  const gecikenListe = yapilanlarla("geciken", gecikenAcik ? h.geciken : h.geciken.slice(0, ILK));
+  gecikenListe.forEach((y, i) => {
+    const x = y.satir;
+    ogeler.push({ id: `geciken-${x.kayitNo}`, ikon: "saat", ton: "red", baslik: x.baslik, alt: y.yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt, ...(y.yapildi ? {} : { durum: { metin: "Gecikti", ton: "red" as const } }), ...(x.dosya ? { href: `#dosyalar?k=${encodeURIComponent(x.dosya)}` } : {}), eylem: <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={y.yapildi} simdi={simdi} onDegisti={hatirla(x, "geciken", i)} /> });
+  });
+  if (h.geciken.length > ILK) ogeler.push({ id: "geciken-daha", ikon: "saat", ton: "grey", baslik: gecikenAcik ? "Daha az göster" : `${h.geciken.length - ILK} geciken iş daha`, acik: gecikenAcik, onClick: () => setGecikenAcik((a) => !a) });
   const gozdenVar = h.gozdenGecir.length > 0 || Object.values(yapilan).some((y) => y.bolum === "gozden");
+  if (gozdenVar) {
+    ogeler.push({ id: "gozden", ikon: "arsiv", ton: "grey", baslik: `${h.gozdenGecir.length} iş gözden geçirilecek`, alt: "Duruşması geçmiş gecikmiş işler", acik: gozdenAcik, onClick: () => setGozdenAcik((a) => !a) });
+    if (gozdenAcik)
+      yapilanlarla("gozden", h.gozdenGecir).forEach((y, i) => {
+        const x = y.satir;
+        ogeler.push({ id: `gozden-${x.kayitNo}`, girinti: true, ikon: "gorev", ton: "grey", baslik: x.baslik, alt: y.yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt, ...(x.dosya ? { href: `#dosyalar?k=${encodeURIComponent(x.dosya)}` } : {}), eylem: <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={y.yapildi} simdi={simdi} onDegisti={hatirla(x, "gozden", i)} /> });
+      });
+  }
+  if (yonetici && oranSayisi > 0) ogeler.push({ id: "oran", ikon: "hesap", ton: "blue", baslik: `${oranSayisi} resmî oran önerisi`, alt: "Hukuk › Resmî tablolar", href: "#hukuk?s=resmi" });
+  else if (!yonetici) {
+    const adlar = (oranOzeti?.tablolar ?? []).filter((t) => t.bekleyen > 0).map((t) => tabloAdi(t.ad));
+    if (adlar.length > 0) ogeler.push({ id: "oran-uye", ikon: "hesap", ton: "blue", baslik: "Resmî oranlar onay bekliyor", alt: `${adlar.join(", ")}: hesaplar onaylanan son değeri kullanır`, href: "#hukuk?s=resmi" });
+  }
+  for (const u of vekaletler) ogeler.push({ id: `vekalet-${u.muvekkil}`, ikon: "file", ton: "orange", baslik: `Vekaletname · ${u.ad}`, alt: `${u.kalan < 0 ? "süresi doldu" : `${u.kalan} gün kaldı`} · ${gunMetni(u.sonGun)}`, ...(u.kalan < 0 ? { durum: { metin: "Süresi doldu", ton: "red" as const } } : {}), href: `#dosyalar?m=${encodeURIComponent(u.muvekkil)}&s=bilgiler` });
+  if (yonetici && h.veriBulgu > 0) ogeler.push({ id: "veri", ikon: "bilgi", ton: "grey", baslik: `${h.veriBulgu} veri bulgusu`, alt: "Ayarlar › Veri ve bakım", href: "#ayarlar?g=veri" });
+  if (anahtarMetni !== "") ogeler.push({ id: "anahtar", ikon: "uyari", ton: "orange", baslik: anahtarMetni, alt: "Ayarlar › Asistan", href: grupAdresi("asistan") });
+  const dikkatSayisi = ogeler.filter((x) => !x.girinti && x.id !== "sonuc-daha" && x.id !== "geciken-daha").length;
+
+  // Hukuki gündem: today and the last two weeks, newest day first, the titles that concern the office; at most GUNDEM_SINIR of them
+  const gundemGunleri = (() => {
+    let kalan = GUNDEM_SINIR;
+    return gazete.gunler.flatMap((d) => {
+      const m = d.maddeler.slice(0, Math.max(0, kalan));
+      kalan -= m.length;
+      return m.length > 0 ? [{ gun: d.gun, maddeler: m }] : [];
+    });
+  })();
+
+  const geri = gorunum === "gun" ? gunEkle(gundeSecili, -7) : "";
+  const ileri = gorunum === "gun" ? gunEkle(gundeSecili, 7) : "";
+  const geriYok = gorunum === "gun" ? haftaBasi <= ilkGun : kayma === 0;
+  const ileriYok = gorunum === "gun" ? gunEkle(haftaBasi, 7) > sonGun : kayma + 7 > veriGunleri.length - 1;
+  const ilerle = (yon: -1 | 1) => {
+    if (gorunum === "gun") setSecilen(yon < 0 ? (geri < ilkGun ? ilkGun : geri) : ileri > sonGun ? sonGun : ileri);
+    else setKayma((k) => Math.max(0, k + 7 * yon));
+  };
 
   return (
     <div className="page bugun">
-      <div className="page-h">
-        <KisiAvatar kisi={o.profil?.kisa ?? ""} boyut="lg" sinif="bg-selam-av" />
-        <div className="grow">
-          <h2>{selam(simdi)}, {veri.ad}</h2>
-        </div>
-        <div className="seg" role="group" aria-label="Kimin işleri">
-          <button type="button" aria-pressed={filtre === "benim"} onClick={() => secimDegis("benim")}>Benim</button>
-          <button type="button" aria-pressed={filtre === "herkes"} onClick={() => secimDegis("herkes")}>Herkes</button>
-        </div>
-      </div>
-      <VekaletUyarisi bugun={gunIso} />
+      <SayfaBasligi
+        baslik="Bugün"
+        ustSatir={tamTarih(gunIso)}
+        sinif="bg-baslik"
+        eylemler={
+          <>
+            <Segment etiket="Görünüm" tur="secim" secenekler={GORUNUMLER} deger={gorunum} onDegis={gorunumDegis} />
+            <span className="bg-gezin">
+              <Dugme tur="simge" ikon="chevL" etiket="Önceki" disabled={geriYok} onClick={() => ilerle(-1)} />
+              {gorunum === "gun" ? (
+                <span className="bg-serit-gun" role="group" aria-label="Gün seçimi">
+                  {serit.map((g) => {
+                    const var_ = g >= ilkGun && g <= sonGun;
+                    return (
+                      <button key={g} type="button" className="bg-sg" aria-pressed={g === gundeSecili} disabled={!var_} aria-label={`${KISA_GUN[haftaGunu(g)]} ${gunNo(g)}, ${gunAdi(g)} ${gunNo(g)} ${ayAdi(g)}`} onClick={() => setSecilen(g)}>
+                        {`${KISA_GUN[haftaGunu(g)]}\n${gunNo(g)}`}
+                      </button>
+                    );
+                  })}
+                </span>
+              ) : null}
+              <Dugme tur="simge" ikon="chevR" etiket="Sonraki" disabled={ileriYok} onClick={() => ilerle(1)} />
+            </span>
+            <Segment etiket="Kimin işleri" tur="secim" secenekler={[{ id: "benim", ad: "Benim" }, { id: "herkes", ad: "Herkes" }]} deger={filtre} onDegis={(f) => secimDegis(f === "benim" ? "benim" : "herkes")} />
+          </>
+        }
+      />
       <MakineKarti />
-      {yonetici && o.magaza ? <AnahtarUyarisi /> : null}
-      {!yonetici && o.magaza ? <OranOzetiSatiri /> : null}
-      {kartlar.length > 0 ? (
-        <RakamKarti etiket="Özet">
-          {kartlar.map((k) => (
-            <RakamKutusu key={k.id} ad={k.ad} deger={k.birim ? <>{k.sayi}<span className="rk-birim"> {k.birim}</span></> : String(k.sayi)} alt={k.alt} ton={k.acil ? "bad" : undefined} baslik={k.alt} onClick={() => { if (k.id === "geciken" && gozdenVar) { setGozdenAcik(true); window.setTimeout(() => kaydir(k.git), 0); } else kaydir(k.git); }} />
-          ))}
-        </RakamKarti>
-      ) : null}
       <div className="bg-cols">
         <div className="bg-sol" id="bg-ajanda">
-          {h.geciken.length > 0 || Object.values(yapilan).some((y) => y.bolum === "geciken") ? (
-            <div id="bg-geciken">
-              <ListeKarti
-                baslik="Geciken"
-                etiket="Geciken"
-                bilgi={
-                  h.geciken.length > GECIKEN_ILK ? (
-                    <button type="button" className="btn link" aria-expanded={gecikenAcik} onClick={() => setGecikenAcik(!gecikenAcik)}>
-                      {gecikenAcik ? "Daha az" : `${h.geciken.length - GECIKEN_ILK} daha`}
-                    </button>
-                  ) : undefined
-                }
-              >
-                {yapilanlarla("geciken", gecikenAcik ? h.geciken : h.geciken.slice(0, GECIKEN_ILK)).map((y, i) => satirGor(y.satir, "geciken", y.yapildi, i))}
-              </ListeKarti>
-            </div>
-          ) : null}
-          {h.eskiDurusma > 0 || (yonetici && h.veriBulgu > 0) ? (
-            <div className="bg-serit" role="group" aria-label="Dikkat">
-              {h.eskiDurusma > 0 ? <button type="button" className="chip" aria-expanded={eskiAcik} onClick={() => setEskiAcik((a) => !a)}>{h.eskiDurusma} eski duruşmanın sonucu girilmemiş</button> : null}
-              {yonetici && h.veriBulgu > 0 ? <a className="chip" href="#ayarlar?g=veri">{h.veriBulgu} veri bulgusu · Ayarlar › Veri ve bakım</a> : null}
-            </div>
-          ) : null}
-          {gozdenAcik && gozdenVar ? (
-            <div id="bg-gozden"><ListeKarti baslik="Gözden geçir" bilgi={<><span className="small muted">duruşması geçmiş gecikmiş işler</span> <button type="button" className="btn link" onClick={() => setGozdenAcik(false)}>Gizle</button></>} etiket="Gözden geçir">{yapilanlarla("gozden", h.gozdenGecir).map((y, i) => satirGor(y.satir, "gozden", y.yapildi, i))}</ListeKarti></div>
-          ) : null}
-          {/* the hearings that still wait for a result sit beside the overdue items, not at the foot of the page */}
-          {eskiAcik && eskiler.length > 0 ? (
-            <>
-            <ListeKarti etiket="Eski duruşmalar">
-              {eskiler.slice(0, eskiSayi).map((x) => (
-                <ListeSatiri
-                  key={x.id}
-                  ton="durusma"
-                  baslik={x.baslik}
-                  alt={x.alt}
-                  sag={<Kapsul ton="kum">Sonuç bekleniyor</Kapsul>}
-                  eylemler={
-                    <>
-                      <a className="btn ghost sm" href="#takvim">Sonucu gir</a>
-                      <button type="button" className="btn ghost sm" onClick={() => setGorulen((g) => new Set([...g, x.id]))}>Tamam</button>
-                    </>
-                  }
-                />
-              ))}
-            </ListeKarti>
-            {eskiler.length > eskiSayi ? <button type="button" className="btn link" onClick={() => setEskiSayi((n) => n + SAYFA_ESIK)}>Daha fazla</button> : null}
-            </>
-          ) : null}
-          <section className="bg-ajanda" aria-label="Ajanda">
-            {dolu.length === 0 ? <p className="bg-bos-tum">Önümüzdeki iki haftada iş yok.</p> : null}
-            {dolu.length > 0
-              ? bloklar.map((b) =>
-                  b.tur === "bos" ? <p key={b.metin} className="bg-bos">{b.metin}</p> : gunKarti(b.gun),
-                )
-              : null}
+          <section className="ak" aria-label="Ajanda">
+            {gunBos ? <p className="bg-bos-tum">Bu gün için iş yok.</p> : gunler.map((g) => gunBolumu(g))}
           </section>
         </div>
-        <aside className="card bg-gundem" aria-label="Hukuki gündem">
-          <div className="card-h">
-            <h2 className="card-t">Hukuki gündem</h2>
-            <span className="grow" />
-            <a className="btn ghost sm" href="#hukuk">Tümü</a>
-          </div>
-          <div className="card-b">
-            {gazete.faz === "okunuyor" ? <p className="small muted">Okunuyor…</p> : null}
-            {gazete.faz === "hata" ? <p className="small muted" role="status">{gazete.metin}</p> : null}
-            {gazete.faz === "hazir" && gundemGunleri.length === 0 ? <p className="small muted">{GUNDEM_BOS}</p> : null}
-            {gundemGunleri.map((gunluk) => (
-              <ul className="bg-gl" key={gunluk.gun} aria-label={`Resmî Gazete ${trGun(gunluk.gun)}`}>
-                <li className="bg-gun small muted">{trGun(gunluk.gun)}</li>
-                {gazeteGrupla(gunluk.maddeler).map((o) => {
-                  const satir = (m: GazeteMadde) => {
-                    const adres = maddeBaglantisi(m);
-                    const ic = (
-                      <>
-                        <span className="bg-gtur">{m.bolum === "Yargı" ? "Yargı" : m.tur}</span>
-                        <span className="bg-gbas">{m.baslik}</span>
-                      </>
-                    );
-                    return (
-                      <li key={m.id}>
-                        {adres ? (
-                          <a className="bg-gba" href={adres} target="_blank" rel="noopener noreferrer" aria-label={`${m.baslik} (yeni sekmede açılır)`}>
-                            <span className="bg-gic">{ic}</span>
-                            <span className="bg-dis" aria-hidden="true"><Ikon ad="disBaglanti" sm /></span>
-                          </a>
-                        ) : ic}
-                      </li>
-                    );
-                  };
-                  if (o.tur === "madde") return satir(o.madde);
-                  const acik = gazeteAcik.has(o.kimlik);
-                  return (
-                    <li key={`g-${o.kimlik}`} className="bg-grup">
-                      <button type="button" className="btn ghost bg-grup-dugme" aria-expanded={acik} onClick={() => setGazeteAcik((a) => { const y = new Set(a); if (y.has(o.kimlik)) y.delete(o.kimlik); else y.add(o.kimlik); return y; })}>
-                        <span className="bg-gic"><span className="bg-gtur">Yargı</span><span className="bg-gbas">{o.ad} · {o.sayi} karar</span></span>
-                        <span className={`bg-dis${acik ? " acik" : ""}`} aria-hidden="true"><Ikon ad="chevD" sm /></span>
-                      </button>
-                      {acik ? <ul className="bg-gl bg-grup-ic">{o.maddeler.map(satir)}</ul> : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            ))}
-          </div>
-        </aside>
+        <DikkatBekleyenler ogeler={ogeler} sayi={dikkatSayisi} />
       </div>
+      <HukukiGundem faz={gazete.faz} metin={gazete.faz === "hata" ? gazete.metin : ""} gunler={gundemGunleri} />
     </div>
   );
 }

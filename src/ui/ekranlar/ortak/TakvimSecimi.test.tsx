@@ -18,6 +18,8 @@ const AYH = "ayh@group.calendar.example.test";
 beforeEach(() => {
   vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [] });
   localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  // 2.21: Bugün opens on one day; these tests act on rows of the coming days, so they start on the 14-day view
+  localStorage.setItem("kcd2:bugunGorunum", "14gun");
 });
 afterEach(() => {
   cleanup();
