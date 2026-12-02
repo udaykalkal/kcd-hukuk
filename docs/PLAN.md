@@ -9,9 +9,7 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
   only, never to anything older (`docs/BAKIM.md` §3).
 - **2.20: being built** (branch `yayin/2.20`, not published): every calculator knows its file, its tables and its sources (`docs/MIMARI.md` §15). Done and tested in the code: the one catalogue (74 + 3 packages),
   what a file offers a calculator, one table reader with yearly and dated row keys, the tariff-day rule as data, the one result shape and its door, packages, one saved-note format, debtor payments as typed note rows,
-  the daily rate check, the gazette announcements, office-wide rejection and the bulk commands, source marks and paragraph numbers in the assistant, the neutral side menu. **Not yet drawn on the screens:** the result
-  ledger on the 74 calculator screens, the three package screens, the decision sheet for proposals, the table editor inside a calculator, the debtor-payment form, the end-user words of Resmî tablolar and Hukuki gündem,
-  the screens for bulk approval, the entry "Klasik mavi" in the palette picker. The records of how the 16 changed calculators and packages were checked are `docs/hesap-onay/2.20-*.md`.
+  the daily rate check, the gazette announcements, office-wide rejection and the bulk commands, source marks and paragraph numbers in the assistant, the neutral side menu. The screens are built too: the one calculator page `HesapEkrani` (ledger, packages, "Tarife günü", a temporary figure, "Yeni oranla karşılaştır"; it replaced `GenelHesap` and `ModulSayfasi`), the table editor `TabloYanEditor`, the decision sheet `OranKarari`, the end-user Resmî tablolar and two-week Gündem, bulk Ofis onayları and Avukat onayları, the debtor-payment form and its Geçmiş line, "Klasik mavi" in the picker, the backup card naming the route. Not looked at in a browser by this document pass. The records of how the 16 changed calculators and packages were checked are `docs/hesap-onay/2.20-*.md`.
 - The office's records are in the Firestore folder `ortam/canli`: the page reads and writes it, the server reads its settings
   from it and backs it up. The old spreadsheets are no longer updated.
 - The records were moved from `ortam/deneme` on 28.11.2026 and cleaned the same day (BAKIM §9a, §9b): test records out,
@@ -90,6 +88,11 @@ write backups without checking that their folder is alive. Publish a fix instead
   - Packages: are fazla mesai, hafta tatili and UBGT to be counted on the çıplak wage by default, and the vekâlet ücreti of the işçilik package on a full-acceptance assumption?
   - A mediation file counts as "ended without agreement" (so "Devam dosyası aç" is offered) when its final minutes are written or its stage says so (`akilliEylem.ts`, since 2.17): is a written final minute alone enough, or must the stage say so in words?
 - Calculators: the cases the tools refuse (`src/alan/hesap/gizli.ts` and its callers) need the signed rule before they answer again; still open from the audit: traffic limits by vehicle group, support loss split, one-tenth rounding, 360/365-day custody year. The new rent-difference calculator waits for a lawyer. The two annual TÜFE rows were corrected on 28.11.2026 to the TCMB page's 32,61 and 31,51.
+
+**Known gaps found while documenting 2.20 (code, not lawyer questions)**
+- The autumn tariff reminder ("Tarife … günü bitti; yenisi henüz girilmedi", `ui/ekranlar/hukuk/yenilemeNotu.ts`) reads a period only from a row key with no value name or from the expert-fee form; it does not read the new dated key `<başlangıç> – <bitiş> · <ad>`, and it knows only seven yearly tables. Nobody is reminded for the other yearly tables or for dated rows (`docs/BAKIM.md` §13 has the list to check by hand).
+- Rolling back to 2.19.2 loses the office-wide rejections: that relay writes only seven fields of the rate store (`oranIzleme/durum`), so its next save drops `reddedilenler`, `adaylar`, `ilanlar`, `ilanKararlari` and `sonDeneme`; rejected proposals come back for review. No table figure is touched (`docs/BAKIM.md` §3).
+- In the kira package the line named "Kira artışı" shows the new rent, not the increase.
 
 **Official figures** (2.19 readers, `hizmet/aktarici/hesapDayanaklari.mjs`): readers exist for the mediation fee tariff, one row of the
 expert fee tariff and the severance ceiling. None exists for the AAÜT (its tables are a PDF the program cannot decode), nor for the

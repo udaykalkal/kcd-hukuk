@@ -188,24 +188,40 @@ Takvime yazılacaksa takvim seçimini işaretleyin. Hesabı her zaman kendiniz d
 
 ## 8. Hesaplamalar
 
-1. Hukuk › **Hesapla**. Üstteki kutuya aradığınız hesabı yazın ("kira", "pay devri"…) ya da hesapları hukuk alanına göre gruplanmış listeden seçin. Yalnız büronun henüz onaylamadığı hesabın
-   yanında **Ofis onayı bekliyor** işareti durur; işaretsiz hesap onaylıdır.
-2. Bilgileri girin. Sonuç, adımlar ve dayanak görünür. **Yazdır** ile çıktı alın.
-3. Tutar ya da oran eksikse Hukuk › **Resmî tablolar**'a girin. Alanın altında nasıl yazılacağı yazar.
-4. **Ofis onayı bekliyor** yazan hesabın sonucunu büro henüz doğrulamamıştır. Bu sürümde sonucu ya da soruları değişen hesaplar (icra dosya hesabı, icra ve genel vekâlet ücretleri, mahsup, erteleme,
+1. Hukuk › **Hesapla**. Üstteki kutuya aradığınız hesabı yazın ("kira", "pay devri"…) ya da hesapları hukuk alanına göre gruplanmış listeden seçin. En üstte **paketler** durur (işçilik alacakları,
+   icra takibi, kira): tek hesapta bütün alacağı verirler, her satırı bildiğiniz tekil hesabın aynısıdır. Yalnız büronun henüz onaylamadığı hesabın yanında **Ofis onayı bekliyor** işareti durur.
+2. Bütün hesaplar **aynı sayfada** açılır: bilgileri girin; sonuç, adımlar (formülü ve dayanağıyla) ve uyarılar tek bir defterde görünür. Altındaki dört düğme: **Paragraf olarak kopyala**, **Yazdır**,
+   **Hesap raporu oluştur**, **Dosyaya kaydet**. Telefonda sonuç kaydırırken küçük bir şerit olarak üstte kalır.
+3. Sonuçta **"Tarife günü"** yazar: tarifenin hangi günün tarifesi olduğu (örneğin vekâlet ücretinde hükmün verildiği ya da hukuki yardımın tamamlandığı gün). Gün formdaki ilgili tarih kutusundan ya da hesap gününden gelir.
+   Büronun avukatları o günün kuralını henüz onaylamadıysa yanında **avukat onayı bekliyor** yazar.
+4. Tablodan gelen bir alan (oran, tavan, tarife) tablodaki rakamı ve dönemini gösterir. Bu hesapta başka bir rakam denemek isterseniz alanın altındaki **Bu hesapta farklı değer kullan**'a basın; rakam yalnız bu hesaba
+   özeldir, tabloyu değiştirmez ve sonuçta, çıktıda ve kayıtta "Resmî tablo yerine bu hesaba özel değer kullanıldı" diye yazar. Tablo yöneticiyse hesabın yanından açılan pencereden düzeltilebilir.
+5. Tutar ya da oran eksikse Hukuk › **Resmî tablolar**'a girin.
+6. **Ofis onayı bekliyor** yazan hesabın sonucunu büro henüz doğrulamamıştır. Bu sürümde sonucu ya da soruları değişen hesaplar (icra dosya hesabı, icra ve genel vekâlet ücretleri, mahsup, erteleme,
    sermaye artırımı giderleri, yasal miras payları, saklı pay, kıdem, ihbar, işe iade ve kötü niyet tazminatı) daha önce onaylanmış olsalar bile yeniden onay bekler.
+7. Dosyaya kaydedilmiş bir hesabın tablosu sonradan değiştiyse dosyanın notlarında hesabın altında bunu söyleyen bir satır ve **Yeni oranla karşılaştır** çıkar.
 
 **Bir dosyadan hesap açmak.** Dosyanın başlığındaki **Hesapla** menüsü o dosyaya uyan hesapları (en çok sekiz) sayar. Hesap dosyanın bilgisiyle açılır:
 - Dosyada **kesin yazılı** olan bilgi (örneğin icra takip tarihi ve alacağı, dava değeri) alanda hazır gelir; alanın altında nereden alındığı yazar. İstediğinizi değiştirirsiniz.
-- Gerisi **tek satırdır:** "Dosyadan N bilgi daha · Göster". Açınca dosyadaki satırlar kaynaklarıyla görünür (masraflar, harçlar, tebligat, mahkemeye göre öneriler). Satırları işaretler ve
+- Gerisi **tek satırdır:** "Dosyadan N bilgi daha · Göster". Açınca dosyadaki satırlar kaynaklarıyla görünür (masraflar, harçlar, tebligat, borçlu ödemeleri, mahkemeye göre öneriler). Satırları işaretler ve
   **Alana yaz**, **Bu tarihi kullan** ya da **Kayıtları forma ekle**'ye basarsınız. **Siz basmadıkça hiçbir şey alana yazılmaz.**
 - Hesap günü, faizin başladığı gün, ödeme günü gibi **sizin kararınıza bağlı** tarihleri dosya hiçbir zaman önermez.
 - Dosyanın kendi "vekâlet ücreti" kutusu ve Mali'deki tahsilat **büronun kendi gelirini** gösterir; borçlunun ödemesi olarak hiçbir hesaba önerilmez.
 - Başlıktaki **‹ D-0007** sizi dosyaya geri götürür.
 
-**Yönetici: resmî oran önerileri.** Program günde bir kez, giriş yapan ilk kişinin oturumunda resmî sitelerden yeni oran ve tarife yayımlanıp yayımlanmadığına bakar. Bir şey bulunursa yalnız
-yönetici üst şeritte **"N resmî oran önerisi · İncele"** satırını görür (× ile o gün için kapanır); diğer üyeler hiçbir şey görmez. **İncele** sizi Hukuk › Resmî tablolar'a götürür; hiçbir rakam
-siz onaylamadan hesaplara girmez.
+**Borçlu ödemesi (icra dosyasında).** Dosyada **Borçlu ödemesi ekle** ile günü, tutarı, aşamayı (haciz öncesi, haciz sonrası, satıştan sonra) ve nerede ödendiğini (icra dairesine ya da haricen, doğrudan alacaklıya) yazarsınız. Bu, **dosyanın kaydıdır; büronun geliri
+değildir** ve Mali'ye girmez. Dosyanın kendi listesinde durur, Geçmiş'te "Borçlu ödemesi · …" satırı olur ve icra hesaplarına yalnız öneri olarak sunulur.
+
+**Yönetici: resmî tablolar ve oran önerileri.** Program günde bir kez, giriş yapan ilk kişinin oturumunda resmî sitelerden yeni oran ve tarife yayımlanıp yayımlanmadığına bakar. Bir şey bulunursa yalnız yönetici
+üst şeritte **"N resmî oran önerisi · İncele"** satırını görür (× ile o gün kapanır); diğer üyeler hiçbir şey görmez. Hukuk › **Resmî tablolar** büronun tablolarıyla ve durumlarıyla (güncel, rakamı eksik, öneri bekliyor) açılır.
+Geçmiş dönemleri dolduran öneriler tablo başına **tek satırdır**. Karar penceresinde her öneri için eski ve yeni rakam, kaynak ve etkilediği hesaplar görünür:
+- **Onayla**, **Düzelt** ya da **Reddet**. Reddetme **bütün büro için** geçerlidir ve hemen yanında **Geri al** çıkar.
+- Çok öneri varsa **Hepsini incele**: liste kaynaklarıyla birlikte, hepsi işaretli gelir; kuşkulu olanın işaretini kaldırır, bir kez onaylarsınız; sonuç "9 onaylandı · 1 bekliyor" gibi tek satırda yazılır.
+- Tablonun altından bir tarifenin satırlarını **Toplu yapıştır** ile tek seferde girebilirsiniz; önce eskiyle yeniyi görürsünüz.
+**Hukuki gündem** ve Bugün'deki gündem kartı yalnız **bugünü ve son iki haftayı** gösterir ve yalnız büroyu ilgilendiren yayını (bir tarife ya da dayandığımız kanun) tek satırda söyler; eskisi kendiliğinden kalkar.
+
+**Yönetici: onaylar.** Ayarlar › Ofis › **Ofis onayları**: hesaplar hukuk alanına göre gruplanır; her grup için ve "onaylanabilenlerin hepsi" için tek onayla toplu onay verilir, rakamı eksik olan hesaplar nedeniyle listelenir
+ve işlemi bozmaz. Ayarlar › Ofis › **Avukat onayları**: programın dayandığı hukuki maddeleri ve tarife günü kurallarını bir avukat onaylayana kadar uyarıyla gösterir; onay kutularıyla işaretleyip **bir kez** onaylarsınız.
 
 ## 9. Yönetici: yedekleme
 
@@ -219,7 +235,7 @@ kart **doğrulandı** demelidir.
 
 **Yedek başarısız olursa** kart hangi adımda kaldığını söyler ("Drive'a yazma başlatılırken", "Drive'a yazılırken", "Geri okunurken"…) ve altında gri bir **Ayrıntı:** satırı çıkar. O satırı olduğu gibi
 kopyalayıp destek grubuna gönderin; içinde müvekkil bilgisi ya da anahtar yoktur. Kayıtlarınız veritabanında durur; eksik olan yalnız Drive'daki günlük kopyadır, ertesi gün ya da **Yeniden dene** ile yeniden alınır.
-Kartta ayrıntı satırında **tek parça yolla alındı** yazıyorsa yedek sağlamdır; Drive'a bir başka yoldan yazılmıştır, yapacak bir şey yok.
+Başarılı bir yedekte kart hangi yolla yazıldığını da söyler: **iki adımlı gönderim** ya da **tek parça gönderim (yedek yol)**. İkincisi sağlam bir yedektir; ilk yol tutmamıştır, yapacak bir şey yok, ama ayrıntı satırını destek grubuna iletin.
 
 **Ayda bir indirin:** Yedekleme › **Yedekler** › **İndir**. Drive ve program aynı Google hesabındadır; hesap giderse
 ikisi birlikte gider. İndirilen dosyada müvekkil bilgisi vardır: güvenli yerde saklayın.

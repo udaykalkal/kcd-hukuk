@@ -465,7 +465,7 @@ after drafting (§15.9); what is read, masked or sent did not change.
 ## 15. Calculators, tables and the daily rate check (release 2.20)
 
 What release 2.20 built under the calculators. The engine of the 74 calculators itself (`src/alan/hesap/`) is core code; the screens that
-draw it import only the door of §15.5. Where a screen is not yet built the text says so; the evidence files of the release name each one.
+draw it import only the door of §15.5. The screens are `ui/ekranlar/hukuk/HesapEkrani.tsx` (the one calculator page: the old `GenelHesap.tsx` and `ModulSayfasi.tsx` were removed and every calculator, the packages included, opens in it), `TabloYanEditor.tsx` (the table editor beside the result, administrator), `OranKarari.tsx` (the decision sheet), `ayarlar/OfisOnayToplu.tsx` and `ayarlar/AvukatOnaylari.tsx` (the bulk lists).
 
 ### 15.1 The catalogue
 
@@ -474,8 +474,8 @@ Hesapla page, 24 of `isCezaIndeks.ts`, 33 of `digerIndeks.ts`) **plus the 3 pack
 `{ id, ad, ne, grup, ekran: "MOD" | "GEN" | "HES" | "PAKET", alanlar, tablolar, paket? }`; ids never change. The three screens and the
 file's calculator menu read it. `herHesap(fn)` (`alan/hesap/herHesap.ts`) runs a function over all 74 and fails **once, naming every
 failing id**; every feature of the release has a test through it, and `node araclar/hesapSayim.mjs` prints one line per feature
-(`74 / 74`, packages `3 / 3`, tariff tables `22 / 22`). The index page offers the packages only when `PAKETLER_ACIK` is true
-(`ui/ekranlar/hukuk/HesapKatalogu.tsx`); it is false while no result screen draws them.
+(`74 / 74`, packages `3 / 3`, tariff tables `22 / 22`). The index page offers the packages while `PAKETLER_ACIK` is true
+(`ui/ekranlar/hukuk/HesapKatalogu.tsx`); it is true in this branch.
 
 ### 15.2 What a file offers a calculator
 
@@ -537,8 +537,7 @@ Every step with an amount carries it; the amounts equal what the calculator prin
 second set with 2027 rows, `altin2027/`). **The screens' door is `servis/hesapSonuc.ts`**: re-exports plus `hesapOkumaciHazirla(magaza | null, gun)`
 (an empty reader when the office is not connected: every table missing, never a figure). A file under `ui/` may import this door; one
 that imports `alan/hesap/sonuc` is refused by `araclar/katman.mjs`. The catalogue itself is imported from `alan/hesap/sorguKatalog`. The
-result component is `HesapCetveli` (`ui/ds/`); until the screen lane moves the calculator screens onto it, it is drawn only on the
-made-up build's show page (`?cetvel`), and the calculator screens print their old result blocks. A temporary figure for one calculation
+result component is `HesapCetveli` (`ui/ds/`), drawn by `HesapEkrani` for every calculator with the four actions (Paragraf olarak kopyala, Yazdır, Hesap raporu oluştur, Dosyaya kaydet). A temporary figure for one calculation
 (`HesapGirdisi.gecici`, or a typed value in a table-fed field) is carried by the result as the warning "Resmî tablo yerine bu hesaba özel
 değer kullanıldı: <ad>".
 
@@ -569,10 +568,7 @@ their `tur` prefix:
   never income**: it is not in Mali, and a calculation is only *offered* it as a `liste`.
 
 Neither is a plain note and neither is ever handed to the assistant as the file's notes: `duzNotMu` / `asistanNotlari`
-(`ui/ekranlar/asistan/notFiltre.ts`) keep them out, and `istekKur` filters at the hand-over. **Known gap:** two screens still read every row of the file's notes
-(`Dosya.tsx` builds the text of "Emsal bul" from them, and the notes list of `Dosya.tsx` and `IsBlok.tsx`); the screen lane has to apply
-the same filter there (`docs/denetim` evidence KANIT-2.20-UA, request R2). No screen yet writes a debtor payment (20-UB-07 is not built); the commands and
-the made-up office's rows exist.
+(`ui/ekranlar/asistan/notFiltre.ts`) keep them out, and `istekKur` filters at the hand-over. The file's screens apply the same rule (`dosya/notSuzgeci.ts`): the "Emsal bul" text (`Dosya.tsx`), the printed summary (`DosyaCikti`) and the assistant's notes take plain notes only; the notes list (`IsBlok.tsx`) leaves a debtor payment to its own list (`dosya/BorcluOdemeleri.tsx`, form `BorcluOdemesiFormu.tsx`), and the file's Geçmiş (`DosyaGecmis.tsx`) shows it as its own line "Borçlu ödemesi · …".
 
 A calculator whose output changed in 2.20 stops counting as approved if it was approved before 02.12.2026 (`DEGISEN_HESAPLAR`, `DEGISEN_GUN`,
 `onaylandiMi`, `eskiOnayNedeni`: "2.20'de hesap değişti: …"); the 13 ids are `icra-dosya`, `icra-vekalet`, `vekalet`, `karsi-vekalet`, `mahsup`,
@@ -602,12 +598,11 @@ A calculator whose output changed in 2.20 stops counting as approved if it was a
 - **Rejection belongs to the office.** `POST /aktarici/oran/reddet` `{ anahtar, neden? }` and `POST /aktarici/oran/red-geri-al` `{ anahtar }` (administrator). The store
   (`ortam/<env>/oranIzleme/durum`) keeps `reddedilenler: [{ anahtar, tablo, a, b, alan?, bitis?, kaynak, kim, tarih, neden }]` (at most 500, newest last). The status's
   `oneriler` is not filtered: the page hides a proposal whose `oneriAnahtari` (`servis/resmiOran.ts`) is in the list; a different day or figure for the same table is a new
-  proposal. A member's status counts no rejected proposal and shows no detail. The browser-only "Yoksay" is not the store any more (its replacement on the screens is not
-  built yet).
+  proposal. A member's status counts no rejected proposal and shows no detail. The browser-only "Yoksay" is not the store any more; the decision sheet (`OranKarari.tsx`) calls `reddet` and shows "Reddedildi" with a "Geri al" that calls `red-geri-al`.
 - **Bulk commands** (`oturum/komutlar.ts`, all through the normal write path, a version conflict writes nothing): `resmiTabloTopluYaz` (rows pasted in one go: all or none,
   `bindeYuzde` makes ‰ → % exact), `resmiOneriTopluOnayla` (many proposals, each checked and with its own history line; "geçerlileri yaz" chooses to write the valid ones when one is
   not), `ofisOnayTopluYaz` (office approvals: each calculator checked for missing table figures; a package waits for its parts; the answer lists approved and not-approved with the reason),
-  `avukatOnayiTopluYaz` (a lawyer's yes for legal rows and tariff-day rows). The answer's line reads "9 onaylandı · 1 bekliyor (neden)". Their screens are not built yet.
+  `avukatOnayiTopluYaz` (a lawyer's yes for legal rows and tariff-day rows). The answer's line reads "9 onaylandı · 1 bekliyor (neden)". Their screens: the decision sheet's "Hepsini incele", the table editor's "Toplu yapıştır", Ayarlar › Ofis › Ofis onayları (`OfisOnayToplu`) and Avukat onayları.
 
 ### 15.9 The lawyer's yes beside frozen rows
 
