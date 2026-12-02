@@ -67,13 +67,13 @@ describe("MuvekkillerListesi", () => {
     expect(screen.getByText("4 müvekkil")).toBeTruthy();
   });
 
-  it("the sort select names the order that is applied, and 'Kayıt no' reorders", () => {
+  it("the sort menu names the order that is applied, ticks it, and 'Kayıt no' reorders", async () => {
     ac();
-    fireEvent.click(screen.getByRole("button", { name: /^Filtre/ }));
-    const sira = screen.getByLabelText("Sırala") as HTMLSelectElement;
-    expect(within(sira).getByRole("option", { name: "Ad (A–Z)" })).toBeTruthy();
-    expect(sira.value).toBe("ad");
-    fireEvent.change(sira, { target: { value: "kayit" } });
+    const dugme = screen.getByRole("button", { name: "Sırala" });
+    expect(dugme.textContent).toContain("Ad (A–Z)");
+    fireEvent.click(dugme);
+    expect(within(await screen.findByRole("menu", { name: "Sırala" })).getByRole("menuitemradio", { name: "Ad (A–Z)" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Kayıt no" }));
     expect(adlar()).toEqual(["Ümit Gümüş", "Gürsel Aydın", "Zeki Ltd.", "Ahmet Can"]);
     expect(location.hash).toBe("#muvekkiller?sira=kayit");
   });

@@ -66,7 +66,7 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, kisaAd, sinif = "btn", de
 
   useEffect(() => {
     if (!acik) return;
-    kutu.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    kutu.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled), [role="menuitemradio"]:not(:disabled)')?.focus();
     const disTik = (e: MouseEvent) => {
       const h = e.target as Node;
       if (!kutu.current?.contains(h) && !dugme.current?.contains(h)) setKonum(null);
@@ -87,7 +87,7 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, kisaAd, sinif = "btn", de
   }, [acik]);
 
   function oklar(e: React.KeyboardEvent) {
-    const ogeler = [...(kutu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])];
+    const ogeler = [...(kutu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled])') ?? [])];
     const i = ogeler.indexOf(document.activeElement as HTMLElement);
     if (e.key === "Home" || e.key === "End") {
       e.preventDefault();

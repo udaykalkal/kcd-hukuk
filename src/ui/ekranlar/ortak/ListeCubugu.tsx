@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Ikon } from "../../app/Ikon";
 import { useDar } from "../../kancalar/useDar";
+import { MenuBasligi, MenuSatiri } from "../../ds";
+import { AcilirMenu } from "./AcilirMenu";
 import { FiltrePaneli } from "./FiltrePaneli";
 
 const yazIsleyen = (hedef: EventTarget | null): boolean =>
@@ -65,15 +67,21 @@ export function ListeCubugu({
         ))}
       </div>
     ) : null;
+  // "Sırala: …" is a menu of the agreed look (`pencereler/menuler.png`), never a native select: the chosen way is ticked
+  // a screen may still name its options "Sırala: Kolon": the menu says the word once, in its title
+  const siraAdlari = sira?.secenekler.map((x) => ({ ...x, ad: x.ad.replace(/^Sırala:\s*/, "") })) ?? [];
+  const siraAdi = siraAdlari.find((x) => x.id === sira?.deger)?.ad ?? "";
   const sirala = sira ? (
-    <label className="field lc-sira">
-      <span className="label">Sırala</span>
-      <select className="select" aria-label="Sırala" value={sira.deger} onChange={(e) => sira.onDegis(e.target.value)}>
-        {sira.secenekler.map((s) => (
-          <option key={s.id} value={s.id}>{s.ad}</option>
-        ))}
-      </select>
-    </label>
+    <AcilirMenu etiket={`Sırala: ${siraAdi}`} ad="Sırala" baslik="Sırala" sinif="btn acilir lc-sira">
+      {(kapat) => (
+        <>
+          <MenuBasligi>Sırala</MenuBasligi>
+          {siraAdlari.map((s) => (
+            <MenuSatiri key={s.id} ad={s.ad} ikon="alignL" ton="grey" secili={sira.deger === s.id} onClick={() => { sira.onDegis(s.id); kapat(); }} />
+          ))}
+        </>
+      )}
+    </AcilirMenu>
   ) : null;
   // on a phone the sheet carries the views and the sort; on a wide screen they stay on the bar, each drawn once (2.16)
   const ek = dar ? (sira || ekstra || gorunumler.length > 1 ? <>{gorler("lc-gor-sayfa")}{sirala}{ekstra}</> : null) : ekstra ?? null;
