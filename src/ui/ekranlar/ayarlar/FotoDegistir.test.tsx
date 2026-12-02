@@ -52,7 +52,7 @@ describe("Ayarlar › Ben › Fotoğraf", () => {
     await t.oturum.baglan();
     ac(t);
     expect(await screen.findByRole("button", { name: "Varsayılana dön" })).toBeTruthy();
-    await waitFor(() => expect(document.querySelector(".ben-foto img")?.getAttribute("src")).toBe("/aktarici/foto/abc12345"));
+    await waitFor(() => expect(document.querySelector(".ayar-profil img")?.getAttribute("src")).toBe("/aktarici/foto/abc12345"));
   });
 
   it("refuses an SVG, a file that only claims to be a picture, and an oversize file, in plain Turkish; nothing is written", async () => {

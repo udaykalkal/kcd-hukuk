@@ -99,14 +99,14 @@ describe("Ayarlar › Ofis: team and office profile", () => {
     await waitFor(() => expect(tab(t, "EKİP").some((r) => r[6] === "H")).toBe(true));
   });
 
-  it("a person who is not a yönetici sees the team but cannot change it; the office profile stays open to everyone", async () => {
+  it("a person who is not a yönetici sees the team but cannot change it; the office profile is shown but only an administrator is offered Düzenle (2.21)", async () => {
     const t = await hazir(false);
     ac(t);
     const ekip = within(await screen.findByRole("region", { name: "Ekip" }));
     expect(ekip.getByText("Ekibi yönetici düzenler.")).toBeTruthy();
     await new Promise((r) => setTimeout(r, 20));
     expect(ekip.queryByRole("button")).toBeNull();
-    expect(within(screen.getByRole("region", { name: "Büro profili" })).getAllByRole("button", { name: "Düzenle" }).length).toBeGreaterThan(0);
+    expect(within(screen.getByRole("region", { name: "Büro profili" })).queryByRole("button", { name: "Düzenle" })).toBeNull();
   });
 
   it("the team card says who can sign in", async () => {

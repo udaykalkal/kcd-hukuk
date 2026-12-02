@@ -131,7 +131,7 @@ describe("Yazım düzeltme", () => {
     const turler = within(screen.getByRole("list", { name: "Olduğu gibi bırakılanlar" }));
     fireEvent.click(turler.getAllByRole("button", { name: /^Göster / })[0] as HTMLElement);
     // the distinct values come first, with their counts; the lines only when a value is opened
-    expect(screen.getAllByText(/MEHMET ZORLU: 1 satır/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/MEHMET ZORLU: 1 kayıt/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: /^Göster .*: MEHMET ZORLU$/ })[0] as HTMLElement);
     expect(screen.getByText(/D-0401 · Sorumlu: MEHMET ZORLU/)).toBeTruthy();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);

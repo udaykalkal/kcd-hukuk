@@ -15,14 +15,15 @@ describe("sayfaOku", () => {
 });
 
 describe("tercihOkuMetin", () => {
-  it("starts light, with a 15 minute lock", () => {
-    expect(tercihOkuMetin(null)).toMatchObject({ tema: "acik", kilit: 15, sayfa: "ben" });
+  it("starts light and holds no dead lock setting", () => {
+    expect(tercihOkuMetin(null)).toMatchObject({ tema: "acik", sayfa: "ben" });
+    expect(Object.keys(tercihOkuMetin(null))).not.toContain("kilit");
   });
 
   it("keeps a valid choice and drops a broken one, and forgets what the old chooser stored", () => {
     expect(tercihOkuMetin('{"tema":"koyu","kilit":60,"sayfa":"asistan"}').sayfa).toBe("asistan");
     expect(tercihOkuMetin('{"giris":"anahtar","saglayici":"openai"}')).not.toHaveProperty("giris");
-    expect(tercihOkuMetin('{"tema":"mavi","kilit":0}')).toMatchObject({ tema: "acik", kilit: 15 });
+    expect(tercihOkuMetin('{"tema":"mavi","kilit":0}')).toMatchObject({ tema: "acik" });
     expect(tercihOkuMetin("bozuk")).toMatchObject({ tema: "acik" });
   });
 });
