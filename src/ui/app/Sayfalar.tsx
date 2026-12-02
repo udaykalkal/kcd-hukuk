@@ -1,3 +1,4 @@
+import { AcilirMenu } from "../ekranlar/ortak/AcilirMenu";
 import { useState } from "react";
 import { listeDurumu, type OfisIzgara } from "../../alan/dosya/sorgular";
 import { bugun } from "../../cekirdek/tarih";
@@ -55,7 +56,10 @@ function Belgeler({ simdi }: { simdi: Date }) {
             <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={ad === "Belgeler" ? KAYIT_IKONU.belge : KAYIT_IKONU.sablon} />{ad}</button>
           ))}
         </div>
-        <button type="button" className="btn" onClick={() => setKopya(true)}>Asıl belgeden kopya</button>
+        {/* 19-F2-05 (point 9): the secondary action lives in the page's ⋯ menu */}
+        <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
+          {(kapat) => <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setKopya(true); }}>Asıl belgeden kopya</button>}
+        </AcilirMenu>
       </div>
       {kopya ? <AsilKopyaPenceresi onKapat={() => setKopya(false)} /> : null}
       {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : <SablonSayfasi />}

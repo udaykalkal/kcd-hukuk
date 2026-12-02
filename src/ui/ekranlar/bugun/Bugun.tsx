@@ -7,7 +7,7 @@ import { OranOzetiSatiri } from "../hukuk/oranOzeti";
 import { VekaletUyarisi } from "./VekaletUyarisi";
 import { useEffect, useMemo, useState } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
-import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, gunOzeti, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
+import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
 import { gundemSirala } from "../../../alan/hukuk/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
@@ -214,7 +214,6 @@ export function Bugun({ simdi }: { simdi: Date }) {
         <KisiAvatar kisi={o.profil?.kisa ?? ""} boyut="lg" sinif="bg-selam-av" />
         <div className="grow">
           <h2>{selam(simdi)}, {veri.ad}</h2>
-          <p>{gunOzeti(h)}</p>
         </div>
         <div className="seg" role="group" aria-label="Kimin işleri">
           <button type="button" aria-pressed={filtre === "benim"} onClick={() => secimDegis("benim")}>Benim</button>
@@ -292,11 +291,6 @@ export function Bugun({ simdi }: { simdi: Date }) {
                 )
               : null}
           </section>
-          {dolu.length > 0 ? (
-            <ul className="bg-aciklama bg-aciklama-alt" aria-label="Renklerin anlamı">
-              {(["durusma", "arabuluculuk", "toplanti", "sure", "gorev"] as const).filter((t) => dolu.some((g) => g.satirlar.some((x) => x.tur === t))).map((t) => <li key={t} className={`t-${t}`}><span className="bg-nokta" />{TUR_ETIKET[t]}</li>)}
-            </ul>
-          ) : null}
         </div>
         <aside className="card bg-gundem" aria-label="Hukuki gündem">
           <div className="card-h">

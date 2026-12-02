@@ -340,13 +340,6 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         </>
       )}
 
-      {/* the one legend of the colour rails: kind. Drawn once, at the foot, for the kinds on this page (19-F2-02). */}
-      {(liste ? listeOgeleri : ogeler).length > 0 ? (
-        <ul className="tkv-aciklama" aria-label="Renklerin anlamı">
-          {TUR_SIRASI.filter((tur) => (liste ? listeOgeleri : ogeler).some((x) => x.tur === tur)).map((tur) => <li key={tur} className={`tkv-t-${tur}`}><span className="tkv-nokta" />{TUR_ADI[tur]}</li>)}
-        </ul>
-      ) : null}
-
       {sonucsuzAcik ? <SonucsuzPenceresi sonuc={sonucsuz} yazabilir={yazabilir} buYil={bugunIso.slice(0, 4)} onSonuc={(no) => setForm({ tur: "sonuc", kayitNo: no })} onKapat={() => setSonucsuzAcik(false)} /> : null}
       {form ? (
         <Pencere baslik={form.tur === "ekle" ? "Takvim kaydı" : "Duruşma sonucu"} onKapat={() => setForm(null)} disKapatir={false}>
