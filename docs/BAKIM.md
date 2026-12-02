@@ -46,8 +46,15 @@ By hand, from a checkout of `main`, with `gcloud` signed in:
 npm run yayinla        # npm run tam, the service tests, gcloud run deploy, traffic to the newest version
 ```
 
-After publishing: open the address, sign in, and walk Bugün, one dosya, Takvim, Mali, Belgeler and Ayarlar.
-`/aktarici/durum` must answer with `"aktarici": true`.
+**After publishing** (the publisher, in this order):
+
+1. Open the address, sign in, and walk Bugün, one dosya, Takvim, Mali, Belgeler and Ayarlar.
+2. `/aktarici/durum` must answer with `"aktarici": true`.
+3. **After a publish that touches records or backups** (a change in how records are stored, in `yedek.mjs`, `drive.mjs` or `koruma.mjs`, or in the backup card; always after a patch like 2.19.2):
+   sign in as an administrator, press **Ayarlar › Veri ve bakım › Yedekleme › Şimdi yedekle** and read the card. It must end in *doğrulandı*. If it says
+   *başarısız* or *doğrulanamadı*, read the sentence and the grey "Ayrıntı:" line under it (the step, the code and, when Google answered, its status), copy both to
+   support (§12), and do not call the publish done; the cases are in §4, "When a backup fails". A card that says *tek parça yolla alındı* in the detail line is a good backup
+   that took the fallback route (§4): note it, it is not an error.
 
 **A new relay file must be copied by the `Dockerfile`.** The image copies the relay's files one by one (`hizmet/aktarici/*.mjs`,
 one line each); a module that is not listed is missing in production. `hizmet/aktarici/dockerfile.test.mjs` fails when a module
@@ -99,6 +106,16 @@ the moment 2.19 is live. Other things to know when going back to 2.18.1:
   forward again brings the roles back.
 - An older revision does not write the second backup copy (§4a).
 
+**After release 2.20 is live: back to 2.19.2 (`kcd-hukuk-00203`) is possible; nothing in the table store changed shape.** What an older revision does with the new things:
+
+- The rate review store (`ortam/<env>/oranIzleme/durum`): 2.19.2 writes back only the seven fields it knows, so its next save drops `reddedilenler` (the office-wide rejections),
+  `adaylar`, `ilanlar`, `ilanKararlari` and `sonDeneme`. Rejected proposals then reappear for review and the announcements disappear until the next check of 2.20. No table figure is
+  touched; every figure still needs a person's approval.
+- A debtor payment (`borclu-odeme|…`) and a saved calculation (`hesap|…`) are notes with a special type column. An older page shows a debtor payment as a plain note whose text starts
+  "Borçlu ödemesi ·" and does not offer it to a calculation; nothing is lost.
+- The settings rows `hukukiSatirOnayi` and `tarifeGunuOnayi` (a lawyer's yes beside the frozen rows) are not read by an older page; they stay stored.
+- Tariff rows entered by the new keys (`2027 · …`, `<başlangıç> – <bitiş> · …`, §13) are shown by an older page as rows, but an older calculator reads only the undated row.
+
 A rollback changes the program only. Data is brought back with a restore (§4).
 
 ### 3a. The photo move (administrator, only on the owner's word)
@@ -133,15 +150,28 @@ folder bound there is no backup.
 **When.** The first yönetici who opens the program on an Istanbul day starts the daily one. There is no scheduler: a
 day without a yönetici has no automatic backup. Anyone listed as yönetici can also press **Şimdi yedekle**.
 
-**Upload and restore.** A backup goes up to Drive as a resumable upload (the details first, then the bytes), a new file each
-time. A restore first saves what is in the database as a safety backup. If that cannot be made (`yedek_once_alinamadi`), the
+**Upload and restore.** A backup goes up to Drive as a new file each time, by one of two routes (patch 2.19.2). The first is the
+resumable upload: the details first, then the bytes into the session address Google gives back; the relay's Drive door lets those bytes
+through only into an address Google itself has just given it (a ledger in memory: five minutes, eight addresses, each used once, §8 of
+`docs/MIMARI.md`). If that route fails **before a file can exist** and the ZIP is at most 5 MB, the same bytes go up in one piece, the
+way backups were written until 2.15; after any answer that may have written the file there is no second try. A restore first saves what is in the database as a safety backup. If that cannot be made (`yedek_once_alinamadi`), the
 restore stops; only when that copy was too big, the administrator is asked once whether to go on without it.
 
 **Proof.** A backup counts only after it was read back from Drive, opened and compared with the database. Settings
 show *doğrulandı*, *başarısız* or *doğrulanamadı*. Act on the last two the same day.
 
-**Size limit.** A backup over 5 MB is refused with a message; it is never cut. If this appears, the upload has to be
-changed in `hizmet/aktarici/yedek.mjs` before backups work again.
+**Size limit.** A backup over 50 MB (`ZIP_SINIRI` in `hizmet/aktarici/yedek.mjs`; the ZIP is built in memory) is refused with a message; it
+is never cut. Up to 5 MB (`TEK_PARCA_SINIRI`) the single-piece fallback exists as well; a larger backup has only the first route. (Before
+this was corrected the text said 5 MB was the refusal limit; the code has been 50 MB since the resumable upload.)
+
+**When a backup fails** (2.19.2). The card says in words where it stopped ("Drive'a yazma başlatılırken", "Drive'a yazılırken", "Geri okunurken", …)
+and shows for the administrator one line "Ayrıntı: kod · adım · http · …". The record in `tabloDurum/yedek` (`docs/VERITABANI.md` §8.5) holds the
+same: `hata`, `adim`, `http` when Google answered, and for a session address the door refused only the **names** of its query keys and the length of
+its id (never a value). Reading it: `drive_yasak` = the relay's own door refused the request (a code problem, not Drive: send the detail line to
+the maintainer); `oturum_adresi` = Drive gave no usable upload address; `yedek_yazilamadi` = Drive said no to writing (the folder is not shared
+with the office account, or is read-only); `yedek_klasoru_yok` / `yedek_klasoru_copte` = the folder is gone or in the trash (§9c); `yedek_dogrulanamadi`
+= the file was written but did not match the database: do not trust it, take another; a code the page does not know is shown as the code itself.
+A backup written by the fallback carries `yol: "tek-parca"` and `oturumHatasi` (what the first route said): it is good and proved, and the detail line says so.
 
 **Keeping.** All backups of the last 30 days, then one a month for a year. The program only **lists** the others as
 surplus; a person removes them in Drive.
@@ -183,9 +213,9 @@ it to the restore (§4). The backup card (Ayarlar › Veri ve bakım) shows one 
 
 **Price, verified** (Google Cloud Storage pricing page, region list set to Belgium `europe-west1`, read on 01.12.2026): Standard
 storage $0.000027397 per GiB per hour (about $0.020 per GiB per month); an upload (Class A operation) $0.005 per 1,000; a read
-(Class B) $0.0004 per 1,000. The free monthly allowance was not counted for Belgium. A backup is refused above 5 MB, so 5 MB is
-the upper bound: 90 daily backups at 5 MB are 0.44 GiB, **about $0.01 a month**; at ten times that size (4.4 GiB) about $0.09; the
-operations (about 30 uploads a month) cost under $0.001. Read the page again on the day it is switched on; prices change. The owner
+(Class B) $0.0004 per 1,000. The free monthly allowance was not counted for Belgium. A backup is refused above 50 MB (§4), so 50 MB is
+the upper bound: 90 daily backups at 50 MB are 4.4 GiB, **about $0.09 a month** at the very most; at a tenth of that (5 MB each, 0.44 GiB, the
+size when this price was agreed) about $0.01; the operations (about 30 uploads a month) cost under $0.001. Read the page again on the day it is switched on; prices change. The owner
 agreed to this price on 01.12.2026 (evidence file 17-I-03, not in the repository).
 
 ### Restore
@@ -367,6 +397,30 @@ For the maintainer: the service writes one JSON line per sign-in, refusal and ad
   - **About 22.02.2027**: the Google Cloud free trial ends (`docs/PLAN.md` says before about 22.02.2027; the owner upgrades billing
     before it, and checks the exact day in the billing console).
   - **Restore rehearsal**: every three months (next bullet) and after any change to the backup code (§4, Rehearsal).
+- **Tariff rows by their keys (release 2.20): who enters what, when.** A table that holds values by name takes a new year or a new tariff as a NEW row
+  and keeps the old one; a calculation reads the row that holds its tariff day, and a 2026 calculation does not change when a 2027 row is entered
+  (`docs/MIMARI.md` §15.3). The undated row stays as the fallback for every day before the first yearly or dated row. A person enters the rows in Hukuk ›
+  Resmî tablolar (one by one, or pasted in one go by the bulk command) and each figure needs an Onayla; the key is typed as written below.
+
+  | Tables | Key of a new row | When | Where the figure comes from |
+  |---|---|---|---|
+  | `harclar`, `icra-harclari`, `damga-vergisi`, `veraset-tarifesi`, `tapu-harci`, `sinai-mulkiyet-ucretleri` | yearly: `2027 · <value name>` | January: the communiqués and the TPMK tariff for 2026 were found on the gazette index of 31.12.2025 | by hand from the notice; the daily check shows one line when the index announces it |
+  | `sgk-parametreleri`, `kdv-oranlari`, `stopaj-oranlari`, `deger-artis-istisna`, `trafik-sigorta-limitleri`, `sermaye-giderleri`, `gecikme-zammi` | yearly, as above | January (SGK and the minimum wage: each period) | by hand; no source is watched |
+  | `gelir-vergisi`, `gelir-vergisi-ucret-disi` | yearly (as before) | January | proposed by the GİB reader from its page |
+  | `aaut-maktu`, `aaut-dilim`, `aaut` | dated: `<başlangıç> – <bitiş> · <value name>`, the tariff's own first and last day | when the new AAÜT is published (04.11.2025 last time) | by hand from the notice; the index announces it |
+  | `arabuluculuk`, `gider-avansi` | dated, as above | when the new tariff is published | by hand (the gider avansı family is in the matcher, but its notice has not yet been seen on a real index page) |
+  | `arabuluculuk-dilim`, `tanik-ucreti` | dated, as above | when the new tariff is published (the Adalet notices of 26.12.2025 last time) | proposed by their readers (two minimum figures; the witness fee's lower and upper limit); the rest by hand |
+
+  Which day of a calculation decides which row is the table of `docs/MIMARI.md` §15.4; rows still waiting for a lawyer print "avukat onayı bekliyor". **The reminders of
+  `yenilemeNotu.ts` know only `yasal-faiz`, `ttk-1530`, `gecikme-zammi`, both `gelir-vergisi` tables, `harclar` and `icra-harclari` (yearly) and the autumn tariffs by an end date written in a row
+  key without a value name; they do not read the new dated key `<başlangıç> – <bitiş> · <ad>`.** For the other yearly tables and for dated rows nobody is reminded: the
+  list above is the reminder, and the owner or the maintainer checks it in January and after each tariff notice.
+- **The yearly step that remains: the address of the new year's notice.** The daily check finds a figure by reading a known address, not by searching (the ministry's PDFs have new
+  media paths and the gazette's notices an address made of the day and the item number, found only through the day's index, for which no reader without a real page exists). Each
+  source lists its addresses as data in `TARIFE_KAYNAKLARI` (`hizmet/aktarici/hesapDayanaklari.mjs`; the newest year wins). **Each year, after the notice is published (late December for
+  the Adalet notices, whenever the ministry puts its new kıdem list up), add ONE line `{ yil, adres }` to `izle` and, where the source has one, to `oku` of that source**: `veraset`,
+  `damga`, `kidem`, `bilirkisi`, `arabuluculuk`, `tanik` (the last has `oku` only). Until it is added the administrator's status lists the source in `adresiEksik` and its reader proposes
+  nothing (a gazette announcement of a notice dated in or after the newest listed year silences the list). The line is code, so it is a small release; it is not a table entry.
 - **Every three months, a restore rehearsal.** (1) In Ayarlar > Yedek download the newest backup and see that it opens. (2) In a
   trial folder restore that backup with "Geri yükle". (3) Check that the row counts equal the
   note in the backup and that a few records really open. (4) Write down the date and the result. There is no trial folder
