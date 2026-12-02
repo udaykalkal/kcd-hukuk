@@ -47,7 +47,7 @@ export interface OnayKalemi {
  * Release 2.20 changed what these calculators print or ask (20-K-15): an approval given BEFORE `gun` does not count for them.
  * `ne` is the reason shown ("2.20'de hesap değişti: <ne>"). Data: the day is the first day an approval of the changed calculator counts.
  */
-export const DEGISEN_GUN = "2026-12-03"; // yil-izinli: the first day an approval of a calculator changed in release 2.20 counts (data)
+export const DEGISEN_GUN = "2026-12-02"; // yil-izinli: the first day an approval of a calculator changed in release 2.20 counts (data)
 const GIYD = "aylık giydirilmiş ücret için isteğe bağlı ekleme alanı";
 export const DEGISEN_HESAPLAR: Readonly<Record<string, string>> = {
   "icra-dosya": "icra vekâlet ücreti tarifeye göre hesaplanabiliyor, hukuki yardımın tamamlandığı gün sorulur",
