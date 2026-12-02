@@ -80,11 +80,33 @@ describe("Ayarlar › Yedekleme: the state is said plainly", () => {
     expect(t.kart.getByText(/Ayrıntı: kod: drive_yasak · adım: bayt · oturum adresi anahtarları: uploadType, upload_id, upload_protocol · oturum kimliği uzunluğu: 400/)).toBeTruthy();
   });
 
-  it("2.19.2: a backup that was taken in one piece after the resumable route failed says so quietly", async () => {
-    const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam", yol: "tek-parca", oturumHatasi: { adim: "bayt", kod: "drive_yasak" } } } });
+  it("20-UB-11 (replaces the 2.19.2 one-piece test): a backup taken by the two-step route shows ONE quiet line saying so, nothing amber", async () => {
+    const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam", yol: "oturumlu" } } });
     const t = await ac(kapi);
     expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
-    expect(t.kart.getByText(/Ayrıntı: tek parça yolla alındı · oturumlu yol: bayt\/drive_yasak/)).toBeTruthy();
+    expect(t.kart.getByText("Ayrıntı: iki adımlı gönderim")).toBeTruthy();
+    expect(t.kart.queryByText(/İki adımlı gönderim çalışmadı/)).toBeNull();
+  });
+
+  it("20-UB-11: a backup taken in one piece after the two-step route failed says which route wrote it and why, in one calm amber sentence, with the copyable detail (names and lengths, never values)", async () => {
+    const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam", yol: "tek-parca", oturumHatasi: { adim: "bayt", kod: "drive_yasak", http: 403, oturumAnahtarlari: ["uploadType", "upload_id"], kimlikUzunlugu: 400 } } } });
+    const t = await ac(kapi);
+    expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
+    const uyari = t.kart.getByText(/İki adımlı gönderim çalışmadı/);
+    expect(uyari.textContent).toBe("İki adımlı gönderim çalışmadı (Drive'a yazılırken · drive_yasak); yedek tek parça yolla alındı. 5 MB'ı aşan yedek alınamaz: destek ile paylaşın.");
+    expect(uyari.className).toContain("ayar-uyari");
+    const ayrinti = t.kart.getByText(/^Ayrıntı: /).textContent ?? "";
+    expect(ayrinti).toContain("tek parça gönderim (yedek yol)");
+    expect(ayrinti).toContain("adım: bayt");
+    expect(ayrinti).toContain("kod: drive_yasak");
+    expect(ayrinti).toContain("http: 403");
+    expect(ayrinti).toContain("oturum adresi anahtarları: uploadType, upload_id");
+    expect(ayrinti).toContain("oturum kimliği uzunluğu: 400");
+  });
+
+  it("20-UB-11: a member has no backup card at all", async () => {
+    const { container } = render(<YedekKarti d={{ kapi: null, durum: null, hata: "", yenile: async () => undefined } as never} />);
+    expect(container.textContent).toBe(""); // no relay door for a member: the card is not drawn
   });
 
   it("a backup that could not be verified is never called a backup; a code the page does not know is shown as it is (2.19.2: not 'unknown')", async () => {

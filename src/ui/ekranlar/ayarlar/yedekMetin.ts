@@ -24,7 +24,16 @@ export function yedekNedeni(kod: string | undefined, adim?: string): string {
   return hataMetni("yedek_kod_bilinmiyor", { kod, adim: adimMetni });
 }
 
-/** For the administrator: one quiet line with the technical detail of a failed or roundabout backup, to copy to support. Never a value, never a token. */
+/** Which route wrote a good backup, in words (20-UB-11); null when the record does not say. */
+export function yedekYolu(son: YedekKaydi): string | null {
+  return son.yol === "oturumlu" ? "iki adımlı gönderim" : son.yol === "tek-parca" ? "tek parça gönderim (yedek yol)" : null;
+}
+
+/**
+ * For the administrator: one quiet line with the technical detail of a failed or roundabout backup, to copy to support. Names and
+ * lengths only, never a value, never a token. A good backup says which route wrote it; one that took the fallback also says where
+ * and why the two-step route stopped.
+ */
 export function yedekAyrintisi(son: YedekKaydi): string | null {
   const parca: string[] = [];
   if (son.durum !== "tamam") {
@@ -34,14 +43,25 @@ export function yedekAyrintisi(son: YedekKaydi): string | null {
     if (son.oturumAnahtarlari) parca.push(`oturum adresi anahtarları: ${son.oturumAnahtarlari.join(", ")}`);
     if (son.kimlikUzunlugu !== undefined) parca.push(`oturum kimliği uzunluğu: ${son.kimlikUzunlugu}`);
     if (son.oncekiHata) parca.push(`önce: ${son.oncekiAdim ?? "?"}/${son.oncekiHata}`);
-  } else if (son.oturumHatasi) {
+  } else {
+    const yol = yedekYolu(son);
+    if (yol) parca.push(yol);
     const h = son.oturumHatasi;
-    parca.push("tek parça yolla alındı", `oturumlu yol: ${h.adim ?? "?"}/${h.kod ?? "?"}`);
-    if (h.http !== undefined) parca.push(`http: ${h.http}`);
-    if (h.oturumAnahtarlari) parca.push(`oturum adresi anahtarları: ${h.oturumAnahtarlari.join(", ")}`);
-    if (h.kimlikUzunlugu !== undefined) parca.push(`oturum kimliği uzunluğu: ${h.kimlikUzunlugu}`);
+    if (h) {
+      parca.push(`adım: ${h.adim ?? "?"}`, `kod: ${h.kod ?? "?"}`);
+      if (h.http !== undefined) parca.push(`http: ${h.http}`);
+      if (h.oturumAnahtarlari) parca.push(`oturum adresi anahtarları: ${h.oturumAnahtarlari.join(", ")}`);
+      if (h.kimlikUzunlugu !== undefined) parca.push(`oturum kimliği uzunluğu: ${h.kimlikUzunlugu}`);
+    }
   }
   return parca.length ? parca.join(" · ") : null;
+}
+
+/** The one calm sentence when the fallback wrote the file (the two-step route failed first); null otherwise. */
+export function yedekYolUyarisi(son: YedekKaydi): string | null {
+  const h = son.durum === "tamam" ? son.oturumHatasi : undefined;
+  if (!h) return null;
+  return `İki adımlı gönderim çalışmadı (${yedekAdimiMetni(h.adim)} · ${h.kod ?? "kod yok"}); yedek tek parça yolla alındı. 5 MB'ı aşan yedek alınamaz: destek ile paylaşın.`;
 }
 
 /** The state of the second backup copy (a bucket in Belgium), drawn only when the feature is on: the relay then names it in the backup record. */

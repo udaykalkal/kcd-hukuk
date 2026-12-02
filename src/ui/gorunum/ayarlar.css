@@ -219,3 +219,4 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 
 /* 19-F2-03: in Ayarlar every state is also said in words (a capsule, a line), so a row carries no coloured rail */
 .ayar .set-body .ls-cubuk { background: transparent; }
+.yedek-ayrinti { user-select: all; overflow-wrap: anywhere; }
