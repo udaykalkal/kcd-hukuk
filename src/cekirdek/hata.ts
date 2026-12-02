@@ -229,6 +229,7 @@ export const HATA_METNI = {
   anahtar_yok: "Bu bilgisayarda anahtar yok.",
   anahtar_red: "Anahtar kabul edilmedi.",
   anahtar_var: "Bu anahtar zaten ekli.",
+  saglayici_uyumsuz: "Yeni anahtar bu anahtarla aynı sağlayıcıdan değil. Aynı sağlayıcının anahtarını yazın.",
   anahtar_cok: "En çok {azami} anahtar eklenebilir. Önce birini kaldırın.",
   anahtar_kasasi: "Anahtarlar şu an okunamadı; hiçbir şey değişmedi. Biraz sonra yeniden deneyin.",
   yonetici_degil: "Bu işlemi yalnız yönetici yapabilir.",

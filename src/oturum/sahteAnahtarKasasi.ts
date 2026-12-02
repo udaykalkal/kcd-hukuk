@@ -1,4 +1,4 @@
-import type { AnahtarOzeti, ModelGrubu } from "../google/aktarici";
+import type { AnahtarOzeti, AnahtarSaglik, ModelGrubu } from "../google/aktarici";
 import { red, tamam } from "../cekirdek/yanit";
 import type { AnahtarKasasi } from "./oturum";
 
@@ -10,7 +10,8 @@ export interface AnahtarKasasiSecenegi {
   modeller?: string[];
   /** Keys that are already there. */
   kendi?: { ad?: string; saglayici?: string; anahtar: string }[];
-  ofis?: { ad?: string; saglayici?: string; anahtar: string }[];
+  /** `saglik`: what the relay last learned about the key; null (or absent) = never tried. */
+  ofis?: { ad?: string; saglayici?: string; anahtar: string; saglik?: AnahtarSaglik | null }[];
 }
 
 export type SahteAnahtarKasasi = AnahtarKasasi & {
@@ -35,7 +36,7 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
   const modeller = secenek.modeller ?? ["model-a", "model-b"];
   let n = 0;
   type Kayit = AnahtarOzeti & { anahtar: string };
-  const yeni = (g: { ad?: string; saglayici?: string; anahtar: string }): Kayit => ({ id: `k${++n}`, ad: g.ad ?? "", saglayici: g.saglayici ?? "nvidia", model: "", son4: g.anahtar.slice(-4), tarih: "2026-11-24", anahtar: g.anahtar });
+  const yeni = (g: { ad?: string; saglayici?: string; anahtar: string; saglik?: AnahtarSaglik | null }): Kayit => ({ id: `k${++n}`, ad: g.ad ?? "", saglayici: g.saglayici ?? "nvidia", model: "", son4: g.anahtar.slice(-4), tarih: "2026-11-24", saglik: g.saglik ?? null, anahtar: g.anahtar });
   const depo: Record<"kendi" | "ofis", Kayit[]> = { kendi: (secenek.kendi ?? []).map(yeni), ofis: (secenek.ofis ?? []).map(yeni) };
   const cagri: string[] = [];
   const ozet = ({ anahtar: _anahtar, ...o }: Kayit): AnahtarOzeti => o;
@@ -62,6 +63,20 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
         depo[kapsam] = depo[kapsam].filter((x) => x.id !== id);
       }
       return tamam(undefined);
+    },
+    yenile: async (id, anahtar, kapsam) => {
+      cagri.push(`yenile:${kapsam}:${id}`);
+      if (kapsam === "ofis" && !yonetici) return red("yonetici_degil");
+      if (anahtar.length < 20) return red("anahtar_red");
+      const k = depo[kapsam].find((x) => x.id === id);
+      if (!k) return red("anahtar_yok");
+      if (depo[kapsam].some((x) => x.anahtar === anahtar)) return red("anahtar_var");
+      // like the relay: id, name and provider stay; the secret is swapped and the key is tried once (it works here)
+      k.anahtar = anahtar;
+      k.son4 = anahtar.slice(-4);
+      k.tarih = "2026-12-02";
+      if (kapsam === "ofis") k.saglik = { durum: "calisiyor", zaman: "2026-12-02T09:00:00Z" };
+      return tamam(ozet(k));
     },
     modeller: async () => {
       const gruplar: ModelGrubu[] = (["kendi", "ofis"] as const).flatMap((kapsam) => depo[kapsam].map((k) => ({ anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || k.saglayici, saglayici: k.saglayici, son4: k.son4, varsayilan: modeller[0] ?? "", modeller })));

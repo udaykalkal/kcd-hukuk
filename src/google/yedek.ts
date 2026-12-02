@@ -21,6 +21,16 @@ export interface YedekKaydi {
   bayt?: number;
   dosyaId?: string;
   hata?: string;
+  /** The second copy (a bucket in Belgium); absent when the feature is off. The Drive backup's own result is never changed by it. */
+  ikinciKopya?: IkinciKopyaKaydi;
+}
+export interface IkinciKopyaKaydi {
+  durum: "tamam" | "alinamadi";
+  ad?: string;
+  zaman: string;
+  /** Why it did not work: yetki, kova_hata, zaten_var, baglanti, karsilastirma, kova_adi, kova_yasak. */
+  neden?: string;
+  ileti?: string;
 }
 export interface GeriYukleme {
   zaman: string;

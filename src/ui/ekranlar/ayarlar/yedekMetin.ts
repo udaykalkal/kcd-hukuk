@@ -1,4 +1,5 @@
 import { hataKoduMu, hataMetni } from "../../../cekirdek/hata";
+import type { YedekKaydi } from "../../../oturum/yedekTipleri";
 import { anMetni, gunMetni } from "../../../cekirdek/tarih";
 
 /** The names the relay gives its backup files (hizmet/aktarici/yedek.mjs). */
@@ -21,12 +22,10 @@ export interface IkinciKopya {
   zaman: string;
   neden?: string;
 }
-export function ikinciKopyaOku(son: unknown): IkinciKopya | null {
-  const k = (son as { ikinciKopya?: unknown } | null | undefined)?.ikinciKopya;
-  if (typeof k !== "object" || k === null) return null;
-  const { durum, zaman, neden } = k as { durum?: unknown; zaman?: unknown; neden?: unknown };
-  if (durum !== "tamam" && durum !== "alinamadi") return null;
-  return { durum, zaman: typeof zaman === "string" ? zaman : "", ...(typeof neden === "string" ? { neden } : {}) };
+export function ikinciKopyaOku(son: YedekKaydi | null | undefined): IkinciKopya | null {
+  const k = son?.ikinciKopya;
+  if (!k || (k.durum !== "tamam" && k.durum !== "alinamadi")) return null;
+  return { durum: k.durum, zaman: typeof k.zaman === "string" ? k.zaman : "", ...(typeof k.neden === "string" ? { neden: k.neden } : {}) };
 }
 
 const IKINCI_NEDEN: Record<string, string> = {

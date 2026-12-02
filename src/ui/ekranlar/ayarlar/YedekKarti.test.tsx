@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bakimOku, bakimYaz } from "../../../cekirdek/bakim";
 import { kur } from "../../../oturum/sahteKur";
+import type { IkinciKopyaKaydi } from "../../../oturum/yedekTipleri";
 import { yedekSahte, type SahteYedek } from "../../../oturum/sahteYedek";
 import { OturumSaglayici } from "../../kancalar";
 import { yedekUyarisiOku, yedekUyarisiYaz } from "../../app/yedekUyari";
@@ -103,7 +104,7 @@ describe("Ayarlar › Yedekleme: the state is said plainly", () => {
 });
 
 describe("19-UB-15: the second copy on the backup card (only when the feature is on)", () => {
-  const sonIle = (ikinci?: unknown) => ({ gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam" as const, ...(ikinci ? { ikinciKopya: ikinci } : {}) });
+  const sonIle = (ikinci?: IkinciKopyaKaydi) => ({ gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam" as const, ...(ikinci ? { ikinciKopya: ikinci } : {}) });
   it("off: no line about it", async () => {
     const t = await ac(yedekSahte({ saat, durum: { son: sonIle() } }));
     expect(t.kart.queryByText(/İkinci kopya/)).toBeNull();

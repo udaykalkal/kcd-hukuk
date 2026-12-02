@@ -30,13 +30,13 @@ import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { SAHTE_YAPI } from "../cekirdek/yapi";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
-import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
+import type { AnahtarDurumu, AnahtarOzeti, AnahtarSaglik, AnahtarSaglikDurumu, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
 import { hazirla, type Istek } from "../gizlilik";
 import { gizlenecekTutarlar } from "./gizlenecek";
 import type { Kurus } from "../cekirdek/para";
 
-export type { AnahtarDurumu, AnahtarOzeti, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri };
+export type { AnahtarDurumu, AnahtarOzeti, AnahtarSaglik, AnahtarSaglikDurumu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri };
 
 /** What a screen or a service hands over for a model request; the session adds who, when, what to hide and the office instruction. */
 /** How a screen follows a model answer while it is written, and stops it. */
@@ -67,6 +67,8 @@ export interface AnahtarKasasi {
   koy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   /** One key by its id, or (no id) every key of that owner. */
   sil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
+  /** "Anahtarı yenile": the key with this id gets a new secret; id, name, provider and roles stay. */
+  yenile(id: string, anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
   /** The models of every key this person may use, and the effort levels. */
   modeller(): Promise<Sonuc<ModelSecenekleri>>;
   /** One tiny question with a choice: does it work? */
@@ -216,6 +218,7 @@ export interface Oturum {
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
+  anahtarYenile(id: string, anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
   modelSecenekleri(): Promise<Sonuc<ModelSecenekleriOturum>>;
   anahtarDene(secim?: Partial<ModelSecimi>): Promise<Sonuc<{ model: string }>>;
   /** The dropdowns: the choice is kept on this device and used from the next question on. */
@@ -662,6 +665,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),
+    anahtarYenile: async (id, anahtar, kapsam) => (k.anahtarKasasi ? k.anahtarKasasi.yenile(id, anahtar.trim(), kapsam) : red("anahtar_yok")),
     async modelSecenekleri() {
       if (!k.anahtarKasasi) return red("anahtar_yok");
       const s = await k.anahtarKasasi.modeller();

@@ -10,6 +10,7 @@ import { isaretciOku, isaretciSec } from "./isaretci";
 import { sahteModel } from "./sahteModel";
 import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 import { yedekSahte } from "./sahteYedek";
+import type { YedekKaydi } from "../google/yedek";
 import { sahteBelgeler } from "./sahteBelgeler";
 import { sahteTakvimKatmani } from "./sahteTakvimKatmani";
 
@@ -20,6 +21,16 @@ function tarayici(): TarayiciDepo | null {
     return null;
   }
 }
+
+/** The made-up office's keys: one the provider accepted, one it refused, one the relay has not tried yet (values are not real keys). */
+const OFIS_ANAHTARLARI = [
+  { ad: "Ofis NVIDIA", saglayici: "nvidia", anahtar: "sahte-nvidia-anahtar-0001-AB12", saglik: { durum: "calisiyor" as const, zaman: "2026-11-24T08:30:00Z" } },
+  { ad: "Ofis Claude", saglayici: "anthropic", anahtar: "sahte-claude-anahtar-0002-CD34", saglik: { durum: "reddedildi" as const, zaman: "2026-11-24T08:30:00Z" } },
+  { ad: "Ofis OpenAI", saglayici: "openai", anahtar: "sahte-openai-anahtar-0003-EF56", saglik: null },
+];
+
+/** The last backup of the made-up office carries a second-copy state, as the relay writes it when that feature is on. */
+const IKINCI_KOPYALI_YEDEK: YedekKaydi = { gun: "2026-11-23", zaman: "2026-11-23T03:00:00Z", kim: "ayse@example.test", durum: "tamam", ad: "KCD Yedek 2026-11-23.zip", bayt: 48_000, ikinciKopya: { durum: "tamam", ad: "KCD Yedek 2026-11-23.zip", zaman: "2026-11-23T03:02:00Z" } };
 
 const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -84,7 +95,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     ...(secenek.includes("kimlikli") ? { kimlik: async () => DENEME_KISISI.eposta } : {}),
     ...(secenek.includes("vitrin") ? { belgeler: sahteBelgeler() } : {}),
     ...(secenek.includes("model") ? { model: () => sahteModel } : {}),
-    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok") }) } : {}),
+    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true, azami: 8, ofis: OFIS_ANAHTARLARI }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok"), durum: { son: IKINCI_KOPYALI_YEDEK } }) } : {}),
   };
 }
 

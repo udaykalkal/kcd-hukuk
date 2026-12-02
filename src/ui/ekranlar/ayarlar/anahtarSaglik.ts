@@ -1,22 +1,12 @@
 import type { Rol } from "../../../oturum/asistanModeller";
 import { anMetni } from "../../../cekirdek/tarih";
-import type { AnahtarOzeti } from "../../../oturum/oturum";
+import type { AnahtarOzeti, AnahtarSaglik, AnahtarSaglikDurumu } from "../../../oturum/oturum";
 
-export type SaglikDurumu = "calisiyor" | "reddedildi" | "limit_dolu" | "ulasilamadi";
-export interface Saglik {
-  durum: SaglikDurumu;
-  zaman: string;
-}
+export type SaglikDurumu = AnahtarSaglikDurumu;
+export type Saglik = AnahtarSaglik;
 
-const DURUMLAR: readonly SaglikDurumu[] = ["calisiyor", "reddedildi", "limit_dolu", "ulasilamadi"];
-
-/** What the relay last learned about a key (contract C-rol: `saglik`), or null when it never tried or an older relay does not say. */
-export function anahtarSagligi(o: AnahtarOzeti): Saglik | null {
-  const s = (o as AnahtarOzeti & { saglik?: unknown }).saglik;
-  if (typeof s !== "object" || s === null) return null;
-  const { durum, zaman } = s as { durum?: unknown; zaman?: unknown };
-  return DURUMLAR.includes(durum as SaglikDurumu) ? { durum: durum as SaglikDurumu, zaman: typeof zaman === "string" ? zaman : "" } : null;
-}
+/** What the relay last learned about a key (contract C-rol: `saglik`, kept by the page's parser), or null when it never tried or an older relay does not say. */
+export const anahtarSagligi = (o: AnahtarOzeti): Saglik | null => o.saglik ?? null;
 
 const SAGLIK_METNI: Record<SaglikDurumu, { ad: string; ton: "yaprak" | "kiremit" | "tas" }> = {
   calisiyor: { ad: "Çalışıyor", ton: "yaprak" },
