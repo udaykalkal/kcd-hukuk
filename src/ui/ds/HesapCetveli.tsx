@@ -69,8 +69,10 @@ export function adimGorunumu(a: HesapAdimi): AdimGorunumu {
     if (a.formul && kesim >= 0) return { ad: bas.slice(0, kesim).trim(), formul: bas.slice(kesim + 2).trim(), tutar: e[2] };
     if (a.formul) {
       // "Dava değeri 100.000,00 TL × %6,831": the words before the first figure are the step, the rest its formula
-      const m = /^(.*?[^\s=])\s+(?=[−-]?\d|%)(.+)$/.exec(bas);
-      if (m && m[1] && m[2]) return { ad: m[1].replace(/\s*=\s*$/, ""), formul: m[2], tutar: e[2] };
+      const m = /^(.*?)\s+(?=[−-]?\d|%)(.+)$/.exec(bas);
+      const ad = m?.[1]?.replace(/\s*=\s*$/, "");
+      // a cut that leaves an operator at the end of the words ("3 yıl ×") is in the middle of the formula: no cut then
+      if (m && ad && m[2] && !/[×÷+−-]$/.test(ad)) return { ad, formul: m[2], tutar: e[2] };
       return { ad: bas, tutar: e[2] };
     }
     return { ad: bas, tutar: e[2] };

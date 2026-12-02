@@ -49,6 +49,24 @@ describe("HesapCetveli: the one result of every calculator (C-sonuc)", () => {
     expect(ilk.querySelector(".hc-dayanak")?.textContent).toContain("Harçlar Kanunu");
   });
 
+  it("splits a step that reads 'name = formula = amount' at the first figure: the name, the formula under it, the amount in its column", () => {
+    const s = cetvelSonucu("harc");
+    const { container } = render(<HesapCetveli sonuc={s} />);
+    const son = container.querySelectorAll(".hc-tablo .hc-satir:not(.hc-bas)")[3] as HTMLElement;
+    expect(son.querySelector(".hc-adim")?.textContent).toBe("Tamamlanacak karar ve ilam harcı");
+    expect(son.querySelector(".hc-formul")?.textContent).toBe("6.831,00 TL - 100.000,00 TL");
+    expect(son.querySelector(".hc-tutar")?.textContent).toBe("0,00 TL");
+  });
+
+  it("never cuts a formula in the middle: '3 yıl × …' stays one line with its amount", () => {
+    const k = cetvelSonucu("kidem");
+    const { container } = render(<HesapCetveli sonuc={k} />);
+    const satir = [...container.querySelectorAll(".hc-tablo .hc-satir:not(.hc-bas)")].find((r) => r.querySelector(".hc-adim")?.textContent?.startsWith("3 yıl")) as HTMLElement;
+    expect(satir.querySelector(".hc-adim")?.textContent).toMatch(/^3 yıl × 64\.948,77 TL/);
+    expect(satir.querySelector(".hc-formul")).toBeNull();
+    expect(satir.querySelector(".hc-tutar")?.textContent).toBe("195.913,96 TL");
+  });
+
   it("a step without an amount stays calm: an empty cell, no dash, no zero", () => {
     const s = cetvelSonucu("kidem");
     const { container } = render(<HesapCetveli sonuc={s} />);

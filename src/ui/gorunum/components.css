@@ -542,6 +542,10 @@ p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-o
   .hc-tablo .hc-dayanak:empty { display: none; }
 }
 @media (max-width: 599px) {
+  /* the compare box: each figure's name on its own line, the three values under A · B · Fark */
+  .hc-karsi .hc-satir { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s-1); }
+  .hc-karsi .hc-bas > :first-child { display: none; }
+  .hc-karsi .hc-karsi-ad { grid-column: 1 / -1; }
   /* a quiet line with the main figure while the result itself is out of view; the tab bar is 76 px */
   .hc-yapiskan { display: block; position: fixed; left: var(--page-x); right: var(--page-x); bottom: calc(76px + var(--s-2)); z-index: 40; padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); background: var(--bar-glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--lift); text-align: center; font-weight: var(--w-600); font-variant-numeric: tabular-nums; pointer-events: none; }
 }
