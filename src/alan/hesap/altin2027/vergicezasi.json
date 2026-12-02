@@ -1,0 +1,67 @@
+{
+  "id": "vergicezasi",
+  "girdi": {
+    "vergi": "100.000,00",
+    "ceza": "100.000,00",
+    "tebligat": "2025-06-10"
+  },
+  "ham": {
+    "vergi": "100.000,00",
+    "ceza": "100.000,00",
+    "tebligat": "2025-06-10",
+    "vade": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Vergi cezasında indirim",
+      "buyuk": "50.000,00 TL",
+      "alt": "Ödenecek ceza 50.000,00 TL · vergi ve ceza 150.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Kesilen ceza",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "İndirim",
+          "deger": "50.000,00 TL"
+        },
+        {
+          "ad": "Ödenecek ceza",
+          "deger": "50.000,00 TL"
+        },
+        {
+          "ad": "Vergi ve ceza toplamı",
+          "deger": "150.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "İhbarname tebliği 10.06.2025; ödeme isteği tebliğden itibaren otuz gün içinde vergi dairesine bildirilir → son gün 10.07.2025",
+        "kural": "VUK m.376/1"
+      },
+      {
+        "ne": "Kesilen ceza 100.000,00 TL; yarısı 50.000,00 TL indirilir → ödenecek ceza 50.000,00 TL",
+        "kural": "VUK m.376/1"
+      },
+      {
+        "ne": "Ödenecek: vergi 100.000,00 TL + ceza 50.000,00 TL = 150.000,00 TL (gecikme faizi hariç)",
+        "kural": "VUK m.376"
+      }
+    ],
+    "dayanak": [
+      "213 sayılı VUK m.376 (cezalarda indirim)"
+    ],
+    "uyarilar": [
+      "Ödeneceği bildirilen vergi ve ceza süresinde ödenmez ya da dava açılırsa indirimden yararlanılamaz.",
+      "Yasa metni vergi ziyaı, usulsüzlük ve özel usulsüzlük cezalarını kapsar; kaçakçılık cezalarında ve uzlaşma ile pişmanlık hâllerinde farklı kurallar vardır.",
+      "Gecikme faizi hesaba katılmamıştır; ayrıca hesaplanır."
+    ],
+    "deger": {
+      "indirim": 5000000,
+      "odenecekCeza": 5000000,
+      "toplam": 15000000
+    }
+  }
+}

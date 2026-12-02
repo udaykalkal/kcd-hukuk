@@ -1,0 +1,55 @@
+{
+  "id": "haftatatili",
+  "girdi": {
+    "aylik": "100.000,00",
+    "gun": "3",
+    "zam": "50"
+  },
+  "ham": {
+    "aylik": "100.000,00",
+    "gun": "3",
+    "zam": "50"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Hafta tatili ücreti",
+      "buyuk": "15.000,00 TL",
+      "alt": "3 gün · brüt",
+      "kalemler": [
+        {
+          "ad": "Günlük ücret",
+          "deger": "3.333,33 TL"
+        },
+        {
+          "ad": "Brüt tutar",
+          "deger": "15.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Günlük ücret 100.000,00 TL ÷ 30 = 3.333,33 TL",
+        "kural": "4857 m.32"
+      },
+      {
+        "ne": "3 gün × 1,5 × 3.333,33 TL = 15.000,00 TL",
+        "kural": "4857 m.46, 63"
+      },
+      {
+        "ne": "Hafta tatili ücreti aylık ücrete dahil olduğundan çalışılan gün için günlük ücret zamlı ödenir."
+      }
+    ],
+    "dayanak": [
+      "4857 sayılı İş Kanunu m.46, m.63"
+    ],
+    "uyarilar": [
+      "Çalışılan günlerin sayısı puantaj, bordro ve tanıkla ispatlanır; bordroda ödenen tutarlar ayrıca düşülür.",
+      "Aynı 7,5 saat hem fazla mesai hem hafta tatili ücreti olarak iki kez hesaplanamaz (Yargıtay 9. HD 2025/10180 E., 2026/1424 K.). Aynı saatleri iki kalemde birden istemediğinizi kontrol edin."
+    ],
+    "deger": {
+      "gunluk": 333333,
+      "brut": 1500000
+    }
+  }
+}

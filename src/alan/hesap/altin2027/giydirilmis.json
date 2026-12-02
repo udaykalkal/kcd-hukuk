@@ -1,0 +1,51 @@
+{
+  "id": "giydirilmis",
+  "girdi": {
+    "ciplak": "100.000,00"
+  },
+  "ham": {
+    "ciplak": "100.000,00",
+    "yol": "",
+    "yemek": "",
+    "prim": "",
+    "yillik": "",
+    "diger": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Giydirilmiş brüt ücret",
+      "buyuk": "100.000,00 TL",
+      "alt": "Günlük 3.333,33 TL",
+      "kalemler": [
+        {
+          "ad": "Çıplak ücret",
+          "deger": "100.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Çıplak ücret: 100.000,00 TL"
+      },
+      {
+        "ne": "Giydirilmiş aylık brüt ücret: 100.000,00 TL",
+        "kural": "4857 m.32; Yargıtay uygulaması"
+      },
+      {
+        "ne": "Günlük ücret (aylık ÷ 30): 3.333,33 TL",
+        "kural": "1475 m.14"
+      }
+    ],
+    "dayanak": [
+      "Kıdem ve ihbar tazminatı giydirilmiş (çıplak ücret ve para ile ölçülebilen düzenli ödemeler dahil) brüt ücretle hesaplanır (1475 m.14, 4857 m.17)."
+    ],
+    "uyarilar": [
+      "Hakkın ücret sayılıp sayılmadığı ve ödemenin düzenli olup olmadığı dosyadaki belgelere göre değerlendirilir."
+    ],
+    "deger": {
+      "aylik": 10000000,
+      "gunluk": 333333
+    }
+  }
+}

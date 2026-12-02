@@ -1,0 +1,63 @@
+{
+  "id": "kiraartisi",
+  "girdi": {
+    "mevcut": "100.000,00",
+    "yenileme": "2026-03-20",
+    "kiraTuru": "sec"
+  },
+  "ham": {
+    "mevcut": "100.000,00",
+    "yenileme": "2026-03-20",
+    "tufe": "33,5",
+    "sozlesme": "",
+    "kiraTuru": "sec"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Yeni kira bedeli",
+      "buyuk": "133.500,00 TL",
+      "alt": "Artış %33,5 · 33.500,00 TL",
+      "kalemler": [
+        {
+          "ad": "Mevcut kira",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Artış",
+          "deger": "33.500,00 TL"
+        },
+        {
+          "ad": "Yeni kira",
+          "deger": "133.500,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Yenileme tarihi 20.03.2026; önceki kira yılının TÜFE on iki aylık ortalamalara göre değişimi %33,5",
+        "kural": "TBK m.344/1"
+      },
+      {
+        "ne": "Artış 100.000,00 TL × %33,5 = 33.500,00 TL"
+      },
+      {
+        "ne": "Yeni kira 100.000,00 TL + 33.500,00 TL = 133.500,00 TL"
+      }
+    ],
+    "dayanak": [
+      "6098 sayılı TBK m.344 (kira bedelinin belirlenmesi)",
+      "TÜFE on iki aylık ortalama değişimi tablosu"
+    ],
+    "uyarilar": [
+      "Hâkim hakkaniyete göre daha düşük bir artış belirleyebilir (TBK m.344/2).",
+      "Yabancı para ile kararlaştırılan kira beş yıl geçmedikçe değiştirilemez (TBK m.344/4)."
+    ],
+    "deger": {
+      "mevcut": 10000000,
+      "artis": 3350000,
+      "yeni": 13350000,
+      "oran": 33500
+    }
+  }
+}

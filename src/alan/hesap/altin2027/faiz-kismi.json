@@ -1,0 +1,58 @@
+{
+  "id": "faiz-kismi",
+  "girdi": {
+    "alanlar": {
+      "ana": "100.000,00",
+      "masraf": "100.000,00",
+      "baslangic": "2023-03-15",
+      "bitis": "2026-03-20",
+      "tur": "yasal",
+      "oran": "20"
+    },
+    "listeler": {
+      "odemeler": [
+        [
+          "2024-06-01",
+          "10.000,00"
+        ]
+      ]
+    }
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "259.189,04 TL",
+      "alt": "Hesap gününde toplam borç · kalan anapara 100.000,00 TL",
+      "ikinci": "69.189,04 TL",
+      "ikinciAlt": "İşlemiş faiz",
+      "satirlar": [
+        {
+          "metin": "Anapara 100.000,00 TL, masraf 100.000,00 TL; faiz 15.03.2023 günü başlar",
+          "kural": "Girilen bilgiler"
+        },
+        {
+          "metin": "15.03.2023 - 01.06.2024: 444 gün, kalan anapara 100.000,00 TL üzerinden 25.989,04 TL faiz",
+          "kural": "Yasal faiz · 78 gün %9 + 366 gün %24"
+        },
+        {
+          "metin": "01.06.2024 ödeme 10.000,00 TL: masrafa 10.000,00 TL, faize 0,00 TL, anaparaya 0,00 TL. Kalan: anapara 100.000,00 TL, faiz 25.989,04 TL",
+          "kural": "TBK 100 · önce masraf, sonra faiz, sonra anapara"
+        },
+        {
+          "metin": "01.06.2024 - 20.03.2026: 657 gün, kalan anapara 100.000,00 TL üzerinden 43.200,00 TL faiz",
+          "kural": "Yasal faiz · 214 gün %24 + 443 gün %24"
+        },
+        {
+          "metin": "20.03.2026 itibarıyla borç: anapara 100.000,00 TL + faiz 69.189,04 TL + masraf 90.000,00 TL = 259.189,04 TL",
+          "kural": "Toplam"
+        }
+      ],
+      "dayanak": [
+        "Yasal faiz · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Faiz yasal faiz ile, 365 gün üzerinden basit faiz olarak hesaplandı; işlemiş faize faiz işletilmez (TBK 121)."
+      ]
+    }
+  }
+}

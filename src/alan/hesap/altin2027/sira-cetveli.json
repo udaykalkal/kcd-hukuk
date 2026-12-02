@@ -1,0 +1,54 @@
+{
+  "id": "sira-cetveli",
+  "girdi": {
+    "alanlar": {
+      "dagitilacak": "100.000,00",
+      "masraf": "100.000,00"
+    },
+    "listeler": {
+      "alacaklilar": [
+        [
+          "Banka",
+          "1",
+          "60.000,00"
+        ],
+        [
+          "Vergi dairesi",
+          "2",
+          "30.000,00"
+        ]
+      ]
+    }
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "0,00 TL",
+      "alt": "Alacaklılara paylaştırılan",
+      "satirlar": [
+        {
+          "metin": "Dağıtılacak 100.000,00 TL; paraya çevirme ve paylaştırma masrafı 100.000,00 TL önce düşülür; paylaştırılacak 0,00 TL",
+          "kural": "İİK 206 · masraflar önce"
+        },
+        {
+          "metin": "1. sıra: toplam alacak 60.000,00 TL, eldeki 0,00 TL yetmiyor; alacakları oranında paylaşılır",
+          "kural": "İİK 206 · aynı sıradakiler alacakları oranında"
+        },
+        {
+          "metin": "2. sıra: toplam alacak 30.000,00 TL, eldeki 0,00 TL yetmiyor; alacakları oranında paylaşılır",
+          "kural": "İİK 206 · aynı sıradakiler alacakları oranında"
+        },
+        {
+          "metin": "Banka (1. sıra): alacak 60.000,00 TL, alacağı 0,00 TL, açıkta 60.000,00 TL",
+          "kural": "Cetvel"
+        },
+        {
+          "metin": "Vergi dairesi (2. sıra): alacak 30.000,00 TL, alacağı 0,00 TL, açıkta 30.000,00 TL",
+          "kural": "Cetvel"
+        }
+      ],
+      "dayanak": [],
+      "uyarilar": []
+    }
+  }
+}

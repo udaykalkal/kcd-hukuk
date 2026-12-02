@@ -1,0 +1,76 @@
+{
+  "id": "serbestmeslek",
+  "girdi": {
+    "yon": "brut",
+    "tutar": "100.000,00",
+    "kdvVar": "evet"
+  },
+  "ham": {
+    "yon": "brut",
+    "tutar": "100.000,00",
+    "kdvVar": "evet",
+    "tevkifat": "",
+    "stopaj": "30,1",
+    "kdv": "30,1"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Serbest meslek makbuzu",
+      "buyuk": "100.000,00 TL",
+      "alt": "Müvekkilin ödeyeceği tutar",
+      "kalemler": [
+        {
+          "ad": "Brüt ücret",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Stopaj",
+          "deger": "30.100,00 TL"
+        },
+        {
+          "ad": "Stopaj sonrası net",
+          "deger": "69.900,00 TL"
+        },
+        {
+          "ad": "KDV",
+          "deger": "30.100,00 TL"
+        },
+        {
+          "ad": "Makbuz toplamı",
+          "deger": "130.100,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Stopaj: 100.000,00 TL × %30,1 = 30.100,00 TL (KDV hariç brüt üzerinden)",
+        "kural": "193 sayılı GVK m.94/2-b"
+      },
+      {
+        "ne": "KDV: 100.000,00 TL × %30,1 = 30.100,00 TL",
+        "kural": "3065 sayılı KDV Kanunu m.28"
+      },
+      {
+        "ne": "Müvekkilin ödeyeceği: 100.000,00 TL + 30.100,00 TL − 30.100,00 TL = 100.000,00 TL"
+      }
+    ],
+    "dayanak": [
+      "193 sayılı GVK m.94/2-b (serbest meslek kazançlarında stopaj)",
+      "3065 sayılı KDV Kanunu m.28",
+      "Stopaj oranları ve KDV oranları tabloları"
+    ],
+    "uyarilar": [
+      "Stopajı yalnız stopaj yapmak zorunda olan ödeyiciler keser; ödeyici bu kapsamda değilse stopaj sıfır alınmalıdır."
+    ],
+    "deger": {
+      "brut": 10000000,
+      "stopaj": 3010000,
+      "kdv": 3010000,
+      "tevkif": 0,
+      "makbuz": 13010000,
+      "odenecek": 10000000,
+      "net": 6990000
+    }
+  }
+}

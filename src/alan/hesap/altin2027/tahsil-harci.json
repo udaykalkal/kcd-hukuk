@@ -1,0 +1,40 @@
+{
+  "id": "tahsil-harci",
+  "girdi": {
+    "alanlar": {
+      "tutar": "100.000,00",
+      "evre": "once"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "6.476,50 TL",
+      "alt": "Haciz öncesi tahsil harcı",
+      "ikinci": "93.523,50 TL",
+      "ikinciAlt": "Alacağa giden tutar",
+      "satirlar": [
+        {
+          "metin": "Tahsil harcı oranı %6,925",
+          "kural": "492 s. Harçlar Kanunu · \"Tahsil harcı · haciz öncesi\""
+        },
+        {
+          "metin": "Ödenen 100.000,00 TL içinde alacağa 93.523,50 TL = 100.000,00 TL / (1 + %6,925)",
+          "kural": "Harç ödenen tutarın içindedir"
+        },
+        {
+          "metin": "Tahsil harcı 6.476,50 TL",
+          "kural": "492 s. Harçlar Kanunu · haciz öncesi"
+        }
+      ],
+      "dayanak": [
+        "İcra harçları · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Harç, ödenen tutarın içinden ayrılacak biçimde hesaplandı; icra dairesinin dökümüyle karşılaştırın.",
+        "Cezaevi harcı (2548 s. Kanun m. 1) alacaklıdan kesilir, borçluya yüklenmez; bu tutara eklenmedi."
+      ]
+    }
+  }
+}

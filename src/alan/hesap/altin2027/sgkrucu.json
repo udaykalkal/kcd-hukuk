@@ -1,0 +1,50 @@
+{
+  "id": "sgkrucu",
+  "girdi": {
+    "yol": "isveren",
+    "psd": "400.000,00",
+    "zarar": "500.000,00",
+    "odeme": "10.000,00",
+    "kusur": "20"
+  },
+  "ham": {
+    "yol": "isveren",
+    "psd": "400.000,00",
+    "zarar": "500.000,00",
+    "odeme": "10.000,00",
+    "kusur": "20",
+    "hukum": "",
+    "tahsil": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "SGK rücu",
+      "buyuk": "82.000,00 TL",
+      "alt": "Kalan rücu anaparası"
+    },
+    "satirlar": [
+      {
+        "ne": "PSD ve gerçek zarardan düşük olanı × %20 = 80.000,00 TL"
+      },
+      {
+        "ne": "Diğer ödemeler 10.000,00 TL × %20 = 2.000,00 TL"
+      },
+      {
+        "ne": "82.000,00 TL − 0,00 TL = 82.000,00 TL"
+      }
+    ],
+    "dayanak": [
+      "5510 sayılı Kanun m.21/1, m.21/4",
+      "Dosyadaki kusur raporu, SGK ödeme cetveli ve varsa ilam"
+    ],
+    "uyarilar": [
+      "Faiz ve giderler ayrı hesaplanır. Birlikte sorumluluk ve m.23 gibi özel rejimlerde dosyada belirlenmiş anaparayı kullanın."
+    ],
+    "deger": {
+      "borc": 8200000,
+      "tahsil": 0,
+      "kalan": 8200000
+    }
+  }
+}

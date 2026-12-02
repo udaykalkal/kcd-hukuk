@@ -168,15 +168,39 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
 /** One proposal's identity: a newer day or another value is a different proposal, so a set-aside one comes back then. */
 export const oneriAnahtari = (o: OranOnerisi): string => `${o.tablo}|${o.a}|${o.b}` + (o.alan ? "|"+o.alan+"|"+o.kaynak : "") + (o.bitis ? "|" + o.bitis + "|" + o.kaynak + "|" + o.alinti : "");
 
-/** Compare against the latest relay snapshot before applying the figure a lawyer saw. */
-export async function oneriDogrula(getir: Getir, satir: OneriSatiri) {
-  const durum = await iste(getir, "durum?kesin=1", "GET");
-  if (!durum) return { durum, uyari: "Hesaplar sayfasında güncellemeleri yeniden kontrol edin." };
+const DEGISTI = "Öneri değişti veya kaynağı doğrulanamadı. Güncel kaydı inceleyin.";
+
+/** The check of one proposal against a relay snapshot already read: "" when it still stands. */
+function oneriDurumdanDogrula(durum: NonNullable<Awaited<ReturnType<typeof iste>>>, satir: OneriSatiri): string {
   const varMi = durum.oneriler.some(o => oneriAnahtari(o) === satir.anahtar && o.kaynak === satir.girdi.kaynak) ||
     (satir.girdi.tablo === "asgari-ucret" && durum.oneriler.some(o => oneriAnahtari(o) === satir.anahtar));
   const hata = satir.girdi.tablo === "asgari-ucret" ? durum.asgariHata :
     satir.girdi.kaynak.startsWith("GİB · ") ? durum.yayinlar?.find(y => y.tablo === "gib-tarife-" + satir.girdi.a.slice(0,4))?.hata !== false : durum.hata;
-  return { durum, uyari: varMi && !hata && !durum.eksikKaynaklar?.includes(satir.girdi.tablo) ? "" : "Öneri değişti veya kaynağı doğrulanamadı. Güncel kaydı inceleyin." };
+  return varMi && !hata && !durum.eksikKaynaklar?.includes(satir.girdi.tablo) ? "" : DEGISTI;
+}
+
+/** Compare against the latest relay snapshot before applying the figure a lawyer saw. */
+export async function oneriDogrula(getir: Getir, satir: OneriSatiri) {
+  const durum = await iste(getir, "durum?kesin=1", "GET");
+  if (!durum) return { durum, uyari: "Hesaplar sayfasında güncellemeleri yeniden kontrol edin." };
+  return { durum, uyari: oneriDurumdanDogrula(durum, satir) };
+}
+
+/**
+ * Many proposals against ONE read of the relay's current snapshot (20-K-13, rule 5a): the ones that still stand, and the ones
+ * that wait with the reason. The bulk command `resmiOneriTopluOnayla` then runs only with the first group.
+ */
+export async function oneriTopluDogrula(getir: Getir, satirlar: readonly OneriSatiri[]): Promise<{ durum: Awaited<ReturnType<typeof iste>>; gecerli: OneriSatiri[]; bekleyen: { satir: OneriSatiri; neden: string }[] }> {
+  const durum = await iste(getir, "durum?kesin=1", "GET");
+  if (!durum) return { durum, gecerli: [], bekleyen: satirlar.map((satir) => ({ satir, neden: "Hesaplar sayfasında güncellemeleri yeniden kontrol edin." })) };
+  const gecerli: OneriSatiri[] = [];
+  const bekleyen: { satir: OneriSatiri; neden: string }[] = [];
+  for (const satir of satirlar) {
+    const neden = oneriDurumdanDogrula(durum, satir);
+    if (neden) bekleyen.push({ satir, neden });
+    else gecerli.push(satir);
+  }
+  return { durum, gecerli, bekleyen };
 }
 
 const YOKSAY = "kcd.oran.yoksay";

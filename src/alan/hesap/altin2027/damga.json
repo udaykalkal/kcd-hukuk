@@ -1,0 +1,31 @@
+{
+  "id": "damga",
+  "girdi": {
+    "alanlar": {
+      "tur": "sozlesme",
+      "tutar": "100.000,00"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "1.522,00 TL",
+      "alt": "Sözleşme damga vergisi",
+      "satirlar": [
+        {
+          "metin": "100.000,00 TL × %1,522 = 1.522,00 TL",
+          "kural": "488 s. Damga Vergisi Kanunu (1) sayılı tablo · \"Sözleşme oranı\""
+        },
+        {
+          "metin": "Azami tutar 150.001,00 TL; aşılmıyor",
+          "kural": "\"Sözleşme azami tutarı\""
+        }
+      ],
+      "dayanak": [
+        "Damga vergisi · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": []
+    }
+  }
+}

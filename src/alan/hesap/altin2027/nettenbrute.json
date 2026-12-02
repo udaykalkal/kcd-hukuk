@@ -1,0 +1,32 @@
+{
+  "id": "nettenbrute",
+  "girdi": {
+    "net": "100.000,00",
+    "ilkAy": "1",
+    "istisna": "evet"
+  },
+  "ham": {
+    "net": "100.000,00",
+    "ilkAy": "1",
+    "onceki": "",
+    "istisna": "evet",
+    "s1": "237.001,00",
+    "s2": "495.001,00",
+    "s3": "1.200.001,00",
+    "s4": "6.450.001,00",
+    "o1": "22,6",
+    "o2": "30,1",
+    "o3": "40,6",
+    "o4": "52,6",
+    "o5": "60,1",
+    "sgk": "21,1",
+    "issizlik": "1,6",
+    "damga": "1,239",
+    "tavan": "292.501,00",
+    "asgari": ""
+  },
+  "sonuc": {
+    "ok": false,
+    "metin": "Seçilen bordro yılı için tüm aylarda geçerli onaylı brüt tutar gerekli."
+  }
+}

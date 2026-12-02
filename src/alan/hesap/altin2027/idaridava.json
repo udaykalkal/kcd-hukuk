@@ -1,0 +1,62 @@
+{
+  "id": "idaridava",
+  "girdi": {
+    "tur": "idare",
+    "tebligat": "2025-06-10"
+  },
+  "ham": {
+    "tur": "idare",
+    "tebligat": "2025-06-10",
+    "uets": "hayir"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Dava açma süresi",
+      "buyuk": "08.09.2025",
+      "alt": "İdare mahkemesi: 60 gün · güvenli gün 08.08.2025",
+      "kalemler": [
+        {
+          "ad": "Son gün",
+          "deger": "08.09.2025"
+        },
+        {
+          "ad": "Güvenli gün",
+          "deger": "08.08.2025"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Tebliğ 10.06.2025",
+        "kural": "İYUK m.7"
+      },
+      {
+        "ne": "60 gün, tebliği izleyen günden işler (HMK m. 92) → 09.08.2025",
+        "kural": "İYUK m.7"
+      },
+      {
+        "ne": "Hafta sonu veya tatil → 11.08.2025",
+        "kural": "İYUK m.7"
+      },
+      {
+        "ne": "Adli tatil uzatması → 08.09.2025",
+        "kural": "İYUK m.7"
+      },
+      {
+        "ne": "Güvenli gün → 08.08.2025",
+        "kural": "İYUK m.7"
+      }
+    ],
+    "dayanak": [
+      "2577 sayılı İYUK m.7 (dava açma süresi 60 gün), m.8"
+    ],
+    "uyarilar": [
+      "Süre adli tatilde bitiyor: 08.09.2025 gününe uzadı.",
+      "Tek idare / vergi mahkemesi olan yerlerde adli tatil uygulanmayabilir; güvenli günü esas alın.",
+      "Onay bekliyor: bu kural henüz bir avukat tarafından onaylanmadı.",
+      "KANUNİ SON GÜN (08.09.2025) GEÇMİŞ: tarihi belgeden kontrol edin."
+    ],
+    "deger": {}
+  }
+}

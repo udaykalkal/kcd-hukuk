@@ -1,0 +1,55 @@
+{
+  "id": "adliparacezasi",
+  "girdi": {
+    "islem": "hesapla",
+    "miktar": "100,00",
+    "gun": "100"
+  },
+  "ham": {
+    "islem": "hesapla",
+    "gun": "100",
+    "miktar": "100,00",
+    "hapis": "",
+    "odenen": "",
+    "taksit": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Adli para cezası",
+      "buyuk": "10.000,00 TL",
+      "alt": "100 gün × 100,00 TL",
+      "kalemler": [
+        {
+          "ad": "Gün sayısı",
+          "deger": "100 gün"
+        },
+        {
+          "ad": "Bir gün karşılığı",
+          "deger": "100,00 TL"
+        },
+        {
+          "ad": "Adli para cezası",
+          "deger": "10.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "100 gün × 100,00 TL = 10.000,00 TL",
+        "kural": "TCK m.52/1"
+      }
+    ],
+    "dayanak": [
+      "TCK m.52"
+    ],
+    "uyarilar": [
+      "Karar yazısında tam gün sayısı ile bir gün karşılığı miktar ayrı ayrı gösterilir (TCK m.52/3)."
+    ],
+    "deger": {
+      "toplam": 1000000,
+      "gun": 100,
+      "miktar": 10000
+    }
+  }
+}

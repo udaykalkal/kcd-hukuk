@@ -1,0 +1,45 @@
+{
+  "id": "harc",
+  "girdi": {
+    "alanlar": {
+      "tur": "karar",
+      "mahkeme": "sulh",
+      "deger": "100.000,00",
+      "yatan": "100.000,00"
+    },
+    "listeler": {}
+  },
+  "sonuc": {
+    "ok": true,
+    "cikti": {
+      "buyuk": "10.347,00 TL",
+      "alt": "Karar ve ilam harcının tamamı",
+      "ikinci": "0,00 TL",
+      "ikinciAlt": "Yatan peşin harç düşüldükten sonra ödenecek",
+      "satirlar": [
+        {
+          "metin": "Dava değeri 100.000,00 TL × %10,347 = 10.347,00 TL",
+          "kural": "492 s. Harçlar Kanunu · \"Karar ve ilam harcı oranı\""
+        },
+        {
+          "metin": "Maktu karar ve ilam harcı 1.099,00 TL; nispi harç ondan az olamaz, 10.347,00 TL alınır",
+          "kural": "492 s. Harçlar Kanunu · \"Maktu karar ve ilam harcı\""
+        },
+        {
+          "metin": "Önceden yatan peşin harç 100.000,00 TL",
+          "kural": "492 s. Harçlar Kanunu 28/1-a"
+        },
+        {
+          "metin": "Tamamlanacak karar ve ilam harcı = 10.347,00 TL - 100.000,00 TL = 0,00 TL",
+          "kural": "492 s. Harçlar Kanunu · karar ve ilam harcı"
+        }
+      ],
+      "dayanak": [
+        "Harçlar tarifesi · güncel olarak işaretli 01.11.2026"
+      ],
+      "uyarilar": [
+        "Yatan harç hesaplanandan 89.653,00 TL fazla; fazlası iade istenebilir."
+      ]
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "id": "infaztarihleri",
+  "girdi": {
+    "tur": "sureli",
+    "baslangic": "2023-03-15",
+    "grup": "genel",
+    "ds": "1",
+    "ceza": "5 yıl"
+  },
+  "ham": {
+    "tur": "sureli",
+    "ceza": "5 yıl",
+    "baslangic": "2023-03-15",
+    "mahsup": "",
+    "grup": "genel",
+    "sucTarihi": "",
+    "ds": "1"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "İnfaz tarihleri",
+      "buyuk": "13.09.2025",
+      "alt": "Koşullu salıverilme tarihi",
+      "kalemler": [
+        {
+          "ad": "Hesap başlangıcı",
+          "deger": "15.03.2023"
+        },
+        {
+          "ad": "Denetimli serbestlik (en erken)",
+          "deger": "13.09.2024"
+        },
+        {
+          "ad": "Koşullu salıverilme",
+          "deger": "13.09.2025"
+        },
+        {
+          "ad": "Hak ederek tahliye",
+          "deger": "15.03.2028"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Hesap başlangıcı: 15.03.2023",
+        "kural": "TCK m.63"
+      },
+      {
+        "ne": "Ceza 5 yıl = 1825 gün (yıl 365, ay 30 gün)",
+        "kural": "müddetname usulü"
+      },
+      {
+        "ne": "Genel hüküm: cezanın yarısı: 1825 × 1/2 = 912 gün (günün artanı atılır)",
+        "kural": "5275 m.107/2"
+      },
+      {
+        "ne": "Koşullu salıverilme tarihi: 13.09.2025",
+        "kural": "5275 m.107"
+      },
+      {
+        "ne": "Denetimli serbestlik, koşullu salıverilmeden 1 yıl önce: 13.09.2024",
+        "kural": "5275 m.105/A"
+      },
+      {
+        "ne": "Hak ederek tahliye tarihi: 15.03.2028",
+        "kural": "müddetname"
+      }
+    ],
+    "dayanak": [
+      "5275 sayılı Kanun m.105/A, 107, 108",
+      "TCK m.63 (mahsup)"
+    ],
+    "uyarilar": [
+      "Suç tarihi girilmedi; 4 Haziran 2025 ve sonrası suçlarda koşullu salıverilme süresinin onda birinin kurumda geçmesi şartı aranır.",
+      "Koşullu salıverilme iyi hâl şartına ve infaz hâkimi kararına, denetimli serbestlik ayrıca açık kurum, talep ve değerlendirme raporuna bağlıdır.",
+      "Hesap tahminidir; kesin tarihler Cumhuriyet başsavcılığının düzenleyeceği müddetnameye göre belirlenir.",
+      "Birden fazla hüküm toplamında üst sınırlar (m.107/3), çocuk ve kadın hükümlülere özgü gün hesapları, covid ve geçici madde hükümleri bu hesaba katılmadı."
+    ],
+    "deger": {
+      "kosulluGun": 912,
+      "hesapBas": 19431,
+      "kosullu": 20344,
+      "ds": 19979,
+      "hak": 21258
+    }
+  }
+}

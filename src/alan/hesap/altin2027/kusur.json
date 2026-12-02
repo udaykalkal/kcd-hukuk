@@ -1,0 +1,57 @@
+{
+  "id": "kusur",
+  "girdi": {
+    "zarar": "100.000,00",
+    "zararGoren": "20"
+  },
+  "ham": {
+    "zarar": "100.000,00",
+    "zararGoren": "20",
+    "k1": "",
+    "k2": "",
+    "odenen": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Kusura göre tazminat",
+      "buyuk": "80.000,00 TL",
+      "alt": "Kusur indirimi 20.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Zarar",
+          "deger": "100.000,00 TL"
+        },
+        {
+          "ad": "Kusur indirimi",
+          "deger": "20.000,00 TL"
+        },
+        {
+          "ad": "Talep edilebilecek",
+          "deger": "80.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Zarar 100.000,00 TL; zarar görenin kusuru %20 → kusur indirimi 20.000,00 TL",
+        "kural": "TBK m.52/1"
+      },
+      {
+        "ne": "Talep edilebilecek tutar 100.000,00 TL − 20.000,00 TL = 80.000,00 TL"
+      }
+    ],
+    "dayanak": [
+      "6098 sayılı TBK m.52 (zarar görenin kusuru), m.61–62 (birden çok sorumlu)"
+    ],
+    "uyarilar": [
+      "Kusurlu tarafların zarar görene karşı müteselsil sorumluluğu iç ilişkideki payları değiştirmez (TBK m.61); rücu hesabı ayrıca yapılır.",
+      "Kusur oranları trafik kazası tespit tutanağı, kusur bilirkişi raporu ya da mahkeme kararına göre girilir."
+    ],
+    "deger": {
+      "indirim": 2000000,
+      "talep": 8000000,
+      "kalan": 8000000
+    }
+  }
+}

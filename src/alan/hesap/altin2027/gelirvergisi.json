@@ -1,0 +1,81 @@
+{
+  "id": "gelirvergisi",
+  "girdi": {
+    "yil": "2026",
+    "matrah": "1.000.000,00",
+    "gelirTuru": "ucret-disi"
+  },
+  "ham": {
+    "yil": "2026",
+    "matrah": "1.000.000,00",
+    "gelirTuru": "ucret-disi",
+    "s1": "158.000,00",
+    "s2": "330.000,00",
+    "s3": "1.200.000,00",
+    "s4": "4.300.000,00",
+    "o1": "15",
+    "o2": "20",
+    "o3": "27",
+    "o4": "35",
+    "o5": "40",
+    "us1": "158.000,00",
+    "us2": "330.000,00",
+    "us3": "800.000,00",
+    "us4": "4.300.000,00",
+    "uo1": "15",
+    "uo2": "20",
+    "uo3": "27",
+    "uo4": "35",
+    "uo5": "40"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "2026 yılı gelir vergisi",
+      "buyuk": "239.000,00 TL",
+      "alt": "Son dilim %27",
+      "kalemler": [
+        {
+          "ad": "Gelir vergisi matrahı",
+          "deger": "1.000.000,00 TL"
+        },
+        {
+          "ad": "Hesaplanan vergi",
+          "deger": "239.000,00 TL"
+        },
+        {
+          "ad": "Matrahtan kalan",
+          "deger": "761.000,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "1. dilim: 158.000,00 TL × %15 = 23.700,00 TL",
+        "kural": "193 sayılı GVK m.103"
+      },
+      {
+        "ne": "2. dilim: 172.000,00 TL × %20 = 34.400,00 TL",
+        "kural": "193 sayılı GVK m.103"
+      },
+      {
+        "ne": "3. dilim: 670.000,00 TL × %27 = 180.900,00 TL",
+        "kural": "193 sayılı GVK m.103"
+      }
+    ],
+    "dayanak": [
+      "193 sayılı GVK m.103 (tarife)",
+      "Gelir vergisi tarifesi tablosu"
+    ],
+    "uyarilar": [
+      "Tarife, Resmî tablolar'da yazılı olandır; 2026 yılının tarifesi olup olmadığını kontrol edin.",
+      "Matrah, indirim ve istisnalar düşüldükten sonraki tutardır; kümülatif (aylık) hesap için bordro hesabını kullanın.",
+      "Bu hesap ÜCRET DIŞI tarifeyle yapıldı (serbest meslek, kira, değer artışı; GVK m.103). Ücret geliri için üçüncü dilim üst sınırı daha yüksek olan ücret tarifesini seçin."
+    ],
+    "deger": {
+      "vergi": 23900000,
+      "matrah": 100000000,
+      "kalan": 76100000
+    }
+  }
+}

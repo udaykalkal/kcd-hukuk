@@ -1,0 +1,60 @@
+{
+  "id": "cezazamanasimi",
+  "girdi": {
+    "baslangic": "2023-03-15",
+    "cins": "sureli",
+    "yas": "yok",
+    "ceza": "3 yıl"
+  },
+  "ham": {
+    "baslangic": "2023-03-15",
+    "cins": "sureli",
+    "ceza": "3 yıl",
+    "yas": "yok",
+    "kontrol": ""
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Ceza zamanaşımı",
+      "buyuk": "14.03.2033",
+      "alt": "Dolum günü",
+      "kalemler": [
+        {
+          "ad": "Süre",
+          "deger": "10 yıl"
+        },
+        {
+          "ad": "Klasik okumayla son gün",
+          "deger": "15.03.2033"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Süre: 10 yıl",
+        "kural": "TCK m.68/1-2"
+      },
+      {
+        "ne": "Başlangıç 15.03.2023 + 10 yıl = 15.03.2033",
+        "kural": "TCK m.68/5"
+      },
+      {
+        "ne": "Güvenli son gün 14.03.2033 (başlangıç günü ilk gün sayılır); klasik okumayla son gün 15.03.2033",
+        "kural": "CGK 2021/38 E., 2023/256 K."
+      }
+    ],
+    "dayanak": [
+      "TCK m.68 (ceza zamanaşımı)"
+    ],
+    "uyarilar": [
+      "Süre, hükmün kesinleştiği veya infazın herhangi bir surette kesintiye uğradığı günden işler ve kalan ceza esas alınarak hesaplanır (TCK m.68/5).",
+      "Türleri başka başka cezaları içeren hükümlerde en ağır ceza için konulan süre uygulanır (TCK m.68/4).",
+      "Yurt dışında işlenen bazı suçlarda zamanaşımı uygulanmaz (TCK m.68/3).",
+      "Karar (olgulara göre; avukat sonradan değiştirebilir): başlangıç günü süreye dahil sayılır (Yargıtay Ceza Genel Kurulu 2021/38 E., 2023/256 K. dava zamanaşımı için böyle der, burada ceza zamanaşımına da uygulandı); güvenli son gün 14.03.2033. Klasik okumayla son gün 15.03.2033 olur; sınır günde erken tarihi esas alın."
+    ],
+    "deger": {
+      "dolum": 23083
+    }
+  }
+}

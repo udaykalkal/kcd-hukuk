@@ -1,0 +1,79 @@
+{
+  "id": "yedekakce",
+  "girdi": {
+    "kar": "100.000,00",
+    "sermaye": "100.000,00",
+    "dagitim": "10.000,00"
+  },
+  "ham": {
+    "kar": "100.000,00",
+    "zarar": "",
+    "sermaye": "100.000,00",
+    "yedek": "",
+    "dagitim": "10.000,00"
+  },
+  "sonuc": {
+    "ok": true,
+    "sonuc": {
+      "baslik": "Pay sahiplerine brüt nakit kâr payı",
+      "buyuk": "10.000,00 TL",
+      "alt": "Birinci tertip 5.000,00 TL · ikinci tertip 500,00 TL",
+      "kalemler": [
+        {
+          "ad": "Birinci tertip yedek akçe",
+          "deger": "5.000,00 TL"
+        },
+        {
+          "ad": "İkinci tertip yedek akçe",
+          "deger": "500,00 TL"
+        },
+        {
+          "ad": "Pay sahiplerine brüt nakit kâr payı",
+          "deger": "10.000,00 TL"
+        },
+        {
+          "ad": "Kalan kâr",
+          "deger": "84.500,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Dönem kârı 100.000,00 TL − geçmiş yıl zararı 0,00 TL = 100.000,00 TL",
+        "kural": "TTK m.519/1"
+      },
+      {
+        "ne": "Birinci tertip yedek akçe: kârın %5'i 5.000,00 TL; sınır ödenmiş sermayenin %20'si 20.000,00 TL − mevcut yedek 0,00 TL = kalan yer 20.000,00 TL → ayrılan 5.000,00 TL",
+        "kural": "TTK m.519/1"
+      },
+      {
+        "ne": "Kalan kâr 100.000,00 TL − 5.000,00 TL = 95.000,00 TL"
+      },
+      {
+        "ne": "Pay sahiplerine dağıtılacak toplam 10.000,00 TL; ödenmiş sermayenin %5'i 5.000,00 TL'nı aşan kısım 5.000,00 TL",
+        "kural": "TTK m.519/2-c"
+      },
+      {
+        "ne": "İkinci tertip yedek akçe: aşan kısmın %10'u = 500,00 TL",
+        "kural": "TTK m.519/2-c"
+      },
+      {
+        "ne": "Dağıtılmayan kâr = 95.000,00 TL − brüt nakit kâr payı 10.000,00 TL − ikinci yedek akçe 500,00 TL = 84.500,00 TL"
+      }
+    ],
+    "dayanak": [
+      "6102 sayılı TTK m.519 (genel kanuni yedek akçe); kâr dağıtımı için m.507 vd."
+    ],
+    "uyarilar": [
+      "Esas sözleşmenin öngördüğü birinci kâr payı ve kurucu intifa senetleri ile yönetim kurulu payı gibi kalemler dikkate alınmamıştır.",
+      "Yedek akçe ve kâr payı genel kurul kararıyla kesinleşir; stopaj ve vergi hesabı dışındadır."
+    ],
+    "deger": {
+      "net": 10000000,
+      "birinci": 500000,
+      "ikinci": 50000,
+      "pay": 1000000,
+      "olaganustu": 8450000
+    }
+  }
+}
