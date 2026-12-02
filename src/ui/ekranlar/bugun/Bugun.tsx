@@ -184,7 +184,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
         alt={alt}
         sag={<>{kim ? <KisiAvatar kisi={kim} boyut="sm" /> : null}{bekliyor ? <Kapsul ton="kum">Sonuç bekleniyor</Kapsul> : <Kapsul ton={x.tur}>{TUR_ETIKET[x.tur]}</Kapsul>}</>}
         href={x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : undefined}
-        eylemler={<KayitEylemleri tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />}
+        eylemler={<KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />}
       />
     );
   }

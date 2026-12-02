@@ -90,7 +90,8 @@ describe("Bugün", () => {
     const bekleyen = satirlar[0] as HTMLElement;
     expect(within(bekleyen).getByText(/^10:35 · /)).toBeTruthy();
     expect(within(bekleyen).getByText("Sonuç bekleniyor").className).toContain("kapsul");
-    expect(within(bekleyen).getByRole("button", { name: "Sonucu gir" })).toBeTruthy();
+    fireEvent.click(within(bekleyen).getByRole("button", { name: /işlemleri$/ }));
+    expect(await screen.findByRole("menuitem", { name: "Sonucu gir" })).toBeTruthy();
     const sirada = satirlar[1] as HTMLElement;
     expect(within(sirada).getByText(/^17:00 · /)).toBeTruthy();
     expect(within(sirada).queryByText("Sonuç bekleniyor")).toBeNull();
