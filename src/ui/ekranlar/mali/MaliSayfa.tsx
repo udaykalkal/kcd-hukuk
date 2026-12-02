@@ -13,7 +13,7 @@ import { MaliOzet } from "./MaliOzet";
 import { GelirPanosu } from "./GelirPanosu";
 import { MasrafPanosu } from "./MasrafPanosu";
 import { MaliTablo } from "./MaliTablo";
-import { DonemSecici, MaliFiltre, MaliKilit, useMaliDurum, useMaliVeri } from "./MaliOrtak";
+import { DonemSecici, MaliFiltre, useMaliDurum, useMaliVeri } from "./MaliOrtak";
 import { donemAdi } from "./maliMetin";
 import { SEKMELER } from "./maliDurum";
 import { ANLASMA_SUZGECLERI, anlasmaSuz, anlasmaToplami, type AnlasmaSuzgeci } from "./anlasmaSuzgeci";
@@ -74,7 +74,6 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       </div>
       <div className="toolbar">
         {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
-        {sekme !== "Müvekkile göre" ? <MaliKilit /> : null}
         <span className="grow" />
         {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} donem={esDonem} /> : null}
       </div>

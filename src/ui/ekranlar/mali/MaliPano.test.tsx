@@ -62,19 +62,19 @@ const donem = (id: string) => fireEvent.change(screen.getByLabelText("Dönem"), 
 describe("Mali › Özet", () => {
   it("shows the cards of the chosen period and changes with it (an AY-only row counts in its month, a removed row nowhere)", async () => {
     ac(await hazir());
-    expect(await kart(/^Tahsilat \(net\).*?27\.600,00 TL/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?27\.600,00 TL/)).toBeTruthy();
     donem("gecenYil");
-    expect(await kart(/^Tahsilat \(net\).*?2\.000,00 TL/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?2\.000,00 TL/)).toBeTruthy();
     donem("tumu");
-    expect(await kart(/^Tahsilat \(net\).*?29\.600,00 TL/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?29\.600,00 TL/)).toBeTruthy();
     donem("buAy");
-    expect(await kart(/^Tahsilat \(net\).*?—/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?—/)).toBeTruthy();
     expect(location.hash).toContain("d=buAy");
   });
 
   it("a card opens the rows behind it, searchable, with the total and a CSV button", async () => {
     ac(await hazir());
-    fireEvent.click(await kart(/Tahsilat \(net\)/));
+    fireEvent.click(await kart(/Net · \d+ kayıt/));
     const p = await screen.findByRole("dialog", { name: "Tahsilat (net)" });
     expect(within(p).getByText("Şubat 2026")).toBeTruthy();
     expect(within(p).getByText("10.03.2026")).toBeTruthy();
@@ -103,13 +103,13 @@ describe("Mali › Özet", () => {
   it("the tabs are Özet, Gelir, Masraf, Anlaşmalar, Müvekkile göre; Gelir and Masraf each have their own cards and repeat none of the Özet", async () => {
     ac(await hazir());
     expect(screen.getAllByRole("tab").map((x) => x.textContent)).toEqual(["Özet", "Gelir", "Masraf", "Anlaşmalar", "Müvekkile göre"]);
-    await kart(/Tahsilat \(net\)/);
+    await kart(/Net · \d+ kayıt/);
     fireEvent.click(screen.getByRole("tab", { name: "Gelir" }));
     const g = await screen.findByRole("region", { name: "Gelir kartları" });
     expect(g.textContent).toContain("Tahsilat · bu yıl27.600,00 TL");
-    expect(screen.queryByRole("button", { name: /Tahsilat \(net\)/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Net · \d+ kayıt/ })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Masraf" }));
-    expect(screen.queryByRole("button", { name: /Masraf gideri/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Gider · / })).toBeNull();
   });
 
   it("a Gelir card opens the rows behind it", async () => {
@@ -170,14 +170,14 @@ describe("Mali › Özet", () => {
     donem("aralik");
     fireEvent.change(screen.getByLabelText("Başlangıç günü"), { target: { value: "2020-01-01" } });
     fireEvent.change(screen.getByLabelText("Bitiş günü"), { target: { value: "2020-01-31" } });
-    expect(await screen.findByRole("button", { name: /^Tahsilat \(net\).*?—/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Net · \d+ kayıt.*?—/ })).toBeTruthy();
     expect(location.hash).toContain("bas=2020-01-01");
   });
 
   it("a person the Gelir file is not shared with sees no amount", async () => {
     ac(await hazir([GELIR]));
     expect(await screen.findByText("Gelir tabloları okunamadı")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Tahsilat \(net\)/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Net · \d+ kayıt/ })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Müvekkile göre" }));
     expect(await screen.findByText("Gelir tabloları okunamadı")).toBeTruthy();
     expect(document.body.textContent).not.toContain("27.600,00");
@@ -208,7 +208,7 @@ describe("Mali › Müvekkile göre", () => {
     expect(son.textContent).toContain("27.600,00 TL");
     expect(within(t).getByRole("link", { name: /Eşleşmemiş — eşleştir/ }).getAttribute("href")).toBe("#mali?s=eslesmemis");
     fireEvent.click(screen.getByRole("tab", { name: "Özet" }));
-    expect(await kart(/^Tahsilat \(net\).*?27\.600,00 TL/)).toBeTruthy();
+    expect(await kart(/^Net · \d+ kayıt.*?27\.600,00 TL/)).toBeTruthy();
   });
 
   it("a müvekkil's name links to its page on the Mali tab", async () => {
@@ -318,7 +318,7 @@ describe("Müvekkil page › Mali tab", () => {
 describe("Mali › Özet: no card that repeats another or has no value (U26)", () => {
   it("shows one tahsilat figure while brüt, KDV, stopaj and e-SMM add nothing, and no empty Taksitler group", async () => {
     ac(await hazir());
-    await kart(/Tahsilat \(net\)/);
+    await kart(/Net · \d+ kayıt/);
     expect(screen.queryByRole("button", { name: /Brüt/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /KDV/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Stopaj/ })).toBeNull();

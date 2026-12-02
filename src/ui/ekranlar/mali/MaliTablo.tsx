@@ -7,7 +7,7 @@ import { FiltreCipleri, etkinFiltreler } from "../ortak/FiltrePaneli";
 import { Kapsul, ListeKarti, ListeSatiri, Tablo, type ListeTon, type TabloSutun } from "../../ds";
 import { useDar } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
-import { DonemSecici, MaliFiltre, MaliKilit, SatirlarPenceresi, Tutar, csvIndir, filtreGruplari, muvAdresi } from "./MaliOrtak";
+import { DonemSecici, MaliFiltre, SatirlarPenceresi, Tutar, csvIndir, filtreGruplari, muvAdresi } from "./MaliOrtak";
 import { ayAdi, kurusMetni, lira, paraMetni, sonMetni, type ChipId, type GorunumId, type MaliDurum } from "./maliDurum";
 
 type Ozel = "toplam" | "bos" | undefined;
@@ -196,7 +196,7 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
         onSorgu={(ara) => guncelle({ ara })}
         filtre={(ek) => <MaliFiltre girdi={girdi} durum={durum} guncelle={guncelle} ek={ek} />}
         sira={{ deger: kolon?.id ?? "", secenekler: kolonlar.map((k) => ({ id: k.id, ad: `Sırala: ${k.ad}` })), onDegis: (id) => guncelle({ sira: id, azalan: id !== "ad" && id !== "ay" }) }}
-        yaninda={<div className="mali-ekstra"><DonemSecici durum={durum} guncelle={guncelle} /><MaliKilit /></div>}
+        yaninda={<div className="mali-ekstra"><DonemSecici durum={durum} guncelle={guncelle} /></div>}
         ekstra={
           <div className="mali-ekstra">
             <select className="select sm" aria-label="Görünüm" value={g} onChange={(e) => { const y = e.target.value as GorunumId; guncelle({ gorunum: y, sira: y === "ay" ? "ay" : "tahsilat", azalan: y !== "ay", chip: "hepsi" }); }}>

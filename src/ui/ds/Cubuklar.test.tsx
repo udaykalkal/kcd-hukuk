@@ -65,3 +65,14 @@ describe("19-F2-01 the month chart shows only the months that fit", () => {
     expect(screen.getByText("Ay 1")).toBeTruthy();
   });
 });
+
+describe("19-F2 (point 9): the legend only when two series are really drawn", () => {
+  const ay = (o: number) => [{ id: "a", etiket: "Oca", deger: 10, metin: "10 TL", onceki: { deger: o, metin: `${o} TL` } }];
+  it("no legend while the year before is empty; the legend when it has a bar", () => {
+    const r = render(<Cubuklar ad="X" ozet="x" yon="dikey" veri={ay(0)} />);
+    expect(screen.queryByText("Bir yıl önce")).toBeNull();
+    r.unmount();
+    render(<Cubuklar ad="X" ozet="x" yon="dikey" veri={ay(5)} />);
+    expect(screen.getByText(/Bir yıl önce/)).toBeTruthy();
+  });
+});

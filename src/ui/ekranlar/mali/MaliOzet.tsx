@@ -48,14 +48,14 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
     <div className="mali-ozet">
       <div className="mali-ozet-sira">
       <Grup baslik="Tahsilat">
-        <Sayi ad={`Tahsilat (net) · ${ozet.tahsilat.adet} kayıt`} deger={ozet.tahsilat.net} acik={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
+        <Sayi ad={`Net · ${ozet.tahsilat.adet} kayıt`} deger={ozet.tahsilat.net} acik={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
         {brutGoster ? <Sayi ad="Brüt" deger={ozet.tahsilat.brut} acik={ac("Tahsilat (brüt)", { hedef: "brut" })} /> : null}
         {paraVar(ozet.tahsilat.kdv) ? <Sayi ad="KDV" deger={ozet.tahsilat.kdv} acik={ac("KDV", { hedef: "kdv" })} /> : null}
         {paraVar(ozet.tahsilat.stopaj) ? <Sayi ad="Stopaj" deger={ozet.tahsilat.stopaj} acik={ac("Stopaj", { hedef: "stopaj" })} /> : null}
         {esmmGoster ? <Sayi ad={`e-SMM kesilmemiş · ${ozet.esmmKesilmemis.adet} kayıt`} deger={ozet.esmmKesilmemis.tutar} acik={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })} /> : null}
       </Grup>
       <Grup baslik="Masraf">
-        <Sayi ad={`Masraf gideri · ${ozet.masraf.adet} masraf`} deger={ozet.masraf.gider} acik={ac("Masraf gideri", { hedef: "gider" })} />
+        <Sayi ad={`Gider · ${ozet.masraf.adet} masraf`} deger={ozet.masraf.gider} acik={ac("Masraf gideri", { hedef: "gider" })} />
         {yansitilanGoster ? <Sayi ad="Müvekkile yansıtılan" deger={ozet.masraf.yansitilan} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} /> : null}
         <Sayi ad="Tahsil edilen (avans)" deger={ozet.masraf.tahsilEdilen} acik={ac("Tahsil edilen masraf avansı", { hedef: "tahsilEdilen" })} />
         <Sayi ad={bakiye.ad} deger={bakiye.deger} borc={bakiye.borc} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />

@@ -147,7 +147,9 @@ describe("Mali", () => {
     expect(screen.queryByRole("button", { name: "Sil" })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: "Durum" })).toBeNull();
     expect(screen.queryByText("Tutarlar bu ekranda kalır, modele gitmez.")).toBeNull();
-    expect(screen.getByRole("img", { name: "Tutarlar bu ekranda kalır, modele gitmez." })).toBeTruthy();
+    // 19-F2 (point 9): no lone lock icon; the sentence is the period select's hover text
+    expect(screen.queryByRole("img", { name: "Tutarlar bu ekranda kalır, modele gitmez." })).toBeNull();
+    expect(screen.getAllByTitle("Tutarlar bu ekranda kalır, modele gitmez.").length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: /tahsilatı işlemleri$/ })[0] as HTMLElement);
     expect(await screen.findByRole("menuitem", { name: "Sil…" })).toBeTruthy();
   });

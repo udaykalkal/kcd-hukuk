@@ -320,9 +320,9 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
                     sinif="ls-serit-yok"
                     baslik={baslik}
                     alt={alt}
-                    sag={<>{x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />)}<Kapsul ton={x.tur}>{TUR_ADI[x.tur]}</Kapsul></>}
+                    sag={<>{d.k === "herkes" || d.sorumlular.length > 0 ? x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />) : null}<Kapsul ton={x.tur}>{TUR_ADI[x.tur]}</Kapsul></>}
                     href={x.dosyaNo ? `#dosyalar?k=${encodeURIComponent(x.dosyaNo)}` : undefined}
-                    eylemler={<KayitEylemleri tur={x.kayitTur} kayitNo={x.kayitNo} baslik={baslik} dosya={x.dosyaNo} simdi={simdi} />}
+                    eylemler={<KayitEylemleri sade tur={x.kayitTur} kayitNo={x.kayitNo} baslik={baslik} dosya={x.dosyaNo} simdi={simdi} />}
                   />
                 );
               })}

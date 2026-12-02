@@ -58,10 +58,10 @@ export function AylikTahsilat({ girdi, secenek, onSec }: { girdi: MaliGirdi; sec
   const net = useMemo(() => maliOzet(girdi, secenek).tahsilat.net, [girdi, secenek]);
   const yabanci = Object.entries(net).filter(([k]) => k !== "TRY");
   return (
-    <Kart baslik="Aylara göre tahsilat" aciklama="Her ayın net tahsilatı, yanında bir yıl öncesi. Bir çubuğa basınca o ayın kayıtları açılır." etiket="Aylara göre tahsilat">
+    <Kart baslik="Aylara göre tahsilat" aciklama="" etiket="Aylara göre tahsilat">
       <Cubuklar
         ad="Aylara göre tahsilat"
-        ozet={`${aylar.aylar.length} ay, toplam ${paraMetni({ TRY: lira(net) })}`}
+        ozet={`${aylar.aylar.length} ay, toplam ${paraMetni({ TRY: lira(net) })}. Her ayın net tahsilatı, varsa yanında bir yıl öncesi; bir çubuğa basınca o ayın kayıtları açılır.`}
         yon="dikey"
         oncekiAdi="Bir yıl önce"
         veri={aylar.aylar.map((a) => ({ id: a.ay, etiket: ayKisa(a.ay), deger: lira(a.tahsilat), metin: paraMetni(a.tahsilat), onceki: { deger: lira(a.onceki.tahsilat), metin: paraMetni(a.onceki.tahsilat) } }))}

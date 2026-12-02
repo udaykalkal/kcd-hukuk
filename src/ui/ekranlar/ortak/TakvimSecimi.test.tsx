@@ -145,7 +145,7 @@ describe("Takvime ekle: the row", () => {
       </OturumSaglayici>,
     );
     const ajanda = await screen.findByRole("region", { name: "Ajanda" });
-    await within(ajanda).findByTitle("Takvimde");
+    await within(ajanda).findByRole("button", { name: "Dilekçeyi yaz işlemleri" });
     fireEvent.click(await screen.findByRole("button", { name: "Dilekçeyi yaz işlemleri" }));
     await act(async () => {
       fireEvent.click(await screen.findByRole("menuitem", { name: "Yalnız takvimden çıkar" }));
@@ -171,9 +171,9 @@ describe("Takvime ekle: the row", () => {
         <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
       </OturumSaglayici>,
     );
-    const dugme = await screen.findByTitle("Takvime yazılamadı · yeniden dene");
+    fireEvent.click(await screen.findByRole("button", { name: "Dilekçeyi yaz işlemleri" }));
     await act(async () => {
-      fireEvent.click(dugme);
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Takvime yazılamadı · yeniden dene" }));
     });
     await waitFor(() => expect(t.takvim.olaylar(GOREV_TAKVIMI)).toHaveLength(1));
   });
