@@ -65,7 +65,9 @@ describe("the Agent over selected words", () => {
     ac(o);
     sec(0, 8, 0, 16);
     const c = within(cubuk() as HTMLElement);
-    expect(c.getAllByRole("button").map((b) => b.textContent)).toEqual(expect.arrayContaining(["Kısalt", "Güçlendir", "Sadeleştir", "Resmî dile çevir", "3 seçenek"]));
+    expect(c.getAllByRole("button").map((b) => b.textContent)).toEqual(expect.arrayContaining(["Kısalt", "Güçlendir", "Sadeleştir", "Resmî dile çevir", "⋯"]));
+    // point 9: the two switches are not on the bubble until the ⋯ is pressed
+    expect(c.queryByRole("button", { name: "3 seçenek" })).toBeNull();
     expect(c.getByLabelText("Asistana söyle")).toBeTruthy();
   });
 
@@ -129,6 +131,7 @@ describe("the Agent over selected words", () => {
     expect(secimBolumu(istemler[0] ?? "")).toContain("[Sonraki paragraf]\nÜçüncü paragraf.");
     await bas("Vazgeç");
     sec(1, 0, 1, 22);
+    fireEvent.click(screen.getByRole("button", { name: "Seçenekler" }));
     fireEvent.click(screen.getByLabelText("Tüm belgeyle"));
     await bas("Kısalt");
     await screen.findByText("Asistan önerisi · m");
@@ -162,6 +165,7 @@ describe("the Agent over selected words", () => {
     const o = await modelli(async () => ({ text: "### 1\nbirinci yol\n### 2\nikinci yol\n### 3\nüçüncü yol", model: "m" }));
     const id = ac(o);
     sec(0, 8, 0, 16);
+    fireEvent.click(screen.getByRole("button", { name: "Seçenekler" }));
     fireEvent.click(screen.getByRole("button", { name: "3 seçenek" }));
     await bas("Kısalt");
     await screen.findAllByRole("button", { name: "Uygula" });
@@ -246,9 +250,10 @@ describe("18-B-02: one bubble on the selection or the current paragraph", () => 
     ac(o);
     sec(0, 8, 0, 16);
     const c = within(screen.getByRole("toolbar", { name: "Seçili metin için Asistan" }));
-    expect(c.getAllByRole("button").map((b) => b.textContent)).toEqual(expect.arrayContaining(["Sadeleştir", "Güçlendir", "Kısalt", "Resmî dile çevir", "3 seçenek"]));
+    expect(c.getAllByRole("button").map((b) => b.textContent)).toEqual(expect.arrayContaining(["Sadeleştir", "Güçlendir", "Kısalt", "Resmî dile çevir", "⋯"]));
     for (const eski of ["Yeniden yaz", "Hukuki dili düzelt"]) expect(c.queryByRole("button", { name: eski })).toBeNull();
     expect(c.getByLabelText("Asistana söyle")).toBeTruthy();
+    fireEvent.click(c.getByRole("button", { name: "Seçenekler" }));
     expect(c.getByLabelText("Tüm belgeyle")).toBeTruthy();
   });
 
@@ -284,6 +289,7 @@ describe("18-B-02: one bubble on the selection or the current paragraph", () => 
     const o = await modelli(async () => ({ text: "### 1\nbirinci yol\n### 2\nikinci yol\n### 3\nüçüncü yol", model: "m" }));
     const id = ac(o);
     sec(0, 8, 0, 16);
+    fireEvent.click(screen.getByRole("button", { name: "Seçenekler" }));
     fireEvent.click(screen.getByRole("button", { name: "3 seçenek" }));
     await bas("Sadeleştir");
     await screen.findAllByRole("button", { name: "Uygula" });
