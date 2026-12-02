@@ -23,7 +23,7 @@ function isaretli(metin: string, anahtar: string, bag: IsaretBagi | undefined): 
     kimlikler.forEach((k, j) => {
       if (j) parcalar.push(", ");
       parcalar.push(bag.bilinen.has(k)
-        ? <button key={`${anahtar}-${n++}`} type="button" className="ym-isaret" aria-expanded={bag.acik === k} aria-label={`Kaynak ${k}`} onClick={() => bag.sec(k)}>{k}</button>
+        ? <button key={`${anahtar}-${n++}`} type="button" className="btn link ym-isaret" aria-expanded={bag.acik === k} aria-label={`Kaynak ${k}`} onClick={() => bag.sec(k)}>{k}</button>
         : k);
     });
     parcalar.push("]");

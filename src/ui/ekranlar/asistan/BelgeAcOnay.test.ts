@@ -9,7 +9,7 @@ const METIN = "6100 sayılı TBK m. 117 uyarınca temerrüt doğdu.";
 const bulgular = async (kurallar?: ReturnType<typeof onayliKontrolKurallari>) => {
   const t = taslakMetinden("Dilekçe", METIN, "2026-12-03T10:00:00Z", "oturum", "D-0118");
   try {
-    const h = belgeAcHazirla(METIN, { baslik: METIN }, kurallar);
+    const h = belgeAcHazirla(METIN, { baslik: METIN, kurallar: () => kurallar });
     await h.sonra(t.id, { belgeMetni: async () => ({ ok: false, kod: "giris_yok" }) }, { simdi: "2026-12-03" });
     return (dogrulanacakOku(t.id)?.bulgular ?? []).filter((b) => b.metin.includes("6100")).map((b) => b.seviye);
   } finally {

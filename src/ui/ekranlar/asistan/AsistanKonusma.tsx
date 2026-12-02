@@ -354,7 +354,8 @@ export function AsistanKonusma({
   const konusma = (
     <>
       {mesaj.map((m, i) => {
-        const burada = m.ek ?? null;
+        // `kurallar` is asked only when a paper is opened from an answer that carries no check (the office's confirmed legal rows)
+        const burada = m.ek ? { ...m.ek, kurallar: () => onayliKurallar(onayDeposu(oturum.magaza)) } : null;
         const kopyalanabilir = m.kim === "model";
         const uygulanabilir = taslak !== undefined && m.kim === "model" && Boolean(m.ek?.hedef) && m.metin.trim() !== "";
         return (
@@ -372,7 +373,7 @@ export function AsistanKonusma({
               ...(burada?.acilabilir ? { onAc: () => {
                 const id = uretilen.current.get(m);
                 if (id && taslakBul(id) && onTaslakAc) { onTaslakAc(id); return; }
-                const hazir = belgeAcHazirla(m.metin, burada, onayliKurallar(onayDeposu(oturum.magaza)));
+                const hazir = belgeAcHazirla(m.metin, burada);
                 const yeni = onBelgeAc(burada.baslik, hazir.metin);
                 if (yeni) { uretilen.current.set(m, yeni); void hazir.sonra(yeni, oturum.islem, { simdi: bugun(simdi), ...(dosya ? { dosyaNo: dosya.kayitNo } : {}) }); }
               } } : {}),

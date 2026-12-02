@@ -313,13 +313,13 @@
 
 .ym-isaret-kab { white-space: nowrap; }
 
-.ym-isaret { position: relative; display: inline; margin: 0; padding: 0 1px; border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: inherit; font-size: var(--fs-13); cursor: pointer; }
+.btn.link.ym-isaret { position: relative; display: inline; min-height: 0; height: auto; margin: 0; padding: 0 1px; border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: inherit; font-size: var(--fs-13); font-weight: var(--w-400); cursor: pointer; }
 
-.ym-isaret::after { content: ""; position: absolute; inset: -8px -4px; }
+.btn.link.ym-isaret::after { content: ""; position: absolute; inset: -8px -4px; }
 
-.ym-isaret[aria-expanded="true"] { background: var(--accent-wash); }
+.btn.link.ym-isaret[aria-expanded="true"] { background: var(--accent-wash); }
 
-.ym-isaret:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn.link.ym-isaret:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .as2-kaynak { margin: 0 0 var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); background: var(--fill); color: var(--ink-2); font-size: var(--fs-13); min-width: 0; }
 

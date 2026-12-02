@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { useSyncExternalStore } from "react";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
+import { KagitEditor } from "./KagitEditor";
 import { BelgePencere } from "./BelgePencere";
 import { yazdir } from "./belgeYardim";
 import { bloklar, kagit, yaz } from "./kagitTest";
@@ -69,5 +70,25 @@ describe("20-UA-02 paragraph numbers in the paper's margin", () => {
     expect(basilan).toContain("Açıklamalar");
     expect(basilan).not.toContain("data-sno");
     expect(basilan).not.toContain("§");
+  });
+});
+
+describe("20-UA-02 Git lands on the numbered paragraph and marks it", () => {
+  const par = [{ id: "a", rol: "govde" as const, metin: "Birinci" }, { id: "b", rol: "govde" as const, metin: "İkinci" }, { id: "c", rol: "govde" as const, metin: "Üçüncü" }];
+  const ozellik = (odakIste: { id: string; odakla: boolean; n: number } | null) => <KagitEditor taslakId="t1" paragraflar={par} duzenlenebilir modelli={false} onDegis={() => undefined} onOdak={() => undefined} odakIste={odakIste} />;
+
+  it("the paragraph asked for carries the mark for a moment, then it goes; the caret is in it", () => {
+    vi.useFakeTimers();
+    try {
+      const g = render(ozellik(null));
+      expect(bloklar().some((b) => b.classList.contains("target"))).toBe(false);
+      g.rerender(ozellik({ id: "b", odakla: true, n: 1 }));
+      expect(bloklar().map((b) => b.classList.contains("target"))).toEqual([false, true, false]);
+      expect(numaralar()).toEqual(["1", "2", "3"]);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(bloklar().some((b) => b.classList.contains("target"))).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

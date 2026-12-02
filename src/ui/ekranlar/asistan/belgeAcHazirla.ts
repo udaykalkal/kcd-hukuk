@@ -13,7 +13,8 @@ import type { Oturum } from "../../../oturum/oturum";
  * same way. The findings stay beside the draft (shown, never blocking, never corrected) and a template's pattern (`kalip`) is put
  * on the draft so "Şablona uygun" stays live in the editor.
  */
-export function belgeAcHazirla(metin: string, ek: Pick<MesajEk, "baslik" | "kontrol" | "sablon">, kurallar?: readonly KontrolKurali[]): { metin: string; sonra: (taslakId: string, islem: Pick<Oturum, "belgeMetni">, baglam: { simdi: string; dosyaNo?: string }) => Promise<void> } {
+export function belgeAcHazirla(metin: string, ek: Pick<MesajEk, "baslik" | "kontrol" | "sablon"> & { /** The office's confirmed legal rows, asked only when the answer carries no check of its own (20-UA-03). */ kurallar?: () => readonly KontrolKurali[] | undefined }): { metin: string; sonra: (taslakId: string, islem: Pick<Oturum, "belgeMetni">, baglam: { simdi: string; dosyaNo?: string }) => Promise<void> } {
+  const kurallar = ek.kontrol ? undefined : ek.kurallar?.();
   const kontrol: Pick<KontrolSonucu, "temizMetin" | "kontrolNotlari" | "bulgular"> = ek.kontrol ?? belgeKontrolu(metin, { kaynaklar: [{ ad: "Avukatın sorusu", metin: ek.baslik }], ...(kurallar ? { kurallar } : {}) });
   return {
     metin: kontrol.temizMetin,
