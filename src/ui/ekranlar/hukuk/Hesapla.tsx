@@ -3,7 +3,6 @@ import { HesapGecisi } from "./HesapGecisi";
 import { SenaryoMenusu } from "./SenaryoMenusu";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { BILIRKISI_KAYNAK, BILIRKISI_MERCILERI } from "../../../servis/hesapla";
-import { RakamlariGuncelle } from "./RakamlariGuncelle";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
 import { useEffect, useState } from "react";
@@ -12,19 +11,22 @@ import { digerHesap, isCezaHesabi } from "../../../servis/hesapIsCeza";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import { donemUcreti, ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
-import { Ikon } from "../../app/Ikon";
 import { modulYaz } from "../../app/sekmeAdresi";
-import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, useToast } from "../../ds";
+import { Bolum, FormKarti, FormSatiri, useToast } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { GenelHesapSayfasi } from "./GenelHesap";
-import { HESAP_GRUPLARI, hesapGrubu, hesapKarti } from "./katalog";
+import { hesapGrubu, hesapKarti } from "./katalog";
+import { HesapKatalogu } from "./HesapKatalogu";
 import { ModulSayfasi } from "./ModulSayfasi";
 import { OnayIsareti } from "./OnayIsareti";
 import { paragraf } from "./paragraf";
 import { tabloDurumu } from "./tabloDurumu";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
+import { hesapTanimi } from "../../../alan/hesap/sorguKatalog";
+import { adresteDosya, useDosyaBaglami } from "./dosyaGirdisi";
+import { HesapBaglamiSeridi, HesapGeriBaglantisi } from "./HesapBaglamiSeridi";
 
 const ALAN_ADLARI: Record<string,string> = {mod:"Hesap türü",kisi:"Kişi türü",saat:"Saat",merci:"Merci",gorev:"Görevlendirme tarihi",brut:"Brüt tutar",asgari:"Brüt asgari ücret",oran:"Oran",gider:"Belgeli gider",odeme:"Ödeme",takdir:"Takdir edilen tutar"};
 const BOS: Record<HesapAraci, Record<string, string>> = {
@@ -36,8 +38,6 @@ const BOS: Record<HesapAraci, Record<string, string>> = {
 /** Hesapla: an index by field of law; a card opens that calculator's own page. */
 export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date }) {
   const [aranan,setAranan]=useState("");
-  const anahtar=(v:string)=>v.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu,"").replaceAll("ı","i");
-  const uyuyor=(k:{ad:string;ne:string},grup:string)=>anahtar(aranan).trim().split(/\s+/).every(x=>anahtar(k.ad+" "+k.ne+" "+grup).includes(x));
   // an address may name the calculator to open (`#hukuk?s=hesap&modul=icra-dosya&dosya=İ-0007`, from a dosya's İşlemler menu)
   const adresteki = () => new URLSearchParams(location.hash.split("?")[1] ?? "").get("modul") ?? "";
   const modulMu = (id: string) => HESAP_MODULLERI.some((m) => m.id === id);
@@ -67,24 +67,7 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
   const genel = acik ? (isCezaHesabi(acik) ?? digerHesap(acik)) : undefined;
   if (genel) return <GenelHesapSayfasi tanim={genel} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => git(null)} />;
   if (acik) return <HesapSayfasi arac={acik as HesapAraci} tablo={tablo} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => git(null)} />;
-  return (
-    <div className="hk-indeks">
-      <div className="btn-row"><RakamlariGuncelle gorunum={gorunum ?? []} /></div>
-      <label className="field">Hesap ara<input className="input" type="search" value={aranan} onChange={e=>setAranan(e.target.value)} placeholder="Örn. SGK rücu, pay devri, kira" /></label>
-      {aranan && !HESAP_GRUPLARI.some(g=>g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some(m=>m.grup===g.ad && uyuyor(m,g.ad))) ? <p role="status">Eşleşen hesap yok.</p> : null}
-      {HESAP_GRUPLARI.filter((g) => g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some((m) => m.grup === g.ad && uyuyor(m,g.ad))).map((g) => (
-        <ListeKarti key={g.ad} baslik={g.ad} etiket={g.ad}>
-          {g.var.filter(k=>uyuyor(k,g.ad)).map((k) => (
-            <ListeSatiri key={k.id} ton="tas" sinif="ls-serit-yok" baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => git(k.id)} />
-          ))}
-          {HESAP_MODULLERI.filter((m) => m.grup === g.ad && uyuyor(m,g.ad)).map((m) => (
-            <ListeSatiri key={m.id} ton="tas" sinif="ls-serit-yok" baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => git(m.id)} />
-          ))}
-        </ListeKarti>
-      ))}
-
-    </div>
-  );
+  return <HesapKatalogu aranan={aranan} onAra={setAranan} gorunum={gorunum} onAc={git} />;
 }
 
 type SenaryoGirdisi = { girdi: typeof BOS; donem: string; kaynaklar: Record<string,string> };
@@ -99,7 +82,9 @@ function HesapSayfasi(props: SayfaOzellikleri) {
 function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, onGeri, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  const [girdi, setGirdi] = useState(() => senaryo.ilk?.girdi ?? BOS);
+  // opened from a dosya: what the file offers this calculator (the expert's documented expense rows)
+  const dosyadan = useDosyaBaglami(arac);
+  const [girdi, setGirdi] = useState(() => senaryo.ilk?.girdi ?? { ...BOS, [arac]: { ...BOS[arac], ...dosyadan.alanlar } });
   const [kayitAcik, setKayitAcik] = useState(false);
   const bildir = useToast();
   const alan = girdi[arac];
@@ -119,7 +104,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
   const kart = hesapKarti(arac);
   const baslik = kart?.ad ?? "";
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? {});
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? dosyadan.kaynaklar);
   const kaynakMetni=Object.values(kaynaklar).map(s=>"\nKaynak · "+s).join("");
   const donemsiz = arac === "asgari" && ucret?.satirlar.some(r => r.a === "Brüt asgari ücret") && !ucret.satirlar.some(r => ucretDonemi(r.a));
   const donemNotu = "Eski ücret kaydında yürürlük dönemi yok. Bu tarih için tutarı kaynağından teyit edin.";
@@ -151,7 +136,7 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
     {senaryo.acik && <SenaryoOzeti alanlar={Object.fromEntries([...Object.entries(alan).map(([ad,v])=>[ALAN_ADLARI[ad] ?? ad,v]), ...(arac==="asgari" ? [["Ücret tarihi",donem]] : [])])} ad={senaryo.ad} sonuc={sonuc.ok ? [sonuc.buyuk, sonuc.alt].filter(Boolean).join(" · ") : (sonuc.metin || (!durum.hazir ? durum.eksik.join(", ") + " eksik" : "Girdileri tamamlayın"))} dokum={metin} />}
     {senaryo.etkin && (    <section className="hk-sayfa" aria-label={baslik}>
       <div className="hk-ust">
-        <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
+        <HesapGeriBaglantisi dosyaNo={adresteDosya(location.hash)} onGeri={onGeri} />
         <div className="hg-baslik"><h3 className="hk-baslik">{baslik}</h3><OnayIsareti id={arac} /></div>
         <span className="small muted">{hesapGrubu(arac)}</span>
       <span className="grow" />
@@ -170,12 +155,13 @@ function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
         )}
       </div>
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
+      <HesapBaglamiSeridi baglam={dosyadan} alanlar={hesapTanimi(arac)?.alanlar ?? []} uygula={(ad, v, kaynak) => { yaz(ad, v); setKaynaklar((k) => ({ ...k, [ad]: kaynak })); }} />
       <div className="hk-iki">
         <FormKarti baslik="Bilgiler" etiket="Bilgiler">
             {!resmi && <HesapGirdileri alanlar={arac==="asgari"?[{ad:"brut",etiket:"Aylık brüt ücret",tur:"para"}]:[{ad:"saat",etiket:"Çalışma saati",tur:"tam"}]} uygula={(ad,v,kaynak)=>{yaz(ad,v);setKaynaklar(k=>({...k,[ad]:kaynak}));}} />}
           {arac==="asgari" ? <FormSatiri etiket="Ücretin geçerli olduğu tarih" htmlFor="asgari-donem"><input id="asgari-donem" type="date" className="input" value={donem} onChange={e=>{setDonem(e.target.value);setGirdi(once=>{const {asgari: eski, ...kalan}=once.asgari;void eski;return {...once,asgari:kalan};});}} /></FormSatiri> : null}
           {donemsiz ? <p className="small" role="status">{donemNotu}</p> : null}
-          <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} />
+          <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} kaynaklar={kaynaklar} />
         </FormKarti>
         <Bolum baslik="Sonuç">
           <div className="hk-son" aria-live="polite">
@@ -245,7 +231,9 @@ function Alanlar({
   deger,
   yaz,
   tablo,
+  kaynaklar,
 }: {
+  kaynaklar: Record<string, string>;
   arac: HesapAraci;
   deger: (ad: string, yedek?: string) => string;
   yaz: (ad: string, deger: string) => void;
@@ -263,7 +251,7 @@ function Alanlar({
           <label className="field">Ödeme kararı<select className="select" value={deger("odeme","normal")} onChange={e=>{yaz("odeme",e.target.value);yaz("takdir","");yaz("gider","");yaz("belge","");yaz("karar","");}}><option value="normal">Tarife veya merciin belirlediği tutar</option><option value="yok">Ücret ve gider ödenmemesi kararı</option></select></label>
           {deger("odeme") !== "yok" && <Alan ad="takdir" etiket="Merci tarafından takdir edilen brüt ücret (varsa)" deger={deger("takdir")} yaz={yaz} not="Karardaki nihai tutarı girin. Seri dosya indirimi veya ek ücret kendiliğinden uygulanmaz."/>}
           {(deger("takdir") || deger("odeme") === "yok") && <label className="field">Merci kararının tarihi veya numarası<input className="input" value={deger("karar")} onChange={e=>yaz("karar",e.target.value)}/></label>}
-          {deger("odeme") !== "yok" && <Alan ad="gider" etiket="Belgeli gider (TL)" deger={deger("gider")} yaz={yaz}/>}
+          {deger("odeme") !== "yok" && <Alan ad="gider" etiket="Belgeli gider (TL)" deger={deger("gider")} yaz={yaz} {...(kaynaklar.gider ? { not: kaynaklar.gider } : {})}/>}
           {deger("gider") && <label className="field">Gider belgesi numarası<input className="input" value={deger("belge")} onChange={e=>yaz("belge",e.target.value)}/></label>}
         </> : <>
         <Alan ad="saat" etiket="Çalışma saati" deger={deger("saat")} yaz={yaz} not="Örnek 6 veya 1,5" />

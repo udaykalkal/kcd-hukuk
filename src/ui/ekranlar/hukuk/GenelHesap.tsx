@@ -22,6 +22,8 @@ import { donemSatiri, sonDonemMetni } from "./tabloDonemi";
 import { BekleyenOranUyarisi } from "./oranOzeti";
 import { hesapTuru, type Okuma } from "./hesapDonemiUi";
 import { hesapAktarOku, hesapAktarSil } from "./kayitliHesap";
+import { adresteDosya, useDosyaBaglami } from "./dosyaGirdisi";
+import { HesapBaglamiSeridi, HesapGeriBaglantisi } from "./HesapBaglamiSeridi";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
 function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, girilen: (ad: string) => string): string | undefined {
@@ -81,7 +83,9 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
   // opened from a saved calculation ("Yeni oranla karşılaştır"): the same inputs, today's tables, the saved result beside the new one
   const [aktar] = useState(() => (senaryo.ilk ? null : hesapAktarOku(tanim.id)));
   useEffect(() => { if (aktar) hesapAktarSil(); }, [aktar]);
-  const [girdi, setGirdi] = useState<Record<string, string>>(() => senaryo.ilk?.girdi ?? aktar?.girdi ?? {});
+  // opened from a dosya: the exact facts of the file start in their fields, each with its source line
+  const dosyadan = useDosyaBaglami(tanim.id);
+  const [girdi, setGirdi] = useState<Record<string, string>>(() => senaryo.ilk?.girdi ?? aktar?.girdi ?? dosyadan.alanlar);
   const [dokunuldu, setDokunuldu] = useState(() => senaryo.ilk?.dokunuldu ?? aktar !== null);
   const [kayitAcik, setKayitAcik] = useState(false);
   const bildir = useToast();
@@ -140,7 +144,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
   // a line that only repeats the large figure is not drawn twice
   const kalemler = sonuc.ok ? (sonuc.sonuc.kalemler ?? []).filter((k) => k.deger !== sonuc.sonuc.buyuk) : [];
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? {});
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? (aktar ? {} : dosyadan.kaynaklar));
   const kaynakMetni=gorunenAlanlar.flatMap(a=>kaynaklar[a.ad]?["\nKaynak · "+kaynaklar[a.ad]]:[]).join("");
   const esasMetin = sonuc.ok
     ? [
@@ -198,7 +202,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
     {senaryo.acik && <SenaryoOzeti alanlar={Object.fromEntries([...gorunenAlanlar.map(a=>[a.etiket,ham[a.ad] ?? ""]), ...(bordro ? [["Bordro yılı",yil]] : [])])} ad={senaryo.ad} sonuc={sonuc.ok ? [sonuc.sonuc.buyuk, sonuc.sonuc.alt].filter(Boolean).join(" · ") : (sonuc.metin || "Girdileri tamamlayın")} dokum={metin} />}
     {senaryo.etkin && (    <section className="hk-sayfa" aria-label={tanim.ad}>
       <div className="hk-ust">
-        <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
+        <HesapGeriBaglantisi dosyaNo={adresteDosya(location.hash)} onGeri={onGeri} />
         <div className="hg-baslik">
           <h3 className="hk-baslik">{tanim.ad}</h3>
           <OnayIsareti id={tanim.id} baslik="Ofis, çalışılmış bir örnekle doğrulayana kadar bu işaret kalır" />
@@ -208,6 +212,11 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
       <HesapGecisi sonuca/>
       {!senaryo.acik && <SenaryoMenusu onBaslat={() => senaryo.baslat({ girdi,dokunuldu,yil,kaynaklar })} />}
       </div>
+      <HesapBaglamiSeridi
+        baglam={dosyadan}
+        alanlar={tanim.alanlar}
+        uygula={(ad, v, kaynak) => { yaz(ad, v); setKaynaklar((k) => ({ ...k, [ad]: kaynak })); }}
+      />
       {aktar?.eskiSonuc ? <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Aşağıdaki sonuç bugünkü tablolarla hesaplandı; kayıt değişmedi.</p> : null}
       {tabloSatiri.length > 0 ? (
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
@@ -230,7 +239,7 @@ function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: Sa
             <HesapGirdileri alanlar={gorunenAlanlar} uygula={(ad,v,kaynak)=>{yaz(ad,v);setKaynaklar(k=>({...k,[ad]:kaynak}));}} />
           {bordro ? <FormSatiri etiket="Bordro yılı" htmlFor="bordro-yil"><input id="bordro-yil" className="input" value={yil} onChange={e=>{setYil(e.target.value);setGirdi(vergiAlanlariniTemizle);setKaynaklar(vergiAlanlariniTemizle);}} inputMode="numeric" maxLength={4} /></FormSatiri> : null}
           {gorunenAlanlar.map((a) => (
-            <FormSatiri key={a.ad} etiket={a.etiket} htmlFor={`hg-${tanim.id}-${a.ad}`} not={a.not}>
+            <FormSatiri key={a.ad} etiket={a.etiket} htmlFor={`hg-${tanim.id}-${a.ad}`} not={kaynaklar[a.ad] ?? a.not}>
               {alanCiz(a)}
             </FormSatiri>
           ))}

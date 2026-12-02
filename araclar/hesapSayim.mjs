@@ -14,6 +14,11 @@ spawnSync("npx", ["vitest", "run", "src/ui/ds/HesapCetveli.test.tsx"], { env: { 
 const c = (() => { try { return JSON.parse(readFileSync(cetvel, "utf8")); } catch { return { n: 0, toplam: 74, eksik: ["not run"] }; } })();
 console.log(c.eksik.length ? `cetvel-bilesen: ${c.n} / ${c.toplam}  missing: ${c.eksik.join(", ")}` : `cetvel-bilesen: ${c.n} / ${c.toplam}`);
 
+// 20-UB-01 (lane UB): the screens' own count, from a loop that opens all 74 calculators from a file of the made-up office
+const yolculuk = join(klasor, "yolculuk.json");
+spawnSync("npx", ["vitest", "run", "src/ui/ekranlar/hukuk/HesapDosyaYolculugu.test.tsx"], { env: { ...process.env, HESAP_YOLCULUK_CIKTI: yolculuk }, encoding: "utf8" });
+const y = (() => { try { return JSON.parse(readFileSync(yolculuk, "utf8")); } catch { return { n: 0, toplam: 74, eksik: ["not run"] }; } })();
+
 let sayimlar;
 try {
   sayimlar = JSON.parse(readFileSync(dosya, "utf8"));
@@ -24,9 +29,13 @@ try {
 }
 rmSync(klasor, { recursive: true, force: true });
 
-let kisa = c.eksik.length > 0;
+let kisa = c.eksik.length > 0 || y.eksik.length > 0;
 for (const s of sayimlar) {
   const ad = s.ozellik;
+  if (ad === "dosya-yolculugu") {
+    console.log(y.eksik.length ? `dosya-yolculugu: ${y.n} / ${y.toplam}  missing: ${y.eksik.join(", ")}` : `dosya-yolculugu: ${y.n} / ${y.toplam}`);
+    continue;
+  }
   if (!s.yapildi) {
     kisa = true;
     console.log(`${ad}: 0 / ${s.toplam} (not built)`);
