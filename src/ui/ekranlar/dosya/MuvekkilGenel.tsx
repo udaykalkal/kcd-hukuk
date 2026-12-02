@@ -4,9 +4,8 @@ import { gorunenEsas, mahkemeKisa, tarafKisa } from "../../../alan/yazim/sorgula
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import type { MuvekkilMalisi } from "../../../oturum/maliVeri";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
-import { Bolum, BolumBos, BosAlan, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
-import { gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
-import { AylikGrafik } from "./MuvekkilAylik";
+import { Bolum, BolumBos, BosAlan, Cubuklar, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
+import { ayKisa, gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
 import { DosyaBaglantisi } from "./IsSatirlari";
 import { hareketler, yaklasanlar } from "./MuvekkilGenelVeri";
 import { alinacakMasraf, type MaliOzetleri } from "./MuvekkilMaliVeri";
@@ -125,7 +124,7 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
               {toplam12 === 0 ? (
                 <p className="muv-bos">Son on iki ayda tahsilat yok.</p>
               ) : (
-                <AylikGrafik aylik={aylik} ozet={`Son 12 ay, toplam ${kurusMetni(toplam12)}`} />
+                <Cubuklar ad="Aylara göre tahsilat" ozet={`Son 12 ay, toplam ${kurusMetni(toplam12)}`} yon="dikey" veri={aylik.map((a) => ({ id: a.ay, etiket: ayKisa(a.ay), deger: a.tutar, metin: kurusMetni(a.tutar) }))} />
               )}
             </div>
             <dl className="muv-satirlar">
