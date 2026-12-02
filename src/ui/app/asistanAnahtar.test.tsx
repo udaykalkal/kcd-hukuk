@@ -117,7 +117,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     await ekle(ANAHTAR_A, "Benim NVIDIA", "nvidia");
     expect((await screen.findAllByText("Benim NVIDIA")).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Nvidia · …WXYZ · 2026-11-24/)).toBeTruthy();
+    expect(screen.getByText(/Nvidia · …WXYZ · 24.11.2026/)).toBeTruthy();
     expect(screen.queryByLabelText("Anahtar")).toBeNull();
     expect(document.body.textContent).not.toContain("deneme-anahtari");
     expect(JSON.stringify({ ...localStorage })).not.toContain("deneme-anahtari");
