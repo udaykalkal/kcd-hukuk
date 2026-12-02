@@ -69,7 +69,7 @@ describe("MuvekkillerListesi", () => {
 
   it("the sort menu names the order that is applied, ticks it, and 'Kayıt no' reorders", async () => {
     ac();
-    const dugme = screen.getByRole("button", { name: "Sırala" });
+    const dugme = screen.getByRole("button", { name: /^Sırala/ });
     expect(dugme.textContent).toContain("Ad (A–Z)");
     fireEvent.click(dugme);
     expect(within(await screen.findByRole("menu", { name: "Sırala" })).getByRole("menuitemradio", { name: "Ad (A–Z)" }).getAttribute("aria-checked")).toBe("true");

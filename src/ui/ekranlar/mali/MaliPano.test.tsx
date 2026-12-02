@@ -234,10 +234,10 @@ describe("Mali › Müvekkile göre", () => {
 
   it("sorts from the list bar (the shared table has no header buttons) and keeps the order in the address", async () => {
     const t = await tablo();
-    fireEvent.click(screen.getByRole("button", { name: "Sırala" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sırala/ }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Masraf" }));
     await waitFor(() => expect(location.hash).toContain("o=masraf"));
-    fireEvent.click(screen.getByRole("button", { name: "Sırala" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sırala/ }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /^(Müvekkil|Ad|Dosya)/ }));
     await waitFor(() => expect(location.hash).toContain("y=a")); // a name sorts upward
     expect(within(t).getAllByRole("columnheader").map((h) => h.textContent)).toContain("Masraf");

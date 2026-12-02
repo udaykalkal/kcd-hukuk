@@ -180,6 +180,11 @@ button.nav-sayi { cursor: pointer; }
 .yeni-menu .mi-kutulu { min-height: 40px; }
 @media (max-width: 599px) {
   .topbar { position: static; padding: 8px var(--page-x) 0; }
-  .topbar:not(:has(.chip)) { display: none; }
+  /* no chip waiting: the bar has no height, but it stays in the page because the phone's Yeni menu (opened by the centre +) is drawn inside it */
+  .topbar:not(:has(.chip)) { padding: 0; height: 0; min-height: 0; overflow: visible; }
   .view:not(.fill) .sayfa-basligi { min-height: 0; }
 }
+/* an open document has its own header at the top right: the floating Yeni does not cover it (the menu itself is still reachable with `n`) */
+body.belge-acik .topbar .yeni-dugme, body:has(.as3-sayfa.bolunmus) .topbar .yeni-dugme { visibility: hidden; }
+/* the floating bar takes no clicks except on its own buttons, so it never blocks what lies under its empty part */
+@media (min-width: 600px) { .topbar, .topbar .tb-r { pointer-events: none; } .topbar .chip, .topbar .yeni-dugme, .topbar .pop { pointer-events: auto; } }

@@ -119,7 +119,7 @@ describe("Belgeler", () => {
     const t = await hazir();
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
-    fireEvent.click(screen.getByRole("button", { name: "Sırala" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sırala/ }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Ada göre" }));
     const adlar = [...document.querySelectorAll("li.ls .ls-t")].map((x) => x.textContent);
     expect(adlar).toEqual(["Cevap", "İhtarname"]);

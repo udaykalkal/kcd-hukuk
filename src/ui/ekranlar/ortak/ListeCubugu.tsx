@@ -72,7 +72,7 @@ export function ListeCubugu({
   const siraAdlari = sira?.secenekler.map((x) => ({ ...x, ad: x.ad.replace(/^Sırala:\s*/, "") })) ?? [];
   const siraAdi = siraAdlari.find((x) => x.id === sira?.deger)?.ad ?? "";
   const sirala = sira ? (
-    <AcilirMenu etiket={`Sırala: ${siraAdi}`} ad="Sırala" baslik="Sırala" sinif="btn acilir lc-sira">
+    <AcilirMenu etiket={`Sırala: ${siraAdi}`} baslik="Sırala" sinif="btn acilir lc-sira">
       {(kapat) => (
         <>
           <MenuBasligi>Sırala</MenuBasligi>

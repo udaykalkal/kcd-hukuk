@@ -233,7 +233,7 @@ describe("DosyaListesi", () => {
     ac();
     const sirali = satirlar;
     expect(sirali()[0]).toBe("D-0001");
-    fireEvent.click(screen.getByRole("button", { name: "Sırala" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sırala/ }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Müvekkil adı (A–Z)" }));
     expect(sirali()).toEqual(["D-0002", "D-0001", "D-0003"]);
     expect(location.hash).toContain("sira=muvekkil");
