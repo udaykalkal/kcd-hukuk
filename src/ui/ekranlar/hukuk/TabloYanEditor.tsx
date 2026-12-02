@@ -5,8 +5,12 @@ import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
 import { Pencere, PencereAlt, Segment, Tablo, useToast } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
+import { sahteOranAcik, sahteOranGetir } from "../../../oturum/sahteOran";
+import type { OranGetir } from "../../../servis/resmiOran";
+import { elleYazildi } from "./oranIslendi";
 import { bindeOnizleme, bindeYuzde, topluSatirlariOku, gunIsoya, kararVerenSatirlar, tabloSekli, yeniAnahtar, type TabloSekli } from "./tabloSekli";
 
+const SAYFA_GETIR: OranGetir = import.meta.env.MODE === "sahte" && sahteOranAcik(location.search) ? sahteOranGetir : (u, i) => fetch(u, i);
 type Birim = "yuzde" | "binde";
 const gg = gunleriYaz;
 
@@ -21,7 +25,7 @@ const deger = (t: TabloGorunumu, a: string, b: string): string => (yuzdeMi(t, a)
 /** The new row's name for the table's shape: what the person must say besides the figure. */
 const SEKIL_ETIKETI: Record<TabloSekli, string> = { gun: "Yeni dönem ekle", yillik: "Yeni yıl ekle", donemli: "Yeni dönem ekle", ucret: "Yeni dönem ekle", uzman: "Yeni dönem ekle", tekil: "Yeni değer ekle", salt: "" };
 
-function YeniSatir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; sekil: TabloSekli; gunIso: string; onKaydedildi: () => void }) {
+function YeniSatir({ t, sekil, gunIso, onKaydedildi, yazildi }: { t: TabloGorunumu; sekil: TabloSekli; gunIso: string; onKaydedildi: () => void; yazildi: (satirlar: string[]) => void }) {
   const komut = useKomut();
   const bildir = useToast();
   const adlar = t.tanim.degerler?.map((v) => v.ad) ?? [];
@@ -51,6 +55,7 @@ function YeniSatir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; sekil
       setHata(kayitSonucu(y)?.cumle ?? "Kaydedilemedi.");
       return;
     }
+    yazildi([sekil === "gun" ? gunIsoya(a) : a]);
     bildir({ metin: `${t.tanim.baslik}: değer eklendi.`, tur: "tamam" });
     setF((x) => ({ ...x, b: "", gun: "", dayanak: "" }));
     onKaydedildi();
@@ -88,7 +93,7 @@ function YeniSatir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; sekil
 }
 
 /** A whole tariff pasted in one go: the old → new preview, then ONE save (`resmiTabloTopluYaz`). */
-function TopluYapistir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; sekil: TabloSekli; gunIso: string; onKaydedildi: () => void }) {
+function TopluYapistir({ t, sekil, gunIso, onKaydedildi, yazildi }: { t: TabloGorunumu; sekil: TabloSekli; gunIso: string; onKaydedildi: () => void; yazildi: (satirlar: string[]) => void }) {
   const komut = useKomut();
   const bildir = useToast();
   const [acik, setAcik] = useState(false);
@@ -114,6 +119,7 @@ function TopluYapistir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; s
       setHata(kayitSonucu(y)?.cumle ?? "Kaydedilemedi; hiçbir değer yazılmadı.");
       return;
     }
+    yazildi(satirlar.map((s) => (sekil === "gun" ? gunIsoya(s.a) : s.a)));
     bildir({ metin: `${t.tanim.baslik}: ${satirlar.length} değer eklendi.`, tur: "tamam" });
     setMetin("");
     setAcik(false);
@@ -149,7 +155,7 @@ function TopluYapistir({ t, sekil, gunIso, onKaydedildi }: { t: TabloGorunumu; s
 }
 
 /** One current row: its figure, a mark when it decides the calculation, and a correction in place. */
-function SatirDuzelt({ t, s, karar, onKaydedildi }: { t: TabloGorunumu; s: TabloGorunumu["satirlar"][number]; karar: boolean; onKaydedildi: () => void }) {
+function SatirDuzelt({ t, s, karar, onKaydedildi, yazildi }: { t: TabloGorunumu; s: TabloGorunumu["satirlar"][number]; karar: boolean; onKaydedildi: () => void; yazildi: (satirlar: string[]) => void }) {
   const komut = useKomut();
   const [acik, setAcik] = useState(false);
   const [b, setB] = useState(s.b);
@@ -161,6 +167,7 @@ function SatirDuzelt({ t, s, karar, onKaydedildi }: { t: TabloGorunumu; s: Tablo
       setHata(kayitSonucu(y)?.cumle ?? "Kaydedilemedi.");
       return;
     }
+    yazildi([s.a]);
     setAcik(false);
     onKaydedildi();
   }
@@ -188,12 +195,17 @@ function SatirDuzelt({ t, s, karar, onKaydedildi }: { t: TabloGorunumu; s: Tablo
  * over them), the ‰ ↔ % switch with its exact preview, and a whole tariff pasted in one go. The administrator's: for anyone else
  * it draws nothing. Opened from Resmî tablolar and from a calculator's table line (`gun` = the day the calculation decides by).
  */
-export function TabloYanEditor({ tablo, gun, acik, onKapat, onKaydedildi }: { tablo: string; gun: string; acik: boolean; onKapat: () => void; onKaydedildi: () => void }) {
+export function TabloYanEditor({ tablo, gun, acik, onKapat, onKaydedildi, getir = SAYFA_GETIR }: { tablo: string; gun: string; acik: boolean; onKapat: () => void; onKaydedildi: () => void; getir?: OranGetir }) {
   const o = useOturum();
   const yonetici = useYonetici();
   const komut = useKomut();
   const t = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza)?.find((x) => x.tanim.ad === tablo) : undefined), [o.magaza, tablo]);
   const [gecmis, setGecmis] = useState(false);
+  // 2.20.1: a row written by hand for a period a proposal covers decides that proposal (the view is the one from before the write)
+  const yazildi = (satirlar: string[]): void => {
+    const gorunum = o.magaza ? resmiTabloGorunumu(o.magaza) : null;
+    if (gorunum && t) void elleYazildi(getir, gorunum, t.tanim.ad, satirlar);
+  };
   if (!acik || !yonetici || !t) return null;
   const sekil = tabloSekli(t.tanim);
   const karar = kararVerenSatirlar(t, gun);
@@ -222,11 +234,11 @@ export function TabloYanEditor({ tablo, gun, acik, onKapat, onKaydedildi }: { ta
             <p className="ty-bos">Henüz değer yok.</p>
           ) : (
             <ul className="ty-liste" aria-label="Şimdiki değerler">
-              {siralı.map((s) => <SatirDuzelt key={s.a} t={t} s={s} karar={karar.has(s.a)} onKaydedildi={onKaydedildi} />)}
+              {siralı.map((s) => <SatirDuzelt key={s.a} t={t} s={s} karar={karar.has(s.a)} onKaydedildi={onKaydedildi} yazildi={yazildi} />)}
             </ul>
           )}
-          <YeniSatir t={t} sekil={sekil} gunIso={gun} onKaydedildi={onKaydedildi} />
-          <TopluYapistir t={t} sekil={sekil} gunIso={gun} onKaydedildi={onKaydedildi} />
+          <YeniSatir t={t} sekil={sekil} gunIso={gun} onKaydedildi={onKaydedildi} yazildi={yazildi} />
+          <TopluYapistir t={t} sekil={sekil} gunIso={gun} onKaydedildi={onKaydedildi} yazildi={yazildi} />
         </>
       )}
     </Pencere>

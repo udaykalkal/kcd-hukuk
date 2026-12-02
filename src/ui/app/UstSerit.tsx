@@ -1,10 +1,12 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { bakimDinle, bakimOku } from "../../cekirdek/bakim";
 import { hataMetni } from "../../cekirdek/hata";
 import { bugun } from "../../cekirdek/tarih";
 import { useOturum, useYonetici } from "../kancalar";
+import { resmiTabloGorunumu } from "../../servis/resmiGirdi";
 import type { OranGetir } from "../../servis/resmiOran";
-import { ORAN_GETIR, oranOnerisiDinle, oranOnerisiOku, useGunlukOranKontrol } from "./oranKontrol";
+import { bekleyenSayilari, kararListesi } from "../ekranlar/hukuk/kararListesi";
+import { ORAN_GETIR, oranOnerisiDinle, oranOnerisiOku, oranTamiDinle, oranTamiOku, useGunlukOranKontrol } from "./oranKontrol";
 import { yedekUyarisiDinle, yedekUyarisiOku, yedekUyarisiYaz } from "./yedekUyari";
 
 const KAPALI_ANAHTAR = "kcd2:yedekUyarisiKapali";
@@ -102,7 +104,11 @@ export function UstSerit({ saat = SAAT, getir = ORAN_GETIR, oranKarari }: { saat
   useGunlukYedek(saat);
   useGunlukOranKontrol(saat, getir);
   const yonetici = useYonetici();
-  const oneri = useSyncExternalStore(oranOnerisiDinle, oranOnerisiOku, oranOnerisiOku);
+  const sade = useSyncExternalStore(oranOnerisiDinle, oranOnerisiOku, oranOnerisiOku);
+  const tam = useSyncExternalStore(oranTamiDinle, oranTamiOku, oranTamiOku);
+  const gorunum = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza) : null), [o.magaza]);
+  // the same number as the card on Resmî tablolar: counted from the status with the tables as they are NOW, so a decided proposal is gone here at once
+  const oneri = useMemo(() => (tam && gorunum ? bekleyenSayilari(kararListesi(tam, gorunum)).oneri : sade), [tam, gorunum, sade]);
   const [oranKapali, setOranKapali] = useState(oranKapaliGun);
   const [kararAcik, setKararAcik] = useState(false);
   const [kapatilan, setKapatilan] = useState(kapaliGun);

@@ -42,3 +42,16 @@ export function tabloSatirlari(g: readonly TabloGorunumu[], bugunIso: string): T
   const sira = (s: TabloSatiri): number => (s.salt ? 2 : s.var ? 1 : 0);
   return g.map((t) => tabloSatiri(t, bugunIso)).map((s, i) => ({ s, i })).sort((a, b) => sira(a.s) - sira(b.s) || a.i - b.i).map((x) => x.s);
 }
+
+/**
+ * Which rows of the list carry the capsule "Girilmedi", and what the head says about them (2.20.1): ONE rule for both, so
+ * "N tablo girilmedi" is exactly the number of capsules on the page. A table that waits for a proposal carries that proposal's
+ * capsule instead; the price indices count like any other table; the program's own tables never. When nothing at all is entered
+ * the head says so once and no row repeats it.
+ */
+export function girilmediOzeti(satirlar: readonly Pick<TabloSatiri, "ad" | "var" | "salt">[], bekleyen: ReadonlyMap<string, number>): { hic: boolean; adlar: string[]; metin: string } {
+  const gercek = satirlar.filter((s) => !s.salt);
+  const hic = gercek.length > 0 && gercek.every((s) => !s.var);
+  const adlar = hic ? [] : gercek.filter((s) => !s.var && !((bekleyen.get(s.ad) ?? 0) > 0)).map((s) => s.ad);
+  return { hic, adlar, metin: hic ? "Hiçbir tablo girilmedi" : adlar.length > 0 ? `${adlar.length} tablo girilmedi` : "" };
+}

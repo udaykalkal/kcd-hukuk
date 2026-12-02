@@ -6,8 +6,9 @@ import { bugun } from "../../../cekirdek/tarih";
 import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { OranKarari } from "./OranKarari";
 import { YayinIncelemesi } from "./YayinIncelemesi";
-import { gunYazisi, ikiHaftaIcindeMi, oneriRedGeriAl, oranTamOku, type OranTam } from "./oranIstemci";
-import { kararListesi, type KararSatiri } from "./kararListesi";
+import { gunYazisi, ikiHaftaIcindeMi, oneriRedGeriAl, type OranTam } from "./oranIstemci";
+import { bekleyenSayilari, kararListesi, type KararSatiri } from "./kararListesi";
+import { useOranTam } from "./oranDurumu";
 
 const SAYFA_GETIR: OranGetir = import.meta.env.MODE === "sahte" && sahteOranAcik(location.search) ? sahteOranGetir : (u, i) => fetch(u, i);
 
@@ -90,20 +91,18 @@ function Ayrinti({ tam, gorunum, getir, onKapat, onYenile }: { tam: OranTam; gor
  * periods can be read from the source. Rejected proposals and the machine's details are behind two quiet entries.
  */
 export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, simdi = new Date(), children }: { gorunum: readonly TabloGorunumu[]; getir?: OranGetir; simdi?: Date; children?: (bekleyen: ReadonlyMap<string, number>) => ReactNode }) {
-  const [tam, setTam] = useState<OranTam | null>(null);
+  const { tam, yukle: oku, yaz: setTam } = useOranTam(getir);
   const [sayfa, setSayfa] = useState<{ tablo?: string; yalnizGecmis?: boolean } | null>(null);
   const [ayrinti, setAyrinti] = useState(false);
   const [redler, setRedler] = useState(false);
-  const yukle = useCallback(async () => setTam(await oranTamOku(getir)), [getir]);
+  const yukle = useCallback(async () => void (await oku()), [oku]);
   useEffect(() => {
     void yukle();
   }, [yukle]);
   const liste = useMemo<KararSatiri[]>(() => (tam ? kararListesi(tam, gorunum) : []), [tam, gorunum]);
-  const bekleyen = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const s of liste) m.set(s.tablo, (m.get(s.tablo) ?? 0) + 1);
-    return m;
-  }, [liste]);
+  // one number: what waits, per table; the past periods are listed apart and are in neither the card nor the capsules
+  const say = useMemo(() => bekleyenSayilari(liste), [liste]);
+  const bekleyen = say.tablolar;
   if (!tam) return <>{children?.(bekleyen)}</>;
   const bugunIso = bugun(simdi);
   const ana = liste.filter((s) => s.tur !== "gecmis");
@@ -114,7 +113,7 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, simdi = new Date()
     <>
       {ana.length > 0 ? (
         <ListeKarti etiket="Bekleyen öneriler">
-          <ListeSatiri sinif="ls-serit-yok" ton="kum" baslik={`${ana.length} öneri bekliyor`} alt={adlar.length > 3 ? `${adlar.slice(0, 3).join(", ")} ve ${adlar.length - 3} tablo daha` : adlar.join(", ")} eylemler={<button type="button" className="btn sm" onClick={() => setSayfa({})}>{ana.length > 1 ? "Hepsini incele" : "İncele"}</button>} />
+          <ListeSatiri sinif="ls-serit-yok" ton="kum" baslik={`${say.oneri} öneri bekliyor`} alt={`${say.tablo < say.oneri ? `${say.tablo} tabloda: ` : ""}${adlar.length > 3 ? `${adlar.slice(0, 3).join(", ")} ve ${adlar.length - 3} tablo daha` : adlar.join(", ")}`} eylemler={<button type="button" className="btn sm" onClick={() => setSayfa({})}>{say.oneri > 1 ? "Hepsini incele" : "İncele"}</button>} />
         </ListeKarti>
       ) : null}
       {children?.(bekleyen)}

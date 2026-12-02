@@ -1,5 +1,8 @@
 import { kurusOku, liraMetni } from "../cekirdek/para";
 import { ucretDonemi } from "../alan/hukuk/ucretDonemi";
+import { bilirkisiDonemi } from "../alan/hukuk/bilirkisiTarife";
+import { kidemDonemi } from "../alan/hukuk/kidemTavani";
+import { tarifeSatiriCoz } from "../alan/hukuk/tarifeSatiri";
 import type { Getir } from "../google/oauth";
 
 /** The page's way of asking the relay (the same shape the other services take). */
@@ -180,6 +183,26 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
     });
   }
   return satirlar;
+}
+
+/**
+ * Do two row keys of one table name the same period? The same key, or two dated rows of one kind whose periods overlap (a person
+ * writes "2026-01-01 – 2026-12-31" where the source said another label for the same year). Anything else is a different row.
+ */
+export function satirAyniDonemMi(tablo: string, x: string, y: string): boolean {
+  if (x === y) return true;
+  const c = tarifeSatiriCoz(tablo, x), d = tarifeSatiriCoz(tablo, y);
+  if (c && d) return c.ad === d.ad && c.bas <= d.bit && d.bas <= c.bit;
+  if (tablo === "bilirkisi") {
+    const e = bilirkisiDonemi(x), f = bilirkisiDonemi(y);
+    return !!e && !!f && e.tur === f.tur && e.bas <= f.son && f.bas <= e.son;
+  }
+  const kd = tablo === "kidem-tavani" ? kidemDonemi : ucretDonemi;
+  if (tablo === "kidem-tavani" || tablo === "asgari-ucret") {
+    const e = kd(x), f = kd(y);
+    return !!e && !!f && e.bas <= f.son && f.bas <= e.son;
+  }
+  return false;
 }
 
 /** One proposal's identity: a newer day or another value is a different proposal, so a set-aside one comes back then. */

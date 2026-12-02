@@ -1,6 +1,6 @@
 import { hesapKatalogu } from "../../../alan/hesap/sorguKatalog";
 import { gunleriYaz, type TabloGorunumu } from "../../../servis/resmiGirdi";
-import { ayniDeger, oneriDogrula, oneriSatirlari, oneriTopluDogrula, type OneriSatiri, type OranGetir } from "../../../servis/resmiOran";
+import { ayniDeger, oneriDogrula, oneriSatirlari, oneriTopluDogrula, satirAyniDonemMi, type OneriSatiri, type OranGetir } from "../../../servis/resmiOran";
 import { birlesikGetir, gunYazisi, oranTamOku, type OranTam } from "./oranIstemci";
 
 /** One proposal as a person decides on it: what, for which period, from what to what, from whom, and which calculators it moves. */
@@ -83,7 +83,8 @@ const guvenliAdres = (a: string | undefined): string | undefined => {
  * periods, and the rows read out of a source's text. Rejected ones (office-wide) are not in it.
  */
 export function kararListesi(tam: OranTam, gorunum: readonly TabloGorunumu[]): KararSatiri[] {
-  const red = new Set(tam.reddedilenler.map((r) => r.anahtar));
+  // set aside by a person (rejected) or decided by one (approved, corrected and saved, written by hand): both leave every list
+  const red = new Set([...tam.reddedilenler, ...tam.islenenler].map((r) => r.anahtar));
   const ana = oneriSatirlari(tam.durum.oneriler, gorunum, red).map((s) => kararSatiri(s, "oneri", gorunum, {}));
   const gecmis = tam.gecmisDonemler.flatMap((d) => oneriSatirlari(d.satirlar, gorunum, red).map((s) => kararSatiri(s, "gecmis", gorunum, {})));
   const adaylar: KararSatiri[] = [];
@@ -106,6 +107,22 @@ export function kararListesi(tam: OranTam, gorunum: readonly TabloGorunumu[]): K
     adaylar.push(kararSatiri(oneri, "aday", gorunum, { kaynakHam: x.kaynak, ...(guvenliAdres(x.kaynakAdresi) ? { kaynakAdres: guvenliAdres(x.kaynakAdresi) as string } : {}), alinti: x.kaynakMetni }));
   }
   return [...ana, ...gecmis, ...adaylar];
+}
+
+/**
+ * The ONE number of what waits: the proposals of the period in force and later and the rows read from a source's text (never the
+ * past periods, which are listed apart), and how many tables they belong to. The shell's line, the card and the sheet's header say
+ * `oneri`; the row capsule "Öneri bekliyor" is per table (`tablolar`).
+ */
+export function bekleyenSayilari(liste: readonly KararSatiri[]): { oneri: number; tablo: number; tablolar: ReadonlyMap<string, number> } {
+  const tablolar = new Map<string, number>();
+  for (const s of liste) if (s.tur !== "gecmis") tablolar.set(s.tablo, (tablolar.get(s.tablo) ?? 0) + 1);
+  return { oneri: [...tablolar.values()].reduce((n, x) => n + x, 0), tablo: tablolar.size, tablolar };
+}
+
+/** The keys of every proposal (any figure) for the row of `tablo` that a person has just written under the key `a`. */
+export function donemOnerileri(liste: readonly KararSatiri[], tablo: string, a: string): string[] {
+  return liste.filter((s) => s.tablo === tablo && satirAyniDonemMi(tablo, s.satirAnahtari, a)).map((s) => s.anahtar);
 }
 
 export interface KararGrubu {

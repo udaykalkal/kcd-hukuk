@@ -5,7 +5,8 @@ import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
 import type { OranGetir } from "../../../servis/resmiOran";
 import { Pencere, PencereAlt, Segment, useToast } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
-import { oneriRedGeriAl, oneriReddet, oranTamOku, type OranTam } from "./oranIstemci";
+import { oneriIslendi, oneriRedGeriAl, oneriReddet } from "./oranIstemci";
+import { useOranTam } from "./oranDurumu";
 import { kararGrupla, kararListesi, satirDogrula, sonucSatiri, topluDogrula, type KararSatiri } from "./kararListesi";
 
 const SAYFA_GETIR: OranGetir = import.meta.env.MODE === "sahte" && sahteOranAcik(location.search) ? sahteOranGetir : (u, i) => fetch(u, i);
@@ -44,7 +45,7 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
   const o = useOturum();
   const komut = useKomut();
   const bildir = useToast();
-  const [tam, setTam] = useState<OranTam | null>(null);
+  const { tam, yukle: oku, yaz: setTam } = useOranTam(getir);
   const [faz, setFaz] = useState<"okunuyor" | "hazir" | "hata">("okunuyor");
   const [grup, setGrup] = useState<"tablo" | "kaynak">("tablo");
   const [toplu, setToplu] = useState<Toplu | null>(null);
@@ -56,10 +57,9 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
   const gorunum = useMemo(() => (o.magaza ? (resmiTabloGorunumu(o.magaza) ?? []) : []), [o.magaza]);
 
   const yukle = useCallback(async () => {
-    const t = await oranTamOku(getir);
-    setTam(t);
+    const t = await oku();
     setFaz(t ? "hazir" : "hata");
-  }, [getir]);
+  }, [oku]);
   useEffect(() => {
     void yukle();
   }, [yukle]);
@@ -86,7 +86,10 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
       setIleti("");
       setDuzelt(null);
       bildir({ metin: `${s.tabloBaslik}: ${degisimMetni(s)} onaylandı.`, tur: "tamam" });
-      await yukle();
+      // decided: done for the office, whatever figure was saved (a corrected one differs from the proposal and would stay otherwise)
+      const t = await oneriIslendi(getir, [s.anahtar]);
+      if (t) setTam(t);
+      else await yukle();
     } finally {
       setMesgul(false);
     }
@@ -145,7 +148,10 @@ function KararPenceresi({ kapat, tablo, yalnizGecmis, getir }: { kapat: () => vo
       }
       setIleti(sonucSatiri(y.etkinlik, secilen.length, k.bekleyen));
       setToplu(null);
-      await yukle();
+      // every valid one was written unless the command says some waited (then the tables' own figures decide which are gone)
+      const t = /\d+ bekliyor \(/.test(y.etkinlik ?? "") ? null : await oneriIslendi(getir, k.gecerli.map((s) => s.anahtar));
+      if (t) setTam(t);
+      else await yukle();
     } finally {
       setMesgul(false);
     }

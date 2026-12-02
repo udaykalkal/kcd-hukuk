@@ -31,6 +31,15 @@ export interface Reddedilen {
   tarih: string;
   neden: string;
 }
+/** A proposal a person decided (approved, corrected and saved, or the row written by hand): done for the whole office. */
+export interface Islenen {
+  anahtar: string;
+  tablo: string;
+  a: string;
+  b: number;
+  kim: string;
+  tarih: string;
+}
 export interface OtomatikAday {
   anahtar: string;
   kaynak: string;
@@ -44,6 +53,7 @@ export interface OranTam {
   gazeteOgeleri: GazeteOgesi[];
   gecmisDonemler: GecmisDonem[];
   reddedilenler: Reddedilen[];
+  islenenler: Islenen[];
   adaylar: OtomatikAday[];
   adresiEksik: { tablo: string; ad: string; sonYil: number }[];
 }
@@ -74,6 +84,7 @@ export function oranTamCoz(ham: unknown): OranTam | null {
     gazeteOgeleri: liste<GazeteOgesi>(g.gazeteOgeleri).filter((o) => o && typeof o.gun === "string" && typeof o.baslik === "string"),
     gecmisDonemler: liste<GecmisDonem>(g.gecmisDonemler).filter((d) => d && typeof d.tablo === "string" && Array.isArray(d.satirlar)),
     reddedilenler: liste<Reddedilen>(g.reddedilenler).filter((r) => r && typeof r.anahtar === "string"),
+    islenenler: liste<Islenen>(g.islenenler).filter((r) => r && typeof r.anahtar === "string"),
     adaylar: liste<OtomatikAday>(g.adaylar).filter((a) => a && typeof a.anahtar === "string" && a.satir && typeof a.satir.a === "string"),
     adresiEksik: liste<{ tablo: string; ad: string; sonYil: number }>(g.adresiEksik),
   };
@@ -94,6 +105,13 @@ export const oranTamOku = (getir: OranGetir, kesin = false): Promise<OranTam | n
 
 /** An office-wide rejection (administrator): every administrator sees it gone; the answer is the new status. */
 export const oneriReddet = (getir: OranGetir, anahtar: string, neden = ""): Promise<OranTam | null> => iste(getir, "reddet", "POST", { anahtar, ...(neden.trim() ? { neden: neden.trim() } : {}) }); // katman: baslik-degil
+
+/**
+ * Tells the relay that a person decided these proposals (they were approved, corrected and saved, or the row was written by hand):
+ * every administrator sees them gone and the next check does not bring them back. The answer is the new status; null when the
+ * relay does not answer (the figure in the table still hides a proposal that holds the same figure).
+ */
+export const oneriIslendi = (getir: OranGetir, anahtarlar: readonly string[]): Promise<OranTam | null> => (anahtarlar.length === 0 ? Promise.resolve(null) : iste(getir, "islendi", "POST", { anahtarlar })); // katman: baslik-degil
 
 /** Takes a rejection back. */
 export const oneriRedGeriAl = (getir: OranGetir, anahtar: string): Promise<OranTam | null> => iste(getir, "red-geri-al", "POST", { anahtar }); // katman: baslik-degil

@@ -40,8 +40,11 @@ const ADAY = { anahtar: "aday|kidem-tavani|2026-07-01 – 2026-12-31|64948.77", 
 
 const reddedilenler: { anahtar: string; tablo: string; a: string; b: number; kaynak: string; kim: string; tarih: string; neden: string }[] = [];
 
+/** Decided proposals (approved, corrected and saved, written by hand), remembered for the page's life like the relay's. */
+const islenenler: { anahtar: string; tablo: string; a: string; b: number; kim: string; tarih: string }[] = [];
+
 function durum(): Record<string, unknown> {
-  const red = new Set(reddedilenler.map((r) => r.anahtar));
+  const red = new Set([...reddedilenler, ...islenenler].map((r) => r.anahtar));
   const oneriler = ONERILER.filter((o) => !red.has(oneriAnahtari(o)));
   const gecmis = GECMIS.filter((o) => !red.has(oneriAnahtari(o)));
   const aday = red.has(ADAY.anahtar) ? [] : [ADAY];
@@ -56,7 +59,8 @@ function durum(): Record<string, unknown> {
     gecmisDonemler: gecmis.length ? [{ tablo: "ticari-avans", adet: gecmis.length, satirlar: gecmis }] : [],
     adaylar: aday,
     reddedilenler,
-    bekleyen: oneriler.length + gecmis.length + aday.length,
+    islenenler,
+    bekleyen: oneriler.length + aday.length,
     gazeteOgeleri: [
       { aile: "Avukatlık Asgari Ücret Tarifesi", baslik: "Avukatlık Asgari Ücret Tarifesi", gun: gunEkle(4), adres: "https://www.resmigazete.gov.tr/", tablolar: ["aaut-maktu", "aaut-dilim"], neAnlama: "Vekâlet ücreti hesapları yeni tarifeyi bekliyor" },
       { aile: "Kanun", baslik: "Hukuk Muhakemeleri Kanununda değişiklik", gun: gunEkle(9), adres: "https://www.resmigazete.gov.tr/", tablolar: [], neAnlama: "Dayandığımız bir kanunda değişiklik yayımlandı; ilgili hesaplar ve süreler gözden geçirilmeli" },
@@ -69,10 +73,17 @@ function durum(): Record<string, unknown> {
 }
 
 export const sahteOranGetir = async (url: string, init: { method?: string; body?: string }): Promise<Yanit> => {
-  const govde = init.body ? (JSON.parse(init.body) as { anahtar?: string; neden?: string }) : {};
+  const govde = init.body ? (JSON.parse(init.body) as { anahtar?: string; neden?: string; anahtarlar?: string[] }) : {};
   if (url.endsWith("/oran/reddet") && govde.anahtar && !reddedilenler.some((r) => r.anahtar === govde.anahtar)) {
     const o = [...ONERILER, ...GECMIS].find((x) => oneriAnahtari(x) === govde.anahtar);
     reddedilenler.push({ anahtar: govde.anahtar, tablo: o?.tablo ?? ADAY.tablo, a: o?.a ?? ADAY.satir.a, b: o?.b ?? ADAY.satir.b, kaynak: o?.kaynak ?? ADAY.kaynak, kim: "ayse@example.test", tarih: new Date().toISOString(), neden: govde.neden ?? "" });
+  }
+  if (url.endsWith("/oran/islendi")) {
+    for (const anahtar of ((govde as { anahtarlar?: string[] }).anahtarlar ?? [])) {
+      const o = [...ONERILER, ...GECMIS].find((x) => oneriAnahtari(x) === anahtar);
+      const aday = anahtar === ADAY.anahtar;
+      if ((o || aday) && !islenenler.some((r) => r.anahtar === anahtar)) islenenler.push({ anahtar, tablo: o?.tablo ?? ADAY.tablo, a: o?.a ?? ADAY.satir.a, b: o?.b ?? ADAY.satir.b, kim: "ayse@example.test", tarih: new Date().toISOString() });
+    }
   }
   if (url.endsWith("/oran/red-geri-al")) {
     const i = reddedilenler.findIndex((r) => r.anahtar === govde.anahtar);

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { oranTamiYaz } from "../../app/oranKontrol";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
@@ -8,6 +9,7 @@ import type { OranGetir } from "../../../servis/resmiOran";
 import { OturumSaglayici, useOturum } from "../../kancalar";
 import { GuncelOranlar } from "./GuncelOranlar";
 
+beforeEach(() => oranTamiYaz(null)); // the page keeps one copy of the relay's status; every test starts without it
 afterEach(() => {
   cleanup();
   localStorage.clear();
