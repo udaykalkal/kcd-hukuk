@@ -42,7 +42,7 @@ const gunler = (m: string): string => m.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3.
 
 /** "10,75 %" → "%10,75"; "26.005,50 TL" stays; an index stays. */
 function degerGoster(s: string): string {
-  const t = s.trim();
+  const t = gunler(s.trim());
   const y = /^(.+?)\s*%$/.exec(t);
   return y ? `%${y[1]}` : t;
 }

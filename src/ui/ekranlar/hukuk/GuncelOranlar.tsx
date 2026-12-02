@@ -55,7 +55,7 @@ function Ayrinti({ tam, gorunum, getir, onKapat, onYenile }: { tam: OranTam; gor
   const baslik = (id: string) => gorunum.find((t) => t.tanim.ad === id)?.tanim.baslik ?? id;
   const incelenecek = (d.yayinlar ?? []).filter((y) => y.hata || y.acikIs || y.pasaj !== y.kabul);
   return (
-    <Pencere baslik="Kaynak ayrıntısı" boyut="M" onKapat={onKapat}>
+    <Pencere baslik="Kaynak ayrıntısı" boyut="M" sinif="ok-pencere" onKapat={onKapat}>
       <ListeKarti etiket="Kaynaklar">
         {d.acik ? (
           <ListeSatiri sinif="ls-serit-yok" ton="tas" baslik={`Son kontrol ${d.sonKontrol ? sonKontrolMetni(d.sonKontrol) : "henüz yapılmadı"}`} eylemler={d.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : undefined} />

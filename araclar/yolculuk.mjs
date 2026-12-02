@@ -37,6 +37,7 @@ function sunucu() {
       yanit.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       yanit.end(sayfa);
     } else {
+      if (process.env.YOLCULUK_AYRINTI) console.error(`    404: ${istek.method} ${istek.url}`);
       yanit.writeHead(404);
       yanit.end();
     }
@@ -1011,6 +1012,81 @@ YOLCULUKLAR.push({
     // the box of a file lists its folder's documents behind the count: that list must have been measured in the file's panel at every size
     for (const en of [1280, 1000, 390]) bekle(olculen.some((a) => a.startsWith(`dosya paneli ${en}×`) && a.endsWith("belge sayısı")), `dosya paneli ${en}: belge sayısı listesi hiç ölçülmedi`);
     bekle(olculen.length >= 3 * 3 * 5, `yalnız ${olculen.length} katman ölçüldü`);
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
+/** The open window of a screen: inside the viewport, nothing wider than its box, and the page itself did not grow sideways. */
+function pencereOlcusu() {
+  const p = [...document.querySelectorAll(".cmd.pencere")].at(-1);
+  if (!p) return null;
+  const r = p.getBoundingClientRect();
+  const g = p.querySelector(".pencere-g");
+  return { sol: r.left, sag: r.right, ust: r.top, alt: r.bottom, gw: window.innerWidth, gh: window.innerHeight, tasma: g ? g.scrollWidth - g.clientWidth : 0, sayfa: document.documentElement.scrollWidth - window.innerWidth };
+}
+
+YOLCULUKLAR.push({
+  ad: "2.20-UB-2: oran önerileri (tek ve toplu), tablo düzenleyici, Ofis onayları ve Avukat onayları pencereleri her yoldan açılır; pencereden taşmaz, yana kaymaz (1280×720, 1000×560, 390)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,yonetici,kimlikli,gazete,oran");
+    // the journey's server is no relay: the İçtihat machine's wake-up call (made by a signed-in copy) is answered here as a relay would
+    await sayfa.route("**/aktarici/ictihat/uyan", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await baglanVeKisi(sayfa);
+    let adim = "";
+    const denetle = async (ad) => {
+      adim = ad;
+      await sayfa.waitForTimeout(300);
+      const o = await sayfa.evaluate(pencereOlcusu);
+      bekle(o, `${ad}: pencere yok`);
+      bekle(o.sol >= -1 && o.sag <= o.gw + 1 && o.ust >= -1 && o.alt <= o.gh + 1, `${ad}: pencere görünür alandan taşıyor ${JSON.stringify(o)}`);
+      bekle(o.tasma <= 1, `${ad}: pencerenin içeriği yana taşıyor (${o.tasma} px)`);
+      bekle(o.sayfa <= 1, `${ad}: sayfa yana kaydı (${o.sayfa} px)`);
+    };
+    const kapat = async () => { await sayfa.keyboard.press("Escape"); await sayfa.waitForTimeout(150); };
+    try {
+      for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844]]) {
+        await sayfa.setViewportSize({ width: en, height: boy });
+        const e = `${en}×${boy}`;
+        // from the shell's calm line: the sheet, then the bulk list
+        await sayfa.evaluate(() => { location.hash = "#bugun"; });
+        await sayfa.getByRole("button", { name: "İncele" }).first().click();
+        await sayfa.getByRole("dialog", { name: "Resmî oran önerileri" }).waitFor();
+        await denetle(`${e} kabuktan karar penceresi`);
+        await sayfa.getByRole("button", { name: /^Hepsini incele \(/ }).click();
+        await sayfa.locator(".ok-toplu").waitFor();
+        await denetle(`${e} toplu liste`);
+        await kapat();
+        // from Resmî tablolar: the line, a table's editor
+        await sayfa.evaluate(() => { location.hash = "#hukuk?s=resmi"; });
+        await sayfa.getByRole("button", { name: "Hepsini incele" }).first().waitFor();
+        await sayfa.getByRole("button", { name: "Hepsini incele" }).first().click();
+        await denetle(`${e} tablolardan karar penceresi`);
+        await kapat();
+        await sayfa.getByRole("button", { name: "Yasal faiz" }).click();
+        await sayfa.getByRole("dialog", { name: "Yasal faiz" }).waitFor();
+        await denetle(`${e} tablo düzenleyici (gün)`);
+        await sayfa.getByRole("button", { name: "Tarifenin tamamını yapıştır" }).click();
+        await denetle(`${e} tablo düzenleyici (toplu yapıştır)`);
+        await kapat();
+        // Ayarlar › Ofis: the two bulk windows
+        await sayfa.evaluate(() => { location.hash = "#ayarlar?g=ofis"; });
+        await sayfa.getByRole("button", { name: /Ofis onayları/ }).click();
+        await sayfa.getByRole("dialog", { name: "Ofis onayları" }).waitFor();
+        await sayfa.getByRole("button", { name: "Onaylanabilenlerin hepsini incele" }).click();
+        await sayfa.getByRole("dialog", { name: "Onaylanabilenlerin hepsi" }).waitFor();
+        await denetle(`${e} ofis onayları toplu liste`);
+        await kapat();
+        await kapat();
+        await sayfa.getByRole("button", { name: /Avukat onayları/ }).click();
+        await sayfa.getByRole("dialog", { name: "Avukat onayları" }).waitFor();
+        await denetle(`${e} avukat onayları`);
+        await kapat();
+      }
+    } catch (e) {
+      if (e instanceof Error && !e.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${e.message.split("\n")[0]}`);
+      throw e;
+    }
     await baglam.close();
     return sorunlar;
   },

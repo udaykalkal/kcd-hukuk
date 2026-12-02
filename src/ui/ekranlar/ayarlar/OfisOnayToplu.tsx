@@ -39,7 +39,7 @@ export function OfisOnayToplu({ baslik, idler, onKapat, onBitti }: { baslik: str
     onBitti(bekleyen.length > 0 && !/bekliyor/.test(satir) ? `${satir} · ${bekleyen.length} bekliyor: ${(bekleyen[0]?.ad ?? "")} (${bekleyen[0]?.neden ?? ""})`.replace(/\.\)$/, ")") : satir);
   }
   return (
-    <Pencere baslik={baslik} altBaslik={`${liste.length} hesap`} boyut="M" onKapat={onKapat} disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem={secili.size === 0 ? "Seçili hesap yok" : `${secili.size} hesabı onayla`} devreDisi={secili.size === 0} calisiyor={komut.calisiyor} onEylem={() => void onayla()} />}>
+    <Pencere baslik={baslik} sinif="ok-pencere" altBaslik={`${liste.length} hesap`} boyut="M" onKapat={onKapat} disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem={secili.size === 0 ? "Seçili hesap yok" : `${secili.size} hesabı onayla`} devreDisi={secili.size === 0} calisiyor={komut.calisiyor} onEylem={() => void onayla()} />}>
       <div className="ot-toplu">
         {onaylanabilir.length > 0 ? (
           <section aria-label="Onaylanacaklar">
