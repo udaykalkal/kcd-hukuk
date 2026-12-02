@@ -51,12 +51,21 @@ After publishing: open the address, sign in, and walk Bugün, one dosya, Takvim,
 
 **A new relay file must be copied by the `Dockerfile`.** The image copies the relay's files one by one (`hizmet/aktarici/*.mjs`,
 one line each); a module that is not listed is missing in production. `hizmet/aktarici/dockerfile.test.mjs` fails when a module
-the relay imports is not copied. The modules and what each holds: `docs/MIMARI.md` §1.
+the relay imports is not copied. The modules and what each holds: `docs/MIMARI.md` §1. Release 2.19 added four
+(`roller.mjs`, `rolCalistir.mjs`, `anahtarSaglik.mjs`, `ikinciKopya.mjs`); their `COPY` lines are in the `Dockerfile` now, and the
+next new module needs its own line the same way.
 
 `npm run tam` has a 10-minute limit and needs both browsers (`npx playwright install chromium webkit`). It also runs the
 relay tests (`node --test hizmet/aktarici/*.test.mjs`, alone as `npm run sunucu-test`), so one exit code covers the page and
 the server. The Python tests of the case-law service (`hizmet/ictihat`) are not part of `tam`: the GitHub workflow runs them
 in its own step (`arama`), which must pass before the build.
+
+### 2a. Before publishing release 2.19
+
+Release 2.19 changes how big writes are stored (`docs/MIMARI §8`). Immediately before the publish: (1) write down the revision that is
+live; (2) take a backup (Ayarlar › Veri ve bakım › Yedekleme › **Şimdi yedekle**) and wait until it shows *doğrulandı* (§4,
+"Proof"); a backup that shows *başarısız* or *doğrulanamadı* is not enough; (3) note the backup's file name in the publish
+record. Only then publish. The owner's word for the publish is still needed (§2).
 
 ## 3. Rolling back
 
@@ -72,13 +81,44 @@ Write down the revision that is live before every publish. The next publish move
 Going back to one of them after the office has started working on the database means that what was entered since is
 not in the spreadsheets. Decide this with the owner, not alone.
 
+**After release 2.19 is live: back to 2.17 or 2.18, never to 2.16 or earlier.** Release 2.19 stores a write too big for one
+commit (a restore, a bulk import) as a numbered version of the tab with a pointer (`docs/MIMARI.md` §8). Releases 2.17
+(`kcd-hukuk-00188`) and 2.18 (`kcd-hukuk-00191`) read that form, and they read **and write** such a tab correctly; their table
+store code is identical (`hizmet/aktarici/tabloDeposu.mjs` and `veritabani.mjs` did not change between them). This is proved by
+`hizmet/aktarici/tabloSurum.test.mjs`, "ROLLBACK (proof)" and the test that reads a store written by this release with a copy of
+2.17's reader, which pass. Release 2.16 and earlier do not know the pointer: on a tab that has one they refuse to read
+(`tablo_bozuk`) instead of showing old rows, so the program would not work. The first big write can come at any time, so the rule
+holds from the moment 2.19 is live. Other things to know when going back to 2.17 or 2.18:
+
+- Team photos saved as their own record (`foto:<id>`) are still shown (2.17 added the reader); a photo saved by an older page
+  is written in the old form, which 2.19 reads too.
+- The assistant's roles: if the office's model setting has been saved in the new form (`{ roller: [...] }`), 2.17 and 2.18 do not
+  read it: they find no "Hızlı" and "Ayrıntılı" and offer the full model picker. Nothing is lost; the setting stays, and moving
+  forward again brings the roles back.
+- An older revision does not write the second backup copy (§4a).
+
 A rollback changes the program only. Data is brought back with a restore (§4).
+
+### 3a. The photo move (administrator, only on the owner's word)
+
+Team photos used to sit inside the team table's rows. A new or changed photo is now stored as its own record by itself. Old ones are
+moved by `POST /aktarici/foto/tasi`, which an administrator's button calls. **The button is not in this branch's screens:** until
+it is, the move cannot be run from the program. Rules for the move, from the code (`fotoYolu.mjs`):
+
+1. It touches real office data: **run it only after the owner says yes for that moment**; take and verify a backup first (§4).
+2. A first call without `tasi` only counts: how many inline photos are found (and how many are not valid pictures).
+3. The second call (`{ "tasi": true }`) moves them one row at a time: it stores the record, reads it back, and changes the row's
+   cell only if the cell still holds that same picture. A row that fails stays as it was and is listed.
+4. It can be run again as often as needed; the second run finds nothing left. It stops at once if maintenance is on (`bakimda`).
+5. When no inline photo is left the team table's cell limit becomes small (400 characters), so a long text there is refused.
+6. Nothing is deleted: a photo record is never removed, and the old picture text leaves the row only after its record was read back.
+7. A backup taken after the move carries the photo records (`fotolar/<id>.json`); a restore writes them back.
 
 ## 4. Backups and restore
 
 **What a backup is.** One ZIP in the office's backup folder in Drive, named `KCD Yedek 2026-11-26.zip`. Inside: one
 JSON file per table and a note file (date, program version, rows per table, a checksum per table); when team photo
-records exist (none are written yet, `docs/MIMARI.md` §8) it also holds one `fotolar/<id>.json` per photo. It holds client
+records exist (a photo saved or moved since release 2.19 is one, `docs/MIMARI.md` §8) it also holds one `fotolar/<id>.json` per photo. It holds client
 data. It holds **no** model keys and no old password tab.
 
 **Where it goes.** The folder is the writable `yedekler` row of the office's folder settings (KLASÖRLER). With no
@@ -102,6 +142,45 @@ surplus; a person removes them in Drive.
 
 **Monthly download.** Drive and the program sit on the same Google account. Once a month a yönetici downloads a backup
 (Yedekler › İndir) and keeps it somewhere safe. Settings remind after 31 days.
+
+### 4a. The second backup copy (off until switched on)
+
+The Drive backup lives in the same Google account as the program (§4, "Monthly download"). The second copy puts the same ZIP,
+under the same name, into a storage bucket in Belgium, so that a lost Drive does not lose every backup. It is **off**: with the
+setting empty or missing nothing leaves the program and nothing changes on screen. It is created by a person in Google Cloud once;
+the program never creates a bucket or a role (it has no cloud credentials, and must not be given any).
+
+**One-time steps** (the owner's word first; they change the live service):
+
+1. In Google Cloud › Cloud Storage create a bucket in the region **europe-west1 (Belgium)**, access control "uniform", "prevent
+   public access" on. Write its name down (3 to 63 characters: small letters, digits, `-`, `_`). The program cannot check the
+   region: choose it right.
+2. On **that bucket only** (not the whole project) give the service account that Cloud Run `kcd-hukuk` runs as the role
+   **Storage Object Creator** (`roles/storage.objectCreator`). It can create objects; it cannot read, list, overwrite or delete.
+   Do **not** give Storage Object Admin, Storage Admin, Storage Object User or Storage Object Viewer.
+3. Set the service's environment variable `KCD_YEDEK_KOVASI` to the bucket name, for example
+   `gcloud run services update kcd-hukuk --update-env-vars KCD_YEDEK_KOVASI=<name> --region europe-west1 --project kcd-hukuk-515707`.
+   This makes a new revision of the same program; the publish commands use `--update-env-vars`, so a later publish keeps the
+   setting. To switch the copy off again remove it: `--remove-env-vars KCD_YEDEK_KOVASI`.
+4. Optionally, a retention rule on the bucket (nothing can be removed for N days even by a person) and a lifecycle rule for old
+   copies, as the owner decides. The program needs neither.
+5. Take a backup (§4) and look at the result: no "ikinci kopya alınamadı" and the file in the bucket.
+
+**What the program does.** After a Drive backup was written and proved, it sends the same ZIP to the bucket in one request that
+only creates (`ifGenerationMatch=0`: an object of that name is never written over). It checks the answer: the size and the MD5
+the bucket reports must be those of the ZIP sent (a role that only creates cannot read the file back). If the copy fails, the backup
+record carries `ikinciKopya: { durum: "alinamadi", ileti: "ikinci kopya alınamadı", neden }`, with `neden` one of `yetki` (role
+missing), `kova_hata`, `zaten_var` (a file of that name is already there), `baglanti`, `karsilastirma`, `kova_adi`, `kova_yasak`.
+The Drive backup is never failed or changed by it. A restore from the bucket is done by hand: a person downloads the ZIP and gives
+it to the restore (§4). The backup card on the settings screen does not show the second copy in this branch's screens; look at
+the record or the log.
+
+**Price, verified** (Google Cloud Storage pricing page, region list set to Belgium `europe-west1`, read on 01.12.2026): Standard
+storage $0.000027397 per GiB per hour (about $0.020 per GiB per month); an upload (Class A operation) $0.005 per 1,000; a read
+(Class B) $0.0004 per 1,000. The free monthly allowance was not counted for Belgium. A backup is refused above 5 MB, so 5 MB is
+the upper bound: 90 daily backups at 5 MB are 0.44 GiB, **about $0.01 a month**; at ten times that size (4.4 GiB) about $0.09; the
+operations (about 30 uploads a month) cost under $0.001. Read the page again on the day it is switched on; prices change. The owner
+agreed to this price on 01.12.2026 (evidence file 17-I-03, not in the repository).
 
 ### Restore
 
@@ -172,6 +251,7 @@ Environment of the Cloud Run service:
 | `KCD_DB_CANLI` | `1` on every publish; without it the server keeps the folder `canli` shut |
 | `KCD_TABLOLAR` | if set, the only table files the service will read or write (ids, comma separated), plus the new-year expense ledgers the service opened itself (`tabloDurum/acilan`); not changed per year |
 | `KCD_YEDEK_KLASORU` | backup folder, only for an empty database |
+| `KCD_YEDEK_KOVASI` | name of the storage bucket for the second backup copy; empty or missing = off (§4a) |
 | `KCD_OFIS_ALANLARI` | e-mail domains treated as the office's own in calendar entries |
 | `KCD_ISTEMCI_ID`, `KCD_ISTEMCI_SIRRI` | the Google sign-in client |
 | `KCD_OTURUM_SIRRI` | signs the session cookie |
