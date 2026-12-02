@@ -34,6 +34,7 @@ import { istekKur } from "./istekKur";
 import { korunanSablonuAc } from "./korunanAc";
 import { Secimler } from "./Secimler";
 import { KaynakDegisti, kaynakDosyalari } from "./KaynakDegisti";
+import { kaynaklariKur } from "./kaynakIsareti";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
 import { ModelPaneli } from "./ModelPaneli";
 import { BekleyenYanit, HataKarti, MesajKarti } from "./YanitKartlari";
@@ -241,13 +242,15 @@ export function AsistanKonusma({
       setDusunuyor(false);
       setBekleme(okunacak.length + ek.ekler.length > 0 ? `${okunacak.length + ek.ekler.length} belge okunuyor…` : "");
       const basladi = Date.now();
-      const s = await asistanIste(oturum.islem, istek, bugun(simdi), { asama: (a) => setBekleme(a), parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
+      const okunanMetinler = new Map<string, string>();
+      const okuyan = { al: () => oturum.islem.al(), modelSor: (...a: Parameters<typeof oturum.islem.modelSor>) => oturum.islem.modelSor(...a), belgeMetni: async (id: string) => { const r = await oturum.islem.belgeMetni(id); if (r.ok) okunanMetinler.set(id, r.deger.metin); return r; } };
+      const s = await asistanIste(okuyan, istek, bugun(simdi), { asama: (a) => setBekleme(a), parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
       if (s.durum === "red" && s.kod === "claude_durduruldu") {
         // what was written before Durdur is kept as it is, marked unfinished
         yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
       } else if (s.durum === "yanit") {
         const imlecte = k.imlec && belge !== undefined;
-        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kaynaklar: kaynaklariKur({ belgeler: okunacak, ekler: istek.ekKaynaklar ?? [], okunanIdler: s.okunan.map((o) => o.id), sigmayan: s.sigmayan, metinler: okunanMetinler }), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
       } else if (s.durum === "okunamadi") {
         geri();
         setHataKarti({ metin: `Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}` });

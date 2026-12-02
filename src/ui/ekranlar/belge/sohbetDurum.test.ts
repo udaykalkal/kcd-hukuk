@@ -127,6 +127,15 @@ describe("18-A-08 conversations kept on the device", () => {
     expect((await kayitliOku(d, KISI, SIMDI)).map((k) => k.anahtar)).toEqual(["D-1"]);
   });
 
+  it("20-UA-01 the marks of an answer keep their names on the device; the text that was read is never written", async () => {
+    const d = depo();
+    const ek = { okunan: ["A.pdf"], acilabilir: false, baslik: "s", kaynaklar: [{ etiket: "B1", ad: "A.pdf", metin: "GİZLİ BELGE METNİ" }] };
+    await sohbetSakla(d, KISI, [{ anahtar: "D-1", guncel: SIMDI.getTime(), mesajlar: [{ kim: "model", metin: "x [B1]", at: SIMDI.getTime(), ek }] }]);
+    expect(Object.values(d as unknown as Record<string, string>).join("")).not.toContain("GİZLİ");
+    const oku = await kayitliOku(d, KISI, SIMDI);
+    expect(oku[0]?.mesajlar[0]?.ek?.kaynaklar).toEqual([{ etiket: "B1", ad: "A.pdf" }]);
+  });
+
   it("an entry that is not encrypted is not trusted: it is removed", async () => {
     const d = depo();
     d.setItem(sohbetAnahtar(KISI), JSON.stringify({ v: 1, kayitlar: [{ anahtar: "D-1", guncel: SIMDI.getTime(), mesajlar: [m("ben", "düz yazı")] }] }));

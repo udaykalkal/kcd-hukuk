@@ -1,8 +1,9 @@
 import { useState } from "react";
-import type { Mesaj } from "../belge/sohbetDurum";
+import type { Mesaj, MesajEk } from "../belge/sohbetDurum";
 import { KontrolBilgisi } from "./KontrolBilgisi";
 import { OkunanSatiri } from "./OkunanSatiri";
 import { YanitMetni } from "./YanitMetni";
+import { bilinenIsaretler, kaynagiBul, pasajBul } from "./kaynakIsareti";
 import { kartOzeti } from "./yanitYeri";
 import { gozlemler } from "./gozlemAyikla";
 import { sureSatirlari, type SureSatiri } from "./sureAyikla";
@@ -27,6 +28,9 @@ export interface YanitEylemleri {
 /** One message of the conversation: the lawyer's words, or an answer with what was read and its buttons. */
 export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
   const burada = m.ek ?? null;
+  const [acikIsaret, setAcikIsaret] = useState<string | null>(null);
+  const bilinen = bilinenIsaretler(burada?.kaynaklar);
+  const isaret = bilinen.size > 0 ? { bilinen, acik: acikIsaret, sec: (k: string) => setAcikIsaret((a) => (a === k ? null : k)) } : undefined;
   const altVar = eylem.kopyala || eylem.uygula !== undefined || eylem.onAc !== undefined || eylem.nota !== undefined;
   return (
     <div className={`as2-mesaj ${m.kim === "ben" ? "as2-ben" : "as2-model"}`}>
@@ -38,7 +42,8 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
           <p className="small muted">Önerilen metin</p>
           <YanitMetni metin={m.metin} />
         </div>
-      ) : m.ek?.kart ? <BelgeKarti metin={burada?.kontrol?.temizMetin ?? m.metin} notlar={burada?.kontrol?.kontrolNotlari ?? []} /> : <YanitMetni metin={m.metin} />}
+      ) : m.ek?.kart ? <BelgeKarti metin={burada?.kontrol?.temizMetin ?? m.metin} notlar={burada?.kontrol?.kontrolNotlari ?? []} /> : <YanitMetni metin={m.metin} {...(isaret ? { isaret } : {})} />}
+      {acikIsaret && isaret ? <KaynakAlintisi isaret={acikIsaret} metin={m.metin} kaynaklar={burada?.kaynaklar} onKapat={() => setAcikIsaret(null)} /> : null}
       {m.ek?.gozden && eylem.onGit ? <GozlemListesi metin={m.metin} onGit={eylem.onGit} /> : null}
       {m.ek?.takvim && eylem.onSure ? <SureListesi metin={m.metin} onSure={eylem.onSure} /> : null}
       {burada?.acilabilir && burada.kontrol ? <KontrolBilgisi bulgular={burada.kontrol.bulgular} /> : null}
@@ -62,6 +67,22 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
       {burada ? (
         <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.yedek ? { yedek: true } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
       ) : null}
+    </div>
+  );
+}
+
+/** What a pressed source mark stands for, under the answer: the name of the read document and the passage the answer quoted; the name alone when no quoted phrase can be found in the text that was read. */
+function KaynakAlintisi({ isaret, metin, kaynaklar, onKapat }: { isaret: string; metin: string; kaynaklar: MesajEk["kaynaklar"]; onKapat: () => void }) {
+  const k = kaynagiBul(kaynaklar, isaret);
+  if (!k) return null;
+  const p = pasajBul(metin, isaret, k.metin);
+  return (
+    <div className="as2-kaynak" role="group" aria-label={`Kaynak ${isaret}`}>
+      <div className="as2-kaynak-baslik">
+        <strong>{k.ad}</strong>
+        <button type="button" className="btn ghost sm as2-kaynak-kapat" aria-label="Alıntıyı kapat" onClick={onKapat}>×</button>
+      </div>
+      {p ? <blockquote className="as2-kaynak-metin">{p.once}<mark>{p.alinti}</mark>{p.sonra}</blockquote> : null}
     </div>
   );
 }
