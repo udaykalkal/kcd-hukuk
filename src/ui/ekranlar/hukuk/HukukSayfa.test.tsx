@@ -242,8 +242,12 @@ describe("Hukuk › Süre hesabı", () => {
 });
 
 describe("Hukuk › Resmî tablolar", () => {
-  it("tables sit in grouped cards, the missing ones first; the holidays are read-only rows at the end", async () => {
-    ac(await hazir());
+  it("tables sit in grouped cards, the missing ones first; the holidays are read-only rows at the end (20-UB-08: rows open an editor for the administrator only, so this one is looked at as one)", async () => {
+    const yonetici = sahteOturum({ anahtarlar: { yonetici: true } });
+    await yonetici.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await yonetici.oturum.baglan();
+    await yonetici.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(yonetici);
     fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
     const faiz = await screen.findByRole("region", { name: "Faiz ve endeksler" });
     const satirlar = within(faiz).getAllByRole("button");

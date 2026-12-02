@@ -2,9 +2,10 @@
 
 export type Tema = "acik" | "koyu" | "sistem";
 /** The colour family of the whole app: Apple's system colours, and Pudra (a blush pink). Gökyüzü is the base look. */
-export type Palet = "gokyuzu" | "lagun" | "zumrut" | "alacakaranlik" | "pudra";
+export type Palet = "gokyuzu" | "klasik" | "lagun" | "zumrut" | "alacakaranlik" | "pudra";
 export const PALETLER: readonly { id: Palet; ad: string }[] = [
   { id: "gokyuzu", ad: "Gökyüzü" },
+  { id: "klasik", ad: "Klasik mavi" },
   { id: "lagun", ad: "Lagün" },
   { id: "zumrut", ad: "Zümrüt" },
   { id: "alacakaranlik", ad: "Alacakaranlık" },

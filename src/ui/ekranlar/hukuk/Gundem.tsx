@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
-import { gundemIlgili, gundemSirala, type GundemDosya } from "../../../alan/hukuk/sorgular";
-import { bugun } from "../../../cekirdek/tarih";
-import { Bolum, Kapsul, ListeSatiri } from "../../ds";
-import { sahteGazeteAcik, sahteGazeteGetir } from "../../../oturum/sahteGazete";
-import { gazeteGetir, maddeBaglantisi, sayiBaglantisi, type GazeteMadde } from "../../../servis/gazete";
+import { gundemIlgili, type GundemDosya } from "../../../alan/hukuk/sorgular";
+import { Bolum, Kapsul, ListeKarti, ListeSatiri } from "../../ds";
+import { maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
+import { gazeteGrupla } from "../bugun/gazeteGruplari";
+import { GUNDEM_BOS, useGundem14 } from "./gundem14";
 import { Ikon } from "../../app/Ikon";
 
 function gunYaz(iso: string): string {
@@ -45,56 +45,34 @@ export function GundemSatiri({ m, ilgili }: { m: GazeteMadde; ilgili: readonly s
   );
 }
 
-export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
-  const [faz, setFaz] = useState<"okunuyor" | "hazir" | "hata">("okunuyor");
-  const [maddeler, setMaddeler] = useState<GazeteMadde[]>([]);
-  const [tarih, setTarih] = useState("");
-  const [kesilen, setKesilen] = useState(0);
-  const [hata, setHata] = useState("");
-  const dosyalar = acikDosyalar(okuma);
-
-  const gunIso = bugun(simdi);
-
-  // the same service, the same day and the same way as the Bugün page reads it; read when the tab opens, again on "Yenile"
-  const [sayac, setSayac] = useState(0);
-  useEffect(() => {
-    let iptal = false;
-    setFaz("okunuyor");
-    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? (sahteGazeteAcik(location.search) ? sahteGazeteGetir(gunIso) : () => Promise.reject(new Error("no network"))) : fetch;
-    void gazeteGetir(gunIso, import.meta.env.DEV, getir).then((sonuc) => {
-      if (iptal) return;
-      if (!sonuc.ok) {
-        setHata(sonuc.metin);
-        setFaz("hata");
-        return;
-      }
-      setTarih(sonuc.tarih);
-      setMaddeler(sonuc.maddeler);
-      setKesilen(sonuc.kesilen ?? 0);
-      setFaz("hazir");
-    });
-    return () => {
-      iptal = true;
-    };
-  }, [gunIso, sayac]);
-
+/** A run of decisions of one court on one day: one line that opens on a press. */
+function GundemGrubu({ ad, maddeler, dosyalar }: { ad: string; maddeler: GazeteMadde[]; dosyalar: readonly GundemDosya[] }) {
+  const [acik, setAcik] = useState(false);
   return (
-    <Bolum baslik="Gündem" eylemler={<button type="button" className="btn ghost sm" onClick={() => setSayac((n) => n + 1)} disabled={faz === "okunuyor"}>Yenile</button>}>
+    <>
+      <ListeSatiri ton="tas" sinif="ls-serit-yok" baslik={`${ad} · ${maddeler.length} karar`} sag={<Ikon ad={acik ? "chevD" : "chevR"} sm />} etiket={`${ad} kararları ${acik ? "gizle" : "göster"}`} onClick={() => setAcik(!acik)} />
+      {acik ? maddeler.map((m) => <GundemSatiri key={m.id} m={m} ilgili={gundemIlgili({ konular: m.konular }, dosyalar)} />) : null}
+    </>
+  );
+}
+
+/** Hukuk › Gündem (20-UB-09): the titles of today and the last two weeks that concern a law office, newest day first, each day with its date. */
+export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
+  const g = useGundem14(simdi);
+  const dosyalar = acikDosyalar(okuma);
+  return (
+    <Bolum baslik="Gündem" eylemler={<button type="button" className="btn ghost sm" onClick={g.yenile} disabled={g.faz === "okunuyor"}>Yenile</button>}>
       <>
-        <p className="small faint">{faz === "hazir" && tarih ? `${gunYaz(tarih)} sayısı. ` : ""}Kaynak Resmî Gazete. İstenen yalnız günün sayısıdır. Dosya adı ve müvekkil adı gitmez. İlan bölümü listelenmez.</p>
-        {faz === "okunuyor" ? <p>Resmî Gazete okunuyor.</p> : null}
-        {faz === "hata" ? <p className="err" role="status">{hata}</p> : null}
-        {faz === "hazir" && maddeler.length === 0 ? <p>{gunYaz(tarih)} sayısında yürütme veya yargı başlığı seçilemedi.</p> : null}
-        {faz === "hazir" && maddeler.length > 0 ? (
-          <ul className="lk-l hk-gundem" aria-label="Resmî Gazete maddeleri">
-            {gundemSirala(maddeler).map(({ madde: m }) => <GundemSatiri key={m.id} m={m} ilgili={gundemIlgili({ konular: m.konular }, dosyalar)} />)}
-          </ul>
-        ) : null}
-        {faz === "hazir" && kesilen > 0 ? (
-          <p className="small muted" role="status">
-            +{kesilen} başlık daha{sayiBaglantisi(tarih) ? <> · <a href={sayiBaglantisi(tarih) as string} target="_blank" rel="noopener noreferrer">{gunYaz(tarih)} sayısının tamamı (yeni sekmede açılır)</a></> : null}
-          </p>
-        ) : null}
+        {g.faz === "okunuyor" && g.gunler.length === 0 ? <p>Resmî Gazete okunuyor.</p> : null}
+        {g.faz === "hata" ? <p className="err" role="status">{g.metin}</p> : null}
+        {g.faz === "hazir" && g.gunler.length === 0 ? <p>{GUNDEM_BOS}</p> : null}
+        {g.gunler.map((d) => (
+          <ListeKarti key={d.gun} baslik={gunYaz(d.gun)} etiket={`Resmî Gazete ${gunYaz(d.gun)}`}>
+            {gazeteGrupla(d.maddeler).map((o) => o.tur === "madde"
+              ? <GundemSatiri key={o.madde.id} m={o.madde} ilgili={gundemIlgili({ konular: o.madde.konular }, dosyalar)} />
+              : <GundemGrubu key={`g-${o.kimlik}`} ad={o.ad} maddeler={o.maddeler} dosyalar={dosyalar} />)}
+          </ListeKarti>
+        ))}
       </>
     </Bolum>
   );

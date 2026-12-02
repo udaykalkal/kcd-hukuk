@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { YayinIncelemesi } from "./YayinIncelemesi";
+import { oranAnahtariKoy, yayinIncelendi, type OranGetir } from "../../../servis/resmiOran";
 import { sahteOranAcik, sahteOranGetir } from "../../../oturum/sahteOran";
-import { oneriGrupla, type OneriGrubu } from "./oneriGruplari";
-import { oneriDogrula, yayinIncelendi, oneriSatirlari, oranAnahtariKoy, oranDurumuOku, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
-import { ListeKarti, ListeSatiri, Pencere, PencereAlt, useToast } from "../../ds";
-import { alindi } from "../../../oturum/kayitSonucu";
-import { useKomut } from "../../kancalar";
+import { bugun } from "../../../cekirdek/tarih";
+import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { OranKarari } from "./OranKarari";
+import { YayinIncelemesi } from "./YayinIncelemesi";
+import { gunYazisi, ikiHaftaIcindeMi, oneriRedGeriAl, oranTamOku, type OranTam } from "./oranIstemci";
+import { kararListesi, type KararSatiri } from "./kararListesi";
 
 const SAYFA_GETIR: OranGetir = import.meta.env.MODE === "sahte" && sahteOranAcik(location.search) ? sahteOranGetir : (u, i) => fetch(u, i);
 
@@ -46,138 +47,100 @@ function AnahtarPenceresi({ onKapat, onKaydet }: { onKapat: () => void; onKaydet
   );
 }
 
-/**
- * The yönetici's card "Güncel oranlar": the official rate service's new values wait here for a person's yes. Nothing is
- * written until "Onayla"; the calculators read only what was confirmed. Shown only when the relay answers (a yönetici at the host).
- */
-export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTablo?:(ad:string)=>void; gorunum: readonly TabloGorunumu[]; getir?: OranGetir }) {
-  const komut = useKomut();
-  const [durum, setDurum] = useState<OranDurumu | null>(null);
+
+/** The details only an administrator needs: the connection, the last check, sources that could not be read, publications whose text changed. */
+function Ayrinti({ tam, gorunum, getir, onKapat, onYenile }: { tam: OranTam; gorunum: readonly TabloGorunumu[]; getir: OranGetir; onKapat: () => void; onYenile: () => void }) {
   const [anahtarAcik, setAnahtarAcik] = useState(false);
-  const [yoksayilan, setYoksayilan] = useState<Set<string>>(() => yoksayilanlariOku());
-  const [bekliyor, setBekliyor] = useState(false);
-  const [ileti, setIleti] = useState("");
-  const bildir = useToast();
-  const [acikGrup, setAcikGrup] = useState<ReadonlySet<string>>(new Set());
-  const [onaySor, setOnaySor] = useState<OneriGrubu | null>(null);
-  const [toplu, setToplu] = useState(false);
-  useEffect(() => {
-    let canli = true;
-    void oranDurumuOku(getir).then((d) => canli && setDurum(d));
-    return () => {
-      canli = false;
-    };
-  }, [getir]);
-  const satirlar = useMemo(() => (durum ? oneriSatirlari(durum.oneriler, gorunum, yoksayilan) : []), [durum, gorunum, yoksayilan]);
-  const gruplar = useMemo(() => oneriGrupla(satirlar, (ad) => gorunum.find((t) => t.tanim.ad === ad)?.tanim.baslik ?? ad), [satirlar, gorunum]);
-  if (!durum) return null;
-
-  /** One yes for a whole table: each row is checked at the service again just before it is written, and the first refusal stops the rest. */
-  async function hepsiniOnayla(g: OneriGrubu) {
-    setToplu(true);
-    let yazilan = 0;
-    try {
-      for (const s of g.satirlar) {
-        const kontrol = await oneriDogrula(getir, s);
-        if (kontrol.durum) setDurum(kontrol.durum);
-        if (kontrol.uyari) {
-          setIleti(`${yazilan} değer onaylandı; durdu: ${kontrol.uyari}`);
-          return;
-        }
-        const y = await komut.calistir(s.komut, s.girdi);
-        if (!y || !alindi(y)) {
-          setIleti(`${yazilan} değer onaylandı; biri yazılamadı, kalanlar bekliyor.`);
-          return;
-        }
-        yazilan += 1;
-      }
-      setIleti("");
-      bildir({ metin: `${g.baslik}: ${yazilan} değer onaylandı.`, tur: "tamam" });
-    } finally {
-      setToplu(false);
-      setOnaySor(null);
-    }
-  }
-
-  async function onayla(s: OneriSatiri) {
-    setBekliyor(true);
-    try {
-      const kontrol = await oneriDogrula(getir, s);
-      if (kontrol.durum) setDurum(kontrol.durum);
-      setIleti(kontrol.uyari);
-      if (!kontrol.uyari) await komut.calistir(s.komut, s.girdi);
-    } finally { setBekliyor(false); }
-  }
-
+  const d = tam.durum;
+  const baslik = (id: string) => gorunum.find((t) => t.tanim.ad === id)?.tanim.baslik ?? id;
+  const incelenecek = (d.yayinlar ?? []).filter((y) => y.hata || y.acikIs || y.pasaj !== y.kabul);
   return (
-    <>
-      <ListeKarti baslik="Güncel oranlar" etiket="Güncel oranlar" sinif="go-karti">
-        {durum.acik ? (
-          <ListeSatiri sinif="ls-serit-yok" ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Bekleyen tutar önerisi yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<a className="btn sm" href="#hukuk?s=hesap">Hesaplara git</a></>} />
+    <Pencere baslik="Kaynak ayrıntısı" boyut="M" sinif="ok-pencere" onKapat={onKapat}>
+      <ListeKarti etiket="Kaynaklar">
+        {d.acik ? (
+          <ListeSatiri sinif="ls-serit-yok" ton="tas" baslik={`Son kontrol ${d.sonKontrol ? sonKontrolMetni(d.sonKontrol) : "henüz yapılmadı"}`} eylemler={d.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : undefined} />
         ) : (
           <ListeSatiri sinif="ls-serit-yok" ton="tas" baslik="Kaynak bağlantısı kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
         )}
-        {durum.eksikKaynaklar?.length ? <p className="small" role="status">Okunamayan kaynaklar · {durum.eksikKaynaklar.map(id=>gorunum.find(t=>t.tanim.ad===id)?.tanim.baslik??id).join(", ")}</p> : null}
-        {durum.asgariHata ? <p className="small" role="status">{durum.asgariHata}</p> : null}
-        {gruplar.flatMap((g) => {
-          const satirGor = (s: OneriSatiri) => (
-            <ListeSatiri sinif="ls-serit-yok"
-              key={s.anahtar}
-              ton="kum"
-              baslik={s.baslik}
-              alt={s.fark + " · " + s.alt}
-              eylemler={
-                <>
-                  <button type="button" className="btn sm" disabled={bekliyor || toplu || komut.calisiyor} aria-label={`${s.baslik} onayla`} onClick={() => void onayla(s)}>Onayla</button>
-                  <button type="button" className="btn sm ghost" aria-label={`${s.baslik} yoksay`} onClick={() => setYoksayilan(yoksayilanEkle(s.anahtar))}>Yoksay</button>
-                </>
-              }
-            />
-          );
-          // a table with one proposal is one row as before; a table with many is ONE line with its count, its rows on a press
-          if (g.satirlar.length === 1) return g.satirlar.map(satirGor);
-          const acik = acikGrup.has(g.tablo);
-          return [
-            <ListeSatiri sinif="ls-serit-yok"
-              key={`g-${g.tablo}`}
-              ton="kum"
-              baslik={`${g.baslik} · ${g.satirlar.length} yeni değer`}
-              alt={g.kaynak}
-              eylemler={
-                <>
-                  <button type="button" className="btn sm ghost" aria-expanded={acik} aria-label={`${g.baslik} değerlerini ${acik ? "gizle" : "göster"}`} onClick={() => setAcikGrup((a) => { const y = new Set(a); if (y.has(g.tablo)) y.delete(g.tablo); else y.add(g.tablo); return y; })}>{acik ? "Gizle" : "Göster"}</button>
-                  <button type="button" className="btn sm" disabled={bekliyor || toplu || komut.calisiyor} aria-label={`${g.baslik} hepsini onayla`} onClick={() => setOnaySor(g)}>Hepsini onayla</button>
-                </>
-              }
-            />,
-            ...(acik ? g.satirlar.map(satirGor) : []),
-          ];
-        })}
       </ListeKarti>
-      {(durum.yayinlar ?? []).filter(y => y.hata || y.acikIs || y.pasaj !== y.kabul).map(y =>
-        <YayinIncelemesi key={y.tablo} yayin={y} baslik={gorunum.find(t=>t.tanim.ad===y.tablo)?.tanim.baslik}
-          onTablo={onTablo} adaylar={{ getir, gorunum }} incele={async (eylem,not) => {
-            const d = await yayinIncelendi(getir, y.tablo, y.surum!, eylem, not);
-            if (d) setDurum(d); else setIleti("Yayın değişmiş olabilir. Yeniden kontrol edin.");
-          }} />
-      )}
-      {ileti ? <p className="small hk-uyari" role="status">{ileti}</p> : null}
-      {onaySor ? (
-        <Pencere baslik={`${onaySor.baslik}: hepsini onayla`} boyut="S" onKapat={() => setOnaySor(null)} disKapatir={false} alt={<PencereAlt onVazgec={() => setOnaySor(null)} eylem={`${onaySor.satirlar.length} değeri onayla`} onEylem={() => void hepsiniOnayla(onaySor)} calisiyor={toplu} />}>
-          <p>{onaySor.satirlar.length} yeni değer {onaySor.baslik} tablosuna yazılacak. Kaynak: {onaySor.kaynak}.</p>
-          <p className="small muted">İlk değer: {onaySor.satirlar[0]?.fark}. Son değer: {onaySor.satirlar[onaySor.satirlar.length - 1]?.fark}. Her değer yazılmadan önce kaynakla yeniden denetlenir; biri tutmazsa işlem durur. Yazılmış hiçbir değer silinmez.</p>
-        </Pencere>
-      ) : null}
+      {d.eksikKaynaklar?.length ? <p className="small" role="status">Okunamayan kaynaklar · {d.eksikKaynaklar.map(baslik).join(", ")}</p> : null}
+      {d.asgariHata ? <p className="small" role="status">{d.asgariHata}</p> : null}
+      {tam.adresiEksik.length ? <p className="small" role="status">Yeni yılın kaynak adresi eklenmeli · {tam.adresiEksik.map((x) => x.ad).join(", ")}</p> : null}
+      {incelenecek.map((y) => (
+        <YayinIncelemesi key={y.tablo} yayin={y} baslik={baslik(y.tablo)} adaylar={{ getir, gorunum }} incele={async (eylem, not) => {
+          await yayinIncelendi(getir, y.tablo, y.surum ?? "", eylem, not);
+          onYenile();
+        }} />
+      ))}
       {anahtarAcik ? (
-        <AnahtarPenceresi
-          onKapat={() => setAnahtarAcik(false)}
-          onKaydet={async (a) => {
-            const d = await oranAnahtariKoy(getir, a);
-            if (d) setDurum(d);
-            return d !== null;
-          }}
-        />
+        <AnahtarPenceresi onKapat={() => setAnahtarAcik(false)} onKaydet={async (a) => {
+          const k = await oranAnahtariKoy(getir, a);
+          if (k) onYenile();
+          return k !== null;
+        }} />
       ) : null}
+    </Pencere>
+  );
+}
+
+/**
+ * Resmî tablolar, for the administrator (20-UB-08): ONE line when proposals wait (the sheet opens on a press), then the tables
+ * (`children`, given the number of waiting proposals per table), then, only when there is something, the publications of the
+ * last two weeks that concern the office (one line each, the line opens the official text) and one line per table whose past
+ * periods can be read from the source. Rejected proposals and the machine's details are behind two quiet entries.
+ */
+export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, simdi = new Date(), children }: { gorunum: readonly TabloGorunumu[]; getir?: OranGetir; simdi?: Date; children?: (bekleyen: ReadonlyMap<string, number>) => ReactNode }) {
+  const [tam, setTam] = useState<OranTam | null>(null);
+  const [sayfa, setSayfa] = useState<{ tablo?: string; yalnizGecmis?: boolean } | null>(null);
+  const [ayrinti, setAyrinti] = useState(false);
+  const [redler, setRedler] = useState(false);
+  const yukle = useCallback(async () => setTam(await oranTamOku(getir)), [getir]);
+  useEffect(() => {
+    void yukle();
+  }, [yukle]);
+  const liste = useMemo<KararSatiri[]>(() => (tam ? kararListesi(tam, gorunum) : []), [tam, gorunum]);
+  const bekleyen = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of liste) m.set(s.tablo, (m.get(s.tablo) ?? 0) + 1);
+    return m;
+  }, [liste]);
+  if (!tam) return <>{children?.(bekleyen)}</>;
+  const bugunIso = bugun(simdi);
+  const ana = liste.filter((s) => s.tur !== "gecmis");
+  const gecmis = [...new Map(liste.filter((s) => s.tur === "gecmis").map((s) => [s.tablo, s.tabloBaslik])).entries()].map(([tablo, baslik]) => ({ tablo, baslik, adet: liste.filter((s) => s.tur === "gecmis" && s.tablo === tablo).length }));
+  const ogeler = tam.gazeteOgeleri.filter((o) => ikiHaftaIcindeMi(o.gun, bugunIso)).sort((a, b) => b.gun.localeCompare(a.gun));
+  const adlar = [...new Set(ana.map((s) => s.tabloBaslik))];
+  return (
+    <>
+      {ana.length > 0 ? (
+        <ListeKarti etiket="Bekleyen öneriler">
+          <ListeSatiri sinif="ls-serit-yok" ton="kum" baslik={`${ana.length} öneri bekliyor`} alt={adlar.length > 3 ? `${adlar.slice(0, 3).join(", ")} ve ${adlar.length - 3} tablo daha` : adlar.join(", ")} eylemler={<button type="button" className="btn sm" onClick={() => setSayfa({})}>{ana.length > 1 ? "Hepsini incele" : "İncele"}</button>} />
+        </ListeKarti>
+      ) : null}
+      {children?.(bekleyen)}
+      {gecmis.length > 0 || ogeler.length > 0 ? (
+        <ListeKarti etiket="Güncel oranlar" baslik="Güncel oranlar" yalnizYonetici>
+          {gecmis.map((g) => (
+            <ListeSatiri key={g.tablo} sinif="ls-serit-yok" ton="tas" baslik={`${g.baslik}: ${g.adet} geçmiş dönem kaynaktan okunabilir`} sag={<span className="small">İncele</span>} etiket={`${g.baslik} geçmiş dönemleri incele`} onClick={() => setSayfa({ tablo: g.tablo, yalnizGecmis: true })} />
+          ))}
+          {ogeler.map((o) => (
+            <ListeSatiri key={`${o.gun}|${o.adres}`} sinif="ls-serit-yok" ton="tas" baslik={o.aile === "Kanun" ? o.baslik : `${o.aile} yayımlandı`} alt={`${gunYazisi(o.gun)} · ${o.neAnlama}`} href={o.adres} yeniSekme izsiz etiket={`${o.baslik} (yeni sekmede açılır)`} />
+          ))}
+        </ListeKarti>
+      ) : null}
+      <p className="small muted rt-alt">
+        {tam.reddedilenler.length > 0 ? <button type="button" className="btn link" aria-expanded={redler} onClick={() => setRedler(!redler)}>Reddedilenler ({tam.reddedilenler.length})</button> : null}
+        <button type="button" className="btn link" onClick={() => setAyrinti(true)}>Ayrıntı</button>
+      </p>
+      {redler ? (
+        <ListeKarti etiket="Reddedilenler">
+          {[...tam.reddedilenler].reverse().map((r) => (
+            <ListeSatiri key={r.anahtar} sinif="ls-serit-yok" ton="tas" baslik={`${gorunum.find((t) => t.tanim.ad === r.tablo)?.tanim.baslik ?? r.tablo} · ${gunYazisi(r.a)}`} alt={`${r.kim} · ${gunYazisi(r.tarih)}${r.neden ? ` · ${r.neden}` : ""}`} eylemler={<button type="button" className="btn sm ghost" aria-label={`${r.anahtar} reddini geri al`} onClick={() => void oneriRedGeriAl(getir, r.anahtar).then((t) => t && setTam(t))}>Geri al</button>} />
+          ))}
+        </ListeKarti>
+      ) : null}
+      {sayfa ? <OranKarari acik kapat={() => { setSayfa(null); void yukle(); }} {...(sayfa.tablo ? { tablo: sayfa.tablo } : {})} yalnizGecmis={sayfa.yalnizGecmis === true} getir={getir} /> : null}
+      {ayrinti ? <Ayrinti tam={tam} gorunum={gorunum} getir={getir} onKapat={() => setAyrinti(false)} onYenile={() => void yukle()} /> : null}
     </>
   );
 }

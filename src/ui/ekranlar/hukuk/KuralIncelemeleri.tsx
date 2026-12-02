@@ -14,7 +14,8 @@ export function KuralIncelemeleri({children}:{children:ReactNode}) {
     async function refresh() {
       const request = ++latest;
       try {
-        const response = await fetch("/aktarici/oran/kural-durumu");
+        // the made-up office has no relay: it has no open reviews either (the page asks nothing a relay would answer 404)
+        const response = import.meta.env.MODE === "sahte" ? { ok: true, json: async () => ({ incelemeler: [] }) } : await fetch("/aktarici/oran/kural-durumu");
         if (!response.ok) return;
         const data = await response.json();
         if (latest === request && Array.isArray(data.incelemeler)) setReviews(data.incelemeler);

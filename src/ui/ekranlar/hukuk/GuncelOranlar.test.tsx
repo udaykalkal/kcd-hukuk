@@ -24,7 +24,7 @@ async function hazir(): Promise<SahteOturum> {
 function Sayfa({ getir }: { getir: OranGetir }) {
   const o = useOturum();
   const g = o.magaza ? resmiTabloGorunumu(o.magaza) : null;
-  return g ? <GuncelOranlar gorunum={g} getir={getir} /> : null;
+  return g ? <GuncelOranlar gorunum={g} getir={getir} simdi={new Date("2026-12-02T09:00:00Z")}>{() => <p>tablolar</p>}</GuncelOranlar> : null;
 }
 const ac = (t: SahteOturum, getir: OranGetir) =>
   render(
@@ -35,82 +35,83 @@ const ac = (t: SahteOturum, getir: OranGetir) =>
 const yanit = (durum: number, govde: unknown) => ({ status: durum, json: async () => govde });
 const ayarlar = (t: SahteOturum) => (t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR") as string[][]).slice(1);
 
-describe("Güncel oranlar", () => {
-  it("without a key: one quiet row and a window to add the key", async () => {
+const yasak = /Resmî yayını aç|Yayın incelemesi|Kayıt yok →|Yoksay|TP\.|m\.2\/2|EVDS/;
+const durumGovdesi = (ek: Record<string, unknown> = {}) => ({ acik: true, son4: "1234", sonKontrol: "2026-12-02T06:12:00.000Z", hata: null, oneriler: [], ...ek });
+
+describe("Güncel oranlar (20-UB-08)", () => {
+  it("without a key: the connection is behind Ayrıntı, where the key window opens (was: a card row on the page)", async () => {
     const cagrilar: { url: string; body?: string }[] = [];
     const getir: OranGetir = async (url, init) => {
       cagrilar.push({ url, ...(init.body ? { body: init.body } : {}) });
-      return yanit(200, { acik: url.endsWith("anahtar"), son4: url.endsWith("anahtar") ? "1234" : "", sonKontrol: null, oneriler: [] });
+      return yanit(200, durumGovdesi({ acik: url.endsWith("anahtar"), son4: "", sonKontrol: null }));
     };
     ac(await hazir(), getir);
+    expect(screen.queryByText("Kaynak bağlantısı kapalı")).toBeNull(); // nothing on the page before it is asked for
+    fireEvent.click(await screen.findByRole("button", { name: "Ayrıntı" }));
     expect(await screen.findByText("Kaynak bağlantısı kapalı")).toBeTruthy();
-    expect(screen.getByText("TCMB veri servisinden anahtar ekleyin")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Anahtar ekle" }));
     const f = await screen.findByRole("dialog", { name: "Anahtar ekle" });
     fireEvent.change(within(f).getByLabelText("TCMB veri servisi anahtarı"), { target: { value: "ABCDEFGH1234" } });
     fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Hesaplara git" })).toBeTruthy());
+    await waitFor(() => expect(cagrilar.some((c) => c.url.endsWith("/oran/anahtar"))).toBe(true));
     expect(JSON.parse(cagrilar.find((c) => c.url.endsWith("/oran/anahtar"))?.body ?? "{}")).toEqual({ anahtar: "ABCDEFGH1234" });
   });
 
-  it("not shown when the relay does not answer (not a yönetici, or no relay)", async () => {
+  it("not shown when the relay does not answer (not a yönetici, or no relay): only the tables", async () => {
     ac(await hazir(), async () => yanit(403, { kod: "yonetici_degil" }));
     await new Promise((r) => setTimeout(r, 30));
-    expect(screen.queryByText("Güncel oranlar")).toBeNull();
-    expect(screen.queryByText("Kaynak bağlantısı kapalı")).toBeNull();
+    expect(screen.getByText("tablolar")).toBeTruthy();
+    expect(screen.queryByText("Ayrıntı")).toBeNull();
   });
 
-  it("refuses an approval when the publisher replaces the displayed proposal", async () => {
+  it("waiting proposals are ONE line above the tables; a press opens the sheet; nothing is written and no old words are on the page", async () => {
     const t = await hazir();
-    let b = 48.25;
-    const getir: OranGetir = async () => yanit(200, { acik: true, oneriler: [{ tablo: "ticari-avans", a: "2027-01-01", b, kaynak: "TCMB EVDS" }] });
-    ac(t, getir);
-    const onayla = await screen.findByRole("button", { name: /onayla$/i });
-    b = 49;
-    fireEvent.click(onayla);
-    expect(await screen.findByText(/Öneri değişti/)).toBeTruthy();
-    expect(JSON.stringify(ayarlar(t))).not.toContain("48.25");
-  });
-
-  it("a proposal waits: Yoksay hides it, Onayla writes the row with its source and the approver", async () => {
-    const getir: OranGetir = async () => yanit(200, { acik: true, son4: "1234", sonKontrol: "2026-11-26T06:12:00.000Z", oneriler: [{ tablo: "ticari-avans", a: "2027-01-01", b: 48.25, kaynak: "TCMB EVDS · TP.APIFON4" }, { tablo: "tufe", a: "2026-10-01", b: 3150.1, kaynak: "TCMB EVDS · TP.FG.J0" }] });
-    const t = await hazir();
-    ac(t, getir);
-    expect(await screen.findByText("TCMB · son kontrol 26.11.2026 09:12")).toBeTruthy();
-    expect(screen.getByText("Ticari avans faizi · %48,25")).toBeTruthy();
-    expect(screen.getByText(/Kayıt yok → .*Yürürlük 01.01.2027 · Kaynak TCMB EVDS/)).toBeTruthy();
-    // nothing is written before a person says yes
-    expect(ayarlar(t).some((r) => String(r[0]).startsWith("resmiTablo."))).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "TÜFE (2003=100) · 3150,10 yoksay" }));
-    expect(screen.queryByText("TÜFE (2003=100) · 3150,10")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Ticari avans faizi · %48,25 onayla" }));
-    await waitFor(() => expect(ayarlar(t).some((r) => r[0] === "resmiTablo.ticari-avans")).toBe(true));
-    const j = JSON.parse(String(ayarlar(t).find((r) => r[0] === "resmiTablo.ticari-avans")?.[1]));
-    expect(j.satirlar).toEqual([{ a: "2027-01-01", b: 48250 }]);
-    expect(j.gecmis[0].ne).toMatch(/kaynak TCMB EVDS · TP\.APIFON4 · onaylayan /);
-    await waitFor(() => expect(screen.queryByText("Ticari avans faizi · %48,25")).toBeNull());
-  });
-
-  it("19-UB-10: many proposals of one table are ONE line; nothing is written until the named window's yes", async () => {
-    const t = await hazir();
-    const oneriler = [1, 2, 3].map((n) => ({ tablo: "ticari-avans", a: `2027-0${n}-01`, b: 40 + n, kaynak: "TCMB EVDS" }));
-    const getir: OranGetir = async () => yanit(200, { acik: true, oneriler });
-    ac(t, getir);
-    const grup = await screen.findByText("Ticari avans faizi · 3 yeni değer");
-    expect(grup).toBeTruthy();
-    expect(screen.queryAllByRole("button", { name: /onayla$/ }).filter((b) => !/hepsini/i.test(b.getAttribute("aria-label") ?? ""))).toHaveLength(0); // the rows are hidden
-    expect(screen.queryAllByRole("button", { name: /yoksay$/ })).toHaveLength(0);
+    const oneriler = [1, 2, 3, 4].map((n) => ({ tablo: "ticari-avans", a: `2027-0${n}-01`, b: 40 + n, kaynak: "TCMB EVDS · TP.APIFON4" }));
     const once = ayarlar(t).length;
-    fireEvent.click(screen.getByRole("button", { name: /hepsini onayla$/ }));
-    const pen = await screen.findByRole("dialog", { name: "Ticari avans faizi: hepsini onayla" });
-    expect(pen.textContent).toContain("3 yeni değer");
-    expect(pen.textContent).toContain("TCMB EVDS");
-    expect(ayarlar(t).length).toBe(once); // opening the window wrote nothing
-    fireEvent.click(within(pen).getByRole("button", { name: "Vazgeç" }));
+    ac(t, async () => yanit(200, durumGovdesi({ oneriler })));
+    expect(await screen.findByText("4 öneri bekliyor")).toBeTruthy();
+    expect(screen.queryAllByRole("button", { name: /onayla|Reddet|Düzelt/i })).toHaveLength(0);
+    expect(document.body.textContent).not.toMatch(yasak);
+    fireEvent.click(screen.getByRole("button", { name: "Hepsini incele" }));
+    expect(await screen.findByRole("dialog", { name: "Resmî oran önerileri" })).toBeTruthy();
     expect(ayarlar(t).length).toBe(once);
-    // "Göster" opens the rows, each with its own yes as before
-    fireEvent.click(screen.getByRole("button", { name: /değerlerini göster$/ }));
-    expect(screen.getAllByRole("button", { name: /onayla$/ }).filter((b) => !/hepsini/i.test(b.getAttribute("aria-label") ?? ""))).toHaveLength(3);
-    expect(screen.getAllByRole("button", { name: /yoksay$/ })).toHaveLength(3);
+  });
+
+  it("the gazette: one line per publication that concerns the office, in plain words with the day, the line is the link; older than two weeks is not there", async () => {
+    const t = await hazir();
+    const ogeler = [
+      { aile: "Avukatlık Asgari Ücret Tarifesi", baslik: "Avukatlık Asgari Ücret Tarifesi", gun: "2026-11-28", adres: "https://www.resmigazete.gov.tr/eskiler/2026/11/20261128-3.htm", tablolar: ["aaut-maktu"], neAnlama: "Vekâlet ücreti hesapları yeni tarifeyi bekliyor" },
+      { aile: "Harçlar K. Genel Tebliği", baslik: "Harçlar", gun: "2026-11-10", adres: "https://www.resmigazete.gov.tr/x.htm", tablolar: ["harclar"], neAnlama: "Harç hesapları yeni tutarları bekliyor" },
+    ];
+    ac(t, async () => yanit(200, durumGovdesi({ gazeteOgeleri: ogeler })));
+    const satir = await screen.findByRole("link", { name: /Avukatlık Asgari Ücret Tarifesi/ });
+    expect(satir.getAttribute("href")).toContain("resmigazete.gov.tr");
+    expect(satir.getAttribute("target")).toBe("_blank");
+    expect(satir.textContent).toContain("28.11.2026");
+    expect(satir.textContent).toContain("Vekâlet ücreti hesapları yeni tarifeyi bekliyor");
+    expect(screen.queryByText(/Harç hesapları yeni tutarları/)).toBeNull(); // 22 days old: gone by itself
+    expect(document.body.textContent).not.toMatch(yasak);
+  });
+
+  it("past periods: ONE line per table, opened only when asked", async () => {
+    const t = await hazir();
+    const satirlar = [2021, 2022, 2023].map((y) => ({ tablo: "ticari-avans", a: `${y}-01-01`, b: 20 + y - 2021, kaynak: "TCMB EVDS" }));
+    ac(t, async () => yanit(200, durumGovdesi({ gecmisDonemler: [{ tablo: "ticari-avans", adet: 3, satirlar }] })));
+    const satir = await screen.findByRole("button", { name: "Ticari avans faizi geçmiş dönemleri incele" });
+    expect(satir.textContent).toContain("Ticari avans faizi: 3 geçmiş dönem kaynaktan okunabilir");
+    expect(screen.queryByText(/%20/)).toBeNull();
+    fireEvent.click(satir);
+    expect(await screen.findAllByText(/geçmiş dönem$/)).toHaveLength(3);
+  });
+
+  it("Reddedilenler (n) is a quiet line that lists the rejections with Geri al", async () => {
+    const t = await hazir();
+    const r = { anahtar: "ticari-avans|2023-01-01|21", tablo: "ticari-avans", a: "2023-01-01", b: 21, kaynak: "TCMB", kim: "ayse@example.test", tarih: "2026-12-01T10:00:00Z", neden: "eski dönem" };
+    let reddedilenler = [r];
+    ac(t, async (url) => { if (url.endsWith("red-geri-al")) reddedilenler = []; return yanit(200, durumGovdesi({ reddedilenler })); });
+    fireEvent.click(await screen.findByRole("button", { name: "Reddedilenler (1)" }));
+    expect(await screen.findByText(/eski dönem/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /reddini geri al/ }));
+    await waitFor(() => expect(screen.queryByText(/eski dönem/)).toBeNull());
   });
 });

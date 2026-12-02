@@ -33,6 +33,7 @@ import { KALEMLER, YeniMenu } from "./YeniMenu";
 import { durumOku } from "../ekranlar/mali/maliDurum";
 import { GirisBandi } from "./GirisBandi";
 import { UstSerit } from "./UstSerit";
+import { OranKarari } from "../ekranlar/hukuk/OranKarari";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
 import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
 
@@ -305,7 +306,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
             </div>
           </header>
           <GirisBandi />
-          <UstSerit />
+          <UstSerit oranKarari={(k) => <OranKarari acik={k.acik} kapat={k.kapat} />} />
           <main className={yer === "asistan" ? "view fill" : "view"}>
             {yer === "ayarlar" ? (
               <Ayarlar tercih={tercih} onTercih={setTercih} aracDepo={aracDepo.current} />

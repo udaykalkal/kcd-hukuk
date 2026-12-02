@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
 import { oranOzetiOku } from "../../../servis/resmiOran";
+import { sahteOranAcik, sahteOranUyeGetir } from "../../../oturum/sahteOran";
 import { useOturum } from "../../kancalar";
 
 type Ozet = NonNullable<Awaited<ReturnType<typeof oranOzetiOku>>>;
@@ -16,7 +17,7 @@ export function useOranOzeti(): Ozet | null {
   useEffect(() => {
     if (!kimlikli) return;
     let canli = true;
-    void oranOzetiOku(fetch).then((o) => canli && setOzet(o));
+    void oranOzetiOku(import.meta.env.MODE === "sahte" && sahteOranAcik(location.search) ? sahteOranUyeGetir : fetch).then((o) => canli && setOzet(o));
     return () => {
       canli = false;
     };

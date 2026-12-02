@@ -5,7 +5,7 @@ import type { YedekDurumu } from "../../../oturum/yedekTipleri";
 import { Kart } from "../../ds";
 import { yedekUyarisiYaz } from "../../app/yedekUyari";
 import type { YedekHali } from "./useYedekDurumu";
-import { ikinciKopyaMetni, ikinciKopyaOku, yedekAyrintisi, yedekNedeni } from "./yedekMetin";
+import { ikinciKopyaMetni, ikinciKopyaOku, yedekAyrintisi, yedekNedeni, yedekYolUyarisi } from "./yedekMetin";
 import { YedekPenceresi } from "./YedekPenceresi";
 
 /** What happened to the backups, newest attempt first; a failure is never silent. */
@@ -17,7 +17,8 @@ function Durum({ d }: { d: YedekDurumu }) {
       {!son ? <p className="small">Henüz yedek yok.</p> : son.durum === "tamam" ? (
         <>
           <p className="small">Son yedek: {anMetni(son.zaman)} · doğrulandı</p>
-          {yedekAyrintisi(son) ? <p className="small muted">Ayrıntı: {yedekAyrintisi(son)}</p> : null}
+          {yedekYolUyarisi(son) ? <p className="small ayar-uyari" role="status">{yedekYolUyarisi(son)}</p> : null}
+          {yedekAyrintisi(son) ? <p className="small muted yedek-ayrinti">Ayrıntı: {yedekAyrintisi(son)}</p> : null}
         </>
       ) : (
         <>

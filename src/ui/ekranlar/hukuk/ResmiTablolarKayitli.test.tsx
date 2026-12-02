@@ -15,8 +15,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-async function hazir(): Promise<SahteOturum> {
-  const t = sahteOturum();
+async function hazir(yonetici = true): Promise<SahteOturum> {
+  const t = sahteOturum({ anahtarlar: { yonetici } });
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
@@ -53,22 +53,22 @@ describe("Resmî tablolar, saved", () => {
     expect(screen.getByText(/bu bilgisayarda kalır/)).toBeTruthy();
   });
 
-  it("a row is saved to the connection file, marked current, and shows its history", async () => {
+  it("20-UB-05 (replaces the old row window): a row is saved from the one editor, marked current, and shows its history", async () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
     fireEvent.click(await screen.findByRole("button", { name: "Gecikme zammı" }));
     const acik = await screen.findByRole("dialog", { name: "Gecikme zammı" });
     expect(within(acik).queryByRole("button", { name: /Güncel olarak işaretle|Geçmiş/ })).toBeNull();
-    fireEvent.click(within(acik).getByRole("button", { name: "Satır ekle" }));
-    const f = await screen.findByRole("dialog", { name: /Gecikme zammı · satır ekle/ });
-    fireEvent.change(within(f).getByLabelText("Oran (%)"), { target: { value: "3,5" } });
+    const f = within(acik).getByRole("form", { name: "Yeni yıl ekle" });
+    fireEvent.change(within(f).getByLabelText("Yıl"), { target: { value: "2026" } });
+    fireEvent.change(within(f).getByLabelText(/^Oran/), { target: { value: "3,5" } });
     fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
     await waitFor(() => expect(ayarlar(t).some((r) => r[0] === "resmiTablo.gecikme-zammi")).toBe(true));
     const satir = ayarlar(t).find((r) => r[0] === "resmiTablo.gecikme-zammi");
-    expect(JSON.parse(String(satir?.[1])).satirlar).toEqual([{ a: "6183 aylık oran", b: 3500 }]);
+    expect(JSON.parse(String(satir?.[1])).satirlar).toEqual([{ a: "2026 · 6183 aylık oran", b: 3500 }]);
     const yeni = await screen.findByRole("dialog", { name: "Gecikme zammı" });
-    expect(await within(yeni).findByText("6183 aylık oran")).toBeTruthy();
+    expect(await within(yeni).findByText(/2026 · 6183 aylık oran/)).toBeTruthy();
     fireEvent.click(within(yeni).getByRole("button", { name: "Gecikme zammı işlemleri" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Güncel olarak işaretle" }));
     await waitFor(() => expect(JSON.parse(String(ayarlar(t).find((r) => r[0] === "resmiTablo.gecikme-zammi")?.[1])).elle).not.toBeNull());
@@ -85,12 +85,21 @@ describe("Resmî tablolar, saved", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
     fireEvent.click(await screen.findByRole("button", { name: "Yasal faiz" }));
-    fireEvent.click(within(await screen.findByRole("dialog", { name: "Yasal faiz" })).getByRole("button", { name: "Satır ekle" }));
-    const f = await screen.findByRole("dialog", { name: /Yasal faiz · satır ekle/ });
+    const f = within(await screen.findByRole("dialog", { name: "Yasal faiz" })).getByRole("form", { name: "Yeni dönem ekle" });
     fireEvent.change(within(f).getByLabelText("Yürürlük günü"), { target: { value: "01.01.2026" } });
-    fireEvent.change(within(f).getByLabelText("Oran (%)"), { target: { value: "abc" } });
+    fireEvent.change(within(f).getByLabelText(/^Oran/), { target: { value: "abc" } });
     fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
-    await waitFor(() => expect(screen.getByRole("dialog", { name: /Yasal faiz/ })).toBeTruthy());
+    expect(await within(f).findByRole("alert")).toBeTruthy();
     expect(ayarlar(t).some((r) => r[0] === "resmiTablo.yasal-faiz")).toBe(false);
+  });
+
+  it("20-UB-08: a lawyer who is not an administrator sees the tables and their states only: no row opens an editor, nothing about proposals", async () => {
+    const t = await hazir(false);
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    expect(await screen.findByText("Gecikme zammı")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Gecikme zammı" })).toBeNull();
+    expect(screen.queryByText(/öneri bekliyor|Reddedilenler|Ayrıntı/)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Resmî yayını aç|Yayın incelemesi|Yoksay/);
   });
 });
