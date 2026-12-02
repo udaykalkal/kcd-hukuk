@@ -39,3 +39,11 @@ it("a future-only rate is not shown as effective today", () => {
   const t = g("ticari-avans", [{a:"2030-01-01",goster:"01.01.2030",b:"45"}]);
   expect(tabloSatiri(t,"2029-12-31").var).toBe(false);
 });
+
+it("2.20: a dated or yearly row key is shown with dates written 01.01.2026, never as 2026-01-01", () => {
+  const t = g("aaut-maktu", [{ a: "2026-01-01 – 2026-12-31 · Sulh hukuk mahkemesi", goster: "x", b: "20.000,00 TL" }]);
+  const s = tabloSatiri(t, "2026-11-25");
+  expect(s.deger).toBe("01.01.2026 – 31.12.2026 · Sulh hukuk mahkemesi 20.000,00 TL");
+  expect(s.deger).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+  expect(s.parcalar.map((p) => p.ad).join(" ")).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+});
