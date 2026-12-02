@@ -3,7 +3,7 @@ import { ozelRengiUygula } from "../gorunum/ozelRenk";
 import { useEslesmemisCalisiyor } from "../ekranlar/ortak/eslesmemisCalisma";
 import { EkranKilidi } from "./EkranKilidi";
 import { cikisYapVeGit } from "../../oturum/cikisIstegi";
-import { Fragment, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, Suspense, lazy, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
@@ -44,7 +44,24 @@ const DAHA: { id: Yer; ikon: IkonAd }[] = (["muvekkiller", "mali", "belgeler", "
 
 const RAY_AYARI = { varsayilan: 224, min: 160, max: 280, seritBoy: 56 } as const;
 
+/**
+ * 20-DS-01: a page for looking at the result component before a screen uses it: the FAKE build only, opened with `?cetvel`.
+ * `import.meta.env.MODE` is a build-time constant, so the published build holds neither this branch nor the page.
+ */
+const CetvelVitrini = import.meta.env.MODE === "sahte" ? lazy(() => import("../ds/CetvelVitrini")) : null;
+
 export function Kabuk({ simdi }: { simdi: Date }) {
+  if (CetvelVitrini && new URLSearchParams(location.search).has("cetvel")) {
+    return (
+      <Suspense fallback={null}>
+        <CetvelVitrini />
+      </Suspense>
+    );
+  }
+  return <KabukIc simdi={simdi} />;
+}
+
+function KabukIc({ simdi }: { simdi: Date }) {
   const [yer, setYer] = useState<Yer>(() => yerOku(location.hash));
   const [adres, setAdres] = useState(() => location.hash);
   const [tercih, setTercih] = useState<Tercih>(() => tercihYukle());

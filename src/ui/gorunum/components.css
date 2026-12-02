@@ -501,3 +501,62 @@ p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-o
 /* 19-F2-02: a tab row with "Diğer ▾" keeps its menu button at the right edge, quiet like a tab */
 .sekme-seridi { overflow: visible; }
 .sekme-seridi .sekme-diger { flex: 0 0 auto; border: 0; background: none; box-shadow: none; }
+
+/* ---- HesapCetveli (20-DS-01): the one result of every calculator ---- */
+.hc { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.hc-buyuk { margin: 0; font-size: var(--fs-display); font-weight: var(--w-600); line-height: var(--lh-tight); letter-spacing: var(--ls-large); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hc-alt { margin: var(--s-1) 0 0; color: var(--ink-3); font-size: var(--fs-13); }
+.hc-ozet { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s-2); margin: 0; }
+.hc-ozet-kutu { background: var(--raised); border-radius: var(--r-tile); padding: var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.hc-ozet-ad { color: var(--ink-3); font-size: var(--fs-13); }
+.hc-ozet-deger { margin: 0; font-size: var(--fs-figure); font-weight: var(--w-600); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hc-diger { margin: calc(-1 * var(--s-2)) 0 0; color: var(--ink-3); font-size: var(--fs-13); }
+.hc-tablo, .hc-karsi { font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
+.hc-satir { display: grid; column-gap: var(--s-3); padding: var(--s-2) 0; border-bottom: var(--hair) solid var(--line); align-items: start; }
+.hc-tablo .hc-satir { grid-template-columns: var(--s-6) minmax(0, 1fr) minmax(0, 14rem) minmax(7rem, auto); }
+.hc-karsi .hc-satir { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); }
+.hc-satir:last-child { border-bottom: 0; }
+.hc-bas { color: var(--ink-3); font-size: var(--fs-13); padding-top: 0; }
+.hc-no { color: var(--ink-3); }
+.hc-tutar, .hc-sag { text-align: right; white-space: nowrap; }
+.hc-adim { display: block; overflow-wrap: anywhere; }
+.hc-formul { display: block; color: var(--ink-3); font-size: var(--fs-13); overflow-wrap: anywhere; }
+.hc-dayanak { color: var(--ink-3); font-size: var(--fs-13); overflow-wrap: anywhere; }
+.hc-fark { color: var(--ink-2); }
+.hc-tarife, .hc-gecici { margin: 0; color: var(--ink-3); font-size: var(--fs-13); }
+.hc-bekliyor { color: var(--warn); }
+.hc-etiket { margin: 0 0 var(--s-1); color: var(--ink-3); font-size: var(--fs-13); }
+.hc-dayanaklar ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-1); color: var(--ink-2); font-size: var(--fs-13); }
+.hc-uyarilar { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-1); font-size: var(--fs-13); color: var(--ink-2); }
+.hc-uyarilar li, .hc-gecici { position: relative; padding-left: var(--s-4); }
+.hc-uyarilar li::before, .hc-gecici::before { content: ""; position: absolute; left: 2px; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--warn-fill); }
+.hc-gecici { color: var(--ink-2); }
+.hc-red { margin: 0; color: var(--ink-2); }
+.hc-eylem { margin-top: var(--s-1); }
+.hc-yapiskan { display: none; }
+@media (max-width: 899px) {
+  /* narrow: the basis moves under the step */
+  .hc-tablo .hc-bas { display: none; }
+  .hc-tablo .hc-satir { grid-template-columns: var(--s-6) minmax(0, 1fr) auto; }
+  .hc-tablo .hc-dayanak { grid-column: 2 / 4; grid-row: 2; }
+  .hc-tablo .hc-dayanak:empty { display: none; }
+}
+@media (max-width: 599px) {
+  /* the compare box: each figure's name on its own line, the three values under A · B · Fark */
+  .hc-karsi .hc-satir { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s-1); }
+  .hc-karsi .hc-bas > :first-child { display: none; }
+  .hc-karsi .hc-karsi-ad { grid-column: 1 / -1; }
+  /* a quiet line with the main figure while the result itself is out of view; the tab bar is 76 px */
+  .hc-yapiskan { display: block; position: fixed; left: var(--page-x); right: var(--page-x); bottom: calc(76px + var(--s-2)); z-index: 40; padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); background: var(--bar-glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--lift); text-align: center; font-weight: var(--w-600); font-variant-numeric: tabular-nums; pointer-events: none; }
+}
+@media print {
+  .hc-kagit { display: flex; flex-direction: column; gap: 10pt; }
+  .hc-kagit .hc-ozet { display: flex; gap: 12pt; }
+  .hc-kagit .hc-ozet-kutu { background: none; padding: 0; flex: 1; }
+  /* the ledger prints as it is on a wide screen, a row never splits across two pages */
+  .hc-kagit .hc-tablo .hc-satir { display: grid; grid-template-columns: 8mm minmax(0, 1fr) 40mm 28mm; break-inside: avoid; padding: 3pt 0; border-bottom: 0.5pt solid; }
+  .hc-kagit .hc-tablo .hc-bas { display: grid; }
+  .hc-kagit .hc-tablo .hc-dayanak { grid-column: auto; grid-row: auto; }
+  .hc-kagit .hc-tablo .hc-dayanak:empty { display: block; }
+  .hc-kagit p { margin: 0; }
+}

@@ -115,3 +115,134 @@ describe("the Bakım strip", () => {
     expect(screen.queryByRole("status", { name: "Bakım" })).toBeNull();
   });
 });
+
+// 20-DS-02: the daily rate check, started by the first session of the Istanbul day, for every member; one calm line for an administrator
+describe("the daily rate check (C-oran)", () => {
+  interface Cagri { url: string; yontem: string | undefined }
+  function oranGetir(yanit: () => { status: number; govde?: unknown } | Error) {
+    const cagrilar: Cagri[] = [];
+    const getir = async (url: string, init: { method?: string; body?: string }) => {
+      cagrilar.push({ url, yontem: init?.method });
+      const y = yanit();
+      if (y instanceof Error) throw y;
+      return { status: y.status, json: async () => y.govde };
+    };
+    return { getir, cagrilar };
+  }
+  async function acOran(yonetici: boolean, getir: ReturnType<typeof oranGetir>["getir"], karari?: ({ acik, kapat }: { acik: boolean; kapat: () => void }) => React.ReactNode) {
+    an = new Date("2026-11-23T07:00:00Z");
+    const k = await kur({}, undefined, { yonetici, yedek: yedekSahte({ saat }) });
+    const r = render(
+      <OturumSaglayici oturum={k.o}>
+        <UstSerit saat={saat} getir={getir} {...(karari ? { oranKarari: karari } : {})} />
+      </OturumSaglayici>,
+    );
+    return { ...k, r };
+  }
+  const SIFIR = () => new Promise((r) => setTimeout(r, 15));
+
+  it("is asked once when the page opens, for a member too, and once more only on the next Istanbul day", async () => {
+    const o = oranGetir(() => ({ status: 200, govde: { bekleyen: 0, sonKontrol: "2026-11-23T07:00:00Z" } }));
+    await acOran(false, o.getir);
+    await waitFor(() => expect(o.cagrilar).toEqual([{ url: "/aktarici/oran/otomatik-kontrol", yontem: "POST" }]));
+    await gorunurOl();
+    an = new Date("2026-11-23T20:59:00Z");
+    await gorunurOl();
+    await act(async () => void (await SIFIR()));
+    expect(o.cagrilar.length).toBe(1);
+    an = new Date("2026-11-23T21:01:00Z");
+    await gorunurOl();
+    await waitFor(() => expect(o.cagrilar.length).toBe(2));
+  });
+
+  it("shows a member nothing new, even when proposals wait", async () => {
+    const o = oranGetir(() => ({ status: 200, govde: { bekleyen: 3, sonKontrol: "x" } }));
+    const t = await acOran(false, o.getir);
+    await waitFor(() => expect(o.cagrilar.length).toBe(1));
+    await act(async () => void (await SIFIR()));
+    expect(t.r.container.textContent).toBe("");
+  });
+
+  it("shows an administrator ONE calm line with the count when proposals wait, nothing when none do", async () => {
+    const o = oranGetir(() => ({ status: 200, govde: { bekleyen: 2, sonKontrol: "x" } }));
+    await acOran(true, o.getir);
+    const satir = await screen.findByRole("status", { name: "Resmî oran önerileri" });
+    expect(satir.textContent).toContain("2 resmî oran önerisi");
+    expect(satir.className).not.toContain("bakim");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("link", { name: "İncele" }).getAttribute("href")).toBe("#hukuk?s=resmi");
+    cleanup();
+    const hic = oranGetir(() => ({ status: 200, govde: { bekleyen: 0, sonKontrol: "x" } }));
+    const t = await acOran(true, hic.getir);
+    await waitFor(() => expect(hic.cagrilar.length).toBe(1));
+    await act(async () => void (await SIFIR()));
+    expect(t.r.container.textContent).toBe("");
+  });
+
+  it("says one proposal in the singular and can be closed for the day, returning the next day", async () => {
+    const o = oranGetir(() => ({ status: 200, govde: { bekleyen: 1 } }));
+    const t = await acOran(true, o.getir);
+    expect((await screen.findByRole("status", { name: "Resmî oran önerileri" })).textContent).toContain("1 resmî oran önerisi ·");
+    fireEvent.click(screen.getByRole("button", { name: "Uyarıyı kapat" }));
+    expect(screen.queryByText(/resmî oran önerisi/)).toBeNull();
+    await gorunurOl();
+    t.r.unmount();
+    render(<OturumSaglayici oturum={t.o}><UstSerit saat={saat} getir={o.getir} /></OturumSaglayici>);
+    await act(async () => void (await SIFIR()));
+    expect(screen.queryByText(/resmî oran önerisi/)).toBeNull();
+    an = new Date("2026-11-24T07:00:00Z");
+    await gorunurOl();
+    await screen.findByText(/1 resmî oran önerisi/);
+  });
+
+  it("a failed call is silent and tried again when the page is looked at; a good answer is not asked for again the same day", async () => {
+    let durum: { status: number; govde?: unknown } | Error = new Error("ağ yok");
+    const o = oranGetir(() => durum);
+    const t = await acOran(true, o.getir);
+    await waitFor(() => expect(o.cagrilar.length).toBe(1));
+    await act(async () => void (await SIFIR()));
+    expect(t.r.container.textContent).toBe("");
+    durum = { status: 503, govde: { hata: "oran_deposu" } };
+    await gorunurOl();
+    await waitFor(() => expect(o.cagrilar.length).toBe(2));
+    expect(t.r.container.textContent).toBe("");
+    durum = { status: 200, govde: { bekleyen: 4 } };
+    await gorunurOl();
+    await screen.findByText(/4 resmî oran önerisi/);
+    expect(o.cagrilar.length).toBe(3);
+    await gorunurOl();
+    await act(async () => void (await SIFIR()));
+    expect(o.cagrilar.length).toBe(3);
+  });
+
+  it("a host without the relay (the fake build, a plain page) is never asked: no failed request in the console", async () => {
+    const o = oranGetir(() => ({ status: 404 }));
+    an = new Date("2026-11-23T07:00:00Z");
+    const k = await kur({}, undefined, { yonetici: true });
+    render(<OturumSaglayici oturum={k.o}><UstSerit saat={saat} getir={o.getir} /></OturumSaglayici>);
+    await act(async () => void (await SIFIR()));
+    await gorunurOl();
+    await act(async () => void (await SIFIR()));
+    expect(o.cagrilar).toEqual([]);
+  });
+
+  it("an answer that is not what C-oran says shows nothing", async () => {
+    const o = oranGetir(() => ({ status: 200, govde: { bekleyen: "çok" } }));
+    const t = await acOran(true, o.getir);
+    await waitFor(() => expect(o.cagrilar.length).toBe(1));
+    await act(async () => void (await SIFIR()));
+    expect(t.r.container.textContent).toBe("");
+  });
+
+  it("opens the decision sheet of the screen lane through the slot instead of linking to the page", async () => {
+    const o = oranGetir(() => ({ status: 200, govde: { bekleyen: 2 } }));
+    const karar = ({ acik, kapat }: { acik: boolean; kapat: () => void }) => (acik ? <div role="dialog" aria-label="Öneriler"><button type="button" onClick={kapat}>Vazgeç</button></div> : null);
+    await acOran(true, o.getir, karar);
+    expect(screen.queryByRole("link", { name: "İncele" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "İncele" }));
+    expect(screen.getByRole("dialog", { name: "Öneriler" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
