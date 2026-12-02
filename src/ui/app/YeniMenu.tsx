@@ -6,7 +6,7 @@ import { gorunenEsas, gorunenTaraf } from "../../alan/yazim/sorgular";
 import { bugun } from "../../cekirdek/tarih";
 import { ofisFotografi } from "../../oturum/ortak";
 import { izgaraGorunumu } from "../kancalar/izgaraGorunumu";
-import { Pencere } from "../ds";
+import { Pencere, type TintAilesi } from "../ds";
 import { useOturum, useSorgu } from "../kancalar";
 import { YeniBelgeFormu } from "../ekranlar/belge/YeniBelge";
 import { kagitDosyasi } from "../ekranlar/belge/kagitDosya";
@@ -47,6 +47,15 @@ export const KALEMLER: readonly { ad: string; grup: Grup; ikon: IkonAd; secici: 
   { ad: "Dosya", ikon: KAYIT_IKONU.klasor, grup: "Kayıt", secici: null },
   { ad: "Müvekkil", ikon: KAYIT_IKONU.muvekkil, grup: "Kayıt", secici: null },
 ];
+
+/** The tint of each kind's tile in the Yeni menu (the pictures `menuler.png`): calendar blue/orange/green/teal, money green/orange/purple, records pink/blue/purple/blue/teal. */
+export const KALEM_TONU: Record<string, TintAilesi> = {
+  Duruşma: "blue", Süre: "orange", Görev: "green", Toplantı: "teal",
+  Tahsilat: "green", Masraf: "orange", Anlaşma: "purple",
+  Not: "pink", Tebligat: "blue", Belge: "purple", Dosya: "blue", Müvekkil: "teal",
+};
+
+export { GRUPLAR as YENI_GRUPLARI };
 
 const SON_KALEM = "kcd2:yeni:son:";
 

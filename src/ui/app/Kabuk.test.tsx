@@ -79,10 +79,14 @@ describe("phone bar and profile (U16, U17)", () => {
     expect(bar.queryByRole("link", { name: "Asistan" })).toBeNull();
   });
 
-  it("the centre + opens the Yeni window", async () => {
+  it("the centre + opens the Yeni menu, and a kind of it opens that kind's form window", async () => {
     ac(oturum());
     fireEvent.click(within(screen.getByRole("navigation", { name: "Sekmeler" })).getByRole("button", { name: "Yeni" }));
+    const menu = await screen.findByRole("menu", { name: "Yeni" });
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(12);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Görev" }));
     expect(await screen.findByRole("dialog", { name: "Yeni" })).toBeTruthy();
+    expect(document.querySelector(".yn-tur")?.textContent).toBe("Görev");
   });
 
   it("Daha opens a sheet with Müvekkiller, Mali, Belgeler, Hukuk, Asistan and Ayarlar", () => {
@@ -125,22 +129,21 @@ describe("⌘K create commands (2.8)", () => {
   });
 });
 
-describe("2.26 one + Yeni per screen", () => {
-  it("Belgeler has no second 'Yeni belge' button; the top + Yeni opens the window on Belge", async () => {
+describe("2.21 one Yeni, a menu of twelve kinds in three groups", () => {
+  it("Belgeler has no second 'Yeni belge' button; Yeni > Belge opens the window on Belge", async () => {
     location.hash = "#belgeler";
     ac(oturum());
     await screen.findByRole("tab", { name: "Belgeler" });
     expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Yeni" })[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Belge" }));
     expect(await screen.findByRole("dialog", { name: "Yeni belge" })).toBeTruthy();
   });
-  it("on Mali the + Yeni starts on the kind of the tab: Tahsilat, and Masraf on the Masraf tab", async () => {
-    location.hash = "#mali?s=masraf";
+  it("the menu has the three groups Takvim, Para, Kayıt and no page title in the top line", async () => {
     ac(oturum());
-    fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
-    // 19-DS-07: the kind of the tab goes straight to its form (replaces the pressed tile of the old window)
-    await screen.findByRole("dialog", { name: "Yeni" });
-    expect(document.querySelector(".yn-tur")?.textContent).toBe("Masraf");
-    expect(screen.queryByRole("group", { name: "Ne eklenecek" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Yeni" })[0] as HTMLElement);
+    const menu = await screen.findByRole("menu", { name: "Yeni" });
+    expect(within(menu).getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["Takvim", "Para", "Kayıt"]);
+    expect(document.querySelector(".topbar h1")).toBeNull();
   });
 });

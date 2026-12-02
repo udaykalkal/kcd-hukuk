@@ -5,7 +5,7 @@ import { bakimYaz } from "../../cekirdek/bakim";
 import { kur } from "../../oturum/sahteKur";
 import { yedekSahte, type SahteYedek } from "../../oturum/sahteYedek";
 import { OturumSaglayici } from "../kancalar";
-import { UstSerit } from "./UstSerit";
+import { UstSerit, oranKarariAc } from "./UstSerit";
 
 afterEach(() => {
   cleanup();
@@ -163,36 +163,13 @@ describe("the daily rate check (C-oran)", () => {
     expect(t.r.container.textContent).toBe("");
   });
 
-  it("shows an administrator ONE calm line with the count when proposals wait, nothing when none do", async () => {
+  it("draws no line of its own any more (2.21): the count lives in the side menu, Bugün and Resmî tablolar", async () => {
     const o = oranGetir(() => ({ status: 200, govde: { bekleyen: 2, sonKontrol: "x" } }));
-    await acOran(true, o.getir);
-    const satir = await screen.findByRole("status", { name: "Resmî oran önerileri" });
-    expect(satir.textContent).toContain("2 resmî oran önerisi");
-    expect(satir.className).not.toContain("bakim");
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("link", { name: "İncele" }).getAttribute("href")).toBe("#hukuk?s=resmi");
-    cleanup();
-    const hic = oranGetir(() => ({ status: 200, govde: { bekleyen: 0, sonKontrol: "x" } }));
-    const t = await acOran(true, hic.getir);
-    await waitFor(() => expect(hic.cagrilar.length).toBe(1));
-    await act(async () => void (await SIFIR()));
-    expect(t.r.container.textContent).toBe("");
-  });
-
-  it("says one proposal in the singular and can be closed for the day, returning the next day", async () => {
-    const o = oranGetir(() => ({ status: 200, govde: { bekleyen: 1 } }));
     const t = await acOran(true, o.getir);
-    expect((await screen.findByRole("status", { name: "Resmî oran önerileri" })).textContent).toContain("1 resmî oran önerisi ·");
-    fireEvent.click(screen.getByRole("button", { name: "Uyarıyı kapat" }));
-    expect(screen.queryByText(/resmî oran önerisi/)).toBeNull();
-    await gorunurOl();
-    t.r.unmount();
-    render(<OturumSaglayici oturum={t.o}><UstSerit saat={saat} getir={o.getir} /></OturumSaglayici>);
+    await waitFor(() => expect(o.cagrilar.length).toBe(1));
     await act(async () => void (await SIFIR()));
-    expect(screen.queryByText(/resmî oran önerisi/)).toBeNull();
-    an = new Date("2026-11-24T07:00:00Z");
-    await gorunurOl();
-    await screen.findByText(/1 resmî oran önerisi/);
+    expect(screen.queryByRole("status", { name: "Resmî oran önerileri" })).toBeNull();
+    expect(t.r.container.textContent).toBe("");
   });
 
   it("a failed call is silent and tried again when the page is looked at; a good answer is not asked for again the same day", async () => {
@@ -208,8 +185,7 @@ describe("the daily rate check (C-oran)", () => {
     expect(t.r.container.textContent).toBe("");
     durum = { status: 200, govde: { bekleyen: 4 } };
     await gorunurOl();
-    await screen.findByText(/4 resmî oran önerisi/);
-    expect(o.cagrilar.length).toBe(3);
+    await waitFor(() => expect(o.cagrilar.length).toBe(3));
     await gorunurOl();
     await act(async () => void (await SIFIR()));
     expect(o.cagrilar.length).toBe(3);
@@ -234,13 +210,12 @@ describe("the daily rate check (C-oran)", () => {
     expect(t.r.container.textContent).toBe("");
   });
 
-  it("opens the decision sheet of the screen lane through the slot instead of linking to the page", async () => {
+  it("opens the decision sheet of the screen lane through the slot when any page asks with oranKarariAc()", async () => {
     const o = oranGetir(() => ({ status: 200, govde: { bekleyen: 2 } }));
     const karar = ({ acik, kapat }: { acik: boolean; kapat: () => void }) => (acik ? <div role="dialog" aria-label="Öneriler"><button type="button" onClick={kapat}>Vazgeç</button></div> : null);
     await acOran(true, o.getir, karar);
-    expect(screen.queryByRole("link", { name: "İncele" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "İncele" }));
+    act(() => oranKarariAc());
     expect(screen.getByRole("dialog", { name: "Öneriler" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     expect(screen.queryByRole("dialog")).toBeNull();

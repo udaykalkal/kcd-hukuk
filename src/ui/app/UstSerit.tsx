@@ -24,20 +24,6 @@ const kapaliYaz = (gun: string): void => {
   } catch { /* closed until the page is reloaded */ }
 };
 
-const ORAN_KAPALI_ANAHTAR = "kcd2:oranOnerisiKapali";
-const oranKapaliGun = (): string => {
-  try {
-    return localStorage.getItem(ORAN_KAPALI_ANAHTAR) ?? "";
-  } catch {
-    return "";
-  }
-};
-const oranKapaliYaz = (gun: string): void => {
-  try {
-    localStorage.setItem(ORAN_KAPALI_ANAHTAR, gun);
-  } catch { /* closed until the page is reloaded */ }
-};
-
 const BAK_MS = 10 * 60_000;
 const SAAT = () => new Date();
 
@@ -86,6 +72,24 @@ function useGunlukYedek(saat: () => Date): void {
   }, []);
 }
 
+/** Any page may open the decision sheet of the official rate proposals (Bugün's "Dikkat bekleyenler", Resmî tablolar, the Hukuk count). */
+export const ORAN_KARARI_AC = "kcd:oranKarariAc";
+export const oranKarariAc = (): void => void window.dispatchEvent(new Event(ORAN_KARARI_AC));
+
+/**
+ * How many official rate proposals wait for an administrator: the number of the card on Resmî tablolar (counted from the status
+ * with the tables as they are now). 0 for everybody who is not an administrator. Used by the Hukuk count in the side menu.
+ */
+export function useBekleyenOneri(): number {
+  const yonetici = useYonetici();
+  const o = useOturum();
+  const sade = useSyncExternalStore(oranOnerisiDinle, oranOnerisiOku, oranOnerisiOku);
+  const tam = useSyncExternalStore(oranTamiDinle, oranTamiOku, oranTamiOku);
+  const gorunum = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza) : null), [o.magaza]);
+  const n = useMemo(() => (tam && gorunum ? bekleyenSayilari(kararListesi(tam, gorunum)).oneri : sade), [tam, gorunum, sade]);
+  return yonetici ? n : 0;
+}
+
 /** What the slot of the decision sheet is given: the sheet is the screen lane's (20-UB-04). */
 export interface OranKarariOzellikleri {
   acik: boolean;
@@ -93,9 +97,9 @@ export interface OranKarariOzellikleri {
 }
 
 /**
- * The strips above every page: "Bakım" while writes are closed, today's failed backup for the yönetici, and (20-DS-02) one calm
- * line for the yönetici when official rate proposals wait. `oranKarari` is the slot of the screen lane's decision sheet; without
- * it the line leads to Resmî tablolar.
+ * The strips above every page: "Bakım" while writes are closed and today's failed backup for the yönetici. The calm line about
+ * rate proposals is gone from here (2.21): it lives in Bugün and on Resmî tablolar, and the decision sheet (`oranKarari`, the
+ * screen lane's) opens from `oranKarariAc()`.
  */
 export function UstSerit({ saat = SAAT, getir = ORAN_GETIR, oranKarari }: { saat?: () => Date; getir?: OranGetir; oranKarari?: (o: OranKarariOzellikleri) => ReactNode }) {
   const o = useOturum();
@@ -103,14 +107,13 @@ export function UstSerit({ saat = SAAT, getir = ORAN_GETIR, oranKarari }: { saat
   const uyari = useSyncExternalStore(yedekUyarisiDinle, yedekUyarisiOku, yedekUyarisiOku);
   useGunlukYedek(saat);
   useGunlukOranKontrol(saat, getir);
-  const yonetici = useYonetici();
-  const sade = useSyncExternalStore(oranOnerisiDinle, oranOnerisiOku, oranOnerisiOku);
-  const tam = useSyncExternalStore(oranTamiDinle, oranTamiOku, oranTamiOku);
-  const gorunum = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza) : null), [o.magaza]);
-  // the same number as the card on Resmî tablolar: counted from the status with the tables as they are NOW, so a decided proposal is gone here at once
-  const oneri = useMemo(() => (tam && gorunum ? bekleyenSayilari(kararListesi(tam, gorunum)).oneri : sade), [tam, gorunum, sade]);
-  const [oranKapali, setOranKapali] = useState(oranKapaliGun);
   const [kararAcik, setKararAcik] = useState(false);
+  // the decision sheet is opened from elsewhere (the Hukuk count, Bugün, Resmî tablolar); this strip draws no line of its own any more
+  useEffect(() => {
+    const ac = () => setKararAcik(true);
+    window.addEventListener(ORAN_KARARI_AC, ac);
+    return () => window.removeEventListener(ORAN_KARARI_AC, ac);
+  }, []);
   const [kapatilan, setKapatilan] = useState(kapaliGun);
   // 19-AS-04: one quiet line, once per day: closed today it stays closed today, and comes back tomorrow if the backup failed again
   const [gun, setGun] = useState(() => bugun(saat()));
@@ -120,8 +123,6 @@ export function UstSerit({ saat = SAAT, getir = ORAN_GETIR, oranKarari }: { saat
     return () => document.removeEventListener("visibilitychange", yenile);
   }, [saat]);
   const gorunur = uyari !== "" && kapatilan !== gun;
-  // a member sees nothing new here: the line is for the yönetici, who decides for the whole office
-  const oranGorunur = yonetici && oneri > 0 && oranKapali !== gun;
   return (
     <>
       {bakim ? (
@@ -134,15 +135,6 @@ export function UstSerit({ saat = SAAT, getir = ORAN_GETIR, oranKarari }: { saat
         <p className="ust-serit hata" role="status">
           <span>Bugünkü yedek alınamadı. {uyari} <a href="#ayarlar?g=veri">Veri ve bakım</a></span>
           <button type="button" className="btn ghost sm" aria-label="Uyarıyı kapat" onClick={() => { kapaliYaz(gun); setKapatilan(gun); }}>×</button>
-        </p>
-      ) : null}
-      {oranGorunur ? (
-        <p className="ust-serit hata" role="status" aria-label="Resmî oran önerileri">
-          <span>
-            {oneri} resmî oran önerisi ·{" "}
-            {oranKarari ? <button type="button" className="btn link" onClick={() => setKararAcik(true)}>İncele</button> : <a href="#hukuk?s=resmi">İncele</a>}
-          </span>
-          <button type="button" className="btn ghost sm" aria-label="Uyarıyı kapat" onClick={() => { oranKapaliYaz(gun); setOranKapali(gun); }}>×</button>
         </p>
       ) : null}
       {oranKarari ? oranKarari({ acik: kararAcik, kapat: () => setKararAcik(false) }) : null}
