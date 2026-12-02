@@ -88,7 +88,7 @@ write backups without checking that their folder is alive. Publish a fix instead
   - Sermaye artırımı: in which cases does the stamp-duty exemption apply (the program only offers the switch)?
   - İcra vekâlet ücreti in the icra dosya hesabı: is the "takip miktarı" the asıl alacak plus the interest before the takip, and does the three-quarters rule for payment within the süre apply to it as in the stand-alone calculator?
   - Packages: are fazla mesai, hafta tatili and UBGT to be counted on the çıplak wage by default, and the vekâlet ücreti of the işçilik package on a full-acceptance assumption?
-  - A mediation file counts as "ended without agreement" (so "Devam dosyası aç" is offered) when its final minutes are written or its stage says so (`akilliEylem.ts`, since 2.17): is a written final minute alone enough, given that one is also issued when the parties agree?
+  - A mediation file counts as "ended without agreement" (so "Devam dosyası aç" is offered) when its final minutes are written or its stage says so (`akilliEylem.ts`, since 2.17): is a written final minute alone enough, or must the stage say so in words?
 - Calculators: the cases the tools refuse (`src/alan/hesap/gizli.ts` and its callers) need the signed rule before they answer again; still open from the audit: traffic limits by vehicle group, support loss split, one-tenth rounding, 360/365-day custody year. The new rent-difference calculator waits for a lawyer. The two annual TÜFE rows were corrected on 28.11.2026 to the TCMB page's 32,61 and 31,51.
 
 **Official figures** (2.19 readers, `hizmet/aktarici/hesapDayanaklari.mjs`): readers exist for the mediation fee tariff, one row of the
