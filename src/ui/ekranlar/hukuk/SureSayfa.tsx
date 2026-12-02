@@ -86,7 +86,6 @@ function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<
     {senaryo.acik && <SenaryoOzeti alanlar={{Kural:kural?.ad ?? "", Tebligat:tebligSecim, Gün:gun, Miktar:n, Birim:birim, "Adli tatilde görülen iş":ivedi ? "Evet" : "Hayır", Tutuklu:tutuklu ? "Evet" : "Hayır"}} ad={senaryo.ad} sonuc={h.durum === "tamam" ? "Güvenli gün " + h.son + " · Kanuni gün " + h.kanuni : (h.durum === "hata" ? h.metin : (tebligEksik ? "Tebliğ türünü seçin." : "Günü girin"))} dokum={paragraf} />}
     {senaryo.etkin && (    <section className="hk-sayfa" aria-label="Süre hesabı">
       <div className="hk-ust">
-        <h3 className="hk-baslik">Süre hesabı</h3>
         <span className="grow" />
         <HesapGecisi sonuca/>
         {/* 19-F2-02: the secondary action lives in the page's ⋯ menu, not beside the title */}

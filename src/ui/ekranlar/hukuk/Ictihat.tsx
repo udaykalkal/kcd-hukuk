@@ -59,7 +59,6 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
   return (
     <section className="card sh">
       <div className="card-h">
-        <h3 className="card-t">İçtihat</h3>
         <span className="ic-ust-d">
           {ofis ? <MakineDugmesi /> : null}
           {kaynaklar ? <button type="button" className="btn ghost sm" onClick={() => setKaynakAcik(true)}>Kaynaklar</button> : null}

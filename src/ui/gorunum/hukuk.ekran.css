@@ -160,3 +160,9 @@
 .rt-bant-ba { margin: 0; font-size: var(--fs-20); font-weight: var(--w-600); color: var(--accent); }
 .rt-bant-alt { margin: 0; font-size: var(--fs-14); color: var(--accent); overflow-wrap: anywhere; }
 .rt-bant .btn { background: var(--surface); color: var(--accent); }
+
+/* every tab of Hukuk stands on the page's own grid: no narrower island, no second title under the tabs */
+.page.hukuk .sh, .page.hukuk .hk-wide, .page.hukuk .gundem { max-width: none; }
+.page.hukuk .sh > .card-h { justify-content: flex-end; }
+.rt-baslik { justify-content: flex-end; }
+.rt-baslik:empty { display: none; }

@@ -80,7 +80,6 @@ export function ResmiTablolarKayitli({ simdi = new Date(), getir }: { simdi?: Da
   return (
     <div className="rt-sayfa">
       <div className="rt-baslik">
-        <h3 className="lk-t">Resmî tablolar</h3>
         {girilmedi.metin ? <Rozet ton="grey">{girilmedi.metin}</Rozet> : null}
       </div>
       {yonetici && o.kimlikli ? <GuncelOranlar gorunum={g} simdi={simdi} {...(getir ? { getir } : {})}>{tablolar}</GuncelOranlar> : tablolar(bekleyenHarita)}
