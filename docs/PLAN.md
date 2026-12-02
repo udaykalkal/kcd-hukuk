@@ -3,11 +3,11 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Live: release 2.19.2, revision `kcd-hukuk-00203`, published 02.12.2026** (2.19.1 = `kcd-hukuk-00200`, 2.19 = `kcd-hukuk-00197`). 2.19.2 made the daily backup reach Drive again
+- **Live: release 2.20, revision `kcd-hukuk-00206`, published 02.12.2026** (tag `yayin-2026-12-02-00206`; a verified backup was seen on it at 21:49, written by the two-step route). Rollback: 2.19.2 = `kcd-hukuk-00203` (`docs/BAKIM.md` §3: the office-wide rejections and gazette announcements are lost on that step back). Before it: 2.19.2 = `kcd-hukuk-00203` (2.19.1 = `kcd-hukuk-00200`, 2.19 = `kcd-hukuk-00197`). 2.19.2 made the daily backup reach Drive again
   (`docs/MIMARI.md` §8, `docs/BAKIM.md` §4). Before them release 2.18.1 (`kcd-hukuk-00194`, 02.12.2026: 2.18 plus one server fix), 2.18 (`kcd-hukuk-00191`, 02.12.2026) and
   2.17 (`kcd-hukuk-00188`, 01.12.2026). Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`. With 2.19 live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`)
   only, never to anything older (`docs/BAKIM.md` §3).
-- **2.20: being built** (branch `yayin/2.20`, not published): every calculator knows its file, its tables and its sources (`docs/MIMARI.md` §15). Done and tested in the code: the one catalogue (74 + 3 packages),
+- **2.20 (live):** every calculator knows its file, its tables and its sources (`docs/MIMARI.md` §15). Done and tested in the code: the one catalogue (74 + 3 packages),
   what a file offers a calculator, one table reader with yearly and dated row keys, the tariff-day rule as data, the one result shape and its door, packages, one saved-note format, debtor payments as typed note rows,
   the daily rate check, the gazette announcements, office-wide rejection and the bulk commands, source marks and paragraph numbers in the assistant, the neutral side menu. The screens are built too: the one calculator page `HesapEkrani` (ledger, packages, "Tarife günü", a temporary figure, "Yeni oranla karşılaştır"; it replaced `GenelHesap` and `ModulSayfasi`), the table editor `TabloYanEditor`, the decision sheet `OranKarari`, the end-user Resmî tablolar and two-week Gündem, bulk Ofis onayları and Avukat onayları, the debtor-payment form and its Geçmiş line, "Klasik mavi" in the picker, the backup card naming the route. Not looked at in a browser by this document pass. The records of how the 16 changed calculators and packages were checked are `docs/hesap-onay/2.20-*.md`.
 - The office's records are in the Firestore folder `ortam/canli`: the page reads and writes it, the server reads its settings
@@ -40,7 +40,8 @@ write backups without checking that their folder is alive. Publish a fix instead
 ## Open items
 
 **Needs the owner's word**
-- Publish 2.20 when it is finished (`docs/BAKIM.md` §2, including step 3: press Şimdi yedekle and read the card). 2.19 and its patches are live.
+- 2.20 is published. Next: the look-and-alignment pass on every screen and pop-up (after the owner and the assistant have talked it through; drawings first, look-only changes).
+- The publish check since 02.12.2026: unit tests in twelve groups, 120 s each; short jobs may take 15 minutes; browser journeys take entry animations to their end before measuring a window (the build machine's WebKit can leave them at time 0). `.github/workflows/tani.yml` runs chosen journeys on the build machine by hand and publishes nothing. Start a fresh run, never "rerun failed"; switch the publish workflow off only after the run is seen completed.
 - Confirm the two things in 2.19 a careful owner may want to hear about: the database door now has **one** delete path, for old
   numbered versions of a table's parts only (`parcaSil`, never Drive, `docs/MIMARI.md` §8), and each office key is tried daily with a
   call that sends no question (`docs/MIMARI.md` §13.2).

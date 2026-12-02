@@ -329,7 +329,11 @@ class TantivyMotoru(MotorTemel):
             # ön ekli kelimenin puanı FTS5'te tek terim, tantivy'de kelime başına: ilk ikinin sırası değişebilir, kümesi değişmez
             self.assertEqual({x["kimlik"] for x in a["sonuclar"][:2]}, {x["kimlik"] for x in b["sonuclar"][:2]}, q)
             self.assertEqual(a["sorgu"], b["sorgu"])
-        self.assertEqual(self.kimlikler("kidem tazminati", motor="fts5"), self.kimlikler("kidem tazminati", motor="tantivy"))
+        # iki motor aynı kararları bulur ve en üstteki aynıdır; puanı birbirine çok yakın kararların sırası motora göre değişebilir
+        # (02.12.2026: yayın denetiminde 101 ile 251 yer değiştirdi), o yüzden sıra değil küme karşılaştırılır
+        f, t = self.kimlikler("kidem tazminati", motor="fts5"), self.kimlikler("kidem tazminati", motor="tantivy")
+        self.assertEqual(sorted(f), sorted(t))
+        self.assertEqual(f[0], t[0])
         self.assertEqual(set(self.kimlikler("kira bedelinin tespiti", motor="tantivy", limit=2)), {"yargitay:9", "yargitay:10"})  # üç sözcüğün üçü de geçenler
         r = ic.ara("kidem tazminati", motor="tantivy")["sonuclar"]
         self.assertEqual(set(r[0]), {"kimlik", "kaynak", "mahkeme", "esas", "karar", "tarih", "puan", "parca", "uzunluk"})
