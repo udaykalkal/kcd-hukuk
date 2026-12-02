@@ -54,7 +54,7 @@ export function BelgeSurumleri({ taslak: t, kim, zaman }: { taslak: Taslak; kim:
         {[...t.surumler].reverse().map((k) => (
           <li key={k.no}>
             {k.icerik ? (
-              <button type="button" className="bw-surum-satir" aria-label={`v${k.no} ile karşılaştır`} aria-pressed={secim === k.no} onClick={() => setSecim(secim === k.no ? null : k.no)}>
+              <button type="button" className="ls-ana bw-surum-satir" aria-label={`v${k.no} ile karşılaştır`} aria-pressed={secim === k.no} onClick={() => setSecim(secim === k.no ? null : k.no)}>
                 <span>v{k.no} · {k.ne}</span>
                 <span className="small muted">{k.kim === "oturum" ? "" : `${k.kim} · `}{gunMetni(k.zaman)}</span>
               </button>
