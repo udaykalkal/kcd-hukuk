@@ -11,8 +11,8 @@ Herkes kendi Google hesabıyla girer. Giriş için e-postanın Ekip listesinde e
 |---|---|---|
 | Büronun bütün kayıtlarını görür ve düzenler (para dahil) | evet | evet |
 | Kendi görünümü ve yapay zekâ anahtarı | evet | evet |
-| Kendi fotoğrafı | evet (yalnız kendi satırının fotoğraf hücresi) | evet |
-| Büro profili | evet | evet |
+| Kendi fotoğrafı | evet (yalnız kendi fotoğrafı) | evet |
+| Büro profili | yalnız görür | evet |
 | Ekip listesi: ekler, düzenler, pasif yapar | yalnız görür | evet |
 | Ofisin ortak modelleri ve anahtarları | kullanır | yönetir |
 | İçtihat makinesi | **Aç** (İçtihat ekranından) | **Aç** ve **Kapat** |

@@ -2,6 +2,8 @@
 
 Her bölüm günlük bir iştir.
 
+Her ekranın ve sekmenin ne yaptığı, kimin ne yapabildiği ve denetçinin neye baktığı için `docs/ISLEVLER.md`'ye bakın.
+
 ## 1. Giriş ve çıkış
 
 **Giriş**
