@@ -25,6 +25,17 @@ import { MakineKarti } from "./MakineKarti";
 import { useVekaletUyarilari } from "./VekaletUyarisi";
 
 const GUNDEM_SINIR = 12;
+
+/**
+ * The proposals' decision sheet is the shell's (`kcd:oranKarariAc`): asked by the window event so this screen needs no import
+ * from it. When nothing opens (a shell without the sheet) the line goes to the tables page instead, so the press is never dead.
+ */
+function oranKarariniAc(): void {
+  window.dispatchEvent(new Event("kcd:oranKarariAc"));
+  window.setTimeout(() => {
+    if (document.querySelector('[role="dialog"]') === null) location.hash = "#hukuk?s=resmi";
+  }, 200);
+}
 /** How many items of one kind the attention list shows before "N daha". */
 const ILK = 3;
 const GORUNUM_ANAHTARI = "kcd2:bugunGorunum";
@@ -240,7 +251,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
         ogeler.push({ id: `gozden-${x.kayitNo}`, girinti: true, ikon: "gorev", ton: "grey", baslik: x.baslik, alt: y.yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt, ...(x.dosya ? { href: `#dosyalar?k=${encodeURIComponent(x.dosya)}` } : {}), eylem: <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={y.yapildi} simdi={simdi} onDegisti={hatirla(x, "gozden", i)} /> });
       });
   }
-  if (yonetici && oranSayisi > 0) ogeler.push({ id: "oran", ikon: "hesap", ton: "blue", baslik: `${oranSayisi} resmî oran önerisi`, alt: "Hukuk › Resmî tablolar", href: "#hukuk?s=resmi" });
+  if (yonetici && oranSayisi > 0) ogeler.push({ id: "oran", ikon: "hesap", ton: "blue", baslik: `${oranSayisi} resmî oran önerisi`, alt: "Karar penceresini açar", onClick: oranKarariniAc });
   else if (!yonetici) {
     const adlar = (oranOzeti?.tablolar ?? []).filter((t) => t.bekleyen > 0).map((t) => tabloAdi(t.ad));
     if (adlar.length > 0) ogeler.push({ id: "oran-uye", ikon: "hesap", ton: "blue", baslik: "Resmî oranlar onay bekliyor", alt: `${adlar.join(", ")}: hesaplar onaylanan son değeri kullanır`, href: "#hukuk?s=resmi" });

@@ -45,3 +45,19 @@
 .ks .ls-t, .ks .ls-a { white-space: normal; overflow-wrap: anywhere; }
 .ks .ls-t { font-size: var(--fs-14); }
 .ks .ls-sag { max-width: 50%; }
+
+/* the client's summary strip: a tile and the name on one line, the figure under it */
+.muv-kart-ust { display: flex; align-items: center; gap: var(--s-2); }
+.muv-serit { gap: var(--s-3); }
+
+/* a widened Asistan panel narrows the page: the file's title wraps onto a second line, it is never cut */
+.dyh-ad { min-width: 0; }
+.dyh-baslik { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: normal; }
+.dyh-baslik a { overflow-wrap: anywhere; }
+.dyh-ust { min-width: 0; }
+
+/* the client's money tables carry the shared table look; on a phone their rows are still two lines (the shared cell padding must not return) */
+@media (max-width: 599px) {
+  .ayar-tablo.muv-tablo :is(th, td), .ayar-tablo.muv-tablo :is(th, td):first-child, .ayar-tablo.muv-tablo :is(th, td):last-child { padding: 0; border: 0; }
+  .ayar-tablo.muv-tablo tbody tr:first-child { border-top: 0; }
+}

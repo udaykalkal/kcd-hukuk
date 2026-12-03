@@ -575,11 +575,11 @@ YOLCULUKLAR.push({
     bekle(adlar.join("|") === "Tümü|Duruşma|Süre|Görev|Belge|Not", `süzgeç satırları: ${adlar.join("|")}`);
     await sayfa.keyboard.press("Escape");
     bekle((await sayfa.getByText("Bu dosyada henüz kayıtlı bir hareket yok.").count()) === 0, "D-0001 için hareketler görünmeli");
-    const tumu = await sayfa.locator(".dy-gecmis li.ls").count();
+    const tumu = await sayfa.locator(".dosya-in .tab-body li.ls").count();
     bekle(tumu > 0, "en az bir hareket satırı");
     await suzgec.click();
     await sayfa.getByRole("menuitem", { name: "Duruşma", exact: true }).click();
-    const durusma = await sayfa.locator(".dy-gecmis li.ls").count();
+    const durusma = await sayfa.locator(".dosya-in .tab-body li.ls").count();
     const bos = await sayfa.getByText("Bu dosyada duruşma kaydı yok.").count();
     bekle(durusma <= tumu && (durusma > 0 || bos === 1), "Duruşma süzgeci hareketleri daraltır; hiç yoksa bunu söyler");
     await baglam.close();
@@ -1343,6 +1343,18 @@ YOLCULUKLAR.push({
       await bitir();
     };
     const sol = (secici) => sayfa.evaluate((q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().left * 100) / 100 : null; }, secici);
+    const kartOlc = (kok) => sayfa.evaluate((k) => {
+      const ana = document.querySelector(k) ?? document;
+      const r = (x) => Math.round(x * 100) / 100;
+      const gor = (liste) => [...liste].filter((e) => e.getBoundingClientRect().width > 0);
+      const kartlar = gor(ana.querySelectorAll(".lk, .tablo-kap")).filter((e) => !e.parentElement?.closest(".lk, .tablo-kap"));
+      return {
+        kartSol: kartlar.map((e) => r(e.getBoundingClientRect().left)),
+        baslikIc: gor(ana.querySelectorAll(".lk > .lk-h > .lk-t")).map((e) => r(e.getBoundingClientRect().left - e.closest(".lk").getBoundingClientRect().left)),
+        // the last money column of each row (a ledger may carry two: amount, then balance)
+        para: gor(ana.querySelectorAll("tr")).map((tr) => ((innerWidth < 600 ? tr.querySelector("td.muv-h-tutar") : null) ?? [...tr.querySelectorAll("td.sag, td.r")].at(-1))).filter(Boolean).map((e) => r(e.getBoundingClientRect().right)),
+      };
+    }, kok);
     const alt = (secici) => sayfa.evaluate((q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().bottom * 100) / 100 : null; }, secici);
     const ust = (secici) => sayfa.evaluate((q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top * 100) / 100 : null; }, secici);
     try {
@@ -1392,6 +1404,15 @@ YOLCULUKLAR.push({
           await bitir();
           tek(`Dosya ${sekme}: başlık ve sekmeler`, [await sol(".dyh-baslik"), await sol(".dosya-in .sekme-sar")]);
           await tasma(`Dosya ${sekme}`);
+          // every card of the tab on the page's edge; the titles inside the cards one offset from their card; money right-aligned on one edge
+          const k = await kartOlc(".dosya-in .tab-body");
+          tek(`Dosya ${sekme}: kartlar ve sayfa`, [await sol(".dyh-baslik"), ...k.kartSol]);
+          bekle(genis(k.baslikIc) <= 1, `${e}: Dosya ${sekme}: kart başlıkları kartın içinde tek hizada değil: ${[...new Set(k.baslikIc)].join(", ")}`);
+          bekle(genis(k.para) <= 1, `${e}: Dosya ${sekme}: tutarlar tek sağ kenarda değil: ${[...new Set(k.para)].join(", ")}`);
+          const o2 = await kenarOlc(sayfa, ".dosya-in .tab-body");
+          bekle(genis(o2.etiketSol) <= 1, `${e}: Dosya ${sekme}: form etiketleri tek hizada değil`);
+          bekle(genis(o2.denetimSol) <= 1, `${e}: Dosya ${sekme}: değerler tek hizada değil`);
+          o2.hucreSol.forEach((c, i) => bekle(genis(c) <= 1, `${e}: Dosya ${sekme}: ${i + 1}. sütunun hücre başlangıcı tek değil`));
         }
 
         // Müvekkiller and the client page
@@ -1406,6 +1427,28 @@ YOLCULUKLAR.push({
         await git("#dosyalar?m=M-0001", ".muv-page .dyh-baslik");
         tek("Müvekkil sayfası: başlık ve sekmeler", [await sol(".muv-page .dyh-baslik"), await sol(".muv-page .sekme-sar")]);
         await tasma("Müvekkil sayfası");
+        for (const sekme of ["Genel", "Dosyalar", "İş", "Takvim", "Belgeler", "Mali", "Bilgiler"]) {
+          const t = sayfa.getByRole("tab", { name: new RegExp(`^${sekme}`) });
+          if ((await t.count()) === 0) continue;
+          await t.click();
+          await bitir();
+          tek(`Müvekkil ${sekme}: başlık ve sekmeler`, [await sol(".muv-page .dyh-baslik"), await sol(".muv-page .sekme-sar")]);
+          await tasma(`Müvekkil ${sekme}`);
+          const k = await kartOlc(".muv-page .tab-body");
+          if (sekme !== "Genel") tek(`Müvekkil ${sekme}: kartlar ve sayfa`, [await sol(".muv-page .dyh-baslik"), ...k.kartSol]);
+          bekle(genis(k.baslikIc) <= 1, `${e}: Müvekkil ${sekme}: kart başlıkları kartın içinde tek hizada değil: ${[...new Set(k.baslikIc)].join(", ")}`);
+          bekle(genis(k.para) <= 1, `${e}: Müvekkil ${sekme}: tutarlar tek sağ kenarda değil: ${[...new Set(k.para)].join(", ")}`);
+          const o2 = await kenarOlc(sayfa, ".muv-page .tab-body");
+          bekle(genis(o2.etiketSol) <= 1, `${e}: Müvekkil ${sekme}: form etiketleri tek hizada değil`);
+          // each table of the tab apart (a ledger and an agreements table do not share columns)
+          const tablolar = await sayfa.evaluate(() => [...document.querySelectorAll(".muv-page .tab-body table")].filter((t) => t.getBoundingClientRect().width > 0).map((t) => {
+            const kol = [];
+            for (const tr of t.querySelectorAll("tr:not(.tablo-grup):not(.muv-toplam)")) [...tr.children].forEach((c, i) => { if (c.colSpan === 1 && getComputedStyle(c).display !== "none") (kol[i] ??= []).push(Math.round(c.getBoundingClientRect().left * 100) / 100); });
+            return kol;
+          }));
+          // on a phone a row is two lines (no columns): only the money edge above is measured
+          if (en >= 600) tablolar.forEach((t, n) => t.forEach((c, i) => bekle(genis(c) <= 1, `${e}: Müvekkil ${sekme}: ${n + 1}. tablonun ${i + 1}. sütununun hücre başlangıcı tek değil`)));
+        }
 
         // Takvim keeps its structure: only the foundations must not break it
         await git("#takvim", ".tk");

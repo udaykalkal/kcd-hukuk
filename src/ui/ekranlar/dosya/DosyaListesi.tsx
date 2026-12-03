@@ -8,6 +8,7 @@ import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { useOturum } from "../../kancalar";
 import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
+import { SorumluMenusu } from "./SorumluMenusu";
 import { useYeni } from "../../app/yeniBaglam";
 import { KartGorunum } from "./DosyaSatiri";
 import { DosyaTablosu, SATIR_SEKME, satirSekme } from "./DosyaTablosu";
@@ -159,7 +160,6 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const sorumluAdlari = useMemo(() => new Map(ekip.map((e) => [e.kisa, e.ad])), [ekip]);
   const sorumluAd = (k: string): string => sorumluAdlari.get(k) ?? k;
   const sorumluSecenekleri = secenekler.sorumlu;
-  const sorumluDeger = f.sorumlular.length === 1 ? (f.sorumlular[0] as string) : f.sorumlular.length > 1 ? "*" : "";
 
   return (
     <div className="page dl2">
@@ -187,14 +187,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
           </>
         }
         yaninda={
-          <label className="lc-sorumlu">
-            <span className="sr-only">Sorumlu</span>
-            <select className="select" aria-label="Sorumlu" value={sorumluDeger} onChange={(e) => suzguc({ ...f, sorumlular: e.target.value === "" ? [] : [e.target.value] })}>
-              <option value="">Sorumlu: Herkes</option>
-              {sorumluDeger === "*" ? <option value="*" disabled>Sorumlu: birden çok</option> : null}
-              {sorumluSecenekleri.map((x) => <option key={x.deger} value={x.deger}>Sorumlu: {x.etiket ?? x.deger}</option>)}
-            </select>
-          </label>
+          <SorumluMenusu secili={f.sorumlular} secenekler={sorumluSecenekleri} onSec={(k) => suzguc({ ...f, sorumlular: k })} />
         }
         say={`${kayitlar.length} dosya`}
       />

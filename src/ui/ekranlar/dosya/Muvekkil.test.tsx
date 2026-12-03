@@ -261,9 +261,9 @@ describe("Müvekkil page: tabs", () => {
   it("Bilgiler shows the contact and the record, and the edit button is closed when not connected", () => {
     ac("M-0001");
     fireEvent.click(sekme(/^Bilgiler/));
-    expect(screen.getByText("0555 000 00 00", { selector: "dd" })).toBeTruthy();
-    expect(screen.getByText("kurgu@example.test", { selector: "dd" })).toBeTruthy();
-    expect(screen.getByText("1234567890", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("0555 000 00 00", { selector: ".form-denetim span" })).toBeTruthy();
+    expect(screen.getByText("kurgu@example.test", { selector: ".form-denetim span" })).toBeTruthy();
+    expect(screen.getByText("1234567890", { selector: ".form-denetim span" })).toBeTruthy();
     expect(screen.getByText("Eski müşteri")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Düzenle" }) as HTMLButtonElement).disabled).toBe(true);
   });

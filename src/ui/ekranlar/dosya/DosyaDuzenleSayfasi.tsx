@@ -73,7 +73,7 @@ export function DosyaDuzenleSayfasi({ tur, no, simdiki, okuma, kapali, onKapat }
   }
   return (
     <>
-      <Pencere baslik="Dosyayı düzenle" onKapat={onKapat} boyut="S" disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem="Kaydet" form="dd-sayfa" devreDisi={degisen.length === 0} calisiyor={komut.calisiyor} />}>
+      <Pencere baslik="Dosyayı düzenle" onKapat={onKapat} kenar disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem="Kaydet" form="dd-sayfa" devreDisi={degisen.length === 0} calisiyor={komut.calisiyor} />}>
         <form id="dd-sayfa" aria-label="Dosyayı düzenle" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
           <label className="small" htmlFor="dd-muvekkil">Müvekkil</label>
           <AramaliSecim id="dd-muvekkil" etiket="Müvekkil" secenekler={adaylar} deger={d.muvekkil} onDegis={(v) => setD({ ...d, muvekkil: v })} />

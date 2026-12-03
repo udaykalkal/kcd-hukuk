@@ -7,6 +7,7 @@ import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { MuvekkilTablosu } from "./MuvekkilTablosu";
+import { SorumluMenusu } from "./SorumluMenusu";
 import { enYakinSiradaki } from "./DosyaTablosu";
 import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
 import { useYeni } from "../../app/yeniBaglam";
@@ -107,6 +108,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
         onSorgu={(sorgu) => suzguc({ ...f, sorgu })}
         filtre={(ek) => <SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} ek={ek} />}
         sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as MuvekkilSira }) }}
+        yaninda={<SorumluMenusu secili={f.sorumlular} secenekler={secenekler.sorumlu} onSec={(k) => suzguc({ ...f, sorumlular: k })} />}
         say={`${kayitlar.length} müvekkil`}
         gorunumler={[]}
         gorunum="hepsi"

@@ -4,7 +4,8 @@ import { csvMetni } from "../../../cekirdek/csv";
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
 import { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
 import type { MuvekkilMalisi } from "../../../oturum/maliVeri";
-import { Pencere, useToast } from "../../ds";
+import { Dugme, NedenSatiri, FormAlani, FormIzgara, Pencere, Rozet, SayiRozeti, Segment, TarihHucresi, useToast, type TintAilesi } from "../../ds";
+import { KayitSatiri } from "./KayitSatiri";
 import { useSorgu } from "../../kancalar";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu } from "../mali/MaliFormlari";
 import { csvIndir } from "../mali/MaliOrtak";
@@ -21,7 +22,7 @@ import { useKomut } from "../../kancalar";
 type Mali = MuvekkilMalisi;
 
 const SAYFA = 10;
-const DURUM_TON: Record<string, string> = { "Ödendi": "good", "Gecikti": "bad", "Bekliyor": "" };
+const DURUM_TON: Record<string, TintAilesi> = { "Ödendi": "green", "Gecikti": "red", "Bekliyor": "grey" };
 const DURUM_AD: Record<string, string> = { "Ödendi": "Ödendi", "Gecikti": "Vadesi geçti", "Bekliyor": "Bekliyor" };
 const BAKIYE_ACIKLAMA = "Bakiye: müvekkilin yatırdığı avans eksi ofisin ödediği masraf. Eksi ise müvekkil ofise borçludur.";
 const kucuk = (s: string): string => s.toLocaleLowerCase("tr");
@@ -82,8 +83,8 @@ function Tablo<T extends { id: string }>({ ad, kolonlar, satirlar, ilkSira, topl
   };
   return (
     <div className="muv-tablo-kutu">
-      <div className="grid-box mali-tablo muv-tablo-sar">
-        <table className="grid muv-tablo" aria-label={ad} data-anahtar={anahtar}>
+      <div className="tablo-kap muv-tablo-sar">
+        <table className="ayar-tablo muv-tablo" aria-label={ad} data-anahtar={anahtar}>
           <thead>
             <tr>
               {kolonlar.map((k) => (
@@ -122,20 +123,20 @@ function Tablo<T extends { id: string }>({ ad, kolonlar, satirlar, ilkSira, topl
   );
 }
 
-const Otomatik = ({ neden }: { neden: string }) => (neden ? <span className="chip mini accent muv-oto" title={`Program bağladı: ${neden}`}>otomatik</span> : null);
+const Otomatik = ({ neden }: { neden: string }) => (neden ? <Rozet ton="blue" baslik={`Program bağladı: ${neden}`}>otomatik</Rozet> : null);
 const tarihAnahtar = (t: { tarih: string; ay: string }): string => t.tarih || t.ay;
 
 function TahsilatDetay({ t, onKapat }: { t: MuvTahsilat; onKapat: () => void }) {
   return (
     <Pencere baslik={`Tahsilat ${t.kayitNo}`} altBaslik={gunMetni(t.tarih, t.ay)} boyut="S" onKapat={onKapat} alt={<><a className="btn" href={`#mali?s=gelir&q=${encodeURIComponent(t.kayitNo)}`}>Mali sayfasında aç</a><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
-      <dl className="kv">
-        <dt>Tutar</dt><dd><ParaYazi metin={paraMetni({ [t.kod]: t.tutar })} /></dd>
-        <dt>Tarih</dt><dd>{gunMetni(t.tarih, t.ay) || "Tarih yok"}</dd>
-        {t.aciklama ? <><dt>Açıklama</dt><dd>{t.aciklama}</dd></> : null}
-        {t.dosyaNo ? <><dt>Dosya</dt><dd><DosyaBaglantisi no={t.dosyaNo} /></dd></> : null}
-        <dt>e-SMM</dt><dd>{t.esmm ? "Kesildi" : "Kesilmedi"}</dd>
-        {t.otomatik ? <><dt>Bağlantı</dt><dd>Program bağladı: {t.otomatik}</dd></> : null}
-      </dl>
+      <FormIzgara etiket="Ayrıntı">
+        <FormAlani etiket="Tutar"><ParaYazi metin={paraMetni({ [t.kod]: t.tutar })} /></FormAlani>
+        <FormAlani etiket="Tarih">{gunMetni(t.tarih, t.ay) || "Tarih yok"}</FormAlani>
+        {t.aciklama ? <><FormAlani etiket="Açıklama">{t.aciklama}</FormAlani></> : null}
+        {t.dosyaNo ? <><FormAlani etiket="Dosya"><DosyaBaglantisi no={t.dosyaNo} /></FormAlani></> : null}
+        <FormAlani etiket="e-SMM">{t.esmm ? "Kesildi" : "Kesilmedi"}</FormAlani>
+        {t.otomatik ? <><FormAlani etiket="Bağlantı">Program bağladı: {t.otomatik}</FormAlani></> : null}
+      </FormIzgara>
     </Pencere>
   );
 }
@@ -143,16 +144,16 @@ function TahsilatDetay({ t, onKapat }: { t: MuvTahsilat; onKapat: () => void }) 
 function MasrafDetay({ m, onKapat }: { m: MuvMasraf; onKapat: () => void }) {
   return (
     <Pencere baslik={`${m.avans ? "Avans" : "Masraf"} ${m.kayitNo}`} altBaslik={gunMetni(m.tarih, m.ay)} boyut="S" onKapat={onKapat} alt={<><a className="btn" href={`#mali?s=masraf&q=${encodeURIComponent(m.kayitNo)}`}>Mali sayfasında aç</a><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
-      <dl className="kv">
-        <dt>Tutar</dt><dd><ParaYazi metin={kurusMetni(m.tutar)} /></dd>
-        <dt>Tarih</dt><dd>{gunMetni(m.tarih, m.ay) || "Tarih yok"}</dd>
-        {m.nevi ? <><dt>Nevi</dt><dd>{m.nevi}</dd></> : null}
-        {m.aciklama ? <><dt>Açıklama</dt><dd>{m.aciklama}</dd></> : null}
-        {m.dosyaNo ? <><dt>Dosya</dt><dd><DosyaBaglantisi no={m.dosyaNo} /></dd></> : null}
-        <dt>Ödeyen</dt><dd>{m.odeyen}</dd>
-        {m.tahsil ? <><dt>Tahsil</dt><dd>{m.tahsil}</dd></> : null}
-        {m.otomatik ? <><dt>Bağlantı</dt><dd>Program bağladı: {m.otomatik}</dd></> : null}
-      </dl>
+      <FormIzgara etiket="Ayrıntı">
+        <FormAlani etiket="Tutar"><ParaYazi metin={kurusMetni(m.tutar)} /></FormAlani>
+        <FormAlani etiket="Tarih">{gunMetni(m.tarih, m.ay) || "Tarih yok"}</FormAlani>
+        {m.nevi ? <><FormAlani etiket="Nevi">{m.nevi}</FormAlani></> : null}
+        {m.aciklama ? <><FormAlani etiket="Açıklama">{m.aciklama}</FormAlani></> : null}
+        {m.dosyaNo ? <><FormAlani etiket="Dosya"><DosyaBaglantisi no={m.dosyaNo} /></FormAlani></> : null}
+        <FormAlani etiket="Ödeyen">{m.odeyen}</FormAlani>
+        {m.tahsil ? <><FormAlani etiket="Tahsil">{m.tahsil}</FormAlani></> : null}
+        {m.otomatik ? <><FormAlani etiket="Bağlantı">Program bağladı: {m.otomatik}</FormAlani></> : null}
+      </FormIzgara>
     </Pencere>
   );
 }
@@ -216,6 +217,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
   const yazmaIpucu = yazabilir ? undefined : YAZMA_YOK_NEDENI;
   return (
     <div className="muv-mali">
+      {yazabilir ? null : <NedenSatiri neden={yazmaIpucu} />}
       {benzer.sayi > 0 ? (
         <p className="muv-uyari" role="status">
           Bu ada benzeyen {benzer.sayi} eşleşmemiş kayıt var · <a href={`#mali?s=gelir&p=eslesmemis&e=${encodeURIComponent(benzer.ara)}`}>Gözden geçir</a>
@@ -225,21 +227,19 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
       {bos ? (
         <div className="muv-bos-kutu">
           <p>Bu müvekkil için anlaşma, tahsilat ya da masraf kaydı yok.</p>
-          <button type="button" className="btn sm" disabled={!yazabilir} title={yazmaIpucu} onClick={() => setForm("tahsilat")}>Tahsilat ekle</button>
-          <button type="button" className="btn sm" disabled={!yazabilir} title={yazmaIpucu} onClick={() => setForm("masraf")}>Masraf ekle</button>
-          <button type="button" className="btn sm" disabled={!yazabilir} title={yazmaIpucu} onClick={() => setForm("anlasma")}>Anlaşma ekle</button>
+          <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => setForm("tahsilat")}>Tahsilat ekle</Dugme>
+          <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => setForm("masraf")}>Masraf ekle</Dugme>
+          <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => setForm("anlasma")}>Anlaşma ekle</Dugme>
         </div>
       ) : (
         <>
           <section aria-label="Tahsilatlar" className="muv-bolum">
             <div className="muv-bolum-ust">
-              <h3 className="card-t">Tahsilatlar<span className="count">{e.tahsilatlar.length}</span></h3>
-              <div className="muv-donem" role="group" aria-label="Dönem">
-                {MUV_DONEMLER.map((d) => <button key={d.id} type="button" className="chip lg" aria-pressed={donem === d.id} onClick={() => onDonem(d.id)}>{d.ad}</button>)}
-              </div>
+              <h3 className="card-t">Tahsilatlar<SayiRozeti n={e.tahsilatlar.length} /></h3>
+              <Segment etiket="Dönem" tur="secim" secenekler={MUV_DONEMLER.map((d) => ({ id: d.id, ad: d.ad }))} deger={donem} onDegis={(id) => onDonem(id as MuvDonem)} />
               <span className="grow" />
-              <button type="button" className="btn ghost sm" disabled={!yazabilir} title={yazmaIpucu} onClick={() => setForm("tahsilat")}>Tahsilat ekle</button>
-              <button type="button" className="btn ghost sm" onClick={indir}>Ekstre indir</button>
+              <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => setForm("tahsilat")}>Tahsilat ekle</Dugme>
+              <Dugme tur="yazi" onClick={indir}>Ekstre indir</Dugme>
             </div>
             <Tablo<MuvTahsilat>
               ad="Tahsilatlar"
@@ -249,10 +249,10 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
               satirlar={e.tahsilatlar}
               onSec={(t) => setDetay({ tahsilat: t })}
               kolonlar={[
-                { id: "tarih", baslik: "Tarih", yer: "meta", sirala: tarihAnahtar, goster: (t) => <span className="num">{gunMetni(t.tarih, t.ay) || "Tarih yok"}</span> },
+                { id: "tarih", baslik: "Tarih", yer: "meta", sirala: tarihAnahtar, goster: (t) => <TarihHucresi metin={gunMetni(t.tarih, t.ay) || "Tarih yok"} /> },
                 { id: "aciklama", baslik: "Açıklama", yer: "ana", goster: (t) => <span className="muv-aciklama" title={t.aciklama}>{t.aciklama || <span className="muted">—</span>}<Otomatik neden={t.otomatik} /></span> },
                 { id: "dosya", baslik: "Dosya", yer: "meta", goster: (t) => <span className="num"><DosyaBaglantisi no={t.dosyaNo} /></span> },
-                { id: "esmm", baslik: "e-SMM", yer: "meta", goster: (t) => <span className={`chip mini ${t.esmm ? "good" : ""}`}>{t.esmm ? "Kesildi" : "Kesilmedi"}</span> },
+                { id: "esmm", baslik: "e-SMM", yer: "meta", goster: (t) => <Rozet ton={t.esmm ? "green" : "grey"}>{t.esmm ? "Kesildi" : "Kesilmedi"}</Rozet> },
                 { id: "tutar", baslik: "Tutar", yer: "tutar", sag: true, sirala: (t) => t.tutar, goster: (t) => <span className="muv-tutar num"><ParaYazi metin={paraMetni({ [t.kod]: t.tutar })} /></span> },
               ]}
               toplam={<span className="muv-toplam-ic"><span>Toplam · {e.tahsilatlar.length} kayıt · {donemAdi(donem)}</span><b className="num"><ParaYazi metin={e.tahsilatlar.length === 0 ? tl(0) : paraMetni(topla(e.tahsilatlar))} /></b></span>}
@@ -262,9 +262,9 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
           {mali.masraf ? (
             <section aria-label="Masraflar" className="muv-bolum" id="muv-masraflar">
               <div className="muv-bolum-ust">
-                <h3 className="card-t">Masraflar<span className="count">{tumu.masraflar.length}</span></h3>
+                <h3 className="card-t">Masraflar<SayiRozeti n={tumu.masraflar.length} /></h3>
                 <span className="grow" />
-                <button type="button" className="btn ghost sm" disabled={!yazabilir} title={yazmaIpucu} onClick={() => setForm("masraf")}>Masraf ekle</button>
+                <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => setForm("masraf")}>Masraf ekle</Dugme>
               </div>
               <Tablo<MuvMasraf>
                 ad="Masraflar"
@@ -274,11 +274,11 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
                 satirlar={tumu.masraflar}
                 onSec={(m) => setDetay({ masraf: m })}
                 kolonlar={[
-                  { id: "tarih", baslik: "Tarih", yer: "meta", sirala: tarihAnahtar, goster: (m) => <span className="num">{gunMetni(m.tarih, m.ay) || "Tarih yok"}</span> },
+                  { id: "tarih", baslik: "Tarih", yer: "meta", sirala: tarihAnahtar, goster: (m) => <TarihHucresi metin={gunMetni(m.tarih, m.ay) || "Tarih yok"} /> },
                   { id: "nevi", baslik: "Nevi", yer: "ana", goster: (m) => <span className="muv-aciklama" title={[m.nevi, m.aciklama].filter(Boolean).join(" · ")}>{m.nevi || m.aciklama || <span className="muted">—</span>}{m.nevi && m.aciklama ? <span className="small muted"> · {m.aciklama}</span> : null}<Otomatik neden={m.otomatik} /></span> },
                   { id: "dosya", baslik: "Dosya", yer: "meta", goster: (m) => <span className="num"><DosyaBaglantisi no={m.dosyaNo} /></span> },
                   { id: "odeyen", baslik: "Ödeyen", yer: "meta", goster: (m) => <span>{m.odeyen}</span> },
-                  { id: "tahsil", baslik: "Tahsil", yer: "meta", goster: (m) => (m.tahsil ? <span className={`chip mini ${m.tahsil === "Alınacak" ? "warn" : ""}`}>{m.tahsil}</span> : null) },
+                  { id: "tahsil", baslik: "Tahsil", yer: "meta", goster: (m) => (m.tahsil ? <Rozet ton={m.tahsil === "Alınacak" ? "orange" : "grey"}>{m.tahsil}</Rozet> : null) },
                   { id: "tutar", baslik: "Tutar", yer: "tutar", sag: true, sirala: (m) => m.tutar, goster: (m) => <span className="muv-tutar num">{m.avans ? "+ " : "− "}<ParaYazi metin={tl(Math.abs(m.tutar))} /></span> },
                   { id: "bakiye", baslik: "Bakiye", yer: "meta", sag: true, goster: (m) => <span className="num"><ParaYazi metin={tl(seyir.get(m.id) ?? 0)} /></span> },
                 ]}
@@ -299,9 +299,9 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
 
           <section aria-label="Anlaşmalar" className="muv-bolum">
             <div className="muv-bolum-ust">
-              <h3 className="card-t">Anlaşmalar<span className="count">{mali.anlasmalar.length}</span></h3>
+              <h3 className="card-t">Anlaşmalar<SayiRozeti n={mali.anlasmalar.length} /></h3>
               <span className="grow" />
-              <button type="button" className="btn ghost sm" disabled={!yazabilir} title={yazmaIpucu} onClick={() => setForm("anlasma")}>Anlaşma ekle</button>
+              <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => setForm("anlasma")}>Anlaşma ekle</Dugme>
             </div>
             <Tablo<(typeof mali.anlasmalar)[number] & { id: string }>
               ad="Anlaşmalar"
@@ -335,7 +335,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
                   goster: (a) => {
                     const s = a.taksitler.filter((t) => t.durum !== "Ödendi").sort((x, y) => x.vade.localeCompare(y.vade))[0];
                     return s ? (
-                      <span className="num">{gunMetni(s.vade) || "Vade yok"} · <ParaYazi metin={kurusMetni(s.tutar)} /> <span className={`chip mini ${DURUM_TON[s.durum] ?? ""}`}>{DURUM_AD[s.durum] ?? s.durum}</span></span>
+                      <span className="num">{gunMetni(s.vade) || "Vade yok"} · <ParaYazi metin={kurusMetni(s.tutar)} /> <Rozet ton={DURUM_TON[s.durum] ?? "grey"}>{DURUM_AD[s.durum] ?? s.durum}</Rozet></span>
                     ) : <span className="small muted">{a.taksitler.length > 0 ? "Bütün taksitler ödendi" : ""}</span>;
                   },
                 },
@@ -343,13 +343,16 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
               ]}
             />
             {yazabilir && (mali.iptal ?? []).length > 0 ? (
-              <ul className="set-list" aria-label="İptal edilen anlaşmalar">
+              <ul className="lk-l" aria-label="İptal edilen anlaşmalar">
                 {(mali.iptal ?? []).map((a) => (
-                  <li key={a.kayitNo} className="set-row">
-                    <span className="set-n">{a.kayitNo} · {a.tur || "Anlaşma"}</span>
-                    <span className="set-status">İptal edildi · <ParaYazi metin={kurusMetni(a.tutar)} /></span>
-                    <button type="button" className="btn sm" disabled={komut.calisiyor} aria-label={`Anlaşma ${a.kayitNo}: geri getir`} onClick={() => void komut.calistir("anlasmaGeriGetir", { kayitNo: a.kayitNo })}>Geri getir</button>
-                  </li>
+                  <KayitSatiri
+                    key={a.kayitNo}
+                    ton="tas"
+                    ikon="arsiv"
+                    baslik={`${a.kayitNo} · ${a.tur || "Anlaşma"}`}
+                    alt={<>İptal edildi · <ParaYazi metin={kurusMetni(a.tutar)} /></>}
+                    eylemler={<Dugme tur="cerceveli" kucuk disabled={komut.calisiyor} onClick={() => void komut.calistir("anlasmaGeriGetir", { kayitNo: a.kayitNo })}>Geri getir</Dugme>}
+                  />
                 ))}
               </ul>
             ) : null}

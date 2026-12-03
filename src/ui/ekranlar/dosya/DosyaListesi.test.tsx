@@ -102,6 +102,18 @@ describe("DosyaListesi", () => {
     expect(document.querySelector(".tarih-hucre-alt")?.textContent).toMatch(/^10 Kas duruşması/);
   });
 
+  it("Sorumlu on the tool line is the agreed menu (no native select): choosing a lawyer narrows the list, Herkes brings it back", () => {
+    ac();
+    expect(document.querySelector("select[aria-label='Sorumlu']")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sorumlu: Herkes" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByText(/Ayşe Yılmaz/));
+    expect(screen.getByText("2 dosya")).toBeTruthy();
+    expect(satirDe("D-0002")).toBeNull();
+    fireEvent.click(document.querySelector("button.lc-sorumlu") as HTMLElement);
+    fireEvent.click(within(screen.getByRole("menu")).getByText("Herkes"));
+    expect(screen.getByText("3 dosya")).toBeTruthy();
+  });
+
   it("the search box finds a case by kayıt no and by court", () => {
     ac();
     const kutu = screen.getByLabelText("Hızlı filtre");

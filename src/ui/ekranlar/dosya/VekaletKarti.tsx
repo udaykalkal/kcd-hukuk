@@ -2,7 +2,8 @@ import { useState } from "react";
 import { OZEL_YETKILER, VEKALET_ONEKI, vekaletler, type Vekalet } from "../../../alan/muvekkil/sorguVekalet";
 import { gunMetni } from "../../../cekirdek/tarih";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { Bolum, BolumBos, Dugme, FormAlani, FormIzgara, Pencere, PencereAlt } from "../../ds";
+import { KayitSatiri } from "./KayitSatiri";
 import { useKomut, useOturum } from "../../kancalar";
 
 const BOS: Vekalet = { tarih: "", noter: "", yevmiye: "", yetkiler: [], sonGun: "", not: "" };
@@ -18,46 +19,45 @@ export function VekaletKarti({ no }: { no: string }) {
   const kaydet = async (yeni: Vekalet[]) => alindi(await komut.calistir("ayarYaz", { anahtar, deger: JSON.stringify(yeni) }));
   const degis = (y: Partial<Vekalet>) => setForm((f) => (f ? { ...f, v: { ...f.v, ...y } } : f));
   return (
-    <ListeKarti baslik="Vekaletname" etiket="Vekaletname" bilgi={yazabilir ? <button type="button" className="btn sm" onClick={() => setForm({ v: BOS, sira: liste.length })}>Vekaletname ekle</button> : null}>
-      {liste.length === 0 ? <p className="small muted">Kayıtlı vekaletname yok.</p> : null}
+    <Bolum baslik="Vekaletname" etiket="Vekaletname" eylemler={yazabilir ? <Dugme tur="cerceveli" onClick={() => setForm({ v: BOS, sira: liste.length })}>Vekaletname ekle</Dugme> : null}>
+      {liste.length === 0 ? <BolumBos>Kayıtlı vekaletname yok.</BolumBos> : null}
+      <ul className="lk-l">
       {liste.map((v, i) => (
-        <ListeSatiri
+        <KayitSatiri
           key={`${v.tarih}-${v.yevmiye}-${i}`}
           ton="tas"
+          ikon="file"
+          kutuTon="purple"
           baslik={[v.noter || "Vekaletname", v.yevmiye ? `yevmiye ${v.yevmiye}` : ""].filter(Boolean).join(" · ")}
           alt={[v.tarih ? gunMetni(v.tarih) : "", v.sonGun ? `son gün ${gunMetni(v.sonGun)}` : "süresiz", v.yetkiler.join(", "), v.not].filter(Boolean).join(" · ")}
-          eylemler={yazabilir ? <button type="button" className="btn sm ghost" aria-label={`Vekaletnameyi düzenle ${i + 1}`} onClick={() => setForm({ v, sira: i })}>Düzenle</button> : undefined}
+          eylemler={yazabilir ? <Dugme tur="yazi" kucuk onClick={() => setForm({ v, sira: i })}>Düzenle</Dugme> : undefined}
         />
       ))}
+      </ul>
       {form ? (
-        <Pencere baslik="Vekaletname" onKapat={() => setForm(null)} boyut="S" disKapatir={false}>
-          <form aria-label="Vekaletname" onSubmit={(e) => { e.preventDefault(); const y = [...liste]; y[form.sira] = form.v; void kaydet(y).then((t) => { if (t) setForm(null); }); }}>
-            <label className="small" htmlFor="vk-tarih">Tarih</label>
-            <input id="vk-tarih" type="date" className="input" value={form.v.tarih} onChange={(e) => degis({ tarih: e.target.value })} />
-            <label className="small" htmlFor="vk-noter">Noter</label>
-            <input id="vk-noter" className="input" value={form.v.noter} onChange={(e) => degis({ noter: e.target.value })} />
-            <label className="small" htmlFor="vk-yevmiye">Yevmiye no</label>
-            <input id="vk-yevmiye" className="input" value={form.v.yevmiye} onChange={(e) => degis({ yevmiye: e.target.value })} />
-            <fieldset>
-              <legend className="small">Özel yetkiler</legend>
-              {OZEL_YETKILER.map((y) => (
-                <label key={y} className="small">
-                  <input type="checkbox" checked={form.v.yetkiler.includes(y)} onChange={() => degis({ yetkiler: form.v.yetkiler.includes(y) ? form.v.yetkiler.filter((x) => x !== y) : [...form.v.yetkiler, y] })} /> {y}
-                </label>
-              ))}
-            </fieldset>
-            <label className="small" htmlFor="vk-son">Son gün (süreli ise)</label>
-            <input id="vk-son" type="date" className="input" value={form.v.sonGun} onChange={(e) => degis({ sonGun: e.target.value })} />
-            <label className="small" htmlFor="vk-not">Not</label>
-            <input id="vk-not" className="input" value={form.v.not} onChange={(e) => degis({ not: e.target.value })} />
-            <div className="btn-row">
-              <button type="submit" className="btn sm" disabled={komut.calisiyor || form.v.tarih === ""}>Kaydet</button>
-              {form.sira < liste.length ? <button type="button" className="btn ghost" disabled={komut.calisiyor} onClick={() => void kaydet(liste.filter((_, i) => i !== form.sira)).then((t) => { if (t) setForm(null); })}>Listeden çıkar</button> : null}
-              <button type="button" className="btn ghost" onClick={() => setForm(null)}>Vazgeç</button>
-            </div>
+        <Pencere baslik="Vekaletname" onKapat={() => setForm(null)} boyut="M" disKapatir={false} alt={<PencereAlt onVazgec={() => setForm(null)} eylem="Kaydet" form="vk-form" devreDisi={komut.calisiyor || form.v.tarih === ""} />}>
+          <form id="vk-form" className="pencere-form" aria-label="Vekaletname" onSubmit={(e) => { e.preventDefault(); const y = [...liste]; y[form.sira] = form.v; void kaydet(y).then((t) => { if (t) setForm(null); }); }}>
+            <FormIzgara etiket="Vekaletname">
+              <FormAlani etiket="Tarih" htmlFor="vk-tarih"><input id="vk-tarih" type="date" className="input" value={form.v.tarih} onChange={(e) => degis({ tarih: e.target.value })} /></FormAlani>
+              <FormAlani etiket="Noter" htmlFor="vk-noter"><input id="vk-noter" className="input" value={form.v.noter} onChange={(e) => degis({ noter: e.target.value })} /></FormAlani>
+              <FormAlani etiket="Yevmiye no" htmlFor="vk-yevmiye"><input id="vk-yevmiye" className="input" value={form.v.yevmiye} onChange={(e) => degis({ yevmiye: e.target.value })} /></FormAlani>
+              <FormAlani etiket="Özel yetkiler">
+                <fieldset className="dy-yetkiler">
+                  <legend className="sr-only">Özel yetkiler</legend>
+                  {OZEL_YETKILER.map((y) => (
+                    <label key={y} className="small">
+                      <input type="checkbox" checked={form.v.yetkiler.includes(y)} onChange={() => degis({ yetkiler: form.v.yetkiler.includes(y) ? form.v.yetkiler.filter((x) => x !== y) : [...form.v.yetkiler, y] })} /> {y}
+                    </label>
+                  ))}
+                </fieldset>
+              </FormAlani>
+              <FormAlani etiket="Son gün (süreli ise)" htmlFor="vk-son"><input id="vk-son" type="date" className="input" value={form.v.sonGun} onChange={(e) => degis({ sonGun: e.target.value })} /></FormAlani>
+              <FormAlani etiket="Not" htmlFor="vk-not"><input id="vk-not" className="input" value={form.v.not} onChange={(e) => degis({ not: e.target.value })} /></FormAlani>
+              {form.sira < liste.length ? <FormAlani etiketsiz><Dugme tur="tehlike" disabled={komut.calisiyor} onClick={() => void kaydet(liste.filter((_, i) => i !== form.sira)).then((t) => { if (t) setForm(null); })}>Listeden çıkar</Dugme></FormAlani> : null}
+            </FormIzgara>
           </form>
         </Pencere>
       ) : null}
-    </ListeKarti>
+    </Bolum>
   );
 }

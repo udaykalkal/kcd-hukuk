@@ -80,11 +80,11 @@ describe("Müvekkil › Mali: the statement, with no cards of its own", () => {
     const girdi = girdiKur();
     const onDonem = vi.fn();
     ac(maliKur(girdi), { onDonem });
-    fireEvent.click(screen.getByRole("button", { name: "Geçen yıl" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Geçen yıl" }));
     expect(onDonem).toHaveBeenCalledWith("gecenYil");
     cleanup();
     ac(maliKur(girdi), { donem: "gecenYil" });
-    expect(screen.getByRole("button", { name: "Geçen yıl" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Geçen yıl" }).getAttribute("aria-checked")).toBe("true");
     expect(govdeSatirlari("Tahsilatlar")).toHaveLength(1);
     expect(within(tablo("Tahsilatlar")).getByText(/^Toplam · 1 kayıt · Geçen yıl/).closest("tr")?.textContent).toContain("7.777,00");
     expect(govdeSatirlari("Masraflar")).toHaveLength(2);
@@ -137,7 +137,7 @@ describe("Müvekkil › Mali: the tahsilat table", () => {
     const satir = within(tablo("Tahsilatlar")).getByText("Kasım 2026").closest("tr") as HTMLElement;
     expect(within(satir).getByText("Kesildi")).toBeTruthy();
     const oto = within(satir).getByText("otomatik");
-    expect(oto.getAttribute("title")).toContain("Adı tek müvekkile uyuyor");
+    expect(oto.closest(".rozet")?.getAttribute("title")).toContain("Adı tek müvekkile uyuyor");
     expect(within(govdeSatirlari("Tahsilatlar")[1] as HTMLElement).getByText("Kesilmedi")).toBeTruthy();
     expect(within(tablo("Tahsilatlar")).getAllByText("otomatik")).toHaveLength(1);
   });
@@ -215,7 +215,8 @@ describe("Müvekkil › Mali: masraf table, agreements, empty states", () => {
     ac(maliKur(girdiKur()));
     const t = screen.getByRole("button", { name: "Tahsilat ekle" }) as HTMLButtonElement;
     expect(t.disabled).toBe(true);
-    expect(t.title).toContain("büroyu açın");
+    // the reason is said in words on the page, not in a hover tip
+    expect(screen.getByText(/büroyu açın/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Masraf ekle" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Anlaşma ekle" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Ekstre indir" }) as HTMLButtonElement).disabled).toBe(false);
