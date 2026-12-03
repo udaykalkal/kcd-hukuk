@@ -49,7 +49,7 @@ export interface OnayKalemi {
  */
 export const DEGISEN_GUN = "2026-12-02"; // yil-izinli: the first day an approval of a calculator changed in release 2.20 counts (data)
 /** The first day an approval of a calculator changed in release 2.22 counts: the day 2.22 is published (data; set it to the publish day). */
-export const DEGISEN_GUN_2_22 = "2026-12-04"; // yil-izinli: data, see the line above
+export const DEGISEN_GUN_2_22 = "2026-12-03"; // yil-izinli: data, see the line above
 const GIYD = "aylık giydirilmiş ücret için isteğe bağlı ekleme alanı";
 const DAMGA_GUNU = "damga vergisi ve SGK tavanı ücretin ait olduğu günün tarifesinden okunur";
 
