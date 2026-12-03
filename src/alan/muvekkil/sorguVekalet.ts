@@ -26,3 +26,11 @@ export function vekaletUyarilari(ayarlar: Readonly<Record<string, unknown>>, bug
     .filter((u) => u.kalan <= gun)
     .sort((a, b) => a.kalan - b.kalan);
 }
+
+/** Where one power of attorney stands today: Geçerli (no end, or more than 30 days left), Yaklaşıyor (30 days or fewer, today included), Bitti (the end day has passed). */
+export function vekaletDurumu(sonGun: string, bugun: string, gun = 30): { ad: "Geçerli" | "Yaklaşıyor" | "Bitti"; ton: "green" | "orange" | "red"; kalan: number | null } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sonGun)) return { ad: "Geçerli", ton: "green", kalan: null };
+  const kalan = gunler(sonGun) - gunler(bugun);
+  if (kalan < 0) return { ad: "Bitti", ton: "red", kalan };
+  return kalan <= gun ? { ad: "Yaklaşıyor", ton: "orange", kalan } : { ad: "Geçerli", ton: "green", kalan };
+}

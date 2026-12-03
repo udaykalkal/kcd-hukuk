@@ -21,7 +21,7 @@ export function VekaletUyarisi({ bugun }: { bugun: string }) {
     <ul className="set-list card vekalet-uyari" aria-label="Süresi dolan vekaletnameler">
       {liste.map((u) => (
         <li key={`${u.muvekkil}-${u.sonGun}`} className="set-row">
-          <a className="set-n" href={`#dosyalar?m=${encodeURIComponent(u.muvekkil)}&s=bilgiler`}>Vekaletname · {u.ad}</a>
+          <a className="set-n" href={`#dosyalar?m=${encodeURIComponent(u.muvekkil)}&s=vekaletname`}>Vekaletname · {u.ad}</a>
           <span className={u.kalan < 0 ? "set-status bad" : "set-status"}>{u.kalan < 0 ? "süresi doldu" : `${u.kalan} gün kaldı`} · {gunMetni(u.sonGun)}</span>
         </li>
       ))}

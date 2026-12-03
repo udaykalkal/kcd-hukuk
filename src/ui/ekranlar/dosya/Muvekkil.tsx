@@ -1,5 +1,5 @@
 import { KisiEtiketi } from "../../app/KisiAvatar";
-import { VekaletKarti } from "./VekaletKarti";
+import { useVekaletler, VekaletSekmesi } from "./VekaletKarti";
 import { Ikon } from "../../app/Ikon";
 import { useEffect, useMemo, useState } from "react";
 import { birlesmisBul, muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
@@ -30,8 +30,8 @@ import { BuroPenceresi } from "./BuroPenceresi";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
-type Sekme = "genel" | "dosyalar" | "is" | "takvim" | "belgeler" | "mali" | "bilgiler";
-const SEKME_ID: readonly Sekme[] = ["genel", "dosyalar", "is", "takvim", "belgeler", "mali", "bilgiler"];
+type Sekme = "genel" | "dosyalar" | "is" | "takvim" | "belgeler" | "mali" | "bilgiler" | "vekaletname";
+const SEKME_ID: readonly Sekme[] = ["genel", "dosyalar", "is", "takvim", "belgeler", "mali", "bilgiler", "vekaletname"];
 
 /** The open tab as the address holds it (`#dosyalar?m=M-0042&s=is`); the first tab, Genel, is the plain address. */
 const sekmeOku = (hash: string): Sekme => {
@@ -63,6 +63,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const [kaldirFormu, setKaldirFormu] = useState(false);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
+  const vekaletSayisi = useVekaletler(kayit).length;
   const zaman = zamanIso(simdi);
   const ozet = useMemo(() => muvekkilOzeti(okuma, kayit, gun, zaman), [okuma, kayit, gun, zaman]);
   const mali = useMemo(() => (o.magaza ? muvekkilMalisi(o.magaza, kayit, gun) : null), [o.magaza, kayit, gun]);
@@ -121,6 +122,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
     { id: "belgeler", ad: "Belgeler" },
     ...(mali ? [{ id: "mali", ad: "Mali" }] : []),
     { id: "bilgiler", ad: "Bilgiler" },
+    { id: "vekaletname", ad: "Vekâletname", sayi: vekaletSayisi },
   ];
   // a tab the address names but the page does not offer (Mali without the gelir file) falls back to the first
   const acik: Sekme = sekmeler.some((s) => s.id === sekme) ? sekme : "genel";
@@ -231,7 +233,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
             {acik === "takvim" ? <TakvimSekmesi ozet={ozet} simdi={simdi} /> : null}
             {acik === "belgeler" ? <BelgelerSekmesi ozet={ozet} muvekkil={kayit} drive={m.drive ?? ""} simdi={simdi} /> : null}
             {acik === "mali" && mali ? <MaliSekmesi mali={mali} no={kayit} ad={m.ad ?? ""} donem={donem} onDonem={donemSec} yazabilir={yazabilir} bugun={gun} /> : null}
-            {acik === "bilgiler" ? <><VekaletKarti no={kayit} /><BilgilerSekmesi m={m} no={kayit} /></> : null}
+            {acik === "vekaletname" ? <VekaletSekmesi no={kayit} bugun={gun} /> : null}
+            {acik === "bilgiler" ? <BilgilerSekmesi m={m} no={kayit} /> : null}
           </div>
         </div>
       </div>

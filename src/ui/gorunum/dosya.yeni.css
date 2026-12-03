@@ -41,6 +41,8 @@
 .muv-tablo .tablo-altta .para-hucre { color: var(--accent); }
 
 /* the record rows of the file and client tabs: a tile in place of the rail, one text edge, the title never loses its second line */
+/* `.ks` is also the form-field column of kabuk.css: a record row (`ls ks`) must stay a row, its capsule at the right edge */
+.ls.ks { flex-direction: row; flex-wrap: wrap; gap: 0; align-items: center; }
 .ks .ls-ana { gap: var(--s-3); }
 .ks .ls-t, .ks .ls-a { white-space: normal; overflow-wrap: anywhere; }
 .ks .ls-t { font-size: var(--fs-14); }

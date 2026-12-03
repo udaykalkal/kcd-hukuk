@@ -4,14 +4,14 @@ import { tintOf } from "../../ds/tint";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { IkiSatir, Para, Rozet, SayiRozeti, Tablo, TarihHucresi } from "../../ds";
 
-const adres = (r: Satir): string | undefined => (r.kayit ? `#dosyalar?m=${encodeURIComponent(r.kayit)}` : undefined);
+const adres = (r: Satir, sekme?: string): string | undefined => (r.kayit ? `#dosyalar?m=${encodeURIComponent(r.kayit)}${sekme ? `&s=${sekme}` : ""}` : undefined);
 const tl = (kurus: number): string => `${(Math.abs(kurus) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
 
 /**
  * The Müvekkiller table (release 2.21, picture muvekkiller-renkli): initials in the client's own tint (`tintOf(kayıt no)`), Kişi
  * and Şirket pills, the count of running files in a small pill, Sıradaki, Kalan alacak right-aligned in the look's colour, Sorumlu.
  */
-export function MuvekkilTablosu({ kayitlar, siradaki, sorumluAd }: { kayitlar: readonly Satir[]; /** The next thing of a client from their files. */ siradaki: (r: Satir) => ReturnType<typeof enYakinSiradaki>; sorumluAd: (kisa: string) => string }) {
+export function MuvekkilTablosu({ kayitlar, siradaki, sorumluAd, sekme }: { /** The tab of the client page a row opens (the "Vekâleti yaklaşan" list opens "vekaletname"). */ sekme?: string; kayitlar: readonly Satir[]; /** The next thing of a client from their files. */ siradaki: (r: Satir) => ReturnType<typeof enYakinSiradaki>; sorumluAd: (kisa: string) => string }) {
   return (
     <Tablo<Satir>
       ad="muvekkiller"
@@ -19,7 +19,7 @@ export function MuvekkilTablosu({ kayitlar, siradaki, sorumluAd }: { kayitlar: r
       sinif="muv-tablo"
       satirlar={kayitlar}
       anahtar={(r) => `${r.kayit ?? ""}-${r.ad ?? ""}`}
-      satirAc={(r) => { const a = adres(r); if (a) location.hash = a; }}
+      satirAc={(r) => { const a = adres(r, sekme); if (a) location.hash = a; }}
       satirEylemi="Müvekkili aç"
       sutunlar={[
         {
@@ -27,7 +27,7 @@ export function MuvekkilTablosu({ kayitlar, siradaki, sorumluAd }: { kayitlar: r
           baslik: "Müvekkil",
           satirBasi: true,
           hucre: (r) => {
-            const a = adres(r);
+            const a = adres(r, sekme);
             const ad = muvekkilAdi(r);
             // the line under the name is the city, only when the record has one (there is no city column: nothing is drawn)
             const sehir = (r.sehir ?? r.il ?? "").trim();

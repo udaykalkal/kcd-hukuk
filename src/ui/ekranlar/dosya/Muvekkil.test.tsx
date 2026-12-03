@@ -412,6 +412,31 @@ describe("Müvekkil page on a connected session", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Müvekkil bilgilerini düzenle" })).toBeNull());
   });
 
+  it("the Vekâletname tab (after Bilgiler) holds the powers of attorney; \"Vekâletname ekle\" is in its card head and saves one", async () => {
+    const t = await hazir();
+    kabuk(t, "#dosyalar?m=M-0001&s=vekaletname");
+    const tablar = screen.getAllByRole("tab").map((x) => x.textContent ?? "");
+    expect(tablar.findIndex((x) => x.startsWith("Vekâletname"))).toBe(tablar.findIndex((x) => x.startsWith("Bilgiler")) + 1);
+    expect(sekme(/^Vekâletname/).getAttribute("aria-selected")).toBe("true");
+    const kart = await screen.findByRole("region", { name: "Vekaletname" });
+    expect(within(kart).getByText("Kayıtlı vekâletname yok.")).toBeTruthy();
+    // the page header does not carry it: the button is inside the card
+    fireEvent.click(within(kart).getByRole("button", { name: "Vekâletname ekle" }));
+    const p = await screen.findByRole("dialog", { name: "Vekâletname" });
+    fireEvent.change(within(p).getByLabelText("Tarih"), { target: { value: "2026-01-10" } });
+    fireEvent.change(within(p).getByLabelText("Son gün (süreli ise)"), { target: { value: "2026-12-20" } });
+    await act(async () => {
+      fireEvent.click(within(p).getByRole("button", { name: "Kaydet" }));
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Vekâletname" })).toBeNull());
+  });
+
+  it("the Bilgiler tab no longer carries the power of attorney card", async () => {
+    const t = await hazir();
+    kabuk(t, "#dosyalar?m=M-0001&s=bilgiler");
+    expect(screen.queryByRole("region", { name: "Vekaletname" })).toBeNull();
+  });
+
   it("\"Yeni\" opens the Yeni window with this müvekkil already chosen", async () => {
     const t = await hazir();
     kabuk(t, "#dosyalar?m=M-0001&s=is");

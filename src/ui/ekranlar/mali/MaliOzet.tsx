@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
-import { maliOzet, sorumluyaGore } from "../../../alan/mali/sorgular";
+import { useEffect, useMemo, useState } from "react";
+import { ayHareketleri, maliOzet, sorumluyaGore } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
-import { Kart } from "../../ds";
+import { Kart, SayfaliListe } from "../../ds";
+import { Ikon } from "../../app/Ikon";
 import { useEslesmemisTurSayisi } from "../ortak/EslesmemisDugmesi";
 import { Grup, Sayi } from "./MaliKartlar";
 import { MaliOzetUst, type AnlasmaOzeti } from "./MaliOzetUst";
-import { Tutar, SatirlarPenceresi } from "./MaliOrtak";
-import { ayAdi, durumAdresi, type MaliDurum } from "./maliDurum";
+import { Tutar, SatirlarPenceresi, muvAdresi } from "./MaliOrtak";
+import { ayAdi, durumAdresi, gunMetni, type MaliDurum } from "./maliDurum";
 
 interface Acik {
   baslik: string;
@@ -21,7 +22,15 @@ interface Acik {
  */
 export function MaliOzet({ girdi, secenek, bos, durum, anlasmalar = [], onBagla }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean; durum: MaliDurum; anlasmalar?: readonly AnlasmaOzeti[]; onBagla?: (tur: "tahsilat" | "masraf") => void }) {
   const [acik, setAcik] = useState<Acik | null>(null);
+  const [ay, setAy] = useState<string | null>(null);
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
+  // Esc clears the month filter (unless a window is open: Esc closes that first)
+  useEffect(() => {
+    if (!ay || acik) return undefined;
+    const kapat = (e: KeyboardEvent) => { if (e.key === "Escape") setAy(null); };
+    window.addEventListener("keydown", kapat);
+    return () => window.removeEventListener("keydown", kapat);
+  }, [ay, acik]);
   const gelirEs = useEslesmemisTurSayisi("tahsilat");
   const masrafEs = useEslesmemisTurSayisi("masraf");
   const adres = (sekme: "gelir" | "masraf") => durumAdresi({ ...durum, sekme, p: true, es: null });
@@ -45,9 +54,51 @@ export function MaliOzet({ girdi, secenek, bos, durum, anlasmalar = [], onBagla 
   };
   return (
     <div className="mali-ozet">
-      <MaliOzetUst girdi={girdi} secenek={secenek} donem={durum.donem} anlasmalar={anlasmalar} uyarilar={uyarilar} onAy={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} onBagla={(tur) => onBagla?.(tur)} onNet={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
+      <MaliOzetUst girdi={girdi} secenek={secenek} donem={durum.donem} anlasmalar={anlasmalar} uyarilar={uyarilar} secili={ay} onAy={setAy} onBagla={(tur) => onBagla?.(tur)} onNet={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
+      {ay ? <AyHareketleri girdi={girdi} secenek={secenek} ay={ay} onTemizle={() => setAy(null)} /> : null}
       {acik ? <SatirlarPenceresi baslik={acik.baslik} secim={acik.secim} girdi={girdi} secenek={secenek} onKapat={() => setAcik(null)} /> : null}
     </div>
+  );
+}
+
+/**
+ * The entries of the month picked on the chart, tahsilat and masraf together, under the cards. A quiet chip ("Eylül 2026 ✕") says
+ * what filters them; ✕, the same bar again or Esc clears it.
+ */
+function AyHareketleri({ girdi, secenek, ay, onTemizle }: { girdi: MaliGirdi; secenek: MaliSecenek; ay: string; onTemizle: () => void }) {
+  const satirlar = useMemo(() => ayHareketleri(girdi, secenek, ay), [girdi, secenek, ay]);
+  return (
+    <section className="card mali-ay-liste" aria-label={`${ayAdi(ay)}: kayıtlar`}>
+      <div className="mali-ay-suzgec">
+        <button type="button" className="mali-ay-chip" aria-label={`${ayAdi(ay)} süzgecini kaldır`} onClick={onTemizle}>{ayAdi(ay)}<Ikon ad="kapat" sm /></button>
+        <span className="small muted">{satirlar.length.toLocaleString("tr-TR")} kayıt</span>
+      </div>
+      <SayfaliListe
+        etiket={`${ayAdi(ay)}: kayıtlar`}
+        ogeler={satirlar}
+        bos="Bu ayda kayıt yok."
+        metin={(s) => `${s.ad} ${s.kayitNo} ${s.aciklama} ${s.dosyaNo} ${s.tur}`}
+        satirlar={(sayfa) => (
+          <div className="grid-box mali-tablo">
+            <table className="grid" aria-label={`${ayAdi(ay)}: hareketler`}>
+              <thead><tr>{["Tarih", "Tür", "Müvekkil", "Dosya", "Açıklama", "Tutar"].map((b, i) => <th key={b} className={i === 5 ? "r" : ""}><div className="th">{b}</div></th>)}</tr></thead>
+              <tbody>
+                {sayfa.map((s) => (
+                  <tr key={s.id} className={s.sayilmaz ? "mali-sayilmaz" : ""}>
+                    <td className="num">{gunMetni(s.tarih, s.ay) || "Tarih yok"}</td>
+                    <td>{s.tur}{s.sayilmaz ? " (sayılmaz)" : ""}</td>
+                    <td>{s.muvekkilNo ? <a href={muvAdresi(s.muvekkilNo)}>{s.ad || "Müvekkil"}</a> : s.ad}</td>
+                    <td className="num">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : ""}</td>
+                    <td>{s.aciklama}</td>
+                    <td className="num r"><Tutar p={{ [s.kod]: s.tutar }} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      />
+    </section>
   );
 }
 

@@ -9,12 +9,12 @@ afterEach(cleanup);
 const SEKILLER = "path, circle, rect, ellipse";
 
 describe("the icon set", () => {
-  it("draws every icon on the same 16 × 16 grid with at least one shape and no colour of its own", () => {
+  it("draws every icon on the same 24 × 24 grid with at least one shape and no colour of its own", () => {
     expect(IKON_ADLARI.length).toBeGreaterThanOrEqual(80);
     for (const ad of IKON_ADLARI) {
       const { container, unmount } = render(<Ikon ad={ad} />);
       const svg = container.querySelector("svg");
-      expect(svg?.getAttribute("viewBox"), ad).toBe("0 0 16 16");
+      expect(svg?.getAttribute("viewBox"), ad).toBe("0 0 24 24");
       expect(svg?.getAttribute("class"), ad).toBe("ic");
       expect(svg?.querySelectorAll(SEKILLER).length, ad).toBeGreaterThan(0);
       // the colour and the stroke come from the stylesheet (currentColor), never from the drawing

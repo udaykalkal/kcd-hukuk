@@ -83,7 +83,7 @@ describe("phone bar and profile (U16, U17)", () => {
     ac(oturum());
     fireEvent.click(within(screen.getByRole("navigation", { name: "Sekmeler" })).getByRole("button", { name: "Yeni" }));
     const menu = await screen.findByRole("menu", { name: "Yeni" });
-    expect(within(menu).getAllByRole("menuitem")).toHaveLength(12);
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(13);
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Görev" }));
     expect(await screen.findByRole("dialog", { name: "Yeni" })).toBeTruthy();
     expect(document.querySelector(".yn-tur")?.textContent).toBe("Görev");

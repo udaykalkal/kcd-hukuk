@@ -359,3 +359,86 @@ describe("Mali › Masraf: the ledger list follows the period like the figures a
     await waitFor(() => expect(tarihler()).toEqual(expect.arrayContaining(["01.02.2026", "12.03.2026"])));
   });
 });
+
+describe("Mali › Özet: the year chart", () => {
+  const ay = (ad: RegExp) => screen.findByRole("button", { name: ad });
+
+  it("draws January to the current month, no later month, and a quiet chip with a month's entries after a click; the year figures stay", async () => {
+    ac(await hazir());
+    const grup = await screen.findByRole("group", { name: /Oca 26: tahsilat/ });
+    const adlar = within(grup).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? "");
+    expect(adlar).toHaveLength(11); // Ocak … Kasım (the page's today is 23.11.2026)
+    expect(adlar[10]).toContain("Kasım 2026");
+    const mart = await ay(/^Mart 2026 · tahsilat/);
+    expect(screen.queryByRole("region", { name: "Mart 2026: kayıtlar" })).toBeNull();
+    fireEvent.click(mart);
+    expect(mart.getAttribute("aria-pressed")).toBe("true");
+    const liste = await screen.findByRole("region", { name: "Mart 2026: kayıtlar" });
+    expect(liste.textContent).toContain("10.03.2026");
+    expect(liste.textContent).toContain("12.03.2026"); // the masraf of the month is in the same list
+    expect(liste.textContent).toContain("Masraf");
+    expect(liste.textContent).not.toContain("Şubat 2026");
+    expect(await kart(/^Net · \d+ kayıt.*?27\.600,00 TL/)).toBeTruthy(); // the heading total stays for the year
+    // the same bar again clears it
+    fireEvent.click(mart);
+    expect(screen.queryByRole("region", { name: "Mart 2026: kayıtlar" })).toBeNull();
+  });
+
+  it("the segmented control compares with last year (legend 2026 / 2025, the year-to-date line, no masraf bars) and has a Masraf segment", async () => {
+    ac(await hazir());
+    await screen.findByRole("group", { name: /Oca 26: tahsilat/ });
+    expect(document.querySelectorAll(".mali-ay-m").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("radio", { name: "Geçen yılla karşılaştır" }));
+    const fig = await screen.findByRole("figure");
+    expect(fig.querySelector(".mali-ay-anahtar")?.textContent).toBe("20262025");
+    expect(fig.querySelectorAll(".mali-ay-yan .mali-ay-m")).toHaveLength(0);
+    expect(screen.getByText(/2026: .* · 2025 aynı dönem: /)).toBeTruthy();
+    // March 2026 has 10.000 TL; March 2025 had 2.000 TL: both years and the change are in the month's name
+    const mart = await screen.findByRole("button", { name: /^Mart 2026 · 2026: .*10\.000,00 TL · 2025: .*2\.000,00 TL · \+%400$/ });
+    expect(fig.querySelectorAll(".mali-ay-o").length).toBeGreaterThan(1); // legend swatch + the months last year had something in
+    fireEvent.click(mart); // still filters the list below
+    expect(await screen.findByRole("region", { name: "Mart 2026: kayıtlar" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Masraf" }));
+    expect(fig.querySelectorAll(".mali-ay-yan .mali-ay-t")).toHaveLength(0);
+    expect(fig.querySelectorAll(".mali-ay-yan .mali-ay-m").length).toBeGreaterThan(0);
+  });
+
+  it("the chip's ✕ and Esc clear the month; the arrow keys move between bars", async () => {
+    ac(await hazir());
+    const mart = await ay(/^Mart 2026 · tahsilat/);
+    fireEvent.click(mart);
+    fireEvent.click(await screen.findByRole("button", { name: "Mart 2026 süzgecini kaldır" }));
+    expect(screen.queryByRole("region", { name: "Mart 2026: kayıtlar" })).toBeNull();
+    fireEvent.click(mart);
+    await screen.findByRole("region", { name: "Mart 2026: kayıtlar" });
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Mart 2026: kayıtlar" })).toBeNull());
+    mart.focus();
+    fireEvent.keyDown(mart, { key: "ArrowRight" });
+    expect(document.activeElement?.getAttribute("aria-label")).toContain("Nisan 2026");
+  });
+});
+
+describe("Mali › Özet: the card of records not tied to a file folds", () => {
+  it("the title row is the toggle (keyboard button), the state is kept on this device, the link lines live inside", async () => {
+    ac(await hazir());
+    const baslik = await screen.findByRole("button", { name: /Dosyaya bağlanmamış kayıtlar/ });
+    expect(baslik.getAttribute("aria-expanded")).toBe("true");
+    const kartYeri = baslik.closest("section") as HTMLElement;
+    expect(kartYeri.className).not.toContain("mali-b-kapali");
+    expect(within(kartYeri).getAllByRole("link").length).toBeGreaterThan(0);
+    fireEvent.click(baslik);
+    const kapali = await screen.findByRole("button", { name: /Dosyaya bağlanmamış kayıtlar/ }); // folded, it sits under the chart (full width)
+    expect(kapali.getAttribute("aria-expanded")).toBe("false");
+    expect((kapali.closest("section") as HTMLElement).className).toContain("mali-b-kapali");
+    expect(localStorage.getItem("kcd2:mali:bagsiz-kapali")).toBe("1");
+    fireEvent.click(kapali);
+    expect(localStorage.getItem("kcd2:mali:bagsiz-kapali")).toBe("0");
+  });
+  it("starts folded when it was left folded", async () => {
+    localStorage.setItem("kcd2:mali:bagsiz-kapali", "1");
+    ac(await hazir());
+    const baslik = await screen.findByRole("button", { name: /Dosyaya bağlanmamış kayıtlar/ });
+    expect(baslik.getAttribute("aria-expanded")).toBe("false");
+  });
+});
