@@ -213,3 +213,13 @@ body:has(.toast-yeni) .toast:not(.toast-yeni) { bottom: 112px; }
 .kapanir-kalir .kalir { background: var(--t-green-bg); }
 .kapanir-kalir .kalir h4 { color: var(--t-green-ink); }
 @media (max-width: 599px) { .kapanir-kalir { grid-template-columns: 1fr; } }
+
+/* ---------- 2.21-C: the searchable picker as secici.png: a tile, the name with the typed text marked, a quiet second line, a tick on the chosen one ---------- */
+.as-secenek { justify-content: flex-start; padding: var(--s-2) var(--s-3); }
+.as-secenek .kutucuk, .as-secenek .bas-harfler { flex: none; }
+.as-secenek .as-ad { flex: 1; display: grid; gap: 1px; white-space: normal; }
+.as-secenek .as-ad-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--w-550); }
+.as-secenek .as-ek { margin-left: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-vurgu { background: none; color: var(--accent); font-weight: var(--w-600); }
+.as-secenek.imlec { background: var(--tint); }
+.as-secenek.secili::after { content: ""; flex: none; width: 10px; height: 5px; margin-left: var(--s-2); border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg) translateY(-2px); }

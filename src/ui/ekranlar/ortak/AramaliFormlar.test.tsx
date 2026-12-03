@@ -53,7 +53,7 @@ describe("19-UB-14: forms use the searchable picker", () => {
     goster(t, <TahsilatFormu muvekkiller={MUVEKKILLER} bugun="2026-11-23" onKapat={() => undefined} />);
     const alan = screen.getByRole("combobox", { name: "Müvekkil" }) as HTMLInputElement;
     fireEvent.change(alan, { target: { value: "kar" } });
-    expect(within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Kardeşler İnşaatM-0043"]);
+    expect(within(screen.getByRole("listbox")).getAllByRole("option").map((o) => (o.querySelector(".as-ad")?.textContent ?? "") + (o.querySelector(".as-kod")?.textContent ?? ""))).toEqual(["Kardeşler İnşaatM-0043"]);
     fireEvent.change(alan, { target: { value: "M-004" } }); // the code finds a row too
     expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(2);
     aramaliSec("Müvekkil", "Ikinci");

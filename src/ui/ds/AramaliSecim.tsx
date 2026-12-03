@@ -1,6 +1,8 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { baslikNorm } from "../../cekirdek/metin";
-import { Ikon } from "../app/Ikon";
+import { Ikon, type IkonAd } from "../app/Ikon";
+import { BasHarfler, Kutucuk } from "./Kutucuk";
+import { tintOf, type TintAilesi } from "./tint";
 
 /** One thing the picker offers: a client, a file, a court. `kod` is the office's code ("D-0224"), `ek` a quiet second line. */
 export interface SecimSecenegi {
@@ -8,6 +10,17 @@ export interface SecimSecenegi {
   ad: string;
   kod?: string;
   ek?: string;
+  /** The tile at the left (a file's kind from `ikonHaritasi`); without it the option shows the initials of its name in a tint of its id (a client). */
+  ikon?: IkonAd;
+  ton?: TintAilesi;
+}
+
+/** The name with the typed text marked (`secici.png`): the first place the text is found, case-blind in Turkish. */
+function vurgula(ad: string, sorgu: string): ReactNode {
+  const q = sorgu.trim().toLocaleLowerCase("tr");
+  const i = q ? ad.toLocaleLowerCase("tr").indexOf(q) : -1;
+  if (i < 0 || ad.toLocaleLowerCase("tr").length !== ad.length) return ad;
+  return <>{ad.slice(0, i)}<mark className="as-vurgu">{ad.slice(i, i + q.length)}</mark>{ad.slice(i + q.length)}</>;
 }
 
 /** Rank of a match: 0 name starts with the typed text, 1 a word of the name starts with it, 2 it is inside, 3 only the code or the second line has it, -1 no match. */
@@ -138,7 +151,8 @@ export function AramaliSecim({ id, etiket, secenekler, deger, onDegis, yerTutucu
         <ul id={liste} className="as-liste" role="listbox" aria-label={etiket}>
           {cizilen.map((s, i) => (
             <li key={s.id} id={optId(i)} role="option" aria-selected={s.id === deger} className={`as-secenek${i === imlec ? " imlec" : ""}${s.id === deger ? " secili" : ""}`} onMouseDown={(e) => e.preventDefault()} onMouseMove={() => { if (imlec !== i) setImlec(i); }} onClick={() => sec(s)}>
-              <span className="as-ad">{s.ad}{s.ek ? <span className="as-ek">{s.ek}</span> : null}</span>
+              {s.ikon ? <Kutucuk ikon={s.ikon} ton={s.ton ?? "blue"} /> : <BasHarfler ad={s.ad} ton={s.ton ?? tintOf(s.id)} />}
+              <span className="as-ad"><span className="as-ad-ad">{vurgula(s.ad, sorgu)}</span>{s.ek ? <span className="as-ek">{s.ek}</span> : null}</span>
               {s.kod ? <span className="as-kod">{s.kod}</span> : null}
             </li>
           ))}

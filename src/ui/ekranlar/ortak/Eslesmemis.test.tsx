@@ -96,7 +96,7 @@ describe("Mali › Eşleşmemiş", () => {
     expect(p.textContent).toContain(gorunen);
     expect(p.textContent).not.toContain("ZEYBEK LİMİTED");
     fireEvent.click(within(p).getByRole("combobox", { name: "Müvekkil" }));
-    const secenekler = within(p).getAllByRole("option").map((o) => o.textContent ?? "");
+    const secenekler = within(p).getAllByRole("option").map((o) => (o.querySelector(".as-ad")?.textContent ?? "") + (o.querySelector(".as-kod")?.textContent ?? ""));
     expect(secenekler).toContain(`${gorunenTaraf("ÖRNEK İNŞAAT LİMİTED ŞİRKETİ")}M-0003`);
     expect(secenekler.some((x) => x.includes("ÖRNEK İNŞAAT"))).toBe(false);
   });
