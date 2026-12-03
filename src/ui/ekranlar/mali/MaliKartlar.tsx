@@ -89,7 +89,7 @@ export function ayMetni(a: YilAyi, mod: GrafikModu, yil: string): string {
 
 /**
  * The year so far by month (`mali-B.png`, drawn like Apple's Stocks and Screen Time): January to this month on one scale, three
- * quiet grid lines with short amounts ("1,2 Mn") on the left, the current month in full colour and the earlier ones lighter, the
+ * quiet grid lines with short amounts ("1,2 Mn") on the left, every month in full colour (2.21.1: pale months read as an empty chart), the
  * amount above a bar when there is room, a month with nothing as a hairline. A segmented control chooses what is drawn: "Bu yıl"
  * (tahsilat green with masraf orange beside it), "Geçen yılla karşılaştır" (this year's tahsilat in front of last year's same
  * month as a quiet grey bar; a month last year had nothing in shows no grey bar) or "Masraf". Clicking, tapping or pressing Enter
@@ -104,7 +104,7 @@ export function YilGrafik({ aylar, secili, onSec, mod, onMod, yil }: { aylar: re
   const en = Math.max(0, ...aylar.flatMap((a) => (mod === "yil" ? [a.tahsilat, a.masraf] : mod === "karsilastir" ? [a.tahsilat, a.onceki ?? 0] : [a.masraf])));
   const izgara = izgaraDegerleri(en);
   const ust = izgara[0];
-  const gosterilen = aylar.find((a) => a.ay === uzerinde) ?? aylar[aylar.length - 1]!;
+  const gosterilen = aylar.find((a) => a.ay === uzerinde) ?? null; // a month line only while one is pointed at
   const ozet = aylar.map((a) => ayMetni(a, mod, yil).replace(`${ayAdi(a.ay)} · `, `${ayKisa(a.ay)}: `)).join("; ");
   const yuk = (v: number): string => `${yukseklikOrani(v, ust) * 100}%`;
   const ok = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -160,7 +160,7 @@ export function YilGrafik({ aylar, secili, onSec, mod, onMod, yil }: { aylar: re
           {mod === "yil" ? <><span><i className="mali-ay-t" aria-hidden="true" />Tahsilat</span><span><i className="mali-ay-m" aria-hidden="true" />Masraf</span></> : null}
           {mod === "masraf" ? <span><i className="mali-ay-m" aria-hidden="true" />Masraf</span> : null}
         </figcaption>
-        {secili ? null : <p className="mali-ay-oku num" aria-live="polite">{ayMetni(gosterilen, mod, yil)}</p>}
+        {secili ? null : <p className="mali-ay-oku num" aria-live="polite">{gosterilen ? ayMetni(gosterilen, mod, yil) : ""}</p>}
       </div>
     </figure>
   );

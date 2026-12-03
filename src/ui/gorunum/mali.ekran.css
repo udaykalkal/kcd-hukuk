@@ -83,8 +83,7 @@
 .mali-ay-cift { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-width: 0; cursor: pointer; border-radius: var(--r-ctl); }
 .mali-ay-cift:focus-visible { box-shadow: var(--focus); }
 .mali-ay-yan { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 200px; width: 100%; }
-.mali-ay-yan i { display: block; width: min(14px, 38%); border-radius: var(--r-xs) var(--r-xs) 0 0; min-height: 0; opacity: .55; transition: opacity .12s; }
-.mali-ay-cift.simdiki .mali-ay-yan i, .mali-ay-cift.secili .mali-ay-yan i { opacity: 1; }
+.mali-ay-yan i { display: block; width: min(14px, 38%); border-radius: var(--r-xs) var(--r-xs) 0 0; min-height: 0; transition: opacity .12s; }
 .mali-ay-cubuklar.secimli .mali-ay-cift:not(.secili) .mali-ay-yan i { opacity: .28; }
 .mali-ay-cubuklar.secimli .mali-ay-cift:not(.secili) .mali-ay-yan::before { opacity: .4; }
 .mali-ay-cift.secili .mali-ay-ad { color: var(--ink); font-weight: var(--w-600); }
@@ -103,7 +102,7 @@
 .mali-ay-ad::before { content: attr(data-ad); }
 .mali-ay-cift.simdiki .mali-ay-ad { color: var(--ink); font-weight: var(--w-600); }
 .mali-ay-alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
-.mali-ay-oku { margin: 0; font-size: var(--fs-13); color: var(--ink-3); }
+.mali-ay-oku { margin: 0; min-height: 1.4em; font-size: var(--fs-13); color: var(--ink-3); }
 /* the amount above a tahsilat bar is generated (not text of the button: its name is the month and both amounts), drawn only where there is room */
 @container (min-width: 560px) { .mali-ay-yan[data-d]::before { content: attr(data-d); position: absolute; left: 0; right: 0; bottom: var(--ust); margin-bottom: 3px; text-align: center; font-size: var(--fs-11); line-height: 1; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; } }
 .mali-ay-anahtar { display: flex; gap: var(--s-4); font-size: var(--fs-13); color: var(--ink-3); }

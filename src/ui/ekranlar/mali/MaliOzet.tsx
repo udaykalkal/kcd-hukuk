@@ -71,7 +71,6 @@ function AyHareketleri({ girdi, secenek, ay, onTemizle }: { girdi: MaliGirdi; se
     <section className="card mali-ay-liste" aria-label={`${ayAdi(ay)}: kayıtlar`}>
       <div className="mali-ay-suzgec">
         <button type="button" className="mali-ay-chip" aria-label={`${ayAdi(ay)} süzgecini kaldır`} onClick={onTemizle}>{ayAdi(ay)}<Ikon ad="kapat" sm /></button>
-        <span className="small muted">{satirlar.length.toLocaleString("tr-TR")} kayıt</span>
       </div>
       <SayfaliListe
         etiket={`${ayAdi(ay)}: kayıtlar`}

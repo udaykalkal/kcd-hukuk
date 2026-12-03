@@ -70,7 +70,7 @@
 }
 .dy-asama-yer .btn.dy-ad-sec:focus-visible { color: var(--accent); text-decoration-style: solid; }
 .dy-asama-yer .dy-asama-bos .dy-adim { opacity: .7; }
-.dy-asama-yer .dy-asama-not { padding: var(--s-1) var(--s-2) 0; }
+.dy-asama-yer .dy-asama-not { padding: var(--s-1) 0 0; } /* on the card's text edge, like "Aşama" */
 
 /* a section of a record page (ds/Bolum.tsx): the list card with its buttons in the header; text and grey lines sit inset */
 .bl .lk-h { align-items: center; min-height: 44px; padding-bottom: var(--s-1); }
@@ -129,6 +129,8 @@
 
 /* read-only figures of a section card (Mali özet): the label at the text edge, the value ends on the card's right edge, tabular numbers */
 .bl-g .form-denetim > :not(:is(.input, .select, .para-alani, .tarih-alani, .tarih-sira, .hk-gun, textarea, .aramali, .anahtar, .btn)) { justify-self: end; text-align: right; font-variant-numeric: tabular-nums; }
+/* a read-only value sits on its label's centre line (the label row is a control's height) */
+.bl-g .form-denetim:has(> :only-child:not(:is(.input, .select, .para-alani, .tarih-alani, .tarih-sira, .hk-gun, textarea, .aramali, .anahtar, .btn))) { align-self: center; }
 
 /* a list card inside a section card (Hukuk › Gündem, one card per day) sits on the section's own edge */
 .bl .bl-g > .lk { margin-left: 0; margin-right: 0; }

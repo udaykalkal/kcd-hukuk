@@ -363,6 +363,17 @@ describe("Mali › Masraf: the ledger list follows the period like the figures a
 describe("Mali › Özet: the year chart", () => {
   const ay = (ad: RegExp) => screen.findByRole("button", { name: ad });
 
+  it("shows a month's line only while a month is pointed at (nothing until asked: no '— · —' line under a resting chart)", async () => {
+    ac(await hazir());
+    const mart = await ay(/^Mart 2026 · tahsilat/);
+    const oku = document.querySelector(".mali-ay-oku");
+    expect(oku?.textContent ?? "").toBe("");
+    fireEvent.focus(mart);
+    expect(document.querySelector(".mali-ay-oku")?.textContent).toContain("Mar");
+    fireEvent.blur(mart);
+    expect(document.querySelector(".mali-ay-oku")?.textContent ?? "").toBe("");
+  });
+
   it("draws January to the current month, no later month, and a quiet chip with a month's entries after a click; the year figures stay", async () => {
     ac(await hazir());
     const grup = await screen.findByRole("group", { name: /Oca 26: tahsilat/ });
