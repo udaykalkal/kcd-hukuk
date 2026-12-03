@@ -2290,6 +2290,48 @@ async function ekranListeHiza(sayfa, hatalar, en) {
   }
 }
 
+/**
+ * Hesapla: the optional day fields (Hesap günü, Tarife günü …) that lane H added sit in the one control column of their form: same left
+ * and right edge as the other controls (1440; and at 390 for every calculator that has one).
+ */
+async function ekranGunAlanlari(sayfa, hatalar) {
+  const altin = join(KOK, "..", "src", "alan", "hesap", "altin");
+  const idler = readdirSync(altin).filter((d) => d.endsWith(".json")).map((d) => d.slice(0, -5)).sort();
+  const icraTuru = new Set(["faiz-kismi", "kamu-gecikme", "icra-dosya", "icra-vekalet", "tahsil-harci", "nafaka-kira", "ihale", "sira-cetveli", "icra-paketi"]);
+  const olc = (ad) => sayfa.evaluate((ad) => {
+    const x = (e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left * 10) / 10, r: Math.round(r.right * 10) / 10 }; };
+    const kon = []; let gun = 0; const bulgu = [];
+    for (const s of document.querySelectorAll("section.hk-sayfa .fk-s")) {
+      if (s.classList.contains("fk-tam")) continue;
+      const c = s.querySelector(".fk-c"); if (!c) continue;
+      const k = [...c.children].find((e) => e.matches(".input, .select, .para-alani, .tarih-alani, textarea"));
+      if (!k || !k.offsetParent) continue;
+      const etiket = (s.querySelector("label, .fk-e, .fk-ad")?.textContent ?? s.textContent ?? "").trim();
+      const g = k.matches(".tarih-alani") && /(günü|tarihi|tarifesi)/i.test(etiket) && !/^(Tarih|Evre|Tutar)$/.test(etiket);
+      if (g) gun++;
+      kon.push({ ...x(k), g });
+    }
+    if (kon.length >= 2) {
+      const ref = kon.filter((k) => !k.g);
+      for (const k of kon.filter((q) => q.g)) if (ref.some((r) => Math.abs(r.l - k.l) > 1 || Math.abs(r.r - k.r) > 1)) bulgu.push(`${ad}: gün alanı öteki alanlarla aynı sütunda değil (${k.l}–${k.r})`);
+    }
+    return { gun, bulgu };
+  }, ad);
+  const gunlu = [];
+  for (const [en, boy, secili] of [[1440, 900, idler], [390, 844, null]]) {
+    await sayfa.setViewportSize({ width: en, height: boy });
+    for (const id of secili ?? gunlu) {
+      await sayfa.evaluate(([i, n]) => { location.hash = `#hukuk?s=hesap&modul=${i}&dosya=${encodeURIComponent(n)}`; }, [id, icraTuru.has(id) ? "İ-0002" : "D-0007"]);
+      try { await sayfa.locator("section.hk-sayfa .fk-s").first().waitFor({ timeout: 3000 }); } catch { continue; }
+      await sayfa.waitForTimeout(60);
+      const o = await olc(`${id} ${en}px`);
+      if (o.gun > 0 && en === 1440) gunlu.push(id);
+      hatalar.push(...o.bulgu);
+    }
+  }
+  if (gunlu.length < 10) hatalar.push(`Hesapla: gün alanı olan hesap ${gunlu.length} bulundu (en az 10 beklenir)`);
+}
+
 YOLCULUKLAR.push({
   ad: "2.22-ekran: Mali, dosya Özeti, müvekkil raporu, Bugün ve satır hizası (1440, 1280, 1000, 390)",
   async calis(tarayici, adres) {
@@ -2300,6 +2342,7 @@ YOLCULUKLAR.push({
       await ekranOzetYerlesim(sayfa, hatalar);
       await ekranOzetTasmaz(sayfa, hatalar);
       await ekranRaporSol(sayfa, hatalar);
+      await ekranGunAlanlari(sayfa, hatalar);
       for (const [en, boy] of EKRAN_GENISLIKLER) {
         await sayfa.setViewportSize({ width: en, height: boy });
         await ekranBugunHiza(sayfa, hatalar, en);
