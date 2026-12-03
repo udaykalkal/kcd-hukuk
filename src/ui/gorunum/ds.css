@@ -223,3 +223,30 @@ body:has(.toast-yeni) .toast:not(.toast-yeni) { bottom: 112px; }
 .as-vurgu { background: none; color: var(--accent); font-weight: var(--w-600); }
 .as-secenek.imlec { background: var(--tint); }
 .as-secenek.secili::after { content: ""; flex: none; width: 10px; height: 5px; margin-left: var(--s-2); border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg) translateY(-2px); }
+
+/* ---------- 2.21 son: date and clock field as secici.png ---------- */
+.saat-alani { display: grid; gap: 4px; width: 100%; }
+.saat-alan { position: relative; }
+.saat-girdi { width: 100%; padding-right: 36px; font-variant-numeric: tabular-nums; }
+.saat-simge { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--ink-3); display: inline-flex; pointer-events: none; }
+.tarih-sira > .tarih-kisayol { color: var(--accent); font-weight: var(--w-600); }
+.tarih-pencere { border-radius: var(--r-menu); box-shadow: var(--shadow-overlay); padding: var(--s-3) var(--s-4) var(--s-4); width: min(300px, 100%); }
+.tarih-baslik { gap: var(--s-2); margin-bottom: var(--s-2); font-size: var(--fs-16); }
+.tarih-baslik > span { margin-right: auto; }
+.tarih-baslik > .btn { order: 2; }
+.tarih-izgara { gap: 4px 2px; }
+.tarih-gun-ad { padding: 4px 0; color: var(--ink-3); }
+.tarih-gun { border-radius: var(--r-pill); aspect-ratio: 1; height: auto; max-height: 40px; }
+.tarih-gun.bugun { background: var(--accent-wash); color: var(--accent); font-weight: var(--w-600); box-shadow: none; }
+.tarih-gun.secili { background: var(--accent); color: var(--on-accent); font-weight: var(--w-600); }
+
+/* ---------- 2.21 son: the list of a bulk window (toplu.png) ---------- */
+.toplu-liste { list-style: none; margin: 0 0 var(--s-3); padding: 0; max-height: min(52vh, 420px); overflow-y: auto; }
+.toplu-satir { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: var(--hair) solid var(--line); min-width: 0; }
+.toplu-satir:last-child { border-bottom: 0; }
+.toplu-satir > .kutucuk, .toplu-satir > .bas-harfler, .toplu-tik { flex: none; }
+.toplu-metin { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.toplu-ad { font-weight: var(--w-600); overflow-wrap: anywhere; }
+.toplu-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow-wrap: anywhere; }
+.toplu-deger { flex: none; margin-left: auto; text-align: right; font-weight: var(--w-600); font-variant-numeric: tabular-nums; max-width: 45%; overflow-wrap: anywhere; }
+.toplu-hata { margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-field); background: var(--t-red-bg); color: var(--t-red-ink); font-size: var(--fs-14); }

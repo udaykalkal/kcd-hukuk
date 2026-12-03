@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AlanHatasi, alanHataOzellikleri, TarihAlani } from "../../ds";
+import { AlanHatasi, alanHataOzellikleri, SaatAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
@@ -55,7 +55,7 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat }: { d
       <label className="small" htmlFor="gf-son">Son gün</label>
       <TarihAlani id="gf-son" deger={son} onDegis={setSon} {...(simdi ? { simdi } : {})} />
       <label className="small" htmlFor="gf-saat">Saat (isteğe bağlı)</label>
-      <input id="gf-saat" className="input" type="time" disabled={!son} title={son ? undefined : "Önce son günü seçin."} value={saat} onChange={(e) => setSaat(e.target.value)} />
+      <SaatAlani id="gf-saat" devreDisi={!son} {...(son ? {} : { title: "Önce son günü seçin." })} deger={saat} onDegis={setSaat} />
       {!duzenle || ilk?.sorumlu !== undefined ? (
         <>
           <label className="small" htmlFor="gf-sorumlu">Sorumlu</label>
@@ -116,7 +116,7 @@ export function ToplantiFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat }: 
         </div>
         <div>
           <label className="small" htmlFor="tf-saat">Saat</label>
-          <input id="tf-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
+          <SaatAlani id="tf-saat" deger={saat} onDegis={setSaat} />
         </div>
       </div>
       {duzenle ? null : (

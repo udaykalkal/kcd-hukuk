@@ -3,7 +3,7 @@ import { dosyaSatirlari, durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
-import { TarihAlani } from "../../ds";
+import { SaatAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
@@ -92,7 +92,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
           </div>
           <div>
             <label className="small" htmlFor="dk-saat">Saat</label>
-            <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => zamanDegis(setSaat, saat)(e.target.value)} />
+            <SaatAlani id="dk-saat" deger={saat} onDegis={(v) => zamanDegis(setSaat, saat)(v)} />
           </div>
         </div>
       ) : null}
@@ -221,7 +221,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
         </div>
         <div>
           <label className="small" htmlFor="sf-saat">Sonraki duruşma saati</label>
-          <input id="sf-saat" className="input" type="time" value={saat} onChange={(e) => { setSaat(e.target.value); setSor(false); }} />
+          <SaatAlani id="sf-saat" deger={saat} onDegis={(v) => { setSaat(v); setSor(false); }} />
         </div>
       </div>
       <label className="small" htmlFor="sf-sekil">Sonraki duruşma şekli</label>

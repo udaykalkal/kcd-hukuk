@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { IkonAd } from "../app/Ikon";
-import { Kutucuk } from "./Kutucuk";
-import type { TintAilesi } from "./tint";
+import { BasHarfler, Kutucuk } from "./Kutucuk";
+import { tintOf, type TintAilesi } from "./tint";
 
 /**
  * The parts of a confirmation window as `pencereler/onay.png` draws it. `OnayKonusu`: the thing the window is about (a file, a
@@ -27,4 +27,41 @@ export function KapanirKalir({ kapanir, kalir, kapanirBaslik = "Kapanır" }: { k
       <div className="kalir"><h4>Kalır</h4><p>{kalir}</p></div>
     </div>
   );
+}
+
+/** One line of what a bulk window will write: a tile (or initials), the name with one grey line, the value right-aligned; `sec` adds a tick at the left. */
+export interface TopluSatir {
+  id: string;
+  ikon?: IkonAd;
+  ton?: TintAilesi;
+  ad: ReactNode;
+  alt?: ReactNode;
+  deger?: ReactNode;
+  /** The initials of this name are drawn when there is no `ikon` (a client). */
+  basHarf?: string;
+  sec?: { isaretli: boolean; onDegis: () => void; etiket: string };
+}
+
+/**
+ * The list of a bulk window as `pencereler/toplu.png` draws it: ONE scrollable list, one line per item, every value on the
+ * right edge. The window's title carries the count and its footer the one filled button that names it.
+ */
+export function TopluListe({ satirlar, etiket }: { satirlar: readonly TopluSatir[]; etiket: string }) {
+  return (
+    <ul className="toplu-liste" aria-label={etiket}>
+      {satirlar.map((x) => (
+        <li key={x.id} className="toplu-satir">
+          {x.sec ? <input type="checkbox" className="toplu-tik" aria-label={x.sec.etiket} checked={x.sec.isaretli} onChange={x.sec.onDegis} /> : null}
+          {x.ikon ? <Kutucuk ikon={x.ikon} ton={x.ton ?? "blue"} /> : x.basHarf ? <BasHarfler ad={x.basHarf} ton={x.ton ?? tintOf(x.id)} /> : null}
+          <span className="toplu-metin"><span className="toplu-ad">{x.ad}</span>{x.alt ? <span className="toplu-alt">{x.alt}</span> : null}</span>
+          {x.deger ? <span className="toplu-deger">{x.deger}</span> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The one failure line of a bulk window: it names what was not saved. */
+export function TopluHata({ children }: { children: ReactNode }) {
+  return <p className="toplu-hata" role="alert">{children}</p>;
 }

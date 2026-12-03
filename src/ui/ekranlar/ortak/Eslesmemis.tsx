@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { baglamaSecenekleri, eslesmemisListesi, reddedilenler, redAnahtari, REDDEDILEN_AYARI } from "../../../oturum/eslesmemisVeri";
 import { eslesmemisBagla, eslesmemisGeriAl, eslesmemisOturumu, PARCA } from "../../../servis/eslesmemisKos";
 import { Ikon } from "../../app/Ikon";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere, RakamKarti, RakamKutusu, SayfaliListe } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt, TopluListe, RakamKarti, RakamKutusu, SayfaliListe } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
@@ -305,11 +305,9 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
           satirlar={(sayfa) => <ListeKarti etiket={`Eşleşmemiş ${TUR_ADI[aktif]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={aktif} g={g} yazabilir={yaz} ac={setHedef} />)}</ListeKarti>} />
       ) : null}
       {hepsiOnay ? (
-        <Pencere baslik="Hepsini doğrula" altBaslik={`${kayitAdedi(otoSatir)} · ${otoGruplar.length} grup`} onKapat={() => setHepsiOnay(false)} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={() => setHepsiOnay(false)}>Vazgeç</button><button type="button" className="btn primary" onClick={() => void hepsiniDogrula()}>Hepsini doğrula</button></>}>
-          <div className="pencere-form">
-            <p>Program bu {otoSatir} kaydı yazıldığı adla bağladı. Hepsi doğruysa, her kayda bağlandığı müvekkilin numarası yazılır; bu, ofisin kayıtlarında bir değişikliktir.</p>
-            <p className="small muted">Parçalar halinde yazılır; “Son bağlamayı geri al” hepsini birden geri alır.</p>
-          </div>
+        <Pencere baslik="Hepsini doğrula" ikon="users" altBaslik={`${kayitAdedi(otoSatir)} · ${otoGruplar.length} müvekkile bağlı`} onKapat={() => setHepsiOnay(false)} boyut="M" disKapatir={false} alt={<PencereAlt onVazgec={() => setHepsiOnay(false)} eylem={`Hepsini doğrula (${otoSatir})`} onEylem={() => void hepsiniDogrula()} />}>
+          <TopluListe etiket="Doğrulanacak gruplar" satirlar={otoGruplar.map((x, i) => ({ id: `${x.tur}-${i}`, basHarf: x.g.etiket, ad: x.g.etiket, deger: kayitAdedi(x.g.satir) }))} />
+          <p className="small muted">Her kayda bağlandığı müvekkilin numarası yazılır; bu, ofisin kayıtlarında bir değişikliktir. Parçalar halinde yazılır; “Son bağlamayı geri al” hepsini birden geri alır.</p>
         </Pencere>
       ) : null}
       {hedef?.kip === "bagla" ? <BaglaPenceresi key={hedef.kayitNolar.join()} h={hedef} onKapat={() => setHedef(null)} onBagla={(m, d) => void bagla(hedef, m, d)} /> : null}

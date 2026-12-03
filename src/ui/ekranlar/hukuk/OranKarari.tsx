@@ -3,7 +3,7 @@ import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
 import { sahteOranAcik, sahteOranGetir } from "../../../oturum/sahteOran";
 import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
 import type { OranGetir } from "../../../servis/resmiOran";
-import { Pencere, PencereAlt } from "../../ds";
+import { Pencere, PencereAlt, TopluListe } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { oneriIslendi, oneriRedGeriAl, oneriReddet } from "./oranIstemci";
 import { useOranTam } from "./oranDurumu";
@@ -176,11 +176,8 @@ function KararPenceresi({ kapat, tablo, getir }: { kapat: () => void; tablo: str
   // ------------------------------------------------------------------ bulk: the full list first, then ONE confirmation
   if (toplu) {
     return (
-      <Pencere baslik={baslik} sinif="ok-pencere" altBaslik={`${toplu.satirlar.length} öneri`} kenar onKapat={kapat} disKapatir={false} alt={<PencereAlt onVazgec={() => setToplu(null)} eylem={`${toplu.satirlar.length} öneriyi kaydet`} devreDisi={mesgul} calisiyor={mesgul} onEylem={() => void topluKaydet()} />}>
-        <p className="small muted">Şunlar kaydedilecek:</p>
-        <ul className="ok-liste ok-toplu">
-          {toplu.satirlar.map((s) => <li key={s.anahtar} className="ok-onay"><span className="ok-c">{kararCumlesi(s).duz}</span></li>)}
-        </ul>
+      <Pencere baslik="Hepsini kaydet" ikon="hukuk" sinif="ok-pencere" altBaslik={`${toplu.satirlar.length} öneri kaydedilecek`} boyut="M" onKapat={kapat} disKapatir={false} alt={<PencereAlt onVazgec={() => setToplu(null)} eylem={`${toplu.satirlar.length} öneriyi kaydet`} devreDisi={mesgul} calisiyor={mesgul} onEylem={() => void topluKaydet()} />}>
+        <TopluListe etiket="Kaydedilecek öneriler" satirlar={toplu.satirlar.map((s) => { const c = kararCumlesi(s, false); return { id: s.anahtar, ikon: "hukuk" as const, ton: "blue" as const, ad: s.tabloBaslik, alt: c.bas.trim(), deger: <>{c.yeni}{c.son}</> }; })} />
       </Pencere>
     );
   }
