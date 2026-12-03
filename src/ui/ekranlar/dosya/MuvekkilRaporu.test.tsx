@@ -99,3 +99,39 @@ describe("19-F1 point 9: the report window", () => {
     expect(screen.getByText(/İç notlar, görevler ve dava özeti rapora girmez/)).toBeTruthy();
   });
 });
+
+describe("2.22: the printed report's 'Sıradaki önemli tarih' box and section 3", () => {
+  const S = [
+    { id: "durum" as const, baslik: "Dosyanın Güncel Durumu", metin: "Dosyanın durumu: Derdest.", acik: true },
+    { id: "siradaki" as const, baslik: "Önümüzdeki Aşamalar ve Tarihler", metin: "Duruşma: 12.12.2026 saat 10:00.\nBeyan süresi: son gün 14.12.2026.", acik: true },
+  ];
+  function yazdir(bolumler: typeof S) {
+    window.print = () => undefined;
+    render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={bolumler} muvekkil="Ada" avukatlar={[]} avukat="" bugunMetni="03.12.2026" onKapat={() => undefined} /></OturumSaglayici>);
+    fireEvent.click(screen.getByRole("button", { name: "Yazdır / PDF" }));
+    return document.querySelector(".hk-rapor") as HTMLElement;
+  }
+  it("the box gives only the date and the next step; section 3 does not say the same sentence again", () => {
+    const kagit = yazdir(S);
+    const kutu = kagit.querySelector(".hk-r-one") as HTMLElement;
+    expect(kutu.querySelector("strong")?.textContent).toBe("12.12.2026 saat 10:00");
+    expect(kutu.textContent).toContain("Duruşma");
+    expect(kutu.textContent).not.toContain("Duruşma:");
+    const bolum3 = [...kagit.querySelectorAll(".hk-r-bolum")].find((b) => b.textContent?.includes("Önümüzdeki Aşamalar")) as HTMLElement;
+    expect(bolum3.textContent).not.toContain("12.12.2026");
+    expect(bolum3.textContent).toContain("Beyan süresi: son gün 14.12.2026.");
+  });
+  it("a deadline reads 'son gün' beside its date; with only one next item section 3 is not printed at all", () => {
+    const kagit = yazdir([S[0] as (typeof S)[number], { ...(S[1] as (typeof S)[number]), metin: "Beyan süresi: son gün 14.12.2026." }]);
+    expect(kagit.querySelector(".hk-r-one strong")?.textContent).toBe("14.12.2026");
+    expect(kagit.querySelector(".hk-r-one")?.textContent).toContain("Beyan süresi · son gün");
+    expect([...kagit.querySelectorAll(".hk-r-bolum")].some((b) => b.textContent?.includes("Önümüzdeki Aşamalar"))).toBe(false);
+  });
+  it("the closing paragraph, 'Saygılarımızla', the signature and the footer note are one block that never splits across pages", () => {
+    const kagit = yazdir(S);
+    const son = kagit.querySelector(".hk-r-son") as HTMLElement;
+    expect(son.textContent).toContain("Gelişmeler oldukça");
+    expect(son.textContent).toContain("Saygılarımızla");
+    expect(son.textContent).toContain("Bu rapor yalnız muhatabının");
+  });
+});

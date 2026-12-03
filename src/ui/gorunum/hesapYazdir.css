@@ -26,7 +26,7 @@
   .hk-antet p.hk-antet-ad { font-size: 16pt; font-weight: 700; letter-spacing: 0.02em; }
   /* the letterhead's footer stands at the foot of a one-page report */
   .hk-rapor { display: flex; flex-direction: column; min-height: 292mm; }
-  .hk-antet-alt { margin-top: auto; padding-top: 8pt; border-top: 1pt solid var(--antet-cizgi); text-align: center; font-size: 8.5pt; color: var(--antet-yazi); break-inside: avoid; }
+  .hk-antet-alt { margin-top: auto; padding-top: 8pt; border-top: 1pt solid var(--antet-cizgi); text-align: center; font-size: 8.5pt; color: var(--antet-yazi); break-inside: avoid; break-before: avoid; }
   .hk-antet-alt p { margin: 0; }
   .hk-antet-alt p:last-child { font-weight: 700; color: var(--antet-vurgu); }
   /* the client report: a serif letter, quiet gold rules, figures set apart */
@@ -49,13 +49,18 @@
   .hk-r-kunye dt { font-size: 8pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--antet-vurgu); padding-top: 1.5pt; }
   .hk-r-kunye dd { margin: 0; }
   .hk-r-metin { text-align: justify; hyphens: auto; }
-  .hk-r-one { display: flex; flex-direction: column; gap: 2pt; margin: 2pt 0 4pt; padding: 5pt 9pt; border-left: 2.5pt solid var(--antet-cizgi); background: var(--antet-zemin); break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* the box's text starts on the same left edge as every section: its tint reaches 9pt into the margin, not into the text */
+  .hk-r-one { display: flex; flex-direction: column; gap: 2pt; margin: 2pt 0 4pt -9pt; padding: 5pt 9pt 5pt 6.5pt; border-left: 2.5pt solid var(--antet-cizgi); background: var(--antet-zemin); break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .hk-r-one span { font-size: 8pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--antet-vurgu); }
+  .hk-r-one em { font-style: normal; font-size: 9pt; color: var(--antet-yazi); }
   .hk-yazdir.hk-rapor h2 { font-size: 10pt; letter-spacing: 0.08em; text-transform: uppercase; margin: 9pt 0 4pt; padding-bottom: 2pt; border-bottom: 0.5pt solid var(--antet-cizgi); }
   .hk-rapor h2 span { color: var(--antet-vurgu); margin-right: 4pt; }
-  .hk-r-liste { margin: 0 0 6pt; padding-left: 14pt; }
+  /* a list is paragraphs on the section's own left edge: no bullet indent that moves its text away from the other sections */
+  .hk-r-liste { margin: 0 0 6pt; padding: 0; list-style: none; }
   .hk-r-liste li { margin-bottom: 3pt; break-inside: avoid; }
   .hk-r-kapanis { margin-top: 8pt; break-inside: avoid; }
+  /* the last paragraph, "Saygılarımızla", the signature and the footer note: one block that is never cut between two pages and never leaves the note (or the letterhead's foot) alone on a page */
+  .hk-r-son { break-inside: avoid; }
   .hk-rapor .hk-imza { margin-top: 8pt; }
   .hk-rapor .hk-gizlilik { margin: 10pt 0 6pt; }
   .hk-antet-tarih { text-align: right; }

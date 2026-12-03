@@ -1,7 +1,7 @@
 import { EYLEM_IKONU } from "../../ikonHaritasi";
 import { DurusmaHazirligi } from "./DurusmaHazirligi";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
+import { birlesmisDosyaBul, dosyaBul, dosyaGecmisi, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
 import { SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
 import { dosyaEmsalMetni } from "../../../alan/belge/sorgular";
@@ -22,7 +22,8 @@ import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { sahteIctihatKur } from "../belge/sahteIctihat";
 import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
 import { YeniBelge } from "../belge/YeniBelge";
-import { useKomut, useOturum, useYonetici } from "../../kancalar";
+import { useKomut, useOturum, useSorgu, useYonetici } from "../../kancalar";
+import { ofisFotografi } from "../../../oturum/ortak";
 import { bilgiBolumleri } from "./bilgiBolumleri";
 import { KayitSatiri } from "./KayitSatiri";
 import { AsamaYeri, DosyaBasligi, type DosyaBasligiGirdi } from "./DosyaBasligi";
@@ -67,6 +68,7 @@ function hucre(satir: Record<string, string>, alan: string): string {
 
 export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara | null; simdi: Date }) {
   const bulunan = dosyaBul(okuma, no);
+  const foto = useSorgu(ofisFotografi);
   const [sekme, setSekmeIc] = useState<Sekme>(() => (sekmeOku(location.hash, DOSYA_SEKMELERI) as Sekme | null) ?? "ozet");
   // the open tab is part of the address (`#dosyalar?k=D-0001&s=is`)
   const setSekme = (s: Sekme) => {
@@ -281,7 +283,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         const { burolar, ekip } = buroEkipGorunumu(o.magaza);
         const b = burolar.find((x) => x.kod === hucre(satir, "buro")) ?? burolar.find((x) => x.ana);
         const bakiye = muvNo ? (muvekkilMalisi(o.magaza, muvNo, gun)?.masraf?.bakiye ?? 0) : 0;
-        const t = raporTaslagi({ tur, satir, durusmalar: tumDurusmalar, sureler: sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, masrafAcigi: bakiye < 0 ? kurusMetni(-bakiye) : "", gun });
+        const t = raporTaslagi({ tur, satir, durusmalar: tumDurusmalar, sureler: sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, masrafAcigi: bakiye < 0 ? kurusMetni(-bakiye) : "", gun, gecmis: dosyaGecmisi(foto, kayit) });
         const sorumlu = hucre(satir, "sorumlu");
         const kisi = ekip.find((x) => x.kisa === sorumlu)?.ad ?? "";
         const avukatAdi = (ad: string) => `Av. ${ad.replace(/^Av\.?\s*/i, "")}`;

@@ -20,7 +20,38 @@ describe("the stage cell holds office notes: they never reach the client (found 
   const t = (asama: string) => raporTaslagi({ tur: "dava", satir: { durum: "Karara çıktı", asama }, durusmalar: [], sureler: [], masrafAcigi: "", gun: "2026-11-28" }).bolumler[0]?.metin;
   it("writes only a known stage name, never the note, and one full stop", () => {
     expect(t("KARŞI TARAF İSTİNAF DİLEKÇESİ SUNDU.")).not.toMatch(/KARŞI TARAF|SUNDU|\.\./);
-    expect(t("müvekkil ödeme yapmadı, aranacak")).toBe("Dosyanın durumu: Karara çıktı. Aşama: Karar.");
+    expect(t("müvekkil ödeme yapmadı, aranacak")).toBe("Dosyanın durumu: Karara çıktı. Dosyanız şu anda Karar aşamasındadır.");
   });
 });
 
+
+describe("2.22: the report states the file's real stage and its real past events", () => {
+  const taban = { tur: "dava" as const, durusmalar: [], sureler: [], masrafAcigi: "", gun: "2026-12-03" };
+  const bol = (r: ReturnType<typeof raporTaslagi>, id: string) => r.bolumler.find((b) => b.id === id)?.metin ?? "";
+  it("section 1 says the stage in a sentence (a held hearing moves an unnamed open file from Dilekçeler to Tahkikat)", () => {
+    expect(bol(raporTaslagi({ ...taban, satir: { durum: "Derdest", asama: "" } }), "durum")).toBe("Dosyanın durumu: Derdest. Dosyanız şu anda Dilekçeler aşamasındadır.");
+    expect(bol(raporTaslagi({ ...taban, satir: { durum: "Derdest", asama: "" }, durusmalar: [{ tarih: "10.11.2026" }] }), "durum")).toBe("Dosyanın durumu: Derdest. Dosyanız şu anda Tahkikat aşamasındadır.");
+    expect(bol(raporTaslagi({ ...taban, satir: { durum: "Karara çıktı", asama: "" } }), "durum")).toBe("Dosyanın durumu: Karara çıktı. Dosyanız şu anda Karar aşamasındadır.");
+  });
+  it("section 2 lists held hearings, served notices and filings that were sent, oldest first; drafts, tasks, notes and payments are never in it", () => {
+    const r = raporTaslagi({
+      ...taban,
+      satir: { durum: "Derdest" },
+      durusmalar: [{ tarih: "20.11.2026", sonuc: "Tanık dinlendi." }],
+      gecmis: [
+        { tarih: "2026-12-01", tur: "belge", baslik: "Cevap dilekçesi", ayrinti: "Dilekçe · UYAP", durum: "Gönderildi" },
+        { tarih: "2026-11-30", tur: "belge", baslik: "Cevaba cevap taslağı", ayrinti: "Dilekçe", durum: "Taslak" },
+        { tarih: "2026-11-25", tur: "teblig", baslik: "Tebliğ: Dava dilekçesi", ayrinti: "UYAP" },
+        { tarih: "2026-12-02", tur: "gorev", baslik: "Bilirkişi ücretini yatır" },
+        { tarih: "2026-12-02", tur: "not", baslik: "iç not" },
+        { tarih: "2026-12-02", tur: "odeme", baslik: "Harç" },
+        { tarih: "2026-12-20", tur: "belge", baslik: "Gelecek dilekçe", ayrinti: "Dilekçe", durum: "Gönderildi" },
+      ],
+    });
+    expect(bol(r, "yapilan").split("\n")).toEqual([
+      "20.11.2026 tarihli duruşma yapıldı. Tanık dinlendi.",
+      "25.11.2026 tarihli tebligat: Dava dilekçesi.",
+      "01.12.2026 tarihinde Cevap dilekçesi UYAP yoluyla sunuldu.",
+    ]);
+  });
+});

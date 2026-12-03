@@ -2179,6 +2179,34 @@ async function ekranOzetYerlesim(sayfa, hatalar) {
   }
 }
 
+/** The printed client report: every section's text starts on one left edge; the next-date box holds the date and the step and section 3 does not repeat them. */
+async function ekranRaporSol(sayfa, hatalar) {
+  await sayfa.setViewportSize({ width: 1280, height: 900 });
+  await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+  await sayfa.getByRole("button", { name: "Müvekkil raporu" }).click();
+  await sayfa.getByRole("dialog", { name: "Müvekkil raporu" }).getByRole("button", { name: "Yazdır / PDF" }).click();
+  await sayfa.locator(".hk-rapor").waitFor({ state: "attached" });
+  await sayfa.emulateMedia({ media: "print" });
+  const o = await sayfa.evaluate(() => {
+    const sol = (e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().left * 10) / 10; };
+    const kok = document.querySelector(".hk-rapor");
+    const ad = (e) => e.closest("section, dl, .hk-r-one, .hk-r-son, p")?.className || e.tagName.toLowerCase();
+    const kenarlar = [...kok.querySelectorAll(".hk-r-bolum h2, .hk-r-bolum p, .hk-r-bolum li, .hk-r-one strong, .hk-r-kunye dt, .hk-r-metin")].filter((e) => e.getClientRects().length).map((e) => ({ ad: `${e.tagName.toLowerCase()}.${ad(e)}`, sol: sol(e) }));
+    const kutu = kok.querySelector(".hk-r-one");
+    const tarih = kutu?.querySelector("strong")?.textContent ?? "";
+    const tekrar = tarih ? [...kok.querySelectorAll(".hk-r-bolum")].filter((b) => b.textContent.includes(tarih)).length : 0;
+    return { kenarlar, kutu: !!kutu, tarih, tekrar, son: !!kok.querySelector(".hk-r-son"), bolumler: kok.querySelectorAll(".hk-r-bolum").length };
+  });
+  await sayfa.emulateMedia({ media: "screen" });
+  await sayfa.mouse.click(5, 5);
+  const ilk = o.kenarlar[0]?.sol ?? 0;
+  const kayan = o.kenarlar.filter((k) => Math.abs(k.sol - ilk) > 1);
+  if (kayan.length) hatalar.push(`Müvekkil raporu: bölümler tek sol kenarda değil (${ilk}px'e karşı ${kayan.slice(0, 3).map((k) => `${k.ad} ${k.sol}`).join(", ")})`);
+  if (!o.kutu) hatalar.push("Müvekkil raporu: 'Sıradaki önemli tarih' kutusu yok");
+  if (o.kutu && o.tekrar > 0) hatalar.push(`Müvekkil raporu: kutudaki tarih (${o.tarih}) bölümlerde yeniden yazılmış`);
+  if (!o.son) hatalar.push("Müvekkil raporu: kapanış bloğu (son paragraf, imza, not) tek parça değil");
+}
+
 YOLCULUKLAR.push({
   ad: "2.22-ekran: Mali, dosya Özeti, müvekkil raporu, Bugün ve satır hizası (1440, 1280, 1000, 390)",
   async calis(tarayici, adres) {
@@ -2188,6 +2216,7 @@ YOLCULUKLAR.push({
       await baglanVeKisi(sayfa);
       await ekranOzetYerlesim(sayfa, hatalar);
       await ekranOzetTasmaz(sayfa, hatalar);
+      await ekranRaporSol(sayfa, hatalar);
       if (hatalar.length) {
         console.error(`2.22-ekran: ${hatalar.length} bulgu\n${hatalar.join("\n")}`);
         bekle(false, `2.22-ekran: ${hatalar.length} bulgu (ilki: ${hatalar[0]})`);
