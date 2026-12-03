@@ -231,6 +231,8 @@ export interface SermayeGiderGirdi {
   artirim: Kurus;
   damga: number;
   rekabet: number;
+  /** The Rekabet rate was read from Resmî tablolar (not typed): the office table is trusted, so the typing-slip ceiling is not applied. */
+  rekabetTablodan?: boolean;
   sicil: Kurus;
   ilan: Kurus;
   diger: Kurus;
@@ -242,7 +244,7 @@ const REKABET_UST = 100;
 export function sermayeArtirimiGiderleri(g: SermayeGiderGirdi): Hesap {
   if (g.artirim <= 0) return red("Artırılan sermaye sıfırdan büyük olmalıdır.");
   // Rekabet Kurumu payı is "onbinde dört" = %0,04 (Tebliğ 2017/4 m.5/1). Typing binde 4 (0,4) would give ten times too much.
-  if (g.rekabet > REKABET_UST) return red("Rekabet Kurumu payı onbinde 4'tür, yani yüzde 0,04. Alana 0,04 yazın; 0,4 (binde 4) yazılırsa pay 10 kat fazla çıkar.");
+  if (g.rekabet > REKABET_UST && g.rekabetTablodan !== true) return red("Rekabet Kurumu payı onbinde 4'tür, yani yüzde 0,04. Alana 0,04 yazın; 0,4 (binde 4) yazılırsa pay 10 kat fazla çıkar.");
   const damga = yuzdeAl(g.artirim, g.damga) ?? (0 as Kurus);
   const rekabet = yuzdeAl(g.artirim, g.rekabet) ?? (0 as Kurus);
   const toplam = (damga + rekabet + g.sicil + g.ilan + g.diger) as Kurus;
@@ -255,7 +257,7 @@ export function sermayeArtirimiGiderleri(g: SermayeGiderGirdi): Hesap {
       { ne: `Toplam ${tlMetni(toplam)}` },
     ],
     dayanak: ["6102 sayılı TTK m.456 vd. (sermaye artırımı); 488 sayılı Damga Vergisi Kanunu; 4054 sayılı Kanun", "Sermaye artırımı giderleri tablosu"],
-    uyarilar: ["Oranlar ve maktu tutarlar yıllık değişir; tablodaki değerlerin işlem yılına ait olduğunu denetleyin.", "Pay ihraç primi, esas sözleşme tadili için noter ve danışmanlık ücretleri kalemlere göre ayrıca girilebilir."],
+    uyarilar: [...(g.rekabet > REKABET_UST ? [`Tablodaki Rekabet Kurumu payı oranı ${yuzdeMetni(g.rekabet)}; bu oran onbinde 4'ün (%0,04) çok üstünde. Resmî tablolar'da oranı kontrol edin.`] : []), "Oranlar ve maktu tutarlar yıllık değişir; tablodaki değerlerin işlem yılına ait olduğunu denetleyin.", "Pay ihraç primi, esas sözleşme tadili için noter ve danışmanlık ücretleri kalemlere göre ayrıca girilebilir."],
     deger: { damga, rekabet, toplam },
   });
 }
@@ -270,9 +272,10 @@ export const sermayeGiderTanim: HesapTanim = {
   ne: "Artırılan sermaye üzerinden damga vergisi, Rekabet payı, harç ve ilan giderleri.",
   alanlar: [
     PARA("artirim", "Artırılan sermaye"),
+    TARIH("islemGunu", "İşlem günü", { istege: true, not: "Boşsa bugünün tarifesi; işlemin yapıldığı günü yazarsanız o günün tarifesi okunur" }),
     { ad: "damgaIstisna", etiket: "Damga vergisi istisnası uygulanıyor", tur: "evet", varsayilan: "hayir", not: "Açıksa damga vergisi 0 alınır; kapalıysa tablodaki oran uygulanır. İstisnanın uygulanıp uygulanmadığına avukat karar verir" },
     { ad: "damga", etiket: "Damga vergisi oranı (%)", tur: "yuzde", not: "Yüzde yazılır: binde 9,48 → 0,948", tablo: { ad: SG, baslik: SGB, deger: "Damga vergisi oranı" } },
-    { ad: "rekabet", etiket: "Rekabet Kurumu payı oranı (%)", tur: "yuzde", not: "ONBİNDE 4 = yüzde 0,04. Alana 0,04 yazın (binde 4 değil)", tablo: { ad: SG, baslik: SGB, deger: "Rekabet Kurumu payı oranı" } },
+    { ad: "rekabet", kaynakIsareti: true, etiket: "Rekabet Kurumu payı oranı (%)", tur: "yuzde", not: "ONBİNDE 4 = yüzde 0,04. Alana 0,04 yazın (binde 4 değil)", tablo: { ad: SG, baslik: SGB, deger: "Rekabet Kurumu payı oranı" } },
     TABLO_PARA("sicil", "Ticaret sicili harcı", SG, SGB, "Ticaret sicili harcı"),
     TABLO_PARA("ilan", "Tescil ve ilan gideri", SG, SGB, "Tescil ve ilan gideri"),
     TABLO_PARA("diger", "Noter ve diğer giderler", SG, SGB, "Noter ve diğer giderler"),
@@ -283,7 +286,7 @@ export const sermayeGiderTanim: HesapTanim = {
     const d = o.d;
     // the lawyer's switch decides: on = no stamp duty, off = the rate of the table (or the one typed)
     const istisna = d.evet("damgaIstisna");
-    const sonuc = sermayeArtirimiGiderleri({ artirim: d.para("artirim"), damga: istisna ? 0 : d.sayi("damga"), rekabet: d.sayi("rekabet"), sicil: d.para("sicil"), ilan: d.para("ilan"), diger: d.para("diger") });
+    const sonuc = sermayeArtirimiGiderleri({ artirim: d.para("artirim"), damga: istisna ? 0 : d.sayi("damga"), rekabet: d.sayi("rekabet"), rekabetTablodan: d.metin("rekabetKaynak") === "tablo", sicil: d.para("sicil"), ilan: d.para("ilan"), diger: d.para("diger") });
     if (!sonuc.ok) return sonuc;
     const not = istisna ? "Damga vergisi istisnası uygulanıyor işaretlendi: damga vergisi 0 alındı." : d.sayi("damga") > 0 ? "Damga vergisi istisnası uygulanmadı; tablodaki oran uygulandı. Sermaye artırımı kâğıtlarında istisna varsa “Damga vergisi istisnası uygulanıyor” anahtarını açın." : "";
     return not ? { ...sonuc, uyarilar: [not, ...sonuc.uyarilar] } : sonuc;

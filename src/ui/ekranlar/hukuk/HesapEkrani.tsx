@@ -3,7 +3,7 @@ import { hesapTanimi, type HesapTanimi } from "../../../alan/hesap/sorguKatalog"
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { hesapModulu } from "../../../servis/hesapModul";
-import { giydirilmisAlani, hesapNotu, hesapOkumaciHazirla, hesapSonucu, type HesapSonucu } from "../../../servis/hesapSonuc";
+import { giydirilmisAlani, hesapBasligi, hesapNotu, hesapOkumaciHazirla, hesapSonucu, type HesapSonucu } from "../../../servis/hesapSonuc";
 import { BasHarfler, FormKarti, FormSatiri, Kutucuk, tintOf, useToast } from "../../ds";
 import type { IkonAd } from "../../app/Ikon";
 import { HesapCetveli, type CetvelEylemi } from "../../ds/HesapCetveli";
@@ -23,7 +23,8 @@ import { SenaryoMenusu } from "./SenaryoMenusu";
 import { TabloYanEditor } from "./TabloYanEditor";
 import { hesapTuru } from "./hesapDonemiUi";
 
-type Girdi = { ui: Record<string, string>; listeler: Record<string, string[][]> };
+/** One scenario: what was typed, the list rows, and where each value came from (a file cell): the sources belong to the scenario. */
+type Girdi = { ui: Record<string, string>; listeler: Record<string, string[][]>; kaynaklar: Record<string, string> };
 const ALAN_IKONU: Record<string, IkonAd> = { "Usul ve genel": "file", "İcra ve iflas": "coins", "İş hukuku": "scale", Ceza: "ceza", "Aile ve miras": "users", "Kira ve taşınmaz": "building", Tazminat: "hesap", Ticaret: "table", "Vergi ve idare": "receipt" };
 const BORDRO = new Set(["bruttennete", "nettenbrute"]);
 
@@ -67,10 +68,9 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const gun = bugunIsoYap(simdi);
   const [aktar] = useState(() => hesapAktarOku(h.id));
   useMemo(() => { if (aktar) hesapAktarSil(); }, [aktar]);
-  const [A, setA] = useState<Girdi>(() => ({ ui: Object.fromEntries(Object.entries(aktar?.girdi ?? dosyadan.alanlar).map(([k, v]) => [k, v === "1" && h.alanlar.find((x) => x.ad === k)?.tur === "evet" ? "evet" : v])), listeler: { ...(aktar?.listeler ?? {}) } }));
+  const [A, setA] = useState<Girdi>(() => ({ ui: Object.fromEntries(Object.entries(aktar?.girdi ?? dosyadan.alanlar).map(([k, v]) => [k, v === "1" && h.alanlar.find((x) => x.ad === k)?.tur === "evet" ? "evet" : v])), listeler: structuredClone(aktar?.listeler ?? {}), kaynaklar: aktar ? {} : { ...dosyadan.kaynaklar } }));
   const [B, setB] = useState<Girdi | null>(null);
   const [etkin, setEtkin] = useState<"A" | "B">("A");
-  const [kaynaklar, setKaynaklar] = useState<Record<string, string>>(() => (aktar ? {} : dosyadan.kaynaklar));
   const [dokunuldu, setDokunuldu] = useState(() => aktar !== null || Object.keys(dosyadan.alanlar).length > 0);
   const [eylemHedefi, setEylemHedefi] = useState<HTMLElement | null>(null);
   const [kayitAcik, setKayitAcik] = useState(false);
@@ -81,6 +81,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const kuralNotu = useKuralNotu(h.grup);
   const listeler = useMemo(() => listeTanimlari(h.id), [h.id]);
   const aktif = etkin === "B" && B ? B : A;
+  const kaynaklar = aktif.kaynaklar;
   const setAktif = (f: (g: Girdi) => Girdi) => (etkin === "B" && B ? setB(f(B)) : setA(f(A)));
 
   const a = hesapla(h, A, o.magaza, gun);
@@ -89,14 +90,14 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const sonuc = goster.sonuc;
 
   function yaz(ad: string, v: string) {
-    setKaynaklar((k) => Object.fromEntries(Object.entries(k).filter(([x]) => x !== ad)));
     setDokunuldu(true);
-    setAktif((g) => ({ ...g, ui: { ...g.ui, [ad]: v } }));
+    setAktif((g) => ({ ...g, ui: { ...g.ui, [ad]: v }, kaynaklar: Object.fromEntries(Object.entries(g.kaynaklar).filter(([x]) => x !== ad)) }));
   }
   const uygula = (ad: string, v: string, kaynak: string) => {
     const alan = h.alanlar.find((x) => x.ad === ad);
-    yaz(ad, alan?.tur === "evet" && v === "1" ? "evet" : v);
-    setKaynaklar((k) => ({ ...k, [ad]: kaynak }));
+    const yeni = alan?.tur === "evet" && v === "1" ? "evet" : v;
+    setDokunuldu(true);
+    setAktif((g) => ({ ...g, ui: { ...g.ui, [ad]: yeni }, kaynaklar: { ...Object.fromEntries(Object.entries(g.kaynaklar).filter(([x]) => x !== ad)), [ad]: kaynak } }));
   };
 
   const girdiler = goster.gorunen.flatMap((x) => {
@@ -104,14 +105,20 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
     return v && x.tur !== "liste" ? [{ ad: x.etiket, deger: x.tur === "evet" ? (v === "evet" ? "Evet" : "Hayır") : secimEtiketi(x, v) }] : [];
   });
   const kaynakMetni = goster.gorunen.flatMap((x) => (kaynaklar[x.ad] ? [`Kaynak · ${kaynaklar[x.ad]}`] : []));
-  function metinYap(s: HesapSonucu): string {
+  /** The note of the open scenario: the typed fields, the list rows and (payroll) the year it was calculated for. */
+  function notYap(s: HesapSonucu, blok: boolean) {
     const noteGirdi = Object.fromEntries(goster.gorunen.flatMap((x) => { const v = (aktif.ui[x.ad] ?? baslangicDegeri(x)).trim(); return v ? [[x.ad, v]] : []; }));
-    const not = hesapNotu(h, noteGirdi, s);
+    return hesapNotu(h, noteGirdi, s, { listeler: aktif.listeler, ...(BORDRO.has(h.id) ? { bordroYili: goster.alanlar.bordroYili ?? gun.slice(0, 4) } : {}) }, blok);
+  }
+  /** `blok`: the saved note also carries the machine line; the paragraph a lawyer copies does not. */
+  function metinYap(s: HesapSonucu, blok = false): string {
+    const not = notYap(s, blok);
     const tablolar = [...new Map(s.okumalar.map((r) => [r.tablo, r])).values()].map((r) => `Resmî tablo · ${tabloBasligi(r.tablo)}: ${donemMetni(r)}${r.bas.startsWith("0001") ? "" : " dönemi"}`);
     return [not.metin, ...tablolar, ...kaynakMetni, ...(kuralNotu ? [kuralNotu] : [])].join("\n");
   }
   const yazabilir = o.magaza !== null && o.profil !== null;
   const metin = sonuc.ok ? metinYap(sonuc) : "";
+  const kayitMetni = sonuc.ok ? metinYap(sonuc, true) : "";
 
   async function kopyala() {
     try {
@@ -159,7 +166,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
       {...(b && a.sonuc.ok && b.sonuc.ok ? { karsi: { ad: etkin === "A" ? "B" : "A", sonuc: etkin === "A" ? b.sonuc : a.sonuc } } : {})}
       eylemler={eylemler}
       eylemHedefi={eylemHedefi}
-      yazdir={{ baslik: `${h.ad} hesabı`, girdiler, simdi }}
+      yazdir={{ baslik: hesapBasligi(h.ad), girdiler, simdi }}
     />
   );
 
@@ -190,7 +197,11 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
           <button type="button" className="btn ghost sm" onClick={() => { setEtkin("A"); setB(null); }}>Tek hesaba dön</button>
         </div>
       ) : null}
-      {aktar?.eskiSonuc ? <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Aşağıdaki sonuç bugünkü tablolarla hesaplandı; kayıt değişmedi.</p> : null}
+      {aktar?.eskiSonuc ? (
+        aktar.eksik ? (
+          <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Bu kayıtta liste girişleri (tahsilat, ödeme gibi) saklanmamış; aşağıdaki sonuç bu girişler olmadan hesaplandı, kayıtla karşılaştırmayın. Girişleri yeniden yazın.</p>
+        ) : <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Aşağıdaki sonuç bugünkü tablolarla hesaplandı; kayıt değişmedi.</p>
+      ) : null}
       <HesapBaglamiSeridi
         baglam={dosyadan}
         alanlar={h.alanlar}
@@ -245,6 +256,12 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
               <span className="muted"> · {sonuc.oneriler[0]?.aciklama.split(". ")[0]}</span>
             </p>
           ) : null}
+          {!sonuc.ok && sonuc.parcalar?.length ? (
+            // the headline part failed: the other parts stay as plain lines, with no figure to copy, print or save
+            <div className="hk-parcalar">
+              {sonuc.parcalar.map((p) => (p.durum === "ok" && p.sonuc ? <p key={p.id} className="small">{p.ad} · {p.sonuc.buyuk}</p> : p.durum === "red" ? <p key={p.id} className="small muted">{p.ad}: {p.neden}</p> : null))}
+            </div>
+          ) : null}
           {sonuc.ok && sonuc.parcalar?.length ? (
             <div className="hk-parcalar">
               {sonuc.parcalar.map((p) => p.durum === "ok" && p.sonuc ? (
@@ -275,9 +292,8 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
           bugun={gun}
           onKapat={() => setKayitAcik(false)}
           kaydet={async (dosya) => {
-            const noteGirdi = Object.fromEntries(goster.gorunen.flatMap((x) => { const v = (aktif.ui[x.ad] ?? baslangicDegeri(x)).trim(); return v ? [[x.ad, v]] : []; }));
-            const not = hesapNotu(h, noteGirdi, sonuc);
-            const y = await komut.calistir("notEkle", { dosya, metin, tur: not.tur || hesapTuru(not.okumalar) });
+            const not = notYap(sonuc, true);
+            const y = await komut.calistir("notEkle", { dosya, metin: kayitMetni, tur: not.tur || hesapTuru(not.okumalar) });
             const tamam = alindi(y);
             if (tamam) bildir({ metin: kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`, tur: kaydedildi(y) ? "tamam" : "bilgi" });
             return tamam;

@@ -133,7 +133,19 @@ describe("Hukuk › Hesapla", () => {
   });
 
   it("opens the official expert tariff and uses the appointment date", async () => {
-    ac(sahteOturum());
+    // R-17 (2.22): the amounts come from the office's own table rows (no built-in figure); the made-up office enters its 2026 rows
+    const t = sahteOturum();
+    const satir = t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR").length + 1;
+    const rows = [
+      { a: "Ağır ceza mahkemeleri | 2026-01-01 – 2026-12-31 | RG 26.12.2025 / 33119", b: 410_000 },
+      { a: "Özel hukuk tüzel kişisi | 2026-01-01 – 2026-12-31 | RG 26.12.2025 / 33119", b: 590_000 },
+    ];
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satir, 1, "resmiTablo.bilirkisi");
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satir, 2, JSON.stringify({ v: 1, satirlar: rows, elle: { kim: "AY", z: "2026-11-01" }, gecmis: [] }));
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
     fireEvent.change(screen.getByLabelText("Görevlendirme tarihi"), { target: { value: "2026-01-01" } });
@@ -142,7 +154,7 @@ describe("Hukuk › Hesapla", () => {
     fireEvent.change(screen.getByLabelText("Bilirkişi türü"), { target: { value: "tuzel" } });
     expect((await screen.findAllByText("5.900,00 TL")).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText("Görevlendirme tarihi"), { target: { value: "2027-01-01" } });
-    expect(await screen.findByText(/geçerli tarife kaydı bulunamadı/)).toBeTruthy();
+    expect(await screen.findByText(/bilirkişi tarifesi girilmedi/)).toBeTruthy();
     expect(screen.queryByText("5.900,00 TL")).toBeNull();
   });
 

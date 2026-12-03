@@ -67,7 +67,21 @@ export function genelHam(tanim: HesapTanim, girdi: Readonly<Record<string, strin
     return tablodan(a, donemi) ?? a.varsayilan ?? (a.tur === "evet" ? "hayir" : "");
   }
   const ham: Record<string, string> = {};
-  for (const a of tanim.alanlar) ham[a.ad] = deger(a);
+  for (const a of tanim.alanlar) {
+    ham[a.ad] = deger(a);
+    if (a.kaynakIsareti) ham[`${a.ad}Kaynak`] = Object.prototype.hasOwnProperty.call(girdi, a.ad) ? "yazilan" : "tablo";
+  }
+  if (bordro && !Object.prototype.hasOwnProperty.call(girdi, "tavan") && /^\d{4}$/.test(yil)) {
+    // the SGK ceiling of each month (R-4): a July ceiling is read for the months it holds; handed over only when it changes inside the year
+    const ilk = Math.min(12, Math.max(1, Math.trunc(Number(girdi.ilkAy ?? "1")) || 1));
+    const tavanlar: number[] = [];
+    for (let m = 1; m <= 12; m++) {
+      const t = okuma.oku("sgk-parametreleri", `${yil}-${String(m).padStart(2, "0")}-01`, "SGK aylık prim tavanı");
+      if (!t || t.sonrasi) break;
+      tavanlar.push(t.deger);
+    }
+    if (tavanlar.length === 12 && new Set(tavanlar.slice(ilk - 1)).size > 1) ham.tavanAylik = tavanlar.join(";");
+  }
   const ayKurus = aylikMetin?.map((v) => kurusOku(v)).flatMap((k) => (k.ok ? [k.deger] : []));
   return { ham, aylikAsgari: ayKurus, bordroYok: tarihli && (!ayKurus || ayKurus.length !== 12) };
 }

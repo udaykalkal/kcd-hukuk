@@ -68,6 +68,8 @@ export interface HesapReddi {
   eksikTablo?: string | true;
   /** The form field the message is about (shown at that field). */
   alan?: string;
+  /** A package whose headline part failed (R-6): the other parts are still shown as lines, with no headline, copy, print or save. */
+  parcalar?: PaketParcasi[];
 }
 
 /** The note every result, paragraph, print and saved note carries for a temporary figure (20-K-09). */

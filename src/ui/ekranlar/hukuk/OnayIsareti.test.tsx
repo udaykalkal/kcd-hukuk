@@ -32,7 +32,7 @@ describe("20-UB-02: the approval mark counts only an approval that still holds",
     ac(t, <><OnayIsareti id="kidem" /><OnayIsareti id="fazlamesai" /></>);
     expect(screen.getAllByText("Ofis onayı bekliyor")).toHaveLength(1); // kidem waits again
     expect(screen.getByText("Ofis onayladı · 20.11.2026")).toBeTruthy(); // fazlamesai did not change
-    expect(screen.getByText("Ofis onayı bekliyor").getAttribute("title") ?? screen.getByText("Ofis onayı bekliyor").closest("[title]")?.getAttribute("title")).toMatch(/^2\.20'de hesap değişti: /); // the reason is the core's own words
+    expect(screen.getByText("Ofis onayı bekliyor").getAttribute("title") ?? screen.getByText("Ofis onayı bekliyor").closest("[title]")?.getAttribute("title")).toMatch(/^2\.\d\d'de hesap değişti: /); // the reason is the core's own words
   });
 
   it("in a list only the waiting ones are marked; an approved one carries no label", async () => {

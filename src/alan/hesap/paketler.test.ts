@@ -164,11 +164,12 @@ describe("20-K-08 icra-paketi: every line equals the standalone calculator to th
     expect(ne).toContain("tahsil harcı");
   });
 
-  it("a refused part refuses only itself: no takip day, the vekâlet line stays", () => {
-    const s = calis("icra-paketi", { alanlar: { ana: "250.000,00", tur: "yasal", evre: "once" } });
-    expect(parca(s, "icra-dosya")?.durum).toBe("red");
-    expect(parca(s, "icra-vekalet")?.durum).toBe("ok");
-    expect(s.buyukTutar).toBeUndefined();
+  it("R-6 (2.22): the cover is the headline part: with no takip day the package is refused, and the vekâlet line stays as a line only", () => {
+    const s = hesapSonucu("icra-paketi", { alanlar: { ana: "250.000,00", tur: "yasal", evre: "once" } }, tabloOkumaci(sahteTabloDeposu(), "2026-11-23"), "2026-11-23");
+    expect(s.ok).toBe(false);
+    if (s.ok) return;
+    expect(s.parcalar?.find((p) => p.id === "icra-dosya")?.durum).toBe("red");
+    expect(s.parcalar?.find((p) => p.id === "icra-vekalet")?.durum).toBe("ok");
   });
 });
 

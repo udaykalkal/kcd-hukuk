@@ -10,14 +10,14 @@
     "cikis": "2026-03-20",
     "aylik": "100.000,00",
     "sozlesmeHafta": "",
-    "damga": "1,239",
+    "damga": "0,759",
     "gv": ""
   },
   "sonuc": {
     "ok": true,
     "sonuc": {
       "baslik": "İhbar tazminatı",
-      "buyuk": "184.353,87 TL",
+      "buyuk": "185.249,87 TL",
       "alt": "Brüt 186.666,67 TL · 8 haftalık ihbar süresi",
       "kalemler": [
         {
@@ -26,11 +26,11 @@
         },
         {
           "ad": "Damga vergisi",
-          "deger": "2.312,80 TL"
+          "deger": "1.416,80 TL"
         },
         {
           "ad": "Net ihbar tazminatı",
-          "deger": "184.353,87 TL"
+          "deger": "185.249,87 TL"
         }
       ]
     },
@@ -56,7 +56,7 @@
         "kural": "4857 m.17"
       },
       {
-        "ne": "Damga vergisi %1,239: 2.312,80 TL",
+        "ne": "Damga vergisi %0,759: 1.416,80 TL",
         "kural": "488 sayılı Kanun"
       }
     ],
@@ -72,9 +72,9 @@
       "hafta": 8,
       "gun": 56,
       "brut": 18666667,
-      "damga": 231280,
+      "damga": 141680,
       "gv": 0,
-      "net": 18435387
+      "net": 18524987
     }
   }
 }

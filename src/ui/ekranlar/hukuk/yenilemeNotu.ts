@@ -57,7 +57,11 @@ export function yenilemeNotu(t: TabloGorunumu, bugunIso: string): string {
   const yil = bugunIso.slice(0, 4);
   const gun = bugunIso.slice(5, 10);
   // a dated or yearly row (2.20 key) that reaches into this year is this year's entry, whatever day it was typed
-  if (!sonbahar && bitisGunu(t) >= `${yil}-01-01`) return "";
+  const bitisi = sonbahar ? "" : bitisGunu(t);
+  if (bitisi >= `${yil}-01-01`) {
+    // a half-yearly table whose newest period ends before 1 July has no July value: the reminder shows from 15 July (R-12)
+    return yariyillik && gun >= "07-15" && bitisi < `${yil}-07-01` ? `Temmuz ${yil} değeri henüz girilmedi` : "";
+  }
   if (gun >= "01-15" && son < `${yil}-01-01`) return `${yil} tarifesi henüz girilmedi`;
   if (yariyillik && gun >= "07-15" && son < `${yil}-07-01`) return `Temmuz ${yil} değeri henüz girilmedi`;
   return "";

@@ -28,8 +28,15 @@ describe("20-K-04: two years live in one table (the second golden set: next year
       return JSON.stringify(altinYeniOku(h.id)) !== JSON.stringify(altinOku(h.id));
     });
     // the calculators of the day-bound tariff tables must move (the rest read form-year tariffs, or no table)
-    for (const id of ["harc", "gider", "vekalet", "arabuluculuk-dilimli", "tanik", "damga", "tahsil-harci", "kidem", "iseiade", "tapuharci", "sermayegider", "kdv", "sigortalimiti", "vergigecikme", "veraset"]) {
+    for (const id of ["harc", "gider", "vekalet", "arabuluculuk-dilimli", "tanik", "damga", "tahsil-harci", "tapuharci", "sermayegider", "kdv", "sigortalimiti", "vergigecikme", "veraset"]) {
       expect(fark.find((x) => x.h.id === id)?.sonuc, id).toBe(true);
+    }
+    // 2.22 (R-4, D2): the wage-bound calculators read the stamp rate on the wage period's day (the exit day, or the typed wage day), not on the day pressed:
+    // the same input pressed in 2027 gives the 2026 figure, so the second golden set equals the first in what is printed as the result
+    for (const id of ["ihbar", "kotuniyet", "ayrimcilik", "sendikal", "iseiade"]) {
+      const a = altinOku(id) as { sonuc: unknown };
+      const b = altinYeniOku(id) as { sonuc: unknown };
+      expect(JSON.stringify(b.sonuc), id).toBe(JSON.stringify(a.sonuc));
     }
   });
 

@@ -12,6 +12,12 @@ export interface TabloOkuma {
   oranlar(tablo: string): readonly { a: string; b: number }[];
   /** The day the office marked the table current (ISO), or null. */
   tarih(tablo: string): string | null;
+  /** The value of `ad` on ONE named day (a collection's own day), or undefined when the table says nothing for that day (release 2.22, R-3). Absent on readers that know no days. */
+  gundeDeger?(tablo: string, ad: string, gun: string): number | undefined;
+  /** The day the tariff of `ad` in `tablo` is read on for this calculation (ISO): what `deger` uses. */
+  okunanGun?(tablo: string, ad: string): string;
+  /** The period(s) of a tariff table that this calculation actually read, in words ("01.01.2027 – 31.12.2027"), or undefined (an undated value, nothing read). */
+  okunanDonem?(tablo: string): string | undefined;
 }
 
 /** One line of the working: the words, and the rule (article, table row) it comes from. */
@@ -117,9 +123,11 @@ export interface Gereken {
  * Null when every value is there.
  */
 export function eksikTablo(okuma: TabloOkuma, gerekenler: readonly Gereken[], yil: string): string | null {
-  const eksik = gerekenler.filter((g) => g.adlar.some((a) => okuma.deger(g.tablo, a) === undefined));
+  const eksikAd = (g: Gereken): string | undefined => g.adlar.find((a) => okuma.deger(g.tablo, a) === undefined);
+  const eksik = gerekenler.filter((g) => eksikAd(g) !== undefined);
   if (eksik.length === 0) return null;
-  return eksik.map((g) => `${g.baslik} ${yil} girilmedi · yönetici girer`).join("; ");
+  // the year named is the year that was looked up (the day the tariff is read on), not the year of the button (R-19)
+  return eksik.map((g) => `${g.baslik} ${okuma.okunanGun?.(g.tablo, eksikAd(g) ?? "")?.slice(0, 4) || yil} girilmedi · yönetici girer`).join("; ");
 }
 
 export function eksikSonuc(okuma: TabloOkuma, gerekenler: readonly Gereken[], yil: string): HesapDonus | null {
@@ -130,7 +138,10 @@ export function eksikSonuc(okuma: TabloOkuma, gerekenler: readonly Gereken[], yi
 /** The "Dayanak" line of a table: its name and the day it was marked current. */
 export function dayanakSatiri(okuma: TabloOkuma, tablo: string, baslik: string): string {
   const t = okuma.tarih(tablo);
-  return t ? `${baslik} · güncel olarak işaretli ${trGun(t)}` : `${baslik} · güncel olarak işaretlenmedi`;
+  // the period that was read is named too (R-20): the review stamp alone says nothing about which year's tariff was used
+  const donem = okuma.okunanDonem?.(tablo);
+  const on = donem ? `${baslik} · ${donem} dönemi` : baslik;
+  return t ? `${on} · güncel olarak işaretli ${trGun(t)}` : `${on} · güncel olarak işaretlenmedi`;
 }
 
 // ----- tiered (nispi) fee scale: AAÜT and the arabuluculuk tariff both read their tiers like this -----

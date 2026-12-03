@@ -9,13 +9,13 @@
     "giris": "2023-03-15",
     "cikis": "2026-03-20",
     "aylik": "100.000,00",
-    "damga": "1,239"
+    "damga": "0,759"
   },
   "sonuc": {
     "ok": true,
     "sonuc": {
       "baslik": "Kötü niyet tazminatı",
-      "buyuk": "553.061,61 TL",
+      "buyuk": "555.749,61 TL",
       "alt": "Brüt 560.000,01 TL",
       "kalemler": [
         {
@@ -24,11 +24,11 @@
         },
         {
           "ad": "Damga vergisi",
-          "deger": "6.938,40 TL"
+          "deger": "4.250,40 TL"
         },
         {
           "ad": "Net",
-          "deger": "553.061,61 TL"
+          "deger": "555.749,61 TL"
         }
       ]
     },
@@ -42,7 +42,7 @@
         "kural": "4857 m.17/6"
       },
       {
-        "ne": "Damga vergisi %1,239: 6.938,40 TL; net 553.061,61 TL",
+        "ne": "Damga vergisi %0,759: 4.250,40 TL; net 555.749,61 TL",
         "kural": "488 sayılı Kanun"
       }
     ],
@@ -55,8 +55,8 @@
     ],
     "deger": {
       "brut": 56000001,
-      "damga": 693840,
-      "net": 55306161,
+      "damga": 425040,
+      "net": 55574961,
       "hafta": 8
     }
   }

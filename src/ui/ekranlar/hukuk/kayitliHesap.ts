@@ -9,8 +9,10 @@ export interface KayitliHesap {
   girdi: Record<string, string>;
   /** The saved result line ("Sonuç: …"), kept to stand beside the new one. */
   eskiSonuc: string;
-  /** The rows of the module forms' lists, when the opener has them (a note keeps none). */
+  /** The rows of the module forms' lists, as the note saved them (a note written before 2.22 has none). */
   listeler?: Record<string, string[][]>;
+  /** What the note could not keep (an old note of a calculator with lists): shown, never replayed as a clean calculation. */
+  eksik?: string;
 }
 
 /**

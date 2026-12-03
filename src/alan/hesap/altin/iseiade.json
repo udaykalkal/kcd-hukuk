@@ -3,7 +3,8 @@
   "girdi": {
     "aylik": "100.000,00",
     "bosta": "6",
-    "baslatilmadi": "evet"
+    "baslatilmadi": "evet",
+    "ucretGunu": "2026-03-20"
   },
   "ham": {
     "aylik": "100.000,00",
@@ -11,7 +12,8 @@
     "digerAylik": "",
     "baslatilmadi": "evet",
     "baslatmamaAy": "4",
-    "damga": "0,759"
+    "damga": "0,759",
+    "ucretGunu": "2026-03-20"
   },
   "sonuc": {
     "ok": true,

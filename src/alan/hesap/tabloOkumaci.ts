@@ -142,6 +142,18 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
       return satirlar;
     },
     tarih: (tablo) => tabloGuncelGun(depo, tablo),
+    gundeDeger(tablo, ad, g) {
+      const gb = geciciBul(tablo, ad);
+      if (gb.var) return gb.deger;
+      const t = oku(tablo, g, ad);
+      return t && !t.sonrasi ? t.deger : undefined;
+    },
+    okunanGun: (tablo, ad) => tarifeGunuBul(tablo, ad, gun),
+    okunanDonem(tablo) {
+      if (!tarifeGunuKurali(tablo)) return undefined;
+      const d = [...new Set(okunan.filter((o) => o.tablo === tablo && !o.bas.startsWith("0001")).map((o) => (o.bit ? `${trGun(o.bas)} – ${trGun(o.bit)}` : `${trGun(o.bas)} ve sonrası`)))];
+      return d.length > 0 ? d.join(" ve ") : undefined;
+    },
     oku,
     metin,
     satirMetinleri(tablo) {

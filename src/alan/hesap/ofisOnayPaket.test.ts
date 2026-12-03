@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { baglam, type SahteSecenek } from "../dosya/sahteDepo";
 import { herHesap } from "./herHesap";
-import { DEGISEN_GUN, DEGISEN_HESAPLAR, PAKET_PARCALARI, eksikRakamlar, eskiOnayNedeni, onayKalemleri, onaylandiMi, onaysizParcalar } from "./ofisOnay";
+import { DEGISEN_GUN_2_22, DEGISEN_HESAPLAR, PAKET_PARCALARI, eksikRakamlar, eskiOnayNedeni, onayKalemleri, onaylandiMi, onaysizParcalar } from "./ofisOnay";
 import { ofisOnayTopluDenetle, ofisOnayTopluYaz } from "./ofisOnayToplu";
 import { hesapKatalogu } from "./sorguKatalog";
 import { sahteTabloSatirlari } from "./sahteTablolar";
 
 const ESKI = { kim: "AY", zaman: "2026-11-26T10:00:00.000Z" };
-const YENI = { kim: "AY", zaman: `${DEGISEN_GUN}T10:00:00.000Z` };
+// a fresh approval: given on or after the latest gate day (2.22), so it counts for every changed calculator
+const YENI = { kim: "AY", zaman: `${DEGISEN_GUN_2_22}T10:00:00.000Z` };
 const tablolu = (ayar: [string, unknown][] = []): SahteSecenek => ({ ayar: [...Object.entries(sahteTabloSatirlari()).map(([ad, satirlar]) => ({ anahtar: `resmiTablo.${ad}`, deger: JSON.stringify({ v: 1, satirlar, elle: null, gecmis: [] }) })), ...ayar.map(([anahtar, j]) => ({ anahtar, deger: JSON.stringify(j) }))] });
 
 describe("20-K-15: approvals of the packages and of the calculators changed in 2.20", () => {
@@ -28,10 +29,13 @@ describe("20-K-15: approvals of the packages and of the calculators changed in 2
     const degisen = Object.keys(DEGISEN_HESAPLAR);
     for (const id of ["icra-dosya", "icra-vekalet", "vekalet", "karsi-vekalet", "mahsup", "erteleme", "sermayegider", "miras", "saklipay", "kidem", "ihbar", "iseiade", "kotuniyet"]) expect(degisen, id).toContain(id);
     for (const id of degisen) {
+      // 2.22 (R-36): each calculator has its own gate day; a fresh approval is one given on or after it
+      const d = DEGISEN_HESAPLAR[id]!;
+      const taze = { kim: "AY", zaman: `${d.gun}T10:00:00.000Z` };
       expect(onaylandiMi({ [id]: ESKI }, id), id).toBe(false);
-      expect(eskiOnayNedeni({ [id]: ESKI }, id), id).toMatch(/^2\.20'de hesap değişti: .+/);
-      expect(onaylandiMi({ [id]: YENI }, id), id).toBe(true);
-      expect(eskiOnayNedeni({ [id]: YENI }, id)).toBeNull();
+      expect(eskiOnayNedeni({ [id]: ESKI }, id), id).toMatch(new RegExp(`^${d.surum.replace(".", "\\.")}'de hesap değişti: .+`));
+      expect(onaylandiMi({ [id]: taze }, id), id).toBe(true);
+      expect(eskiOnayNedeni({ [id]: taze }, id)).toBeNull();
     }
     // a calculator that did not change keeps its approval
     herHesap((h) => { if (!degisen.includes(h.id)) expect(onaylandiMi({ [h.id]: ESKI }, h.id), h.id).toBe(true); });

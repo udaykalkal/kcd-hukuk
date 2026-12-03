@@ -126,7 +126,7 @@ const paraOku = (ham: string | undefined): Kurus | null => {
 
 /** Expense words per list (folded text of the row's NEVİ and AÇIKLAMA). */
 const MASRAF_KELIMELERI: Readonly<Record<"masrafIcra" | "masrafHarc" | "masrafBilirkisi" | "masrafKesif" | "masrafTanik" | "masrafPaylastirma", readonly string[]>> = {
-  masrafIcra: ["icra", "takip", "tebligat", "posta", "ptt", "haciz", "muhafaza", "tahsil"],
+  masrafIcra: ["icra", "takip", "tebligat", "posta", "ptt", "haciz", "muhafaza"],
   masrafHarc: ["harc"],
   masrafBilirkisi: ["bilirkisi"],
   masrafKesif: ["kesif"],
@@ -153,6 +153,8 @@ function masrafSatirlari(foto: OfisFotografi, dosyaNo: string, ad: keyof typeof 
     if (gider === null || gider <= 0) continue;
     const metin = katla(`${s.nevi ?? ""} ${s.aciklama ?? ""}`);
     if (!kelimeler.some((w) => metin.includes(w))) continue;
+    // the cover works out the tahsil harcı itself: a "Tahsil harcı" expense is never offered into İcra masrafları (it would be counted twice)
+    if (ad === "masrafIcra" && metin.includes("tahsil harc")) continue;
     sonuc.push({ kayitNo: (s.kayit ?? "").trim(), tarih: gunOku(s.tarih), aciklama: [s.nevi, s.aciklama].map((x) => (x ?? "").trim()).filter(Boolean).join(" · "), tutar: gider });
   }
   return sirala(sonuc);

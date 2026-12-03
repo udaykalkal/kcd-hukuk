@@ -2,13 +2,15 @@
   "id": "ayrimcilik",
   "girdi": {
     "aylik": "100.000,00",
-    "ay": "3"
+    "ay": "3",
+    "ucretGunu": "2026-03-20"
   },
   "ham": {
     "aylik": "100.000,00",
     "ay": "3",
     "yoksun": "",
-    "damga": "0,759"
+    "damga": "0,759",
+    "ucretGunu": "2026-03-20"
   },
   "sonuc": {
     "ok": true,

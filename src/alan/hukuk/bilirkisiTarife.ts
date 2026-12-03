@@ -4,6 +4,7 @@ import { tlMetni } from "./hesap";
 import { ucretDonemi } from "./ucretDonemi";
 
 export const BILIRKISI_KAYNAK = "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf"; // yil-izinli: the address of the published 2026 expert tariff (a source, data)
+/** The categories of the expert-fee tariff and their 2026 amounts (TL). The amounts are NOT read by any calculation: they are the seed the office approves into Resmî tablolar. */
 export const BILIRKISI_MERCILERI = [
   ["icra-dairesi", "İcra ve iflas daireleri ve satış memurlukları", 2200],
   ["sulh-hukuk", "Sulh hukuk ve tüketici mahkemeleri", 2200],
@@ -62,9 +63,11 @@ export function bilirkisiTarifesiOku(a: Record<string, string>, oku: BilirkisiOk
   if (satir.durum === "cakisma") return red("Bu tarih ve kategori için birden fazla tarife var. Resmî tablolardaki tarih aralıklarını düzeltin.");
   const kayit = satir.durum === "var" ? satir : undefined;
   if (kayit && (kayit.tutar === null || kayit.tutar <= 0)) return red("Kayıtlı tarife tutarını kontrol edin.");
-  if (!kayit && gun.deger.slice(0, 4) !== "2026") return red("Görevlendirme tarihinde geçerli tarife kaydı bulunamadı. Resmî tablolar bölümünde yayımlanan tarifenin dönemini, kategorisini ve dayanağını kaydedin."); // yil-izinli: the built-in tariff is 2026 only until a dated row is entered: open item for the table work (3.5)
-  const taban = kayit?.tutar ? kayit.tutar as Kurus : ((a.kisi === "tuzel" ? 5900 : merci[2]) * 100) as Kurus;
-  const kaynak = kayit ? kayit.kaynak : "RG 26.12.2025 / 33119 · " + BILIRKISI_KAYNAK;
+  // R-17 (2.22): no built-in 2026 amounts any more. Without the table's own row for that day and category there is no figure; the
+  // amounts of BILIRKISI_MERCILERI are only the seed the office approves into Resmî tablolar (a row, with its period and source).
+  if (!kayit) return red(`${gun.deger.slice(0, 4)} tarihli görevlendirme için bilirkişi tarifesi girilmedi · yönetici girer. Resmî tablolar bölümünde yayımlanan tarifenin dönemini, kategorisini ve dayanağını kaydedin.`);
+  const taban = kayit.tutar as Kurus;
+  const kaynak = kayit.kaynak;
   if (a.rapor === "yeni-soru" && a.odeme !== "yok" && !a.takdir?.trim()) return red("Yeni sorular için ek ücret takdir edilmişse karardaki tutarı girin. Ek ücret verilmemişse 0 yazın.");
   const odemeYok = a.odeme === "yok";
   if (odemeYok && !a.karar?.trim()) return red("Ücret ve gider ödenmemesi için merci kararının tarih veya numarasını girin.");

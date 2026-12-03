@@ -68,6 +68,14 @@ function harcOrani(okuma: TabloOkuma, e: Evre): number {
   return okuma.deger(ICRA_HARC, TAHSIL[e]) ?? 0;
 }
 
+/**
+ * The tahsil rate of ONE collection: the rate of the tariff in force on the day it was paid (the harç is born when the money is paid),
+ * not the rate of the calculation day (release 2.22, R-3). A reader that knows no days falls back to the calculation day's rate.
+ */
+function tahsilatOrani(okuma: TabloOkuma, e: Evre, gun: string): number | undefined {
+  return okuma.gundeDeger ? okuma.gundeDeger(ICRA_HARC, TAHSIL[e], gun) : okuma.deger(ICRA_HARC, TAHSIL[e]);
+}
+
 const CEZAEVI_NOTU = "Cezaevi harcı (2548 s. Kanun m. 1) alacaklıdan kesilir, borçluya yüklenmez; bu tutara eklenmedi.";
 
 /** Tahsil harcı of one collection at a stage: the harç is part of what is paid (see `icraDosyaHesabi`). */
@@ -102,6 +110,9 @@ export function icraDosyaHesabi(g: DosyaGirdisi, okuma: TabloOkuma, yil: string)
   ];
   const eksik = eksikSonuc(okuma, [{ tablo: ICRA_HARC, baslik: "İcra harçları", adlar }], yil);
   if (eksik) return eksik;
+  // every collection is charged the rate of its own day: a day the table says nothing for refuses (never a silent 0 %)
+  const eksikGun = g.tahsilatlar.find((t) => tahsilatOrani(okuma, t.evre, t.gun) === undefined);
+  if (eksikGun) return { ok: false, metin: `İcra harçları ${eksikGun.gun.slice(0, 4)} girilmedi · yönetici girer (${trGun(eksikGun.gun)} tarihli tahsilat için)`, eksikTablo: true };
   if (g.hesapGunu < g.takipGunu) return hata("Hesap günü, takip gününden önce olamaz.");
   if (g.faizBaslangic !== null && g.faizBaslangic > g.takipGunu) return hata("Faiz başlangıcı takip gününden sonra olamaz.");
 
@@ -157,7 +168,7 @@ export function icraDosyaHesabi(g: DosyaGirdisi, okuma: TabloOkuma, yil: string)
   let tahsilToplam = 0;
   for (const t of [...g.tahsilatlar].sort((a, b) => (a.gun < b.gun ? -1 : a.gun > b.gun ? 1 : 0))) {
     if (t.gun <= g.takipGunu || t.gun > g.hesapGunu) return hata("Tahsilat günü, takip günü ile hesap günü arasında olmalı.");
-    const h = harcOrani(okuma, t.evre);
+    const h = tahsilatOrani(okuma, t.evre, t.gun) ?? 0;
     const alacakKismi = oranlaKurus(t.tutar, 100_000, 100_000 + h);
     if (alacakKismi === null) return hata("Tutar okunamadı.");
     const harc = (t.tutar - alacakKismi) as Kurus;

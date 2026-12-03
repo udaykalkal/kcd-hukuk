@@ -4,6 +4,7 @@ import { Rozet } from "../../ds";
 import { KayitSatiri } from "./KayitSatiri";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { EskiHesapSatiri } from "../hukuk/EskiHesapSatiri";
+import { notuGoster } from "../../../servis/hesapSonuc";
 import { gorevAltSatiri, gunMetni, KAPALI_DURUM } from "./IsBlok";
 import type { TakvimSatiri as TakvimKaydi } from "./MuvekkilVeri";
 
@@ -49,7 +50,7 @@ export function NotSatiri({ n, dosya, simdi, bagli = "" }: { n: DosyaNot; dosya:
       sinif="ke-satir"
       ipucu={n.kayit}
       ton="kum"
-      baslik={n.metin}
+      baslik={notuGoster(n.metin)}
       alt={
         alt || bagli ? (
           <span>

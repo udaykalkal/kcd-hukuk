@@ -65,6 +65,8 @@ export interface Alan {
   varsayilan?: string;
   /** Optional: blank is fine. */
   istege?: boolean;
+  /** The engine is told where the value came from: `<ad>Kaynak` is "yazilan" (typed) or "tablo" in its fields. */
+  kaynakIsareti?: true;
   /** Filled from Resmî tablolar; blank means the table is not entered. */
   tablo?: { ad: string; baslik: string; deger: string; donem?: string };
 }
