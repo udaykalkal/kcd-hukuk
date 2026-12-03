@@ -330,10 +330,10 @@ export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "bakiye_yok",
 /** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
 export const VARSAYILAN_EFOR = "high";
 
-export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal, taban, eforYok = false, tekDeneme = false }) {
-  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal, taban, eforYok = false, tekDeneme = false, getir = fetch, sdk = null }) {
+  const Anthropic = sdk ?? (await import("@anthropic-ai/sdk")).default; // `sdk` is for tests only
   // another address of the Anthropic style (`taban` = the root where /v1/messages hangs): no redirect is followed, so the key cannot be sent elsewhere
-  const istemci = new Anthropic({ apiKey: anahtar, ...(taban ? { baseURL: taban, fetch: (u, i) => fetch(u, { ...i, redirect: "error" }) } : {}), ...(tekDeneme ? { maxRetries: 0 } : {}) });
+  const istemci = new Anthropic({ apiKey: anahtar, ...(taban ? { baseURL: taban, fetch: (u, i) => getir(u, { ...i, redirect: "error" }) } : {}), ...(tekDeneme ? { maxRetries: 0 } : {}) });
   let ileti;
   try {
     const akis = istemci.beta.messages.stream(

@@ -37,7 +37,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       if (!secilen) return Promise.reject({ kod: "model_sec" });
       return (async () => {
         if (!(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
-        return model({ profil, taban: tabani(kayit), eforYok: true, tekDeneme: kisa, anahtar: kayit.anahtar, model: secilen, istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+        return model({ getir: digerGetir, profil, taban: tabani(kayit), eforYok: true, tekDeneme: kisa, anahtar: kayit.anahtar, model: secilen, istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
       })();
     }
     if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });

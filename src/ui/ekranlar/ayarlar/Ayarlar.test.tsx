@@ -335,6 +335,27 @@ describe("Ayarlar: Görünüm", () => {
   });
 });
 
+describe("R-46: Çıkış says so when the sign-out could not be saved for good", () => {
+  async function acCikisli() {
+    const k = await kur({}, undefined, { yonetici: true });
+    let once: unknown = null;
+    let sarili: unknown = null;
+    const o = { ...k.o, al: () => { const d = k.o.al(); if (d !== once) { once = d; sarili = { ...d, cikisAdresi: "/aktarici/oturum/cikis" }; } return sarili as ReturnType<typeof k.o.al>; } };
+    render(<OturumSaglayici oturum={o}><Ayarlar tercih={VARSAYILAN} onTercih={() => undefined} /></OturumSaglayici>);
+  }
+  it("shows the plain sentence, not success, when the relay answers `kalici: false`", async () => {
+    const eski = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ iptal: true, kalici: false }), { headers: { "content-type": "application/json" } })) as typeof fetch;
+    try {
+      await acCikisli();
+      fireEvent.click(screen.getByRole("button", { name: "Çıkış" }));
+      expect(await screen.findByText("Oturumlar bu cihazda kapatıldı ama kalıcı olarak kaydedilemedi; birazdan tekrar deneyin.")).toBeTruthy();
+    } finally {
+      globalThis.fetch = eski;
+    }
+  });
+});
+
 describe("Ben: 'Ortak bilgisayar' and what Çıkış leaves on the device (audit M-03)", () => {
   const KAGIT = { tur: "dava", kayitNo: "D-0001", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" } as const;
   const cikisYap = async () => {

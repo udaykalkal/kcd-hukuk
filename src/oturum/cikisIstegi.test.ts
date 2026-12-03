@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cikisIstegiGonder, cikisYapVeGit } from "./cikisIstegi";
+import { cikisIstegiGonder, cikisYapVeGit, KALICI_DEGIL } from "./cikisIstegi";
 
 describe("sign-out request (security audit R-07)", () => {
   it("is a POST from the page, never a link", async () => {
@@ -19,5 +19,20 @@ describe("sign-out request (security audit R-07)", () => {
     await cikisYapVeGit("/aktarici/oturum/cikis", git, (async () => { throw new Error("ag yok"); }) as unknown as typeof fetch);
     expect(git).toHaveBeenCalledTimes(2);
     expect(git).toHaveBeenLastCalledWith("/");
+  });
+
+  it("R-46: the answer's `kalici: false` is told to the lawyer in plain words, and never as plain success", async () => {
+    const jsonYanit = (g: unknown) => (async () => new Response(JSON.stringify(g), { headers: { "content-type": "application/json" } })) as unknown as typeof fetch;
+    expect(await cikisIstegiGonder("/a", jsonYanit({ iptal: true, kalici: false }))).toEqual({ kalici: false });
+    expect(await cikisIstegiGonder("/a", jsonYanit({ iptal: true }))).toEqual({ kalici: true });
+    expect(await cikisIstegiGonder("/a", (async () => new Response(null, { status: 303 })) as unknown as typeof fetch)).toEqual({ kalici: true });
+    const git = vi.fn();
+    const bildir = vi.fn();
+    await cikisYapVeGit("/a", git, jsonYanit({ iptal: true, kalici: false }), bildir, 0);
+    expect(bildir).toHaveBeenCalledWith(KALICI_DEGIL);
+    expect(KALICI_DEGIL).toBe("Oturumlar bu cihazda kapatıldı ama kalıcı olarak kaydedilemedi; birazdan tekrar deneyin.");
+    const bildir2 = vi.fn();
+    await cikisYapVeGit("/a", git, jsonYanit({ iptal: true }), bildir2, 0);
+    expect(bildir2).not.toHaveBeenCalled();
   });
 });

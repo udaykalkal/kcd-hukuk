@@ -72,7 +72,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/arama"
           "$RUNNER_TEMP/arama/bin/pip" install --quiet --only-binary=:all: -r hizmet/ictihat/requirements.txt
-          cd hizmet/ictihat && "$RUNNER_TEMP/arama/bin/python" -B -m unittest -q test_ictihat test_guvenlik
+          cd hizmet/ictihat && "$RUNNER_TEMP/arama/bin/python" -B -m unittest -q test_ictihat test_guvenlik test_platform_ictihat
 
   # Build, size and address check, browser journeys, relay tests. No identity token here: whatever a package does while it
   # installs or runs, it cannot become the Google account that publishes.

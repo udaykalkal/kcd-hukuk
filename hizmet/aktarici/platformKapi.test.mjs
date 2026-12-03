@@ -349,3 +349,47 @@ test("R-45: the name is resolved once and the connection goes to that checked ad
   const yonlendiren = sabitAdresliGetir({ cozucu, istek: (s, cb) => istek(s, (y2) => { y2.statusCode = 302; cb(y2); }) });
   await assert.rejects(() => yonlendiren("https://api.ornek.com/v1/models"), /redirect/);
 });
+
+test("R-45: the Anthropic-style 'diger' path (SDK client) uses the pinned fetch: a name that rebinds to a private address never gets a request", async () => {
+  const { sabitAdresliGetir } = await import("./sabitGetir.mjs");
+  const { modelCagir } = await import("./modelAdaptor.mjs");
+  let istekSayisi = 0;
+  let sdkSecenek = null;
+  // a stand-in for the SDK: it keeps the options it was given and sends its first request through the `fetch` option, as the real client does
+  class SahteSdk {
+    static AuthenticationError = class {};
+    static PermissionDeniedError = class {};
+    static RateLimitError = class {};
+    static APIError = class {};
+    constructor(secenek) {
+      sdkSecenek = secenek;
+      this.beta = { messages: { stream: () => { const p = secenek.fetch("https://api.ornek.com/v1/messages", { method: "POST", headers: new Headers({ "x-api-key": "k" }), body: "{}" }); p.catch(() => {}); return { on() {}, finalMessage: () => p }; } } };
+    }
+  }
+  const getir = sabitAdresliGetir({ cozucu: async () => [{ address: "169.254.169.254", family: 4 }], istek: () => { istekSayisi++; throw new Error("must not connect"); } });
+  await assert.rejects(() => modelCagir({ sdk: SahteSdk, anahtar: "k", model: "m", istem: "x", taban: "https://api.ornek.com", eforYok: true, tekDeneme: true, getir }), (e) => e.kod === "ulasilamadi");
+  assert.equal(sdkSecenek.baseURL, "https://api.ornek.com");
+  assert.equal(istekSayisi, 0, "the private address was never connected to");
+});
+
+test("R-46: the page's Çıkış (asks for JSON) is told `kalici: false` when the database could not hold the sign-out; a plain form post is still redirected", async () => {
+  const o = await ofisli(async () => new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 })), [[1, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "uye@example.test", "Evet"]]]]);
+  const veri = mkdtempSync(join(tmpdir(), "platform-"));
+  const SIR = "deneme-sirri-deneme-sirri-deneme-sirri";
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [] }));
+  writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: o.getir });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const cookie = `kcd_o=${oturumImzala(SIR, "uye@example.test", Date.now() + 60_000, { s: "oturum-1", b: Date.now() + 60_000 })}`;
+  const cik = (ek) => fetch(`${taban}/aktarici/oturum/cikis`, { method: "POST", redirect: "manual", headers: { cookie, origin: "http://localhost:0", ...ek } });
+  assert.equal((await fetch(`${taban}/aktarici/durum`, { headers: { cookie } })).status, 200);
+  const iyi = await cik({ accept: "application/json" });
+  assert.deepEqual(await iyi.json(), { iptal: true });
+  o.durum.kapali = true;
+  const kotu = await cik({ accept: "application/json" });
+  assert.deepEqual(await kotu.json(), { iptal: true, kalici: false });
+  const form = await cik({});
+  assert.equal(form.status, 303);
+});

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { fotoAdresi } from "../../../alan/kisi/sorgu";
 import { KisiAvatar } from "../../app/KisiAvatar";
-import { cikisYapVeGit } from "../../../oturum/cikisIstegi";
+import { cikisIstegiGonder, KALICI_DEGIL } from "../../../oturum/cikisIstegi";
 import { anahtarDeposu } from "../../../cekirdek/sifreli";
 import { cihazTemizle, cikisTemizligi, ortakMi } from "../../../oturum/ortakBilgisayar";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
@@ -32,8 +32,15 @@ export function ProfilKarti({ tercih, onTercih }: { tercih: Tercih; onTercih: (t
     const not = taslakNotu();
     if (not) cikisNotuKoy(not);
     if (adres) {
-      if (not) setTimeout(() => void cikisYapVeGit(adres, (x) => location.assign(x)), 2500);
-      else void cikisYapVeGit(adres, (x) => location.assign(x));
+      // the relay says whether the sign-out reached the database; if not, the lawyer reads it here before the page leaves (R-46)
+      const gonder = async () => {
+        const { kalici } = await cikisIstegiGonder(adres);
+        if (kalici) return void location.assign("/");
+        cikisNotuKoy(KALICI_DEGIL);
+        setTimeout(() => location.assign("/"), 6000);
+      };
+      if (not) setTimeout(() => void gonder(), 2500);
+      else void gonder();
     }
   }
 

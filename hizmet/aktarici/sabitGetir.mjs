@@ -28,7 +28,7 @@ export function sabitAdresliGetir({ cozucu, istek = httpsIstek }) {
           port: u.port || 443,
           path: `${u.pathname}${u.search}`,
           method: init.method ?? "GET",
-          headers: init.headers,
+          headers: init.headers instanceof Headers ? Object.fromEntries(init.headers) : init.headers,
           signal: init.signal,
           // the connection goes to the address that was checked, whatever the name says now
           lookup: (_ad, secenek, cb) => (secenek?.all ? cb(null, [{ address: secilen, family: aile }]) : cb(null, secilen, aile)),

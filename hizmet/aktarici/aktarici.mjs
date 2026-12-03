@@ -348,11 +348,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (yol === `${KOK}/oturum/cikis`) {
       if ((req.method ?? "GET") === "GET") return yanit(res, 200, SAYFA_KABUGU("Çıkış yapmak istiyor musunuz?", `<form method="post" action="${KOK}/oturum/cikis"><button class="dugme" type="submit" style="width:100%;border:0;font:inherit;font-weight:600;cursor:pointer">Çıkış yap</button></form>`));
       if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      let kalici = true;
       if (oturum?.s) {
         kapaliOturumlar.set(oturum.s, oturum.b);
-        await iptalKaydet();
+        kalici = await iptalKaydet();
       }
       if (kisi) olay("cikis", kisi, {});
+      // the page asks for JSON and tells the lawyer when the sign-out is not yet in the database (R-46); a plain form post is redirected as before
+      if (/json/i.test(String(req.headers.accept ?? ""))) return yanit(res, 200, kalici ? { iptal: true } : { iptal: true, kalici: false }, { "set-cookie": cerez("", 0) });
       res.writeHead(303, { location: "/", "set-cookie": cerez("", 0) });
       return res.end();
     }
