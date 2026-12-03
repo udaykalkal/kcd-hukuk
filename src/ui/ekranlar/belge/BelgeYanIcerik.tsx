@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { alanlar, atifKontrolu, atifListeMetni, type AtifSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import type { IctihatPlug } from "../../../servis/ictihat";
-import { ListeKarti, ListeSatiri, Segment } from "../../ds";
+import { ListeKarti, ListeSatiri, Sekmeler } from "../../ds";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
 import { BelgeSurumleri } from "./BelgeSurumleri";
@@ -75,8 +75,8 @@ export function BelgeYanIcerik(p: {
   <>
         {mode === "page" ? (
           <div className="dw-panel-sekmeleri">
-            <Segment etiket="Belge paneli" deger={panel} secenekler={sekmeler.map((id) => ({ id, ad: SEKME_AD[id] }))}
-              onDegis={(id) => setGorunum(id as PanelSekme)} />
+            <Sekmeler etiket="Belge paneli" secili={panel} sekmeler={sekmeler.map((id) => ({ id, ad: SEKME_AD[id] }))}
+              onSec={(id) => setGorunum(id as PanelSekme)} />
           </div>
         ) : null}
         {agentAyar ? (

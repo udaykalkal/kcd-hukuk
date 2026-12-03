@@ -99,7 +99,7 @@ export function BelgeUst({
                 }
               }}
             />
-          ) : mode === "page" ? null : (
+          ) : (
             <h2 className="bw-ad">
               <button type="button" className="bw-ad-d" title="Adı değiştirmek için tıklayın" onClick={() => { setAdYazi(taslak.ad); setAdDuzeni(true); }}>{taslak.ad}</button>
             </h2>

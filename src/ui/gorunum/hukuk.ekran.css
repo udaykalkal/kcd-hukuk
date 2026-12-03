@@ -167,3 +167,4 @@
 .rt-baslik { justify-content: flex-end; }
 .rt-baslik:empty { display: none; }
 .hc-toplam { margin: 0; display: flex; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-3); border-top: var(--hair) solid var(--line); font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
+@media (max-width: 599px) { .hk-ust-eylem { width: 100%; } .hc-eylem-ust { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; } }

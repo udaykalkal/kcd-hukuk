@@ -1348,12 +1348,13 @@ YOLCULUKLAR.push({
       await baglanVeKisi(sayfa);
       for (const [en, boy] of [[1440, 900], [390, 844]]) {
         for (const [hash, kutu, ad] of ekranlar) {
-          for (const tema of en === 1440 && ad === "Mali · Özet" ? ["light", "dark"] : ["light"]) {
+          for (const tema of en === 1440 ? ["light", "dark"] : ["light"]) {
             const e = `${ad} ${en}×${boy} ${tema}`;
             adim = e;
             await sayfa.setViewportSize({ width: en, height: boy });
-            await sayfa.emulateMedia({ colorScheme: tema });
             await sayfa.evaluate((h) => { location.hash = h; }, hash);
+            // the program's own theme (as the DS journey sets it), not the browser's media switch
+            await sayfa.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
             await sayfa.locator(kutu).first().waitFor();
             await bitir();
             const o = await sayfa.evaluate(([k, genis]) => {
