@@ -128,3 +128,9 @@
 .dy-gecmis { display: flex; flex-direction: column; gap: var(--s-2); }
 .dy-gecmis-ust { display: flex; justify-content: flex-end; }
 
+
+/* read-only figures of a section card (Mali özet): the label at the text edge, the value ends on the card's right edge, tabular numbers */
+.bl-g .form-denetim > :not(:is(.input, .select, .para-alani, .tarih-alani, .tarih-sira, .hk-gun, textarea, .aramali, .anahtar, .btn)) { justify-self: end; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* a list card inside a section card (Hukuk › Gündem, one card per day) sits on the section's own edge */
+.bl .bl-g > .lk { margin-left: 0; margin-right: 0; }

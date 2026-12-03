@@ -12,8 +12,8 @@
 .dy-asama-not { color: var(--ink-3); }
 .dy-asama-degistir { margin-left: auto; }
 
-/* Dosya özeti | Son işlemler: two cards that end on one line */
-.dy-ozet-izgara { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: stretch; }
+/* Dosya özeti | Son işlemler: two cards that start on one line, each as tall as its content */
+.dy-ozet-izgara { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
 @media (min-width: 1200px) { .dy-ozet-izgara { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
 .dy-ozet-izgara > .lk { margin: 0; }
 .dy-alt-bolum { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-4); }
@@ -41,10 +41,10 @@
 .muv-tablo .tablo-altta .para-hucre { color: var(--accent); }
 
 /* the record rows of the file and client tabs: a tile in place of the rail, one text edge, the title never loses its second line */
-.ks .ls-ana { gap: var(--s-3); }
-.ks .ls-t, .ks .ls-a { white-space: normal; overflow-wrap: anywhere; }
-.ks .ls-t { font-size: var(--fs-14); }
-.ks .ls-sag { max-width: 50%; }
+.kr .ls-ana { gap: var(--s-3); }
+.kr .ls-t, .kr .ls-a { white-space: normal; overflow-wrap: anywhere; }
+.kr .ls-t { font-size: var(--fs-14); }
+.kr .ls-sag { max-width: 50%; }
 
 /* the client's summary strip: a tile and the name on one line, the figure under it */
 .muv-kart-ust { display: flex; align-items: center; gap: var(--s-2); }
@@ -61,3 +61,9 @@
   .ayar-tablo.muv-tablo :is(th, td), .ayar-tablo.muv-tablo :is(th, td):first-child, .ayar-tablo.muv-tablo :is(th, td):last-child { padding: 0; border: 0; }
   .ayar-tablo.muv-tablo tbody tr:first-child { border-top: 0; }
 }
+
+/* a section card keeps the spacing scale: the waiting line of the assistant is one text-row high, with no margins of its own,
+   and the block that follows it sits one scale step (section gap 20 px) under it */
+.bl-g > .as2-mesaj { margin: 0 var(--pad-row-x); padding: 0; max-width: none; }
+.bl-g .as2-mesaj .as2-alt:not(.as2-sessiz) { margin: 0; min-height: var(--h-row); align-items: center; }
+.bl-g > .dy-alt-bolum { margin-top: var(--s-2); }

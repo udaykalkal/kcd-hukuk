@@ -266,3 +266,12 @@ body:has(.toast-yeni) .toast:not(.toast-yeni) { bottom: 112px; }
 .ks-o > .kutucuk, .ks-o > .bas-harfler { flex: none; }
 .ks-o-metin { display: grid; gap: 1px; min-width: 0; }
 .ks-o.on { background: var(--tint, var(--accent-wash)); }
+
+/* 2.21.1: one text edge in a card. A table or a list card laid inside another card is flat (no second box), so the outer title,
+   the rows and the hairlines share the outer card's edge; a loose table's first cell has no inset of its own */
+.card .tablo-kap, .bl-g > .lk { border: 0; box-shadow: none; background: transparent; border-radius: 0; }
+.card .tablo-kap { margin-inline: calc(-1 * var(--s-4)); }
+.card .grid :is(td, th):first-child, .card .grid th:first-child .th { padding-left: 0; }
+.card .grid :is(td, th):last-child, .card .grid th:last-child .th { padding-right: 0; }
+/* an unlabelled switch row: its words at the text edge, the switch at the right edge */
+.fk-tam .fk-c > .anahtar { justify-content: space-between; }

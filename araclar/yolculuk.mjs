@@ -1501,8 +1501,9 @@ YOLCULUKLAR.push({
         await git("#dosyalar?k=D-0001", ".dyh-baslik");
         tek("Dosya: başlık, sekmeler, aşama satırı ve kartlar", [await sol(".dyh-baslik"), await sol(".dosya-in .sekme-sar"), await sol(".dy-asama-yer"), await sol(".dy-ozet-izgara")]);
         if (en >= 1200) {
-          const b = await sayfa.evaluate(() => [...document.querySelectorAll(".dy-ozet-izgara > .lk")].map((x) => Math.round(x.getBoundingClientRect().bottom * 100) / 100));
-          bekle(b.length === 2 && genis(b) <= 1, `${e}: Dosya: iki kart aynı altta bitmiyor: ${b.join(", ")}`);
+          // 2.21.1: the two cards start on one top and each is as tall as its content (they are not stretched to one bottom)
+          const b = await sayfa.evaluate(() => [...document.querySelectorAll(".dy-ozet-izgara > .lk")].map((x) => Math.round(x.getBoundingClientRect().top * 100) / 100));
+          bekle(b.length === 2 && genis(b) <= 1, `${e}: Dosya: iki kart aynı üstte başlamıyor: ${b.join(", ")}`);
         }
         await tasma("Dosya sayfası");
         for (const sekme of ["Belgeler", "İş", "Mali", "Geçmiş", "Bilgiler"]) {
@@ -1806,6 +1807,144 @@ YOLCULUKLAR.push({
     }
     await baglam.close();
     return sorunlar;
+  },
+});
+
+/**
+ * 2.21.1-hiza: for every card on the page (a `.lk`, `.card`, `.rk` or any other white rounded box) measures the left x of its heading,
+ * of the first visible thing in each row, of each separator, and the right x of value cells (a row's end). One left value per card
+ * (1 px), one right value per card. Returns one line per broken card.
+ */
+export async function hizaOlc(sayfa) {
+  return sayfa.evaluate(() => {
+    const d = (x) => Math.round(x * 100) / 100;
+    const gor = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== "hidden" && c.display !== "none"; };
+    const DISI = "button, a, input, select, textarea, label, .btn, .rozet, .kapsul, .kutucuk, .rk-kutu, .muv-kart, .avt, table, tr, td, th, li, summary";
+    const adaylar = [...document.querySelectorAll("main *, .pencere")].filter((e) => {
+      if (e.matches(DISI) && !e.matches(".tablo-kap")) return false;
+      const r = e.getBoundingClientRect();
+      if (r.width < 180 || r.height < 36) return false;
+      const c = getComputedStyle(e);
+      if (!(parseFloat(c.borderTopLeftRadius) >= 8)) return false;
+      const zemin = c.backgroundColor !== "rgba(0, 0, 0, 0)" && c.backgroundColor !== "transparent";
+      return zemin && (c.boxShadow !== "none" || parseFloat(c.borderTopWidth) > 0) && gor(e);
+    });
+    const kartlar = adaylar.filter((e) => !adaylar.some((o) => o !== e && o.contains(e)));
+    const ilk = (satir) => {
+      for (const e of satir.querySelectorAll("*")) {
+        if (e.matches(".ls-ana, .kr-ana, .ls-orta") || !gor(e)) continue;
+        const kendi = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        if (e.children.length === 0 || kendi || e.matches(".kutucuk, .avt, .bas-harfler, .ls-cubuk, .btn, .input, .select, .rozet, .kapsul, input, button, svg")) return e.getBoundingClientRect().left;
+      }
+      return null;
+    };
+    const sorunlar = [];
+    for (const k of kartlar) {
+      const kr = k.getBoundingClientRect();
+      const baslik = [...k.querySelectorAll(".lk-t, .rk-t, .card-t, h2, h3, h4")].find((h) => gor(h) && h.getBoundingClientRect().top - kr.top < 70);
+      const ad = (baslik?.textContent ?? [...k.classList].join(".")).trim().slice(0, 40);
+      const aralik = (l) => (l.length ? Math.max(...l.map((x) => x[1])) - Math.min(...l.map((x) => x[1])) : 0);
+      const dizi = (l) => [...new Set(l.map((x) => x[1]))].join(",");
+      const sol = []; const sag = []; const metin = [];
+      if (baslik) sol.push(["başlık", d(baslik.getBoundingClientRect().left + parseFloat(getComputedStyle(baslik).paddingLeft))]);
+      const satirlar = [...k.querySelectorAll(".ls, .fk-s, .form-alani, .kv > dt, .dy-bel-satir, .dd-kart, tbody tr:not(.tablo-grup), .dy-sira-satir, .dy-son li")].filter((e) => gor(e) && !e.parentElement?.closest(".ls, .fk-s, .form-alani, .dy-bel-satir, .dd-kart, tbody tr, .dy-sira-satir"));
+      for (const r of satirlar) {
+        const tr = r.matches("tr");
+        const sat = tr ? [...r.children].find(gor) : r;
+        const x = tr ? sat.getBoundingClientRect().left + parseFloat(getComputedStyle(sat).paddingLeft) : ilk(r);
+        if (x !== null) sol.push(["satır", d(x)]);
+        if (!tr) {
+          const rr = r.getBoundingClientRect();
+          const on = getComputedStyle(r, "::before");
+          if (on.content !== "none" && on.position === "absolute" && parseFloat(on.height) <= 2) sol.push(["ayraç", d(rr.left + parseFloat(on.left))]);
+          else { const c = getComputedStyle(r); if (parseFloat(c.borderTopWidth) > 0 || parseFloat(c.borderBottomWidth) > 0) sol.push(["ayraç", d(rr.left)]); }
+          // a child line under the row (its own buttons, a note) starts where the row's title starts
+          const alt = r.querySelector(":scope > .ls-ek > *, :scope > .ls-e > *");
+          const bas = r.querySelector(".ls-t");
+          if (alt && bas && gor(alt) && gor(bas) && alt.getBoundingClientRect().top > bas.getBoundingClientRect().bottom - 2) metin.push(["başlık", d(bas.getBoundingClientRect().left)], ["alt satır", d(alt.getBoundingClientRect().left)]);
+          const e = r.querySelector(":scope > .ls-e");
+          const v = e && gor(e) ? e : r.querySelector(".ls-sag");
+          if (v && gor(v)) sag.push(["değer", d(v.getBoundingClientRect().right)]);
+        }
+        if (tr) { const h = (innerWidth < 600 ? r.querySelector("td.muv-h-tutar") : null) ?? [...r.querySelectorAll("td.sag, td.r")].filter(gor).at(-1); if (h) sag.push(["değer", d(h.getBoundingClientRect().right - parseFloat(getComputedStyle(h).paddingRight))]); }
+      }
+      for (const dd of k.querySelectorAll(".kv > dd.num, .form-denetim > *")) if (gor(dd) && !dd.matches(".input, .select, .para-alani, .tarih-alani, .tarih-sira, .hk-gun, textarea, .aramali, .anahtar, .btn, .form-yardim") && !dd.closest(".form-alani")?.querySelector("input, select, textarea") && dd.textContent.trim()) { const aralik = document.createRange(); aralik.selectNodeContents(dd); sag.push(["değer", d(aralik.getBoundingClientRect().right)]); }
+      // a card is only as tall as its content: nothing but padding under the last thing in it (no stretched, empty bottoms)
+      let icerikAlt = kr.top;
+      for (const e of k.querySelectorAll("*")) if (gor(e) && getComputedStyle(e).position !== "absolute") icerikAlt = Math.max(icerikAlt, e.getBoundingClientRect().bottom);
+      const bosAlt = kr.bottom - icerikAlt;
+      if (bosAlt > 40 && !k.matches(".pencere, .tablo-kap, .tkv-hafta, .tkv-ay")) sorunlar.push(`«${ad}» altında ${d(bosAlt)} px boşluk (kart içeriğinden uzun)`);
+      if (aralik(metin) > 1) sorunlar.push(`«${ad}» alt satır metin kenarında değil: ${dizi(metin)}`);
+      if (aralik(sol) > 1 || aralik(sag) > 1) {
+        const tur = (l, t) => dizi(l.filter((x) => x[0] === t));
+        sorunlar.push(`«${ad}» sol[başlık ${tur(sol, "başlık")} | satır ${tur(sol, "satır")} | ayraç ${tur(sol, "ayraç")}]${aralik(sag) > 1 ? ` sağ[${dizi(sag)}]` : ""}`);
+      }
+    }
+    return { kart: kartlar.length, sorunlar };
+  });
+}
+
+/** Opens every page and tab and returns the broken cards as lines "viewport page › tab: card". */
+async function hizaTara(sayfa, genislik, yukseklik) {
+  const cikti = [];
+  const bitir = async () => {
+    await sayfa.waitForTimeout(350);
+    await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* endless */ } } });
+    await sayfa.waitForTimeout(80);
+  };
+  const olc = async (yer) => {
+    const o = await hizaOlc(sayfa);
+    if (process.env.YOLCULUK_HIZA) console.error(`  kart ${o.kart} · ${genislik} ${yer}`);
+    for (const x of o.sorunlar) cikti.push(`${genislik}×${yukseklik} ${yer}: ${x}`);
+    return o;
+  };
+  const sayfalar = ["#bugun", "#dosyalar", "#dosyalar?k=D-0001", "#muvekkiller", "#dosyalar?m=M-0001", "#takvim", "#belgeler", "#mali", "#hukuk", "#asistan", "#ayarlar", "#ayarlar?g=ofis", "#ayarlar?g=asistan", "#ayarlar?g=veri"];
+  for (const h of sayfalar) {
+    await sayfa.evaluate((x) => { location.hash = x; }, h);
+    await sayfa.waitForTimeout(500);
+    await bitir();
+    if (h === "#takvim") { const liste = sayfa.getByRole("radio", { name: /Liste/ }); if ((await liste.count()) > 0) { await liste.first().click(); await bitir(); await olc(`${h} › Liste`); } }
+    if (h.startsWith("#ayarlar")) {
+      // every folded part (Gelişmiş) opened, then measured again
+      const ac = await sayfa.evaluate(() => { let n = 0; for (const x of document.querySelectorAll("main details:not([open])")) { x.open = true; n++; } return n; });
+      if (ac > 0) { await bitir(); await olc(`${h} › açık`); }
+    }
+    const adlar = await sayfa.evaluate(() => [...(document.querySelector("main [role=tablist]")?.querySelectorAll("[role=tab]") ?? [])].filter((t) => t.getBoundingClientRect().width > 0).map((t) => t.textContent.trim()));
+    if (adlar.length === 0) { await olc(h); continue; }
+    const sekmeler = h.startsWith("#ayarlar") ? [] : adlar;
+    if (h.startsWith("#ayarlar")) await olc(h);
+    for (let i = 0; i < sekmeler.length; i++) {
+      const t = sayfa.locator("main [role=tablist]").first().locator("[role=tab]").nth(i);
+      await t.click();
+      await bitir();
+      await olc(`${h} › ${sekmeler[i].replace(/\d+$/, "")}`);
+    }
+  }
+  return cikti;
+}
+
+YOLCULUKLAR.push({
+  ad: "2.21.1-hiza: her kartta başlık, satırların ilk öğesi ve ayraçlar tek sol kenarda, değerler tek sağ kenarda (1440×900 ve 390×844)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli,gazete,oran&v=1");
+    try {
+      await baglanVeKisi(sayfa);
+      const hepsi = [];
+      for (const [en, boy] of [[1440, 900], [390, 844]]) {
+        await sayfa.setViewportSize({ width: en, height: boy });
+        hepsi.push(...(await hizaTara(sayfa, en, boy)));
+      }
+      if (hepsi.length) {
+        console.error(`HİZA: ${hepsi.length} kart hizasız\n${hepsi.join("\n")}`);
+        bekle(false, `2.21.1-hiza: ${hepsi.length} kart hizasız (ilki: ${hepsi[0]})`);
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${x.message.split("\n")[0]}`);
+      throw x;
+    }
+    await baglam.close();
+    // the service of the İçtihat machine does not exist in the made-up office: its 404s are no finding of this measurement
+    return sorunlar.filter((x) => !x.startsWith("konsol: Failed to load resource"));
   },
 });
 

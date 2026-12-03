@@ -51,14 +51,14 @@ export function KayitSatiri({ ton, ikon, kutuTon, baslik, alt, sag, href, yeniSe
     </>
   );
   const ana = href ? (
-    <a className="ls-ana ks-ana" href={href} {...(yeniSekme ? { target: "_blank", rel: "noopener" } : {})}>{ic}</a>
+    <a className="ls-ana kr-ana" href={href} {...(yeniSekme ? { target: "_blank", rel: "noopener" } : {})}>{ic}</a>
   ) : onClick ? (
-    <button type="button" className="ls-ana ks-ana" onClick={onClick}>{ic}</button>
+    <button type="button" className="ls-ana kr-ana" onClick={onClick}>{ic}</button>
   ) : (
-    <div className="ls-ana ks-ana">{ic}</div>
+    <div className="ls-ana kr-ana">{ic}</div>
   );
   return (
-    <li className={`ls ks ls-serit-yok${sinif ? ` ${sinif}` : ""}`} title={ipucu}>
+    <li className={`ls kr ls-serit-yok${sinif ? ` ${sinif}` : ""}`} title={ipucu}>
       {ana}
       {eylemler ? <span className="ls-e">{eylemler}</span> : null}
       {ek ? <div className="ls-ek">{ek}</div> : null}
