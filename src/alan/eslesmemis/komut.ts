@@ -96,6 +96,6 @@ export function kayitMuvekkileBagla(ctx: Baglam, g: BaglaGirdi): KomutSonuc {
   }
   if (adimlar.length === 0) return zatenBagli ? reddet("az_once_baglanmis", undefined, { kim: kimYazdi(zatenBagli) }) : reddet("degisiklik_yok");
   const ilk = g.kayitNolar[0] ?? "";
-  const etkinlik = kaldir ? `Müvekkil bağı kaldırıldı · ${ilk}${g.kayitNolar.length > 1 ? ` (+${g.kayitNolar.length - 1})` : ""} — ${(g.neden ?? "").trim()}` : `Müvekkile bağlandı · ${g.kayitNolar.length > 1 ? `${g.kayitNolar.length} ${g.tur === "anlasma" ? "anlaşma" : g.tur}` : ilk} → ${m?.kayitNo ?? ""}${g.dosya ? ` · ${g.dosya}` : ""}`;
-  return { durum: "plan", plan: { komutId: g.komutId, ad: kaldir ? "Müvekkil bağı kaldırıldı" : "Müvekkile bağlandı", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, kullanilan, ctx), kirli: [] }, uyarilar: [], etkinlik };
+  const etkinlik = kaldir ? `Müvekkil bağı kaldırıldı · ${ilk}${g.kayitNolar.length > 1 ? ` (+${g.kayitNolar.length - 1})` : ""} — ${(g.neden ?? "").trim()}` : `${g.dosya ? "Dosyaya bağlandı" : "Müvekkile bağlandı"} · ${g.kayitNolar.length > 1 ? `${g.kayitNolar.length} ${g.tur === "anlasma" ? "anlaşma" : g.tur}` : ilk} → ${m?.kayitNo ?? ""}${g.dosya ? ` · ${g.dosya}` : ""}`;
+  return { durum: "plan", plan: { komutId: g.komutId, ad: kaldir ? "Müvekkil bağı kaldırıldı" : g.dosya ? "Dosyaya bağlandı" : "Müvekkile bağlandı", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, kullanilan, ctx), kirli: [] }, uyarilar: [], etkinlik };
 }

@@ -34,7 +34,7 @@ describe("kayitMuvekkileBagla", () => {
     const h = hucreler(r.plan, SEKME.tahsilat, "T-0003");
     expect(h.muvekkil?.[1]).toBe("Kurgu Ltd");
     expect(h.dosyaNo?.[1]).toBe("D-0118");
-    expect(r.etkinlik).toBe("Müvekkile bağlandı · T-0003 → M-0007 · D-0118");
+    expect(r.etkinlik).toBe("Dosyaya bağlandı · T-0003 → M-0007 · D-0118");
   });
 
   it("ties masraf rows through the masraf ledger", () => {
