@@ -244,7 +244,7 @@ describe("R-36: the office-approval badge and the stamp-day defect", () => {
   });
   it("R-36 (inverted: the fix is in): an approval of ayrımcılık or a bordro given before the 2.22 gate day no longer counts; one given on or after it does", () => {
     for (const id of ["ayrimcilik", "sendikal", "bruttennete", "nettenbrute", "kidem", "ihbar", "iseiade", "kotuniyet"]) {
-      expect(onaylandiMi({ [id]: { kim: "AY", zaman: "2026-12-03T10:00:00Z" } } as never, id), id).toBe(false);
+      expect(onaylandiMi({ [id]: { kim: "AY", zaman: "2026-12-02T10:00:00Z" } } as never, id), id).toBe(false);
       expect(onaylandiMi({ [id]: { kim: "AY", zaman: `${DEGISEN_HESAPLAR[id]!.gun}T10:00:00Z` } } as never, id), id).toBe(true);
     }
   });

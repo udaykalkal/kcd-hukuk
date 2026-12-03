@@ -32,8 +32,9 @@ export function BagsizSerit({ kayitlar, uyarilar, onBagla }: { kayitlar: readonl
   const ac = (baslik: Parameters<OzetUyarilari["ac"]>[0], secim: Parameters<OzetUyarilari["ac"]>[1]) => () => { kapat(); uyarilar.ac(baslik, secim)(); };
   return (
     <>
-      <button type="button" className="mali-b-serit" aria-label={`${serit} · Gözden geçir ›`} onClick={() => setAcik(true)}>
+      <button type="button" className="mali-b-serit" onClick={() => setAcik(true)}>
         <span className="mali-b-serit-metin">{serit}</span>
+        <span className="sr-only"> · </span>
         <span className="mali-b-serit-ac">Gözden geçir ›</span>
       </button>
       {acik ? (

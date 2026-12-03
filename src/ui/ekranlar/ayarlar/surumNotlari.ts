@@ -13,9 +13,9 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     tarih: "2026-12-03",
     maddeler: [
       "Hesaplar tarifeyi doğru günden okur: her icra tahsilatı kendi gününün harç oranıyla; damga ve SGK tavanı ücretin ait olduğu dönemden. Kayıtlı hesaplar listeleriyle birlikte saklanır.",
-      "Yeniden onay gerekir: kıdem, ihbar, işe iade, kötü niyet, ayrımcılık, sendikal, brütten nete, netten brüte ve icra dosya hesabı. Bilirkişi ücreti için 2026 satırları Resmî tablolarda girilmelidir.",
+      "Yeniden onay gerekir: kıdem, ihbar, işe iade, kötü niyet, ayrımcılık, sendikal, brütten nete, netten brüte ve icra dosya hesabı. Bilirkişi ücreti için 2026 değerleri Resmî tablolara girilmelidir.",
       "Asistanın taslağa yazdığı tarih ve kaynak belgelerde yoksa doğrulanmış sayılmaz. Okunamayan mali tablolar “okunamadı” der, “yok” demez.",
-      "Bugün yine selamla açılır; “Dikkat bekleyenler” kenara katlanır. Mali grafiği sadeleşti; uyarılar tek satırda. Dosya özetinde “Son işlemler” kalktı.",
+      "Bugün yine selamla açılır; “Dikkat bekleyenler” kenara katlanır. Mali grafiği sadeleşti; uyarılar grafiğin üstünde bir arada. Dosya özetinde “Son işlemler” kalktı.",
       "Müvekkil raporunda imza sayfadan ayrılmaz. Kayıtlar, takvim ve içtihat aramasında güvenlik ve dayanıklılık düzeltmeleri.",
     ],
   },
