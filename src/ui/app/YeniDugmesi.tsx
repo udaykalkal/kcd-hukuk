@@ -17,7 +17,7 @@ export const YENI_ISARETI = "data-yeni";
 
 /**
  * The one filled "Yeni": a button in the side menu under "Ara veya komut" (a round ＋ when the menu shows icons only), and the ＋ of the
- * phone's tab bar. It opens a menu of the twelve kinds under three small headings with tinted tiles (`pencereler/menuler.png`),
+ * phone's tab bar. It opens a menu of the thirteen kinds under three small headings with tinted tiles (`pencereler/menuler.png`),
  * the page's own kind first. A kind then opens its own form window (`YeniMenu` with the kind given), so the lawyer never meets a
  * second grid. `onSec` gets the kind's name. `yer` is the page the lawyer is on.
  */

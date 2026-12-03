@@ -7,14 +7,14 @@ afterEach(cleanup);
 const ad = () => within(screen.getByRole("menu", { name: "Yeni" })).getAllByRole("menuitem").map((m) => m.textContent);
 
 describe("Yeni: the one filled button of the side menu", () => {
-  it("lists the twelve kinds, the page's own kind first and not twice", () => {
+  it("lists the thirteen kinds (2.21.1: Vekâletname), the page's own kind first and not twice", () => {
     const sec = vi.fn();
     render(<YeniDugmesi yer="mali" onSec={sec} />);
     fireEvent.click(screen.getByRole("button", { name: "Yeni" }));
     const adlar = ad();
-    expect(adlar).toHaveLength(12);
+    expect(adlar).toHaveLength(13);
     expect(adlar[0]).toBe("Tahsilat");
-    expect(new Set(adlar).size).toBe(12);
+    expect(new Set(adlar).size).toBe(13);
     fireEvent.click(within(screen.getByRole("menu", { name: "Yeni" })).getByRole("menuitem", { name: "Tahsilat" }));
     expect(sec).toHaveBeenCalledWith("Tahsilat");
   });
@@ -30,7 +30,7 @@ describe("Yeni: the one filled button of the side menu", () => {
     render(<YeniDugmesi yer="muvekkiller" muvekkilIcin onSec={sec} />);
     fireEvent.click(screen.getByRole("button", { name: "Yeni" }));
     expect(ad()[0]).toBe("Dosya · bu müvekkil için");
-    expect(ad()).toHaveLength(12);
+    expect(ad()).toHaveLength(13);
     fireEvent.click(within(screen.getByRole("menu", { name: "Yeni" })).getByRole("menuitem", { name: "Dosya · bu müvekkil için" }));
     expect(sec).toHaveBeenCalledWith("Dosya", true);
   });
@@ -39,7 +39,7 @@ describe("Yeni: the one filled button of the side menu", () => {
     render(<YeniDugmesi yer="bugun" onSec={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "Yeni" }));
     expect(ad()[0]).toBe("Duruşma");
-    expect(ad()).toHaveLength(12);
+    expect(ad()).toHaveLength(13);
   });
 
   it("the side menu's button is the filled one; the phone's plus is its own round button with the same menu", () => {
