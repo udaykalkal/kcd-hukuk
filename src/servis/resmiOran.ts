@@ -2,7 +2,7 @@ import { kurusOku, liraMetni } from "../cekirdek/para";
 import { ucretDonemi } from "../alan/hukuk/ucretDonemi";
 import { bilirkisiDonemi } from "../alan/hukuk/bilirkisiTarife";
 import { kidemDonemi } from "../alan/hukuk/kidemTavani";
-import { tarifeSatiriCoz } from "../alan/hukuk/tarifeSatiri";
+import { TARIFE_IKI_BICIMLI, tarifeSatiriCoz } from "../alan/hukuk/tarifeSatiri";
 import type { Getir } from "../google/oauth";
 
 /** The page's way of asking the relay (the same shape the other services take). */
@@ -192,7 +192,11 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
 export function satirAyniDonemMi(tablo: string, x: string, y: string): boolean {
   if (x === y) return true;
   const c = tarifeSatiriCoz(tablo, x), d = tarifeSatiriCoz(tablo, y);
-  if (c && d) return c.ad === d.ad && c.bas <= d.bit && d.bas <= c.bit;
+  if (c && d) {
+    // a table with two row forms (yearly and dated): a dated row inside a year is a different period from the year's row
+    if (TARIFE_IKI_BICIMLI.includes(tablo) && /^\d{4} · /.test(x) !== /^\d{4} · /.test(y)) return c.ad === d.ad && c.bas === d.bas && c.bit === d.bit;
+    return c.ad === d.ad && c.bas <= d.bit && d.bas <= c.bit;
+  }
   if (tablo === "bilirkisi") {
     const e = bilirkisiDonemi(x), f = bilirkisiDonemi(y);
     return !!e && !!f && e.tur === f.tur && e.bas <= f.son && f.bas <= e.son;

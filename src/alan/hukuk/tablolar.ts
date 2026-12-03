@@ -1,6 +1,6 @@
 import { hataKoduMu, hataMetni, type HataKodu } from "../../cekirdek/hata";
 import { vergiSatirAdi, yillikVergiTablosu } from "./vergiTarifeYili";
-import { tarifeSatiriCoz } from "./tarifeSatiri";
+import { TARIFE_IKI_BICIMLI, tarifeSatiriCoz } from "./tarifeSatiri";
 import { bilirkisiDonemi } from "./bilirkisiTarife";
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import { kurusOku, liraMetni, type Kurus } from "../../cekirdek/para";
@@ -230,6 +230,7 @@ export interface TabloDegeri {
   sonrasi: boolean;
 }
 
+const yillikBicim = (anahtar: string): boolean => /^\d{4} · /.test(anahtar);
 const gunSonu = (iso: string, fark: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + fark * 86_400_000).toISOString().slice(0, 10);
 const aySonu = (iso: string): string => new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0)).toISOString().slice(0, 10);
 
@@ -269,9 +270,16 @@ export function tabloDegeriAyrinti(depo: DosyaDeposu, ad: string, tarih: string,
     return deger === null ? YOK : { durum: "var", deger: { deger, donem: { bas, ...(bit ? { bit } : {}) }, kaynak: satirKaynagi(r, s), sonrasi }, anahtar: s.a };
   };
   /** Rows with their periods: one row holding the day wins; two give nothing; after the last end the last row is `sonrasi`. */
-  const donemli = (satirlar: { s: ResmiSatir; bas: string; bit: string }[]): TabloAyrinti => {
+  const donemli = (satirlar: { s: ResmiSatir; bas: string; bit: string }[], darKazanir = false): TabloAyrinti => {
     if (satirlar.length === 0) return YOK;
-    const uyan = satirlar.filter((x) => x.bas <= t && t <= x.bit);
+    let uyan = satirlar.filter((x) => x.bas <= t && t <= x.bit);
+    if (uyan.length > 1 && darKazanir) {
+      // a table with two row forms (yearly and dated): the dated row inside a year wins over the year's row, if exactly one is the narrowest
+      const dar = (x: { bas: string; bit: string }): number => Date.parse(x.bit) - Date.parse(x.bas);
+      const en = Math.min(...uyan.map(dar));
+      const darlar = uyan.filter((x) => dar(x) === en);
+      if (darlar.length === 1) uyan = darlar;
+    }
     if (uyan.length > 1) return { durum: "cakisma" };
     const bir = uyan[0];
     if (bir) return sonuc(bir.s, bir.bas, bir.bit, false);
@@ -312,7 +320,7 @@ export function tabloDegeriAyrinti(depo: DosyaDeposu, ad: string, tarih: string,
   const tarifeli = adi === undefined ? [] : r.satirlar.flatMap((s) => { const c = tarifeSatiriCoz(r.tanim.ad, s.a); return c && c.ad === adi ? [{ s, bas: c.bas, bit: c.bit }] : []; });
   if (tarifeli.length === 0) return tek();
   if (t < tarifeli.reduce((m, x) => (x.bas < m ? x.bas : m), tarifeli[0]?.bas ?? "")) return tek();
-  return donemli(tarifeli);
+  return donemli(tarifeli, TARIFE_IKI_BICIMLI.includes(r.tanim.ad));
 }
 
 /**
@@ -465,7 +473,10 @@ function ekleCakismasi(t: TabloTanimi, mevcut: readonly ResmiSatir[], a: string)
     if (x.r.satirlar.some(r => { const k = kidemDonemi(r.a); return k && k.bas <= kd.son && kd.bas <= k.son; })) return reddet("satir_var");
   }
   const c = tarifeSatiriCoz(t.ad, a);
-  if (c && mevcut.some((r) => { const k = tarifeSatiriCoz(t.ad, r.a); return k && k.ad === c.ad && k.bas <= c.bit && c.bas <= k.bit; })) return reddet("satir_var");
+  const ikiBicim = TARIFE_IKI_BICIMLI.includes(t.ad);
+  // a table with two row forms: a dated row inside a year narrows that year's row, so only the same exact period, or two dated rows that overlap, collide
+  const carpisir = (k: { bas: string; bit: string }, ayniBicim: boolean): boolean => (k.bas <= c!.bit && c!.bas <= k.bit) && (!ikiBicim || (k.bas === c!.bas && k.bit === c!.bit) || (ayniBicim && !yillikBicim(a)));
+  if (c && mevcut.some((r) => { const k = tarifeSatiriCoz(t.ad, r.a); return k && k.ad === c.ad && carpisir(k, yillikBicim(r.a) === yillikBicim(a)); })) return reddet("satir_var");
   if (x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
   return null;
 }

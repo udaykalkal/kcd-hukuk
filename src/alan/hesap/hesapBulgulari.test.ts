@@ -179,13 +179,16 @@ describe("R-33 and R-34: the icra cover's fee controls", () => {
     if (tam.ok && dortteUc.ok) expect(dortteUc.buyuk).not.toBe(tam.buyuk); // passes today: the engine side is fine
   });
 
-  it("R-34: an empty help-date follows the form's own 'Hesap günü' as the note promises", () => {
-    expect(tarifeGunu("icra-dosya", { hesap: "2025-06-01" }, "aaut-maktu", "2026-12-03").gun).toBe("2025-06-01");
+  it("R-34 (rewritten: the signed rule stays): an empty help-date reads TODAY's tariff, not the form's 'Hesap günü'; the 'Hesap günü' is the interest day, not the day the help was completed", () => {
+    expect(tarifeGunu("icra-dosya", { hesap: "2025-06-01" }, "aaut-maktu", "2026-12-03").gun).toBe("2026-12-03");
+    expect(tarifeGunu("icra-dosya", { hesap: "2025-06-01", yardimGunu: "2025-02-01" }, "aaut-maktu", "2026-12-03").gun).toBe("2025-02-01");
   });
-
-  it("R-34: the note on the field says what it says", () => {
-    const not = cover().alanlar.find((a) => a.ad === "yardimGunu")?.not ?? "";
-    expect(not).toContain("hesap günü");
+  it("R-34: the note on the field and on the package say 'Boşsa bugünün tarifesi', never 'hesap günü'", () => {
+    for (const id of ["icra-dosya", "icra-vekalet", "vekalet", "karsi-vekalet", "icra-paketi"]) {
+      const not = KATALOG(id).alanlar.find((a) => a.ad === "yardimGunu")?.not ?? "";
+      expect(not, id).toContain("Boşsa bugünün tarifesi");
+      expect(not, id).not.toContain("hesap günü");
+    }
   });
 });
 

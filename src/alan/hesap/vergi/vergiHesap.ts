@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { cikti, oku, red, tabloYok, tlMetni, yarimUzak, yuzdeMetni, type Alan, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
-import { dilimliVergi, PARA, SECIM, TABLO_ORAN, TABLO_PARA } from "../ortakDiger";
+import { dilimliVergi, PARA, SECIM, TABLO_ORAN, TABLO_PARA, TARIH } from "../ortakDiger";
 
 /* Rates are "yüzde binde" integers (20 % = 20000), the same unit as every other table. No rate, bracket or cap lives in this file:
    they all come from Resmî tablolar ("kdv-oranlari", "stopaj-oranlari", "gelir-vergisi"). */
@@ -90,6 +90,7 @@ export const kdvTanim: HesapTanim = {
     PARA("t2", "1. indirimli oranlı tutar", { istege: true, not: "Yalnız bu orandaki tutar varsa" }),
     PARA("t3", "2. indirimli oranlı tutar", { istege: true, not: "Yalnız bu orandaki tutar varsa" }),
     { ad: "tevkifat", etiket: "Tevkifat oranı", tur: "kesir", istege: true, not: "Varsa yazın, örnek 5/10" },
+    TARIH("islemGunu", "İşlem günü", { istege: true, not: "Boşsa bugünün tarifesi; işlemin yapıldığı günü yazarsanız o günün tarifesi okunur" }),
     kdvOran("o1", "Genel KDV oranı (%)", "Genel KDV oranı"),
     kdvOran("o2", "1. indirimli KDV oranı (%)", "1. indirimli KDV oranı"),
     kdvOran("o3", "2. indirimli KDV oranı (%)", "2. indirimli KDV oranı"),
@@ -185,6 +186,7 @@ export const serbestMeslekTanim: HesapTanim = {
     PARA("tutar", "Tutar"),
     SECIM("kdvVar", "KDV", [["evet", "KDV hesaplansın"], ["hayir", "KDV yok"]]),
     { ad: "tevkifat", etiket: "KDV tevkifat oranı", tur: "kesir", istege: true, not: "Varsa yazın, örnek 5/10" },
+    TARIH("islemGunu", "İşlem günü", { istege: true, not: "Boşsa bugünün tarifesi; işlemin yapıldığı günü yazarsanız o günün tarifesi okunur" }),
     TABLO_ORAN("stopaj", "Serbest meslek stopaj oranı (%)", STOPAJ_TABLO, STOPAJ_BASLIK, "Serbest meslek stopaj oranı"),
     TABLO_ORAN("kdv", "Genel KDV oranı (%)", KDV_TABLO, KDV_BASLIK, "Genel KDV oranı", { istege: true }),
   ],

@@ -246,6 +246,7 @@ export const sigortaLimitiTanim: HesapTanim = {
     PARA("zarar", "Zarar tutarı"),
     ORAN("kusur", "Karşı tarafın kusur oranı (%)"),
     PARA("onceki", "Aynı limitten önceden ödenen", { istege: true }),
+    TARIH("kazaGunu", "Kaza günü", { istege: true, not: "Boşsa bugünün limitleri; kazanın günü yazılırsa o günün limiti okunur" }),
     TARIH("police", "Poliçe başlangıç tarihi", { istege: true, not: "SEDDK 2026 limitini tüm poliçelere uygular; tarih yalnız nota yazılır" }),
     ...LIMITLER.map(([ad, etiket]) => TABLO_PARA(`l-${ad}`, etiket, TS, TSB, etiket, ad === "kazaKisi" ? { istege: true, not: "DÜŞÜK güven: tek ikincil kaynak; poliçeyle doğrulayın" } : { istege: true })),
   ],

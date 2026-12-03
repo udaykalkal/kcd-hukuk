@@ -86,11 +86,15 @@ const harcModulu: HesapModulu = {
     { ad: "deger", etiket: "Dava ya da hüküm değeri", tur: "para", not: "Başvurma harcında gerekmez", gorunur: (a) => a.tur !== "basvurma" },
     { ad: "bedensel", etiket: "Ölüm ya da cismani zarar tazminatı davası", tur: "onay", gorunur: (a) => a.tur !== "basvurma" },
     { ad: "yatan", etiket: "Yatan peşin harç", tur: "para", not: "Boşsa peşin harç (dörtte bir, cismani zararda yirmide bir) yatmış sayılır", gorunur: (a) => ["karar", "istinaf", "temyiz"].includes(a.tur ?? "") },
+    { ad: "acilisGunu", etiket: "İşlem günü (dava ya da başvuru günü)", tur: "tarih", not: "Boşsa bugünün tarifesi; harcın doğduğu günü yazarsanız o günün tarifesi okunur", gorunur: (a) => a.tur !== "karar" },
+    { ad: "kararGunu", etiket: "Karar günü", tur: "tarih", not: "Boşsa bugünün tarifesi; karar ve ilam harcı kararın verildiği günün tarifesine göre hesaplanır", gorunur: (a) => ["karar", "istinaf", "temyiz"].includes(a.tur ?? "") },
   ],
   tablolar: [HARC],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
     const deger = o.para("deger", "Dava değerini");
+    o.gun("acilisGunu", "İşlem gününü");
+    o.gun("kararGunu", "Karar gününü");
     const yatan = o.para("yatan", "Yatan harcı", true);
     const h = o.hata();
     if (h) return h;
@@ -111,10 +115,12 @@ const giderModulu: HesapModulu = {
     { ad: "kesif", etiket: "Keşif gideri", tur: "para" },
     { ad: "tanik", etiket: "Tanık gideri", tur: "para" },
     { ad: "diger", etiket: "Diğer giderler", tur: "para" },
+    { ad: "acilisGunu", etiket: "Dava açılış günü", tur: "tarih", not: "Boşsa bugünün tarifesi; davanın açıldığı günü yazarsanız o günün tarifesi okunur" },
   ],
   tablolar: [GIDER],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
+    o.gun("acilisGunu", "Dava açılış gününü");
     const gir = { taraf: o.tam("taraf", "Taraf sayısını"), bilirkisi: o.para("bilirkisi", "Bilirkişi ücretini"), kesif: o.para("kesif", "Keşif giderini"), tanik: o.para("tanik", "Tanık giderini"), diger: o.para("diger", "Diğer giderleri") };
     return o.hata() ?? giderAvansi(gir, okuma, yilDe(bugun));
   },
@@ -124,7 +130,7 @@ const vekaletAlanlari: AlanTanimi[] = [
   { ad: "yer", etiket: "Mahkeme", tur: "secim", secenekler: yerSecenek, varsayilan: "Asliye hukuk mahkemesi" },
   { ad: "kabul", etiket: "Kabul edilen tutar", tur: "para", not: "Davacı lehine ücretin esası" },
   { ad: "ret", etiket: "Reddedilen tutar", tur: "para", not: "Davalı lehine ücretin esası" },
-  { ad: "yardimGunu", etiket: "Karar günü", tur: "tarih", not: "Boşsa hesap günü; tarife kararın verildiği günün tarifesidir (Avukatlık K. m.168/son)" },
+  { ad: "yardimGunu", etiket: "Karar günü", tur: "tarih", not: "Boşsa bugünün tarifesi; yazarsanız kararın verildiği günün tarifesi okunur (Avukatlık K. m.168/son)" },
 ];
 
 function vekaletOku(g: Parameters<HesapModulu["hesapla"]>[0], karsi: boolean, nispi: boolean) {
@@ -183,10 +189,12 @@ const arabuluculuk: HesapModulu = {
     { ad: "uyusmazlik", etiket: "Uyuşmazlık türü", tur: "secim", secenekler: [SECIN, ...sec(ARB_TURLERI)], varsayilan: "" },
     { ad: "tutar", etiket: "Anlaşma tutarı", tur: "para", gorunur: (a) => a.anlasma !== "hayir" },
     { ad: "taraf", etiket: "Taraf sayısı", tur: "tam", varsayilan: "2", not: "Anlaşma olmadığında 2 ile 5 arası" },
+    { ad: "tutanakGunu", etiket: "Son tutanağın düzenlendiği gün", tur: "tarih", not: "Boşsa bugünün tarifesi; tarife son tutanağın günündeki tarifedir" },
   ],
   tablolar: [ARB_DILIM],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
+    o.gun("tutanakGunu", "Son tutanağın düzenlendiği günü");
     const tutar = o.para("tutar", "Anlaşma tutarını");
     const taraf = o.tam("taraf", "Taraf sayısını", 1);
     return o.hata() ?? (taraf === null ? bekle() : arabuluculukDilimli(g.alanlar.anlasma !== "hayir", (ARB_TURLERI.find((t) => t.id === o.metin("uyusmazlik"))?.id ?? "") as ArbTuru | "", tutar, taraf, okuma, yilDe(bugun)));
@@ -202,10 +210,12 @@ const tanik: HesapModulu = {
     { ad: "tanik", etiket: "Tanık sayısı", tur: "tam" },
     { ad: "gun", etiket: "Gün sayısı", tur: "tam", varsayilan: "1" },
     { ad: "gider", etiket: "Yol, konaklama ve beslenme gideri", tur: "para", not: "Belgeli gerçek gider; yoksa boş" },
+    { ad: "durusmaGunu", etiket: "Duruşma günü", tur: "tarih", not: "Boşsa bugünün tarifesi; tarife duruşmanın günündeki tarifedir" },
   ],
   tablolar: [TANIK],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
+    o.gun("durusmaGunu", "Duruşma gününü");
     const t = o.tam("tanik", "Tanık sayısını");
     const gun = o.tam("gun", "Gün sayısını");
     const gider = o.para("gider", "Giderleri", true);
@@ -221,10 +231,12 @@ const damga: HesapModulu = {
   alanlar: [
     { ad: "tur", etiket: "Kâğıdın türü", tur: "secim", secenekler: [{ id: "sozlesme", ad: "Sözleşme" }, { id: "karar", ad: "Mahkeme kararı" }, { id: "ihale", ad: "İhale kararı" }], varsayilan: "sozlesme" },
     { ad: "tutar", etiket: "Tutar", tur: "para" },
+    { ad: "imzaGunu", etiket: "Kâğıdın imzalandığı gün", tur: "tarih", not: "Boşsa bugünün oranı; kâğıdın düzenlendiği günü yazarsanız o günün oranı okunur" },
   ],
   tablolar: [DAMGA],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
+    o.gun("imzaGunu", "Kâğıdın imzalandığı günü");
     const tutar = o.para("tutar", "Tutarı");
     return o.hata() ?? damgaVergisi((g.alanlar.tur === "karar" ? "karar" : g.alanlar.tur === "ihale" ? "ihale" : "sozlesme") as DamgaTuru, tutar, okuma, yilDe(bugun));
   },
@@ -265,8 +277,8 @@ const icraDosya: HesapModulu = {
     { ad: "masraf", etiket: "İcra masrafları", tur: "para" },
     { ad: "vekalet", etiket: "İcra vekâlet ücreti", tur: "para", not: "Boş bırakırsanız sonuçta “Tarifeye göre hesapla” önerisi çıkar" },
     { ad: "vekaletTarife", etiket: "İcra vekâlet ücretini tarifeye göre hesapla", tur: "onay", gorunur: (a) => (a.vekalet ?? "").trim() === "", not: "Yazdığınız vekâlet ücreti her zaman önceliklidir" },
-    { ad: "yardimGunu", etiket: "Hukuki yardımın tamamlandığı gün", tur: "tarih", gorunur: (a) => a.vekaletTarife === "1" && (a.vekalet ?? "").trim() === "", not: "Boşsa hesap günü; tarife o günün tarifesidir (Avukatlık K. m.168/son)" },
-    { ad: "odendiSure", etiket: "Borç ödeme süresinde ödendi", tur: "onay", gorunur: (a) => a.vekaletTarife === "evet" && (a.vekalet ?? "").trim() === "" },
+    { ad: "yardimGunu", etiket: "Hukuki yardımın tamamlandığı gün", tur: "tarih", gorunur: (a) => a.vekaletTarife === "1" && (a.vekalet ?? "").trim() === "", not: "Boşsa bugünün tarifesi; yazarsanız o günün tarifesi okunur (Avukatlık K. m.168/son)" },
+    { ad: "odendiSure", etiket: "Borç ödeme süresinde ödendi", tur: "onay", gorunur: (a) => a.vekaletTarife === "1" && (a.vekalet ?? "").trim() === "" },
     { ad: "acilis", etiket: "Başvurma harcı masrafa eklensin, peşin harç gösterilsin", tur: "onay" },
     { ad: "evre", etiket: "Kalan borç şu evrede ödenirse", tur: "secim", secenekler: evreSecenek, varsayilan: "once" },
   ],
@@ -324,7 +336,7 @@ const icraVekalet: HesapModulu = {
   alanlar: [
     { ad: "takip", etiket: "Takip miktarı", tur: "para" },
     { ad: "odendi", etiket: "Borç ödeme süresinde ödendi", tur: "onay" },
-    { ad: "yardimGunu", etiket: "Hukuki yardımın tamamlandığı gün", tur: "tarih", not: "Boşsa hesap günü; tarife o günün tarifesidir (Avukatlık K. m.168/son)" },
+    { ad: "yardimGunu", etiket: "Hukuki yardımın tamamlandığı gün", tur: "tarih", not: "Boşsa bugünün tarifesi; yazarsanız o günün tarifesi okunur (Avukatlık K. m.168/son)" },
   ],
   tablolar: [AAUT_MAKTU, AAUT_DILIM],
   hesapla(g, okuma, bugun) {
@@ -343,11 +355,13 @@ const tahsilModulu: HesapModulu = {
   alanlar: [
     { ad: "tutar", etiket: "Ödenen tutar", tur: "para" },
     { ad: "evre", etiket: "Evre", tur: "secim", secenekler: evreSecenek, varsayilan: "once" },
+    { ad: "odemeGunu", etiket: "Ödeme günü", tur: "tarih", not: "Boşsa bugünün oranı; paranın ödendiği günü yazarsanız o günün oranı okunur" },
   ],
   tablolar: [ICRA_HARC],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
     const tutar = o.para("tutar", "Ödenen tutarı");
+    o.gun("odemeGunu", "Ödeme gününü");
     return o.hata() ?? tahsilHarci(tutar, evreOku(o.metin("evre")), okuma, yilDe(bugun));
   },
 };

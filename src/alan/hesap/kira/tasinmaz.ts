@@ -50,6 +50,7 @@ export const tapuHarciTanim: HesapTanim = {
     PARA("satis", "Satış bedeli"),
     PARA("deger", "Emlak vergisi ya da değerleme değeri", { istege: true, not: "Girilirse yüksek olan esas alınır" }),
     { ad: "hisse", etiket: "Devredilen hisse", tur: "kesir", istege: true, not: "Örnek 1/2; boşsa tamamı" },
+    TARIH("islemGunu", "İşlem günü", { istege: true, not: "Boşsa bugünün tarifesi; işlemin yapıldığı günü yazarsanız o günün tarifesi okunur" }),
     TABLO_ORAN("alici", "Alıcı harç oranı (%)", TH, THB, "Alıcı harç oranı", { not: "Yüzde yazılır: binde 20 → 2" }),
     TABLO_ORAN("satici", "Satıcı harç oranı (%)", TH, THB, "Satıcı harç oranı", { not: "Yüzde yazılır: binde 20 → 2" }),
   ],

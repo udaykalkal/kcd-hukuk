@@ -1,3 +1,4 @@
+import { TARIFE_GUNU_ALAN_ADLARI } from "../hukuk/tarifeGunu";
 import type { Girdi } from "./modul";
 import type { HesapTanimi } from "./sorguKatalog";
 
@@ -12,7 +13,8 @@ const GEC = /^(cikis|bitis|satis|satisGun|sonAy|faizBitis|odeme|hesap|yenileme|d
 
 function plain(a: HesapTanimi["alanlar"][number]): string | undefined {
   // the day the legal help was completed is left to the calculation day (D-3)
-  if (a.tablo || a.istege || a.ad === "yardimGunu") return undefined;
+  // the optional tariff-day fields (2.22, R-2) stay empty: the fixture is read on the calculation day, as before
+  if (a.tablo || a.istege || a.ad === "yardimGunu" || TARIFE_GUNU_ALAN_ADLARI.has(a.ad)) return undefined;
   if (a.varsayilan !== undefined && a.varsayilan !== "") return a.varsayilan;
   switch (a.tur) {
     case "para": return "100.000,00";
@@ -34,7 +36,10 @@ const YASAM = Array.from({ length: 70 }, (_, i) => `${20 + i};${Math.max(1, 60 -
 export const OZEL: Record<string, Record<string, string>> = {
   "icra-dosya": { takip: "2025-01-10", hesap: "2026-03-20" },
   "kamu-gecikme": { vade: "2026-01-10", odeme: "2026-03-20" },
-  ayrimcilik: { ay: "3" },
+  // R-4 (2.22): the wage day of these three is typed, so the golden does not move with the day the button is pressed
+  ayrimcilik: { ay: "3", ucretGunu: "2026-03-20" },
+  iseiade: { ucretGunu: "2026-03-20" },
+  sendikal: { ucretGunu: "2026-03-20" },
   destek: { gelir: "50.000,00", destekOrani: "25", olenYas: "40", destekYas: "35", yasam: YASAM, artis: "10", iskonto: "5" },
   surekliisgoremezlik: { gelir: "50.000,00", maluliyet: "30", yas: "40", yasam: YASAM, artis: "10", iskonto: "5" },
   cezabelirleme: { temel: "5 yıl", alt: "2 yıl", ust: "10 yıl", artirim: "1/6", indirim: "1/6" },

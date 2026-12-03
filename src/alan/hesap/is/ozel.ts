@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { oku, oranlaK, red, tlMetni, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim } from "../isCezaKit";
-import { cikti, DAMGA_ALANI, GIYDIRILMIS_ALANI, ucretSart } from "./ortak";
+import { cikti, DAMGA_ALANI, GIYDIRILMIS_ALANI, UCRET_GUNU_ALANI, ucretSart } from "./ortak";
 import { BIR_BUCUK_YIL_UYARISI, ihbar, ihbarAlanlari, ihbarHafta, tamBirBucukYil } from "./ihbar";
 
 function damgali(brut: Kurus, damga: number): { damga: Kurus; net: Kurus } {
@@ -75,6 +75,7 @@ export const ayrimcilikTanim: HesapTanim = {
     { ad: "ay", etiket: "Tazminat (ay)", tur: "sayi", not: "En çok 4" },
     { ad: "yoksun", etiket: "Yoksun bırakılan haklar", tur: "para", istege: true },
     DAMGA_ALANI,
+    UCRET_GUNU_ALANI,
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
@@ -112,6 +113,7 @@ export const sendikalTanim: HesapTanim = {
     { ...GIYDIRILMIS_ALANI, etiket: "Aylık ücret" },
     { ad: "ay", etiket: "Tazminat (ay)", tur: "sayi", varsayilan: "12", not: "En az 12" },
     DAMGA_ALANI,
+    UCRET_GUNU_ALANI,
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);

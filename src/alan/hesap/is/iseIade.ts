@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { oku, oranlaK, red, tlMetni, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim } from "../isCezaKit";
-import { cikti, DAMGA_ALANI, ucretSart } from "./ortak";
+import { cikti, DAMGA_ALANI, UCRET_GUNU_ALANI, ucretSart } from "./ortak";
 
 export interface IseIadeGirdi {
   /** Giydirilmiş aylık brüt ücret. */
@@ -76,6 +76,7 @@ export const iseIadeTanim: HesapTanim = {
     { ad: "baslatilmadi", etiket: "İşçi başvurdu, işveren işe başlatmadı", tur: "evet", varsayilan: "evet" },
     { ad: "baslatmamaAy", etiket: "İşe başlatmama tazminatı (ay)", tur: "sayi", istege: true, varsayilan: "4", not: "4 ile 8 arası" },
     { ...DAMGA_ALANI, istege: true },
+    UCRET_GUNU_ALANI,
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);

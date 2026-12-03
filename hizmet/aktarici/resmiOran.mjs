@@ -224,14 +224,17 @@ export const oneriAnahtari = (o) => `${o.tablo}|${o.a}|${o.b}` + (o.alan ? "|" +
 
 // ---------- 20-S-04: the row keys of contract C-tablo ----------
 /** Tables that hold one row per calendar year: `<yıl> · <ad>`. */
-export const YILLIK_TABLOLAR = ["gelir-vergisi", "gelir-vergisi-ucret-disi", "harclar", "icra-harclari", "damga-vergisi", "veraset-tarifesi", "tapu-harci", "sgk-parametreleri", "kdv-oranlari", "stopaj-oranlari", "deger-artis-istisna", "trafik-sigorta-limitleri", "sermaye-giderleri", "sinai-mulkiyet-ucretleri", "gecikme-zammi"];
+export const YILLIK_TABLOLAR = ["gelir-vergisi", "gelir-vergisi-ucret-disi", "harclar", "icra-harclari", "damga-vergisi", "veraset-tarifesi", "tapu-harci", "kdv-oranlari", "stopaj-oranlari", "deger-artis-istisna", "trafik-sigorta-limitleri", "sermaye-giderleri", "sinai-mulkiyet-ucretleri", "gecikme-zammi"];
 /** Tables whose tariff starts on its own publication day: one row per period, `<başlangıç> – <bitiş> · <ad>`. */
 export const TARIHLI_TABLOLAR = ["aaut-maktu", "aaut-dilim", "aaut", "arabuluculuk", "arabuluculuk-dilim", "gider-avansi", "tanik-ucreti"];
 /**
  * The row name a proposal for `ad` of `tablo` is made under (ISO days `bas`, `bit`), or null for a table that keeps its own key.
  * ASSUMED form of the dated rows of several values: the period, then the value name (lane K's 20-K-04 decides; change it here only).
  */
+/** Tables that take BOTH forms (release 2.22, R-4): a whole calendar year is the yearly row, any other period (a July ceiling) is a dated row. */
+export const IKI_BICIMLI_TABLOLAR = ["sgk-parametreleri"];
 export function yeniSatirAdi(tablo, ad, bas, bit) {
+  if (IKI_BICIMLI_TABLOLAR.includes(tablo)) return bas.slice(5) === "01-01" && bit === `${bas.slice(0, 4)}-12-31` ? `${bas.slice(0, 4)} · ${ad}` : `${bas} – ${bit} · ${ad}`;
   if (YILLIK_TABLOLAR.includes(tablo)) return `${bas.slice(0, 4)} · ${ad}`;
   if (TARIHLI_TABLOLAR.includes(tablo)) return `${bas} – ${bit} · ${ad}`;
   return null;

@@ -10,6 +10,15 @@ export const DAMGA_ALANI: Alan = {
   tablo: { ad: "sgk-parametreleri", baslik: "Damga vergisi oranı", deger: "Damga vergisi oranı" },
 };
 
+/** The day the wage belongs to, for the stamp-duty rate of a compensation that has no exit day in its form (release 2.22, R-4). Empty: today's rate. */
+export const UCRET_GUNU_ALANI: Alan = {
+  ad: "ucretGunu",
+  etiket: "Ücretin ait olduğu gün",
+  tur: "tarih",
+  istege: true,
+  not: "Boşsa bugünün damga vergisi oranı; ücretin ait olduğu günü yazarsanız o günün oranı okunur",
+};
+
 export const GV_ORANI_ALANI: Alan = {
   ad: "gv",
   etiket: "Gelir vergisi dilimi (%)",

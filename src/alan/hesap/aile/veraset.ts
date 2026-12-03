@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { cikti, oku, red, tabloYok, tlMetni, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
-import { dilimliVergi, PARA, SECIM, TABLO_ORAN, TABLO_PARA } from "../ortakDiger";
+import { dilimliVergi, PARA, SECIM, TABLO_ORAN, TABLO_PARA, TARIH } from "../ortakDiger";
 
 export type IntikalTuru = "miras" | "bagis";
 export type MirasciSinifi = "es-furu" | "es-furusuz" | "diger";
@@ -91,6 +91,7 @@ export const verasetTanim: HesapTanim = {
     ]),
     PARA("deger", "İntikal eden malın değeri", { not: "Bu kişinin payına düşen, VİVK değerleriyle" }),
     PARA("indirim", "İndirilecek borç ve cenaze giderleri", { istege: true }),
+    TARIH("intikalGunu", "İntikal günü (ölüm ya da bağış günü)", { istege: true, not: "Boşsa bugünün tarifesi; intikalin gerçekleştiği günü yazarsanız o günün tarifesi okunur" }),
     TABLO_PARA("miras1", "Miras 1. dilim üst sınırı", T, B, "Miras 1. dilim üst sınırı", { istege: true }),
     TABLO_PARA("miras2", "Miras 2. dilim üst sınırı", T, B, "Miras 2. dilim üst sınırı", { istege: true }),
     TABLO_PARA("miras3", "Miras 3. dilim üst sınırı", T, B, "Miras 3. dilim üst sınırı", { istege: true }),

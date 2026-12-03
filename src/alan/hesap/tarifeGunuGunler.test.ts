@@ -108,9 +108,10 @@ describe("R-2: tariff tables whose rule names a transaction day cannot be pointe
     expect(sorunlar).toEqual([]);
   });
 
-  it("R-2: the harç of the same judgment moves by itself when the lawyer presses Hesapla in the next tariff year", () => {
+  it("R-2: the harç of a judgment given on one day does not move when the lawyer presses Hesapla in the next tariff year", () => {
     const h = KATALOG("harc");
-    const girdi = sahteGirdi(h);
+    // 2.22: the form now has the day (kararGunu); the fixture leaves it empty (= today), so the test types it as a lawyer would
+    const girdi = { ...sahteGirdi(h), alanlar: { ...sahteGirdi(h).alanlar, kararGunu: "2026-06-01" } };
     const yeni = (): ReturnType<typeof sahteTabloSatirlari> => {
       const eski = sahteTabloSatirlari().harclar ?? [];
       return { harclar: [...eski, ...eski.map((x) => ({ a: yillikSatirAdi("2027", x.a), b: Math.round(x.b * 1.5) + 100 }))] };
@@ -118,8 +119,10 @@ describe("R-2: tariff tables whose rule names a transaction day cannot be pointe
     const a = hesapSonucu("harc", girdi, tabloOkumaci(sahteTabloDeposu(yeni()), "2026-11-23"), "2026-11-23");
     const b = hesapSonucu("harc", girdi, tabloOkumaci(sahteTabloDeposu(yeni()), "2027-03-10"), "2027-03-10");
     expect(a.ok && b.ok).toBe(true);
-    // the form carries no day, so the answer cannot be pinned to the filing day: the two prints must be equal for ONE filing day
     if (a.ok && b.ok) expect(b.buyuk).toBe(a.buyuk);
+    // and with the day empty the tariff of the pressing day is read (labelled), which is what D1 says
+    const bos = hesapSonucu("harc", sahteGirdi(h), tabloOkumaci(sahteTabloDeposu(yeni()), "2027-03-10"), "2027-03-10");
+    expect(bos.ok && bos.tarifeGunleri.join(" ")).toContain("10.03.2027 (hesap günü)");
   });
 });
 

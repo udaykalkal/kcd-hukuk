@@ -270,6 +270,7 @@ export const sermayeGiderTanim: HesapTanim = {
   ne: "Artırılan sermaye üzerinden damga vergisi, Rekabet payı, harç ve ilan giderleri.",
   alanlar: [
     PARA("artirim", "Artırılan sermaye"),
+    TARIH("islemGunu", "İşlem günü", { istege: true, not: "Boşsa bugünün tarifesi; işlemin yapıldığı günü yazarsanız o günün tarifesi okunur" }),
     { ad: "damgaIstisna", etiket: "Damga vergisi istisnası uygulanıyor", tur: "evet", varsayilan: "hayir", not: "Açıksa damga vergisi 0 alınır; kapalıysa tablodaki oran uygulanır. İstisnanın uygulanıp uygulanmadığına avukat karar verir" },
     { ad: "damga", etiket: "Damga vergisi oranı (%)", tur: "yuzde", not: "Yüzde yazılır: binde 9,48 → 0,948", tablo: { ad: SG, baslik: SGB, deger: "Damga vergisi oranı" } },
     { ad: "rekabet", etiket: "Rekabet Kurumu payı oranı (%)", tur: "yuzde", not: "ONBİNDE 4 = yüzde 0,04. Alana 0,04 yazın (binde 4 değil)", tablo: { ad: SG, baslik: SGB, deger: "Rekabet Kurumu payı oranı" } },

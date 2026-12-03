@@ -10,10 +10,13 @@ import { YILLIK_TABLOLAR, TARIHLI_TABLOLAR, yeniSatirAdi } from "./resmiOran.mjs
 import { arabuluculukOnerileri, gibTarifeOnerileri } from "./hesapDayanaklari.mjs";
 
 test("20-S-04: the 22 moved tables are named (13 yearly + 2 gelir-vergisi already yearly, 7 dated) and each gives its key form", () => {
-  assert.deepEqual([...YILLIK_TABLOLAR].sort(), ["damga-vergisi", "deger-artis-istisna", "gecikme-zammi", "gelir-vergisi", "gelir-vergisi-ucret-disi", "harclar", "icra-harclari", "kdv-oranlari", "sermaye-giderleri", "sgk-parametreleri", "sinai-mulkiyet-ucretleri", "stopaj-oranlari", "tapu-harci", "trafik-sigorta-limitleri", "veraset-tarifesi"]);
+  assert.deepEqual([...YILLIK_TABLOLAR].sort(), ["damga-vergisi", "deger-artis-istisna", "gecikme-zammi", "gelir-vergisi", "gelir-vergisi-ucret-disi", "harclar", "icra-harclari", "kdv-oranlari", "sermaye-giderleri", "sinai-mulkiyet-ucretleri", "stopaj-oranlari", "tapu-harci", "trafik-sigorta-limitleri", "veraset-tarifesi"]);
   assert.deepEqual([...TARIHLI_TABLOLAR].sort(), ["aaut", "aaut-dilim", "aaut-maktu", "arabuluculuk", "arabuluculuk-dilim", "gider-avansi", "tanik-ucreti"]);
   for (const t of YILLIK_TABLOLAR) assert.equal(yeniSatirAdi(t, "Değer", "2027-01-01", "2027-12-31"), "2027 · Değer", t);
   for (const t of TARIHLI_TABLOLAR) assert.equal(yeniSatirAdi(t, "Değer", "2027-03-01", "2027-12-31"), "2027-03-01 – 2027-12-31 · Değer", t);
+  // 2.22 (R-4): sgk-parametreleri takes both forms: a whole year is the yearly row, a July ceiling is a dated row
+  assert.equal(yeniSatirAdi("sgk-parametreleri", "SGK aylık prim tavanı", "2027-01-01", "2027-12-31"), "2027 · SGK aylık prim tavanı");
+  assert.equal(yeniSatirAdi("sgk-parametreleri", "SGK aylık prim tavanı", "2027-07-01", "2027-12-31"), "2027-07-01 – 2027-12-31 · SGK aylık prim tavanı");
   assert.equal(yeniSatirAdi("yasal-faiz", "x", "2027-01-01", "2027-12-31"), null, "a table that is not moved keeps its own key");
 });
 

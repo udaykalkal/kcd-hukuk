@@ -142,6 +142,13 @@ export function tabloOkumaci(depo: DosyaDeposu, gun: string): HesapOkumaci {
       return satirlar;
     },
     tarih: (tablo) => tabloGuncelGun(depo, tablo),
+    gundeDeger(tablo, ad, g) {
+      const gb = geciciBul(tablo, ad);
+      if (gb.var) return gb.deger;
+      const t = oku(tablo, g, ad);
+      return t && !t.sonrasi ? t.deger : undefined;
+    },
+    okunanGun: (tablo, ad) => tarifeGunuBul(tablo, ad, gun),
     oku,
     metin,
     satirMetinleri(tablo) {
