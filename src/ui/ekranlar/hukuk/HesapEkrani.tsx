@@ -199,7 +199,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
       ) : null}
       {aktar?.eskiSonuc ? (
         aktar.eksik ? (
-          <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Bu kayıt {aktar.eksik.replace(/^eksik: /, "")}; aşağıdaki sonuç bu satırlar olmadan hesaplandı, kayıtla karşılaştırmayın. Satırları yeniden yazın.</p>
+          <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Bu kayıtta liste girişleri (tahsilat, ödeme gibi) saklanmamış; aşağıdaki sonuç bu girişler olmadan hesaplandı, kayıtla karşılaştırmayın. Girişleri yeniden yazın.</p>
         ) : <p className="small hk-eski-sonuc" role="status">Kayıtlı hesapta sonuç: {aktar.eskiSonuc}. Aşağıdaki sonuç bugünkü tablolarla hesaplandı; kayıt değişmedi.</p>
       ) : null}
       <HesapBaglamiSeridi
@@ -255,6 +255,12 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
               {sonuc.oneriler.map((x) => <button key={x.alan} type="button" className="btn link" title={x.aciklama} onClick={() => uygula(x.alan, x.deger, "")}>{x.etiket}</button>)}
               <span className="muted"> · {sonuc.oneriler[0]?.aciklama.split(". ")[0]}</span>
             </p>
+          ) : null}
+          {!sonuc.ok && sonuc.parcalar?.length ? (
+            // the headline part failed: the other parts stay as plain lines, with no figure to copy, print or save
+            <div className="hk-parcalar">
+              {sonuc.parcalar.map((p) => (p.durum === "ok" && p.sonuc ? <p key={p.id} className="small">{p.ad} · {p.sonuc.buyuk}</p> : p.durum === "red" ? <p key={p.id} className="small muted">{p.ad}: {p.neden}</p> : null))}
+            </div>
           ) : null}
           {sonuc.ok && sonuc.parcalar?.length ? (
             <div className="hk-parcalar">

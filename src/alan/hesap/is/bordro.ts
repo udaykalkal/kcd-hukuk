@@ -12,6 +12,8 @@ export interface BordroTablo {
   damga: number;
   /** Monthly ceiling the SGK and işsizlik shares are taken on. */
   sgkTavan: Kurus;
+  /** The ceiling of each month, January first (R-4): a ceiling that changes in July. Absent: `sgkTavan` for every month. */
+  aylikTavan?: readonly Kurus[] | undefined;
   aylikAsgari?: readonly Kurus[] | undefined;
   /** Brüt asgari ücret; its gelir vergisi and damga vergisi are exempt. */
   asgari: Kurus;
@@ -49,6 +51,12 @@ export function gelirVergisi(kum: number, t: BordroTablo): Kurus {
   return (yarimUzak(toplam, 100_000n) ?? 0) as Kurus;
 }
 
+/** The table as it stands in month `ay`: the ceiling of that month. */
+export function tavanAy(t: BordroTablo, ay: number): BordroTablo {
+  const v = t.aylikTavan?.[ay - 1];
+  return v === undefined || v === t.sgkTavan ? t : { ...t, sgkTavan: v };
+}
+
 function payKesinti(brut: Kurus, t: BordroTablo): { sgk: Kurus; issizlik: Kurus } {
   const esas = (brut < t.sgkTavan ? brut : t.sgkTavan) as Kurus;
   return { sgk: yuzdeAl(esas, t.sgk) ?? (0 as Kurus), issizlik: yuzdeAl(esas, t.issizlik) ?? (0 as Kurus) };
@@ -60,7 +68,8 @@ function asgariMatrah(t: BordroTablo): Kurus {
 }
 
 /** One month: the person's cumulative base so far (before this month) and the month number decide the tax. */
-export function bordroAyi(brut: Kurus, ay: number, oncekiKum: Kurus, t: BordroTablo): BordroAy {
+export function bordroAyi(brut: Kurus, ay: number, oncekiKum: Kurus, t0: BordroTablo): BordroAy {
+  const t = tavanAy(t0, ay);
   const { sgk, issizlik } = payKesinti(brut, t);
   const matrah = (brut - sgk - issizlik) as Kurus;
   const kumulatif = (oncekiKum + matrah) as Kurus;
@@ -70,7 +79,9 @@ export function bordroAyi(brut: Kurus, ay: number, oncekiKum: Kurus, t: BordroTa
   if (t.istisna) {
     const tutar = t.aylikAsgari?.[ay - 1] ?? t.asgari;
     const am = asgariMatrah({ ...t, asgari: tutar });
-    const once = t.aylikAsgari ? t.aylikAsgari.slice(0, ay - 1).reduce((sum, asgari) => sum + asgariMatrah({ ...t, asgari }), 0) : (ay - 1) * am;
+    // the exempt part of the months before this one, each with its own month's ceiling
+    let once = 0;
+    for (let m = 1; m < ay; m++) once += asgariMatrah({ ...tavanAy(t0, m), asgari: t.aylikAsgari?.[m - 1] ?? t.asgari });
     gvIstisna = (gelirVergisi(once + am, t) - gelirVergisi(once, t)) as Kurus;
     damgaIstisna = yuzdeAl(tutar, t.damga) ?? (0 as Kurus);
   }
@@ -93,17 +104,29 @@ export function bruttenNete(brutlar: readonly Kurus[], ilkAy: number, onceki: Ku
   return sonuc;
 }
 
-/** For each month the smallest brüt whose net reaches the target (net grows with brüt). */
+/** How far below the found brüt the search looks for a smaller one that still reaches the net (the net is not monotone at bracket and rounding edges). */
+const ASAGI_ARAMA = 200;
+
+/**
+ * For each month the smallest brüt whose net reaches the target. The net does not always grow with the brüt (a rounding dip), so
+ * after the search the brüt steps down while the net still reaches the target (bounded), and the result is checked. When no brüt
+ * reaches the target in some month (absurd rates), the answer is empty: there is no payroll to show.
+ */
 export function nettenBrute(net: Kurus, ilkAy: number, onceki: Kurus, t: BordroTablo): BordroAy[] {
   const sonuc: BordroAy[] = [];
   let kum = onceki;
   for (let ay = ilkAy; ay <= 12; ay++) {
-    let alt = net as number;
+        let alt = net as number;
     let ust = (net as number) * 3 + 100;
     while (alt < ust) {
       const orta = Math.floor((alt + ust) / 2);
       if (bordroAyi(orta as Kurus, ay, kum, t).net >= net) ust = orta;
       else alt = orta + 1;
+    }
+    if (bordroAyi(alt as Kurus, ay, kum, t).net < net) return [];
+    // the net can dip by a kuruş between two grosses: look below for a smaller gross that still reaches the target
+    for (let g = Math.max(0, alt - ASAGI_ARAMA); g < alt; g++) {
+      if (bordroAyi(g as Kurus, ay, kum, t).net >= net) { alt = g; break; }
     }
     const a = bordroAyi(alt as Kurus, ay, kum, t);
     sonuc.push(a);
@@ -114,6 +137,18 @@ export function nettenBrute(net: Kurus, ilkAy: number, onceki: Kurus, t: BordroT
 
 function topla(aylar: readonly BordroAy[], k: (a: BordroAy) => number): Kurus {
   return aylar.reduce((t, a) => t + k(a), 0) as Kurus;
+}
+
+/** A ceiling that changes inside the calculated months: one line says from which month and to what. */
+function tavanDegisimi(aylar: readonly BordroAy[], t: BordroTablo): { ne: string; kural: string }[] {
+  const out: { ne: string; kural: string }[] = [];
+  let onceki: Kurus | undefined;
+  for (const a of aylar) {
+    const v = tavanAy(t, a.ay).sgkTavan;
+    if (onceki !== undefined && v !== onceki) out.push({ ne: `${AYLAR[a.ay - 1]} ayından itibaren aylık prim tavanı ${tlMetni(v)}`, kural: "5510 m.82; SGK ve damga oranları tablosu" });
+    onceki = v;
+  }
+  return out;
 }
 
 function bordroCikti(baslik: string, aylar: readonly BordroAy[], t: BordroTablo, buyukMetin: string, alt: string, notlar: string[]): Hesap {
@@ -136,7 +171,8 @@ function bordroCikti(baslik: string, aylar: readonly BordroAy[], t: BordroTablo,
       ],
     },
     satirlar: [
-      { ne: `SGK işçi payı ${yuzdeMetni(t.sgk)}, işsizlik ${yuzdeMetni(t.issizlik)}; aylık prim tavanı ${tlMetni(t.sgkTavan)}`, kural: "5510 m.81, 4447 m.51" },
+      { ne: `SGK işçi payı ${yuzdeMetni(t.sgk)}, işsizlik ${yuzdeMetni(t.issizlik)}; aylık prim tavanı ${tlMetni(aylar[0] ? tavanAy(t, aylar[0].ay).sgkTavan : t.sgkTavan)}`, kural: "5510 m.81, 4447 m.51" },
+      ...tavanDegisimi(aylar, t),
       ...aylar.map((a) => ({
         ne: `${AYLAR[a.ay - 1]}: brüt ${tlMetni(a.brut)} − SGK ${tlMetni(a.sgk)} − işsizlik ${tlMetni(a.issizlik)} = matrah ${tlMetni(a.matrah)}; kümülatif ${tlMetni(a.kumulatif)}; gelir vergisi ${tlMetni(a.gvHam)}${a.gvIstisna ? ` − istisna ${tlMetni(a.gvIstisna)}` : ""} = ${tlMetni(a.gv)}; damga ${tlMetni(a.damga)}; net ${tlMetni(a.net)}`,
         kural: "193 sayılı Kanun m.103",
@@ -181,7 +217,13 @@ const ORTAK_ALANLAR: readonly Alan[] = [
   ...TABLO_ALANLARI,
 ];
 
-function tabloOku(d: { para: (a: string) => Kurus; sayi: (a: string) => number; evet: (a: string) => boolean }): BordroTablo {
+/** The twelve monthly ceilings the engine hands over as `1950000;1950000;…` (kuruş), or undefined. */
+function aylikTavanOku(m: string): readonly Kurus[] | undefined {
+  const p = m.split(";").map((x) => Number(x));
+  return p.length === 12 && p.every((x) => Number.isSafeInteger(x) && x > 0) ? (p as Kurus[]) : undefined;
+}
+
+function tabloOku(d: { para: (a: string) => Kurus; sayi: (a: string) => number; evet: (a: string) => boolean; metin: (a: string) => string }): BordroTablo {
   return {
     dilimSiniri: [d.para("s1"), d.para("s2"), d.para("s3"), d.para("s4")],
     dilimOrani: [d.sayi("o1"), d.sayi("o2"), d.sayi("o3"), d.sayi("o4"), d.sayi("o5")],
@@ -189,6 +231,7 @@ function tabloOku(d: { para: (a: string) => Kurus; sayi: (a: string) => number; 
     issizlik: d.sayi("issizlik"),
     damga: d.sayi("damga"),
     sgkTavan: d.para("tavan"),
+    aylikTavan: aylikTavanOku(d.metin("tavanAylik")),
     asgari: d.para("asgari"),
     istisna: d.evet("istisna"),
   };
@@ -237,11 +280,13 @@ export const nettenBruteTanim: HesapTanim = {
     const ilk = d.tam("ilkAy");
     const onceki = d.paraO("onceki");
     const aylar = nettenBrute(net, ilk, onceki ?? (0 as Kurus), t);
+    if (aylar.length === 0) return red(`${tlMetni(net)} net ücreti veren bir brüt ücret bulunamadı; SGK, işsizlik ve damga oranlarını kontrol edin.`);
     const a0 = aylar[0] as BordroAy;
-    const sapma = aylar.some((a) => a.net !== net);
+    const fazla = Math.max(...aylar.map((a) => a.net - net));
+    const sapma = fazla > 0;
     return bordroCikti("Netten brüte", aylar, t, tlMetni(a0.brut), `İlk ay brüt ücret · ${AYLAR[ilk - 1]}`, [
       ...bordroUyari(ilk, onceki),
-      ...(sapma ? ["Bazı aylarda net tutar, istenen tutarı en fazla bir kuruş aşabilir."] : []),
+      ...(sapma ? [`Bazı aylarda net tutar, istenenden ${tlMetni(fazla as Kurus)} fazla çıktı (kuruş yuvarlaması); istenen neti veren en küçük brüt tutar alındı.`] : []),
       "Gelir vergisi dilimi değiştikçe aylık brüt tutar yükselir.",
     ]);
   },

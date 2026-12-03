@@ -48,18 +48,40 @@ export interface OnayKalemi {
  * `ne` is the reason shown ("2.20'de hesap değişti: <ne>"). Data: the day is the first day an approval of the changed calculator counts.
  */
 export const DEGISEN_GUN = "2026-12-02"; // yil-izinli: the first day an approval of a calculator changed in release 2.20 counts (data)
+/** The first day an approval of a calculator changed in release 2.22 counts: the day 2.22 is published (data; set it to the publish day). */
+export const DEGISEN_GUN_2_22 = "2026-12-04"; // yil-izinli: data, see the line above
 const GIYD = "aylık giydirilmiş ücret için isteğe bağlı ekleme alanı";
-export const DEGISEN_HESAPLAR: Readonly<Record<string, string>> = {
-  "icra-dosya": "icra vekâlet ücreti tarifeye göre hesaplanabiliyor, hukuki yardımın tamamlandığı gün sorulur",
-  "icra-vekalet": "tarife günü hukuki yardımın tamamlandığı gün",
-  vekalet: "tarife günü karar günü",
-  "karsi-vekalet": "tarife günü karar günü",
-  mahsup: "ev hapsi günleri ayrı sorulur, iki gün bir sayılır (CMK m.109/6)",
-  erteleme: "12 yaş altı için cevap veriliyor (TCK m.31/1)",
-  sermayegider: "damga vergisi istisnası seçilebiliyor",
-  miras: "üçüncü zümre için büyük ana-baba satırları sorulur",
-  saklipay: "üçüncü zümre için büyük ana-baba satırları sorulur",
-  ...Object.fromEntries(GIYDIRILMIS_ALANLARI.map((x) => [x.id, GIYD])),
+const DAMGA_GUNU = "damga vergisi ve SGK tavanı ücretin ait olduğu günün tarifesinden okunur";
+
+/** What changed, in which release, and the first day an approval of the changed calculator counts. */
+export interface DegisenHesap {
+  ne: string;
+  /** "2.20" or "2.22": the release that changed it, for the sentence shown. */
+  surum: string;
+  gun: string;
+}
+const v20 = (ne: string): DegisenHesap => ({ ne, surum: "2.20", gun: DEGISEN_GUN });
+const v222 = (ne: string): DegisenHesap => ({ ne, surum: "2.22", gun: DEGISEN_GUN_2_22 });
+export const DEGISEN_HESAPLAR: Readonly<Record<string, DegisenHesap>> = {
+  "icra-dosya": v20("icra vekâlet ücreti tarifeye göre hesaplanabiliyor, hukuki yardımın tamamlandığı gün sorulur"),
+  "icra-vekalet": v20("tarife günü hukuki yardımın tamamlandığı gün"),
+  vekalet: v20("tarife günü karar günü"),
+  "karsi-vekalet": v20("tarife günü karar günü"),
+  mahsup: v20("ev hapsi günleri ayrı sorulur, iki gün bir sayılır (CMK m.109/6)"),
+  erteleme: v20("12 yaş altı için cevap veriliyor (TCK m.31/1)"),
+  sermayegider: v20("damga vergisi istisnası seçilebiliyor"),
+  miras: v20("üçüncü zümre için büyük ana-baba satırları sorulur"),
+  saklipay: v20("üçüncü zümre için büyük ana-baba satırları sorulur"),
+  ...Object.fromEntries(GIYDIRILMIS_ALANLARI.map((x) => [x.id, v20(GIYD)])),
+  // 2.22 (R-4, D6): the stamp-duty rate and the SGK ceiling follow the wage period, not the day the button is pressed
+  kidem: v222(DAMGA_GUNU),
+  ihbar: v222(DAMGA_GUNU),
+  iseiade: v222(DAMGA_GUNU),
+  kotuniyet: v222(DAMGA_GUNU),
+  ayrimcilik: v222(DAMGA_GUNU),
+  sendikal: v222(DAMGA_GUNU),
+  bruttennete: v222("SGK tavanı ve damga vergisi bordro yılının ayından okunur"),
+  nettenbrute: v222("SGK tavanı ve damga vergisi bordro yılının ayından okunur"),
 };
 
 /** The calculators each package is made of (its parts run through `hesapSonucu`). */
@@ -195,12 +217,23 @@ export function gecmisOku(ham: unknown): GecmisSatiri[] {
  */
 export const onaylandiMi = (h: OnayHaritasi, id: string): boolean => {
   if (!Object.prototype.hasOwnProperty.call(h, id)) return false;
-  return !(DEGISEN_HESAPLAR[id] && (h[id]?.zaman ?? "").slice(0, 10) < DEGISEN_GUN);
+  const d = DEGISEN_HESAPLAR[id];
+  return !(d && istanbulGunu(h[id]?.zaman ?? "") < d.gun);
 };
+
+/** The day (ISO) of a stored time in Istanbul: an approval at 01:00 on 02.12 Istanbul time is stored as 01.12 22:00 UTC and belongs to 02.12. */
+export function istanbulGunu(zaman: string): string {
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/.test(zaman)) {
+    const t = Date.parse(zaman);
+    if (!Number.isNaN(t)) return new Date(t + 3 * 3_600_000).toISOString().slice(0, 10);
+  }
+  return zaman.slice(0, 10);
+}
 
 /** The reason a once-approved calculator waits again ("2.20'de hesap değişti: …"), or null. */
 export function eskiOnayNedeni(h: OnayHaritasi, id: string): string | null {
-  return Object.prototype.hasOwnProperty.call(h, id) && !onaylandiMi(h, id) ? `2.20'de hesap değişti: ${DEGISEN_HESAPLAR[id] ?? ""}` : null;
+  const d = DEGISEN_HESAPLAR[id];
+  return Object.prototype.hasOwnProperty.call(h, id) && !onaylandiMi(h, id) ? `${d?.surum ?? "2.20"}'de hesap değişti: ${d?.ne ?? ""}` : null;
 }
 
 /** The parts of a package that are not approved (empty for a calculator, or when all are). */

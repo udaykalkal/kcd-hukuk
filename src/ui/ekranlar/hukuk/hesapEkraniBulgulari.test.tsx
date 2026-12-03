@@ -147,6 +147,10 @@ describe("R-12: a first-half row hides the July reminder", () => {
   it("R-12: the same for the kıdem ceiling", () => {
     expect(yenilemeNotu(ilkYari("kidem-tavani"), "2026-07-16")).toBe("Temmuz 2026 değeri henüz girilmedi");
   });
+  it("R-12: the July line shows from 15 July, not before (30 June, 1 July, 14 July: none; 15 July: shown)", () => {
+    for (const g of ["2026-06-30", "2026-07-01", "2026-07-14"]) expect(yenilemeNotu(ilkYari("asgari-ucret"), g), g).toBe("");
+    expect(yenilemeNotu(ilkYari("asgari-ucret"), "2026-07-15")).toBe("Temmuz 2026 değeri henüz girilmedi");
+  });
   it("R-12 (control, passes): a second-half period row silences the reminder", () => {
     const t = tablo("asgari-ucret", { satirlar: [{ a: "2026-01-01 – 2026-06-30", goster: "x", b: "1" }, { a: "2026-07-01 – 2026-12-31", goster: "x", b: "2" }], gecmis: [{ z: "05.07.2026 10:00", kim: "AY", ne: "x" }] });
     expect(yenilemeNotu(t, "2026-07-16")).toBe("");

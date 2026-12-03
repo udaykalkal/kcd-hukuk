@@ -143,3 +143,80 @@ describe("R-3: an icra cover prices every past collection at the hesap günü's 
     expect(satir).toContain("%4,55");
   });
 });
+
+describe("2.22 goldens: collections in two tariff years, a July SGK ceiling, the exit day", () => {
+  const TAHSIL_ADLARI = ["Tahsil harcı · haciz öncesi", "Tahsil harcı · haciz sonrası", "Tahsil harcı · satış sonrası"];
+  /** icra-harclari with 2025 and 2026 rows that differ in the tahsil rate (haciz öncesi 4,55 then 9,10) and in nothing else */
+  const iki = (yillar: string[] = ["2025", "2026"]) => {
+    const eski = (sahteTabloSatirlari()["icra-harclari"] ?? []).filter((x) => !TAHSIL_ADLARI.includes(x.a));
+    const oran = (y: string) => (y === "2025" ? 4_550 : 9_100);
+    return { "icra-harclari": [...eski.flatMap((x) => yillar.map((y) => ({ a: yillikSatirAdi(y, x.a), b: x.b }))), ...yillar.flatMap((y) => TAHSIL_ADLARI.map((a) => ({ a: yillikSatirAdi(y, a), b: oran(y) })))] };
+  };
+  const calis = (tahsilat: string[][], satirlar = iki()) => {
+    const girdi = sahteGirdi(KATALOG("icra-dosya"));
+    const gun = "2026-11-23";
+    return hesapSonucu("icra-dosya", { ...girdi, listeler: { tahsilat } }, tabloOkumaci(sahteTabloDeposu(satirlar), gun), gun);
+  };
+
+  it("R-3 golden: one collection in 2025 and one in 2026 are each charged the rate of their own year (4,55 and 9,10)", () => {
+    const r = calis([["2025-06-10", "10.000,00", "once"], ["2026-02-10", "10.000,00", "once"]]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const satirlar = r.adimlar.filter((s) => /tahsilat/.test(s.ne)).map((s) => s.ne);
+    expect(satirlar[0]).toContain("harç 435,20 TL (%4,55)"); // 10.000,00 − 10.000,00 / 1,0455
+    expect(satirlar[1]).toContain("harç 834,10 TL (%9,1)"); // 10.000,00 − 10.000,00 / 1,091
+  });
+
+  it("R-3: a collection in a year the table says nothing for refuses by name; it never becomes 0 %", () => {
+    const r = calis([["2025-06-10", "10.000,00", "once"]], iki(["2026"]));
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.metin).toMatch(/İcra harçları 2025 girilmedi/);
+  });
+
+  it("R-3: the tahsil harcı calculator reads the day the money was paid (odemeGunu), and empty means today's rate (labelled)", () => {
+    const g = sahteGirdi(KATALOG("tahsil-harci"));
+    const gun = "2026-11-23";
+    const eski = calisTahsil(g, "2025-06-10", gun);
+    const bos = calisTahsil(g, "", gun);
+    expect(eski.ok && bos.ok).toBe(true);
+    if (!eski.ok || !bos.ok) return;
+    expect(eski.adimlar[0]?.ne).toContain("%4,55");
+    expect(bos.adimlar[0]?.ne).toContain("%9,1");
+    expect(bos.tarifeGunleri.join(" ")).toContain("23.11.2026 (hesap günü)");
+    expect(eski.tarifeGunleri.join(" ")).toContain("10.06.2025 (ödeme günü)");
+    function calisTahsil(girdi: ReturnType<typeof sahteGirdi>, odeme: string, g2: string) {
+      return hesapSonucu("tahsil-harci", { ...girdi, alanlar: { ...girdi.alanlar, ...(odeme ? { odemeGunu: odeme } : {}) } }, tabloOkumaci(sahteTabloDeposu(iki()), g2), g2);
+    }
+  });
+
+  it("R-4 golden: a July SGK ceiling (195.000 until June, 220.000 from July) reaches the payroll month by month", () => {
+    const ad = "SGK aylık prim tavanı";
+    const satirlar = [...sgkIkiYil().filter((x) => !x.a.startsWith("2027")), { a: donemliSatirAdi("2026-07-01", "2026-12-31", ad), b: TL(220_000) }];
+    const girdi = sahteGirdi(KATALOG("bruttennete"));
+    const gun = "2026-11-23";
+    const r = hesapSonucu("bruttennete", { alanlar: { ...girdi.alanlar, brut: "250.000,00", bordroYili: "2026", ilkAy: "1", istisna: "hayir" } }, tabloOkumaci(sahteTabloDeposu({ "sgk-parametreleri": satirlar, "gelir-vergisi": sahteTabloSatirlari()["gelir-vergisi"] ?? [], "asgari-ucret": sahteTabloSatirlari()["asgari-ucret"] ?? [] }), gun), gun);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const metin = r.adimlar.map((s) => s.ne).join("\n");
+    expect(metin).toContain("aylık prim tavanı 195.000,00 TL");
+    expect(metin).toContain("Temmuz ayından itibaren aylık prim tavanı 220.000,00 TL");
+    // January's SGK is 14 % of 195.000 = 27.300; July's is 14 % of 220.000 = 30.800
+    expect(metin).toMatch(/Ocak: brüt 250\.000,00 TL − SGK 27\.300,00 TL/);
+    expect(metin).toMatch(/Temmuz: brüt 250\.000,00 TL − SGK 30\.800,00 TL/);
+  });
+
+  it("R-4 golden (D2): severance keeps the stamp rate of its exit day when pressed on another day, and a July stamp row is read for a July exit", () => {
+    const girdi = sahteGirdi(KATALOG("kidem"));
+    const temmuz = [...sgkIkiYil(), { a: donemliSatirAdi("2026-07-01", "2026-12-31", "Damga vergisi oranı"), b: 1_000 }];
+    const oku = (cikis: string, gun: string) => {
+      const r = hesapSonucu("kidem", { alanlar: { ...girdi.alanlar, cikis } }, tabloOkumaci(sahteTabloDeposu({ "sgk-parametreleri": temmuz }), gun), gun);
+      if (!r.ok) throw new Error(r.metin);
+      return r;
+    };
+    expect(oku("2026-03-20", "2027-03-10").buyuk).toBe(oku("2026-03-20", "2026-11-23").buyuk);
+    expect(oku("2026-08-15", "2027-03-10").buyuk).toBe(oku("2026-08-15", "2026-11-23").buyuk);
+    expect(oku("2026-08-15", "2026-11-23").tarifeGunleri.join(" ")).toContain("15.08.2026 (ücretin ait olduğu dönem (işten çıkış günü))");
+    expect(oku("2026-08-15", "2026-11-23").buyuk).not.toBe(oku("2026-03-20", "2026-11-23").buyuk);
+  });
+});

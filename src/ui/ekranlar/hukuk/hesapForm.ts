@@ -2,6 +2,7 @@ import { liraMetni, type Kurus } from "../../../cekirdek/para";
 import { gunMetni } from "../../../cekirdek/tarih";
 import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
 import type { HesapTanimi } from "../../../alan/hesap/sorguKatalog";
+import { tarifeGunu } from "../../../servis/hesapSonuc";
 
 type Alan = HesapTanimi["alanlar"][number];
 
@@ -57,9 +58,12 @@ export function tabloGoruntuleri(h: HesapTanimi, ui: Readonly<Record<string, str
   const iso = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : "");
   const yil = (ui.bordroYili ?? ui.yil ?? "").trim() || (ui.satisGun ?? ui.satis ?? "").slice(0, 4);
   const c: Record<string, TabloGoruntusu | null> = {};
+  // the caption asks the SAME function the engine asks for the tariff day (R-32), so the caption is the figure used
+  const yazilan: Record<string, string> = { ...Object.fromEntries(h.alanlar.map((x) => [x.ad, (ui[x.ad] ?? baslangicDegeri(x)).trim()])), ...(ui.bordroYili ? { bordroYili: ui.bordroYili.trim() } : {}) };
   for (const a of h.alanlar) {
     if (!a.tablo) continue;
-    const g = (a.tablo.donem ? iso(ui[a.tablo.donem]) : "") || (/^\d{4}$/.test(yil) ? `${yil}-01-01` : gun);
+    const kural = tarifeGunu(h.id, yazilan, a.tablo.ad, gun, a.tablo.deger);
+    const g = (kural.neden !== "hesap günü" ? kural.gun : "") || (a.tablo.donem ? iso(ui[a.tablo.donem]) : "") || (/^\d{4}$/.test(yil) ? `${yil}-01-01` : gun);
     const t = okuma.oku(a.tablo.ad, g, a.tablo.deger);
     c[a.ad] = t ? { deger: t.deger, bas: t.donem.bas, ...(t.donem.bit ? { bit: t.donem.bit } : {}), kaynak: t.kaynak, sonrasi: t.sonrasi === true } : null;
   }

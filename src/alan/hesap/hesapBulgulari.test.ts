@@ -187,14 +187,18 @@ describe("R-19: the missing-tariff sentence names the year that was looked up", 
 });
 
 describe("R-20: sermaye artırımı and the dayanak line", () => {
-  it("R-20: a Rekabet Kurumu rate that comes from the TABLE is not answered with 'Alana 0,04 yazın'", () => {
+  it("R-20 (rewritten: no hard 0,1 % ceiling for a table value): a Rekabet Kurumu rate that comes from the TABLE is used, with a warning that names the table; a TYPED one above the ceiling still asks for 0,04", () => {
     const eski = sahteTabloSatirlari()["sermaye-giderleri"] ?? [];
     const depo = sahteTabloDeposu({ "sermaye-giderleri": eski.map((x) => (x.a === "Rekabet Kurumu payı oranı" ? { ...x, b: 160 } : x)) });
     const g = sahteGirdi(KATALOG("sermayegider"));
     const r = hesapla("sermayegider", g, depo);
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.metin).not.toMatch(/Alana 0,04 yazın/);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.uyarilar.join("\n")).toContain("Tablodaki Rekabet Kurumu payı oranı %0,16");
+    expect(r.uyarilar.join("\n")).not.toMatch(/Alana 0,04 yazın/);
+    const yazilan = hesapla("sermayegider", { alanlar: { ...g.alanlar, rekabet: "0,4" } }, depo);
+    expect(yazilan.ok).toBe(false);
+    if (!yazilan.ok) expect(yazilan.metin).toMatch(/Alana 0,04 yazın/);
   });
 
   it("R-20: the Dayanak line of a 2027 calculation names the 2027 period it read, not only the review stamp", () => {
@@ -238,8 +242,17 @@ describe("R-36: the office-approval badge and the stamp-day defect", () => {
     const eksik = damgaOkuyanlar.filter((id) => !DEGISEN_HESAPLAR[id]);
     expect(eksik).toEqual([]);
   });
-  it("R-36: an approval of ayrımcılık given long before the gate still counts (nothing marks the stamp-day defect)", () => {
-    expect(onaylandiMi({ ayrimcilik: { zaman: "2026-06-01T00:00:00Z" } } as never, "ayrimcilik")).toBe(false);
+  it("R-36 (inverted: the fix is in): an approval of ayrımcılık or a bordro given before the 2.22 gate day no longer counts; one given on or after it does", () => {
+    for (const id of ["ayrimcilik", "sendikal", "bruttennete", "nettenbrute", "kidem", "ihbar", "iseiade", "kotuniyet"]) {
+      expect(onaylandiMi({ [id]: { kim: "AY", zaman: "2026-12-03T10:00:00Z" } } as never, id), id).toBe(false);
+      expect(onaylandiMi({ [id]: { kim: "AY", zaman: `${DEGISEN_HESAPLAR[id]!.gun}T10:00:00Z` } } as never, id), id).toBe(true);
+    }
+  });
+  it("R-36: the gate compares the ISTANBUL day: 21:30 UTC on the day before the gate is already the gate day in Istanbul", () => {
+    const gun = DEGISEN_HESAPLAR.ayrimcilik!.gun;
+    const onceki = new Date(Date.parse(`${gun}T00:00:00Z`) - 3 * 3_600_000).toISOString(); // 21:00 UTC the day before = 00:00 Istanbul on the gate day
+    expect(onaylandiMi({ ayrimcilik: { kim: "AY", zaman: onceki } } as never, "ayrimcilik")).toBe(true);
+    expect(onaylandiMi({ ayrimcilik: { kim: "AY", zaman: new Date(Date.parse(onceki) - 60_000).toISOString() } } as never, "ayrimcilik")).toBe(false);
   });
 });
 

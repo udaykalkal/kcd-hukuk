@@ -315,11 +315,22 @@ function kiraCalistir(c: Calisma): { buyuk: Kurus | undefined; alt: string } {
   return { buyuk: fark.sonuc?.buyukTutar, alt: fark.sonuc?.alt ?? "" };
 }
 
+/**
+ * The part whose figure is the package's headline (R-6). If it cannot be worked out, the package has no headline: it is refused
+ * with that part's reason, and the other parts stay visible as lines. The labour package's headline is a sum of claims (null).
+ */
+export const PAKET_BASLIK_PARCASI: Record<PaketId, string | null> = { "iscilik-paketi": null, "icra-paketi": "icra-dosya", "kira-paketi": "kirafarki" };
+
 /** The result of a package: its parts, and the figure that closes the ledger. */
 export function paketSonucu(id: PaketId, girdi: HesapGirdisi, yurut: ParcaYurut): HesapSonucu | HesapReddi {
   const c: Calisma = { g: { ...girdi.alanlar }, listeler: girdi.listeler ?? {}, yurut, parcalar: [] };
   const k = id === "iscilik-paketi" ? iscilikCalistir(c) : id === "icra-paketi" ? icraCalistir(c) : kiraCalistir(c);
   const tamamlanan = c.parcalar.filter((p) => p.durum === "ok");
+  const baslikId = PAKET_BASLIK_PARCASI[id];
+  const baslik = baslikId ? c.parcalar.find((p) => p.id === baslikId) : undefined;
+  if (baslikId && baslik?.durum !== "ok") {
+    return { ok: false, metin: `${baslik?.ad ?? ADLAR[baslikId] ?? baslikId} hesaplanamadı: ${baslik?.neden ?? "Gerekli bilgiler yazılmadı."}`, ...(baslik?.bekle ? { bekle: true as const } : {}), parcalar: c.parcalar };
+  }
   if (tamamlanan.length === 0) {
     const ilk = c.parcalar.find((p) => p.durum === "red");
     return { ok: false, metin: ilk?.neden ?? "Hiçbir parça hesaplanamadı.", ...(c.parcalar.every((p) => p.durum !== "red" || p.bekle) ? { bekle: true as const } : {}) };
@@ -349,7 +360,7 @@ export function paketSonucu(id: PaketId, girdi: HesapGirdisi, yurut: ParcaYurut)
   const okumalar = tamamlanan.flatMap((p) => p.sonuc?.okumalar ?? []).filter((o, i, l) => l.findIndex((x) => x.tablo === o.tablo && x.gun === o.gun && x.alan === o.alan && x.bas === o.bas && x.bit === o.bit) === i);
   const sonuc: HesapSonucu = {
     ok: true,
-    buyuk: k.buyuk !== undefined ? tl(k.buyuk) : (tamamlanan[0]?.sonuc?.buyuk ?? ""),
+    buyuk: k.buyuk !== undefined ? tl(k.buyuk) : "",
     ...(k.buyuk !== undefined ? { buyukTutar: k.buyuk } : {}),
     ...(k.alt ? { alt: k.alt } : {}),
     kalemler,

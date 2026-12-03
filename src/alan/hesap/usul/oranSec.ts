@@ -56,7 +56,8 @@ export function artikYilUyarisi(bas: string, bit: string): string | null {
   for (let y = Number(bas.slice(0, 4)); y <= Number(bit.slice(0, 4)); y++) {
     if (!((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0)) continue;
     const g = `${y}-02-29`;
-    if (g >= bas && g <= bit) return "Hesap artık yılın 29 Şubat gününü içeriyor; her gün yıllık oranın 1/365'i alındı (366'ya bölen uygulamalarda sonuç biraz düşer). Hangi yöntemin kullanılacağını ofis teyit etmelidir.";
+    // the interest counts the days [bas, bit): the end day is not charged, so a period that ends on 29 February holds no leap day
+    if (g >= bas && g < bit) return "Hesap artık yılın 29 Şubat gününü içeriyor; her gün yıllık oranın 1/365'i alındı (366'ya bölen uygulamalarda sonuç biraz düşer). Hangi yöntemin kullanılacağını ofis teyit etmelidir.";
   }
   return null;
 }

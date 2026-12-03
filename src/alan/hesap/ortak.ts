@@ -16,6 +16,8 @@ export interface TabloOkuma {
   gundeDeger?(tablo: string, ad: string, gun: string): number | undefined;
   /** The day the tariff of `ad` in `tablo` is read on for this calculation (ISO): what `deger` uses. */
   okunanGun?(tablo: string, ad: string): string;
+  /** The period(s) of a tariff table that this calculation actually read, in words ("01.01.2027 – 31.12.2027"), or undefined (an undated value, nothing read). */
+  okunanDonem?(tablo: string): string | undefined;
 }
 
 /** One line of the working: the words, and the rule (article, table row) it comes from. */
@@ -136,7 +138,10 @@ export function eksikSonuc(okuma: TabloOkuma, gerekenler: readonly Gereken[], yi
 /** The "Dayanak" line of a table: its name and the day it was marked current. */
 export function dayanakSatiri(okuma: TabloOkuma, tablo: string, baslik: string): string {
   const t = okuma.tarih(tablo);
-  return t ? `${baslik} · güncel olarak işaretli ${trGun(t)}` : `${baslik} · güncel olarak işaretlenmedi`;
+  // the period that was read is named too (R-20): the review stamp alone says nothing about which year's tariff was used
+  const donem = okuma.okunanDonem?.(tablo);
+  const on = donem ? `${baslik} · ${donem} dönemi` : baslik;
+  return t ? `${on} · güncel olarak işaretli ${trGun(t)}` : `${on} · güncel olarak işaretlenmedi`;
 }
 
 // ----- tiered (nispi) fee scale: AAÜT and the arabuluculuk tariff both read their tiers like this -----
