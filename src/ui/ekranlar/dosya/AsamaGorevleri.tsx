@@ -3,7 +3,7 @@ import { baslikNorm } from "../../../cekirdek/metin";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { Bolum, BolumBos, Dugme, FormAlani, FormIzgara } from "../../ds";
 import { KayitSatiri } from "./KayitSatiri";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
 
 const AYAR = "asamaGorevleri";
 
@@ -14,6 +14,8 @@ const AYAR = "asamaGorevleri";
 export function AsamaGorevleri({ tur, asama, dosyaNo, sorumlu, acik }: { tur: string; asama: string; dosyaNo: string; sorumlu: string; /** The words of the file's tasks that are still open. */ acik: readonly string[] }) {
   const o = useOturum();
   const komut = useKomut();
+  // R-37: the office's list is changed by an administrator only (the relay refuses anyone else); every lawyer may still tick and add
+  const yonetici = useYonetici();
   const anahtar = `${tur}|${asama}`;
   const harita = (o.magaza?.baglanti?.ayarlar[AYAR] ?? {}) as Record<string, string[]>;
   const liste = harita[anahtar] ?? [];
@@ -71,7 +73,7 @@ export function AsamaGorevleri({ tur, asama, dosyaNo, sorumlu, acik }: { tur: st
           ) : null}
           <div className="btn-row">
             {liste.length > 0 ? <Dugme tur="cerceveli" disabled={komut.calisiyor || secili.size === 0} onClick={() => void ekle()}>Seçilenleri ekle ({secili.size})</Dugme> : null}
-            <Dugme tur="yazi" onClick={() => setYazi(liste.join("\n"))}>Listeyi düzenle</Dugme>
+            {yonetici ? <Dugme tur="yazi" onClick={() => setYazi(liste.join("\n"))}>Listeyi düzenle</Dugme> : null}
           </div>
         </>
       )}

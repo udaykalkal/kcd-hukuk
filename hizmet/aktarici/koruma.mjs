@@ -322,8 +322,8 @@ export function baglantiDuzenlemesiDenetle({ istekler, yonetici, sekmeler }) {
 
 // ---------- M3: settings that decide who is trusted are the administrator's ----------
 
-/** AYARLAR keys only an administrator writes: the office approvals, the assistant's models, the Drive places, the clean start and the official tables. */
-const YONETICI_AYAR_ANAHTARLARI = new Set(["ofisonay", "ofisonaygecmis", "asistanmodelleri", "driveyerleri", "temizbaslangic"]);
+/** AYARLAR keys only an administrator writes: the office approvals, the assistant's models, the Drive places, the clean start, the official tables, the stage-task list, the office instruction and the style examples (R-37; the lawyers' own approvals of rules stay member-writable). */
+const YONETICI_AYAR_ANAHTARLARI = new Set(["ofisonay", "ofisonaygecmis", "asistanmodelleri", "driveyerleri", "temizbaslangic", "asamagorevleri", "ofistalimati", "uslupornekleri"]);
 const YONETICI_AYAR_ONEKI = "resmitablo.";
 const AYAR_OKUMA_EN_COK_SATIR = 5000;
 
