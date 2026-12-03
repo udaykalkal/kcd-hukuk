@@ -65,7 +65,7 @@ export function bilirkisiTarifesiOku(a: Record<string, string>, oku: BilirkisiOk
   if (kayit && (kayit.tutar === null || kayit.tutar <= 0)) return red("Kayıtlı tarife tutarını kontrol edin.");
   // R-17 (2.22): no built-in 2026 amounts any more. Without the table's own row for that day and category there is no figure; the
   // amounts of BILIRKISI_MERCILERI are only the seed the office approves into Resmî tablolar (a row, with its period and source).
-  if (!kayit) return red(`${gun.deger.slice(0, 4)} tarihli görevlendirme için bu kategoride tarife kaydı bulunamadı. Resmî tablolar bölümünde yayımlanan tarifenin dönemini, kategorisini ve dayanağını kaydedin.`);
+  if (!kayit) return red(`${gun.deger.slice(0, 4)} tarihli görevlendirme için bilirkişi tarifesi girilmedi · yönetici girer. Resmî tablolar bölümünde yayımlanan tarifenin dönemini, kategorisini ve dayanağını kaydedin.`);
   const taban = kayit.tutar as Kurus;
   const kaynak = kayit.kaynak;
   if (a.rapor === "yeni-soru" && a.odeme !== "yok" && !a.takdir?.trim()) return red("Yeni sorular için ek ücret takdir edilmişse karardaki tutarı girin. Ek ücret verilmemişse 0 yazın.");

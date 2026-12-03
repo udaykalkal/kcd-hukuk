@@ -154,7 +154,7 @@ describe("Hukuk › Hesapla", () => {
     fireEvent.change(screen.getByLabelText("Bilirkişi türü"), { target: { value: "tuzel" } });
     expect((await screen.findAllByText("5.900,00 TL")).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText("Görevlendirme tarihi"), { target: { value: "2027-01-01" } });
-    expect(await screen.findByText(/tarife kaydı bulunamadı/)).toBeTruthy();
+    expect(await screen.findByText(/bilirkişi tarifesi girilmedi/)).toBeTruthy();
     expect(screen.queryByText("5.900,00 TL")).toBeNull();
   });
 
