@@ -22,11 +22,11 @@ export function Kapsul({ ton, children, baslik }: { ton: ListeTon; children: Rea
 
 /** The mark of a card only a yönetici sees. */
 export function YoneticiIsareti() {
-  return <span className="kapsul t-tas yonetici-isareti">Yönetici</span>;
+  return <span className="yonetici-isareti">Yönetici</span>;
 }
 
 /** The card that holds the rows. `baslik` (17 semibold) and `bilgi` (grey, right) make the optional header ("Bugün" · "25 Kasım"). */
-export function ListeKarti({ baslik, bilgi, etiket, children, sinif, yalnizYonetici }: { yalnizYonetici?: boolean; baslik?: ReactNode; bilgi?: ReactNode; /** The list's spoken name when there is no visible title. */ etiket?: string | undefined; children: ReactNode; sinif?: string | undefined }) {
+export function ListeKarti({ baslik, bilgi, etiket, children, sinif, yalnizYonetici, son }: { /** The card's quiet last line, inside the card under its rows. */ son?: ReactNode; yalnizYonetici?: boolean; baslik?: ReactNode; bilgi?: ReactNode; /** The list's spoken name when there is no visible title. */ etiket?: string | undefined; children: ReactNode; sinif?: string | undefined }) {
   const satirlar = Children.toArray(children);
   const ul = useRef<HTMLUListElement>(null);
   // a long list draws only the rows on screen (5.13)
@@ -51,6 +51,7 @@ export function ListeKarti({ baslik, bilgi, etiket, children, sinif, yalnizYonet
           children
         )}
       </ul>
+      {son ? <p className="lk-son">{son}</p> : null}
     </section>
   );
 }

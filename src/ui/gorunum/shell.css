@@ -170,7 +170,7 @@ button.nav-sayi { cursor: pointer; }
 
 /* the page's title is not repeated here (every screen carries a SayfaBasligi): the bar holds only Yeni and what waits, floating on the
    title line of the page so the page starts at the top. A header makes room for it at the right. */
-.topbar { position: absolute; top: calc(var(--s-2) + 56px - var(--h-btn)); right: var(--page-x); z-index: 6; min-height: 0; padding: 0; background: none; width: auto; }
+.topbar { position: absolute; top: calc(var(--s-2) + 56px - var(--h-btn)); right: calc(var(--page-x) + var(--yan-genislik, 0px)); z-index: 6; min-height: 0; padding: 0; background: none; width: auto; }
 .topbar .tb-r { gap: var(--s-2); }
 .yeni-dugme .menu-kisa-ad { display: inline; }
 .view:not(.fill) .sayfa-basligi { padding-right: var(--yeni-yer, 0px); min-height: 56px; }

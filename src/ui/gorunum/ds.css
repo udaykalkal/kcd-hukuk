@@ -250,3 +250,13 @@ body:has(.toast-yeni) .toast:not(.toast-yeni) { bottom: 112px; }
 .toplu-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow-wrap: anywhere; }
 .toplu-deger { flex: none; margin-left: auto; text-align: right; font-weight: var(--w-600); font-variant-numeric: tabular-nums; max-width: 45%; overflow-wrap: anywhere; }
 .toplu-hata { margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-field); background: var(--t-red-bg); color: var(--t-red-ink); font-size: var(--fs-14); }
+
+/* ---------- 2.21 son: helper links start at the control's left; a table-fed value ends on the control's right edge (hesap-A.png) ---------- */
+.fk-c > .btn.link, .fk-c > .btn.ghost.link, .form-denetim > .btn.link { justify-self: start; text-align: left; width: auto; }
+.fk-e-sar { display: block; }
+.fk-e-alt { display: block; margin-top: 2px; font-size: var(--fs-sub); color: var(--ink-3); line-height: 1.35; }
+.hg-tablodan { justify-content: flex-end; flex-wrap: nowrap; text-align: right; width: 100%; }
+.hg-tablodan output { margin-left: auto; text-align: right; }
+.hg-tablodan > .btn.link { flex: none; }
+.yonetici-isareti { margin-inline-start: var(--s-2); font-size: var(--fs-12); font-weight: var(--w-500); color: var(--ink-3); background: none; border: 0; padding: 0; border-radius: 0; }
+.lk-son { margin: 0; padding: var(--s-2) var(--pad-row-x, var(--s-4)) var(--s-3); font-size: var(--fs-sub); color: var(--ink-3); border-top: var(--hair) solid var(--line); }
