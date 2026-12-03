@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.21.1",
+    tarih: "2026-12-03",
+    maddeler: [
+      "Tek “Yeni” düğmesi yan menüdedir; bulunduğunuz sayfanın türü en üsttedir. Dosyanın kendi düğmesi “Ekle” oldu; hiçbir düğme üst üste binmez.",
+      "Bütün kartlarda başlık, kayıtlar, çizgiler ve tutarlar aynı kenarda; kartlar yalnız içerikleri kadar uzun.",
+      "Mali grafiği Ocak’tan bu aya; bir aya basınca o ayın kayıtları açılır; geçen yılla karşılaştırabilirsiniz.",
+      "Müvekkil sayfasında Vekâletname sekmesi: “Vekâletname ekle”, bitişi yaklaşanlar renkle.",
+      "Dosya açılınca Asistan boş başlar; eski konuşmalar “Geçmiş” düğmesinde. Simgeler ve renkler Apple çizgisinde.",
+    ],
+  },
+  {
     surum: "2.21",
     tarih: "2026-12-03",
     maddeler: [

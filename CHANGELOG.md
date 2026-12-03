@@ -3,6 +3,15 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.21.1 (03.12.2026)
+
+- Düzeltme: sayfanın “Yeni” düğmesi ile programın “Yeni” düğmesi üst üste biniyordu. Artık tek “Yeni” vardır, yan menüde “Ara”nın altında; açılan menüde bulunduğunuz sayfanın türü en üsttedir (müvekkil sayfasında “Dosya · bu müvekkil için”, müvekkil dolu gelir). Telefonda alttaki ＋ aynı menüyü açar. Dosya sayfasında dosyaya bir şey eklemek “Ekle” düğmesidir.
+- Düzeltme: Asistan panelinin başlığında “Düzenleyiciyi aç” genişlet simgesinin altında kalıyordu; başlık yeniden dizildi. Dosya yeniden açılınca Asistan boş başlar; eski konuşmalar silinmez, başlıktaki **Geçmiş** düğmesinde en yenisi üstte durur.
+- Düzeltme: müvekkil sayfasındaki kartlarda satırlar ortaya kayıyor ya da içeri giriyordu, Mali özetteki tutarlar kartın ortasındaydı; yan yana kartlar boşuna uzuyordu. Bütün ekranlarda başlık, satırlar ve çizgiler aynı sol kenarda, tutarlar aynı sağ kenarda; kartlar içerikleri kadar uzun.
+- Yeni: Mali grafiği Ocak’tan bu aya bütün ayları gösterir; tutarlar çubukların üstünde, ince ızgara; bir aya basınca o ayın tahsilat ve masrafları altta listelenir; “Geçen yılla karşılaştır” aynı ayları yan yana koyar. “Dosyaya bağlanmamış kayıtlar” kartı katlanır.
+- Yeni: müvekkil sayfasında **Vekâletname** sekmesi ve “Vekâletname ekle”; Yeni menüsünde Vekâletname; Bugün ve “Vekâleti yaklaşan” doğrudan bu sekmeyi açar. Simgeler Apple’ın çizgisinde yeniden çizildi (Apple’ın kendi simgeleri lisansı gereği web’de kullanılamaz); renkler Apple sistem renklerine çekildi.
+- Teknik: yalnız görünüm ve gezinme; kayıtlar, komutlar ve sunucu değişmedi (vekâletname mevcut `ayarYaz` ile yazılır). Satır sınıfı `ks` → `kr` (kabuk.css çakışması). Yeni yolculuklar `2.21.1-dugme` (190+ ekran, üç boy, panel kapalı/açık/geniş) ve `2.21.1-hiza` (her kartta kenar ölçümü). Geri dönüş: 2.21 (00212).
+
 ## 2.21 (03.12.2026)
 
 - Yeni görünüm: bütün ekranlar avukatlarla birlikte seçilen resimlere göre yeniden çizildi. Sakin, açık zemin; büyük sayfa başlığı; sayfanın bölümleri altı çizili sekmeler; her ekranda tek bir dolu düğme; her şey ölçülerek aynı kenarda hizalı.
