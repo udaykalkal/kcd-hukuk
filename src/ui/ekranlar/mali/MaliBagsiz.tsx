@@ -26,6 +26,7 @@ export function BagsizSerit({ kayitlar, uyarilar, onBagla }: { kayitlar: readonl
       </button>
       {acik ? (
         <Pencere baslik="Dosyaya bağlanmamış kayıtlar" altBaslik={`${kayitlar.length.toLocaleString("tr-TR")} kayıt`} boyut="M" onKapat={kapat}>
+          <div className="mali-b-pencere">
           <ul className="mali-b-liste">
             {kayitlar.slice(0, EN_FAZLA).map((s) => (
               <li key={s.id} className="mali-b-satir mali-b-es">
@@ -48,6 +49,7 @@ export function BagsizSerit({ kayitlar, uyarilar, onBagla }: { kayitlar: readonl
               {uyarilar.sayilmayan > 0 ? <li><button type="button" className="btn link" title="Silinmiş, iptal ya da iade edilmiş kayıtlar hiçbir rakamda sayılmaz." onClick={ac("Sayılmayan kayıtlar", { hedef: "sayilmayan" })}>{uyarilar.sayilmayan} kayıt sayılmıyor</button></li> : null}
             </ul>
           ) : null}
+          </div>
         </Pencere>
       ) : null}
     </>

@@ -127,3 +127,5 @@
 .mali-b-serit-metin { min-width: 0; }
 @media (max-width: 899px) { .mali-b { grid-template-columns: minmax(0, 1fr); } .mali-b > .mali-b-sol, .mali-b > .mali-b-kart { grid-column: 1; grid-row: auto; } }
 @media (max-width: 599px) { .mali-b .card { padding: var(--s-4); } .mali-b-rakam { font-size: var(--fs-figure); } .mali-ay-liste { padding: var(--s-4); } .mali-b-serit { padding: var(--s-2) var(--s-4); } }
+.mali-b-pencere { padding: var(--s-2) var(--s-5) var(--s-4); }
+@media (max-width: 599px) { .mali-b-pencere { padding-inline: var(--s-4); } }
