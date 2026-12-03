@@ -121,14 +121,16 @@ export function AyarKarti({ baslik, etiket, ust, yalnizYonetici, children }: { b
  * the one state pill and the line's buttons. A line opens its window with a button of its own, never by pressing the row.
  */
 export function AyarSatiri({ ikon, ton = "blue", onde, baslik, alt, sag, etiket, pasif = false }: { ikon?: IkonAd; ton?: TintAilesi; onde?: ReactNode; baslik: ReactNode; alt?: ReactNode; sag?: ReactNode; etiket?: string; pasif?: boolean }) {
+  // a line that carries a name is a region of its own (tests and screen readers find it); an unnamed one is a plain block
+  const Kap = (etiket ? "section" : "div") as "section";
   return (
-    <section className={`ayar-sat${pasif ? " pasif" : ""}`} aria-label={etiket}>
+    <Kap className={`ayar-sat${pasif ? " pasif" : ""}`} {...(etiket ? { "aria-label": etiket } : {})}>
       {onde ?? (ikon ? <Kutucuk ikon={ikon} ton={ton} /> : null)}
       <div className="ayar-sat-metin">
         <div className="ayar-sat-baslik">{baslik}</div>
         {alt ? <div className="ayar-sat-alt">{alt}</div> : null}
       </div>
       {sag ? <div className="ayar-sat-sag">{sag}</div> : null}
-    </section>
+    </Kap>
   );
 }
