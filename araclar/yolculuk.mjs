@@ -758,10 +758,12 @@ YOLCULUKLAR.push({
   },
 });
 
-const TARAYICILAR = [
+const TUM_TARAYICILAR = [
   ["webkit", webkit],
   ["chromium", chromium],
 ];
+// the publish check runs one browser per job (YOLCULUK_TARAYICI=webkit|chromium) so each stays inside its time limit; locally both run
+const TARAYICILAR = process.env.YOLCULUK_TARAYICI ? TUM_TARAYICILAR.filter(([ad]) => ad === process.env.YOLCULUK_TARAYICI) : TUM_TARAYICILAR;
 
 YOLCULUKLAR.push({
   ad: "19-AS-03: sayfa hiçbir geniş pencerede pencereden geniş olmaz (1440, 1680, 2000: Bugün, panel açık dosya sayfası, Asistan)",
