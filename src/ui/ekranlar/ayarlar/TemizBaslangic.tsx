@@ -44,17 +44,19 @@ export function TemizBaslangicSatiri({ simdi = new Date() }: { simdi?: Date }) {
       onAc={() => setAcik(true)}
     >
       <Pencere baslik="Temiz başlangıç" boyut="M" onKapat={() => { setAcik(false); setSecilen(null); }} alt={<PencereAlt onVazgec={() => { setAcik(false); setSecilen(null); }} vazgec="Kapat" {...(degisti ? { eylem: "Kaydet", onEylem: () => void kaydet(), devreDisi: !yazabilir || komut.calisiyor } : {})} />}>
+        <div className="pencere-form">
         <p className="small muted">Bu tarihten önceki kayıtlar eksik bilgi uyarılarında sayılmaz; kayıtlar silinmez ve aranabilir kalır.</p>
         <FormIzgara>
           <FormAlani etiket="Başlangıç tarihi" htmlFor="temiz-baslangic" yardim="Süre, ödeme ve geciken işler bundan etkilenmez.">
             <TarihAlani id="temiz-baslangic" deger={deger} onDegis={(iso) => setSecilen(iso)} simdi={simdi} kisayol={false} />
           </FormAlani>
           <FormAlani etiket="Eski kayıtlar" yardim="Bu tarihten öncesi, uyarıların dışında kalanlar.">
-            <button type="button" className="btn ghost" disabled={eski.length === 0} aria-haspopup="dialog" onClick={() => { setSayi(SAYFA); setListe(true); }}>
+            <button type="button" className="btn tam" disabled={eski.length === 0} aria-haspopup="dialog" onClick={() => { setSayi(SAYFA); setListe(true); }}>
               Eski kayıtlar: {eski.length} eksik bilgi
             </button>
           </FormAlani>
         </FormIzgara>
+        </div>
       </Pencere>
       {liste ? (
         <Pencere baslik="Eski kayıtlar" onKapat={() => setListe(false)} boyut="XL" alt={<PencereAlt onVazgec={() => setListe(false)} vazgec="Kapat" />}>

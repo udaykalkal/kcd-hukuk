@@ -1668,7 +1668,7 @@ YOLCULUKLAR.push({
         bekle(genis(w.etiketSol) <= 1, `${adim} ${ne}: etiketlerin sol kenarı tek hizada değil`);
         bekle(genis(w.denetimSol) <= 1, `${adim} ${ne}: denetimlerin sol kenarı tek hizada değil`);
         bekle(genis(w.denetimSag) <= 1, `${adim} ${ne}: denetimlerin sağ kenarı tek hizada değil`);
-        if (w.altSag.length === 1) bekle(w.denetimSag.every((x) => Math.abs(x - w.altSag[0]) <= 1), `${adim} ${ne}: alt düğme denetimlerin sağ kenarında bitmiyor`);
+        if (w.altSag.length === 1) bekle(w.denetimSag.every((x) => Math.abs(x - w.altSag[0]) <= 1), `${adim} ${ne}: alt düğme denetimlerin sağ kenarında bitmiyor (alt ${w.altSag}, denetim ${w.denetimSag})`);
       }
     };
     const kapatPencere = async () => {
@@ -1691,7 +1691,7 @@ YOLCULUKLAR.push({
       }
       // the side menu's Bugün count is the page's own number
       await git("#bugun");
-      const yan = await sayfa.evaluate(() => { const r = [...document.querySelectorAll("nav a, nav button")].find((e) => /^Bugün\s*\d*$/.test((e.textContent ?? "").replace(/\s+/g, " ").trim())); const m = /(\d+)\s*$/.exec((r?.textContent ?? "").trim()); return m ? Number(m[1]) : 0; });
+      const yan = await sayfa.evaluate(() => { const m = /^(\d+) dikkat bekleyen/.exec(document.querySelector('.nav-sayi[aria-label$="dikkat bekleyen"]')?.getAttribute("aria-label") ?? ""); return m ? Number(m[1]) : 0; });
       const sayfaSayi = await sayfa.evaluate(() => { const h = [...document.querySelectorAll("h2, h3")].find((e) => /Dikkat bekleyenler/.test(e.textContent ?? "")); const m = /(\d+)/.exec((h?.parentElement?.textContent ?? "").replace(/Dikkat bekleyenler/, "")); return m ? Number(m[1]) : 0; });
       bekle(yan === sayfaSayi, `Bugün sayısı yanda ${yan}, sayfada ${sayfaSayi}: aynı olmalı`);
       for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844]]) {
@@ -1710,20 +1710,21 @@ YOLCULUKLAR.push({
         await formKenari("Dosyayı kapat");
         await kapatPencere();
         // Yeni › Duruşma: the file picker with kind tiles, the date field with its calendar, the clock field
-        await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+        await git("#bugun");
         await (en < 600 ? sayfa.locator(".fab") : sayfa.getByRole("button", { name: "Yeni", exact: true }).first()).click();
         await sayfa.getByRole("menu", { name: "Yeni" }).getByRole("menuitem", { name: "Duruşma", exact: true }).click();
         await sayfa.getByRole("dialog", { name: "Yeni" }).waitFor();
         await bitir();
-        const dosyaAlani = sayfa.getByRole("combobox", { name: "Dosya" });
-        if (await dosyaAlani.count()) {
-          await dosyaAlani.click();
-          await sayfa.getByRole("listbox", { name: "Dosya" }).waitFor();
-          bekle((await sayfa.locator(".as-secenek .kutucuk").count()) > 0, `${adim}: dosya seçicide tür kutuları yok`);
-          await sayfa.keyboard.press("Escape");
-        }
+        const dosyaAlani = sayfa.locator(".cmd.pencere input[role=combobox]").first();
+        bekle((await dosyaAlani.count()) === 1, `${adim}: dosya seçici yok`);
+        await dosyaAlani.fill("a");
+        await sayfa.locator(".cmd.pencere [role=option]").first().waitFor();
+        bekle((await sayfa.locator(".cmd.pencere [role=option] .kutucuk, .cmd.pencere [role=option] .bas-harfler").count()) > 0, `${adim}: seçici satırlarında tür kutusu / baş harf yok`);
+        await dosyaAlani.fill("");
         bekle((await sayfa.locator(".cmd.pencere .saat-simge").count()) >= 1, `${adim}: saat alanında simge yok`);
-        await sayfa.getByRole("button", { name: "Takvimden seç" }).first().click();
+        // by keyboard: WebKit at 1000×560 never finishes its own scroll-into-view of the small icon inside the short window
+        await sayfa.getByRole("button", { name: "Takvimden seç" }).first().focus();
+        await sayfa.keyboard.press("Enter");
         await sayfa.locator(".tarih-pencere").waitFor();
         await bitir();
         bekle((await sayfa.locator(".tarih-pencere .tarih-gun.bugun, .tarih-pencere .tarih-gun.secili").count()) >= 1, `${adim}: takvimde bugün işaretli değil`);
@@ -1771,6 +1772,19 @@ YOLCULUKLAR.push({
           } else await sayfa.keyboard.press("Escape");
         }
       }
+      // the calculator: a table-fed value and "Değiştir" end on the controls' right edge; helper links start at the control's left
+      adim = "hesap 1440×900";
+      await sayfa.setViewportSize({ width: 1440, height: 900 });
+      await git("#hukuk?s=hesap&modul=kidem");
+      await sayfa.locator(".hg-tablodan").first().waitFor();
+      const hs = await sayfa.evaluate(() => {
+        const t = document.querySelector(".hg-tablodan");
+        const d = [...document.querySelectorAll(".fk-c > .input, .fk-c > .para-alani, .fk-c > .tarih-alani, .fk-c > .hk-gun")][0];
+        const l = document.querySelector(".fk-c > .btn.link:not([aria-label])");
+        return { tabloSag: t?.getBoundingClientRect().right ?? 0, tabloIc: t?.lastElementChild?.getBoundingClientRect().right ?? 0, denetimSag: d?.getBoundingClientRect().right ?? 0, linkSol: l?.getBoundingClientRect().left ?? 0, denetimSol: d?.getBoundingClientRect().left ?? 0 };
+      });
+      bekle(Math.abs(hs.tabloIc - hs.denetimSag) <= 1, `hesap: tablodan okunan değer ve Değiştir denetimin sağ kenarında bitmiyor (${hs.tabloIc} / ${hs.denetimSag})`);
+      if (hs.linkSol) bekle(Math.abs(hs.linkSol - hs.denetimSol) <= 1, `hesap: yardımcı bağlantı denetimin sol kenarında başlamıyor (${hs.linkSol} / ${hs.denetimSol})`);
       // the file page with the panel open: the top line ends left of the panel (1440 and 1280, also widened)
       for (const en of [1440, 1280]) {
         adim = `dosya paneli ${en}`;

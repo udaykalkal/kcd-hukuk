@@ -54,7 +54,7 @@ describe("17-U-03: the file header's one filled button", () => {
     await sayfa();
     expect(screen.queryByRole("button", { name: "+ Ekle" })).toBeNull();
     const yeni = screen.getByRole("button", { name: "+ Yeni" });
-    expect(document.querySelectorAll(".dyh .btn.primary")).toHaveLength(1);
+    expect(document.querySelectorAll(".dyh .btn.tint.dyh-ana, .dyh .btn.tint.dyh-ek")).toHaveLength(1);
     fireEvent.click(yeni);
     expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf", "Belge"]);
   });
@@ -62,7 +62,7 @@ describe("17-U-03: the file header's one filled button", () => {
   it("rule 1: a hearing awaiting its result: the button is 'Duruşma sonucu gir' and opens that result window", async () => {
     await sayfa({ durusmalar: [["E-0001", "D-0001", "23.11.2026", "00:30", "İstanbul 23. İş Mahkemesi", "2025/385"]] });
     expect(ana()?.textContent).toBe("Duruşma sonucu gir");
-    expect(document.querySelectorAll(".dyh .btn.primary")).toHaveLength(2); // the primary and its small menu, one filled group
+    expect(document.querySelectorAll(".dyh .btn.tint.dyh-ana, .dyh .btn.tint.dyh-ek")).toHaveLength(2); // the primary and its small menu, one filled group
     fireEvent.click(screen.getByRole("button", { name: "Duruşma sonucu gir" }));
     expect(await screen.findByRole("dialog", { name: "Duruşma sonucu" })).toBeTruthy();
   });

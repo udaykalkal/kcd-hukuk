@@ -192,7 +192,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const muvNo = muvekkil?.kayit ?? hucre(satir, "muvekkilNo");
   if (form === "kapat" && o.magaza && muvNo) kalanlar.push(...kapanisParasi(muvekkilMalisi(o.magaza, muvNo, gun), kayit));
   // what closes and what stays, in the words of onay.png: the open items are named by their real counts
-  const kapanisKonusu = { ikon: EYLEM_IKONU.arsivle, ton: "red" as const, ad: hucre(satir, "muvekkil") && hucre(satir, "karsi") ? `${hucre(satir, "muvekkil")} / ${hucre(satir, "karsi")}` : konu, alt: [hucre(satir, "merci"), hucre(satir, "esas")].filter(Boolean).join(" · ") };
+  const kapanisKonusu = { ikon: EYLEM_IKONU.arsivle, ton: "red" as const, ad: hucre(satir, "muvekkil") && hucre(satir, "karsi") ? `${hucre(satir, "muvekkil")} / ${hucre(satir, "karsi")}` : (hucre(satir, "muvekkil") || konu), alt: [hucre(satir, "merci"), hucre(satir, "esas")].filter(Boolean).join(" · ") };
   const kapanisKapanir = `Dosya açık listelerden çıkar${kalanlar.length ? `; ${kalanlar.join(", ")} kapanmadan kalır` : ""}.`;
   const sekmeler = [
     { id: "ozet", ad: "Özet" },

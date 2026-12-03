@@ -225,13 +225,13 @@ export function DosyaYeniEylemleri({ g }: { g: DosyaBasligiGirdi }) {
         <span className="dyh-bolunmus">
             {g.akilli.tur === "devam" && (g.devamYollari?.length ?? 0) > 1 ? (
               // a decided file can go on in more than one way: the primary button asks which
-              <AcilirMenu etiket={g.akilli.etiket} sinif="btn primary dyh-ana" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
+              <AcilirMenu etiket={g.akilli.etiket} sinif="btn tint dyh-ana" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
                 {(kapat) => g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" onClick={() => { kapat(); g.onDevam?.(i); }}>{etiket}</MenuOgesi>)}
               </AcilirMenu>
             ) : g.akilli.tur !== "yeni" ? (
-              <button type="button" className="btn primary dyh-ana" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => g.onAkilli(g.akilli)}>{g.akilli.etiket}</button>
+              <button type="button" className="btn tint dyh-ana" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => g.onAkilli(g.akilli)}>{g.akilli.etiket}</button>
             ) : null}
-            <AcilirMenu etiket={g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle"} {...(g.akilli.tur === "yeni" ? {} : { ikon: "chevD" as const })} sinif={g.akilli.tur === "yeni" ? "btn primary bw-caret dyh-ana" : "btn primary icon dyh-ek"} devre={!g.yazabilir} baslik={yaz ?? (g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle")}>
+            <AcilirMenu etiket={g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle"} {...(g.akilli.tur === "yeni" ? {} : { ikon: "chevD" as const })} sinif={g.akilli.tur === "yeni" ? "btn tint bw-caret dyh-ana" : "btn tint icon dyh-ek"} devre={!g.yazabilir} baslik={yaz ?? (g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle")}>
               {(kapat) => (
                 <>
                   {EKLENEBILIR.map((k) => (

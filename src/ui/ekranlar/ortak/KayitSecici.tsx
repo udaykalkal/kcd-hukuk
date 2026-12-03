@@ -9,7 +9,8 @@ import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { liraMetni } from "../../../cekirdek/para";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useOturum, useSorgu } from "../../kancalar";
-import { Kapsul } from "../../ds";
+import { BasHarfler, Kapsul, Kutucuk, tintOf } from "../../ds";
+import { DOSYA_KUTU } from "../../ikonHaritasi";
 import { ListeKarti, ListeSatiri } from "../../ds";
 
 /** What the lawyer chose: one dosya or one müvekkil, by its kayıt no. */
@@ -21,6 +22,8 @@ export interface Secim {
 export interface Aday extends Secim {
   baslik: string;
   alt: string;
+  /** A dosya carries the tile of its kind; a müvekkil shows the initials of its name (secici.png). */
+  tur2?: keyof typeof DOSYA_KUTU;
 }
 
 const nokta = (...p: (string | undefined)[]): string => p.map((x) => (x ?? "").trim()).filter(Boolean).join(" · ");
@@ -43,7 +46,10 @@ export function adaylar(okuma: OfisIzgara | null, sorgu: string, ne: { dosya: bo
     .filter((g) => (g.ad === "Dosyalar" && ne.dosya) || (g.ad === "Müvekkiller" && ne.muvekkil))
     .flatMap((g) => g.sonuclar);
   return sonuclar.map((r): Aday => {
-    if (r.tur === "dosya") return { tur: "dosya", no: r.sag, baslik: r.baslik, alt: nokta(r.alt, r.sag) };
+    if (r.tur === "dosya") {
+      const kind = dosyaBul(okuma, r.sag)?.tur;
+      return { tur: "dosya", no: r.sag, baslik: r.baslik, alt: nokta(r.alt, r.sag), ...(kind && kind in DOSYA_KUTU ? { tur2: kind as keyof typeof DOSYA_KUTU } : {}) };
+    }
     const adet = acikDosyalar(okuma, r.sag).length;
     return { tur: "muvekkil", no: r.sag, baslik: r.baslik, alt: nokta(r.sag, adet ? `${adet} açık dosya` : "açık dosya yok") };
   }).filter((a) => a.no);
@@ -178,8 +184,8 @@ export function KayitSecici({ dosya, muvekkil, deger, onSec, bugun, etiket = "Ne
         <ul id={`${kimlik}-liste`} role="listbox" aria-label={etiket} className="ks-liste">
           {liste.map((a, i) => (
             <li key={`${a.tur}-${a.no}`} id={`${kimlik}-o${i}`} role="option" aria-selected={i === sira} className={i === sira ? "ks-o on" : "ks-o"} onMouseDown={(e) => e.preventDefault()} onClick={() => sec(a)}>
-              <span className="ks-o-t">{a.baslik}</span>
-              <span className="ks-o-a small muted">{a.alt}</span>
+              {a.tur === "dosya" ? <Kutucuk ikon={DOSYA_KUTU[a.tur2 ?? "dava"].ikon} ton={DOSYA_KUTU[a.tur2 ?? "dava"].ton} /> : <BasHarfler ad={a.baslik} ton={tintOf(a.no)} />}
+              <span className="ks-o-metin"><span className="ks-o-t">{a.baslik}</span><span className="ks-o-a small muted">{a.alt}</span></span>
             </li>
           ))}
         </ul>
