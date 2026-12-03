@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
+import { basarisizNotu, type IctihatPlug, type KararOzeti } from "../../../servis/ictihat";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { KayitSecici, type Secim } from "../ortak/KayitSecici";
@@ -59,6 +59,7 @@ export function EmsalEkle({ plug, bugun, onKapat }: { plug: IctihatPlug; bugun: 
       </form>
       {mesgul ? <p className="small muted" role="status">Aranıyor…</p> : null}
       {hata ? <p className="err" role="alert">{hata}</p> : null}
+      {sonuc && basarisizNotu(sonuc) ? <p className="small muted" role="status">{basarisizNotu(sonuc)}</p> : null}
       {sonuc && sonuc.length === 0 && !mesgul && !hata ? <p className="small muted">Bu sözlerle karar bulunamadı.</p> : null}
       {sonuc && sonuc.length > 0 ? (
         <ListeKarti etiket="Kararlar" sinif="bic-liste">

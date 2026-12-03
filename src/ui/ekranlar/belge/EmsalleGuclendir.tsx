@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, guclendirIstemiAyrik, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, yanitiCoz, type AyrikIstem, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
+import { basarisizNotu } from "../../../servis/ictihat";
 import { asistanIste } from "../../../servis/asistanIste";
 import { kunyeGirdisi } from "./EmsalBul";
 import { KAYNAK_SECENEK, type GuclendirBaglami, type Karar, type Surum } from "./guclendirTipleri";
@@ -154,7 +155,8 @@ export function EmsalleGuclendir({ b }: { b: GuclendirBaglami }) {
     if (bu !== sira.current) return;
     if (!r.ok) {
       setDurum("bos");
-      setIleti("İçtihat kapalı; önce açın.");
+      // R-9: every source failed is not "closed"
+      setIleti(r.kod === "ictihat_kaynak_yok" ? hataMetni(r.kod, r.p ?? {}) : "İçtihat kapalı; önce açın.");
       return;
     }
     let genisletildi = false;
@@ -178,8 +180,10 @@ export function EmsalleGuclendir({ b }: { b: GuclendirBaglami }) {
     });
     setKararlar(liste);
     setDurum("karar");
-    if (liste.length === 0) setIleti("Bu ifadeye uyan karar bulunamadı. İfadeyi değiştirip yeniden deneyin.");
-    else if (genisletildi) setIleti(`Sorgu genişletildi: ${genis}`);
+    const eksik = basarisizNotu(r.deger);
+    if (liste.length === 0) setIleti(`Bu ifadeye uyan karar bulunamadı. İfadeyi değiştirip yeniden deneyin.${eksik ? ` ${eksik}` : ""}`);
+    else if (genisletildi) setIleti(`Sorgu genişletildi: ${genis}${eksik ? ` · ${eksik}` : ""}`);
+    else if (eksik) setIleti(eksik);
   }
 
   async function sonuclandir(istem: AyrikIstem, ek: readonly string[], bu: number, not = "") {

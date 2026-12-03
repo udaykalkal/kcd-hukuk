@@ -133,3 +133,20 @@ describe("İçtihat search: the source of each result", () => {
     expect(liste.querySelectorAll(".ic-koken").length).toBe(liste.querySelectorAll("li").length);
   });
 });
+
+describe("İçtihat search: a source did not answer (R-9)", () => {
+  it("R-9: the results come with a line naming the source that did not answer; every source failed shows the plain refusal", async () => {
+    const { f, kaynaklar } = await hazir();
+    const eksik: IctihatPlug = { ...f, ara: async (i) => { const r = await f.ara(i); return r.ok ? { ok: true, deger: Object.assign([...r.deger], { basarisiz: ["aym_norm"] }) } : r; } };
+    render(<IctihatArama plug={eksik} kaynaklar={kaynaklar} />);
+    fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    expect((await screen.findByText(/yanıt vermedi/)).textContent).toMatch(/Bu kaynak yanıt vermedi: .*Sonuçlar eksik olabilir/);
+    cleanup();
+    const hicbiri: IctihatPlug = { ...f, ara: async () => red("ictihat_kaynak_yok") };
+    render(<IctihatArama plug={hicbiri} kaynaklar={kaynaklar} />);
+    fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("hiçbiri yanıt vermedi");
+  });
+});

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { Kapsul, ListeSatiri, Pencere } from "../../ds";
-import { OFIS_KAYNAGI, type AramaIstegi, type IctihatPlug, type KararKunyesi, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
+import { OFIS_KAYNAGI, basarisizNotu, type AramaIstegi, type IctihatPlug, type KararKunyesi, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
 import { kapaliMi, makineAc, uyaniyorMu, uykuDinle, uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
 import { kaynakAdi } from "../../../servis/kaynakAdi";
 import { useMakineYoklama } from "./MakineDugmesi";
@@ -277,8 +277,9 @@ export function IctihatArama({
           <button type="button" className="btn sm" onClick={vazgec}>Vazgeç</button>
         </p>
       ) : aramaHata ? <p className="ic-bos" role="alert">Arama olmadı: {aramaHata}</p> : durduruldu ? <p className="ic-bos">Arama durduruldu.</p> : sonuc ? (
-        sonuc.length === 0 ? <p className="ic-bos">Bu aramayla karar bulunamadı.</p> : (
+        sonuc.length === 0 ? <><p className="ic-bos">Bu aramayla karar bulunamadı.</p>{basarisizNotu(sonuc, adlar) ? <p className="small muted" role="status">{basarisizNotu(sonuc, adlar)}</p> : null}</> : (
           <>
+            {basarisizNotu(sonuc, adlar) ? <p className="small muted" role="status">{basarisizNotu(sonuc, adlar)}</p> : null}
             <p className="small muted ic-adet">{sonuc.length < EN_IYI ? `${sonuc.length} karar` : `En uygun ${EN_IYI} karar`} · uygunluk puanına göre sıralı</p>
             <section className="lk ic-liste">
               <ul className="lk-l" aria-label="Sonuçlar">

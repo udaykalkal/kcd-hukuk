@@ -3,7 +3,7 @@ import { ilgiliParagraflar } from "./ilgiliParagraf";
 import type { AtifGirdisi, HukukiSoru, Yon } from "../../../alan/belge/sorgular";
 import { atifMetni } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
-import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
+import { basarisizNotu, type IctihatPlug, type KararOzeti } from "../../../servis/ictihat";
 import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { adayDurumu, type EmsalAday } from "./emsalDurum";
@@ -169,6 +169,7 @@ export function BelgeIctihat({
       ) : null}
       {mesgul ? <p className="small muted" role="status">Aranıyor…</p> : null}
       {hata ? <p className="err" role="alert">{hata}</p> : null}
+      {sonuc && basarisizNotu(sonuc) ? <p className="small muted" role="status">{basarisizNotu(sonuc)}</p> : null}
       {sonuc && sonuc.length === 0 && !mesgul && !hata ? <p className="small muted">Bu sözlerle karar bulunamadı.</p> : null}
       {sonuc && sonuc.length > 0 ? (
         <ListeKarti etiket="Kararlar" sinif="bic-liste">

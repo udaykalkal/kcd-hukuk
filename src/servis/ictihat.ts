@@ -112,9 +112,22 @@ export interface KaynakOzeti {
 export const OFIS_KAYNAGI = "ofis";
 
 /** The plug of the separate İçtihat search service (docs/KARARLAR.md Y-09). Nothing here writes a sheet. */
+/**
+ * The decisions a search found. When the machine says some of the sources it searched did not answer (`basarisiz`, R-9), the
+ * names are on the list; a missing field (an older machine) leaves the list as it always was.
+ */
+export type AramaSonucu = KararOzeti[] & { basarisiz?: readonly string[] };
+
+/** "Bu kaynak yanıt vermedi: Yargıtay." for a search that lost a source; empty when every source answered. */
+export function basarisizNotu(sonuc: AramaSonucu | null | undefined, adlar?: ReadonlyMap<string, string>): string {
+  const b = Array.isArray(sonuc?.basarisiz) ? sonuc.basarisiz.filter((x): x is string => typeof x === "string" && x !== "") : [];
+  if (b.length === 0) return "";
+  return `${b.length === 1 ? "Bu kaynak" : "Bu kaynaklar"} yanıt vermedi: ${b.map((x) => adlar?.get(x) ?? x).join(", ")}. Sonuçlar eksik olabilir.`;
+}
+
 export interface IctihatPlug {
   durum(): Promise<Sonuc<KaynakDurumu[]>>;
-  ara(i: AramaIstegi): Promise<Sonuc<KararOzeti[]>>;
+  ara(i: AramaIstegi): Promise<Sonuc<AramaSonucu>>;
   karar(kimlik: string): Promise<Sonuc<{ kimlik: string; mahkeme: string; esas: string; karar: string; tarih: string; metin: string; ekleyen?: string; eklendi?: string }>>;
   indir(kaynak: string): Promise<Sonuc<void>>;
   kaldir(kaynak: string): Promise<Sonuc<void>>;
@@ -161,7 +174,11 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string
       const bilinen = typeof b?.kod === "string" ? SERVIS_KODU[b.kod] : undefined;
       if (bilinen && [400, 403, 409, 422].includes(y.status)) return b?.id ? red(bilinen, { id: b.id, ...(b.arsivde ? { arsivde: "1" } : {}) }) : red(bilinen);
       if (y.status === 401 || y.status === 403) return red("ictihat_yetkisiz");
-      if (y.status === 503) return red((g as { kod?: string } | null)?.kod === "ictihat_uyuyor" ? "ictihat_uyuyor" : "ictihat_ayarsiz");
+      if (y.status === 503) {
+        const kod = (g as { kod?: string } | null)?.kod;
+        // R-9: every source the search asked failed: the machine answers with its own code, and the page says so
+        return red(kod === "ictihat_uyuyor" ? "ictihat_uyuyor" : kod === "ictihat_kaynak_yok" ? "ictihat_kaynak_yok" : "ictihat_ayarsiz");
+      }
       if (y.status === 507) return red("ictihat_disk");
       return red("ictihat_ulasilamiyor");
     } catch {
@@ -179,7 +196,11 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string
     },
     async ara(i) {
       const r = await cagir("GET", `/ara${sorgu({ q: i.q, kaynak: i.kaynak?.join(","), mahkeme: i.mahkeme, yil_bas: i.yilBas, yil_son: i.yilSon, limit: i.limit, atla: i.atla })}`, undefined, i.sinyal);
-      return r.ok ? tamam(((r.deger as { sonuclar?: KararOzeti[] } | null)?.sonuclar ?? []).map(ozetiTemizle)) : r;
+      if (!r.ok) return r;
+      const d = r.deger as { sonuclar?: KararOzeti[]; basarisiz?: unknown } | null;
+      const liste: AramaSonucu = (d?.sonuclar ?? []).map(ozetiTemizle);
+      const basarisiz = Array.isArray(d?.basarisiz) ? d.basarisiz.filter((x): x is string => typeof x === "string" && x !== "") : [];
+      return tamam(basarisiz.length ? Object.assign(liste, { basarisiz }) : liste);
     },
     async karar(kimlik) {
       const r = await cagir("GET", `/karar${sorgu({ kimlik })}`);

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { adayBirlestir, aramaSozuTemizle, atifListeMetni, gorunurAdaylar, puanIstemi, puanlariOku, SORU_ISTEMI, sorulariOku, type HukukiSoru } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
-import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
+import { basarisizNotu, type IctihatPlug, type KararOzeti } from "../../../servis/ictihat";
 import { FormKarti, FormSatiri, Kapsul, ListeKarti, ListeSatiri } from "../../ds";
 import { adayDurumu, emsalYaz, useEmsal, type EmsalAday, type EmsalSonucu } from "./emsalDurum";
 import { esZamanliKos } from "../../../cekirdek/esZamanli";
@@ -72,7 +72,9 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem, bilgi }: { /
       return;
     }
     const adaylar = adayBirlestir(yargitay.ok ? yargitay.deger : [], hepsi.deger, ADAY_SAYISI,oncelik);
-    guncelle((s) => ({ ...s, asama: adaylar.length ? "puanlaniyor" : "hazir", adaylar: adaylar.map((k) => ({ k, durum: "aday" })) }));
+    // R-9: a source that did not answer is said beside the candidates (either of the two searches may have lost one)
+    const eksikNot = basarisizNotu(hepsi.deger) || (yargitay.ok ? basarisizNotu(yargitay.deger) : "");
+    guncelle((s) => ({ ...s, asama: adaylar.length ? "puanlaniyor" : "hazir", adaylar: adaylar.map((k) => ({ k, durum: "aday" })), ...(eksikNot ? { hata: eksikNot } : {}) }));
     if (!adaylar.length) return;
     const etiket = (n: number) => `A${n + 1}`;
     const istem = puanIstemi(soru, adaylar.map((k, n) => ({ etiket: etiket(n), kunye: atifListeMetni(k), parca: k.parca })));
