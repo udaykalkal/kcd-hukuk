@@ -89,9 +89,8 @@ describe("Mali › Özet", () => {
 
   it("the Özet jumps to the Eşleşmemiş pop-up of Gelir and of Masraf instead of listing them", async () => {
     ac(await hazir());
-    // 19-F2-05 (point 9): the notices are ONE entry, "Uyarılar (n)", that opens them; nothing of them is on screen before it is pressed
-    expect(screen.queryByRole("link", { name: /eşleşmemiş · tüm yıllar$/ })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: /^Uyarılar \(\d+\)$/ }));
+    // 2.21: the notices are lines of the "Dosyaya bağlanmamış kayıtlar" card, said once; no separate "Uyarılar" entry
+    expect(screen.queryByRole("button", { name: /^Uyarılar/ })).toBeNull();
     const g = await screen.findByRole("link", { name: /^Gelirde \d+ eşleşmemiş · tüm yıllar$/ });
     expect(g.getAttribute("href")).toContain("s=gelir");
     expect(g.getAttribute("href")).toContain("p=eslesmemis");
@@ -121,21 +120,23 @@ describe("Mali › Özet", () => {
     expect(p.textContent).toContain("Haksan");
   });
 
-  it("the month chart exposes its numbers as a table, with last year beside", async () => {
+  it("the month chart (Gelir) exposes its numbers as a table, with last year beside", async () => {
     ac(await hazir());
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
     const k = await screen.findByRole("region", { name: "Aylara göre tahsilat" });
     expect(within(k).getByRole("img", { name: /Aylara göre tahsilat\./ })).toBeTruthy();
     fireEvent.click(within(k).getByRole("button", { name: "Tablo olarak göster" }));
     const t = within(k).getByRole("table", { name: "Aylara göre tahsilat (tablo)" });
-    expect(within(t).getByText("Şub 26")).toBeTruthy();
+    expect(within(t).getByText("Şub")).toBeTruthy();
     expect(t.textContent).toContain("17.600,00 TL");
-    expect(t.textContent).toContain("Bir yıl önce");
+    expect(t.textContent).toContain("2025");
   });
 
-  it("a bar of the chart opens its month's rows", async () => {
+  it("a bar of the chart (Gelir) opens its month's rows", async () => {
     ac(await hazir());
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
     const k = await screen.findByRole("region", { name: "Aylara göre tahsilat" });
-    fireEvent.click(within(k).getByRole("button", { name: /^Şub 26: 17\.600,00 TL/ }));
+    fireEvent.click(within(k).getByRole("button", { name: /^Şub.*17\.600,00 TL/ }));
     const p = await screen.findByRole("dialog", { name: "Tahsilat · Şubat 2026" });
     expect(p.textContent).toContain("Haksan");
   });
@@ -317,6 +318,19 @@ describe("Müvekkil page › Mali tab", () => {
   });
 });
 
+describe("Mali › 2.21: each fact once, in the tab it belongs to", () => {
+  it("the Özet carries none of the old figure cards, Uyarılar or Sorumluya göre; Sorumluya göre is a closed line under Müvekkile göre", async () => {
+    ac(await hazir());
+    await kart(/Net · \d+ kayıt/);
+    expect(screen.queryByText("Sorumluya göre")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tahsilat" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Müvekkile göre" }));
+    const ozet = await screen.findByText("Sorumluya göre", { selector: "summary" });
+    expect(ozet.closest("details")?.hasAttribute("open")).toBe(false);
+    expect(document.querySelector("table[aria-label='Sorumluya göre']")).toBeTruthy();
+  });
+});
+
 describe("Mali › Özet: no card that repeats another or has no value (U26)", () => {
   it("shows one tahsilat figure while brüt, KDV, stopaj and e-SMM add nothing, and no empty Taksitler group", async () => {
     ac(await hazir());
@@ -330,7 +344,7 @@ describe("Mali › Özet: no card that repeats another or has no value (U26)", (
 });
 
 describe("Mali › Masraf: the ledger list follows the period like the figures above it (17-K-04 R7, question L3)", () => {
-  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("th, td")?.textContent);
+  const tarihler = () => within(screen.getByRole("table", { name: "Masraf defteri tablosu" })).getAllByRole("row").slice(1).map((r) => r.querySelector("th .iki-satir-alt, td .iki-satir-alt")?.textContent);
 
   it("with a period set the list keeps only the rows of that period; with the whole year both rows are there", async () => {
     const t = await hazir([], true);

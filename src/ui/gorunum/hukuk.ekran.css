@@ -108,3 +108,63 @@
   .ia-yanda .ia-karar .ic-metin { overflow: auto; flex: 1; min-height: 0; }
 }
 
+
+/* ---------- 2.21-B: Hukuk (hukuk-hesapla.png) ---------- */
+.hk-indeks { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.hk-arac { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.hk-ara { flex: 1 1 320px; max-width: 560px; }
+.hk-bekleyen { margin: 0; }
+.hk-hesap-ad { all: unset; box-sizing: border-box; display: block; max-width: 100%; min-width: 0; cursor: pointer; border-radius: var(--r-ctl); }
+.hk-hesap-ad:focus-visible { box-shadow: var(--focus); }
+/* most calculators wait for the office: the pill stays small and quiet (a dot and grey words), the count is in the tool line */
+.hk-katalog .rozet { background: none; color: var(--ink-3); font-weight: var(--w-550); padding-left: 0; }
+
+/* ---------- 2.21-B: a calculator (hesap-A.png) ---------- */
+.hk-sayfa { gap: var(--s-4); }
+.hk-sayfa > .hk-ust { display: grid; justify-items: start; align-items: start; gap: var(--s-2); margin: 0; }
+.hk-ust-kafa { width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+.hk-ust-metin { min-width: 0; display: grid; gap: var(--s-1); }
+.hk-ust-alan { margin: 0; display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-13); font-weight: var(--w-550); color: var(--ink-3); }
+.hk-ust .hg-baslik { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); }
+.hk-ust .hk-baslik { font-size: var(--fs-28); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.15; overflow-wrap: anywhere; }
+.hk-ust-eylem { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.hk-eylem-yeri { display: contents; }
+.hc-eylem-ust { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.hk-dosya-satir { margin: 0; display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-14); color: var(--ink-2); flex-wrap: wrap; }
+.hk-sayfa .hk-iki { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: stretch; }
+@media (min-width: 900px) { .hk-sayfa .hk-iki { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }
+.hk-yigin { align-content: start; }
+.hk-yigin > .lk.fk { height: 100%; }
+.hk-sonuc { display: grid; }
+.hk-sonuc > .hc { background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-card); box-shadow: var(--card-shadow-lift); padding: var(--s-5); gap: var(--s-4); align-content: start; }
+.hc-bant { background: var(--tint); border-radius: var(--r-card); padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-2); }
+.hc-bant .hc-buyuk { color: var(--accent); }
+.hc-bant .hc-alt { color: var(--accent); font-weight: var(--w-550); margin: 0; }
+.hc-bant .hc-ozet { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+.hc-bant .hc-ozet-kutu { background: none; padding: 0; flex-direction: row; align-items: baseline; gap: var(--s-1); }
+.hc-bant .hc-ozet-ad, .hc-bant .hc-ozet-deger { font-size: var(--fs-13); color: var(--accent); }
+.hc-bant .hc-ozet-deger { font-weight: var(--w-600); }
+.hk-sonuc .hc-no { width: var(--s-6); height: var(--s-6); border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--accent); font-size: var(--fs-12); font-weight: var(--w-600); }
+.hk-sonuc .hc-tablo .hc-satir { padding: var(--s-3) 0; align-items: center; }
+.hk-sonuc .hc-adim { font-weight: var(--w-600); color: var(--ink); }
+.hk-sonuc .hc-tutar { font-weight: var(--w-600); color: var(--ink); }
+.hk-dosyadan { display: inline-block; margin-left: var(--s-1); padding: 2px var(--s-2); border-radius: var(--r-pill); background: var(--tint); color: var(--accent); font-size: var(--fs-12); font-weight: var(--w-600); line-height: 1.3; vertical-align: middle; }
+.hk-tablodan-bolum { border-top: var(--hair) solid var(--line); margin-top: var(--s-3); padding-top: var(--s-3); }
+.hk-alt-baslik { margin: 0 0 var(--s-1); font-size: var(--fs-13); font-weight: var(--w-550); color: var(--ink-3); }
+.hk-sonuc .hc-bas .hc-no { background: none; color: var(--ink-3); width: auto; height: auto; border-radius: 0; font-size: var(--fs-13); font-weight: var(--w-550); display: block; place-items: unset; }
+.hk-sayfa .hk-yigin { align-content: stretch; grid-template-rows: minmax(min-content, 1fr); grid-auto-rows: auto; }
+
+/* ---------- 2.21-B: Resmî tablolar (hukuk-tablolar.png) ---------- */
+.rt-bant { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; background: var(--tint); border-radius: var(--r-card); padding: var(--s-4) var(--s-5); }
+.rt-bant-metin { min-width: 0; display: grid; gap: var(--s-1); }
+.rt-bant-ba { margin: 0; font-size: var(--fs-20); font-weight: var(--w-600); color: var(--accent); }
+.rt-bant-alt { margin: 0; font-size: var(--fs-14); color: var(--accent); overflow-wrap: anywhere; }
+.rt-bant .btn { background: var(--surface); color: var(--accent); }
+
+/* every tab of Hukuk stands on the page's own grid: no narrower island, no second title under the tabs */
+.page.hukuk .sh, .page.hukuk .hk-wide, .page.hukuk .gundem { max-width: none; }
+.page.hukuk .sh > .card-h { justify-content: flex-end; }
+.rt-baslik { justify-content: flex-end; }
+.rt-baslik:empty { display: none; }
+.hc-toplam { margin: 0; display: flex; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-3); border-top: var(--hair) solid var(--line); font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
+@media (max-width: 599px) { .hk-ust-eylem { width: 100%; } .hc-eylem-ust { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; } }

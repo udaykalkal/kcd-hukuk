@@ -19,10 +19,10 @@ export function FormKarti({ baslik, etiket, children }: { baslik?: ReactNode; et
 }
 
 /** One row. `htmlFor` names the control the label belongs to; without it (a switch, a group) the children carry their own words. */
-export function FormSatiri({ etiket, htmlFor, not, children }: { etiket?: string; htmlFor?: string; /** Quiet hint under the control. */ not?: string | undefined; children: ReactNode }) {
+export function FormSatiri({ etiket, htmlFor, not, etiketEk, children }: { etiket?: string; htmlFor?: string; /** Quiet hint under the control. */ not?: string | undefined; /** A small tag beside the label ("Dosyadan"). */ etiketEk?: ReactNode; children: ReactNode }) {
   return (
     <div className={etiket ? "fk-s" : "fk-s fk-tam"}>
-      {etiket ? <label className="fk-e" htmlFor={htmlFor}>{etiket}</label> : null}
+      {etiket ? (etiketEk ? <span className="fk-e fk-e-sar"><label htmlFor={htmlFor}>{etiket}</label>{etiketEk}</span> : <label className="fk-e" htmlFor={htmlFor}>{etiket}</label>) : null}
       <div className="fk-c">
         {children}
         {not ? <span className="fk-n">{not}</span> : null}

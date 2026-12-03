@@ -71,3 +71,28 @@ export function AylikTahsilat({ girdi, secenek, onSec }: { girdi: MaliGirdi; sec
     </Kart>
   );
 }
+
+/**
+ * The last six months in pairs (`mali-B.png`): tahsilat green, masraf orange, one scale, the month's name under each pair. Plain
+ * HTML bars (six pairs always fit their card); a pair opens the month's tahsilat. The figures are in each bar's title and in the
+ * text a screen reader gets.
+ */
+export function AltiAyGrafik({ aylar, onSec }: { aylar: readonly { ay: string; tahsilat: Para; masraf: number }[]; onSec: (ay: string) => void }) {
+  if (aylar.length === 0) return null;
+  const en = Math.max(1, ...aylar.flatMap((a) => [lira(a.tahsilat), a.masraf]));
+  const boy = (v: number): string => (v > 0 ? `${Math.max(3, Math.round((v / en) * 100))}%` : "0");
+  const ozet = aylar.map((a) => `${ayKisa(a.ay)}: tahsilat ${paraMetni(a.tahsilat)}, masraf ${kurusMetni(a.masraf)}`).join("; ");
+  return (
+    <figure className="mali-ay" aria-label="Son altı ay: tahsilat ve masraf">
+      <div className="mali-ay-cubuklar" role="group" aria-label={ozet}>
+        {aylar.map((a) => (
+          <button key={a.ay} type="button" className="mali-ay-cift" title={`${ayKisa(a.ay)} · tahsilat ${paraMetni(a.tahsilat)} · masraf ${kurusMetni(a.masraf)}`} aria-label={`${ayKisa(a.ay)}: tahsilat ${paraMetni(a.tahsilat)}, masraf ${kurusMetni(a.masraf)}`} onClick={() => onSec(a.ay)}>
+            <span className="mali-ay-yan"><i className="mali-ay-t" style={{ height: boy(lira(a.tahsilat)) }} /><i className="mali-ay-m" style={{ height: boy(a.masraf) }} /></span>
+            <span className="mali-ay-ad">{ayKisa(a.ay).split(" ")[0]}</span>
+          </button>
+        ))}
+      </div>
+      <figcaption className="mali-ay-anahtar"><span><i className="mali-ay-t" aria-hidden="true" />Tahsilat</span><span><i className="mali-ay-m" aria-hidden="true" />Masraf</span></figcaption>
+    </figure>
+  );
+}

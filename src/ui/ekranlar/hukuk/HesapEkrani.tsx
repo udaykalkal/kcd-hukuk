@@ -4,10 +4,11 @@ import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { hesapModulu } from "../../../servis/hesapModul";
 import { giydirilmisAlani, hesapNotu, hesapOkumaciHazirla, hesapSonucu, type HesapSonucu } from "../../../servis/hesapSonuc";
-import { FormKarti, FormSatiri, useToast } from "../../ds";
+import { BasHarfler, FormKarti, FormSatiri, Kutucuk, tintOf, useToast } from "../../ds";
+import type { IkonAd } from "../../app/Ikon";
 import { HesapCetveli, type CetvelEylemi } from "../../ds/HesapCetveli";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
-import { DosyayaKaydet } from "./DosyayaKaydet";
+import { DosyaDegistir, DosyayaKaydet } from "./DosyayaKaydet";
 import { adresteDosya, useDosyaBaglami } from "./dosyaGirdisi";
 import { AlanSatiri, GiydirilmisEkleme, ListeBolumu, type Alan, type ListeTanimi } from "./HesapAlanlari";
 import { HesapBaglamiSeridi, HesapGeriBaglantisi } from "./HesapBaglamiSeridi";
@@ -23,6 +24,7 @@ import { TabloYanEditor } from "./TabloYanEditor";
 import { hesapTuru } from "./hesapDonemiUi";
 
 type Girdi = { ui: Record<string, string>; listeler: Record<string, string[][]> };
+const ALAN_IKONU: Record<string, IkonAd> = { "Usul ve genel": "file", "İcra ve iflas": "coins", "İş hukuku": "scale", Ceza: "ceza", "Aile ve miras": "users", "Kira ve taşınmaz": "building", Tazminat: "hesap", Ticaret: "table", "Vergi ve idare": "receipt" };
 const BORDRO = new Set(["bruttennete", "nettenbrute"]);
 
 /** The list definitions of a module form (a package that carries the icra list takes the icra form's). */
@@ -59,7 +61,9 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const o = useOturum();
   const komut = useKomut();
   const bildir = useToast();
-  const dosyadan = useDosyaBaglami(h.id);
+  const [dosyaNo, setDosyaNo] = useState(() => adresteDosya(location.hash));
+  const [dosyaSecici, setDosyaSecici] = useState(false);
+  const dosyadan = useDosyaBaglami(h.id, dosyaNo);
   const gun = bugunIsoYap(simdi);
   const [aktar] = useState(() => hesapAktarOku(h.id));
   useMemo(() => { if (aktar) hesapAktarSil(); }, [aktar]);
@@ -68,6 +72,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const [etkin, setEtkin] = useState<"A" | "B">("A");
   const [kaynaklar, setKaynaklar] = useState<Record<string, string>>(() => (aktar ? {} : dosyadan.kaynaklar));
   const [dokunuldu, setDokunuldu] = useState(() => aktar !== null || Object.keys(dosyadan.alanlar).length > 0);
+  const [eylemHedefi, setEylemHedefi] = useState<HTMLElement | null>(null);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [raporAcik, setRaporAcik] = useState(false);
   const yonetici = useYonetici();
@@ -129,28 +134,56 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const giy = giydirilmisAlani(h.id);
   const okunmayan = h.tablolar.filter((ad) => !tablolar.some((r) => r.tablo === ad));
   const gor = tabloGoruntuleri(h, aktif.ui, hesapOkumaciHazirla(o.magaza, gun), gun);
+  const gorunenAlanlar = goster.gorunen.filter((x) => x.tur !== "liste" || !listeler.some((l) => l.ad === x.ad));
+  const tabloda = (x: (typeof gorunenAlanlar)[number]) => x.tur !== "evet" && x.tur !== "liste" && x.tablo !== undefined;
+  const duzAlanlar = gorunenAlanlar.filter((x) => !tabloda(x));
+  const tabloAlanlar = gorunenAlanlar.filter(tabloda);
+  const alanSatiri = (x: (typeof gorunenAlanlar)[number]) => (
+    <AlanSatiri
+      key={x.ad}
+      h={h.id}
+      a={x}
+      deger={aktif.ui[x.ad] ?? (x.tablo ? "" : baslangicDegeri(x))}
+      yaz={(v) => yaz(x.ad, v)}
+      kaynak={kaynaklar[x.ad]}
+      okuma={gor[x.ad]}
+      simdi={simdi}
+      hata={hatalar[x.ad]}
+      ek={giy === x.ad ? <GiydirilmisEkleme yaz={(v) => yaz(x.ad, v)} /> : undefined}
+    />
+  );
   const cetvel = (
     <HesapCetveli
       sonuc={defter}
       ad={etkin}
       {...(b && a.sonuc.ok && b.sonuc.ok ? { karsi: { ad: etkin === "A" ? "B" : "A", sonuc: etkin === "A" ? b.sonuc : a.sonuc } } : {})}
       eylemler={eylemler}
+      eylemHedefi={eylemHedefi}
       yazdir={{ baslik: `${h.ad} hesabı`, girdiler, simdi }}
     />
   );
 
   return (
     <section className="hk-sayfa" aria-label={h.ad}>
-      <div className="hk-ust">
-        <HesapGeriBaglantisi dosyaNo={adresteDosya(location.hash)} onGeri={onGeri} />
-        <div className="hg-baslik">
-          <h3 className="hk-baslik">{h.ad}</h3>
-          <OnayIsareti id={h.id} baslik="Ofis, çalışılmış bir örnekle doğrulayana kadar bu işaret kalır" />
+      <header className="hk-ust">
+        <HesapGeriBaglantisi dosyaNo={dosyaNo} onGeri={onGeri} />
+        <div className="hk-ust-kafa">
+          <div className="hk-ust-metin">
+            <p className="hk-ust-alan"><Kutucuk ikon={ALAN_IKONU[h.grup] ?? "hesap"} ton="blue" boyut="sm" />{h.paket ? "Paket" : h.grup}</p>
+            <div className="hg-baslik">
+              <h1 className="hk-baslik">{h.ad}</h1>
+              <OnayIsareti id={h.id} baslik="Ofis, çalışılmış bir örnekle doğrulayana kadar bu işaret kalır" />
+            </div>
+          </div>
+          <div className="hk-ust-eylem">
+            {!B ? <SenaryoMenusu onBaslat={() => { setB(structuredClone(A)); setEtkin("B"); }} /> : null}
+            <span ref={setEylemHedefi} className="hk-eylem-yeri" />
+          </div>
         </div>
-        <span className="small muted">{h.grup}</span>
-        <span className="grow" />
-        {!B ? <SenaryoMenusu onBaslat={() => { setB(structuredClone(A)); setEtkin("B"); }} /> : null}
-      </div>
+        {dosyadan.dosya ? (
+          <p className="hk-dosya-satir"><BasHarfler ad={dosyadan.dosya.ad || dosyadan.dosya.no} ton={tintOf(dosyadan.dosya.no)} boyut="sm" /><span>{dosyadan.dosya.ad ? `${dosyadan.dosya.ad} · ${dosyadan.dosya.no}` : dosyadan.dosya.no}</span><button type="button" className="btn link" onClick={() => setDosyaSecici(true)}>Dosyayı değiştir</button></p>
+        ) : null}
+      </header>
       {B ? (
         <div className="hk-kiyas-ust" role="group" aria-label="Düzenlenecek senaryo">
           <div className="seg">{(["A", "B"] as const).map((x) => <button type="button" key={x} aria-pressed={x === etkin} onClick={() => setEtkin(x)}>{x} senaryosu</button>)}</div>
@@ -192,20 +225,13 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
             {BORDRO.has(h.id) ? (
               <FormSatiri etiket="Bordro yılı" htmlFor="bordro-yil"><input id="bordro-yil" className="input" inputMode="numeric" maxLength={4} value={aktif.ui.bordroYili ?? gun.slice(0, 4)} onChange={(e) => yaz("bordroYili", e.target.value)} /></FormSatiri>
             ) : null}
-            {goster.gorunen.filter((x) => x.tur !== "liste" || !listeler.some((l) => l.ad === x.ad)).map((x) => (
-              <AlanSatiri
-                key={x.ad}
-                h={h.id}
-                a={x}
-                deger={aktif.ui[x.ad] ?? (x.tablo ? "" : baslangicDegeri(x))}
-                yaz={(v) => yaz(x.ad, v)}
-                kaynak={kaynaklar[x.ad]}
-                okuma={gor[x.ad]}
-                simdi={simdi}
-                hata={hatalar[x.ad]}
-                ek={giy === x.ad ? <GiydirilmisEkleme yaz={(v) => yaz(x.ad, v)} /> : undefined}
-              />
-            ))}
+            {duzAlanlar.map(alanSatiri)}
+            {tabloAlanlar.length > 0 ? (
+              <div className="hk-tablodan-bolum" role="group" aria-label="Tablodan okunan">
+                <p className="hk-alt-baslik">Tablodan okunan</p>
+                {tabloAlanlar.map(alanSatiri)}
+              </div>
+            ) : null}
           </FormKarti>
           {listeler.filter((l) => h.alanlar.some((x) => x.ad === l.ad)).map((l) => (
             <ListeBolumu key={l.ad} liste={l} satirlar={aktif.listeler[l.ad] ?? []} simdi={simdi} onDegis={(s) => setAktif((g) => ({ ...g, listeler: { ...g.listeler, [l.ad]: s } }))} />
@@ -228,6 +254,21 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
           ) : null}
         </div>
       </div>
+      {dosyaSecici ? (
+        <DosyaDegistir
+          onKapat={() => setDosyaSecici(false)}
+          bugun={gun}
+          onSec={(no) => {
+            // the form and what was typed stay; the file's facts are read again and offered, nothing is overwritten
+            setDosyaNo(no);
+            const [yol, sorgu = ""] = location.hash.split("?");
+            const p = new URLSearchParams(sorgu);
+            p.set("dosya", no);
+            history.replaceState(history.state, "", `${yol}?${p.toString()}`);
+            setDosyaSecici(false);
+          }}
+        />
+      ) : null}
       {kayitAcik && sonuc.ok ? (
         <DosyayaKaydet
           baslik="Dosyaya kaydet"

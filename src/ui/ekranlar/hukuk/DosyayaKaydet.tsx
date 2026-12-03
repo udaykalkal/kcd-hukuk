@@ -48,3 +48,25 @@ export function DosyayaKaydet({ baslik, bugun, onKapat, kaydet, ek, dugme = "Kay
     </Pencere>
   );
 }
+
+/** "Dosyayı değiştir" on a calculator: the same searchable file picker, in a small window; choosing a file changes nothing else on the page. */
+export function DosyaDegistir({ bugun, onKapat, onSec }: { bugun: string; onKapat: () => void; onSec: (dosyaNo: string) => void }) {
+  const [secim, setSecim] = useState<Secim | null>(null);
+  return (
+    <Pencere baslik="Dosyayı değiştir" onKapat={onKapat} boyut="S">
+      <form
+        aria-label="Dosyayı değiştir"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (secim) onSec(secim.no);
+        }}
+      >
+        <KayitSecici dosya muvekkil={false} deger={secim} onSec={setSecim} bugun={bugun} etiket="Hangi dosya?" />
+        <div className="btn-row">
+          <button type="submit" className="btn primary" disabled={!secim}>Dosyayı değiştir</button>
+          <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
+        </div>
+      </form>
+    </Pencere>
+  );
+}

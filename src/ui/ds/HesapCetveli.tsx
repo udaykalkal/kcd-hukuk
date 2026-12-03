@@ -43,6 +43,8 @@ export interface HesapCetveliProps {
   yazdir?: CetvelYazdir;
   /** On a phone a quiet line with the main figure while the result is out of view (default on). */
   yapiskan?: boolean;
+  /** Where the actions are drawn instead of under the result (the calculator page's header, `hesap-A.png`): the same buttons, once. */
+  eylemHedefi?: HTMLElement | null;
 }
 
 const TUTAR = /^-?\d{1,3}(?:\.\d{3})*,\d{2} TL$/;
@@ -279,7 +281,7 @@ function useGorunmuyor(ref: React.RefObject<HTMLElement | null>, acik: boolean):
   return acik && yok;
 }
 
-export function HesapCetveli({ sonuc, ad = "A", karsi, eylemler = [], yazdir, yapiskan = true }: HesapCetveliProps): ReactNode {
+export function HesapCetveli({ sonuc, ad = "A", karsi, eylemler = [], yazdir, yapiskan = true, eylemHedefi = null }: HesapCetveliProps): ReactNode {
   const ustRef = useRef<HTMLDivElement>(null);
   const [kagit, setKagit] = useState(false);
   const kaldir = useCallback(() => setKagit(false), []);
@@ -292,29 +294,33 @@ export function HesapCetveli({ sonuc, ad = "A", karsi, eylemler = [], yazdir, ya
     );
   }
   const ilkAna = eylemler.findIndex((e) => e.ana);
+  const eylemSatiri = eylemler.length > 0 ? (
+    <div className={eylemHedefi ? "hc-eylem hc-eylem-ust" : "btn-row hc-eylem"}>
+      {eylemler.map((e, i) => {
+        const bas = e.anahtar === "yazdir" && !e.onClick;
+        if (bas && !yazdir) return null;
+        return (
+          <button key={e.anahtar} type="button" className={i === ilkAna ? (eylemHedefi ? "btn tint" : "btn primary") : "btn"} disabled={e.devre} aria-label={e.ad} onClick={bas ? () => setKagit(true) : e.onClick}>
+            {eylemHedefi && e.anahtar === "kopyala" ? "Kopyala" : e.ad}
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
   return (
     <section className="hc" aria-label="Sonuç" aria-live="polite">
-      <div className="hc-ust" ref={ustRef}>
-        <p className="hc-buyuk num">{sonuc.buyuk}</p>
-        {sonuc.alt ? <p className="hc-alt">{sonuc.alt}</p> : null}
+      <div className="hc-bant">
+        <div className="hc-ust" ref={ustRef}>
+          <p className="hc-buyuk num">{sonuc.buyuk}</p>
+          {sonuc.alt ? <p className="hc-alt">{sonuc.alt}</p> : null}
+        </div>
+        <Ozet s={sonuc} />
       </div>
-      <Ozet s={sonuc} />
       {sonuc.adimlar.length > 0 ? <AdimTablosu s={sonuc} /> : null}
+      {sonuc.adimlar.length > 0 ? <p className="hc-toplam"><span>Sonuç</span><span className="num">{sonuc.buyuk}</span></p> : null}
       <Notlar s={sonuc} />
       {karsi ? <KarsiKutusu a={sonuc} b={karsi} ad={ad} /> : null}
-      {eylemler.length > 0 ? (
-        <div className="btn-row hc-eylem">
-          {eylemler.map((e, i) => {
-            const bas = e.anahtar === "yazdir" && !e.onClick;
-            if (bas && !yazdir) return null;
-            return (
-              <button key={e.anahtar} type="button" className={i === ilkAna ? "btn primary" : "btn"} disabled={e.devre} onClick={bas ? () => setKagit(true) : e.onClick}>
-                {e.ad}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      {eylemHedefi ? (eylemSatiri ? createPortal(eylemSatiri, eylemHedefi) : null) : eylemSatiri}
       {kagit && yazdir ? <Kagit s={sonuc} y={yazdir} onBitti={kaldir} /> : null}
       {gorunmuyor ? <div className="hc-yapiskan" aria-hidden="true">{sonuc.buyuk}</div> : null}
     </section>

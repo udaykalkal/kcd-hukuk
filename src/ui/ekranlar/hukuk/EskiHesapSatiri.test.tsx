@@ -30,10 +30,10 @@ describe("19-UB-05: the calculators' index carries no colour of its own", () => 
     location.hash = "#hukuk";
     render(<OturumSaglayici oturum={sahteOturum().oturum}><Kabuk simdi={new Date("2026-11-23T07:00:00Z")} /></OturumSaglayici>);
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    await screen.findByRole("region", { name: "İş hukuku" });
-    const raylar = [...document.querySelectorAll(".hk-indeks .ls-cubuk")].map((e) => [...e.classList].find((c) => c.startsWith("t-")));
-    expect(raylar.length).toBeGreaterThan(5);
-    expect(new Set(raylar)).toEqual(new Set(["t-tas"]));
+    await screen.findByRole("rowgroup", { name: "İş hukuku" });
+    // 2.21: the index is one table; no coloured rail on any row (a field of law is a heading and a tinted tile, never a rail)
+    expect(document.querySelectorAll(".hk-indeks tbody tr:not(.tablo-grup)").length).toBeGreaterThan(5);
+    expect(document.querySelectorAll(".hk-indeks .ls-cubuk, .hk-indeks [class*='serit']").length).toBe(0);
   });
 });
 

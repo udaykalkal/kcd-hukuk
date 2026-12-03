@@ -1,4 +1,4 @@
-import { Kapsul } from "../../ds";
+import { Kapsul, Rozet } from "../../ds";
 import { tr } from "./belgeYardim";
 
 /** An unsaved draft lives in the page's memory only (docs/MIMARI.md §8); the chip says so instead of promising the device keeps it. */
@@ -25,4 +25,15 @@ export function BelgeDurum({ d, kisaltilir }: { d: BelgeDurumu; /** The editor h
       <span className="durum-uzun">{ek}</span>
     </Kapsul>
   );
+}
+
+/** The same three states as a soft pill with a dot, for the table of Belgeler (`belgeler.png`): Taslak blue, Drive'da teal, Sunuldu green. */
+export function BelgeDurumRozeti({ d }: { d: BelgeDurumu }) {
+  if (d.tur === "sunuldu") return <Rozet ton="green">{["Sunuldu", d.kanal, d.tarih ? tr(d.tarih) : ""].filter(Boolean).join(" · ")}</Rozet>;
+  if (d.tur === "drive") {
+    const metin = d.no === null ? "Drive'da" : `Drive'da · v${d.no}`;
+    return d.url ? <a className="kapsul-bag" href={d.url} target="_blank" rel="noopener"><Rozet ton="teal">{metin}</Rozet></a> : <Rozet ton="teal">{metin}</Rozet>;
+  }
+  const ek = ` · kaydedilmedi${d.degisti ? ` ${d.degisti}` : ""}`;
+  return <Rozet ton="blue" baslik={KAYIP_UYARI}>{`Taslak${ek}`}</Rozet>;
 }

@@ -38,15 +38,17 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
   it("every calculator is a row of its field of law with the office-confirmation capsule", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    const usul = await screen.findByRole("region", { name: "Usul ve genel" });
+    const usul = await screen.findByRole("rowgroup", { name: "Usul ve genel" });
     for (const ad of ["Faiz", "Harçlar", "Gider avansı", "Vekâlet ücreti", "Karşı vekâlet ücreti", "Tanık ücreti", "Damga vergisi", "Kamu alacağında gecikme zammı"]) {
       expect(within(usul).getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
-    const icra = screen.getByRole("region", { name: "İcra ve iflas" });
+    const icra = screen.getByRole("rowgroup", { name: "İcra ve iflas" });
     for (const ad of ["İcra dosya hesabı", "İcra vekâlet ücreti", "Tahsil harcı", "Nafaka ve kira takibi", "İhale teminatı ve bedeli", "Sıra cetveli"]) {
       expect(within(icra).getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
-    expect(within(icra).getAllByText("Ofis onayı bekliyor").length).toBe(6);
+    // 2.21: with every calculator waiting the lines carry no pill; the tool line says how many wait
+    expect(within(icra).queryAllByText("Ofis onayı bekliyor")).toHaveLength(0);
+    expect(screen.getByText(/^\d+ hesap ofis onayı bekliyor$/)).toBeTruthy();
   });
 
   it("a table the office has not entered is named in plain words, with the link to the tables", async () => {
@@ -56,7 +58,7 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     fireEvent.change(screen.getByLabelText("Dava ya da hüküm değeri"), { target: { value: "100.000" } });
     expect(await screen.findByText(/Harçlar tarifesi.*girilmedi · yönetici girer/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Resmî tablolar/ }));
-    expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Resmî tablolar/, selected: true })).toBeTruthy();
   });
 
   it("with its table entered, the damga vergisi is worked line by line with the rule, and the empty case waits quietly", async () => {
@@ -72,8 +74,8 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     await waitFor(() => expect(sonuc.querySelector(".hc-buyuk")?.textContent).toBe("9.480,00 TL"));
     expect(within(sonuc).getAllByRole("row").length).toBeGreaterThan(1);
     expect(within(sonuc).getAllByText(/Damga Vergisi Kanunu/)[0]).toBeTruthy();
-    expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
-    expect(within(sonuc).getByRole("button", { name: "Dosyaya kaydet" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dosyaya kaydet" })).toBeTruthy();
   });
 
   it("a list in a form: part payments are added row by row and change the result", async () => {
@@ -88,7 +90,7 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     const sonuc = (await screen.findByRole("region", { name: "Sonuç" })) as HTMLElement;
     await waitFor(() => expect(sonuc.querySelector(".hc-buyuk")?.textContent).toBe("111.901,37 TL")); // 100.000 × %24 × 181 / 365
     // no payments typed: the result is there, and the card can be printed
-    expect(within(sonuc).getByRole("button", { name: "Yazdır" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Yazdır" })).toBeTruthy();
     const once = within(sonuc).getAllByRole("row").length;
     fireEvent.change(screen.getByLabelText("Ara ödemeler 1. kalem Tarih"), { target: { value: "01.03.2026" } });
     fireEvent.change(screen.getByLabelText("Ara ödemeler 1. kalem Tutar"), { target: { value: "20.000" } });
@@ -98,6 +100,6 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Çıkar" })[1] as HTMLElement);
     expect(screen.queryByLabelText("Ara ödemeler 2. kalem Tarih")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
-    expect(await screen.findByRole("region", { name: "İcra ve iflas" })).toBeTruthy();
+    expect(await screen.findByRole("rowgroup", { name: "İcra ve iflas" })).toBeTruthy();
   });
 });

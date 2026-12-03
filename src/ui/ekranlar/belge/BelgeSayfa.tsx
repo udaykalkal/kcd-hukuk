@@ -10,6 +10,7 @@ import { taslakBul, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 export function BelgeSayfa({ id, okuma, simdi }: { id: string; okuma: OfisIzgara | null; simdi: Date }) {
   const o=useOturumOpsiyonel();
+  // 2.21-I: useRayInce() here (the integrator adds the call, before any early return: the side menu shrinks to icons while the editor is open)
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   // the fake build looks at the İçtihat tab with a made-up search; the published page never builds it
   const sahteIctihat = useMemo(() => (import.meta.env.MODE === "sahte" ? sahteIctihatKur() : undefined), []);

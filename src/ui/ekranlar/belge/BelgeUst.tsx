@@ -99,7 +99,7 @@ export function BelgeUst({
                 }
               }}
             />
-          ) : mode === "page" ? null : (
+          ) : (
             <h2 className="bw-ad">
               <button type="button" className="bw-ad-d" title="Adı değiştirmek için tıklayın" onClick={() => { setAdYazi(taslak.ad); setAdDuzeni(true); }}>{taslak.ad}</button>
             </h2>
@@ -114,6 +114,12 @@ export function BelgeUst({
             {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
           </button>
           {baglandi ? null : <NedenSatiri neden="Önce büro kayıtlarına bağlanın." />}
+          {mode === "page" ? (
+            // 2.21 (`belge-A.png`): İndir stands in the header with the three formats inside; in the docked view it stays in ⋯
+            <AcilirMenu etiket="İndir" ad="İndir" sinif="btn tint">
+              {(kapat) => <>{bicimMenu(kapat)}</>}
+            </AcilirMenu>
+          ) : null}
           {mode === "page" ? <span className="bw-yandugme"><YanDugme kontrol={yan} ad="Belge paneli" belirtili="Belge panelini" /></span> : null}
           <AcilirMenu etiket="⋯" sinif="btn icon bw-diger" baslik="Diğer işlemler" onKapandi={() => { setIndirAcik(false); setIsAkisiAcik(false); }}>
             {(kapat) => isAkisiAcik ? (
@@ -134,7 +140,7 @@ export function BelgeUst({
               </>
             ) : (
               <>
-                <MenuOgesi ikon={EYLEM_IKONU.indir} onClick={() => setIndirAcik(true)}>İndir</MenuOgesi>
+                {mode === "dock" ? <MenuOgesi ikon={EYLEM_IKONU.indir} onClick={() => setIndirAcik(true)}>İndir</MenuOgesi> : null}
                 <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); void atifOnce("Yine de yazdır", onYazdir); }}>Yazdır</MenuOgesi>
                 <MenuAyirac />
                 {/* the panel button and the back link are on the page itself; the İçtihat window stays here (eight lines at most) */}

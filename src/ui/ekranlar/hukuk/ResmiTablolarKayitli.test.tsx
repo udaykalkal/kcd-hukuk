@@ -34,7 +34,7 @@ describe("Resmî tablolar, saved", () => {
   it("19-F2-05 (point 9): with nothing entered the head line says so once; no row repeats it", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     expect(await screen.findByText(/tablo girilmedi/)).toBeTruthy();
     expect(screen.queryAllByText("Girilmedi")).toHaveLength(0);
   });
@@ -42,21 +42,22 @@ describe("Resmî tablolar, saved", () => {
   it("19-F2-03: a table row carries no coloured rail; its capsule says the state", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
-    const satir = (await screen.findByRole("button", { name: "Gecikme zammı" })).closest("li");
-    expect(satir?.className).toContain("ls-serit-yok");
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
+    // 2.21: the row of the one table; no coloured rail on it, the state is a pill
+    const satir = (await screen.findByRole("button", { name: "Gecikme zammı" })).closest("tr");
+    expect(satir?.querySelector(".ls-cubuk, [class*='serit']")).toBeNull();
   });
 
   it("not connected: the values stay on the page, as before", async () => {
     ac(sahteOturum());
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     expect(screen.getByText(/bu bilgisayarda kalır/)).toBeTruthy();
   });
 
   it("20-UB-05 (replaces the old row window): a row is saved from the one editor, marked current, and shows its history", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Gecikme zammı" }));
     const acik = await screen.findByRole("dialog", { name: "Gecikme zammı" });
     expect(within(acik).queryByRole("button", { name: /Güncel olarak işaretle|Geçmiş/ })).toBeNull();
@@ -77,13 +78,13 @@ describe("Resmî tablolar, saved", () => {
     expect((await screen.findAllByText(/Elle güncel olarak işaretlendi/)).length).toBeGreaterThan(0);
     fireEvent.click(await screen.findByRole("button", { name: "Pencereyi kapat" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Gecikme zammı" })).toBeNull());
-    expect(within(await screen.findByRole("button", { name: "Gecikme zammı" })).getByText("Güncel")).toBeTruthy();
+    expect(within((await screen.findByRole("button", { name: "Gecikme zammı" })).closest("tr") as HTMLElement).getByText("Güncel")).toBeTruthy();
   }, 20_000);
 
   it("a rate that is not one stays in the form and nothing is written", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Yasal faiz" }));
     const f = within(await screen.findByRole("dialog", { name: "Yasal faiz" })).getByRole("form", { name: "Yeni dönem ekle" });
     fireEvent.change(within(f).getByLabelText("Yürürlük günü"), { target: { value: "01.01.2026" } });
@@ -96,7 +97,7 @@ describe("Resmî tablolar, saved", () => {
   it("20-UB-08: a lawyer who is not an administrator sees the tables and their states only: no row opens an editor, nothing about proposals", async () => {
     const t = await hazir(false);
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
     expect(await screen.findByText("Gecikme zammı")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Gecikme zammı" })).toBeNull();
     expect(screen.queryByText(/öneri bekliyor|Reddedilenler|Ayrıntı/)).toBeNull();

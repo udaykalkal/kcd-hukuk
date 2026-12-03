@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import { ayinSonGunu } from "../../../cekirdek/donem";
 import { maliOzet } from "../../../alan/mali/sorgular";
-import { aylikKarsilastirma, ayEkle, enCokOdeyenler, gelirKartlari, kontrolListesi, tahsilatTablosu, type TahsilatSatiri } from "../../../alan/mali/sorguPano";
+import { aylikKarsilastirma, ayEkle, enCokOdeyenler, gelirKartlari, kontrolListesi, tahsilatTablosu } from "../../../alan/mali/sorguPano";
 import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
-import { Cubuklar, Kart, SayfaliListe } from "../../ds";
+import { Cubuklar, Kart } from "../../ds";
 import { PanoKartlari, type PanoKartiTanimi } from "./MaliKartlar";
 import { SatirMenusu, SatirlarPenceresi, muvAdresi } from "./MaliOrtak";
-import { ayAdi, gunMetni, kurusMetni, paraMetni, type DonemId } from "./maliDurum";
+import { ayAdi, gunMetni, kurusMetni, paraEsit, paraMetni, paraVar, type DonemId } from "./maliDurum";
 import { ayDan, ayUc, ayYalin, degisimMetni, donemAdi, payMetni, sayiIyelik } from "./maliMetin";
 import { BeklemeIsareti } from "../ortak/BeklemeIsareti";
+import { HareketTablosu, type Hareket } from "./HareketTablosu";
 
 interface Acik {
   baslik: string;
@@ -58,6 +59,13 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
     kt.push({ id: "odeyen", ad: `Ödeyen müvekkil · ${adi}`, deger: String(kartlar.odeyen.adet), ...(yeni !== null && yeni > 0 ? { alt: `${sayiIyelik(yeni)} yeni` } : {}) });
   }
 
+  // the figures the Özet does not carry (they appear only when they add something to the net figure)
+  const oz = maliOzet(girdi, secenek);
+  if (!paraEsit(oz.tahsilat.brut, oz.tahsilat.net)) kt.push({ id: "brut", ad: `Brüt · ${adi}`, deger: paraMetni(oz.tahsilat.brut), acik: ac("Tahsilat (brüt)", { hedef: "brut" }) });
+  if (paraVar(oz.tahsilat.kdv)) kt.push({ id: "kdv", ad: "KDV", deger: paraMetni(oz.tahsilat.kdv), acik: ac("KDV", { hedef: "kdv" }) });
+  if (paraVar(oz.tahsilat.stopaj)) kt.push({ id: "stopaj", ad: "Stopaj", deger: paraMetni(oz.tahsilat.stopaj), acik: ac("Stopaj", { hedef: "stopaj" }) });
+  if (oz.esmmKesilen > 0 && oz.esmmKesilmemis.adet > 0) kt.push({ id: "esmm", ad: `e-SMM kesilmemiş · ${oz.esmmKesilmemis.adet} kayıt`, deger: paraMetni(oz.esmmKesilmemis.tutar), acik: ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" }) });
+
   const aylarVar = aylik.aylar.some((a) => a.bu > 0 || a.onceki > 0);
   const buToplam = aylik.aylar.reduce((t, a) => t + a.bu, 0);
   const oncekiToplam = aylik.aylar.reduce((t, a) => t + a.onceki, 0);
@@ -65,13 +73,33 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
   const odeyenVar = odeyen.satirlar.length > 0 || odeyen.eslesmemis !== null;
 
   const satirlar = tablo.aylar.flatMap((a) => a.satirlar);
-  const aySonu = (liste: readonly TahsilatSatiri[], i: number): boolean => liste[i + 1]?.ay !== liste[i]?.ay;
-  const kolon = (tur: boolean, dosya: boolean): number => 4 + (tur ? 1 : 0) + (dosya ? 1 : 0);
-  const dosyaVar = satirlar.some((x) => x.dosyaNo !== "");
 
   return (
     <div className="mali-ozet">
       <PanoKartlari etiket="Gelir kartları" kartlar={kt} />
+
+      {satirlar.length > 0 ? (
+        <HareketTablosu
+          ad="mali-tahsilatlar"
+          etiket="Tahsilatlar"
+          baslik="Tahsilatlar"
+          hareketler={satirlar.map((s): Hareket => ({
+            id: s.id,
+            tur: "Tahsilat",
+            baslik: s.aciklama || s.tur || "Tahsilat",
+            tarih: `${gunMetni(s.tarih, s.ay)}${s.tarih === "" && s.ay !== "" ? " · gün yok" : ""}`,
+            muvekkilNo: s.muvekkilNo,
+            ad: s.ad,
+            dosyaNo: s.dosyaNo,
+            tutar: paraMetni({ [s.kod]: s.tutar }),
+            gelen: true,
+            kayitEk: <BeklemeIsareti kayitNo={s.kayitNo} />,
+            muvEk: s.otomatik ? <button type="button" className="mpk-oto" title={s.otomatik} onClick={() => esAc(true)}>otomatik</button> : null,
+            menu: <SatirMenusu ad={`${s.ad || "Tahsilat"} tahsilatı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} />,
+            aranan: `${s.ad} ${s.dosyaNo} ${s.tur} ${gunMetni(s.tarih, s.ay)} ${s.aciklama}`,
+          }))}
+        />
+      ) : null}
 
       {aylarVar || odeyenVar ? (
         <div className="mpk-izgara">
@@ -122,65 +150,6 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
             </Kart>
           ) : null}
         </div>
-      ) : null}
-
-      {satirlar.length > 0 ? (
-        <section className="card mpk-liste" aria-label="Tahsilatlar">
-          <div className="mpk-baslik"><h3 className="card-t">Tahsilatlar</h3><span className="small muted">{adi}</span></div>
-          <SayfaliListe
-            etiket="Tahsilatlar"
-            ogeler={satirlar}
-            sayfaBoyu={10}
-            metin={(s) => `${s.ad} ${s.dosyaNo} ${s.tur} ${gunMetni(s.tarih, s.ay)} ${s.aciklama}`}
-            satirlar={(sayfa, suzulen) => (
-              <div className="grid-box mali-tablo">
-                <table className="grid" aria-label="Tahsilatlar tablosu">
-                  <thead>
-                    <tr>
-                      <th><div className="th">Tarih</div></th>
-                      <th><div className="th">Müvekkil</div></th>
-                      {dosyaVar ? <th><div className="th">Dosya</div></th> : null}
-                      {tablo.turVar ? <th><div className="th">Tür</div></th> : null}
-                      <th className="r"><div className="th">Tutar</div></th>
-                      <th><div className="th"><span className="sr-only">İşlemler</span></div></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sayfa.flatMap((s) => {
-                      const i = suzulen.indexOf(s);
-                      const satir = (
-                        <tr key={s.id}>
-                          <td className="num gp-tarih">{gunMetni(s.tarih, s.ay) || "Tarih yok"}{s.tarih === "" && s.ay !== "" ? <span className="mpk-sessiz"> gün yok</span> : null}</td>
-                          <td className="gp-ad">
-                            {s.muvekkilNo ? <a href={muvAdresi(s.muvekkilNo)}>{s.ad || "Müvekkil"}</a> : s.ad}
-                            {s.otomatik ? <button type="button" className="mpk-oto" title={s.otomatik} onClick={() => esAc(true)}>otomatik</button> : null}
-                            <BeklemeIsareti kayitNo={s.kayitNo} />
-                          </td>
-                          {dosyaVar ? <td className="num gp-ek">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : null}</td> : null}
-                          {tablo.turVar ? <td className="gp-ek">{s.tur}</td> : null}
-                          <td className="num r gp-tutar"><span className="num">{paraMetni({ [s.kod]: s.tutar })}</span></td>
-                          <td className="gp-islem"><SatirMenusu ad={`${s.ad || "Tahsilat"} tahsilatı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} /></td>
-                        </tr>
-                      );
-                      if (!aySonu(suzulen, i)) return [satir];
-                      const grup = suzulen.filter((x) => x.ay === s.ay);
-                      const toplam: Record<string, number> = {};
-                      for (const x of grup) toplam[x.kod] = (toplam[x.kod] ?? 0) + x.tutar;
-                      return [
-                        satir,
-                        <tr key={`t-${s.ay}`} className="mpk-toplam">
-                          <td className="gp-toplam-ad" colSpan={kolon(tablo.turVar, dosyaVar) - 2}>{s.ay === "" ? "Tarihi okunamayanların toplamı" : `${ayAdi(s.ay)} toplamı`}</td>
-                          <td className="num r gp-toplam-tutar"><span className="num">{paraMetni(toplam)}</span></td>
-                          <td className="gp-islem" />
-                        </tr>,
-                      ];
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          />
-        </section>
       ) : null}
 
       {kontrol.length > 0 ? (

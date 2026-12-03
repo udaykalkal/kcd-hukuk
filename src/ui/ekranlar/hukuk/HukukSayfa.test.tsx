@@ -41,7 +41,7 @@ describe("Hukuk › an address that names a tab", () => {
   it("#hukuk?s=resmi (the link in Ayarlar › Ofis) opens Resmî tablolar", async () => {
     location.hash = "#hukuk?s=resmi";
     ac(sahteOturum());
-    expect((await screen.findByRole("tab", { name: "Resmî tablolar" })).getAttribute("aria-selected")).toBe("true");
+    expect((await screen.findByRole("tab", { name: /^Resmî tablolar/ })).getAttribute("aria-selected")).toBe("true");
   });
 
   it("an address that arrives while the page is open changes the tab too", async () => {
@@ -49,7 +49,7 @@ describe("Hukuk › an address that names a tab", () => {
     await screen.findByRole("tab", { name: "Süre hesabı" });
     location.hash = "#hukuk?s=resmi";
     fireEvent(window, new HashChangeEvent("hashchange"));
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Resmî tablolar" }).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Resmî tablolar/ }).getAttribute("aria-selected")).toBe("true"));
   });
 });
 
@@ -76,11 +76,11 @@ describe("19-SON-04: addresses, both ways, for every tab and a calculator", () =
     fireEvent.click(await screen.findByRole("button", { name: /^Faiz(?! ·)/ }));
     await waitFor(() => expect(parametre("modul")).toBeTruthy());
     expect(parametre("s")).toBe("hesap");
-    expect(screen.queryByRole("region", { name: "Usul ve genel" })).toBeNull();
+    expect(screen.queryByRole("rowgroup", { name: "Usul ve genel" })).toBeNull();
     // the address changes under an open calculator: the screen follows
     location.hash = "#hukuk?s=hesap";
     fireEvent(window, new HashChangeEvent("hashchange"));
-    expect(await screen.findByRole("region", { name: "Usul ve genel" })).toBeTruthy();
+    expect(await screen.findByRole("rowgroup", { name: "Usul ve genel" })).toBeTruthy();
     // another calculator by address
     location.hash = "#hukuk?s=hesap&modul=icra-dosya";
     fireEvent(window, new HashChangeEvent("hashchange"));
@@ -88,7 +88,7 @@ describe("19-SON-04: addresses, both ways, for every tab and a calculator", () =
     // the back link leaves the address too
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
     await waitFor(() => expect(parametre("modul")).toBeNull());
-    expect(await screen.findByRole("region", { name: "Usul ve genel" })).toBeTruthy();
+    expect(await screen.findByRole("rowgroup", { name: "Usul ve genel" })).toBeTruthy();
   });
 });
 
@@ -106,15 +106,15 @@ describe("Hukuk › Hesapla", () => {
   it("is an index by field of law: built calculators are rows of a list card, the rest one quiet Yakında card", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    const usul = await screen.findByRole("region", { name: "Usul ve genel" });
+    const usul = await screen.findByRole("rowgroup", { name: "Usul ve genel" });
     expect(within(usul).getByRole("button", { name: /^Faiz(?! ·)/ })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Yakında" })).toBeNull();
     expect(screen.getByRole("button",{name:/^SGK rücu/})).toBeTruthy();
     expect(screen.getByRole("button",{name:/^Pay devrinde vergi ve harç/})).toBeTruthy();
-    const aile = screen.getByRole("region", { name: "Aile ve miras" });
+    const aile = screen.getByRole("rowgroup", { name: "Aile ve miras" });
     expect(within(aile).getByRole("button", { name: /Nafaka artışı/ })).toBeTruthy();
     expect(within(aile).getByRole("button", { name: /Veraset ve intikal vergisi/ })).toBeTruthy();
-    const icra = screen.getByRole("region", { name: "İcra ve iflas" });
+    const icra = screen.getByRole("rowgroup", { name: "İcra ve iflas" });
     expect(within(icra).getByRole("button", { name: /İcra dosya hesabı/ })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Hesap türü" })).toBeNull();
   });
@@ -129,7 +129,7 @@ describe("Hukuk › Hesapla", () => {
     expect(await screen.findByText(/Bu hesap bir resmî tabloyu bekliyor/)).toBeTruthy();
     expect(screen.queryByText("—")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Resmî tablolar/ }));
-    expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Resmî tablolar/, selected: true })).toBeTruthy();
   });
 
   it("opens the official expert tariff and uses the appointment date", async () => {
@@ -138,9 +138,9 @@ describe("Hukuk › Hesapla", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
     fireEvent.change(screen.getByLabelText("Görevlendirme tarihi"), { target: { value: "2026-01-01" } });
     fireEvent.change(screen.getByLabelText("Görevlendiren merci"), { target: { value: "agir-ceza" } });
-    expect(await screen.findByText("4.100,00 TL")).toBeTruthy();
+    expect((await screen.findAllByText("4.100,00 TL")).length).toBeGreaterThan(0); // the figure band and the total line under the steps
     fireEvent.change(screen.getByLabelText("Bilirkişi türü"), { target: { value: "tuzel" } });
-    expect(await screen.findByText("5.900,00 TL")).toBeTruthy();
+    expect((await screen.findAllByText("5.900,00 TL")).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText("Görevlendirme tarihi"), { target: { value: "2027-01-01" } });
     expect(await screen.findByText(/geçerli tarife kaydı bulunamadı/)).toBeTruthy();
     expect(screen.queryByText("5.900,00 TL")).toBeNull();
@@ -155,10 +155,10 @@ describe("Hukuk › Hesapla", () => {
     alanaYaz("Taban ücret", "1.000,00");
     alanaYaz("Saat ücreti", "200,00");
     const sonuc = await screen.findByRole("region", { name: "Sonuç" });
-    expect(within(sonuc as HTMLElement).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
     expect(within(sonuc).getAllByRole("row").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
-    expect(await screen.findByRole("region", { name: "Ceza" })).toBeTruthy();
+    expect(await screen.findByRole("rowgroup", { name: "Ceza" })).toBeTruthy();
   });
 });
 
@@ -229,7 +229,7 @@ describe("Hukuk › Süre hesabı", () => {
     const sonuc = screen.getByText("Sonuç").closest(".lk") as HTMLElement;
     expect(sonuc.querySelector(".hk-buyuk")?.textContent).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
     expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThan(1);
-    expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
   });
 
   it("not connected there is no save button and no word about writing being off", async () => {
@@ -258,20 +258,20 @@ describe("Hukuk › Resmî tablolar", () => {
     await yonetici.oturum.baglan();
     await yonetici.oturum.kisiSec("ayse@example.test", "gizli1");
     ac(yonetici);
-    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
-    const faiz = await screen.findByRole("region", { name: "Faiz ve endeksler" });
-    const satirlar = within(faiz).getAllByRole("listitem"); // 2.20: a person who is not an administrator reads the rows; they open only for an administrator
+    fireEvent.click(await screen.findByRole("tab", { name: /^Resmî tablolar/ }));
+    const faiz = await screen.findByRole("rowgroup", { name: "Faiz ve endeksler" });
+    const satirlar = within(faiz).getAllByRole("row").slice(1); // 2.20: a person who is not an administrator reads the rows; they open only for an administrator
     expect(satirlar[0]?.textContent).toContain("Yasal faiz");
     // 19-F2-05 (point 9): nothing entered yet: the head line says so once, the rows do not repeat it
     expect(screen.getByText(/tablo girilmedi/)).toBeTruthy();
     expect(within(faiz).queryAllByText("Girilmedi")).toHaveLength(0);
-    const ucret = screen.getByRole("region", { name: "Ücret tarifeleri" });
-    expect(within(ucret).getByText("Bilirkişi ücreti").closest("li")?.textContent).not.toContain("Girilmedi");
+    const ucret = screen.getByRole("rowgroup", { name: "Ücret tarifeleri" });
+    expect(within(ucret).getByText("Bilirkişi ücreti").closest("tr")?.textContent).not.toContain("Girilmedi");
     // 17-U-01: the two flat tariff tables no form reads are not offered any more (their data stays in the connection file)
     expect(within(ucret).queryByText("AAÜT")).toBeNull();
     expect(within(ucret).queryByText("Arabuluculuk ücret tarifesi")).toBeNull();
-    const tatil = screen.getByRole("region", { name: "Tatiller" });
-    expect(within(tatil).getAllByRole("listitem").map((l) => l.textContent)).toEqual([expect.stringContaining("Adli tatil"), expect.stringContaining("Resmî tatil")]);
+    const tatil = screen.getByRole("rowgroup", { name: "Tatiller" });
+    expect(within(tatil).getAllByRole("row").slice(1).map((l) => l.textContent)).toEqual([expect.stringContaining("Adli tatil"), expect.stringContaining("Resmî tatil")]);
     expect(within(tatil).queryAllByRole("button")).toEqual([]);
     expect(screen.queryByRole("button", { name: "Satır ekle" })).toBeNull();
     expect(screen.queryByText("Değer yok")).toBeNull();

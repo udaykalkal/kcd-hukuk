@@ -85,8 +85,8 @@ export function KararSatiriGorunumu({ s, mesgul, kaydet, yanlis, adsiz = false }
         {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}
       </div>
       <div className="ok-dugme">
-        <button type="button" className="btn sm" disabled={mesgul || hata !== ""} aria-label={`Kaydet · ${ad}`} onMouseDown={(e) => { if (duz !== null) e.preventDefault(); }} onClick={yaz}>Kaydet</button>
-        <button type="button" className="btn ghost sm" disabled={mesgul} aria-label={`Yanlış · ${ad}`} onClick={() => yanlis(s)}>Yanlış</button>
+        <button type="button" className="btn tint sm" disabled={mesgul || hata !== ""} aria-label={`Kaydet · ${ad}`} onMouseDown={(e) => { if (duz !== null) e.preventDefault(); }} onClick={yaz}>Kaydet</button>
+        <button type="button" className="btn sm" disabled={mesgul} aria-label={`Yanlış · ${ad}`} onClick={() => yanlis(s)}>Yanlış</button>
       </div>
     </li>
   );

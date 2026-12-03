@@ -13,7 +13,7 @@ const acilabilir = (id: string): boolean => {
 };
 
 /** Hesapla: the catalogue; a row opens that calculator's page (the one page of all 74 and the packages). */
-export function HesaplaKart({ gorunum, onTablolar, simdi }: { gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date }) {
+export function HesaplaKart({ gorunum, onTablolar, simdi, onAcik }: { gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; /** Said whenever a calculator opens or closes (the page head gives way to the calculator's own). */ onAcik?: (acik: boolean) => void }) {
   const [aranan, setAranan] = useState("");
   const [acik, setAcik] = useState<string | null>(() => (acilabilir(adresteki()) ? adresteki() : null));
   useEffect(() => {
@@ -26,6 +26,7 @@ export function HesaplaKart({ gorunum, onTablolar, simdi }: { gorunum: readonly 
     window.addEventListener("hashchange", dinle);
     return () => window.removeEventListener("hashchange", dinle);
   }, []);
+  useEffect(() => { onAcik?.(acik !== null); }, [acik, onAcik]);
   // opening or leaving a calculator shows at once and is written into the address (`&modul=`)
   const git = (id: string | null) => {
     setAcik(id);

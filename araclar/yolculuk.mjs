@@ -626,8 +626,7 @@ YOLCULUKLAR.push({
         await axeDenetle(sayfa, hash);
         // a button that is a link must stay readable while the pointer is on it
         if (hash === "#mali") {
-          // the notices are one "Uyarılar (n)" entry now: open it, then the button-links inside are there to hover
-          await sayfa.getByRole("button", { name: /^Uyarılar \(\d+\)$/ }).click();
+          // 2.21: the notices are lines of the "Dosyaya bağlanmamış kayıtlar" card: the button-links are there to hover
           await sayfa.locator('a.btn[href*="p=eslesmemis"]').last().hover();
           await sayfa.waitForTimeout(300);
           await axeDenetle(sayfa, hash);
@@ -650,14 +649,14 @@ YOLCULUKLAR.push({
     const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin");
     await baglanVeKisi(sayfa);
     await sayfa.evaluate(() => { location.hash = "#mali"; });
-    await sayfa.locator(".mali-ozet .rk-deger").first().waitFor();
+    await sayfa.locator(".mali-ozet .mali-b-rakam").first().waitFor();
     for (const genislik of [1280, 1024, 375]) {
       await sayfa.setViewportSize({ width: genislik, height: 800 });
       await sayfa.waitForTimeout(300);
       const tasan = await sayfa.evaluate(() =>
-        [...document.querySelectorAll(".mali-ozet .rk-kutu .rk-deger")]
+        [...document.querySelectorAll(".mali-ozet .card .mali-b-rakam, .mali-ozet .card .mali-b-tutar .num")]
           .filter((el) => {
-            const kutu = el.closest(".rk-kutu").getBoundingClientRect();
+            const kutu = el.closest(".card").getBoundingClientRect();
             const yazi = document.createRange();
             yazi.selectNodeContents(el);
             return yazi.getBoundingClientRect().right > kutu.right + 0.5;
@@ -744,8 +743,10 @@ YOLCULUKLAR.push({
     await sayfa.locator(".dyh-araclar .yan-dugme").waitFor();
     const adlar = await sayfa.evaluate(() => [...document.querySelectorAll(".dyh-araclar .yan-dugme, .dyh-araclar .dyh-daha")].map((b) => b.textContent.trim()));
     bekle(adlar.length === 2 && adlar.every((a) => a.length > 0), `başlıktaki işaret düğmeleri adsız: ${JSON.stringify(adlar)}`);
-    await sayfa.evaluate(() => { location.hash = "#mali"; });
-    await sayfa.getByText("Sorumluya göre").first().waitFor();
+    // 2.21: "Sorumluya göre" is a closed line under Müvekkile göre; opened, its table fits its box too
+    await sayfa.evaluate(() => { location.hash = "#mali?s=muvekkil"; });
+    await sayfa.locator("summary", { hasText: "Sorumluya göre" }).click();
+    await sayfa.locator('table[aria-label="Sorumluya göre"]').waitFor();
     const tasan = await sayfa.evaluate(() => [...document.querySelectorAll(".mali-tablo")].filter((k) => k.scrollWidth > k.clientWidth + 1).map((k) => k.querySelector("table")?.getAttribute("aria-label")));
     bekle(tasan.length === 0, `Mali özet: kutudan taşan tablo: ${tasan.join(", ")}`);
     await sayfa.getByRole("tab", { name: "Gelir" }).click();
@@ -1556,6 +1557,74 @@ YOLCULUKLAR.push({
         // Takvim keeps its structure: only the foundations must not break it
         await git("#takvim", ".tk");
         await tasma("Takvim");
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n")[0]}`);
+      throw x;
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
+YOLCULUKLAR.push({
+  ad: "2.21-B: Mali, Hukuk (Hesapla, hesap sayfası, Resmî tablolar) ve Belgeler: sayfa başlığı, sekmeler, kartlar ve tablo sütunları tek sol kenarda, yana kayma ve taşma yok (1440×900 ve 390×844, açık; biri koyu)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,yonetici,kimlikli,gazete,oran");
+    await sayfa.route("**/aktarici/ictihat/uyan", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    let adim = "";
+    const bitir = async () => {
+      await sayfa.waitForTimeout(350);
+      await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* an endless one has no end */ } } });
+      await sayfa.waitForTimeout(100);
+    };
+    const ekranlar = [
+      ["#mali", ".mali-b", "Mali · Özet"],
+      ["#mali?s=gelir", ".mali-hareket", "Mali · Gelir"],
+      ["#hukuk?s=hesap", ".hk-katalog", "Hukuk · Hesapla"],
+      ["#hukuk?s=hesap&modul=fazlamesai", ".hk-iki", "Hukuk · hesap sayfası"],
+      ["#hukuk?s=resmi", ".rt-tablo", "Hukuk · Resmî tablolar"],
+      ["#belgeler", ".bl-tablo", "Belgeler"],
+    ];
+    try {
+      await baglanVeKisi(sayfa);
+      for (const [en, boy] of [[1440, 900], [390, 844]]) {
+        for (const [hash, kutu, ad] of ekranlar) {
+          for (const tema of en === 1440 ? ["light", "dark"] : ["light"]) {
+            const e = `${ad} ${en}×${boy} ${tema}`;
+            adim = e;
+            await sayfa.setViewportSize({ width: en, height: boy });
+            await sayfa.evaluate((h) => { location.hash = h; }, hash);
+            // the program's own theme (as the DS journey sets it), not the browser's media switch
+            await sayfa.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
+            await sayfa.locator(kutu).first().waitFor();
+            await bitir();
+            const o = await sayfa.evaluate(([k, genis]) => {
+              const d = (x) => Math.round(x * 100) / 100;
+              const sol = (el) => (el ? d(el.getBoundingClientRect().left) : null);
+              const sayfaKok = document.querySelector(".page");
+              const baslik = sayfaKok?.querySelector(".sayfa-basligi-metin") ?? sayfaKok?.querySelector(".hk-ust-metin, .hk-ust");
+              const sekme = sayfaKok?.querySelector(".sekme-sar");
+              const kart = sayfaKok?.querySelector(k)?.closest(".card, .tablo-kap, .lk, .hk-iki") ?? sayfaKok?.querySelector(k);
+              const taşan = [...document.querySelectorAll(".page *")].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.right > window.innerWidth + 1 && !x.closest(".tablo-kaydir, .sekmeler, [aria-hidden='true']"); }).slice(0, 3).map((x) => `${x.tagName}.${String(x.className).slice(0, 30)}`);
+              // each column of each table of the page starts on one x (desktop): the rows' cells, group heading rows left out
+              const kolonlar = [];
+              if (genis) for (const t of document.querySelectorAll(".page table")) {
+                const k2 = [];
+                for (const tr of t.querySelectorAll("tr:not(.tablo-grup)")) [...tr.children].forEach((c, i) => { (k2[i] ??= []).push(d(c.getBoundingClientRect().left)); });
+                kolonlar.push(...k2);
+              }
+              return { baslikSol: sol(baslik), sekmeSol: sol(sekme), kartSol: sol(kart), taşan, tasma: document.documentElement.scrollWidth - window.innerWidth, kolonlar };
+            }, [kutu, en >= 900]);
+            bekle(o.tasma <= 1, `${e}: sayfa yana kaydı (${o.tasma} px)`);
+            bekle(o.taşan.length === 0, `${e}: ekranın sağından taşan öğe: ${o.taşan.join(", ")}`);
+            if (en >= 900 && o.baslikSol !== null && o.sekmeSol !== null) {
+              bekle(Math.abs(o.baslikSol - o.sekmeSol) <= 1, `${e}: sayfa başlığı (${o.baslikSol}) ile sekmeler (${o.sekmeSol}) aynı sol kenarda değil`);
+              bekle(o.kartSol === null || Math.abs(o.baslikSol - o.kartSol) <= 1, `${e}: sayfa başlığı (${o.baslikSol}) ile ilk kart/tablo (${o.kartSol}) aynı sol kenarda değil`);
+            }
+            for (const [i, k] of o.kolonlar.entries()) bekle(genis(k) <= 1, `${e}: ${i + 1}. sütunun hücreleri tek sol kenarda değil: ${[...new Set(k)].join(", ")}`);
+          }
+        }
       }
     } catch (x) {
       if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n")[0]}`);

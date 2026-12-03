@@ -12,9 +12,9 @@ export const adresteDosya = (hash: string): string => new URLSearchParams(hash.s
  * opens, each with its source line, and the rest as an offer. Read when the calculator opens; what the lawyer types is never
  * overwritten. Without a dosya in the address, or with a dosya the office does not hold, everything is empty.
  */
-export function useDosyaBaglami(hesapId: string): HesapBaglami & { alanlar: Record<string, string>; kaynaklar: Record<string, string> } {
+export function useDosyaBaglami(hesapId: string, secilen?: string): HesapBaglami & { alanlar: Record<string, string>; kaynaklar: Record<string, string> } {
   const foto = useSorgu(ofisFotografi);
-  const no = adresteDosya(location.hash);
+  const no = secilen ?? adresteDosya(location.hash);
   return useMemo(() => {
     const b = hesapBaglami(foto, no, hesapId);
     return { ...b, ...kesinler(b) };

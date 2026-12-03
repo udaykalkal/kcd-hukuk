@@ -8,7 +8,7 @@ import { ListeCubugu } from "../ortak/ListeCubugu";
 import { belgeAcikAdresi, belgeAdresiOku, belgeAdresiYaz, type BelgeListeDurumu } from "./belgeAdres";
 import { BelgeKayitPenceresi } from "./BelgeKayitFormlari";
 import { BelgeOnizleme } from "./BelgeOnizleme";
-import { BelgeSatirlari } from "./BelgeSatirlari";
+import { BelgeTablosu } from "./BelgeSatirlari";
 import { kayitsizMi, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 /** Saved rows drawn at first and per "Daha fazla göster". */
@@ -127,13 +127,13 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
               <section aria-label="Kaydedilmemiş taslaklar">
                 <h3 className="card-t bl-baslik">Kaydedilmemiş taslaklar<span className="count">{kayitsiz.length}</span></h3>
                 <p className="small muted bl-uyari">Drive’a kaydedilmemiş çalışmalar; bu bilgisayarda saklanıyor.</p>
-                <BelgeSatirlari satirlar={kayitsiz} bugun={bugun} taslaklar={taslaklar} />
+                <BelgeTablosu satirlar={kayitsiz} bugun={bugun} taslaklar={taslaklar} />
               </section>
             ) : null}
             {kayitli.length > 0 ? (
               <section aria-label="Kayıtlı belgeler">
                 {kayitsiz.length > 0 ? <h3 className="card-t bl-baslik">Kayıtlı belgeler<span className="count">{kayitli.length}</span></h3> : null}
-                <BelgeSatirlari satirlar={kayitli.slice(0, adet)} bugun={bugun} taslaklar={taslaklar} secili={onizlenen} onSec={(s) => setOnizlenen(s.kayitNo)} />
+                <BelgeTablosu satirlar={kayitli.slice(0, adet)} bugun={bugun} taslaklar={taslaklar} onSec={(s) => setOnizlenen(s.kayitNo)} />
                 {kalan > 0 ? (
                   <button type="button" className="btn dl2-daha" onClick={() => setKadar({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
                 ) : null}
