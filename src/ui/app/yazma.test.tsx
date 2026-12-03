@@ -169,13 +169,14 @@ describe("Yeni from the keyboard", () => {
     const t = await hazir();
     ac(t);
     fireEvent.keyDown(document.body, { key: "n" });
+    fireEvent.click(await within(await screen.findByRole("menu", { name: "Yeni" })).findByRole("menuitem", { name: "Görev" }));
     expect(await screen.findByRole("dialog", { name: "Yeni" })).toBeTruthy();
     cleanup();
     ac(t);
     const kutu = document.createElement("input");
     document.body.appendChild(kutu);
     fireEvent.keyDown(kutu, { key: "n" });
-    expect(screen.queryByRole("dialog", { name: "Yeni" })).toBeNull();
+    expect(screen.queryByRole("menu", { name: "Yeni" })).toBeNull();
   });
 });
 

@@ -117,7 +117,9 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     await ekle(ANAHTAR_A, "Benim NVIDIA", "nvidia");
     expect((await screen.findAllByText("Benim NVIDIA")).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Nvidia · …WXYZ · 24.11.2026/)).toBeTruthy();
+    expect(screen.getByText(/^Nvidia · /)).toBeTruthy();
+    // 2.21: no date added and no last four characters on the row
+    expect(screen.queryByText(/…WXYZ|24\.11\.2026/)).toBeNull();
     expect(screen.queryByLabelText("Anahtar")).toBeNull();
     expect(document.body.textContent).not.toContain("deneme-anahtari");
     expect(JSON.stringify({ ...localStorage })).not.toContain("deneme-anahtari");
@@ -126,7 +128,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
 
   it("a refusal shows its text under the form and keeps everything typed, the key included", async () => {
     ayarKur({ anahtarlar: { azami: 2, kendi: [{ anahtar: ANAHTAR_A }] } });
-    await screen.findByText(/…WXYZ/);
+    await screen.findAllByRole("button", { name: /işlemleri/ });
     const alan = await ekle(ANAHTAR_A, "Yine", "nvidia");
     expect(await screen.findByText("Bu anahtar zaten ekli.")).toBeTruthy();
     expect(alan.value).toBe(ANAHTAR_A);

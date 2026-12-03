@@ -7,7 +7,7 @@ import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
 import { depoKur } from "../../../oturum/komutlar";
 import { kisiAdi } from "../../../servis/ofisOnay";
 import { ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
 import { topluSonucSatiri } from "./topluSonuc";
 
@@ -64,7 +64,9 @@ export function AvukatOnaylari() {
       ...tarifeSatirlari(d.deger),
     ];
   }, [o.magaza]);
-  if (!o.magaza) return null;
+  // the confirming of legal rows is an administrator's: nobody else is offered it (2.21)
+  const yonetici = useYonetici();
+  if (!o.magaza || !yonetici) return null;
   const bekleyen = satirlar.filter((s) => !s.onay);
   const onayli = satirlar.filter((s) => s.onay);
   const degis = (s: Satir) => setSecili((x) => { const y = new Set(x); if (y.has(anahtar(s))) y.delete(anahtar(s)); else y.add(anahtar(s)); return y; });
@@ -80,7 +82,7 @@ export function AvukatOnaylari() {
     setSecili(new Set());
   }
   return (
-    <YonetimSatiri baslik="Avukat onayları" ipucu="Programın dayandığı hukuki maddeler, bir avukat onaylayana kadar uyarıyla gösterilir." durum={bekleyen.length > 0 ? `${bekleyen.length} madde avukat onayı bekliyor` : "Hepsi onaylı"} acik={acik} onAc={() => setAcik(true)}>
+    <YonetimSatiri baslik="Avukat onayları" ipucu="Programın dayandığı hukuki maddeler, bir avukat onaylayana kadar uyarıyla gösterilir." durum={bekleyen.length > 0 ? `${bekleyen.length} madde avukat onayı bekliyor` : "Hepsi onaylı"} acik={acik} onAc={() => setAcik(true)} ayar={{ ikon: "scale", ton: "purple", alt: "Programın dayandığı hukuki maddeler", rozet: bekleyen.length > 0 ? `${bekleyen.length} bekliyor` : "Hepsi onaylı", rozetTon: bekleyen.length > 0 ? "orange" : "green" }}>
       <Pencere baslik="Avukat onayları" sinif="ok-pencere" altBaslik={`${onayli.length} onaylı · ${bekleyen.length} bekliyor`} boyut="M" onKapat={() => setAcik(false)} disKapatir={false} alt={bekleyen.length > 0 ? <PencereAlt onVazgec={() => setAcik(false)} vazgec="Kapat" eylem={secili.size === 0 ? "Madde seçin" : `${secili.size} maddeyi onayla`} devreDisi={secili.size === 0} calisiyor={komut.calisiyor} onEylem={() => void onayla()} /> : <PencereAlt onVazgec={() => setAcik(false)} vazgec="Kapat" />}>
         {sonuc ? <p className="ok-ileti" role="status">{sonuc}</p> : null}
         {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}

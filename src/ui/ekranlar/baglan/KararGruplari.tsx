@@ -50,7 +50,7 @@ function DegerSatiri({ tur, g }: { tur: string; g: DegerGrubu }) {
   const ad = `${tur}: ${g.deger}`;
   return (
     <li className="small">
-      <span>{g.deger || "(boş)"}: {g.satirlar.length} satır</span>{" "}
+      <span>{g.deger || "(boş)"}: {g.satirlar.length} kayıt</span>{" "}
       <Dugme acik={acik} ad={ad} kimlik={kimlik} onClick={() => setAcik((v) => !v)} />
       {acik ? (
         <div id={kimlik}>

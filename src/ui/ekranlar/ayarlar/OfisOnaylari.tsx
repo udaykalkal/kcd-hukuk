@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { gunMetni } from "../../../cekirdek/tarih";
 import { OFIS_ONAY_ANAHTARI, OFIS_ONAY_GECMIS_ANAHTARI, ONAY_GRUPLARI, eksikRakamlar, kisiAdi, ofisOnayOku, onayKalemleri, onaylandiMi, rakamVarMi, sayilar, suz, type OnayKalemi } from "../../../servis/ofisOnay";
 import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
-import { Anahtar, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { Anahtar, Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
 import { kendiYazilir } from "../../../oturum/kayitSonucu";
@@ -71,8 +71,9 @@ export function OfisOnaylari() {
       durum={`${say.onayli} onaylandı · ${say.bekleyen} bekliyor`}
       acik={acik}
       onAc={() => setAcik(true)}
+      ayar={{ ikon: "check", ton: "orange", alt: "Hesapların sonuçlarını ofis olarak onaylayın", rozet: say.bekleyen > 0 ? `${say.bekleyen} bekliyor` : "Hepsi onaylı", rozetTon: say.bekleyen > 0 ? "orange" : "green" }}
     >
-      <Pencere baslik="Ofis onayları" altBaslik={`${say.onayli} onaylandı · ${say.bekleyen} bekliyor`} boyut="L" onKapat={() => setAcik(false)}>
+      <Pencere baslik="Ofis onayları" altBaslik={`${say.onayli} onaylandı · ${say.bekleyen} bekliyor`} boyut="L" onKapat={() => setAcik(false)} alt={<PencereAlt onVazgec={() => setAcik(false)} vazgec="Kapat" />}>
         <div className="ayar-pencere">
           <div className="btn-row">
             <input className="input" type="search" aria-label="Hesap ara" placeholder="Hesap ara" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />

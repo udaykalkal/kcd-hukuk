@@ -4,7 +4,7 @@ import { KisiAvatar } from "../../app/KisiAvatar";
 import { cikisYapVeGit } from "../../../oturum/cikisIstegi";
 import { anahtarDeposu } from "../../../cekirdek/sifreli";
 import { cihazTemizle, cikisTemizligi, ortakMi } from "../../../oturum/ortakBilgisayar";
-import { Kart } from "../../ds";
+import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { taslakNotu, taslakYazmaBekle, taslaklariTemizle } from "../belge/taslakDurum";
 import { FotoPenceresi } from "./FotoPenceresi";
@@ -40,30 +40,25 @@ export function ProfilKarti({ tercih, onTercih }: { tercih: Tercih; onTercih: (t
   const komut = useKomut();
   const [fotoAcik, fotoAcikKoy] = useState(false);
   const kisa = oturum.profil?.kisa ?? "";
+  const kisaAd = (oturum.magaza ? buroEkipGorunumu(oturum.magaza).ekip.find((e) => e.kisa === kisa)?.ad : "") || kisa;
   // the raw cell is an inline picture or a reference; only what can be shown counts as "their own photo"
   const ownFoto = fotoAdresi(oturum.magaza?.baglanti?.ekip.find((e) => e.kisa === kisa)?.foto ?? "");
   return (
     <>
-      <Kart
-        baslik="Profil"
-        aciklama="Bu bilgisayarda kimin çalıştığı ve hangi hesapla girildiği. Taslaklarınız bu cihazda sizin için saklanır."
-        durum={cikisNotu ? cikisNotu : oturum.profil ? <>Çalışan: <b>{oturum.profil.kisa}</b> · {hesap}</> : `Kimin çalıştığı seçilmedi (Veri ve bakım bölümünden bağlanın). ${hesap}`}
-        dugmeler={
-          <>
-            {kisa ? <button type="button" className="btn" onClick={() => fotoAcikKoy(true)}>Fotoğrafı değiştir</button> : null}
-            {kisa && ownFoto ? <button type="button" className="btn ghost" disabled={komut.calisiyor} onClick={() => void komut.calistir("ekipFoto", { kisaAd: kisa, foto: "" })}>Varsayılana dön</button> : null}
-            {oturum.profil ? <button type="button" className="btn" onClick={() => void oturum.islem.profiliDegistir()}>Profili değiştir</button> : null}
-            <button type="button" className="btn ghost" onClick={() => void cikis()}>Çıkış</button>
-          </>
-        }
-      >
-        {kisa ? (
-          <div className="ben-foto">
-            <KisiAvatar kisi={kisa} boyut="lg" />
-            <span className="small muted">{ownFoto ? "Kendi fotoğrafınız kullanılıyor." : "Varsayılan görünüm kullanılıyor."} Dosya, müvekkil, duruşma ve süre gibi yerlerde adınızın yanında görünür; ofisteki herkes görür.</span>
-          </div>
-        ) : null}
-      </Kart>
+      <section className="card ayar-kart ayar-profil" aria-label="Profil">
+        {kisa ? <KisiAvatar kisi={kisa} boyut="lg" /> : null}
+        <div className="ayar-profil-metin">
+          <span className="ayar-profil-ad">{oturum.profil ? kisaAd : "Bu bilgisayar"}</span>
+          <span className="small muted">{cikisNotu ? cikisNotu : oturum.profil ? hesap : `Kimin çalıştığı seçilmedi (Veri ve bakım bölümünden bağlanın). ${hesap}`}</span>
+          {kisa ? <span className="small muted">{ownFoto ? "Kendi fotoğrafınız kullanılıyor; ofisteki herkes görür." : "Varsayılan görünüm kullanılıyor."}</span> : null}
+        </div>
+        <div className="btn-row">
+          {kisa ? <button type="button" className="btn" onClick={() => fotoAcikKoy(true)}>Fotoğrafı değiştir</button> : null}
+          {kisa && ownFoto ? <button type="button" className="btn ghost" disabled={komut.calisiyor} onClick={() => void komut.calistir("ekipFoto", { kisaAd: kisa, foto: "" })}>Varsayılana dön</button> : null}
+          {oturum.profil ? <button type="button" className="btn" onClick={() => void oturum.islem.profiliDegistir()}>Profili değiştir</button> : null}
+          <button type="button" className="btn" onClick={() => void cikis()}>Çıkış</button>
+        </div>
+      </section>
       {fotoAcik ? <FotoPenceresi kisa={kisa} onKapat={() => fotoAcikKoy(false)} /> : null}
     </>
   );

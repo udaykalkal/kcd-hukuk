@@ -150,3 +150,41 @@
 .app { max-width: 100%; overflow: hidden; }
 .shell-main > * { min-width: 0; max-width: 100%; }
 .ust-serit { box-sizing: border-box; }
+
+/* ---------- 2.21-C: the side menu's counts, the top line without a title, the icons-only menu ---------- */
+.nav-oge { position: relative; }
+.nav-oge > a { width: 100%; }
+/* a count only where something waits for this person; it sits at the right end of its line, never inside the link */
+.nav-sayi { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; padding: 0; border: 0; background: none; line-height: 1; }
+.nav-sayi .sayi-rozeti { background: var(--rail-hover); color: var(--rail-ink-strong); }
+.nav-oge:has(> a[aria-current="page"]) .sayi-rozeti { background: var(--rail-search); }
+button.nav-sayi { cursor: pointer; }
+.app.rail-min .nav-sayi { right: 2px; top: 2px; transform: none; }
+.app.rail-min .nav-sayi .sayi-rozeti { min-width: 8px; height: 8px; padding: 0; overflow: hidden; color: transparent; }
+.app.rail-min .nav-oge { width: 40px; }
+@media (max-width: 899px) {
+  .nav-sayi { right: 2px; top: 2px; transform: none; }
+  .nav-sayi .sayi-rozeti { min-width: 8px; height: 8px; padding: 0; overflow: hidden; color: transparent; }
+  .nav-oge { width: 40px; }
+}
+
+/* the page's title is not repeated here (every screen carries a SayfaBasligi): the bar holds only Yeni and what waits, floating on the
+   title line of the page so the page starts at the top. A header makes room for it at the right. */
+.topbar { position: absolute; top: calc(var(--s-2) + 56px - var(--h-btn)); right: var(--page-x); z-index: 6; min-height: 0; padding: 0; background: none; width: auto; }
+.topbar .tb-r { gap: var(--s-2); }
+.yeni-dugme .menu-kisa-ad { display: inline; }
+.view:not(.fill) .sayfa-basligi { padding-right: var(--yeni-yer, 0px); min-height: 56px; }
+@media (min-width: 600px) { .shell-main { --yeni-yer: 104px; } }
+.yeni-menu { min-width: 240px; padding: 2px 0; }
+.yeni-menu .menu-bas { padding: 8px 10px 4px; font-size: var(--fs-13); font-weight: var(--w-550); }
+.yeni-menu .mi-kutulu { min-height: 40px; }
+@media (max-width: 599px) {
+  .topbar { position: static; padding: 8px var(--page-x) 0; }
+  /* no chip waiting: the bar has no height, but it stays in the page because the phone's Yeni menu (opened by the centre +) is drawn inside it */
+  .topbar:not(:has(.chip)) { padding: 0; height: 0; min-height: 0; overflow: visible; }
+  .view:not(.fill) .sayfa-basligi { min-height: 0; }
+}
+/* an open document has its own header at the top right: the floating Yeni does not cover it (the menu itself is still reachable with `n`) */
+body.belge-acik .topbar .yeni-dugme, body:has(.as3-sayfa.bolunmus) .topbar .yeni-dugme { visibility: hidden; }
+/* the floating bar takes no clicks except on its own buttons, so it never blocks what lies under its empty part */
+@media (min-width: 600px) { .topbar, .topbar .tb-r { pointer-events: none; } .topbar .chip, .topbar .yeni-dugme, .topbar .pop { pointer-events: auto; } }

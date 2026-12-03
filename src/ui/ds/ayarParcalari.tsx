@@ -1,5 +1,8 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import type { IkonAd } from "../app/Ikon";
+import { Kutucuk } from "./Kutucuk";
 import { YoneticiIsareti } from "./Liste";
+import type { TintAilesi } from "./tint";
 
 /**
  * The parts the rebuilt Ayarlar is made of: a card (title, one muted sentence, its state in one line, at most two buttons),
@@ -10,13 +13,15 @@ import { YoneticiIsareti } from "./Liste";
 /** A card of Ayarlar. `isik` puts the green or red light of a connection before the title. */
 export function Kart({ baslik, aciklama, durum, isik, etiket, dugmeler, yalnizYonetici, altta, children }: { baslik: string; /** A part inside another card: a quieter heading, no card of its own (Ayarlar › Ben groups its settings this way). */ altta?: boolean | undefined; aciklama: string; durum?: ReactNode; isik?: "iyi" | "kotu"; etiket?: string; /** Marks a card only a yönetici sees. */ yalnizYonetici?: boolean; dugmeler?: ReactNode; children?: ReactNode }) {
   if (altta) {
+    // one setting per line: its name and one short sentence at the left, its control at the right edge (2.21)
     return (
-      <section className="ayar-alt" aria-label={etiket ?? baslik}>
-        <h4 className="ayar-alt-t">{baslik}</h4>
-        <p className="small muted">{aciklama}</p>
-        {durum ? <p className="small ayar-durum">{durum}</p> : null}
-        {children}
-        {dugmeler ? <div className="btn-row">{dugmeler}</div> : null}
+      <section className="ayar-satir" aria-label={etiket ?? baslik}>
+        <div className="ayar-satir-metin">
+          <h4 className="ayar-alt-t">{baslik}</h4>
+          {aciklama ? <p className="small muted">{aciklama}</p> : null}
+          {durum ? <p className="small ayar-durum">{durum}</p> : null}
+        </div>
+        {children || dugmeler ? <div className="ayar-satir-denetim">{children}{dugmeler ? <div className="btn-row">{dugmeler}</div> : null}</div> : null}
       </section>
     );
   }
@@ -91,4 +96,41 @@ export function useKalici<T>(anahtar: string, ilk: T | (() => T)): [T, (sonraki:
     setDeger(y);
   }
   return [deger, yaz];
+}
+
+/**
+ * A white card of settings lines (2.21, `ayarlar-ofis.png`): a heading, an optional tinted action in its head, and `AyarSatiri` lines
+ * separated by hairlines. `yalnizYonetici` writes the quiet "Yönetici" mark after the heading.
+ */
+export function AyarKarti({ baslik, etiket, ust, yalnizYonetici, children }: { baslik: string; etiket?: string; /** The head's action ("Kişi ekle"). */ ust?: ReactNode; yalnizYonetici?: boolean; children: ReactNode }) {
+  return (
+    <section className="card ayar-karti" aria-label={etiket ?? baslik}>
+      <header className="ayar-karti-ust">
+        <h3 className="card-t">{baslik}</h3>
+        {yalnizYonetici ? <YoneticiIsareti /> : null}
+        <span className="grow" />
+        {ust}
+      </header>
+      <div className="ayar-karti-govde">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * One line of a settings card: a tinted tile (or `onde`, an avatar) at the left, the name and ONE grey sentence, and at the right
+ * the one state pill and the line's buttons. A line opens its window with a button of its own, never by pressing the row.
+ */
+export function AyarSatiri({ ikon, ton = "blue", onde, baslik, alt, sag, etiket, pasif = false }: { ikon?: IkonAd; ton?: TintAilesi; onde?: ReactNode; baslik: ReactNode; alt?: ReactNode; sag?: ReactNode; etiket?: string; pasif?: boolean }) {
+  // a line that carries a name is a region of its own (tests and screen readers find it); an unnamed one is a plain block
+  const Kap = (etiket ? "section" : "div") as "section";
+  return (
+    <Kap className={`ayar-sat${pasif ? " pasif" : ""}`} {...(etiket ? { "aria-label": etiket } : {})}>
+      {onde ?? (ikon ? <Kutucuk ikon={ikon} ton={ton} /> : null)}
+      <div className="ayar-sat-metin">
+        <div className="ayar-sat-baslik">{baslik}</div>
+        {alt ? <div className="ayar-sat-alt">{alt}</div> : null}
+      </div>
+      {sag ? <div className="ayar-sat-sag">{sag}</div> : null}
+    </Kap>
+  );
 }

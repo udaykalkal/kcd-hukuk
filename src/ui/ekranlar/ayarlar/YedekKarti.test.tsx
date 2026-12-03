@@ -48,10 +48,10 @@ describe("Ayarlar › Yedekleme: the state is said plainly", () => {
     const kapi = yedekSahte({ saat });
     yedekUyarisiYaz("eski uyarı");
     const t = await ac(kapi);
-    expect(t.kart.queryByText("Yönetici")).toBeNull(); // the page says it once, in one line above the cards
+    expect(t.kart.getByText("Yönetici")).toBeTruthy(); // the card's head carries the quiet mark
     expect(t.kart.getByText("Henüz yedek yok.")).toBeTruthy();
     fireEvent.click(t.kart.getByRole("button", { name: "Şimdi yedekle" }));
-    await waitFor(() => expect(t.kart.getByText("Son yedek: 23.11.2026 10:00 · doğrulandı")).toBeTruthy());
+    await waitFor(() => expect(t.kart.getByText("23.11.2026 10:00 · doğrulandı")).toBeTruthy());
     expect(kapi.cagri).toContain("al");
     // the page's warning about today's backup is no longer true
     expect(yedekUyarisiOku()).toBe("");
@@ -70,38 +70,32 @@ describe("Ayarlar › Yedekleme: the state is said plainly", () => {
     expect(t.kart.getByText("Son sağlam yedek: 22.11.2026 09:00")).toBeTruthy();
   });
 
-  it("2.19.2: a refused Drive request says the step in words and gives the administrator one detail line; no 'unknown reason', no 'check your internet'", async () => {
+  it("2.19.2 (2.21: no detail line any more): a refused Drive request says the step in words; no 'unknown reason', no 'check your internet'", async () => {
     const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "basarisiz", hata: "drive_yasak", adim: "bayt", oturumAnahtarlari: ["uploadType", "upload_id", "upload_protocol"], kimlikUzunlugu: 400 } } });
     const t = await ac(kapi);
     const metin = t.kart.getByRole("alert").textContent ?? "";
     expect(metin).toContain("Program bu Drive isteğine izin vermedi; yedek alınamadı. Destek ile paylaşın: Drive'a yazılırken.");
     expect(metin).not.toContain("Neden bilinmiyor");
     expect(metin).not.toContain("internet bağlantınızı");
-    expect(t.kart.getByText(/Ayrıntı: kod: drive_yasak · adım: bayt · oturum adresi anahtarları: uploadType, upload_id, upload_protocol · oturum kimliği uzunluğu: 400/)).toBeTruthy();
+    // 2.21: the technical detail line is gone from the page
+    expect(t.kart.queryByText(/Ayrıntı:/)).toBeNull();
   });
 
   it("20-UB-11 (replaces the 2.19.2 one-piece test): a backup taken by the two-step route shows ONE quiet line saying so, nothing amber", async () => {
     const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam", yol: "oturumlu" } } });
     const t = await ac(kapi);
-    expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
-    expect(t.kart.getByText("Ayrıntı: iki adımlı gönderim")).toBeTruthy();
+    expect(t.kart.getByText("23.11.2026 09:00 · doğrulandı")).toBeTruthy();
+    expect(t.kart.queryByText(/Ayrıntı:/)).toBeNull();
     expect(t.kart.queryByText(/İki adımlı gönderim çalışmadı/)).toBeNull();
   });
 
   it("20-UB-11: a backup taken in one piece after the two-step route failed says which route wrote it and why, in one calm amber sentence, with the copyable detail (names and lengths, never values)", async () => {
     const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "tamam", yol: "tek-parca", oturumHatasi: { adim: "bayt", kod: "drive_yasak", http: 403, oturumAnahtarlari: ["uploadType", "upload_id"], kimlikUzunlugu: 400 } } } });
     const t = await ac(kapi);
-    expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
-    const uyari = t.kart.getByText(/İki adımlı gönderim çalışmadı/);
-    expect(uyari.textContent).toBe("İki adımlı gönderim çalışmadı (Drive'a yazılırken · drive_yasak); yedek tek parça yolla alındı. 5 MB'ı aşan yedek alınamaz: destek ile paylaşın.");
-    expect(uyari.className).toContain("ayar-uyari");
-    const ayrinti = t.kart.getByText(/^Ayrıntı: /).textContent ?? "";
-    expect(ayrinti).toContain("tek parça gönderim (yedek yol)");
-    expect(ayrinti).toContain("adım: bayt");
-    expect(ayrinti).toContain("kod: drive_yasak");
-    expect(ayrinti).toContain("http: 403");
-    expect(ayrinti).toContain("oturum adresi anahtarları: uploadType, upload_id");
-    expect(ayrinti).toContain("oturum kimliği uzunluğu: 400");
+    expect(t.kart.getByText("23.11.2026 09:00 · doğrulandı")).toBeTruthy();
+    // 2.21: the route sentence and the copyable detail are technical lines and are gone; the backup itself is said plainly
+    expect(t.kart.queryByText(/İki adımlı gönderim çalışmadı/)).toBeNull();
+    expect(t.kart.queryByText(/^Ayrıntı: /)).toBeNull();
   });
 
   it("20-UB-11: a member has no backup card at all", async () => {
@@ -149,18 +143,15 @@ describe("19-UB-15: the second copy on the backup card (only when the feature is
     const t = await ac(yedekSahte({ saat, durum: { son: sonIle() } }));
     expect(t.kart.queryByText(/İkinci kopya/)).toBeNull();
   });
-  it("on and taken: its time, and the Drive line stays as it was", async () => {
+  it("on and taken: no bucket line on the page (2.21), the Drive line stays as it was", async () => {
     const t = await ac(yedekSahte({ saat, durum: { son: sonIle({ durum: "tamam", ad: "x.zip", zaman: "2026-11-23T06:05:00Z" }) } }));
-    expect(t.kart.getByText("İkinci kopya: 23.11.2026 09:05 · alındı ve boyutu doğrulandı")).toBeTruthy();
-    expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
+    expect(t.kart.queryByText(/İkinci kopya/)).toBeNull();
+    expect(t.kart.getByText("23.11.2026 09:00 · doğrulandı")).toBeTruthy();
   });
-  it("on and failed: an alert with the reason in words, and Drive's backup is not called failed", async () => {
+  it("on and failed: no bucket line on the page (2.21), and Drive's backup is not called failed", async () => {
     const t = await ac(yedekSahte({ saat, durum: { son: sonIle({ durum: "alinamadi", ad: "x.zip", zaman: "2026-11-23T06:05:00Z", neden: "yetki", ileti: "ikinci kopya alınamadı" }) } }));
-    const uyari = t.kart.getByRole("alert");
-    expect(uyari.textContent).toContain("İkinci kopya alınamadı");
-    expect(uyari.textContent).toContain("yazma yetkisi yok");
-    expect(uyari.textContent).toContain("Drive’daki yedek etkilenmedi");
-    expect(t.kart.getByText("Son yedek: 23.11.2026 09:00 · doğrulandı")).toBeTruthy();
+    expect(t.kart.queryByRole("alert")).toBeNull();
+    expect(t.kart.getByText("23.11.2026 09:00 · doğrulandı")).toBeTruthy();
   });
 });
 

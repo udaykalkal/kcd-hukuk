@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { buroEkipGorunumu, type BuroProfili, type EkipSatiri } from "../../../oturum/ayarVeri";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
+import { AyarKarti, AyarSatiri, FormAlani } from "../../ds";
 import { Alan, Cerceve } from "./FormPenceresi";
 import { alindi } from "../../../oturum/kayitSonucu";
 
@@ -23,10 +24,8 @@ function EkipEkleFormu({ burolar, onKapat }: { burolar: BuroProfili[]; onKapat: 
     }}>
       <Alan id="ee-kisa" ad="Kısa ad" deger={kisa} onDegis={setKisa} />
       <Alan id="ee-ad" ad="Ad soyad" deger={ad} onDegis={setAd} />
-      <label className="small" htmlFor="ee-rol">Rol</label>
-      <select id="ee-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{ROLLER.map((r) => <option key={r} value={r}>{r}</option>)}</select>
-      <label className="small" htmlFor="ee-buro">Büro</label>
-      <select id="ee-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{burolar.map((b) => <option key={b.kod} value={b.kod}>{b.kod}</option>)}</select>
+      <FormAlani etiket="Rol" htmlFor="ee-rol"><select id="ee-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{ROLLER.map((r) => <option key={r} value={r}>{r}</option>)}</select></FormAlani>
+      <FormAlani etiket="Büro" htmlFor="ee-buro"><select id="ee-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{burolar.map((b) => <option key={b.kod} value={b.kod}>{b.kod}</option>)}</select></FormAlani>
       <Alan id="ee-eposta" ad="E-posta" deger={eposta} onDegis={setEposta} />
     </Cerceve>
   );
@@ -55,10 +54,8 @@ function EkipDuzenleFormu({ satir, burolar, onKapat }: { satir: EkipSatiri; buro
       return true;
     }}>
       <Alan id="ed-ad" ad="Ad" deger={ad} onDegis={setAd} />
-      <label className="small" htmlFor="ed-rol">Rol</label>
-      <select id="ed-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{roller.map((r) => <option key={r} value={r}>{r}</option>)}</select>
-      <label className="small" htmlFor="ed-buro">Büro</label>
-      <select id="ed-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{kodlar.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+      <FormAlani etiket="Rol" htmlFor="ed-rol"><select id="ed-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{roller.map((r) => <option key={r} value={r}>{r}</option>)}</select></FormAlani>
+      <FormAlani etiket="Büro" htmlFor="ed-buro"><select id="ed-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{kodlar.map((k) => <option key={k} value={k}>{k}</option>)}</select></FormAlani>
       <Alan id="ed-eposta" ad="E-posta" deger={eposta} onDegis={setEposta} />
       <Alan id="ed-gelir" ad="Gelir kısaltması (boşsa değişmez)" deger={gelir} onDegis={setGelir} />
     </Cerceve>
@@ -75,8 +72,7 @@ function PasifFormu({ kisa, ekip, onKapat }: { kisa: string; ekip: EkipSatiri[];
       return alindi(y);
     }}>
       <p className="small">Açık dosyalar ve açık görevler bu kişiye geçer; kapalı dosyalara ve tamamlanmış görevlere dokunulmaz.</p>
-      <label className="small" htmlFor="ep-halef">Açık işler kime geçsin?</label>
-      <select id="ep-halef" className="select" value={halef} onChange={(e) => setHalef(e.target.value)}>{adaylar.map((e) => <option key={e.kisa} value={e.kisa}>{e.ad || e.kisa} · {e.kisa}</option>)}</select>
+      <FormAlani etiket="Açık işler kime geçsin?" htmlFor="ep-halef"><select id="ep-halef" className="select" value={halef} onChange={(e) => setHalef(e.target.value)}>{adaylar.map((e) => <option key={e.kisa} value={e.kisa}>{e.ad || e.kisa} · {e.kisa}</option>)}</select></FormAlani>
     </Cerceve>
   );
 }
@@ -94,32 +90,33 @@ export function EkipKarti() {
   const kapat = () => setAcik(null);
   if (!g) return null;
   return (
-    <section className="set-group" aria-label="Ekip">
-      <div className="set-gh">
-        <h3 className="card-t">Ekip</h3>
-        <span className="grow" />
-        {yonetici ? <button type="button" className="btn sm" onClick={() => setAcik({ tur: "ekle" })}>Kişi ekle</button> : null}
-      </div>
-      <div className="set-note">Programa, bu listede e-posta adresi olan etkin kişiler girer.{yonetici ? "" : <> <span>Ekibi yönetici düzenler.</span></>}</div>
-      <div className="card set-card">
-        {g.ekip.map((e) => (
-          <div className="set-row" key={e.kisa} style={e.aktif ? undefined : { opacity: 0.6 }}>
-            <div className="set-l"><KisiAvatar kisi={e.kisa} boyut="md" /><div className="set-lt"><div className="set-label">{e.ad || e.kisa} · {e.kisa}</div><div className="set-desc">{[e.rol, e.buro, e.aktif ? "" : "Pasif"].filter(Boolean).join(" · ")}</div></div></div>
-            <div className="set-c">
+    <>
+    <AyarKarti baslik="Ekip" ust={yonetici ? <button type="button" className="btn tint" onClick={() => setAcik({ tur: "ekle" })}>Kişi ekle</button> : undefined}>
+      <p className="small muted ayar-karti-not">Programa, bu listede e-posta adresi olan etkin kişiler girer.{yonetici ? "" : <> <span>Ekibi yönetici düzenler.</span></>}</p>
+      {g.ekip.map((e) => (
+        <AyarSatiri
+          key={e.kisa}
+          pasif={!e.aktif}
+          onde={<KisiAvatar kisi={e.kisa} boyut="md" />}
+          baslik={`${e.ad || e.kisa} · ${e.kisa}`}
+          alt={[e.rol, e.buro, e.aktif ? "" : "Pasif"].filter(Boolean).join(" · ")}
+          sag={
+            <>
               {yonetici && e.foto ? <button type="button" className="btn ghost sm" disabled={komut.calisiyor} onClick={() => void komut.calistir("ekipFoto", { kisaAd: e.kisa, foto: "", yonetici: true })}>Fotoğrafı varsayılana döndür</button> : null}
               {yonetici && e.aktif ? (
                 <>
-                  <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "duzenle", kisa: e.kisa })}>Düzenle</button>
-                  <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "pasif", kisa: e.kisa })}>Pasif yap</button>
+                  <button type="button" className="btn" onClick={() => setAcik({ tur: "duzenle", kisa: e.kisa })}>Düzenle</button>
+                  <button type="button" className="btn ghost" onClick={() => setAcik({ tur: "pasif", kisa: e.kisa })}>Pasif yap</button>
                 </>
               ) : null}
-            </div>
-          </div>
-        ))}
-      </div>
+            </>
+          }
+        />
+      ))}
+    </AyarKarti>
       {acik?.tur === "ekle" ? <EkipEkleFormu burolar={g.burolar} onKapat={kapat} /> : null}
       {acik?.tur === "duzenle" ? (() => { const satir = g.ekip.find((x) => x.kisa === acik.kisa); return satir ? <EkipDuzenleFormu satir={satir} burolar={g.burolar} onKapat={kapat} /> : null; })() : null}
       {acik?.tur === "pasif" ? <PasifFormu kisa={acik.kisa} ekip={g.ekip} onKapat={kapat} /> : null}
-    </section>
+    </>
   );
 }

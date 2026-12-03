@@ -9,6 +9,7 @@ import { kayitsizMi, taslaklariDinle, taslaklarOku } from "../ekranlar/belge/tas
 import { useOturum, useSorgu } from "../kancalar";
 import { araSonOku, araSonYaz } from "./araSon";
 import { Ikon, type IkonAd } from "./Ikon";
+import { BasHarfler, Kutucuk, Rozet, tintOf, type TintAilesi } from "../ds";
 
 export interface AraKomut {
   id: string;
@@ -24,7 +25,6 @@ interface Satir {
   komut?: AraKomut;
 }
 
-const CHIP_SINIF: Record<string, string> = { Dava: "k-dava", İcra: "k-icra", Soruşturma: "k-sorusturma", Arabuluculuk: "k-arabuluculuk", Duruşma: "k-durusma" };
 
 /**
  * ⌘K: one box over the records (dosya, müvekkil, hearings of the next 30 days and the last 7, documents) and the commands.
@@ -141,6 +141,7 @@ export function AraPenceresi({ simdi, komutlar, onKapat }: { simdi: Date; komutl
             value={sorgu}
             onChange={(e) => setSorgu(e.target.value)}
           />
+          <kbd className="ara-esc" aria-hidden="true">esc</kbd>
         </div>
         <div className="ara-liste" id={`${kimlik}-liste`} role="listbox" aria-label="Sonuçlar" ref={listeRef}>
           {sorgu.trim() && !sonucVar ? <div className="ara-yok" role="status">“{sorgu.trim()}” için kayıt bulunamadı.</div> : null}
@@ -153,7 +154,7 @@ export function AraPenceresi({ simdi, komutlar, onKapat }: { simdi: Date; komutl
                 <div id={`${kimlik}-${i}`} className="ara-satir" role="option" aria-selected={i === aktif} onMouseMove={() => i !== aktif && setAktif(i)} onClick={() => ac(s)}>
                   {s.sonuc ? <SonucGorunumu s={s.sonuc} /> : s.komut ? (
                     <>
-                      <Ikon ad={s.komut.ikon} />
+                      <Kutucuk ikon={s.komut.ikon} ton="grey" />
                       <span className="ara-orta"><span className="ara-baslik">{s.komut.ad}</span></span>
                     </>
                   ) : null}
@@ -172,15 +173,27 @@ export function AraPenceresi({ simdi, komutlar, onKapat }: { simdi: Date; komutl
   );
 }
 
+const TUR_IKONU: Record<string, { ikon: IkonAd; ton: TintAilesi }> = {
+  Dava: { ikon: "scale", ton: "blue" },
+  İcra: { ikon: "icra", ton: "orange" },
+  Soruşturma: { ikon: "sorusturma", ton: "green" },
+  Arabuluculuk: { ikon: "arabuluculuk", ton: "pink" },
+  Duruşma: { ikon: "durusma", ton: "teal" },
+  Belge: { ikon: "file", ton: "purple" },
+};
+
+/** One result in the agreed look (`ara.png`): a tinted tile (the kind's icon, or the client's initials in the client's own tint), title and one grey line, the number, and the kind as a soft pill. */
 function SonucGorunumu({ s }: { s: AraSonuc }) {
+  const k = TUR_IKONU[s.chip];
   return (
     <>
-      {s.tur === "muvekkil" ? <span className="ara-av"><span className="av" aria-hidden="true">{s.bas}</span></span> : <span className={`ara-chip ${CHIP_SINIF[s.chip] ?? ""}`}>{s.chip}</span>}
+      {s.tur === "muvekkil" ? <BasHarfler ad={s.baslik} ton={tintOf(s.id)} /> : <Kutucuk ikon={k?.ikon ?? "file"} ton={k?.ton ?? "grey"} />}
       <span className="ara-orta">
         <span className="ara-baslik">{s.baslik}</span>
         {s.alt ? <span className="ara-alt">{s.alt}</span> : null}
       </span>
-      <span className="ara-sag">{s.sag}</span>
+      {s.sag ? <span className="ara-sag">{s.sag}</span> : null}
+      <Rozet ton={k?.ton ?? "teal"}>{s.chip}</Rozet>
     </>
   );
 }

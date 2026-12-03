@@ -6,6 +6,7 @@ import { BekleyenPaneli } from "../baglan/Bekleyen";
 import { YazimDuzeltmePaneli } from "../baglan/YazimDuzeltme";
 import { BakimSatiri } from "./BakimSatiri";
 import { Denetim } from "./Denetim";
+import { Gelismis } from "./Gelismis";
 import { GorevTemizleKarti } from "./GorevTemizle";
 import { HakkindaKarti } from "./HakkindaKarti";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
@@ -14,7 +15,7 @@ import { useYedekDurumu } from "./useYedekDurumu";
 import { VeriBulgulari } from "./VeriBulgulari";
 import { VeriDisaAktarSatiri } from "./VeriDisaAktar";
 import { VeriDurumu } from "./VeriKaynagi";
-import { YedekKarti } from "./YedekKarti";
+import { YedekAyrintisi, YedekKarti } from "./YedekKarti";
 
 /**
  * The page "Veri ve bakım": the state of the records, what waits to be written, then (yönetici only) the backup, the
@@ -37,12 +38,13 @@ export function VeriSayfa() {
   }
   return (
     <>
-      <VeriDurumu yedek={d.durum} />
+      <VeriDurumu />
       <BekleyenPaneli simdi={() => Date.now()} />
-      {yonetici ? <p className="small muted yonetici-not">Yedekleme, Düzeltme araçları ve Bakım yalnız yöneticiye görünür.</p> : null}
       {yedek}
+      <KaldirilanlarKarti />
+      <HakkindaKarti />
       {yonetici ? (
-        <>
+        <Gelismis ozet="Dışa aktarma, denetim kaydı, bakım, düzeltme araçları" ikon="scale">
           <ListeKarti baslik="Düzeltme araçları" etiket="Düzeltme araçları">
             <VeriBulgulari />
             <YazimDuzeltmePaneli />
@@ -51,14 +53,13 @@ export function VeriSayfa() {
           </ListeKarti>
           <ListeKarti baslik="Bakım" etiket="Bakım">
             <BakimSatiri d={d} />
+            {d.kapi ? <li className="ls-pencere"><YedekAyrintisi d={d} /></li> : null}
             <TemizBaslangicSatiri />
             <VeriDisaAktarSatiri />
             <Denetim />
           </ListeKarti>
-        </>
+        </Gelismis>
       ) : null}
-      <KaldirilanlarKarti />
-      <HakkindaKarti />
     </>
   );
 }

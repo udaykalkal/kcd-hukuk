@@ -49,7 +49,7 @@ async function ac(kimlik: boolean, yonetici = true) {
   if (kimlik) await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
   return t;
 }
-const git = (ad: RegExp) => fireEvent.click(within(screen.getByRole("navigation", { name: "Ayarlar sayfaları" })).getByRole("button", { name: ad }));
+const git = (ad: RegExp) => fireEvent.click(within(screen.getByRole("tablist", { name: "Ayarlar sayfaları" })).getByRole("tab", { name: ad }));
 
 const ictihat = async () => within(await screen.findByRole("region", { name: "İçtihat" }));
 
@@ -62,9 +62,10 @@ describe("Ayarlar in a relay session: the status cards say what is true", () => 
     await waitFor(() => expect(ic.getByText("Hazır")).toBeTruthy());
     expect(await ic.findByText("Yargıtay, Anayasa Mahkemesi")).toBeTruthy();
     expect(ic.getByRole("button", { name: "Kapat" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /Gelişmiş/ }));
     const yonetim = within(await screen.findByRole("region", { name: "İçtihat yönetimi" }));
     expect(yonetim.getAllByRole("button").map((b) => b.querySelector(".ls-t")?.textContent)).toEqual(["İçtihat kaynakları", "İçtihat güncelleme", "İçtihat kararları"]);
-    expect(yonetim.getByText("Yönetici")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Gelişmiş" }).querySelector(".yonetici-isareti")).toBeTruthy();
     const kartlar = Array.from(document.querySelectorAll(".set-body section")).filter((e) => !e.parentElement?.closest("section"));
     expect(kartlar.length).toBeLessThanOrEqual(6);
     expect(screen.getByRole("region", { name: "Anahtarlar" })).toBeTruthy();
@@ -108,8 +109,8 @@ describe("Ayarlar in a relay session: the status cards say what is true", () => 
     git(/Ofis/);
     const drive = screen.getByRole("region", { name: "Drive" });
     expect(within(drive).getByText("Bağlı")).toBeTruthy();
-    expect(within(drive).getByText("Yazılır")).toBeTruthy();
-    expect(within(drive).getByText("Salt okunur")).toBeTruthy();
+    expect(drive.textContent).toContain("KCD yazılır");
+    expect(drive.textContent).toContain("AYH salt okunur");
     const takvim = screen.getByRole("region", { name: "Takvim" });
     expect(within(takvim).getByText("Okunur ve yazılır · Örnek Hukuk Bürosu")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "E-posta" })).toBeNull();

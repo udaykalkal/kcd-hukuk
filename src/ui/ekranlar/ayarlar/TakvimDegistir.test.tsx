@@ -6,7 +6,7 @@ import { SAHTE_BAGLANTI_DOSYASI as BAG, SAHTE_DOSYA } from "../../../oturum/saht
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { sahteTakvimKatmani } from "../../../oturum/sahteTakvimKatmani";
 import { OturumSaglayici } from "../../kancalar";
-import { TakvimKarti } from "./TakvimKarti";
+import { TakvimSatiri } from "./TakvimKarti";
 
 afterEach(cleanup);
 
@@ -23,7 +23,7 @@ async function ac(yonetici = true) {
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <TakvimKarti />
+      <TakvimSatiri />
     </OturumSaglayici>,
   );
   return t;

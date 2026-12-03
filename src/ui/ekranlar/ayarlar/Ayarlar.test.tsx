@@ -46,8 +46,11 @@ const satir = async (kart: string, ad: string): Promise<HTMLElement> => {
   });
 };
 const satirAdlari = (kart: string): string[] => within(screen.getByRole("region", { name: kart })).queryAllByRole("button").map((b) => b.querySelector(".ls-t")?.textContent ?? "").filter(Boolean);
-const nav = () => within(screen.getByRole("navigation", { name: "Ayarlar sayfaları" }));
-const git = (ad: RegExp | string) => fireEvent.click(nav().getByRole("button", { name: ad }));
+const nav = () => within(screen.getByRole("tablist", { name: "Ayarlar sayfaları" }));
+const git = (ad: RegExp | string) => fireEvent.click(nav().getByRole("tab", { name: ad }));
+const seciliSayfa = (): string => screen.getByRole("tab", { selected: true }).textContent ?? "";
+/** The one closed "Gelişmiş" line of a page: opened, its tools are on the page. */
+const gelismisAc = async () => { fireEvent.click(await screen.findByRole("button", { name: /Gelişmiş/ })); };
 /** The cards of the open page: its outermost sections. */
 const kartlar = (): string[] =>
   Array.from(document.querySelectorAll(".set-body section"))
@@ -57,14 +60,16 @@ const isaretliKartlar = (): string[] =>
   Array.from(document.querySelectorAll(".set-body section"))
     .filter((e) => e.querySelector(".yonetici-isareti"))
     .map((e) => e.getAttribute("aria-label") ?? "");
-const OFIS_KARTLARI = ["Ekip", "Büro profili", "Drive", "Şablon klasörü", "Takvim", "Ofis araçları"];
-const VERI_KARTLARI = ["Kayıtların durumu", "Yedekleme", "Düzeltme araçları", "Bakım", "Hakkında"];
+const OFIS_KARTLARI = ["Ekip", "Büro", "Ofis araçları", "Gelişmiş"];
+/** The lines of the Onaylar card. */
+const onayAdlari = (): string[] => [...document.querySelectorAll('[aria-label="Ofis araçları"] .ayar-sat-baslik')].map((x) => x.textContent ?? "");
+const VERI_KARTLARI = ["Kayıtların durumu", "Yedekleme", "Hakkında", "Gelişmiş"];
 
 describe("Ayarlar: the four pages", () => {
   it("lists the four pages in order, for everyone", async () => {
     for (const yonetici of [true, false]) {
       await ac({ yonetici });
-      const adlar = nav().getAllByRole("button").map((b) => b.querySelector(".set-item-ad")?.firstChild?.textContent);
+      const adlar = nav().getAllByRole("tab").map((b) => b.textContent);
       expect(adlar).toEqual(["Ben", "Ofis", "Asistan ve İçtihat", "Veri ve bakım"]);
       cleanup();
       location.hash = "#ayarlar";
@@ -73,10 +78,10 @@ describe("Ayarlar: the four pages", () => {
 
   it("Ben: profile, theme, look, row height and this device, with Çıkış", async () => {
     await ac();
-    expect(kartlar()).toEqual(["Profil", "Görünüm, tema ve yoğunluk", "Bu cihaz ve ekran kilidi"]);
+    expect(kartlar()).toEqual(["Profil", "Görünüm", "Bu bilgisayar"]);
     // no setting was taken away: every control of the six old cards is still there
     for (const ad of ["Tema", "Görünüm", "Satır yüksekliği", "Ekran kilidi süresi"]) expect(screen.getByRole("group", { name: ad }), ad).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Bu cihaz" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Ortak bilgisayar" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
     // the program has no screen lock: nothing may say or offer that it has one
@@ -89,7 +94,7 @@ describe("Ayarlar: the four pages", () => {
     await taslakYuklemeBekle();
     taslakAc({ tur: "dava", kayitNo: "D-0001", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" }, "Şablonsuz", "", "", "A");
     await ac();
-    expect(screen.getByText(/bu cihazda sizin için saklanır/)).toBeTruthy();
+    expect(screen.getByText(/Bu bilgisayardaki kopyalar/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Taslaklarımı bu cihazdan sil" }));
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     expect(taslaklarOku()).toHaveLength(1);
@@ -103,21 +108,25 @@ describe("Ayarlar: the four pages", () => {
   it("Ofis: team, office profile, the Drive folders, the calendar and the office's tools", async () => {
     await ac();
     git(/Ofis/);
-    await waitFor(() => expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Avukat onayları", "Toplu içe aktar"]));
+    await waitFor(() => expect(onayAdlari()).toEqual(["Ofis onayları", "Avukat onayları", "Resmî tablolar"]));
     expect(kartlar()).toEqual(OFIS_KARTLARI);
+    // the bulk import is behind the one closed line
+    expect(screen.queryByText("Toplu içe aktar")).toBeNull();
+    await gelismisAc();
+    expect(await screen.findByText("Toplu içe aktar")).toBeTruthy();
     const drive = within(screen.getByRole("region", { name: "Drive" }));
-    expect(drive.getByText("Yazılır")).toBeTruthy();
-    expect(drive.getByText("Salt okunur")).toBeTruthy();
+    expect(drive.getByText(/KCD yazılır · AYH salt okunur/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Resmî tablolar/ }).getAttribute("href")).toBe("#hukuk?s=resmi");
   });
 
-  it("Ofis: a person who is not a yönetici has no Toplu içe aktar", async () => {
+  it("Ofis: a person who is not a yönetici has no Toplu içe aktar, no Gelişmiş and no Avukat onayları", async () => {
     await ac({ yonetici: false });
     git(/Ofis/);
     await screen.findByRole("region", { name: "Ofis araçları" });
     await new Promise((r) => setTimeout(r, 20));
-    expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Avukat onayları"]);
+    expect(onayAdlari()).toEqual(["Ofis onayları", "Resmî tablolar"]);
     expect(screen.queryByText("Toplu içe aktar")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Gelişmiş/ })).toBeNull();
   });
 
   // no Claude-page choice and no keys kept in the browser: model keys live with the office, behind the Google sign-in
@@ -133,12 +142,12 @@ describe("Ayarlar: the four pages", () => {
     await ac();
     git(/Veri ve bakım/);
     await waitFor(() => expect(kartlar()).toEqual(VERI_KARTLARI));
+    await gelismisAc();
     await waitFor(() => expect(satirAdlari("Düzeltme araçları")).toEqual(["Veri bulguları", "Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle"]));
     expect(satirAdlari("Bakım")).toEqual(["Bakım anahtarı", "Temiz başlangıç", "Verileri dışa aktar", "Denetim kaydı"]);
     // 19-F2 item 6 (point 9): no label on each card; one quiet line at the top names the three administrator cards
-    expect(isaretliKartlar()).toEqual([]);
-    expect(screen.getByText("Yedekleme, Düzeltme araçları ve Bakım yalnız yöneticiye görünür.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
+    expect(isaretliKartlar()).toEqual(["Yedekleme", "Gelişmiş"]);
+    expect(screen.queryByText(/yalnız yöneticiye görünür/)).toBeNull();
   });
 
   it("Veri ve bakım: a person who is not a yönetici sees the records and Hakkında, nothing of the yönetici's", async () => {
@@ -159,7 +168,7 @@ describe("Ayarlar: the four pages", () => {
       git(g);
       await new Promise((r) => setTimeout(r, 30));
       expect(kartlar().length).toBeGreaterThan(0);
-      expect(kartlar().length).toBeLessThanOrEqual(6);
+      expect(kartlar().filter((k) => k !== "Gelişmiş").length).toBeLessThanOrEqual(6);
       expect(kartlar().filter((k) => k.startsWith("(adsız)"))).toEqual([]);
       expect(document.querySelector(".set-body")?.textContent ?? "").not.toMatch(/Sheets|bağlantı dosyası|tablolara bağlan/i);
     }
@@ -182,25 +191,25 @@ describe("Ayarlar: the address keeps the page", () => {
     await ac();
     git(/Veri ve bakım/);
     expect(location.hash).toBe("#ayarlar?g=veri");
-    expect(nav().getByRole("button", { name: /Veri ve bakım/ }).getAttribute("aria-current")).toBe("page");
+    expect(seciliSayfa()).toBe("Veri ve bakım");
   });
 
   it("a reload (an address with the page) and Back return to the page", async () => {
     location.hash = "#ayarlar?g=ofis";
     await ac();
-    expect(screen.getByRole("heading", { name: "Ofis" })).toBeTruthy();
+    expect(seciliSayfa()).toBe("Ofis");
     git(/Veri ve bakım/);
-    expect(screen.getByRole("heading", { name: "Veri ve bakım" })).toBeTruthy();
+    expect(seciliSayfa()).toBe("Veri ve bakım");
     location.hash = "#ayarlar?g=ofis";
     fireEvent(window, new HashChangeEvent("hashchange"));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Ofis" })).toBeTruthy());
+    await waitFor(() => expect(seciliSayfa()).toBe("Ofis"));
   });
 
   it("the old addresses still open the page that now holds their cards", async () => {
     for (const [eski, ad, yeni] of [["baglanti", "Veri ve bakım", "veri"], ["yonetim", "Veri ve bakım", "veri"], ["buro", "Ofis", "ofis"], ["takvim", "Ofis", "ofis"]] as const) {
       location.hash = `#ayarlar?g=${eski}`;
       await ac();
-      expect(screen.getByRole("heading", { name: ad })).toBeTruthy();
+      expect(seciliSayfa()).toBe(ad);
       expect(location.hash).toBe(`#ayarlar?g=${yeni}`);
       cleanup();
     }
@@ -208,7 +217,7 @@ describe("Ayarlar: the address keeps the page", () => {
 
   it("an address with no page opens the page of the last visit", async () => {
     await ac({ tercih: { sayfa: "asistan" } });
-    expect(screen.getByRole("heading", { name: "Asistan ve İçtihat" })).toBeTruthy();
+    expect(seciliSayfa()).toBe("Asistan ve İçtihat");
     expect(location.hash).toBe("#ayarlar?g=asistan");
   });
 });
@@ -217,6 +226,7 @@ describe("Ayarlar: the tools open in their own window", () => {
   const veri = async () => {
     await ac();
     git(/Veri ve bakım/);
+    await gelismisAc();
   };
 
   it("Yazım düzeltme: the window has its two tabs and keeps its list while the page is open", async () => {
@@ -234,6 +244,7 @@ describe("Ayarlar: the tools open in their own window", () => {
     // another page and back: the last run is still there
     git(/Ben/);
     git(/Veri ve bakım/);
+    await gelismisAc();
     expect((await satir("Düzeltme araçları", "Yazım düzeltme")).textContent).toMatch(/Son denetim: \d+ düzeltme · \d+ olduğu gibi bırakılan/);
   });
 
@@ -286,15 +297,13 @@ describe("Veri ve bakım: the state of the records", () => {
     for (const t of [/Teknik ayrıntılar/, /Okunan kayıtlar/, /gözden geçir/]) expect(screen.queryByText(t)).toBeNull();
   });
 
-  it("the yönetici also sees the last write and the rows per table", async () => {
+  it("shows no last-write time and no record counts, not even to the yönetici (2.21)", async () => {
     await ac({ yedek: yedekli("2026-11-22T15:30:00Z") });
     git(/Veri ve bakım/);
-    const durum = within(screen.getByRole("region", { name: "Kayıtların durumu" }));
-    expect(await durum.findByText("Son kayıt: 22.11.2026 18:30")).toBeTruthy();
-    fireEvent.click(durum.getByRole("button", { name: "Kayıt sayıları" }));
-    const p = within(screen.getByRole("dialog", { name: "Kayıt sayıları" }));
-    expect(within(p.getByRole("region", { name: "Dosya listesi" })).getByText("DAVALAR").closest("li")?.textContent).toContain("12 satır");
-    expect(within(p.getByRole("region", { name: "Uygulama kayıtları" })).getByText("SÜRELER").closest("li")?.textContent).toContain("3 satır");
+    const durum = within(await screen.findByRole("region", { name: "Kayıtların durumu" }));
+    expect(durum.queryByText(/Son kayıt/)).toBeNull();
+    expect(durum.queryByRole("button", { name: "Kayıt sayıları" })).toBeNull();
+    expect(durum.queryByText(/Çalışan:/)).toBeNull();
   });
 
   it("a status that cannot be read says nothing about the last write, and the backup card offers another try", async () => {
@@ -319,9 +328,9 @@ describe("Ayarlar: Görünüm", () => {
     );
     const grup = await screen.findByRole("group", { name: "Görünüm" });
     const dugmeler = within(grup).getAllByRole("button");
-    expect(dugmeler.map((b) => b.querySelector(".ad")?.textContent)).toEqual(["Klasik mavi", "Grafit", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
-    expect(within(grup).getByRole("button", { name: /Lagün/ }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(within(grup).getByRole("button", { name: /Zümrüt/ }));
+    expect(dugmeler.map((b) => b.getAttribute("aria-label"))).toEqual(["Klasik mavi", "Grafit", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra", "Özel renk"]);
+    expect(within(grup).getByRole("button", { name: "Lagün" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(grup).getByRole("button", { name: "Zümrüt" }));
     expect(secilen.at(-1)?.palet).toBe("zumrut");
   });
 });
@@ -336,7 +345,7 @@ describe("Ben: 'Ortak bilgisayar' and what Çıkış leaves on the device (audit
 
   it("has a switch, off by default, in the 'Bu cihaz' card; turning it on is remembered on this device only", async () => {
     await ac();
-    const kart = within(screen.getByRole("region", { name: "Bu cihaz" }));
+    const kart = within(screen.getByRole("region", { name: "Ortak bilgisayar" }));
     const anahtar = kart.getByRole("switch", { name: /Ortak bilgisayar/ }) as HTMLInputElement;
     expect(anahtar.checked).toBe(false);
     fireEvent.click(anahtar);

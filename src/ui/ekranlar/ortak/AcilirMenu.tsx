@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
+import { Kutucuk } from "../../ds/Kutucuk";
 import { menuYeri } from "./menuYeri";
 
 /** Under this width the menu is a sheet at the foot of the screen (components.css `.bw-sayfa`). */
@@ -66,7 +67,7 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, kisaAd, sinif = "btn", de
 
   useEffect(() => {
     if (!acik) return;
-    kutu.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+    kutu.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled), [role="menuitemradio"]:not(:disabled)')?.focus();
     const disTik = (e: MouseEvent) => {
       const h = e.target as Node;
       if (!kutu.current?.contains(h) && !dugme.current?.contains(h)) setKonum(null);
@@ -87,7 +88,7 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, kisaAd, sinif = "btn", de
   }, [acik]);
 
   function oklar(e: React.KeyboardEvent) {
-    const ogeler = [...(kutu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])];
+    const ogeler = [...(kutu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled])') ?? [])];
     const i = ogeler.indexOf(document.activeElement as HTMLElement);
     if (e.key === "Home" || e.key === "End") {
       e.preventDefault();
@@ -121,11 +122,12 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, kisaAd, sinif = "btn", de
  * after a `MenuAyirac`. A menu offers only what is valid for the record's state: an item that cannot work is not drawn.
  */
 export function MenuOgesi({ ikon, children, onClick, href, yeniSekme = false, tehlikeli = false, devre = false, baslik }: { ikon: IkonAd; children: ReactNode; onClick?: () => void; href?: string; yeniSekme?: boolean; tehlikeli?: boolean; /** Disabled, with `baslik` saying why. Use it only for a state that will change while the menu stays; otherwise leave the item out. */ devre?: boolean; baslik?: string }) {
-  const sinif = tehlikeli ? "mi danger" : "mi";
+  // the agreed look (`menuler.png`): a tinted tile and the words; the destructive line is red and goes last
+  const sinif = tehlikeli ? "mi mi-kutulu danger" : "mi mi-kutulu";
   const ic = (
     <>
-      <Ikon ad={ikon} />
-      <span>{children}</span>
+      <Kutucuk ikon={ikon} ton={tehlikeli ? "red" : "blue"} boyut="sm" />
+      <span className="mi-ad">{children}</span>
     </>
   );
   if (href) {

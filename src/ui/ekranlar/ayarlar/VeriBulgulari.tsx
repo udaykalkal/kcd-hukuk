@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { baglantiDurumu } from "../../../oturum/durum";
-import { Pencere } from "../../ds";
+import { Pencere, PencereAlt } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 import { KuruRapor } from "../baglan/Baglan";
 import { YonetimSatiri } from "./YonetimSatiri";
@@ -21,7 +21,7 @@ export function VeriBulgulari() {
       acik={acik}
       onAc={() => setAcik(true)}
     >
-      <Pencere baslik="Veri bulguları" boyut="L" onKapat={() => setAcik(false)}>
+      <Pencere baslik="Veri bulguları" boyut="L" onKapat={() => setAcik(false)} alt={<PencereAlt onVazgec={() => setAcik(false)} vazgec="Kapat" />}>
         <div className="ayar-pencere"><KuruRapor r={r} baslik="Son okuma" /></div>
       </Pencere>
     </YonetimSatiri>

@@ -23,9 +23,9 @@ const AXE_SAYFALARI = [
   ["#hukuk", /Süre hesabı/],
   ["#asistan", /Gelir tutarları, telefon|Soru gönderilmez/],
   ["#ayarlar", /Ayarlar/],
-  ["#ayarlar?g=ofis", /Ofis araçları/],
+  ["#ayarlar?g=ofis", /Ofis onayları/],
   ["#ayarlar?g=asistan", /Model ve içtihat/],
-  ["#ayarlar?g=veri", /Hakkında|Yenilikler/],
+  ["#ayarlar?g=veri", /Sürüm notları/],
 ];
 
 /** Serves the one built file. Nothing else exists, so any other request is a failure. */
@@ -74,7 +74,7 @@ async function ayarlarBaglanti(sayfa) {
   for (let deneme = 1; ; deneme++) {
     await sayfa.goto(u.toString());
     try {
-      await sayfa.getByRole("button", { name: /Veri ve bakım/ }).click({ timeout: deneme < 3 ? 4000 : 15000 });
+      await sayfa.getByRole("tab", { name: /Veri ve bakım/ }).click({ timeout: deneme < 3 ? 4000 : 15000 });
       return;
     } catch (e) {
       if (deneme >= 3) throw e;
@@ -88,7 +88,7 @@ async function baglanVeKisi(sayfa) {
   await ayarlarBaglanti(sayfa);
   await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
   // the test copy chooses its made-up person as soon as the records are read
-  await sayfa.getByText("Çalışan:").waitFor();
+  await sayfa.getByText(/Kayıtlar .*okundu/).waitFor();
 }
 
 /** On the page of D-0001: İşlemler → Kapat → the reason → the form's button. */
@@ -159,9 +159,9 @@ const YOLCULUKLAR = [
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
       await ayarlarBaglanti(sayfa);
       await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
-      await sayfa.getByText("Çalışan:").waitFor();
+      await sayfa.getByText(/Kayıtlar .*okundu/).waitFor();
       await sayfa.reload();
-      await sayfa.getByRole("button", { name: /Veri ve bakım/ }).click();
+      await sayfa.getByRole("tab", { name: /Veri ve bakım/ }).click();
       await sayfa.getByRole("button", { name: "Bağlan", exact: true }).waitFor();
       bekle((await sayfa.getByText("Bu adreste büronun kayıtlarına ulaşılamıyor").count()) === 0, "büro hatırlanmalı");
       bekle((await sayfa.getByRole("textbox", { name: /dosya/i }).count()) === 0, "dosya sorulmamalı");
@@ -306,8 +306,8 @@ const YOLCULUKLAR = [
       u.hash = "#dosyalar";
       await sayfa.goto(u.toString());
       await sayfa.getByRole("button", { name: "Yeni", exact: true }).click();
+      await sayfa.getByRole("menuitem", { name: "Müvekkil", exact: true }).click();
       const menu = sayfa.getByRole("dialog", { name: "Yeni" });
-      await menu.getByRole("button", { name: "Müvekkil", exact: true }).click();
       const form = menu.getByRole("form", { name: "Yeni müvekkil" });
       await form.getByLabel("Ad / unvan").fill("Mavi Gıda A.Ş.");
       await form.getByRole("button", { name: "Müvekkili kaydet" }).click();
@@ -337,8 +337,8 @@ const YOLCULUKLAR = [
       const form = async () => {
         // the page has no add button of its own (19-UB-11): the shell's "Yeni", the Duruşma tile, then the dosya is chosen ("Neyle ilgili?")
         await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
+        await sayfa.getByRole("menuitem", { name: "Duruşma", exact: true }).click();
         const pen = sayfa.getByRole("dialog", { name: "Yeni" });
-        await pen.getByRole("button", { name: "Duruşma", exact: true }).click();
         await pen.getByRole("combobox", { name: "Neyle ilgili?" }).fill("D-0001");
         await pen.getByRole("listbox").getByRole("option").first().click();
         const f = pen.getByRole("form", { name: "Yeni duruşma" });
@@ -408,6 +408,7 @@ const YOLCULUKLAR = [
         u.hash = "#belgeler";
         await sayfa.goto(u.toString());
         await sayfa.getByRole("button",{name:"Yeni",exact:true}).first().click();
+        await sayfa.getByRole("menuitem",{name:"Belge",exact:true}).click();
         const form = sayfa.getByRole("form",{name:"Yeni belge",exact:true});
         const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
         await dosya.fill("D-0001"); await dosya.press("Enter");
@@ -457,6 +458,7 @@ const YOLCULUKLAR = [
       u.hash = "#belgeler";
       await sayfa.goto(u.toString());
       await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
+      await sayfa.getByRole("menuitem", { name: "Belge", exact: true }).click();
       const yeni = sayfa.getByRole("dialog", { name: "Yeni belge" });
       await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
       await sayfa.keyboard.press("ArrowDown");
@@ -677,6 +679,7 @@ YOLCULUKLAR.push({
     await sayfa.evaluate(() => { location.hash = "#belgeler"; });
     for (const [no, sorulur] of [["D-0003", false], ["D-0004", true]]) {
       await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
+      await sayfa.getByRole("menuitem", { name: "Belge", exact: true }).click();
       const form = sayfa.getByRole("form", { name: "Yeni belge", exact: true });
       const dosya = sayfa.getByRole("combobox", { name: "Neyle ilgili?" });
       await dosya.fill(no);
@@ -950,6 +953,7 @@ const ASISTAN_YERLERI = [
   ["belge penceresi", async (sayfa) => {
     await sayfa.evaluate(() => { location.hash = "#belgeler"; });
     await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
+    await sayfa.getByRole("menuitem", { name: "Belge", exact: true }).click();
     const form = sayfa.getByRole("form", { name: "Yeni belge", exact: true });
     const dosya = sayfa.getByRole("combobox", { name: "Neyle ilgili?" });
     await dosya.fill("D-0007");
@@ -1190,7 +1194,8 @@ YOLCULUKLAR.push({
         const e = `${en}×${boy}`;
         // from the shell's calm line: the sheet, then the bulk list
         await sayfa.evaluate(() => { location.hash = "#bugun"; });
-        await sayfa.getByRole("button", { name: "İncele" }).first().click();
+        // 2.21: the calm line is gone from the top; the sheet opens from the Hukuk count, Bugün and Resmî tablolar (all ask with this event)
+        await sayfa.evaluate(() => window.dispatchEvent(new Event("kcd:oranKarariAc")));
         await sayfa.getByRole("dialog", { name: "Resmî oran önerileri" }).waitFor();
         await denetle(`${e} kabuktan karar penceresi`);
         await hizala(`${e} karar penceresi`, en);
@@ -1317,7 +1322,105 @@ YOLCULUKLAR.push({
         }
       }
     } catch (x) {
-      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n")[0]}`);
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n").slice(0, process.env.YOLCULUK_AYRINTI ? 8 : 1).join(" ")}`);
+      throw x;
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
+YOLCULUKLAR.push({
+  ad: "2.21-C: kabuk, Yeni menüsü, Asistan, Ayarlar ve pencereler (bir dolu düğme, pencere ekrana sığar, iki formda kenarlar tek hizada)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,yonetici,kimlikli,gazete,oran");
+    // the journey's server is no relay: the İçtihat answers are given here as a relay would
+    await sayfa.route("**/aktarici/ictihat/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: r.request().url().endsWith("/makine") ? '{"durum":"kapali"}' : '{"kaynaklar":[]}' }));
+    let adim = "";
+    const bitir = async () => {
+      await sayfa.waitForTimeout(250);
+      await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* an endless one has no end */ } } });
+      await sayfa.waitForTimeout(100);
+    };
+    const git = async (hash) => { await sayfa.evaluate((h) => { location.hash = h; }, hash); await bitir(); };
+    /** The open window: one filled button, inside the viewport, no sideways page. */
+    const pencereSinavi = async (ne) => {
+      const o = await sayfa.evaluate(() => {
+        const p = document.querySelector(".cmd.pencere");
+        if (!p) return null;
+        const r = p.getBoundingClientRect();
+        return { dolu: p.querySelectorAll(".btn.primary, .btn.danger.dolu").length, sol: r.left, ust: r.top, sag: r.right, alt: r.bottom, en: window.innerWidth, boy: window.innerHeight, tasma: document.documentElement.scrollWidth - window.innerWidth };
+      });
+      bekle(o !== null, `${adim} ${ne}: pencere yok`);
+      bekle(o.dolu <= 1, `${adim} ${ne}: ${o.dolu} dolu düğme`);
+      bekle(o.sol >= -1 && o.ust >= -1 && o.sag <= o.en + 1 && o.alt <= o.boy + 1, `${adim} ${ne}: pencere ekrana sığmıyor (${Math.round(o.sol)},${Math.round(o.ust)},${Math.round(o.sag)},${Math.round(o.alt)} / ${o.en}×${o.boy})`);
+      bekle(o.tasma <= 1, `${adim} ${ne}: sayfa yana kaydı (${o.tasma} px)`);
+      return o;
+    };
+    try {
+      await baglanVeKisi(sayfa);
+      // the shell: no title in the top line, a count only where something waits, Yeni is one filled button
+      adim = "kabuk 1280×720";
+      await sayfa.setViewportSize({ width: 1280, height: 720 });
+      await git("#bugun");
+      bekle((await sayfa.locator(".topbar h1").count()) === 0, "üst çizgide sayfa başlığı tekrarlanmamalı");
+      bekle((await sayfa.locator(".yeni-dugme.primary").count()) === 1, "tek dolu Yeni düğmesi olmalı");
+      bekle((await sayfa.locator('[role="status"][aria-label="Resmî oran önerileri"]').count()) === 0, "üst çizgide resmî oran satırı kalmamalı");
+      for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844]]) {
+        adim = `${en}×${boy}`;
+        await sayfa.setViewportSize({ width: en, height: boy });
+        await git("#bugun");
+        // the Yeni menu: twelve kinds in three groups; a kind opens its own form window
+        await (en < 600 ? sayfa.locator(".fab") : sayfa.getByRole("button", { name: "Yeni", exact: true }).first()).click();
+        const menu = sayfa.getByRole("menu", { name: "Yeni" });
+        await menu.waitFor();
+        bekle((await menu.getByRole("menuitem").count()) === 12, `${adim}: Yeni menüsü 12 çeşit göstermeli`);
+        await menu.getByRole("menuitem", { name: "Görev", exact: true }).click();
+        await sayfa.getByRole("dialog", { name: "Yeni" }).waitFor();
+        await bitir();
+        await pencereSinavi("Yeni görev");
+        await sayfa.keyboard.press("Escape");
+        await sayfa.getByRole("dialog").waitFor({ state: "detached" });
+        // Ayarlar: tabs, one setting per line, no sideways page; the two forms measured
+        await git("#ayarlar?g=ben");
+        await sayfa.getByRole("tablist", { name: "Ayarlar sayfaları" }).waitFor();
+        const ben = await kenarOlc(sayfa, ".ayar");
+        bekle(ben.sayfaTasma <= 1, `${adim}: Ayarlar yana kaydı (${ben.sayfaTasma} px)`);
+        await git("#ayarlar?g=asistan");
+        await sayfa.getByRole("button", { name: "Anahtar ekle", exact: true }).first().click();
+        await sayfa.getByRole("dialog", { name: "Anahtar ekle" }).waitFor();
+        await bitir();
+        await pencereSinavi("Anahtar ekle");
+        const w = await kenarOlc(sayfa, ".cmd.pencere");
+        bekle(genis(w.denetimSag) <= 1, `${adim}: Anahtar ekle: denetimlerin sağ kenarı tek hizada değil`);
+        bekle(w.altSag.length === 1 && w.denetimSag.every((x) => Math.abs(x - w.altSag[0]) <= 1), `${adim}: Anahtar ekle: alt düğme denetimlerin sağ kenarında bitmiyor`);
+        await sayfa.keyboard.press("Escape");
+        await sayfa.getByRole("dialog").waitFor({ state: "detached" });
+        await git("#ayarlar?g=ofis");
+        await sayfa.getByRole("button", { name: "Kişi ekle", exact: true }).first().click();
+        await sayfa.getByRole("dialog", { name: "Kişi ekle" }).waitFor();
+        await bitir();
+        await pencereSinavi("Kişi ekle");
+        const k = await kenarOlc(sayfa, ".cmd.pencere");
+        bekle(genis(k.denetimSag) <= 1, `${adim}: Kişi ekle: denetimlerin sağ kenarı tek hizada değil`);
+        bekle(k.altSag.length === 1 && k.denetimSag.every((x) => Math.abs(x - k.altSag[0]) <= 1), `${adim}: Kişi ekle: alt düğme denetimlerin sağ kenarında bitmiyor`);
+        await sayfa.keyboard.press("Escape");
+        await sayfa.getByRole("dialog").waitFor({ state: "detached" });
+        // the Asistan page: greeting and the box, nothing sideways
+        await git("#asistan");
+        await sayfa.getByRole("heading", { level: 1 }).waitFor();
+        const a = await kenarOlc(sayfa, ".as3-sayfa");
+        bekle(a.sayfaTasma <= 1, `${adim}: Asistan yana kaydı (${a.sayfaTasma} px)`);
+      }
+      // one screen in the dark
+      adim = "koyu 1440×900";
+      await sayfa.setViewportSize({ width: 1440, height: 900 });
+      await sayfa.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+      await git("#ayarlar?g=ben");
+      const d = await kenarOlc(sayfa, ".ayar");
+      bekle(d.sayfaTasma <= 1, "koyu: Ayarlar yana kaydı");
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n").slice(0, process.env.YOLCULUK_AYRINTI ? 6 : 1).join(" ")}`);
       throw x;
     }
     await baglam.close();

@@ -56,12 +56,12 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
                 <button type="button" className="btn sm" onClick={eylem.uygula.onGeriAl}>Geri al</button>
               </>
             ) : (
-              <button type="button" className="btn sm primary" onClick={eylem.uygula.onUygula}>{eylem.uygula.etiket}</button>
+              <button type="button" className="btn sm" onClick={eylem.uygula.onUygula}>{eylem.uygula.etiket}</button>
             )
           ) : null}
           {eylem.onAc ? <button type="button" className="btn sm" onClick={eylem.onAc}>Belge olarak aç</button> : null}
-          {eylem.nota ? <button type="button" className="btn ghost sm" disabled={eylem.nota.kaydedildi} onClick={eylem.nota.onKaydet}>{eylem.nota.kaydedildi ? "Nota kaydedildi" : "Nota kaydet"}</button> : null}
-          {eylem.kopyala ? <button type="button" className="btn ghost sm" onClick={eylem.onKopyala}>{eylem.kopyalandi ? "Kopyalandı" : "Kopyala"}</button> : null}
+          {eylem.nota ? <button type="button" className="btn sm" disabled={eylem.nota.kaydedildi} onClick={eylem.nota.onKaydet}>{eylem.nota.kaydedildi ? "Nota kaydedildi" : "Nota kaydet"}</button> : null}
+          {eylem.kopyala ? <button type="button" className="btn sm" onClick={eylem.onKopyala}>{eylem.kopyalandi ? "Kopyalandı" : "Kopyala"}</button> : null}
         </div>
       ) : null}
       {burada ? (

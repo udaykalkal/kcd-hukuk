@@ -45,7 +45,7 @@ describe("connect panel", () => {
     });
     await screen.findByText("Kayıtlara bağlı.");
     expect(screen.getByText("Müvekkiller")).toBeTruthy();
-    expect(screen.getByText(/1 kayıt · 2 bölüm/)).toBeTruthy();
+    expect(screen.getByText(/1 kayıt · 2 liste/)).toBeTruthy();
     expect(screen.queryByLabelText("Şifre")).toBeNull();
     expect((document.body.textContent ?? "").includes("gizli1")).toBe(false);
   });

@@ -17,7 +17,7 @@ import { dosyaninMuvekkili } from "../ekranlar/ortak/KayitSecici";import { Oturu
 import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
-import { Ayirici, ToastSaglayici, useBolme, useYogunluk, type AracDepo } from "../ds";
+import { Ayirici, SayiRozeti, ToastSaglayici, useBolme, useRayInceIstegi, useYogunluk, type AracDepo } from "../ds";
 import { useIctihatNabzi, useOturum, useSorgu } from "../kancalar";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
 import { tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
@@ -26,14 +26,14 @@ import { SAHTE_YAPI } from "../../cekirdek/yapi";
 import { AraPenceresi, type AraKomut } from "./AraPenceresi";
 import { YER_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
-import { useBelgeAdi } from "./belgeAdi";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { KisiAvatar } from "./KisiAvatar";
 import { Sayfa } from "./Sayfalar";
 import { KALEMLER, YeniMenu } from "./YeniMenu";
-import { durumOku } from "../ekranlar/mali/maliDurum";
 import { GirisBandi } from "./GirisBandi";
-import { UstSerit } from "./UstSerit";
+import { UstSerit, oranKarariAc, useBekleyenOneri } from "./UstSerit";
+import { useDikkatSayisi } from "./dikkatSayisi";
+import { YeniDugmesi } from "./YeniDugmesi";
 import { OranKarari } from "../ekranlar/hukuk/OranKarari";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
 import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
@@ -80,7 +80,8 @@ function KabukIc({ simdi }: { simdi: Date }) {
   // the last run of each Ayarlar tool, kept in memory for as long as this page is open
   const aracDepo = useRef<AracDepo>(new Map());
   const rayBolme = useBolme("ray", RAY_AYARI);
-  const dar = rayBolme.kapali;
+  // a page (the document editor) may ask for the icons-only menu (`useRayInce`); the lawyer's own choice returns when it closes
+  const dar = rayBolme.kapali || useRayInceIstegi();
   useYogunluk();
   const [ara, setAra] = useState(false);
   const dahaPanel = useRef<HTMLDivElement>(null);
@@ -103,21 +104,27 @@ function KabukIc({ simdi }: { simdi: Date }) {
   const kisiOnce = useRef(tercih.kisi);
 
   // "Yeni" opened from a dosya or müvekkil page starts with that record chosen
-  // on a document page the top bar names the document (its page title), not the place
-  const belgeAdi = useBelgeAdi((yer === "dosyalar" || yer === "belgeler") && belgeOku(adres) !== null);
   const kay = yer === "dosyalar" || yer === "muvekkiller" ? kayitOku(adres) : null;
   const rotaBaglami = useRef<YeniBaglami>({});
   // an open dosya brings its müvekkil too, so a form that asks for the client starts on it (context contract, R 8-A)
   const acikDosyaMuvekkili = kay?.tur === "dosya" ? dosyaninMuvekkili(dosyaBul(okuma, kay.no)?.satir) : "";
   rotaBaglami.current = kay ? (kay.tur === "dosya" ? { dosya: kay.no, ...(acikDosyaMuvekkili ? { muvekkil: acikDosyaMuvekkili } : {}) } : { muvekkil: kay.no }) : {};
+  const menuBaglami = useRef<YeniBaglami | undefined>(undefined);
   const yeniAc = useCallback((kalem = "", baglam?: YeniBaglami) => {
+    // no kind named: the lawyer chooses in the menu of the top right button, which then calls this with the kind
+    if (kalem === "") {
+      menuBaglami.current = baglam;
+      document.querySelector<HTMLButtonElement>(".yeni-dugme")?.click();
+      return;
+    }
     setYeniKalem(kalem);
-    setYeniBaglami(baglam ?? rotaBaglami.current);
+    setYeniBaglami(baglam ?? menuBaglami.current ?? rotaBaglami.current);
+    menuBaglami.current = undefined;
     setYeni(true);
   }, []);
   const yeniErisimi = useMemo(() => ({ ac: yeniAc }), [yeniAc]);
-  // the one "+ Yeni" of a screen (the bar's button and the phone's centre +) starts on the kind the screen is about (2.26)
-  const yerinKalemi = yer === "belgeler" ? "Belge" : yer === "mali" ? ({ masraf: "Masraf", anlasma: "Anlaşma" } as Record<string, string>)[durumOku(adres).sekme] ?? "Tahsilat" : "";
+  const dikkat = useDikkatSayisi(simdi);
+  const oneriSayisi = useBekleyenOneri();
 
   // Chats and drafts live in memory on this computer; the session clears them on Çıkış, a change of person and after 30 days (B-31).
   const { cihazMetni, zamanKontrolu } = oturum.islem;
@@ -276,15 +283,28 @@ function KabukIc({ simdi }: { simdi: Date }) {
             <span className="kbd" aria-hidden="true">⌘K</span>
           </button>
           <div className="nav">
-            {MENU.map((m) => (
-              <Fragment key={m.id}>
-                {m.id === "asistan" ? <div className="nav-gap" aria-hidden="true" /> : null}
-                <a href={`#${m.id}`} aria-current={yer === m.id ? "page" : undefined} title={YER_ADI[m.id]} aria-label={YER_ADI[m.id]} onClick={() => setYer(m.id)}>
-                  <Ikon ad={m.ikon} />
-                  <span className="lbl">{YER_ADI[m.id]}</span>
-                </a>
-              </Fragment>
-            ))}
+            {MENU.map((m) => {
+              // a count only where something waits for this person: Bugün (Dikkat bekleyenler), Hukuk (rate proposals, administrator)
+              const sayi = m.id === "bugun" ? dikkat : m.id === "hukuk" ? oneriSayisi : 0;
+              return (
+                <Fragment key={m.id}>
+                  {m.id === "asistan" ? <div className="nav-gap" aria-hidden="true" /> : null}
+                  <div className="nav-oge">
+                    <a href={`#${m.id}`} aria-current={yer === m.id ? "page" : undefined} title={YER_ADI[m.id]} aria-label={YER_ADI[m.id]} onClick={() => setYer(m.id)}>
+                      <Ikon ad={m.ikon} />
+                      <span className="lbl">{YER_ADI[m.id]}</span>
+                    </a>
+                    {sayi > 0 ? (
+                      m.id === "hukuk" ? (
+                        <button type="button" className="nav-sayi" aria-label={`${sayi} resmî oran önerisi: incele`} title="Resmî oran önerilerini incele" onClick={oranKarariAc}><SayiRozeti n={sayi} /></button>
+                      ) : (
+                        <span className="nav-sayi" role="img" aria-label={`${sayi} dikkat bekleyen`}><SayiRozeti n={sayi} /></span>
+                      )
+                    ) : null}
+                  </div>
+                </Fragment>
+              );
+            })}
           </div>
           <div className="rail-bottom">
             <button type="button" className="profile" title={sakin && okunduAn ? okunduMetni(okunduAn) : "Profil ve ayarlar"} onClick={() => git("ayarlar")}>
@@ -302,7 +322,6 @@ function KabukIc({ simdi }: { simdi: Date }) {
         <Ayirici bolme={rayBolme} etiket="Menü genişliği" yon="sol" />
         <div className="shell-main">
           <header className="topbar">
-            <h1>{belgeAdi || YER_ADI[yer]}</h1>
             <div className="tb-r">
               {cipler.map((c) => (
                 <button key={c.metin} type="button" className={c.uyari ? "chip warn lg sync" : "chip lg sync"} onClick={() => git("ayarlar")}>
@@ -310,10 +329,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
                   <span className="desk-txt">{c.metin}</span>
                 </button>
               ))}
-              <button type="button" className="btn primary yeni-dugme" aria-label="Yeni" onClick={() => yeniAc(yerinKalemi)}>
-                <Ikon ad="plus" />
-                <span className="yeni-yazi">Yeni</span>
-              </button>
+              <YeniDugmesi onSec={(k) => yeniAc(k)} />
             </div>
           </header>
           <GirisBandi />
@@ -338,7 +354,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
           <span>Dosyalar</span>
         </a>
         <span className="fab-slot">
-          <button type="button" className="fab" aria-label="Yeni" onClick={() => { setDaha(false); yeniAc(yerinKalemi); }}>
+          <button type="button" className="fab" aria-label="Yeni" onClick={() => { setDaha(false); yeniAc(); }}>
             <Ikon ad="plus" />
           </button>
         </span>

@@ -341,3 +341,28 @@
   .bst-kutu:has(.bst-kaynaklar) .bst-yazi { min-height: 32px; }
   .bst-kutu:has(.bst-kaynaklar) { gap: var(--s-1); }
 }
+
+/* ---------- 2.21-C: the Asistan page's first screen (asistan-A-klasik.png) ---------- */
+.as-karsilama { display: grid; justify-items: center; gap: var(--s-2); text-align: center; padding: 0 var(--s-4) var(--s-5); }
+.as-isaret { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--r-card); background: var(--accent-fill); color: var(--on-fill); box-shadow: 0 8px 20px -8px var(--accent-fill); margin-bottom: var(--s-3); }
+.as-isaret .ic { width: 30px; height: 30px; }
+.as-selam { margin: 0; font-size: var(--fs-large); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.15; }
+.as-gri { margin: 0; color: var(--ink-3); font-size: var(--fs-16); font-weight: var(--w-400); }
+.as-son { margin: var(--s-6) var(--s-4) 0; }
+.as-son-bas { margin: 0 0 var(--s-2); padding: 0 var(--s-2); font-size: var(--fs-14); font-weight: var(--w-550); color: var(--ink-3); }
+.as-son-liste { list-style: none; margin: 0; padding: 0; }
+.as-son-liste li + li { border-top: var(--hair) solid var(--line); }
+.as-son-satir { display: flex; align-items: center; gap: var(--s-3); width: 100%; padding: 10px var(--s-2); border: 0; background: none; border-radius: var(--r-field); color: var(--ink); text-align: left; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .as-son-satir:hover { background: var(--tint); } }
+.as-son-satir > .ic { flex: none; color: var(--ink-2); }
+.as-son-kutu { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-tile); background: var(--tint); color: var(--accent); }
+.as-son-metin { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.as-son-baslik { font-size: var(--fs-14); font-weight: var(--w-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-son-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-son-tumu { margin: var(--s-2) var(--s-2) 0; }
+.as-msgs:has(> .as-start) { justify-content: flex-start; padding-top: 8vh; overflow: auto; }
+
+/* 2.21-C (dosya-asistan-A.png): the question is a tinted bubble at the right, the answer plain text, the line under it quiet text, the actions small bordered buttons */
+.as2-ben { background: var(--tint); color: var(--accent); }
+.as2-model .as2-kapsam { display: inline; padding: 0; border-radius: 0; background: none; color: var(--ink-3); }
+.as2-model .as2-alt:not(.as2-sessiz) { gap: var(--s-2); margin-top: var(--s-3); }

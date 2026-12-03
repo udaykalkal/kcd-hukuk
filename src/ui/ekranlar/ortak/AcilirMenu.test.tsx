@@ -40,7 +40,7 @@ describe("AcilirMenu", () => {
     const ogeler = screen.getAllByRole("menuitem");
     expect(ogeler.map((o) => o.textContent)).toEqual(["Düzenle", "Drive’da aç"]);
     for (const o of ogeler) {
-      expect(o.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+      expect(o.firstElementChild?.querySelector("svg")).toBeTruthy(); // the tinted tile holds the icon
       expect(o.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
     }
     const baglanti = screen.getByRole("menuitem", { name: "Drive’da aç" });

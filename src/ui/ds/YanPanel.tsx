@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { Ikon } from "../app/Ikon";
 import { Ayirici, useBolme, type Bolme } from "./Ayirici";
 
-const AYAR = { varsayilan: 360, min: 300, max: 640, seritBoy: 40 } as const;
+const AYAR = { varsayilan: 360, min: 300, max: 960, seritBoy: 40 } as const;
 
 /** The widths from which a panel stands beside the page: the app's 1200 break. */
 const YAN_YAN = "(min-width: 1200px)";
@@ -98,6 +98,8 @@ export function YanPanel({ kontrol, etiket, baslik = etiket, baslikEylemi, serit
     document.addEventListener("keydown", tus);
     return () => document.removeEventListener("keydown", tus);
   }, [sayfada, kontrol]);
+  // wide = about half the page; the width is remembered on this device with the rest of the split (`kcd2:boyut:<ad>`)
+  const genis = typeof window !== "undefined" && bolme.durum.deger >= window.innerWidth * 0.4;
   if (!yanYana) {
     if (!kontrol.acik) return null;
     return (
@@ -122,6 +124,7 @@ export function YanPanel({ kontrol, etiket, baslik = etiket, baslikEylemi, serit
           </div>
         ) : (
           <>
+            <button type="button" className="btn ghost icon sm yan-genislet" aria-label={genis ? `${etiket} panelini daralt` : `${etiket} panelini genişlet`} aria-pressed={genis} title={genis ? "Eski genişliğe dön" : "Sayfanın yarısına kadar genişlet"} onClick={() => bolme.koy({ deger: genis ? bolme.ayar.varsayilan : Math.min(bolme.ayar.max, Math.round(window.innerWidth / 2)), kapali: false })}>{genis ? "⇥" : "⇤"}</button>
             <button type="button" className="btn ghost icon sm yan-kapat" aria-label={`${etiket} panelini daralt`} onClick={bolme.degistir}>»</button>
             <div className="yan-icerik">{children}</div>
           </>

@@ -1,32 +1,25 @@
+import { useState } from "react";
 import { paletRengi } from "../../gorunum/ozelRenk";
 import { OzelRenk } from "./OzelRenk";
 import { Kart } from "../../ds";
 import { PALETLER, type Tercih } from "./tercih";
 
-/** "Görünüm" (Ayarlar › Ben): the colour family of the app. */
+/** "Renk" (Ayarlar › Ben): six round dots, one per look; the chosen one is ringed and its name is the line's sentence. */
 export function GorunumKarti({ tercih, onTercih, altta }: { tercih: Tercih; onTercih: (t: Tercih) => void; altta?: boolean }) {
+  const [ozelAcik, setOzelAcik] = useState(Boolean(tercih.ozelRenk));
+  const secili = PALETLER.find((p) => p.id === tercih.palet);
   return (
-    <Kart altta={altta} baslik="Görünüm" aciklama="Uygulamanın renk ailesi. Pudra pembe tonlarındadır; diğerleri Apple'ın sistem renklerinden kurulur. Açık, koyu ve sistem ayarı yukarıdaki Tema'dan gelir.">
-      <div className="palet-sec" role="group" aria-label="Görünüm">
-        {PALETLER.map((p) => (
-          <button key={p.id} type="button" data-palet={p.id} aria-pressed={!tercih.ozelRenk && tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id, ozelRenk:"" })}>
-            <span className="palet-onizle" aria-hidden="true">
-              <span className="rayi" />
-              <span className="cizgiler"><span /><span /><span /></span>
-            </span>
-            <span className="palet-ad">
-              <span className="ad">{p.ad}</span>
-              
-            </span>
-            <span className="noktalar" aria-hidden="true">
-              {(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t) => (
-                <span key={t} className="nokta" style={{ background: `var(--ton-${t}-fill)` }} />
-              ))}
-            </span>
-          </button>
-        ))}
+    <Kart altta={altta} baslik="Renk" etiket="Görünüm" aciklama={tercih.ozelRenk ? "Özel renk" : (secili?.ad ?? "")}>
+      <div>
+        <div className="palet-noktalar" role="group" aria-label="Görünüm">
+          {PALETLER.map((p) => (
+            <button key={p.id} type="button" data-palet={p.id} style={{ ["--nokta-renk" as string]: "var(--accent-fill)" }} aria-label={p.ad} title={p.ad} aria-pressed={!tercih.ozelRenk && tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id, ozelRenk: "" })} />
+          ))}
+          {/* the seventh dot: "＋" opens the picker of the colour of one's own (shown ringed when that colour is the one in use) */}
+          <button type="button" className="palet-ekle" aria-label="Özel renk" title="Özel renk" aria-pressed={Boolean(tercih.ozelRenk)} aria-expanded={ozelAcik} style={tercih.ozelRenk ? { ["--nokta-renk" as string]: tercih.ozelRenk } : undefined} onClick={() => setOzelAcik(!ozelAcik)}>{tercih.ozelRenk ? null : "＋"}</button>
+        </div>
+        {ozelAcik ? <div className="palet-ozel"><OzelRenk key={tercih.palet} applied={!!tercih.ozelRenk} value={tercih.ozelRenk || paletRengi(tercih.palet)} save={(ozelRenk) => onTercih({ ...tercih, ozelRenk })} /></div> : null}
       </div>
-      <OzelRenk key={tercih.palet} applied={!!tercih.ozelRenk} value={tercih.ozelRenk || paletRengi(tercih.palet)} save={ozelRenk=>onTercih({...tercih,ozelRenk})}/>
     </Kart>
   );
 }

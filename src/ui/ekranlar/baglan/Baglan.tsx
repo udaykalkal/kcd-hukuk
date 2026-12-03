@@ -2,7 +2,7 @@ import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { DosyaIcerik } from "../../../oturum/baglan";
 import { baglantiDurumu, raporMetni, SORUN_METNI, type Rapor } from "../../../oturum/durum";
-import { Kart, Pencere } from "../../ds";
+import { Kart, Pencere, PencereAlt } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 
 const DOSYA_AD: Record<string, string> = {
@@ -36,7 +36,7 @@ function DosyaSatiri({ d, onYeniden }: { d: DosyaIcerik; onYeniden: () => void }
           <button type="button" className="btn ghost sm" onClick={onYeniden}>Yeniden dene</button>
         </>
       ) : (
-        <span className="set-status">{satirSayisi(d)} kayıt · {d.tablolar.length} bölüm</span>
+        <span className="set-status">{satirSayisi(d)} kayıt · {d.tablolar.length} liste</span>
       )}
     </li>
   );
@@ -65,7 +65,7 @@ export function KuruRapor({ r, baslik = "Veri bulguları" }: { r: Rapor; /** The
       baslik={baslik}
       etiket="Veri raporu"
       aciklama="Okunurken bulunan sorunların türü ve sayısı. Kayıtların içeriğini taşımaz; olduğu gibi destek ekibine gönderilebilir."
-      durum={`${r.toplam.dosya} dosya · ${r.toplam.tablo} bölüm · ${r.toplam.satir} kayıt · ${r.toplam.sorun} bulgu`}
+      durum={`${r.toplam.dosya} dosya · ${r.toplam.tablo} liste · ${r.toplam.satir} kayıt · ${r.toplam.sorun} bulgu`}
       dugmeler={<button type="button" className="btn ghost" onClick={() => void kopyala()}>Raporu kopyala</button>}
     >
       {r.sorunTurleri.length === 0 ? <p className="small muted">Okumada sorun bulunmadı.</p> : (
@@ -131,7 +131,7 @@ export function BaglanPaneli() {
             <button type="button" className={m ? "btn" : "btn primary"} disabled={okunuyor} onClick={() => void o.islem.baglan()}>
               {m ? "Yeniden oku" : "Bağlan"}
             </button>
-            {dosyalar.length > KART_SATIRI ? <button type="button" className="btn ghost" onClick={() => setTumu(true)}>Tüm bölümler ({dosyalar.length})</button> : null}
+            {dosyalar.length > KART_SATIRI ? <button type="button" className="btn ghost" onClick={() => setTumu(true)}>Tüm listeler ({dosyalar.length})</button> : null}
           </>
         }
       >
@@ -144,7 +144,7 @@ export function BaglanPaneli() {
         {m ? (
           <>
             <p role="status" className="small">Kayıtlara bağlı.</p>
-            <p className="small muted">{dosyalar.length} bölüm · {toplamSatir} kayıt</p>
+            <p className="small muted">{dosyalar.length} liste · {toplamSatir} kayıt</p>
             <ul className="set-list">
               {gorunen.map((d) => (
                 <DosyaSatiri key={d.rol} d={d} onYeniden={yeniden} />
@@ -160,7 +160,7 @@ export function BaglanPaneli() {
         </Kart>
       ) : null}
       {tumu ? (
-        <Pencere baslik="Okunan kayıtlar" boyut="M" onKapat={() => setTumu(false)}>
+        <Pencere baslik="Okunan kayıtlar" boyut="M" onKapat={() => setTumu(false)} alt={<PencereAlt onVazgec={() => setTumu(false)} vazgec="Kapat" />}>
           <ul className="set-list ayar-pencere-liste">
             {dosyalar.map((d) => (
               <DosyaSatiri key={d.rol} d={d} onYeniden={yeniden} />

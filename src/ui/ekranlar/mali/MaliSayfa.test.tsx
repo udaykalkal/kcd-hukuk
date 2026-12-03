@@ -31,6 +31,7 @@ const ac = (t: SahteOturum) =>
 /** The page has no add button of its own (19-UB-13): the shell's Yeni, the kind's tile, then the müvekkil is chosen ("Neyle ilgili?"). */
 async function yeniForm(kalem: string, ad: string): Promise<HTMLElement> {
   fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: kalem }));
   const pen = await screen.findByRole("dialog", { name: "Yeni" });
   // the shell starts on the kind the tab is about (Gelir: Tahsilat, Masraf: Masraf, Anlaşmalar: Anlaşma); otherwise the lawyer presses the tile
   if (!within(pen).queryByRole("form", { name: ad })) {

@@ -229,12 +229,12 @@ describe("DosyaListesi", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Hızlı filtre"));
   });
 
-  it("the sort select reorders the list", () => {
+  it("the sort menu reorders the list", async () => {
     ac();
     const sirali = satirlar;
     expect(sirali()[0]).toBe("D-0001");
-    filtreAc();
-    fireEvent.change(screen.getByLabelText("Sırala"), { target: { value: "muvekkil" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Sırala/ }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Müvekkil adı (A–Z)" }));
     expect(sirali()).toEqual(["D-0002", "D-0001", "D-0003"]);
     expect(location.hash).toContain("sira=muvekkil");
   });

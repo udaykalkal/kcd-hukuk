@@ -20,19 +20,22 @@ async function hazir(ofis: AnahtarOzeti[]) {
   return k;
 }
 
+/** The key rows (2.21: a row shows name, provider and state only: no date added and no last four characters). */
+const satirlariBul = async (): Promise<HTMLElement[]> => (await screen.findAllByRole("button", { name: /işlemleri/ })).map((b) => b.closest("li") as HTMLElement);
+
 describe("19-UB-06: the state of each key, its time and the roles it serves", () => {
   it("a working key: the word, the time and the date as 24.11.2026", async () => {
     await hazir([anahtar("1", "groq", { durum: "calisiyor", zaman: "2026-11-24T10:30:00Z" })]);
-    const satir = (await screen.findByText(/…4321/)).closest("li") as HTMLElement;
-    expect(satir.textContent).toContain("24.11.2026");
+    const satir = (await satirlariBul())[0] as HTMLElement;
+    expect(satir.textContent).not.toMatch(/…\d{4}/);
     expect(satir.textContent).not.toContain("2026-11-24");
     expect(satir.textContent).toContain("Çalışıyor");
     expect(satir.textContent).toContain("Son deneme 24.11.2026 13:30");
-    expect(satir.textContent).toContain("Roller: Hızlı");
+    expect(satir.textContent).toContain("Groq · Hızlı");
   });
   it("a refused key says so in words, and a key never tried says that", async () => {
     await hazir([anahtar("1", "groq", { durum: "reddedildi", zaman: "2026-11-24T10:30:00Z" }), anahtar("2", "nvidia")]);
-    const satirlar = (await screen.findAllByText(/…4321/)).map((x) => (x.closest("li") as HTMLElement).textContent ?? "");
+    const satirlar = (await satirlariBul()).map((x) => x.textContent ?? "");
     expect(satirlar[0]).toContain("Kabul edilmedi");
     expect(satirlar[1]).toContain("Henüz denenmedi");
     expect(satirlar[1]).not.toContain("Çalışıyor");
@@ -44,7 +47,7 @@ describe("19-SB-02: Anahtarı yenile", () => {
     const k = await hazir([anahtar("7", "groq", { durum: "reddedildi", zaman: "2026-11-24T10:30:00Z" })]);
     const cagri: string[] = [];
     k.o.anahtarYenile = async (id, a, kapsam) => (cagri.push(`${kapsam}:${id}:${a}`), tamam(null));
-    const satir = (await screen.findByText(/…4321/)).closest("li") as HTMLElement;
+    const satir = (await satirlariBul())[0] as HTMLElement;
     fireEvent.click(within(satir).getByRole("button", { name: /işlemleri/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Anahtarı yenile" }));
     const pencere = await screen.findByRole("dialog", { name: "Anahtarı yenile" });
@@ -61,7 +64,7 @@ describe("19-SB-02: Anahtarı yenile", () => {
   it("a refusal stays in the window in words and keeps what was typed", async () => {
     const k = await hazir([anahtar("7", "groq")]);
     k.o.anahtarYenile = async () => ({ ok: false, kod: "saglayici_uyumsuz" });
-    const satir = (await screen.findByText(/…4321/)).closest("li") as HTMLElement;
+    const satir = (await satirlariBul())[0] as HTMLElement;
     fireEvent.click(within(satir).getByRole("button", { name: /işlemleri/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Anahtarı yenile" }));
     const pencere = await screen.findByRole("dialog", { name: "Anahtarı yenile" });
