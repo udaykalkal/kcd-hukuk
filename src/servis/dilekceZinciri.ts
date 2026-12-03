@@ -83,7 +83,11 @@ export function planVeOlgulariDogrula(hamYanit: string, kaynak: { belgeler: read
     for (const t of kanonikTarihler(temiz)) if (!kaynakTarih.has(t.iso)) temiz = temiz.split(t.ham).join("[DOLDURULACAK: doğrulanamayan tarih]");
     for (const a of kanonikTutarlar(temiz)) if (!kaynakTutar.has(a.kurus)) temiz = temiz.split(a.ham).join("[DOLDURULACAK: doğrulanamayan tutar]");
     for (const q of kanonikMiktarlar(temiz)) if (q.anahtar.startsWith("%|") && !kaynakMiktar.has(q.anahtar)) temiz = temiz.split(q.ham).join("[DOLDURULACAK: doğrulanamayan oran]");
-    olgular.push({ tarih: k.tarih ?? "belirsiz", olgu: temiz, kaynak: k.kaynak ?? "", karsiIddia: /^evet/i.test(k.karsi_iddia ?? "") });
+    // R-7: the fact's own date must be one a source holds, and its source must be a document that was supplied (or the file / the question)
+    const tarih = k.tarih && kanonikTarihler(k.tarih).some((t) => kaynakTarih.has(t.iso)) ? k.tarih : "belirsiz";
+    const ad = (k.kaynak ?? "").trim().toLocaleLowerCase("tr");
+    const kaynakAdi = ad !== "" && (kaynak.belgeler.some((b) => b.ad.trim().toLocaleLowerCase("tr") === ad) || ad === "dosya bilgileri" || ad === "soru") ? (k.kaynak ?? "") : "";
+    olgular.push({ tarih, olgu: temiz, kaynak: kaynakAdi, karsiIddia: /^evet/i.test(k.karsi_iddia ?? "") });
   }
   return { plan, olgular };
 }
@@ -123,6 +127,11 @@ export async function ikiAdimliBelgeYaz(oturum: Pick<Oturum, "modelSor">, girdi:
   }
   akis?.asama?.(ADIM_IKI);
   const agir = [...girdi.belgeler].sort((a, b) => belgeAgirligi(b.ad) - belgeAgirligi(a.ad)).slice(0, 2);
+  // R-7: the documents that the surviving facts cite are always passed on, even when they are not the two heaviest by name
+  for (const o of olgular) {
+    const b = girdi.belgeler.find((x) => x.ad.trim().toLocaleLowerCase("tr") === o.kaynak.trim().toLocaleLowerCase("tr"));
+    if (b && !agir.includes(b)) agir.push(b);
+  }
   const son = await oturum.modelSor(
     {
       ...girdi,
