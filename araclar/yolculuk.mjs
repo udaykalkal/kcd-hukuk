@@ -1857,7 +1857,7 @@ function dugmeOlcusu() {
     }
   }
   // 2. header rows: one height, one centre line
-  for (const satir of document.querySelectorAll(".sayfa-basligi-eylem, .dyh-araclar, .yan-kafa-eylem")) {
+  for (const satir of document.querySelectorAll(".sayfa-basligi-eylem, .dyh-araclar, .yan-kafa-eylem, .as-ust")) {
     // a segmented control or the day strip is one control: it is measured as a whole
     const birim = (e) => e.closest(".seg, .segment, .bg-serit-gun") ?? e;
     const cocuklar = [...new Set([...satir.querySelectorAll('button, a.btn, select')].filter((e) => gorunur(e) && !e.closest(".pop")).map(birim))];
@@ -1879,7 +1879,9 @@ function dugmeOlcusu() {
       const h0 = l[0].getBoundingClientRect().height;
       for (const k of l.slice(1)) {
         const hk = k.getBoundingClientRect().height;
-        if (Math.abs(hk - h0) > 1) hatalar.push(`satır boyu: "${ad(l[0])}" ${h0.toFixed(1)} px, "${ad(k)}" ${hk.toFixed(1)} px`);
+        // the day strip of Bugün is a weekday initial above a 30 px circle: taller than a button by design, measured on its centre line only
+        const serit = (e) => e.classList.contains("bg-serit-gun");
+        if (!serit(k) && !serit(l[0]) && Math.abs(hk - h0) > 1) hatalar.push(`satır boyu: "${ad(l[0])}" ${h0.toFixed(1)} px, "${ad(k)}" ${hk.toFixed(1)} px`);
         else if (Math.abs(orta(k) - orta(l[0])) > 1) hatalar.push(`satır orta çizgisi: "${ad(l[0])}" ve "${ad(k)}" (${Math.abs(orta(k) - orta(l[0])).toFixed(1)} px fark)`);
       }
       for (const k of l) {
@@ -1950,6 +1952,20 @@ YOLCULUKLAR.push({
         for (const [hash, ad] of [["#bugun", "Bugün"], ["#dosyalar", "Dosyalar"], ["#muvekkiller", "Müvekkiller"], ["#takvim", "Takvim"], ["#belgeler", "Belgeler"], ["#mali", "Mali"], ["#hukuk", "Hukuk"], ["#asistan", "Asistan"], ["#ayarlar", "Ayarlar"]]) {
           await sayfaVeSekmeler(hash, `${g} ${ad}`);
         }
+        // 2.22.1: an open conversation of the Asistan page has its header ("‹ Asistan", "Yeni konuşma"); measured like every header row
+        await git("#asistan");
+        await sayfa.locator("#as-in").fill("Bugünkü asgari ücret nedir, internette ara");
+        await sayfa.getByRole("button", { name: "Gönder" }).click();
+        await sayfa.locator(".as-ust").waitFor();
+        await sayfa.getByText("Web'de arandı").waitFor();
+        await sessiz();
+        await bak(`${g} Asistan (konuşma açık)`);
+        bekle((await sayfa.locator('.as-ust button[aria-label="Yeni konuşma"]').count()) === 1 && (await sayfa.locator(".as-ust .as-geri").innerText()) === "‹ Asistan", `${g} Asistan: başlıkta "‹ Asistan" ve "Yeni konuşma" olmalı`);
+        bekle((await sayfa.locator('.as2-web a[target="_blank"]').count()) >= 1, `${g} Asistan: Web'de arandı kaynakları yeni sekmede açılan bağlantılar olmalı`);
+        await sayfa.locator(".as-ust .as-geri").click();
+        await sessiz();
+        bekle((await sayfa.locator(".as-ust").count()) === 0 && (await sayfa.getByRole("region", { name: "Son konuşmalar" }).count()) === 1, `${g} Asistan: "‹ Asistan" başlangıç ekranına ve "Son konuşmalar" listesine dönmeli`);
+        await bak(`${g} Asistan (başlangıç)`);
         // the client page and the file page: every tab; the file page with the Asistan panel closed and open
         await sayfaVeSekmeler("#dosyalar?m=M-0001", `${g} Müvekkil sayfası`);
         // one conversation in the file's Asistan, so that after the file is opened again "Geçmiş" has something to list
@@ -1975,6 +1991,8 @@ YOLCULUKLAR.push({
           if (panel === "geniş" && (await sayfa.locator(".yan-genislet").count()) > 0) { await sayfa.locator(".yan-genislet").click(); await sessiz(); }
           if (en >= 1280 && panel !== "kapalı") {
             bekle((await sayfa.locator('.yan-kafa-eylem button[aria-label="Geçmiş"]').count()) === 1, `${g} panel ${panel}: Geçmiş düğmesi panel başlığında yok`);
+            const yeniSira = await sayfa.evaluate(() => { const b = [...document.querySelectorAll(".yan-kafa-eylem button")].map((x) => x.getAttribute("aria-label") || ""); return [b.indexOf("Yeni konuşma"), b.indexOf("Geçmiş")]; });
+            bekle(yeniSira[0] >= 0 && yeniSira[0] < yeniSira[1], `${g} panel ${panel}: "Yeni konuşma" simgesi "Geçmiş"ten önce, panel başlığında olmalı`);
             bekle((await sayfa.locator(".ag-selam").count()) === 1, `${g} panel ${panel}: dosya yeniden açılınca panel boş selamlama göstermeli`);
           }
           await sayfaVeSekmeler(sayfa.url().slice(sayfa.url().indexOf("#")), `${g} Dosya sayfası (panel ${panel})`);
@@ -2189,6 +2207,19 @@ async function ekranRaporSol(sayfa, hatalar) {
   await sayfa.getByRole("dialog", { name: "Müvekkil raporu" }).getByRole("button", { name: "Yazdır / PDF" }).click();
   await sayfa.locator(".hk-rapor").waitFor({ state: "attached" });
   await sayfa.emulateMedia({ media: "print" });
+  // 2.22.1: a short report is exactly one page (never a blank second one); the note stands in the page foot, small, grey and centred, with no rule of its own
+  await sayfa.emulateMedia({ media: "print" });
+  const pdf = await sayfa.pdf({ preferCSSPageSize: true, printBackground: true });
+  const sayfaSayisi = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  if (sayfaSayisi !== 1) hatalar.push(`Müvekkil raporu: kısa rapor ${sayfaSayisi} sayfa basıyor (1 olmalı)`);
+  const ayak = await sayfa.evaluate(() => {
+    const not = document.querySelector(".hk-rapor .hk-r-ayak .hk-gizlilik");
+    if (!not) return null;
+    const st = getComputedStyle(not);
+    return { punto: Math.round(parseFloat(st.fontSize) * 0.75 * 10) / 10, ortali: st.textAlign === "center", cizgi: parseFloat(st.borderTopWidth), imzaAltinda: !!document.querySelector(".hk-r-son .hk-gizlilik"), sonda: not.closest(".hk-r-ayak")?.parentElement?.lastElementChild === not.closest(".hk-r-ayak") };
+  });
+  if (!ayak) hatalar.push("Müvekkil raporu: uyarı notu sayfa altında (.hk-r-ayak) değil");
+  else if (ayak.punto !== 7.5 || !ayak.ortali || ayak.cizgi !== 0 || ayak.imzaAltinda || !ayak.sonda) hatalar.push(`Müvekkil raporu: uyarı notu 7,5 pt, ortalı, çizgisiz ve imzanın altında değil olmalı (${JSON.stringify(ayak)})`);
   const o = await sayfa.evaluate(() => {
     const sol = (e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().left * 10) / 10; };
     const kok = document.querySelector(".hk-rapor");
@@ -2264,6 +2295,20 @@ async function ekranBugunHiza(sayfa, hatalar, en) {
       const a = r.querySelector(".ak-k-uc > *"); if (a) kolon.ac.push(sag(a));
     }
     for (const [ad, l] of Object.entries(kolon)) if (l.length > 1 && Math.max(...l) - Math.min(...l) > 0.6) bulgu.push(`${gorunum}: «${ad}» sütunu satırlarda aynı x'te değil (${[...new Set(l)].join(", ")})`);
+    // 2.22.1: empty days are one quiet row, never a block of their own; the day list is read at 1100 px at most; the strip is Apple's (initial over a 30 px circle)
+    if (document.body.textContent.includes("Bu gün için iş yok.")) bulgu.push(`${gorunum}: «Bu gün için iş yok.» bloğu hâlâ var`);
+    for (const g of document.querySelectorAll(".ak-gun:not(.ak-bos-gun)")) if (!g.querySelector(".ak-satir")) bulgu.push(`${gorunum}: boş gün kendi başlığıyla duruyor`);
+    const bosSatirlar = [...document.querySelectorAll(".ak-bos-satir")].map((e) => e.textContent.replace(/\s+/g, " ").trim());
+    for (const t of bosSatirlar) if (!/^(Bugün · .+ · iş yok|.+ · boş)$/.test(t)) bulgu.push(`${gorunum}: boş gün satırı beklenen biçimde değil: «${t}»`);
+    const sol0 = document.querySelector(".bg-sol");
+    if (sol0 && sol0.getBoundingClientRect().width > 1100.5) bulgu.push(`${gorunum}: gün listesi 1100 px'ten geniş (${Math.round(sol0.getBoundingClientRect().width)})`);
+    for (const b of document.querySelectorAll(".bg-sg")) {
+      const h = b.querySelector(".bg-sg-h"), n = b.querySelector(".bg-sg-n");
+      if (!h || !n || (h.textContent || "").length !== 1) { bulgu.push(`${gorunum}: gün şeridi düğmesi baş harf + sayı değil`); break; }
+      const r = n.getBoundingClientRect();
+      if (Math.abs(r.width - 30) > 1 || Math.abs(r.height - 30) > 1) { bulgu.push(`${gorunum}: gün şeridi sayısı 30 px daire değil (${r.width}×${r.height})`); break; }
+      if (b.getAttribute("aria-pressed") === "true" && getComputedStyle(n).backgroundColor === "rgba(0, 0, 0, 0)") bulgu.push(`${gorunum}: seçili gün dolu daire değil`);
+    }
     return bulgu;
   }, gorunum);
   await sayfa.evaluate(() => { location.hash = "#bugun"; });

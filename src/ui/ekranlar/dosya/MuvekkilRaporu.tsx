@@ -201,10 +201,13 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
                 {antetTuru === "buro" ? <p>{BURO_ADI}</p> : null}
               </div>
             </div>
+          </div>
+          </div>
+          {/* the page foot: the note about the report (small, grey, centred) above the address line; at the bottom of a one-page report */}
+          <div className="hk-r-ayak">
             <p className="hk-gizlilik">Bu rapor yalnız muhatabının bilgisi içindir; yazılı onayımız olmaksızın üçüncü kişilerle paylaşılamaz. Rapor, düzenlendiği tarihteki bilgi ve belgelere dayanır; yargılamanın sonucuna ilişkin bir taahhüt içermez.</p>
+            {antetTuru === "buro" ? <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer> : null}
           </div>
-          </div>
-          {antetTuru === "buro" ? <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer> : null}
         </KagitYazdir>
       ) : null}
     </Pencere>

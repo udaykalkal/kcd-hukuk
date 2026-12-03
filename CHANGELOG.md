@@ -3,6 +3,15 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.22.1 (03.12.2026)
+
+- Yeni (Asistan): açık konuşmada sayfa başlığında **‹ Asistan** (başlangıç ekranına döner; konuşma silinmez, “Son konuşmalar”da kalır, sürüyorsa en üstte) ve **Yeni konuşma** (kalem simgesi). Dosyanın Asistan panelinde aynı simge “Geçmiş”in önünde; başlıktaki bütün düğmeler tek boy ve tek orta çizgide. Sayfanın konuşmaları artık dosya konuşmaları gibi saklanır; sürmekte olan bir konuşmadan çıkmak onu durdurmaz, başka bir konuşmada soru sorulabilir.
+- Yeni (web araması, kendi anahtarınızla): dosyaya bağlı olmayan düz sorularda sağlayıcının kendi arama aracı gider: Claude `web_search` (en çok 3 arama), OpenAI Responses `web_search` (`max_tool_calls` 3), Gemini `google_search` (arama sayısı sınırı sağlayıcıda yok). Z.AI, Command Code ve “Başka” anahtarlarında arama aracı doğrulanamadığı için hiçbir şey gönderilmez; cevap bunu söyler. Dosya paneli, belge ve yazım işlerinde hiç gönderilmez. Maske tüm istemde aynen geçerli; açık e-posta ya da kart numarası yine reddedilir (R-22). Arama ücretini sağlayıcı sizin anahtarınıza yazar; Cloud projesinde yeni hizmet yok, Vertex kullanılmadı.
+- Düzeltme (Mali): “Gözden geçir” penceresindeki “Masrafta N eşleşmemiş · tüm yıllar” bağlantısı sayıyı bir kuralla, listeyi başka kuralla veriyordu (pencere “Eşleşmemiş kayıt yok.” diyebiliyordu). Pencere artık tam sayılan kayıtları listeler, her birinde “Müvekkile bağla”; temiz başlangıçtan eski kayıtlar “Eski kayıtlar · n” düğmesinde.
+- Düzeltme (Müvekkil raporu): kısa rapor boş ikinci sayfa basıyordu (sayfa yüksekliği A4’ten az bırakıldı); “Bu rapor yalnız muhatabının bilgisi içindir…” notu sayfa altına, adres çizgisinin üstüne, 7,5 pt, gri ve ortalı; imzanın altındaki siyah çizgi kalktı. Çok sayfalı raporda not, son sayfada içeriğin ardından gelir.
+- Yeni (Bugün): boş günler tek sessiz sıra (“5–7 Aralık · boş”, tek gün “Pazar 6 Aralık · boş”), bugün boşsa “Bugün · Perşembe 3 Aralık · iş yok”; “Bu gün için iş yok.” blokları kalktı. Gün şeridi Apple Takvim gibi: gri baş harf, 30 px daire, seçili gün dolu daire. Gün listesi en çok 1100 px.
+- Teknik: testler `webAra.test.mjs`, `webArama.test.ts`, `WebSatiri.test.tsx`, `KonusmaDugmeleri.test.tsx`, `sohbetSerbest.test.ts`, `MaliBagsizPencere.test.tsx`, `bosGunler.test.ts`; `webAra.mjs` ve `webAraCagri.mjs` Dockerfile’a eklendi. Anthropic aracı sürümü: `web_search_20250305` (SDK bu makinede kurulu olmadığından türlerden doğrulanamadı).
+
 ## 2.22 (03.12.2026)
 
 Mühendislik incelemesinin (47 bulgu) doğrulanan her maddesi ve 03.12'de ekranlarda bulunanlar. Her düzeltme önce hatayı gösteren bir testle başladı.

@@ -25,7 +25,8 @@
   .hk-antet p { margin: 0; font-size: 9.5pt; white-space: pre-line; }
   .hk-antet p.hk-antet-ad { font-size: 16pt; font-weight: 700; letter-spacing: 0.02em; }
   /* the letterhead's footer stands at the foot of a one-page report */
-  .hk-rapor { display: flex; flex-direction: column; min-height: 292mm; }
+  /* a little less than a sheet (A4 is 297 mm): a fraction of a millimetre over would print a blank second page */
+  .hk-rapor { display: flex; flex-direction: column; min-height: 284mm; }
   .hk-antet-alt { margin-top: auto; padding-top: 8pt; border-top: 1pt solid var(--antet-cizgi); text-align: center; font-size: 8.5pt; color: var(--antet-yazi); break-inside: avoid; break-before: avoid; }
   .hk-antet-alt p { margin: 0; }
   .hk-antet-alt p:last-child { font-weight: 700; color: var(--antet-vurgu); }
@@ -62,8 +63,11 @@
   /* the last paragraph, "Saygılarımızla", the signature and the footer note: one block that is never cut between two pages and never leaves the note (or the letterhead's foot) alone on a page */
   .hk-r-son { break-inside: avoid; }
   .hk-rapor .hk-imza { margin-top: 8pt; }
-  .hk-rapor .hk-gizlilik { margin: 10pt 0 6pt; }
+  /* the page foot: the note above the address line, kept together; at the bottom of a one-page report, after the content on a longer one */
+  .hk-r-ayak { margin-top: auto; padding-top: 14pt; break-inside: avoid; break-before: avoid; }
+  .hk-r-ayak .hk-antet-alt { margin-top: 0; }
   .hk-antet-tarih { text-align: right; }
   .hk-imza { margin-top: 24pt; text-align: right; break-inside: avoid; }
-  .hk-gizlilik { margin-top: 24pt; border-top: 0.5pt solid; padding-top: 4pt; font-size: 8.5pt; }
+  /* small, grey, centred: no rule of its own (the address line below has the only one) */
+  .hk-gizlilik { margin: 0 0 6pt; padding: 0; border: 0; font-size: 7.5pt; line-height: 1.35; color: #6e6e73; text-align: center; }
 }

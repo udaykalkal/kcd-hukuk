@@ -127,11 +127,25 @@ describe("2.22: the printed report's 'Sıradaki önemli tarih' box and section 3
     expect(kagit.querySelector(".hk-r-one")?.textContent).toContain("Beyan süresi · son gün");
     expect([...kagit.querySelectorAll(".hk-r-bolum")].some((b) => b.textContent?.includes("Önümüzdeki Aşamalar"))).toBe(false);
   });
-  it("the closing paragraph, 'Saygılarımızla', the signature and the footer note are one block that never splits across pages", () => {
+  it("the closing paragraph, 'Saygılarımızla' and the signature are one block that never splits across pages", () => {
     const kagit = yazdir(S);
     const son = kagit.querySelector(".hk-r-son") as HTMLElement;
     expect(son.textContent).toContain("Gelişmeler oldukça");
     expect(son.textContent).toContain("Saygılarımızla");
-    expect(son.textContent).toContain("Bu rapor yalnız muhatabının");
+    // 2.22.1: the note is not under the signature any more
+    expect(son.textContent).not.toContain("Bu rapor yalnız muhatabının");
+  });
+  it("2.22.1: the note about the report stands in the page foot, just above the address line, and is the foot's first thing", () => {
+    const kagit = yazdir(S);
+    const ayak = kagit.querySelector(".hk-r-ayak") as HTMLElement;
+    expect(ayak).toBeTruthy();
+    expect(kagit.querySelectorAll(".hk-gizlilik")).toHaveLength(1);
+    const not = ayak.querySelector(".hk-gizlilik") as HTMLElement;
+    expect(not.textContent).toContain("Bu rapor yalnız muhatabının bilgisi içindir");
+    const adres = ayak.querySelector(".hk-antet-alt") as HTMLElement;
+    expect(adres).toBeTruthy();
+    // the note comes before the address line in the foot, and the foot is the last thing of the sheet
+    expect(not.compareDocumentPosition(adres) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(ayak.parentElement?.lastElementChild).toBe(ayak);
   });
 });
