@@ -285,7 +285,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
             <span className="lbl">Ara veya komut</span>
             <span className="kbd" aria-hidden="true">⌘K</span>
           </button>
-          <div className="rail-yeni"><YeniDugmesi yer={yer} onSec={(k) => yeniAc(k)} /></div>
+          <div className="rail-yeni"><YeniDugmesi yer={yer} muvekkilIcin={kay?.tur === "muvekkil"} onSec={(k, bu) => (bu && kay ? yeniAc(k, { on: { muvekkil: kay.no } }) : yeniAc(k))} /></div>
           <div className="nav">
             {MENU.map((m) => {
               // a count only where something waits for this person: Bugün (Dikkat bekleyenler), Hukuk (rate proposals, administrator)
@@ -357,7 +357,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
           <span>Dosyalar</span>
         </a>
         <span className="fab-slot">
-          <YeniDugmesi tur="fab" yer={yer} onSec={(k) => yeniAc(k)} />
+          <YeniDugmesi tur="fab" yer={yer} muvekkilIcin={kay?.tur === "muvekkil"} onSec={(k, bu) => (bu && kay ? yeniAc(k, { on: { muvekkil: kay.no } }) : yeniAc(k))} />
         </span>
         <a href="#takvim" aria-current={yer === "takvim" ? "page" : undefined} onClick={() => { setYer("takvim"); setDaha(false); }}>
           <Ikon ad={YER_IKONU.takvim} />

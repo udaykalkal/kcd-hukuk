@@ -25,6 +25,16 @@ describe("Yeni: the one filled button of the side menu", () => {
     expect(ad()[0]).toBe(kalem);
   });
 
+  it("on a client's page the first line is a file for that client, and choosing it says so", () => {
+    const sec = vi.fn();
+    render(<YeniDugmesi yer="muvekkiller" muvekkilIcin onSec={sec} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yeni" }));
+    expect(ad()[0]).toBe("Dosya · bu müvekkil için");
+    expect(ad()).toHaveLength(12);
+    fireEvent.click(within(screen.getByRole("menu", { name: "Yeni" })).getByRole("menuitem", { name: "Dosya · bu müvekkil için" }));
+    expect(sec).toHaveBeenCalledWith("Dosya", true);
+  });
+
   it("on a page with no kind of its own the menu keeps the usual order", () => {
     render(<YeniDugmesi yer="bugun" onSec={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "Yeni" }));

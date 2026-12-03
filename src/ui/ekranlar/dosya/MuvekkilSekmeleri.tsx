@@ -28,7 +28,6 @@ function Cubuk({ ad, yerTutucu, sorgu, onSorgu, say }: { ad: string; yerTutucu: 
 
 /** Dosyalar: this client's dosyalar in the Dosyalar list's own row, in three groups: Süren dosyalar, Kanun yolunda (İstinaf, Yargıtay) and Kapanan (Karara çıktı, Kapandı). */
 export function DosyalarSekmesi({ ozet, ekip, simdi }: { ozet: MuvekkilOzeti; ekip: readonly { kisa: string; ad: string }[]; simdi: Date }) {
-  const yeni = useYeni();
   const gun = zamanIso(simdi);
   const [sorgu, setSorgu] = useState("");
   const aranan = kucuk(sorgu.trim());
@@ -44,7 +43,6 @@ export function DosyalarSekmesi({ ozet, ekip, simdi }: { ozet: MuvekkilOzeti; ek
     return (
       <div className="muv-bos-kutu">
         <p>Bu müvekkilin dosyası yok.</p>
-        <button type="button" className="btn sm" onClick={() => yeni.ac("Dosya")}>Yeni dosya</button>
       </div>
     );
   }

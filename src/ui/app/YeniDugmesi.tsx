@@ -21,8 +21,17 @@ export const YENI_ISARETI = "data-yeni";
  * the page's own kind first. A kind then opens its own form window (`YeniMenu` with the kind given), so the lawyer never meets a
  * second grid. `onSec` gets the kind's name. `yer` is the page the lawyer is on.
  */
-export function YeniDugmesi({ onSec, yer, tur = "yan" }: { onSec: (kalem: string) => void; yer?: Yer | undefined; /** "yan" the side menu's button, "fab" the ＋ of the phone's tab bar. */ tur?: "yan" | "fab" }) {
-  const ilk = yer ? SAYFANIN_KALEMI[yer] : undefined;
+export function YeniDugmesi({ onSec, yer, tur = "yan", muvekkilIcin = false }: {
+  /** The kind chosen; `buMuvekkil` true when it is the client page's "Dosya · bu müvekkil için". */
+  onSec: (kalem: string, buMuvekkil?: boolean) => void;
+  yer?: Yer | undefined;
+  /** "yan" the side menu's button, "fab" the ＋ of the phone's tab bar. */
+  tur?: "yan" | "fab";
+  /** On a client's page: the first line is a file for that client (2.21.1: the page has no create button of its own). */
+  muvekkilIcin?: boolean;
+}) {
+  const ilk = muvekkilIcin ? "Dosya" : yer ? SAYFANIN_KALEMI[yer] : undefined;
+  const ilkAd = muvekkilIcin ? "Dosya · bu müvekkil için" : ilk;
   const ilkKalem = ilk ? KALEMLER.find((k) => k.ad === ilk) : undefined;
   const sinif = tur === "fab" ? "fab" : "btn primary yeni-dugme";
   return (
@@ -31,7 +40,7 @@ export function YeniDugmesi({ onSec, yer, tur = "yan" }: { onSec: (kalem: string
         <div className="yeni-menu">
           {ilkKalem ? (
             <>
-              <MenuSatiri key={ilkKalem.ad} ad={ilkKalem.ad} ikon={ilkKalem.ikon} ton={KALEM_TONU[ilkKalem.ad] ?? "blue"} onClick={() => { kapat(); onSec(ilkKalem.ad); }} />
+              <MenuSatiri key={ilkKalem.ad} ad={ilkAd ?? ilkKalem.ad} ikon={ilkKalem.ikon} ton={KALEM_TONU[ilkKalem.ad] ?? "blue"} onClick={() => { kapat(); if (muvekkilIcin) onSec(ilkKalem.ad, true); else onSec(ilkKalem.ad); }} />
               <MenuAyirici />
             </>
           ) : null}

@@ -275,6 +275,8 @@ describe("Müvekkil page: tabs", () => {
     expect(screen.queryByRole("group", { name: "Özet" })).toBeNull();
     fireEvent.click(sekme(/^Dosyalar/));
     expect(screen.getByText("Bu müvekkilin dosyası yok.")).toBeTruthy();
+    // 2.21.1: creating lives in the side menu's Yeni only (it offers a file for this client first)
+    expect(screen.queryByRole("button", { name: "Yeni dosya" })).toBeNull();
     fireEvent.click(sekme(/^İş/));
     expect(screen.getByText("Bu müvekkilin görevi ya da toplantısı yok.")).toBeTruthy();
     expect(screen.getByText("Bu müvekkilin notu yok.")).toBeTruthy();
