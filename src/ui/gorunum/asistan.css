@@ -202,6 +202,10 @@
 
 .bst-dugme { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
 
+.bst-denetim .btn.bst-web { flex: none; gap: var(--s-1); padding: 0 var(--s-3); border: var(--hair) solid var(--line); border-radius: var(--r-pill); color: var(--ink-2); }
+.bst-denetim .btn.bst-web[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); font-weight: var(--w-600); }
+@media (max-width: 899px) { .bst-denetim .btn.bst-web { min-height: var(--h-touch); } }
+
 .bst-slash { font-size: var(--fs-14); font-weight: var(--w-500); }
 
 .bst-denetim .btn.send { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--accent-solid); color: var(--on-accent); }
@@ -310,7 +314,9 @@
 /* 19-AS-03: the Asistan page is one centred column of at most 680 px; the box sits in the middle while empty and at the bottom once a conversation exists */
 .as-main.as-main { max-width: 680px; }
 .as-msgs:has(> .as-start) { display: flex; flex-direction: column; justify-content: flex-start; }
-.as3-hello.as-start.as-start { max-width: 1100px; width: 100%; margin: 0; padding-top: 0; padding-bottom: 0; }
+.as3-hello.as-start.as-start { max-width: 760px; width: 100%; margin: 0 auto; padding-top: 0; padding-bottom: 0; }
+/* owner, 03.12: the box sits in the middle of the page; on a wide screen it also comes down from the top */
+@media (min-width: 900px) { .as3-hello.as-start.as-start:not(:has(.as-karsilama-dar)) { padding-top: 12vh; } }
 .as-main:has(.as-start) { max-width: none; margin: 0; }
 
 /* the ONE list of the assistant's box (＋ or a typed "/"): drawn in a layer of its own, as wide as the box, scrolling inside itself */
@@ -363,7 +369,7 @@
 .as-son { margin: var(--s-6) 0 0; }
 .as-son-ust { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--s-2); padding: 0; }
 .as-son-eylem { display: inline-flex; gap: var(--s-4); align-items: baseline; }
-/* 2.22.3: the start screen reads like Bugün: one left edge for title, box, privacy line, heading and card, up to the reading width */
+/* 2.22.3: one left edge inside the centred column: title, box, privacy line, heading and card */
 .as-start .bst-gizlilik { text-align: left; padding: 0; }
 .as-son-bas { margin: 0; font-size: var(--fs-14); font-weight: var(--w-550); color: var(--ink-3); }
 .as-son-kart { padding: 0; overflow: hidden; }

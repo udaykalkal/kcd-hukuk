@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.22.3",
+    tarih: "2026-12-03",
+    maddeler: [
+      "Asistan’ın ilk ekranı sayfanın ortasında ve tek sol kenarda; geniş ekranda biraz aşağıdan başlar. “Tümünü sil”, “Son konuşmalar” başlığının sağında küçük kırmızı bir bağlantıdır.",
+      "Soru kutusunun altında yeni “Web’de ara” düğmesi: kapalı başlar, yalnız o konuşmada hatırlanır, web’de yalnız açıkken aranır. Dosya konuşmasında, görev seçiliyken ya da belge veya karar ekliyken görünmez.",
+      "İsteğe bağlı: Ayarlar › Asistan ve İçtihat › Anahtar ekle’de “Tavily (web araması)” anahtarı (“tvly-” ile başlar, adres gerekmez). Yalnız arar, model olarak listelenmez; ücretsiz planının aylık arama sınırı vardır.",
+      "Tavily anahtarı varsa arama yalnız onunla yapılır: yalnız sorunuzun metni gider (dosya, geçmiş ve kurallar gitmez; telefon, kimlik ve banka numaraları gizlenir; yazdığınız adlar gider). Yanıtı seçtiğiniz model yazar, kaynaklar altında görünür.",
+      "Tavily arayamazsa ya da sonuç bulamazsa yanıt aramasız gelir ve nedeni yazar. Tavily anahtarı yoksa, kendi araması olan sağlayıcı düğme açıkken yine arar.",
+    ],
+  },
+  {
     surum: "2.22.2",
     tarih: "2026-12-03",
     maddeler: [

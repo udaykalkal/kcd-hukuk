@@ -635,13 +635,14 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 
 **Ne için.** Soru sormak, belge okutmak, taslak yazdırmak.
 
-**Ne görürsünüz.** Saate göre selam ve adınız (örnek: "Günaydın, Ayşe"), "Bir şey sorun, bir belge verin ya da / ile bir görev seçin.", gizlilik notu ("Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez"), kutu ve **Son konuşmalar** (son üç konuşma, **Tümü**). Ortak bilgisayarda yalnız selam ve kutu görünür. Konuşma başlayınca kutu altta durur. Aynı kutu üç yerde vardır: Asistan sayfası, dosyanın sağ paneli ve belge penceresinin Asistan sekmesi.
+**Ne görürsünüz.** Saate göre selam ve adınız (örnek: "Günaydın, Ayşe"), "Bir şey sorun, bir belge verin ya da / ile bir görev seçin.", gizlilik notu ("Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez"), kutu ve **Son konuşmalar** (son on konuşma; ondan fazlaysa **Tümü**; başlığın sağında **Tümünü sil**; her konuşmada ⋯ menüsü). Ortak bilgisayarda yalnız selam ve kutu görünür. Konuşma başlayınca kutu altta durur. Aynı kutu üç yerde vardır: Asistan sayfası, dosyanın sağ paneli ve belge penceresinin Asistan sekmesi.
 
 **Kutu.**
 1. Yazın ve **Gönder** (Enter gönderir; Shift+Enter yeni satır). Komut şart değildir; düz yazı soru olarak gider.
 2. **＋** okunacakları ekler: **Dosyadan seç** (dosyada: **Dosya klasöründen seç**), **Bilgisayardan ekle** (belgeyi kutuya sürükleyebilir ya da yapıştırabilirsiniz; yalnız yazısı okunur, dosya yüklenmez) ve **İçtihat ekle**. Eklenenler kutunun üstünde etiket olarak durur; **×** kaldırır. Bir istekte en çok 15 belge okunur.
 3. **/** görev listesini açar (ya da `/` yazıp birkaç harf; Türkçe harf şart değil). Görev seçilince üstte bir etiket çıkar; etiketin ×'i kaldırır.
 4. Görevin eksiği varsa (örnek: iki belge gerekir) gönder düğmesinin yanında ne eksik olduğu yazar ve çoğu zaman bir **Seç** düğmesi çıkar. Eksik giderilene kadar **Gönder** kapalıdır.
+5. **Web’de ara** düğmesi kapalı başlar ve yalnız o konuşmada hatırlanır; web’de yalnız açıkken aranır. Dosya konuşmasında, görev seçiliyken ya da belge veya karar ekliyken görünmez. Tavily anahtarı varsa arama yalnız onunla yapılır (yalnız sorunun metni gider); yoksa kendi araması olan bir sağlayıcının anahtarıyla aranır. Arama yapılamazsa yanıt aramasız gelir ve altında bu yazar.
 
 **Görevler.**
 
@@ -748,6 +749,7 @@ Ayarlar dört sayfadır: **Ben, Ofis, Asistan ve İçtihat, Veri ve bakım**. Ba
 
 **Ne yapabilirsiniz.**
 - **Anahtar ekle:** sağlayıcıyı listeden seçip anahtarı yapıştırırsınız (üye kendi kişisel anahtarını, yönetici ofis anahtarını ekler). Anahtar eklenince açılan pencerede anahtarın modelleri aranıp seçilir; her biri **Ücretli** ya da **Ücretsiz** işaretlenir ve rollere konur. Yeni eklenen model **Ücretli** başlar. Hiç model işaretlenmezse hiçbiri avukata sunulmaz.
+- **Tavily (web araması)** (isteğe bağlı): yalnız arama yapan anahtar; "tvly-" ile başlar, adres gerekmez, model olarak listelenmez ve denenmez. Kişi başına ve ofis için birer tane; yeniden eklemek eskisinin yerine geçer. Tavily'nin ücretsiz planının aylık sınırı vardır.
 - **Başka (adresini yazın)** (yalnız yönetici): listede olmayan sağlayıcı için anahtar ve sağlayıcının belgesindeki adres olduğu gibi yapıştırılır (adresin sonunda eğik çizgi ya da servisin ek yolları kalabilir; program ayıklar). Program servisin türünü soru göndermeden bulur ve kaç model bulduğunu söyler; hepsi **Ücretli** başlar. Adres model listesi vermiyorsa bir model adı yazarsınız ve anahtar "Henüz denenmedi" kalır. Birbirinden farklı adresli iki "Başka" anahtar ayrı kalır.
 - **Dene:** anahtarın çalışıp çalışmadığına, hiçbir modele soru göndermeden, sağlayıcının model listesine bakarak karar verir. Z.AI anahtarı bu yolla denenemez ve "Henüz denenmedi" kalır. **Kısa bir soruyla dene** (⋯ menüsünde, yalnız soru göndermeden denenemeyen anahtarda): yalnız tıklayınca tek gerçek istek (en çok 5 sözcük cevap) gider ve sağlayıcı ücret alabilir.
 - **Command Code**'da yapay zekâ kullanımını yalnız kredi öder: "Anahtar doğru; ancak bu hesabın planında API kullanımı için kredi yok" yazarsa krediyi sağlayıcıdan alırsınız; anahtar yanlış değildir. Bu sağlayıcının modelleri Ücretli başlar ve hiçbiri kendiliğinden bir role konmaz.

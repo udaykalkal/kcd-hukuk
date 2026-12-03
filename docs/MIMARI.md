@@ -452,6 +452,15 @@ that replacing a key never orphans a role and a refused model has a next choice.
 
 - **Any other provider** (`saglayiciBul.mjs`, "Başka (adresini yazın)"). The pasted address is cut back to its base (`tabanTemizle`: scheme added, query and trailing slashes and a trailing `/chat/completions`, `/completions`, `/responses`, `/messages` or `/models` removed; `/v1` stays); the guard `tabanGecerli`/`tabanDogrula` is unchanged and runs again on the found base and before every call. The format is found with GET calls only: `<base>/models` with Bearer, then `<base>/v1/models`; a 401/403 is retried once with `x-api-key` + `anthropic-version`; an Anthropic-shaped list (`type: "model"`, `has_more`/`first_id`) or error (`{type:"error"}`) marks the Anthropic style. Stored with the key: `taban` (for the Anthropic style the root where `/v1/messages` hangs), `bicim` (`openai` default, `anthropic`), `liste: false` when the address has no list (then the administrator types a model; the key stays "henüz denenmedi"). Outcomes of a PUT: 200 with `bulgu`, or 400 `anahtar_red` (+ `ayrinti`), `adres_api_degil`, `adres_ulasilamadi`, `model_gerek`; nothing is stored for a 400. The answer's `ozet` is the NEW key. `POST /aktarici/anahtar/dene` with `kisa: true` ("Kısa bir soruyla dene", only on the person's click; offered for keys whose row says `denemeYok`) sends ONE real request with 5 output tokens (an answer cut by length counts as working); never automatic. The Anthropic style is called through the SDK with `baseURL` (no redirect followed, no effort field). A `diger` role candidate names its key (`anahtar: "ofis:<id>"`), also when converted from the old Hızlı/Ayrıntılı form. Not covered: services that are neither OpenAI- nor Anthropic-compatible (signed requests, a cloud account, Gemini's own format).
 
+- **Web search** (`webAra.mjs`, `webAraCagri.mjs`). The page asks for it (`web: true`) only while the box's "Web’de ara" switch is on
+  (2.22.3; off at first, per conversation), for a plain question with no file, task, source, open paper or template (`istekKur`); the relay
+  also requires `is: "cevap"` (`webIzni`). A **search-only key** (Tavily, `tvly-`) is kept in the key vault under the owner `arama:<owner>`,
+  apart from the model keys (never listed, tried or used as a model); the person's own comes before the office's. When there is one, search
+  goes only there: the relay (never the page) calls `https://api.tavily.com/search` (basic, up to 5 results) with only the question block of
+  the request, its privacy stand-ins removed, at most 400 characters (`soruAyikla`); the results go to the chosen model as source text, not
+  instructions. A refusal, limit, unreachable service or empty result gives an answer without search and `web.neden`. Without such a key the
+  provider's own search tool is used, with a hand-over to another key that can search (2.22.1).
+
 ## 14. Frozen engine
 
 From release 2.16 these files are called by later releases and not edited (an engine change request goes to the integrator):

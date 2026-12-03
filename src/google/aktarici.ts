@@ -144,6 +144,8 @@ export interface AnahtarDurumu {
   saglayicilar: { id: string; ad: string }[];
   /** The relay could not read its key store just now: the empty lists say nothing about the keys. */
   kasaOkunamadi?: boolean;
+  /** The search-only keys (Tavily), kept apart from the model keys: whose, the last four characters and the day. */
+  arama?: { kapsam: "kendi" | "ofis"; son4: string; tarih: string }[];
 }
 /** The models of one key this person may use. `anahtar` is the reference a request names: "kendi:<id>" or "ofis:<id>". */
 export interface ModelGrubu {
@@ -189,14 +191,15 @@ export async function anahtarDurumu(getir: Getir, kok = ""): Promise<Sonuc<Anaht
     const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar`, { method: "get", headers: {} });
     if (y.status === 401) return red("giris_yok");
     if (y.status !== 200) return red("baglanti_yok");
-    const g = (await y.json()) as { kasaOkunamadi?: unknown; kendi?: unknown; ofis?: unknown; kendiListe?: unknown; ofisListe?: unknown; azami?: unknown; yonetici?: unknown; saglayicilar?: unknown };
+    const g = (await y.json()) as { arama?: unknown; kasaOkunamadi?: unknown; kendi?: unknown; ofis?: unknown; kendiListe?: unknown; ofisListe?: unknown; azami?: unknown; yonetici?: unknown; saglayicilar?: unknown };
     const sag = Array.isArray(g.saglayicilar) ? g.saglayicilar.flatMap((x) => { const o = x as { id?: unknown; ad?: unknown } | null; return o && typeof o.id === "string" && typeof o.ad === "string" ? [{ id: o.id, ad: o.ad }] : []; }) : [];
     const kendi = ozetOku(g.kendi);
     const ofis = ozetOku(g.ofis);
     // an old relay sends only the first key of each owner: that is then the whole list
     const kendiListe = Array.isArray(g.kendiListe) ? ozetListe(g.kendiListe) : kendi ? [kendi] : [];
     const ofisListe = Array.isArray(g.ofisListe) ? ozetListe(g.ofisListe) : ofis ? [ofis] : [];
-    return tamam({ kendi, ofis, kendiListe, ofisListe, azami: typeof g.azami === "number" && g.azami > 0 ? g.azami : 1, yonetici: g.yonetici === true, saglayicilar: sag, ...(g.kasaOkunamadi === true ? { kasaOkunamadi: true } : {}) });
+    const arama = (Array.isArray(g.arama) ? g.arama : []).flatMap((x) => { const o = x as { kapsam?: unknown; son4?: unknown; tarih?: unknown } | null; return o && (o.kapsam === "kendi" || o.kapsam === "ofis") && typeof o.son4 === "string" ? [{ kapsam: o.kapsam as "kendi" | "ofis", son4: o.son4, tarih: typeof o.tarih === "string" ? o.tarih : "" }] : []; });
+    return tamam({ ...(arama.length ? { arama } : {}), kendi, ofis, kendiListe, ofisListe, azami: typeof g.azami === "number" && g.azami > 0 ? g.azami : 1, yonetici: g.yonetici === true, saglayicilar: sag, ...(g.kasaOkunamadi === true ? { kasaOkunamadi: true } : {}) });
   } catch {
     return red("baglanti_yok");
   }
@@ -220,6 +223,7 @@ export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" 
       if (k === "adres_api_degil" || k === "adres_ulasilamadi" || k === "model_gerek") return red(k);
       // the provider's own words (never the key) say why a key was refused
       if (k === "anahtar_red" && typeof g?.ayrinti === "string" && g.ayrinti) return red("anahtar_red", { ayrinti: g.ayrinti });
+      if (k === "tavily_anahtari") return red(k);
       return red(k === "saglayici_sec" ? "saglayici_sec" : k === "adres_gecersiz" ? "adres_gecersiz" : "anahtar_red");
     }
     if (y.status === 401) return red("giris_yok");

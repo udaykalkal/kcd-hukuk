@@ -294,3 +294,16 @@ test("19-S-08: other failures and a missing key keep their old answers; a role w
   assert.equal(bos.status, 409);
   assert.deepEqual(await bos.json(), { kod: "anahtar_yok", anahtarSahibi: "ofis" });
 });
+
+test("2.22.3: a role that hands over to its next model searches Tavily once, not once per model", async () => {
+  let arama = 0;
+  const getir = async (a) => {
+    if (String(a) === "https://api.tavily.com/search") { arama++; return new Response(JSON.stringify({ results: [{ title: "Bakanlık", url: "https://www.csgb.gov.tr/t", content: "metin" }] })); }
+    return new Response(JSON.stringify({ model: "yedek-model", choices: [{ message: { content: "Yanıt" }, finish_reason: "stop" }] }));
+  };
+  const m = await kur({ getir, model: async () => { throw { kod: "limit" }; } });
+  assert.equal((await m.iste(YONETICI, "/anahtar?kapsam=ofis", "PUT", { anahtar: "tvly-ofis-deneme-anahtari-0000001", saglayici: "tavily", ekle: true })).status, 200);
+  const g = await (await m.sor("a@example.test", { rol: "hizli", is: "cevap", web: true, istem: "GÖREV\nSoru\n\nSORU\nasgari ücret\n\nHatırlatma." })).json();
+  assert.equal(g.yedek, true);
+  assert.equal(arama, 1);
+});

@@ -242,6 +242,7 @@ export const HATA_METNI = {
   anahtar_kasasi: "Anahtarlar şu an okunamadı; hiçbir şey değişmedi. Biraz sonra yeniden deneyin.",
   yonetici_degil: "Bu işlemi yalnız yönetici yapabilir.",
   saglayici_sec: "Anahtarın hangi sağlayıcıya ait olduğu anlaşılamadı. Listeden sağlayıcıyı seçin.",
+  tavily_anahtari: "Bu bir Tavily anahtarı değil. Tavily anahtarı “tvly-” ile başlar.",
   adres_gecersiz: "Adres geçersiz. https ile başlayan, herkese açık bir adres yazın.",
   para_birimi_farkli: "Taksit başka para biriminde; kalan borç olarak bölünemez.",
   anlasma_odemeli: "Bu anlaşmada tahsilat var; müvekkili değiştirilemez.",

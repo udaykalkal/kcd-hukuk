@@ -5,10 +5,16 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(resolve(__dirname, "../../gorunum/asistan.css"), "utf8");
 
 describe("19-AS-03: the Asistan page is one column", () => {
-  it("is at most 680 px wide and centred in a conversation; the first screen (2.22.2) starts at the top, left-aligned like Bugün", () => {
+  it("is at most 680 px wide and centred in a conversation; the first screen (2.22.3) is a centred column with one left edge inside it", () => {
     expect(css).toMatch(/\.as-main\.as-main \{ max-width: 680px; \}/);
     expect(css).toMatch(/\.as-msgs:has\(> \.as-start\) \{[^}]*justify-content: flex-start/);
-    expect(css).toMatch(/\.as3-hello\.as-start\.as-start \{[^}]*max-width: 1100px/); // 2.22.3: the reading width of Bugün
+    expect(css).toMatch(/\.as3-hello\.as-start\.as-start \{[^}]*max-width: 760px;[^}]*margin: 0 auto/); // owner, 03.12: the box sits in the middle
+  });
+});
+
+describe("2.22.3: the “Web’de ara” switch is seen to be on", () => {
+  it("its pressed look is stronger than the quiet button it is built on", () => {
+    expect(css).toMatch(/\.bst-denetim \.btn\.bst-web\[aria-pressed="true"\] \{[^}]*background: var\(--accent-wash\)[^}]*color: var\(--accent\)/);
   });
 });
 

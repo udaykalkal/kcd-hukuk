@@ -40,7 +40,15 @@ describe("2.22.1: the quiet line under an answer that searched the web", () => {
   it("2.22.2: with no key that can search, the lawyer is told to add one under every such answer, whatever the question", () => {
     for (const soru of ["İnternette ara: güncel asgari ücret", "whats the temperature today ın istanbul", "TBK 117 ne diyor"]) {
       render(<MesajKarti m={cevap({ arandi: false, yok: true, aramaYok: true, kaynaklar: [] }, soru)} eylem={eylem} />);
-      expect(screen.getByText("Web araması için arama yapabilen bir anahtar ekleyin (Claude, OpenAI, Gemini ya da Z.AI).")).toBeTruthy();
+      expect(screen.getByText("Web araması için Ayarlar’dan bir Tavily anahtarı ekleyin; yanıt web araması olmadan verildi.")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("2.22.3: a search key that could not search says why", () => {
+    for (const [neden, soz] of [["anahtar_red", "Tavily anahtarı kabul edilmedi"], ["limit", "Tavily arama sınırı dolmuş görünüyor"], ["bos", "Web’de sonuç bulunamadı"], ["ulasilamadi", "Tavily’ye ulaşılamadı"], ["soz_yok", "Soruda aranacak bir söz kalmadı"]] as const) {
+      render(<MesajKarti m={cevap({ arandi: false, yok: true, aramaYok: true, neden, kaynaklar: [] })} eylem={eylem} />);
+      expect(document.body.textContent).toContain(soz);
       cleanup();
     }
   });

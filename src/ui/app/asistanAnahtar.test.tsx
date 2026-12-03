@@ -115,7 +115,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     expect(alan.autocomplete).toBe("off");
     expect((screen.getByLabelText("Ad") as HTMLInputElement).placeholder).toBe("ör. NVIDIA (ofis)");
     const sag = screen.getByLabelText("Sağlayıcı") as HTMLSelectElement;
-    expect([...sag.options].map((o) => o.text)).toEqual(["Otomatik tanı", "Anthropic (Claude)", "Nvidia", "OpenAI", "Z.AI (GLM)", "Command Code"]);
+    expect([...sag.options].map((o) => o.text)).toEqual(["Otomatik tanı", "Tavily (web araması)", "Anthropic (Claude)", "Nvidia", "OpenAI", "Z.AI (GLM)", "Command Code"]);
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     await ekle(ANAHTAR_A, "Benim NVIDIA", "nvidia");
     expect((await screen.findAllByText("Benim NVIDIA")).length).toBeGreaterThan(0);

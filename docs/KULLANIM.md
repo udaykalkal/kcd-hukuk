@@ -131,6 +131,14 @@ Her yerde aynı kutu vardır.
 
 Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık süre ya da dosya özeti gibi, genel sohbette örnek sorular. Birine basınca o soru hemen gider.
 
+**Web’de ara**
+- Kutunun altındaki **Web’de ara** düğmesi kapalı başlar ve yalnız açtığınız konuşmada hatırlanır. Web’de yalnız açıkken aranır.
+- Dosya konuşmasında, görev seçiliyken ya da belge veya karar ekliyken düğme görünmez.
+- Büroda ya da sizde bir Tavily anahtarı varsa (bölüm 11) arama yalnız onunla yapılır ve Tavily’ye yalnız sorunuzun metni gider; yanıtı
+  seçtiğiniz model yazar, altında **Web'de arandı (Tavily anahtarıyla)** ve kaynaklar görünür. Tavily arayamazsa ya da sonuç bulamazsa yanıt
+  aramasız gelir ve nedeni yazar.
+- Tavily anahtarı yoksa, kendi araması olan bir sağlayıcının anahtarıyla aranır; bu arama için sağlayıcı ücret alabilir.
+
 **Yanıt**
 - Yanıtın altında kaç belgenin okunduğu, hangi rolün (büronun verdiği ad, örneğin **Hızlı** ya da **Ayrıntılı**) yanıtladığı ve kaç saniye sürdüğü yazar.
   Rolün ilk modeli yanıt veremediyse büronun kendi listesindeki sıradaki model yanıtlar ve satırda **yedek model** yazar; yanıt yine de büronun
@@ -276,6 +284,9 @@ Ayarlar › Asistan ve İçtihat. Avukatlar Asistan'da yalnız **rol adlarını*
 4. **Z.AI** ve **Command Code** listeden seçilir. Z.AI anahtarı soru göndermeden denenemez: durumu “Henüz denenmedi” kalır, ilk gerçek soruda anlaşılır; fiyat sayfasında ücretsiz yazan iki modelin yanında bu belirtilir.
    Command Code anahtarı model listesiyle ücretsiz denenir. Command Code’un Go planında API’yi yalnız kredi öder: “Anahtar doğru; bu planda API için kredi yok” yazarsa krediyi sağlayıcıdan alırsınız (anahtar yanlış değildir). Bu sağlayıcının modelleri **Ücretli** başlar, hiçbiri kendiliğinden bir role konmaz.
 5. Listede olmayan bir sağlayıcı için **Başka (adresini yazın)**: anahtarı ve sağlayıcının belgesindeki API adresini yapıştırın (sonda `/`, `/chat/completions`, `/models` ya da `/messages` kalabilir). Program servisin türünü soru göndermeden bulur ve kaç model bulduğunu söyler; hepsi **Ücretli** başlar. Adres model listesi vermiyorsa bir model adı yazarsınız ve anahtar “Henüz denenmedi” kalır. Soru göndermeden denenemeyen anahtarlarda (Z.AI, listesiz adresler) ⋯ menüsünde **Kısa bir soruyla dene** vardır: yalnız tıklayınca, tek gerçek istek (en çok 5 sözcük cevap) gider ve sağlayıcı ücret alabilir. İmzalı istek ya da bulut hesabı isteyen servisler bu yolla çalışmaz.
+6. İsteğe bağlı **Tavily (web araması)**: **Anahtar ekle**’de bunu seçip “tvly-” ile başlayan anahtarı yapıştırın; adres gerekmez. Bu anahtar
+   yalnız arar, model olarak listelenmez. Üye kendi anahtarını, yönetici ofis anahtarını ekler; kişinin kendi anahtarı ofisinkinden önce gelir.
+   Tavily’nin ücretsiz planının aylık arama sınırı vardır.
 
 **Ekip fotoğrafları** (Ayarlar › Ofis): eski fotoğraflar hâlâ ekip tablosunun içindeyse bir kart bunu söyler ve **Fotoğrafları taşı** düğmesi
 çıkar. Yalnız büro sahibinin onayıyla, bir yedek alıp doğruladıktan sonra basın (`docs/BAKIM.md` §3a).

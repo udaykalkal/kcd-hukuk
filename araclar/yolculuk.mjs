@@ -527,8 +527,8 @@ const YOLCULUKLAR = [
       await kutu.fill("Kira artış oranı nedir?");
       await sayfa.getByRole("button", { name: "Gönder", exact: true }).click();
       await sayfa.getByText("Kaynaklar:").first().waitFor();
-      // two controls only (＋ and send), a command sets one chip and leaves the typed words
-      bekle((await sayfa.getByRole("group", { name: "Yazma denetimleri" }).getByRole("button").count()) === 2, "kutuda iki denetim olmalı");
+      // ＋, the “Web’de ara” switch (2.22.3, off) and send; a command sets one chip and leaves the typed words
+      bekle((await sayfa.getByRole("group", { name: "Yazma denetimleri" }).getByRole("button").count()) === 3 && (await sayfa.getByRole("button", { name: "Web’de ara" }).getAttribute("aria-pressed")) === "false", "kutuda ＋, kapalı “Web’de ara” ve Gönder olmalı");
       await kutu.fill("kira alacağı /eksik");
       await kutu.press("Enter");
       await sayfa.getByRole("button", { name: "Görevi kaldır: Eksikleri bul" }).waitFor();
@@ -1957,6 +1957,8 @@ YOLCULUKLAR.push({
         // 2.22.1: an open conversation of the Asistan page has its header ("‹ Asistan", "Yeni konuşma"); measured like every header row
         await git("#asistan");
         await sayfa.locator("#as-in").fill("Bugünkü asgari ücret nedir, internette ara");
+        // 2.22.3: the web is searched only with the switch on
+        await sayfa.getByRole("button", { name: "Web’de ara" }).click();
         await sayfa.getByRole("button", { name: "Gönder" }).click();
         await sayfa.locator(".as-ust").waitFor();
         await sayfa.getByText("Web'de arandı").waitFor();

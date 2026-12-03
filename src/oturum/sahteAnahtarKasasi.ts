@@ -41,15 +41,23 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
   const yeni = (g: { ad?: string; saglayici?: string; anahtar: string; saglik?: AnahtarSaglik | null; listesiz?: boolean }): Kayit => ({ id: `k${++n}`, ad: g.ad ?? "", saglayici: g.saglayici ?? "nvidia", model: "", son4: g.anahtar.slice(-4), tarih: "2026-11-24", saglik: g.saglik ?? null, anahtar: g.anahtar, ...(g.saglayici === "zai" || g.listesiz ? { denemeYok: true } : {}) });
   const depo: Record<"kendi" | "ofis", Kayit[]> = { kendi: (secenek.kendi ?? []).map(yeni), ofis: (secenek.ofis ?? []).map(yeni) };
   const cagri: string[] = [];
+  const arama: { kapsam: "kendi" | "ofis"; son4: string; tarih: string }[] = [];
   const ozet = ({ anahtar: _anahtar, ...o }: Kayit): AnahtarOzeti => o;
   const liste = (k: "kendi" | "ofis") => depo[k].map(ozet);
   return {
     cagri,
-    durum: async () => tamam({ kendi: liste("kendi")[0] ?? null, ofis: liste("ofis")[0] ?? null, kendiListe: liste("kendi"), ofisListe: liste("ofis"), azami, yonetici, saglayicilar: SAGLAYICILAR }),
+    durum: async () => tamam({ arama: [...arama], kendi: liste("kendi")[0] ?? null, ofis: liste("ofis")[0] ?? null, kendiListe: liste("kendi"), ofisListe: liste("ofis"), azami, yonetici, saglayicilar: SAGLAYICILAR }),
     koy: async (anahtar, kapsam, se) => {
       cagri.push(`koy:${kapsam}:${se?.saglayici ?? "tanı"}:${se?.ad ?? "-"}`);
       if (kapsam === "ofis" && !yonetici) return red("yonetici_degil");
       if (anahtar.length < 20) return red("anahtar_red");
+      // like the relay: a search-only key is kept apart from the model keys, one per owner
+      if (se?.saglayici === "tavily" || anahtar.startsWith("tvly-")) {
+        if (!anahtar.startsWith("tvly-")) return red("tavily_anahtari");
+        const k = { kapsam, son4: anahtar.slice(-4), tarih: "2026-12-03" };
+        arama.splice(0, arama.length, ...arama.filter((x) => x.kapsam !== kapsam), k);
+        return tamam({ id: "tavily", ad: "", saglayici: "tavily", model: "", son4: k.son4, tarih: k.tarih });
+      }
       if (depo[kapsam].some((x) => x.anahtar === anahtar)) return red("anahtar_var");
       if (depo[kapsam].length >= azami) return red("anahtar_cok");
       // like the relay: an address of "Başka" is looked at with free calls; this one has no model list (its address says so) and asks for a model name
@@ -62,6 +70,8 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
     sil: async (kapsam, id) => {
       cagri.push(`sil:${kapsam}:${id ?? "-"}`);
       if (kapsam === "ofis" && !yonetici) return red("yonetici_degil");
+      if (id === "tavily" || id === undefined) arama.splice(0, arama.length, ...arama.filter((x) => x.kapsam !== kapsam));
+      if (id === "tavily") return tamam(undefined);
       if (id === undefined) depo[kapsam] = [];
       else {
         if (!depo[kapsam].some((x) => x.id === id)) return red("anahtar_yok");

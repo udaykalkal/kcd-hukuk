@@ -3,6 +3,13 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.22.3 (03.12.2026)
+
+- Görünüm (Asistan ilk ekranı): selam, soru kutusu, gizlilik notu ve “Son konuşmalar” sayfanın ortasında, sütun içinde tek sol kenarda; geniş ekranda biraz aşağıdan başlar. “Tümünü sil”, “Son konuşmalar” başlığının sağında küçük kırmızı bir bağlantıdır.
+- Yeni (Asistan): soru kutusunun altında **Web’de ara** düğmesi. Kapalı başlar, yalnız basıldığı konuşmada hatırlanır; web’de yalnız açıkken aranır (önceden her serbest soruda aranıyordu). Dosya konuşmasında, görev seçiliyken ya da belge veya karar ekliyken görünmez.
+- Yeni (isteğe bağlı anahtar): **Tavily (web araması)**, Ayarlar › Asistan ve İçtihat › Anahtar ekle; adres gerekmez, “tvly-” ile başlar, yalnız arar ve model olarak listelenmez. Anahtar varsa arama yalnız Tavily’ye gider ve yalnız sorunun metni gönderilir (dosya, geçmiş ve kurallar gitmez; telefon, kimlik ve banka numaraları gizlilik süzgecinde gizlenir; soruya yazılan adlar gider). Yanıtı seçilen model yazar: “Web'de arandı (Tavily anahtarıyla)” ve kaynaklar. Tavily reddeder, sınırı dolar, ulaşılamaz ya da sonuç bulamazsa yanıt aramasız gelir ve nedeni yazar. Anahtar yoksa kendi araması olan sağlayıcı düğme açıkken yine arar. Tavily’nin ücretsiz planının aylık sınırı vardır.
+- Teknik: `istekKur` web’i yalnız `webde` ile ister; aktarıcıda `soruAyikla` + `tavilyAra` (`api.tavily.com/search`, temel arama, en çok 5 sonuç, soru en çok 400 karakter); anahtar kasada `arama:<sahip>` altında durur, kişinin kendi anahtarı ofisinkinden önce gelir; neden `web.neden` alanında döner. Testler: `webAra.test.mjs`, `WebAnahtari.test.tsx`, `TavilyAnahtari.test.tsx`, `WebSatiri.test.tsx`, `IstekWeb.test.ts`.
+
 ## 2.22.2 (03.12.2026)
 
 - Düzeltme (Mali): “Dosyaya bağla” hiçbir şey yapmıyordu (düğme yalnız arkadaki sekmeyi değiştiriyor, pencere açık kalıyordu). Şimdi `DosyayaBaglaPenceresi` açılır: dosyalar `dosyaUyumu` ile (mahkeme + esas no katlanmış) uyanlar önce, sonra arama; `kayitMuvekkileBagla` ile yazar, yanıt pencerede söylenir, ret pencerede kalır. Test: `MaliDosyayaBagla.test.tsx`.

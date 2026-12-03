@@ -62,6 +62,8 @@ export interface BesteciProps {
   satir: { parcalar: readonly string[]; belgeSayisi: number; /** The words of the count button, when something is read or can be unticked. */ sayiMetni: string | null; belgePaneli: ReactNode };
   /** The levels of "Dilekçe ya da belge yaz" inside the ＋ list: kind, then blank or template, then the template. */
   yaz: { turler: readonly { id: string; ad: string }[]; tur: string; onTur: (t: string) => void; sablondanAc: (b: boolean) => void; sablon: { durum: "yukleniyor" | "hazir" | "yok"; liste: readonly { id: string; ad: string }[] }; onSablon: (id: string | null) => void; sablonAdi: (ad: string) => string };
+  /** The “Web’de ara” switch; absent where the web may never be searched (a file, an attached source, a chosen task). */
+  web?: { acik: boolean; degistir: (acik: boolean) => void } | undefined;
   /** The privacy line under the box; empty once a conversation exists. */
   gizlilik: string;
   /** The full sentence, opened from "Ayrıntı" (never always on screen). */
@@ -322,6 +324,9 @@ export function Besteci(p: BesteciProps) {
         <input ref={girdi} type="file" multiple hidden accept=".docx,.udf,.pdf,.txt" aria-label="Bilgisayardan belge ekle" onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) void p.ek.al(l); }} />
         <div className="bst-denetim" role="group" aria-label="Yazma denetimleri">
           <button type="button" className="btn ghost icon bst-dugme" aria-label="Kaynak ekle" aria-haspopup="menu" aria-expanded={kaynakAcik} disabled={p.kapali || (!m.dosyadanSec && !m.bilgisayardanEkle && !m.ictihatEkle && gorevler.length === 0)} onClick={() => { setSustu(true); setSeviye("ana"); setKaynakAcik(!kaynakAcik); }}><Ikon ad="plus" /></button>
+          {p.web ? (
+            <button type="button" className="btn ghost sm bst-web" aria-label="Web’de ara" aria-pressed={p.web.acik} disabled={p.kapali} onClick={() => p.web?.degistir(!p.web.acik)}><Ikon ad="globe" sm />Web’de ara</button>
+          ) : null}
           <span className="bst-ihtiyac" role="status">
             {p.eksik ? (
               <>

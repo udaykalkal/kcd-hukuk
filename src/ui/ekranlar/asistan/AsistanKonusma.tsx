@@ -93,6 +93,8 @@ export function AsistanKonusma({
   const [is, setIs] = useState<TurIs>("sor");
   const [rapor, setRapor] = useState<RaporTuru>("Durum");
   const [adlariGizle, setAdlariGizle] = useState(false);
+  // “Web’de ara” (2.22.3): off until pressed, and only for the conversation it was pressed in
+  const [webSohbeti, setWebSohbeti] = useState<string | null>(null);
   const [belgeler, setBelgeler] = useState<readonly SeciliBelge[]>([]);
   const [sablon, setSablon] = useState<SeciliBelge | null>(null);
   const [secici, setSecici] = useState<"belge" | null>(null);
@@ -204,6 +206,7 @@ export function AsistanKonusma({
    */
   function yeniSohbet(kaynakKalsin = false, bos = true) {
     dosyaYeniKonusma(kayitNo);
+    setWebSohbeti(null);
     sohbetDosyasi.current = null;
     setUygulanan(null);
     setKararlar([]);
@@ -278,7 +281,7 @@ export function AsistanKonusma({
       }
       const belge = taslak?.baglam?.();
       const okunacak: readonly SeciliBelge[] = k.klasordenOner ? [...belgeler, ...oneriListesi.filter((b) => secili.has(b.id)).map((b) => ({ id: b.id, ad: b.ad }))] : belgeler;
-      const istek = istekKur({ ...(dosya?.notlar ? { notlar: dosya.notlar } : {}), depo: onayDeposu(oturum.magaza), bugun: bugun(simdi), karar: k, soru, yazTuru, adlariGizle, mesajlar: mesaj, baglam: belge, belgeler: okunacak, dosyaNo: dosya?.kayitNo, dosyaBagli: sohbetDosyasi.current !== null, sablon, kaynaklar: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
+      const istek = istekKur({ ...(dosya?.notlar ? { notlar: dosya.notlar } : {}), depo: onayDeposu(oturum.magaza), bugun: bugun(simdi), karar: k, soru, yazTuru, adlariGizle, mesajlar: mesaj, baglam: belge, belgeler: okunacak, dosyaNo: dosya?.kayitNo, dosyaBagli: sohbetDosyasi.current !== null, webde: webOlur && webde, sablon, kaynaklar: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
       const kes = new AbortController();
       durdurucular.current.set(turKimligi, kes);
       let toplanan = "";
@@ -347,6 +350,9 @@ export function AsistanKonusma({
   const belgeSayisi = (belgeli ? belgeler.length : 0) + klasorSayisi + ek.ekler.length;
   const satirParcalari = is === "sor" ? [] : [is === "dilekce" && turAdi ? turAdi : is === "rapor" ? `${isAdi(is)} · ${rapor}` : isAdi(is), ...(is === "dilekce" && sablon ? [sablonAdi(sablon.ad)] : [])];
   const belgePaneli = oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} acik /> : null;
+  // the switch is drawn only where a search may happen: a plain question of a conversation with nothing of the office attached
+  const webOlur = !dosya && modelli && is === "sor" && !taslak?.baglam?.() && belgeSayisi === 0 && kararlar.length === 0 && !sablon && sohbetDosyasi.current === null && !mesaj.some((m) => (m.ek?.okunan?.length ?? 0) > 0);
+  const webde = webSohbeti === aktifAnahtar;
   const besteci = (
     <Besteci
       yazi={yazi}
@@ -379,6 +385,7 @@ export function AsistanKonusma({
       satir={{ parcalar: satirParcalari, belgeSayisi, sayiMetni: belgeSayisi > 0 ? `${belgeSayisi} belge` : oneriVar ? "Yalnız kayıt bilgilerine bakılacak" : null, belgePaneli }}
       yaz={{ turler: BELGE_TURLERI.filter((t) => t.id !== "bos-sayfa"), tur: yazTuru, onTur: setYazTuru, sablondanAc: setSablondanAc, sablon: { durum: sablonlar.durum, liste: turuneGore(sablonlar.liste, turAdi) }, onSablon: (id) => { setSablon(id === null ? null : (sablonlar.liste.find((x) => x.id === id) ?? null)); setOdak((n) => n + 1); }, sablonAdi }}
       oneri={<>{!dosya && mesaj.length > 0 && sohbetDosyasi.current !== null && kaynakDosyalari(belgeler).some((d) => d !== sohbetDosyasi.current) ? <KaynakDegisti onYeni={() => yeniSohbet(true)} /> : null}</>}
+      web={webOlur ? { acik: webde, degistir: (acik) => setWebSohbeti(acik ? aktifAnahtar : null) } : undefined}
       gizlilik={mesaj.length > 0 || gonderiliyor ? "" : modelli ? GIZLILIK_KISA : "Bu oturumda model yok. Soru gönderilmez."}
       gizlilikAyrinti={modelli ? GIZLILIK : undefined}
       odak={odak}

@@ -3,7 +3,7 @@
 //   OpenAI: the Responses API (`POST {taban}/responses`) with its `web_search` tool and `max_tool_calls` (the chat route has no search for the chosen model).
 //   Google: the same key at Gemini's own `generateContent` with `google_search` grounding (the OpenAI-compatible route cannot carry it).
 import { MODEL_SURESI_MS, baglamSiniriniKontrolEt, hataAyrintisi } from "./modelAdaptor.mjs";
-import { WEB_AZAMI, googleCikti, openaiCikti, uyumluCikti, zaiCikti } from "./webAra.mjs";
+import { TAVILY_ADRES, TAVILY_SONUC, WEB_AZAMI, googleCikti, openaiCikti, tavilyCikti, uyumluCikti, zaiCikti } from "./webAra.mjs";
 
 /** The relay's own codes for a provider's HTTP status (the same ones the chat route uses). */
 const durumKodu = (d) => (d === 401 || d === 403 ? "anahtar_red" : d === 429 ? "limit" : d === 400 || d === 404 || d === 422 ? "model_yok" : d >= 500 ? "saglayici_hata" : "ulasilamadi");
@@ -113,3 +113,19 @@ export const zaiAra = (a) => sohbetAra({ ...a, arac: { type: "web_search", web_s
 
 /** Any other provider of the common chat-completions shape, offered the OpenAI `web_search` tool on trust (Command Code, "Başka" …). */
 export const uyumluAra = (a) => sohbetAra({ ...a, arac: { type: "web_search" }, cikti: uyumluCikti });
+
+/** One basic search on Tavily (one credit of the key's plan). Only the search words go out. */
+export async function tavilyAra({ anahtar, soru, getir = fetch, sinyal, sure = 20_000 }) {
+  let y;
+  try {
+    y = await gonder({ adres: TAVILY_ADRES, basliklar: { authorization: `Bearer ${anahtar}` }, govde: { query: soru, search_depth: "basic", max_results: TAVILY_SONUC }, getir, sure, sinyal });
+  } catch (e) {
+    throw aktar(e, sinyal, "tavily");
+  }
+  if (y.status !== 200) {
+    const kod = y.status === 401 || y.status === 403 ? "anahtar_red" : y.status === 429 || y.status === 432 || y.status === 433 ? "limit" : "ulasilamadi";
+    console.log(`web arama: ${kod} · tavily · durum ${y.status}`);
+    throw { kod };
+  }
+  return tavilyCikti(await y.json().catch(() => null));
+}

@@ -81,15 +81,25 @@ Tanıma kurala dayanır; alışılmadık yazılmış bir numara kaçabilir. Gön
 - **Emsal bul** dosyadan çıkardığı hukuki soruları ve bulunan kararları modele gönderir.
 - Taranmış (görüntü) belge okunamaz ve gönderilmez.
 
+**Web araması (2.22.3).** Web'de yalnız soru kutusundaki **Web’de ara** düğmesi açıkken aranır; düğme kapalı başlar ve yalnız o konuşmada
+hatırlanır. Dosya konuşmasında, görev seçiliyken ya da belge veya karar ekliyken düğme görünmez. Büroda ya da sizde bir **Tavily** arama
+anahtarı varsa arama yalnız **Tavily**'ye (dış hizmet, `api.tavily.com`; sayfa değil, yalnız sunucu bağlanır) gider ve ona **yalnız sorunuzun
+metni** gönderilir: dosya, konuşma geçmişi ve kurallar gitmez; telefon, kimlik ve banka numaraları gizlenir; soruya yazdığınız adlar gider.
+Yanıtı seçtiğiniz model, bulunan sonuçları da alarak yazar. Tavily anahtarı yoksa arama yapay zekâ sağlayıcısının kendi aramasıyla yapılır:
+istek o sağlayıcıya gider; seçtiğiniz anahtarın sağlayıcısı arayamıyorsa arama yapabilen başka bir anahtarın sağlayıcısına yalnız
+sorunuzun metni gider.
+
 ## Anahtarlar
 
 Yapay zekâ anahtarı bir kez girilir, sunucuda saklanır ve tarayıcıya geri verilmez. Ekranda yalnız son dört hanesi
 görünür. Büronun anahtarlarının çalışıp çalışmadığı, anahtar eklenince ve yönetici günün ilk girişini yapınca sağlayıcıdan **model listesini isteyerek**
 bakılır; bu denemede sizin sorunuz, belgeniz ya da dosya bilgisi gitmez. Sonuç (çalışıyor, reddedildi, limit dolu) yalnız sunucunun belleğinde durur.
+Tavily arama anahtarı da aynı yerde saklanır; yalnız web aramasında kullanılır ve bu denemeye girmez.
 
 ## Diğer dış bağlantılar
 
 - İçtihat araması büronun kendi makinesine gider.
+- **Tavily** (yalnız anahtar eklendiyse ve **Web’de ara** açıksa): sunucu `api.tavily.com` adresine yalnız sorunun metnini gönderir (yukarıda).
 - Resmî Gazete başlıkları ve (anahtar girilmişse) Merkez Bankası oranları sunucu tarafından okunur; büro verisi
   gönderilmez.
 - **Resmî oranların günlük kontrolü (2.20).** Giriş yapan herkesin günün ilk oturumunda program sunucuya kontrolü hatırlatır; sunucu son altı saatte kontrol yapılmışsa hiçbir şey okumaz.

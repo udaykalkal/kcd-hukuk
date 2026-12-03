@@ -4,9 +4,12 @@ import { istekKur } from "./istekKur";
 
 type Izinli = Extract<TurKarari, { izinli: true }>;
 const karar = (motorIs: string) => ({ izinli: true, motorIs, kip: "sohbet", hedef: "sohbet", efor: "high", soru: "x", klasordenOner: false, zincir: false } as unknown as Izinli);
-const temel = (motorIs: string, ek: object = {}) => ({ karar: karar(motorIs), soru: "Bugün geçerli asgari ücret nedir", yazTuru: "", adlariGizle: false, mesajlar: [], baglam: undefined, belgeler: [], dosyaNo: undefined, sablon: null, kaynaklar: [], bugun: "2026-12-03", ...ek });
+const temel = (motorIs: string, ek: object = {}) => ({ karar: karar(motorIs), soru: "Bugün geçerli asgari ücret nedir", yazTuru: "", adlariGizle: false, mesajlar: [], baglam: undefined, belgeler: [], dosyaNo: undefined, sablon: null, kaynaklar: [], bugun: "2026-12-03", webde: true, ...ek });
 
 describe("2.22.1: a request asks for web search only when it is a plain question of a free conversation", () => {
+  it("2.22.3: with the “Web’de ara” switch off nothing is asked for", () => {
+    expect(istekKur(temel("cevap", { webde: false })).web).toBeUndefined();
+  });
   it("a plain question with nothing attached asks for it", () => {
     expect(istekKur(temel("cevap")).web).toBe(true);
   });

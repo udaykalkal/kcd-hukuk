@@ -13,8 +13,8 @@ import { modelProfili } from "./modelProfili.mjs";
 import { denemeler, rolleriCoz } from "./roller.mjs";
 import { rolCalistir } from "./rolCalistir.mjs";
 import { saglikKur } from "./anahtarSaglik.mjs";
-import { ARAMA_ADI, ARAMA_RED_SURESI_MS, ARAMA_SIRASI, WEB_YOK, aramaBlogu, aramaDeneme, aramaIstemi, aramaSaglayicisi, webIzni } from "./webAra.mjs";
-import { googleAra, openaiAra, uyumluAra, zaiAra } from "./webAraCagri.mjs";
+import { ARAMA_ADI, ARAMA_RED_SURESI_MS, ARAMA_SIRASI, TAVILY_ADI, WEB_YOK, aramaBlogu, aramaDeneme, aramaIstemi, aramaSahibi, aramaSaglayicisi, soruAyikla, tavilyAnahtariMi, webIzni } from "./webAra.mjs";
+import { googleAra, openaiAra, tavilyAra, uyumluAra, zaiAra } from "./webAraCagri.mjs";
 
 const KOK = "/aktarici";
 
@@ -73,6 +73,32 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
     if (tur === "google") return googleAra({ ...ortak, taban: tabani(k), anahtar: k.anahtar, model: k.model || "gemini-2.5-flash" });
     return zaiAra({ ...ortak, taban: tabani(k), anahtar: k.anahtar, model: k.model || SAGLAYICILAR.zai.modeller[2] });
   };
+  /** The search-only key this person's questions go to: their own, else the office's. */
+  const aramaAnahtari = async (kisi) => (await anahtarlar.al(aramaSahibi(kisi)).catch(() => null)) ?? (await anahtarlar.al(aramaSahibi("ofis")).catch(() => null));
+  /** One search of a question on the search-only key: what was found, or why nothing was. */
+  const sozleAra = async (anahtar, istem, sinyal) => {
+    const soru = soruAyikla(istem);
+    if (!soru) return { bulgu: null, neden: "soz_yok" };
+    try {
+      const b = await tavilyAra({ anahtar, soru, getir, sinyal });
+      return b.web.kaynaklar.length ? { bulgu: b } : { bulgu: null, neden: "bos" };
+    } catch (e) {
+      if (e?.kod === "durduruldu") throw e;
+      return { bulgu: null, neden: e?.kod === "anahtar_red" || e?.kod === "limit" ? e.kod : "ulasilamadi" };
+    }
+  };
+  /**
+   * A question searched on the search-only key (2.22.3, owner: "web search goes only there"): its question block is searched and the chosen
+   * model answers from what was found. No other key and no provider tool searches; a search that fails is said and the answer comes without it.
+   * One search per request: a role that hands over to its next model uses what was already found.
+   */
+  const aramaAnahtariyla = async (web, ara, ham, istem, istenenModel, efor, akis, kisa) => {
+    akis?.dusun?.();
+    web.sonuc ??= await sozleAra(ara.anahtar, istem, akis?.sinyal);
+    const { bulgu, neden } = web.sonuc;
+    const y = await sorKayitla0(ham, bulgu ? `${istem}${aramaBlogu(TAVILY_ADI, bulgu.text, bulgu.web.kaynaklar)}` : istem, istenenModel, efor, akis, kisa, null);
+    return { ...y, web: bulgu ? { arandi: true, anahtarAdi: TAVILY_ADI, kaynaklar: bulgu.web.kaynaklar } : { ...WEB_YOK, neden } };
+  };
   /**
    * One question; with `web` (a plain question of a free conversation, decided by `webIzni`) the provider's own search tool goes with it:
    * the confirmed tools (Anthropic, OpenAI, Gemini, Z.AI), or the tool of the API shape the program speaks to any other provider, offered on
@@ -81,6 +107,8 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
    */
   const sorKayitla = async (ham, istem, istenenModel, efor, akis = null, kisa = false, web = false) => {
     if (!web) return sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, null);
+    const ara = await aramaAnahtari(web.kisi);
+    if (ara) return aramaAnahtariyla(web, ara, ham, istem, istenenModel, efor, akis, kisa);
     const k = tam(ham);
     // the answer a provider gave to the tool it took on trust but never used (2.22.2: Command Code accepts `web_search` and answers from memory)
     let ilk = null;
@@ -99,11 +127,14 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         aramaRed.set(k.anahtar, simdi() + ARAMA_RED_SURESI_MS);
       }
     }
-    for (const a of await aramaAdaylari(web.kisi, k.anahtar)) {
+    // another key searches with the question only (2.22.3): the history, the rules and the file block stay with the chosen key. A text
+    // without the page's blocks is itself the question
+    const soz = soruAyikla(istem) || (istem.includes("\n\nSORU\n") ? "" : istem);
+    for (const a of soz ? await aramaAdaylari(web.kisi, k.anahtar) : []) {
       let bulgu;
       try {
         akis?.dusun?.();
-        bulgu = await aramaKos(a, istem);
+        bulgu = await aramaKos(a, soz);
       } catch {
         continue; // this key could not search just now: the next one
       }
@@ -178,7 +209,8 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           // 19-S-03: the first administrator visit of the day tries every office key (the answer waits for it only a few seconds)
           if (!okunamadi && yoneticiMi(kisi) && saglik.gunlukGerekli()) await yarisla(saglik.hepsiniDene("ofis", await anahtarlar.tamListe("ofis")), 3000);
           const ofisListe = await listele("ofis");
-          return yanit(res, 200, { ...(okunamadi ? { kasaOkunamadi: true } : {}), kendi: await anahtarlar.ozet(kisi), ofis: ofisListe[0] ?? null, kendiListe: await anahtarlar.ozetler(kisi), ofisListe, azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
+          const arama = okunamadi ? [] : (await Promise.all([["kendi", kisi], ["ofis", "ofis"]].map(async ([k, sahip]) => (await anahtarlar.ozetler(aramaSahibi(sahip))).map((o) => ({ kapsam: k, son4: o.son4, tarih: o.tarih }))))).flat();
+          return yanit(res, 200, { arama, ...(okunamadi ? { kasaOkunamadi: true } : {}), kendi: await anahtarlar.ozet(kisi), ofis: ofisListe[0] ?? null, kendiListe: await anahtarlar.ozetler(kisi), ofisListe, azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
         }
         if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         const kimlik = (x) => (typeof x === "string" && /^[A-Za-z0-9]{1,16}$/.test(x) ? x : undefined);
@@ -188,6 +220,9 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           // ?id= removes that one key; without it, every key of this owner
           const id = u.searchParams.get("id");
           if (id !== null && !kimlik(id)) return yanit(res, 400, { kod: "anahtar_yok" });
+          // the search-only key is kept apart from the model keys; "every key of this owner" takes it too
+          if (id === "tavily") return (await anahtarlar.sil(aramaSahibi(kim))) ? yanit(res, 200, { silindi: true, liste: await listele(kim) }) : yanit(res, 404, { kod: "anahtar_yok" });
+          if (id === null) await anahtarlar.sil(aramaSahibi(kim));
           const onceki = kim === "ofis" ? await anahtarlar.ozetler("ofis") : [];
           const silindi = await anahtarlar.sil(kim, id ?? undefined);
           if (silindi) for (const o of onceki) if (id === null || o.id === id) saglik.unut("ofis", o.id);
@@ -202,6 +237,13 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         }
         const a2 = typeof g?.anahtar === "string" ? g.anahtar.trim() : "";
         if (a2.length < 20 || a2.length > 400 || /\s/.test(a2)) return yanit(res, 400, { kod: "anahtar_bicimi" });
+        // a search-only key (2.22.3): one per owner, replaced by adding again; never a model key, never tried with a question
+        if (g.saglayici === "tavily" || tavilyAnahtariMi(a2)) {
+          if (!tavilyAnahtariMi(a2)) return yanit(res, 400, { kod: "tavily_anahtari" });
+          if (g.yenile === true) return yanit(res, 400, { kod: "saglayici_uyumsuz" });
+          await anahtarlar.koy(aramaSahibi(kim), { id: "tavily", saglayici: "tavily", anahtar: a2, ad: "", model: "", tarih: new Date().toISOString().slice(0, 10) });
+          return yanit(res, 200, { kaydedildi: true, id: "tavily", ozet: (await anahtarlar.ozet(aramaSahibi(kim))), liste: await listele(kim) });
+        }
         const saglayici = typeof g.saglayici === "string" && g.saglayici in SAGLAYICILAR ? g.saglayici : saglayiciTani(a2);
         if (!saglayici) return yanit(res, 400, { kod: "saglayici_sec" });
         // "Anahtarı yenile" (19-S-01): only the secret of one key changes; the name, the model and every role stay

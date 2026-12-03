@@ -77,18 +77,19 @@ export function Anahtarlar() {
     setEkle(null);
     const b = s.deger?.bulgu;
     setIleti(
-      b?.durum === "bulundu" ? `Anahtar eklendi; ${b.modelSayisi ?? 0} model bulundu. Hepsi “Ücretli” başlar, ücretsiz olanları siz işaretlersiniz. Bir daha gösterilmez.`
+      s.deger?.saglayici === "tavily" ? "Tavily anahtarı eklendi. Asistan’da “Web’de ara” açıkken arama yalnız bununla yapılır; yanıtı seçtiğiniz model yazar."
+      : b?.durum === "bulundu" ? `Anahtar eklendi; ${b.modelSayisi ?? 0} model bulundu. Hepsi “Ücretli” başlar, ücretsiz olanları siz işaretlersiniz. Bir daha gösterilmez.`
       : b?.durum === "liste_yok" ? "Anahtar eklendi. Bu adreste model listesi yok; yazdığınız model kaydedildi. Anahtar henüz denenmedi: ⋯ menüsünden “Kısa bir soruyla dene” ile deneyebilirsiniz."
       : s.deger?.denemeYok ? "Anahtar eklendi. Bu sağlayıcı anahtarı soru göndermeden denemeye izin vermiyor: henüz denenmedi. ⋯ menüsünden “Kısa bir soruyla dene” ile deneyebilirsiniz."
       : "Anahtar eklendi. Bir daha gösterilmez. ⋯ menüsünden “Dene” ile deneyin.",
     );
     setModelGerek(false);
-    if (ekle === "ofis" && s.deger?.id) setModeller(`ofis:${s.deger.id}`);
+    if (ekle === "ofis" && s.deger?.id && s.deger.saglayici !== "tavily") setModeller(`ofis:${s.deger.id}`);
     await yukle();
     setTazele((n) => n + 1);
   }
 
-  async function kaldir(kapsam: Kapsam, o: AnahtarOzeti) {
+  async function kaldir(kapsam: Kapsam, o: Pick<AnahtarOzeti, "id">) {
     if (mesgul) return;
     setMesgul(true);
     setOnay("");
@@ -161,6 +162,34 @@ export function Anahtarlar() {
     );
   };
 
+  /** The search-only key of an owner: it only searches, so its row has nothing to try and no model. */
+  const aramaSatiri = (a: { kapsam: Kapsam; son4: string }, yonet: boolean) => {
+    const r = `${a.kapsam}:tavily`;
+    return (
+      <ListeSatiri
+        key={r}
+        ton="tas"
+        baslik="Tavily (web araması)"
+        alt={`yalnız arama · ${a.kapsam === "ofis" ? "Ofis" : "yalnız bende"}`}
+        eylemler={
+          !yonet ? undefined : onay === r ? (
+            <>
+              <span className="small">Kaldırılsın mı?</span>
+              <button type="button" className="btn sm" disabled={mesgul} onClick={() => void kaldir(a.kapsam, { id: "tavily" })}>Evet</button>
+              <button type="button" className="btn sm ghost" onClick={() => setOnay("")}>Vazgeç</button>
+            </>
+          ) : (
+            <AcilirMenu etiket="İşlemler" ikon="more" ad="Tavily işlemleri" sinif="btn ghost sm">
+              {(kapat) => <MenuOgesi ikon="kapat" tehlikeli onClick={() => { kapat(); setOnay(r); }}>Kaldır</MenuOgesi>}
+            </AcilirMenu>
+          )
+        }
+      />
+    );
+  };
+  const aramalar = durum?.arama ?? [];
+  const tavilyFormu = form.saglayici === "tavily" || form.anahtar.trim().startsWith("tvly-");
+
   const kendi = durum?.kendiListe ?? [];
   const ofis = durum?.ofisListe ?? [];
   const yonetici = durum?.yonetici === true;
@@ -179,9 +208,10 @@ export function Anahtarlar() {
       >
         {durum?.kasaOkunamadi ? (
           <ListeSatiri ton="kiremit" baslik="Anahtarlar okunamadı" alt="Kayıtlı anahtarlar duruyor. Biraz sonra yeniden açın." />
-        ) : kendi.length + ofis.length === 0 ? <ListeSatiri ton="tas" baslik="Henüz anahtar yok" alt="Asistan soru göndermez." /> : null}
+        ) : kendi.length + ofis.length === 0 ? <ListeSatiri ton="tas" baslik={aramalar.length ? "Henüz model anahtarı yok" : "Henüz anahtar yok"} alt="Asistan soru göndermez." /> : null}
         {kendi.map((o) => satir("kendi", o, true))}
         {ofis.map((o) => satir("ofis", o, yonetici))}
+        {aramalar.map((a) => aramaSatiri(a, a.kapsam === "kendi" || yonetici))}
       </ListeKarti>
       {ileti ? <p role="status" className="small muted ay-not">{ileti}</p> : null}
       {/* the sentence after adding already says the key is never shown again: it is not said twice */}
@@ -206,9 +236,10 @@ export function Anahtarlar() {
               <FormAlani etiket="Ad" htmlFor={`${kimlik}-d`}>
                 <input id={`${kimlik}-d`} className="input" placeholder="ör. NVIDIA (ofis)" value={form.ad} onChange={(e) => setForm({ ...form, ad: e.target.value })} />
               </FormAlani>
-              <FormAlani etiket="Sağlayıcı" htmlFor={`${kimlik}-s`}>
+              <FormAlani etiket="Sağlayıcı" htmlFor={`${kimlik}-s`} {...(tavilyFormu ? { yardim: "Tavily yalnız web araması yapar; yanıtı seçtiğiniz model yazar. Adres gerekmez." } : {})}>
                 <select id={`${kimlik}-s`} className="select" value={form.saglayici} onChange={(e) => setForm({ ...form, saglayici: e.target.value })}>
                   <option value="">Otomatik tanı</option>
+                  <option value="tavily">Tavily (web araması)</option>
                   {(durum?.saglayicilar ?? []).filter((x) => x.id !== "diger" || yonetici).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
                 </select>
               </FormAlani>

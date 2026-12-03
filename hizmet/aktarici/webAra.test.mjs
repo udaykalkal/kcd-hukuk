@@ -43,6 +43,11 @@ async function kur(model, secenek = {}) {
   const getir = async (adres, init = {}) => {
     const a = String(adres);
     disari.push({ adres: a, govde: init.body ? JSON.parse(init.body) : null, basliklar: init.headers ?? {} });
+    if (a === "https://api.tavily.com/search") {
+      if (secenek.tavilyDurum) return new Response(JSON.stringify({ detail: { error: "x" } }), { status: secenek.tavilyDurum });
+      if (secenek.tavilyBos) return new Response(JSON.stringify({ results: [] }));
+      return new Response(JSON.stringify({ results: [{ title: "Bakanlık duyurusu", url: "https://www.csgb.gov.tr/t", content: "TAVILY BULGUSU" }] }));
+    }
     if (a === "https://api.openai.com/v1/responses") return new Response(JSON.stringify(OPENAI_YANIT));
     if (a.startsWith("https://generativelanguage.googleapis.com/v1beta/models/")) return new Response(JSON.stringify(GOOGLE_YANIT));
     if (a.startsWith("https://api.z.ai/") && init.body && JSON.parse(init.body).tools) {
@@ -447,4 +452,100 @@ test("an address of the Anthropic style is offered the Messages web_search tool 
   assert.deepEqual(kayit[0].tools, [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }]);
   // the same refusal without a tool is an ordinary failure
   await assert.rejects(() => modelCagir({ sdk: Sdk, anahtar: "k", model: "m", istem: "x", taban: "https://api.ornek.com", eforYok: true }), (e) => e.kod === "ulasilamadi");
+});
+
+// ---------- 2.22.3: a search-only key (Tavily) beside the model keys ----------
+const TAVILY = "tvly-deneme-anahtari-000000000000001";
+const DEEPSEEK = "sk-deneme-deepseek-anahtari-0000000001";
+const SORU = "Bugün yürürlükte olan asgari ücret nedir? [TELEFON-1]";
+const SAYFA_ISTEMI = `GÖREV\nSoru\n\nKURALLAR\n- kural\n\nDOSYA BİLGİLERİ\nGİZLİ DOSYA METNİ\n\nÖNCEKİ KONUŞMA\nESKİ KONUŞMA\n\nSORU\n${SORU}\n\nHatırlatma satırı.`;
+const ikiAnahtar = async (secenek) => {
+  const s = await kur(undefined, secenek);
+  const ds = await s.anahtarKoy(DEEPSEEK, "deepseek");
+  const t = await s.ist("/aktarici/anahtar", "PUT", { anahtar: TAVILY, saglayici: "tavily", ekle: true });
+  assert.equal(t.status, 200);
+  const tavilyCagrilari = () => s.disari.filter((c) => c.adres === "https://api.tavily.com/search");
+  return { ...s, ds, tavilyCagrilari };
+};
+
+test("2.22.3: DeepSeek with a Tavily key: only the question is searched, DeepSeek writes the answer from the results, once", async () => {
+  const s = await ikiAnahtar();
+  const g = await (await s.sor({ anahtar: s.ds, model: "model-a", istem: SAYFA_ISTEMI, web: true })).json();
+  assert.equal(g.text, "Yanıt metni");
+  assert.deepEqual(g.web, { arandi: true, anahtarAdi: "Tavily", kaynaklar: [{ baslik: "Bakanlık duyurusu", adres: "https://www.csgb.gov.tr/t", alan: "csgb.gov.tr" }] });
+  const t = s.tavilyCagrilari();
+  assert.equal(t.length, 1);
+  assert.deepEqual(t[0].govde, { query: "Bugün yürürlükte olan asgari ücret nedir?", search_depth: "basic", max_results: 5 });
+  assert.equal(t[0].basliklar.authorization, `Bearer ${TAVILY}`);
+  const c = s.modelCagrilari();
+  assert.equal(c.length, 1);
+  assert.equal("tools" in c[0].govde, false);
+  assert.ok(c[0].govde.messages[0].content.includes("TAVILY BULGUSU"));
+  await s.kapat();
+});
+
+test("2.22.3: the Tavily key is never a model key: not listed with them, no models, and alone it answers nothing", async () => {
+  const s = await ikiAnahtar();
+  const d = await (await s.ist("/aktarici/anahtar", "GET")).json();
+  assert.equal(d.kendiListe.length, 1);
+  assert.deepEqual(d.arama.map((x) => [x.kapsam, x.son4]), [["kendi", TAVILY.slice(-4)]]);
+  assert.equal(JSON.stringify(d).includes(TAVILY), false);
+  const m = await (await s.ist("/aktarici/anahtar/modeller", "GET")).json();
+  assert.equal(m.gruplar.length, 1);
+  assert.equal((await s.ist(`/aktarici/anahtar?id=${s.ds.split(":")[1]}`, "DELETE")).status, 200);
+  assert.equal((await (await s.sor({ web: true, istem: SAYFA_ISTEMI })).json()).kod, "anahtar_yok");
+  assert.equal((await s.ist("/aktarici/anahtar?id=tavily", "DELETE")).status, 200);
+  assert.deepEqual((await (await s.ist("/aktarici/anahtar", "GET")).json()).arama, []);
+  await s.kapat();
+});
+
+test("2.22.3: a refused, used-up or empty Tavily search is said; the answer still comes, and nothing else searches", async () => {
+  for (const [secenek, neden] of [[{ tavilyDurum: 401 }, "anahtar_red"], [{ tavilyDurum: 432 }, "limit"], [{ tavilyDurum: 500 }, "ulasilamadi"], [{ tavilyBos: true }, "bos"]]) {
+    const s = await ikiAnahtar(secenek);
+    const g = await (await s.sor({ anahtar: s.ds, model: "model-a", istem: SAYFA_ISTEMI, web: true })).json();
+    assert.equal(g.text, "Yanıt metni");
+    assert.deepEqual(g.web, { arandi: false, yok: true, aramaYok: true, kaynaklar: [], neden });
+    assert.deepEqual(s.modelCagrilari().map((c) => "tools" in c.govde), [false]);
+    await s.kapat();
+  }
+});
+
+test("2.22.3: Tavily is never asked from a file conversation, a task, or a request without a question block", async () => {
+  const s = await ikiAnahtar();
+  for (const govde of [{ web: false, istem: SAYFA_ISTEMI }, { web: true, is: "yaz", istem: SAYFA_ISTEMI }, { web: true, istem: "soru bloğu olmayan metin" }]) await s.sor({ anahtar: s.ds, model: "model-a", ...govde });
+  assert.equal(s.tavilyCagrilari().length, 0);
+  await s.kapat();
+});
+
+test("2.22.3: with a Tavily key even a provider with its own search is not given the tool; a key that is not Tavily's is refused as one", async () => {
+  const s = await ikiAnahtar();
+  const oa = await s.anahtarKoy(OPENAI, "openai");
+  const g = await (await s.sor({ anahtar: oa, model: "gpt-5", istem: SAYFA_ISTEMI, web: true })).json();
+  assert.equal(g.web.anahtarAdi, "Tavily");
+  assert.equal(s.tavilyCagrilari().length, 1);
+  assert.equal(s.disari.filter((c) => c.adres.endsWith("/responses")).length, 0);
+  const y = await s.ist("/aktarici/anahtar", "PUT", { anahtar: DEEPSEEK, saglayici: "tavily", ekle: true });
+  assert.equal(y.status, 400);
+  assert.equal((await y.json()).kod, "tavily_anahtari");
+  await s.kapat();
+});
+
+test("2.22.3: without a Tavily key, another key that searches for the chosen one is given only the question, never the history or the file block", async () => {
+  const gelen = [];
+  const s = await kur(async (a) => { gelen.push(a); return { text: "bulgu", model: "claude-haiku-5-5", kullanim: { girdi: 1, cikti: 1 }, web: { arandi: true, kaynaklar: [] } }; }, { araRed: true });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  await s.anahtarKoy(ANT, "anthropic");
+  await s.sor({ anahtar: cc, model: "model-a", istem: SAYFA_ISTEMI, web: true });
+  assert.equal(gelen.length, 1);
+  assert.ok(gelen[0].istem.includes("asgari ücret"));
+  for (const yok of ["GİZLİ DOSYA METNİ", "ESKİ KONUŞMA", "KURALLAR"]) assert.equal(gelen[0].istem.includes(yok), false, yok);
+  await s.kapat();
+});
+
+test("2.22.3: a question with nothing left to search is not searched, and says that rather than “nothing found”", async () => {
+  const s = await ikiAnahtar();
+  const g = await (await s.sor({ anahtar: s.ds, model: "model-a", istem: "GÖREV\nSoru\n\nSORU\n[TELEFON-1]\n\nHatırlatma satırı.", web: true })).json();
+  assert.equal(g.web.neden, "soz_yok");
+  assert.equal(s.tavilyCagrilari().length, 0);
+  await s.kapat();
 });

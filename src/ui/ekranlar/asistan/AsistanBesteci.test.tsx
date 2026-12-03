@@ -35,10 +35,10 @@ const kutu = () => screen.getByLabelText("Asistana yazın") as HTMLTextAreaEleme
 const yaz = (v: string) => fireEvent.change(kutu(), { target: { value: v } });
 
 describe("18-A-01 the composer", () => {
-  it("19-AS-01: has exactly two controls, ＋ and send (the separate / button is gone); nothing of the old bar is left", async () => {
+  it("19-AS-01, 2.22.3: has ＋, the “Web’de ara” switch the owner asked for, and send (the separate / button is gone); nothing of the old bar is left", async () => {
     await kur();
     const grup = screen.getByRole("group", { name: "Yazma denetimleri" });
-    expect(within(grup).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Kaynak ekle", "Gönder"]);
+    expect(within(grup).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Kaynak ekle", "Web’de ara", "Gönder"]);
     const metin = document.body.textContent ?? "";
     for (const yasak of ["Araçlar", "Agent", "Hesap aç", "Şablonla yaz", "Ayrıca", "Dosya asistanı"]) expect(metin).not.toContain(yasak);
     expect(screen.queryByRole("group", { name: "Çalışma türü" })).toBeNull();
