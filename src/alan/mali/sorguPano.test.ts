@@ -154,13 +154,12 @@ describe("tahsilatTablosu", () => {
 });
 
 describe("kontrolListesi: a line only when its column is in use", () => {
-  it("makbuz is listed when some receipt was issued; the unmatched rows when there are any", () => {
+  it("2.22.2: the receipt (e-SMM) follow-up is gone even when receipts were issued; the unmatched rows are listed when there are any", () => {
     const g = gelirOfisi();
     expect(kontrolListesi(g, YIL)).toEqual([]);
     const l = kontrolListesi({ ...g, tahsilatlar: [...g.tahsilatlar.map((x) => (x.kayitNo === "T-1" ? { ...x, makbuz: "Kesildi" } : { ...x, makbuz: "Kesilmedi" })), th({ kayitNo: "T-30", tarih: "2026-05-01", muvekkilNo: "", muvekkil: "Haksan", net: 70000, makbuz: "Kesilmedi" })] }, YIL);
-    expect(l.map((x) => x.kod)).toEqual(["makbuz", "muvekkil"]);
-    expect(l[0]).toMatchObject({ adet: 7, tutar: { TRY: 1300000 - 100000 + 70000 } });
-    expect(l[1]).toMatchObject({ adet: 1, tutar: { TRY: 70000 } });
+    expect(l.map((x) => x.kod)).toEqual(["muvekkil"]);
+    expect(l[0]).toMatchObject({ adet: 1, tutar: { TRY: 70000 } });
   });
   it("an instalment past its day is listed", () => {
     const g = gelirOfisi();

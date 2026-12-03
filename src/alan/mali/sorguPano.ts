@@ -186,18 +186,15 @@ export function tahsilatTablosu(g: MaliGirdi, s: MaliSecenek): { aylar: { ay: st
 }
 
 export interface KontrolSatiri {
-  kod: "makbuz" | "muvekkil" | "taksit";
+  kod: "muvekkil" | "taksit";
   adet: number;
   tutar: Para;
 }
 
-/** "Kontrol edilecek": a line only when there is something to check and, for the receipts, only when the column is in use (some receipt was issued). */
+/** "Kontrol edilecek": a line only when there is something to check. */
 export function kontrolListesi(g: MaliGirdi, s: MaliSecenek): KontrolSatiri[] {
   const o = maliOzet(g, s);
-  const hepsi = maliOzet(g, tumu(s));
   const l: KontrolSatiri[] = [];
-  const makbuzKullanimda = hepsi.esmmKesilmemis.adet < hepsi.tahsilat.adet;
-  if (makbuzKullanimda && o.esmmKesilmemis.adet > 0) l.push({ kod: "makbuz", adet: o.esmmKesilmemis.adet, tutar: o.esmmKesilmemis.tutar });
   if (o.eslesmemis.adet > 0) l.push({ kod: "muvekkil", adet: o.eslesmemis.adet, tutar: o.eslesmemis.tutar });
   if (o.taksit.vadesiGecen.adet > 0) l.push({ kod: "taksit", adet: o.taksit.vadesiGecen.adet, tutar: o.taksit.vadesiGecen.tutar });
   return l;

@@ -1,4 +1,4 @@
-import { esmmKesildiMi, grupla, satirlar as maliSatirlari } from "../../../alan/mali/sorgular";
+import { grupla, satirlar as maliSatirlari } from "../../../alan/mali/sorgular";
 import type { GrupSatiri, MaliGirdi, MaliSatir, MaliSecenek } from "../../../alan/mali/tip";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { donemAraligi, type DonemId } from "../mali/maliDurum";
@@ -25,8 +25,6 @@ export interface MuvTahsilat {
   ay: string;
   aciklama: string;
   dosyaNo: string;
-  /** The receipt (e-SMM) was issued. */
-  esmm: boolean;
   kod: string;
   tutar: number;
   /** The reason, when the program tied this row to the client by itself. */
@@ -65,7 +63,7 @@ const kucuk = (s: string): string => s.trim().toLocaleLowerCase("tr");
 
 /**
  * The client's statement for a period, cut by the Mali screen's own queries (`grupla`, `satirlar`): the cards are the Mali
- * screen's figures for this client, and the rows are the rows behind them, joined with their sheet row for the e-SMM cell,
+ * screen's figures for this client, and the rows are the rows behind them, joined with their sheet row,
  * the nevi and the program's own tie.
  */
 export function muvekkilEkstresi(girdi: MaliGirdi, no: string, donem: MuvDonem, bugun: string): MuvEkstre {
@@ -76,7 +74,7 @@ export function muvekkilEkstresi(girdi: MaliGirdi, no: string, donem: MuvDonem, 
   const ms = new Map(girdi.masraflar.map((m) => [m.kayitNo, m] as const));
   const tahsilatlar = maliSatirlari(girdi, secenek, { hedef: "tahsilat", muvekkil: no }).map((s: MaliSatir): MuvTahsilat => {
     const g = th.get(s.kayitNo);
-    return { id: s.id, kayitNo: s.kayitNo, tarih: s.tarih, ay: s.ay, aciklama: s.aciklama, dosyaNo: s.dosyaNo, esmm: esmmKesildiMi(g?.esmm ?? ""), kod: s.kod, tutar: s.tutar, otomatik: g?.eslesme?.neden ?? "" };
+    return { id: s.id, kayitNo: s.kayitNo, tarih: s.tarih, ay: s.ay, aciklama: s.aciklama, dosyaNo: s.dosyaNo, kod: s.kod, tutar: s.tutar, otomatik: g?.eslesme?.neden ?? "" };
   });
   const masraf = (s: MaliSatir, avans: boolean): MuvMasraf => {
     const g = ms.get(s.kayitNo);

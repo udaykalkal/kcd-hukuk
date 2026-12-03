@@ -17,7 +17,7 @@ interface Acik {
 /**
  * Mali › Özet (`mali-B.png`): the one block of `MaliOzetUst` and nothing else. Each fact is said once: the collected figure
  * (a button that opens its rows), the six months, Kalan alacak, and the records that wait (the notices are lines of that card).
- * The figures that belong elsewhere live in their tabs: brüt, KDV, stopaj and makbuz in Gelir, yansıtılan masraf in Masraf, the
+ * The figures that belong elsewhere live in their tabs: brüt, KDV and stopaj in Gelir, yansıtılan masraf in Masraf, the
  * instalments in Anlaşmalar, "Sorumluya göre" in Müvekkile göre.
  */
 export function MaliOzet({ girdi, secenek, bos, durum, anlasmalar = [], anlasmaOkundu = true }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean; durum: MaliDurum; anlasmalar?: readonly AnlasmaOzeti[]; /** False when the agreements or instalments table could not be read: the card says so instead of showing nothing owed. */ anlasmaOkundu?: boolean }) {
@@ -48,7 +48,6 @@ export function MaliOzet({ girdi, secenek, bos, durum, anlasmalar = [], anlasmaO
     gelirEs, masrafEs,
     gelirAdres: adres("gelir"), masrafAdres: adres("masraf"),
     tarihsiz: t.tahsilatAdet + t.masrafAdet,
-    makbuz: ozet.esmmKesilmemis.adet,
     sayilmayan: ozet.sayilmayan,
     ac,
   };

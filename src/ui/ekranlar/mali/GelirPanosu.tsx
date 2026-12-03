@@ -64,7 +64,6 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
   if (!paraEsit(oz.tahsilat.brut, oz.tahsilat.net)) kt.push({ id: "brut", ad: `Brüt · ${adi}`, deger: paraMetni(oz.tahsilat.brut), acik: ac("Tahsilat (brüt)", { hedef: "brut" }) });
   if (paraVar(oz.tahsilat.kdv)) kt.push({ id: "kdv", ad: "KDV", deger: paraMetni(oz.tahsilat.kdv), acik: ac("KDV", { hedef: "kdv" }) });
   if (paraVar(oz.tahsilat.stopaj)) kt.push({ id: "stopaj", ad: "Stopaj", deger: paraMetni(oz.tahsilat.stopaj), acik: ac("Stopaj", { hedef: "stopaj" }) });
-  if (oz.esmmKesilen > 0 && oz.esmmKesilmemis.adet > 0) kt.push({ id: "esmm", ad: `e-SMM kesilmemiş · ${oz.esmmKesilmemis.adet} kayıt`, deger: paraMetni(oz.esmmKesilmemis.tutar), acik: ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" }) });
 
   const aylarVar = aylik.aylar.some((a) => a.bu > 0 || a.onceki > 0);
   const buToplam = aylik.aylar.reduce((t, a) => t + a.bu, 0);
@@ -157,8 +156,8 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: {
           <div className="mpk-baslik"><h3 className="card-t">Kontrol edilecek</h3></div>
           <ul className="mpk-kontrol">
             {kontrol.map((k) => {
-              const ad = k.kod === "makbuz" ? "Makbuz kesilmemiş" : k.kod === "muvekkil" ? "Müvekkile bağlanmamış" : "Vadesi geçen taksit";
-              const ac1 = k.kod === "makbuz" ? ac("Makbuz kesilmemiş", { hedef: "esmmKesilmemis" }) : k.kod === "muvekkil" ? () => esAc() : ac("Vadesi geçen taksitler", { hedef: "taksitGecen" });
+              const ad = k.kod === "muvekkil" ? "Müvekkile bağlanmamış" : "Vadesi geçen taksit";
+              const ac1 = k.kod === "muvekkil" ? () => esAc() : ac("Vadesi geçen taksitler", { hedef: "taksitGecen" });
               return (
                 <li key={k.kod}>
                   <button type="button" className="mpk-kontrol-d" onClick={ac1}>

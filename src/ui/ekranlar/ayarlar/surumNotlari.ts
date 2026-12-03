@@ -177,7 +177,6 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     maddeler: [
       "Ekran kilidi: kullanılmayınca (varsayılan 15 dk) oturum kapanır; süre Ayarlar › Ben’den seçilir.",
       "Vekaletname kaydı müvekkil › Bilgiler’de; süresi 30 gün içinde dolacaklar Bugün’de uyarılır.",
-      "Mali › Makbuz takibi: e-SMM işaretlenmemiş tahsilatlar listelenir, “Kesildi” ile işaretlenir.",
     ],
   },
   {

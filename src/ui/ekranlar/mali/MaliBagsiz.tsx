@@ -23,13 +23,12 @@ export function BagsizSerit({ kayitlar, uyarilar }: { kayitlar: readonly MaliSat
     { sayi: uyarilar.gelirEs, metin: `Gelirde ${n(uyarilar.gelirEs)} eşleşmemiş` },
     { sayi: uyarilar.masrafEs, metin: `Masrafta ${n(uyarilar.masrafEs)} eşleşmemiş` },
     { sayi: uyarilar.tarihsiz, metin: `${n(uyarilar.tarihsiz)} kayıtta tarih okunamadı` },
-    { sayi: uyarilar.makbuz, metin: `Makbuz takibi · ${n(uyarilar.makbuz)} tahsilat` },
     { sayi: uyarilar.sayilmayan, metin: `${n(uyarilar.sayilmayan)} kayıt sayılmıyor` },
   ].filter((o) => o.sayi > 0).sort((a, b) => b.sayi - a.sayi);
   const ilk = ogeler[0];
   if (!ilk) return null;
   const serit = `${ilk.metin}${ogeler.length > 1 ? ` · ${ogeler.length - 1} uyarı daha` : ""}`;
-  const uyariVar = uyarilar.gelirEs + uyarilar.masrafEs + uyarilar.tarihsiz + uyarilar.makbuz + uyarilar.sayilmayan > 0;
+  const uyariVar = uyarilar.gelirEs + uyarilar.masrafEs + uyarilar.tarihsiz + uyarilar.sayilmayan > 0;
   const kapat = () => setAcik(false);
   const ac = (baslik: Parameters<OzetUyarilari["ac"]>[0], secim: Parameters<OzetUyarilari["ac"]>[1]) => () => { kapat(); uyarilar.ac(baslik, secim)(); };
   return (
@@ -60,7 +59,6 @@ export function BagsizSerit({ kayitlar, uyarilar }: { kayitlar: readonly MaliSat
               {uyarilar.gelirEs > 0 ? <li><a className="btn link" href={uyarilar.gelirAdres}>Gelirde {uyarilar.gelirEs} eşleşmemiş · tüm yıllar</a></li> : null}
               {uyarilar.masrafEs > 0 ? <li><a className="btn link" href={uyarilar.masrafAdres}>Masrafta {uyarilar.masrafEs} eşleşmemiş · tüm yıllar</a></li> : null}
               {uyarilar.tarihsiz > 0 ? <li><button type="button" className="btn link" title="Yalnız “Tümü” döneminde sayılırlar." onClick={ac("Tarihi okunamayan kayıtlar", { hedef: "tarihsiz" })}>{uyarilar.tarihsiz} kayıtta tarih okunamadı</button></li> : null}
-              {uyarilar.makbuz > 0 ? <li><button type="button" className="btn link" onClick={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })}>Makbuz takibi · {uyarilar.makbuz} tahsilat</button></li> : null}
               {uyarilar.sayilmayan > 0 ? <li><button type="button" className="btn link" title="Silinmiş, iptal ya da iade edilmiş kayıtlar hiçbir rakamda sayılmaz." onClick={ac("Sayılmayan kayıtlar", { hedef: "sayilmayan" })}>{uyarilar.sayilmayan} kayıt sayılmıyor</button></li> : null}
             </ul>
           ) : null}

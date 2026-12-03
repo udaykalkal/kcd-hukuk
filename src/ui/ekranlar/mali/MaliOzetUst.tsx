@@ -71,7 +71,6 @@ export interface OzetUyarilari {
   gelirAdres: string;
   masrafAdres: string;
   tarihsiz: number;
-  makbuz: number;
   sayilmayan: number;
   ac: (baslik: string, secim: Secim) => () => void;
 }

@@ -134,7 +134,6 @@ function TahsilatDetay({ t, onKapat }: { t: MuvTahsilat; onKapat: () => void }) 
         <FormAlani etiket="Tarih">{gunMetni(t.tarih, t.ay) || "Tarih yok"}</FormAlani>
         {t.aciklama ? <><FormAlani etiket="Açıklama">{t.aciklama}</FormAlani></> : null}
         {t.dosyaNo ? <><FormAlani etiket="Dosya"><DosyaBaglantisi no={t.dosyaNo} /></FormAlani></> : null}
-        <FormAlani etiket="e-SMM">{t.esmm ? "Kesildi" : "Kesilmedi"}</FormAlani>
         {t.otomatik ? <><FormAlani etiket="Bağlantı">Program bağladı: {t.otomatik}</FormAlani></> : null}
       </FormIzgara>
     </Pencere>
@@ -203,7 +202,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
   const indir = () => {
     const satirlar: string[][] = [
       ...mali.anlasmalar.flatMap((a) => [["Anlaşma", a.kayitNo, "", a.dosya, a.tur, kurusMetni(a.tutar), `%${a.odenenOran} ödendi`], ...a.taksitler.map((t) => ["Taksit", `${a.kayitNo}/${t.no}`, gunMetni(t.vade), a.dosya, "", kurusMetni(t.tutar), DURUM_AD[t.durum] ?? t.durum])]),
-      ...e.tahsilatlar.map((t) => ["Tahsilat", t.kayitNo, gunMetni(t.tarih, t.ay), t.dosyaNo, t.aciklama, paraMetni({ [t.kod]: t.tutar }), t.esmm ? "e-SMM kesildi" : "e-SMM kesilmedi"]),
+      ...e.tahsilatlar.map((t) => ["Tahsilat", t.kayitNo, gunMetni(t.tarih, t.ay), t.dosyaNo, t.aciklama, paraMetni({ [t.kod]: t.tutar }), ""]),
       ...tumu.masraflar.map((m) => [m.avans ? "Avans" : "Masraf", m.kayitNo, gunMetni(m.tarih, m.ay), m.dosyaNo, [m.nevi, m.aciklama].filter(Boolean).join(" · "), kurusMetni(m.tutar), m.tahsil]),
       ["Toplam", "", "", "", `Tahsilat (${donemAdi(donem)})`, paraMetni(g?.tahsilat ?? {}), ""],
       ["Toplam", "", "", "", "Masraf", kurusMetni(masrafToplam), ""],
@@ -252,7 +251,6 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
                 { id: "tarih", baslik: "Tarih", yer: "meta", sirala: tarihAnahtar, goster: (t) => <TarihHucresi metin={gunMetni(t.tarih, t.ay) || "Tarih yok"} /> },
                 { id: "aciklama", baslik: "Açıklama", yer: "ana", goster: (t) => <span className="muv-aciklama" title={t.aciklama}>{t.aciklama || <span className="muted">—</span>}<Otomatik neden={t.otomatik} /></span> },
                 { id: "dosya", baslik: "Dosya", yer: "meta", goster: (t) => <span className="num"><DosyaBaglantisi no={t.dosyaNo} /></span> },
-                { id: "esmm", baslik: "e-SMM", yer: "meta", goster: (t) => <Rozet ton={t.esmm ? "green" : "grey"}>{t.esmm ? "Kesildi" : "Kesilmedi"}</Rozet> },
                 { id: "tutar", baslik: "Tutar", yer: "tutar", sag: true, sirala: (t) => t.tutar, goster: (t) => <span className="muv-tutar num"><ParaYazi metin={paraMetni({ [t.kod]: t.tutar })} /></span> },
               ]}
               toplam={<span className="muv-toplam-ic"><span>Toplam · {e.tahsilatlar.length} kayıt · {donemAdi(donem)}</span><b className="num"><ParaYazi metin={e.tahsilatlar.length === 0 ? tl(0) : paraMetni(topla(e.tahsilatlar))} /></b></span>}

@@ -134,13 +134,13 @@ describe("Müvekkil › Mali: the tahsilat table", () => {
     expect(within(tablo("Tahsilatlar")).getByRole("columnheader", { name: /Tutar/ }).getAttribute("aria-sort")).toBe("ascending");
   });
 
-  it("writes a month-only row as the month, the e-SMM state as a chip, and a program tie as a small \"otomatik\" chip with its reason", () => {
+  it("writes a month-only row as the month, and a program tie as a small \"otomatik\" chip with its reason", () => {
     ac(maliKur(girdiKur()));
     const satir = within(tablo("Tahsilatlar")).getByText("Kasım 2026").closest("tr") as HTMLElement;
-    expect(within(satir).getByText("Kesildi")).toBeTruthy();
+    expect(within(satir).queryByText("Kesildi")).toBeNull(); // 2.22.2: no e-SMM column
+    expect(screen.queryByText(/e-SMM/)).toBeNull();
     const oto = within(satir).getByText("otomatik");
     expect(oto.closest(".rozet")?.getAttribute("title")).toContain("Adı tek müvekkile uyuyor");
-    expect(within(govdeSatirlari("Tahsilatlar")[1] as HTMLElement).getByText("Kesilmedi")).toBeTruthy();
     expect(within(tablo("Tahsilatlar")).getAllByText("otomatik")).toHaveLength(1);
   });
 
@@ -287,7 +287,7 @@ describe("muvekkilEkstresi: one source of numbers", () => {
   it("cuts the Mali queries for the client: cards, rows and the join with the sheet row", () => {
     const e = muvekkilEkstresi(girdiKur(), "M-0001", "buYil", BUGUN);
     expect(e.tahsilatlar).toHaveLength(13);
-    expect(e.tahsilatlar.find((t) => t.kayitNo === "T-0013")).toMatchObject({ esmm: true, ay: "2026-11", tarih: "", otomatik: "Adı tek müvekkile uyuyor" });
+    expect(e.tahsilatlar.find((t) => t.kayitNo === "T-0013")).toMatchObject({ ay: "2026-11", tarih: "", otomatik: "Adı tek müvekkile uyuyor" });
     expect(e.masraflar.map((m) => [m.kayitNo, m.odeyen, m.tahsil])).toEqual([["X-0001", "Ofis", "Alınacak"], ["X-0002", "Müvekkil", ""]]);
     expect(e.grup?.bakiye).toBe(15000);
     expect(muvekkilEkstresi(girdiKur(), "M-0001", "tumu", BUGUN).tahsilatlar).toHaveLength(14);
