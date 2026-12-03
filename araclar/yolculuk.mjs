@@ -23,7 +23,7 @@ const AXE_SAYFALARI = [
   ["#hukuk", /Süre hesabı/],
   ["#asistan", /Gelir tutarları, telefon|Soru gönderilmez/],
   ["#ayarlar", /Ayarlar/],
-  ["#ayarlar?g=ofis", /Ofis araçları/],
+  ["#ayarlar?g=ofis", /Ofis onayları/],
   ["#ayarlar?g=asistan", /Model ve içtihat/],
   ["#ayarlar?g=veri", /Sürüm notları/],
 ];
