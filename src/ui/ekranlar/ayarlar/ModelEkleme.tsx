@@ -4,7 +4,7 @@ import { baslikNorm } from "../../../cekirdek/metin";
 import { hataMetni } from "../../../cekirdek/hata";
 import { alindi } from "../../../oturum/kayitSonucu";
 import type { ModelGrubu } from "../../../oturum/oturum";
-import { BosAlan, Pencere, PencereAlt } from "../../ds";
+import { BosAlan, FormAlani, FormIzgara, Pencere, PencereAlt } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { modelAdi } from "./ModelPenceresi";
 import { anahtarBulucu, rolSaglayicisi } from "./RollerKarti";
@@ -92,7 +92,9 @@ export function ModelEkleme({ anahtar, onKapat }: { /** The new key's reference,
       return (
         <>
           <p className="small muted">Ofis bu modelleri kullanabilsin diye işaretleyin. Her biri “Ücretli” başlar; ücretsiz olanı siz işaretlersiniz.{grup.ucretsiz?.length ? " Sağlayıcının kendi fiyat sayfasında ücretsiz yazan modellerin yanında bunu belirttik." : ""}</p>
-          <input className="input" type="search" aria-label="Model ara" placeholder="Model ara" value={ara} onChange={(e) => setAra(e.target.value)} />
+          <FormIzgara>
+            <FormAlani etiket="Model" htmlFor="me-ara"><input id="me-ara" className="input" type="search" aria-label="Model ara" placeholder="Model ara" value={ara} onChange={(e) => setAra(e.target.value)} /></FormAlani>
+          </FormIzgara>
           <ul className="me-liste" aria-label="Modeller">
             {uyan.slice(0, SAYFA).map((m) => {
               const s = isaretli(m);
@@ -132,10 +134,14 @@ export function ModelEkleme({ anahtar, onKapat }: { /** The new key's reference,
             </div>
           ))}
         </div>
-        <div className="me-yeni">
-          <input className="input" aria-label="Yeni rolün adı" placeholder="Yeni rol adı" value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rolAc(); } }} />
-          <button type="button" className="btn" disabled={!yeniAd.trim()} onClick={rolAc}>Rol aç</button>
-        </div>
+        <FormIzgara>
+          <FormAlani etiket="Yeni rol" htmlFor="me-yeni-rol">
+            <div className="me-yeni">
+              <input id="me-yeni-rol" className="input" aria-label="Yeni rolün adı" placeholder="Yeni rol adı" value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rolAc(); } }} />
+              <button type="button" className="btn" disabled={!yeniAd.trim()} onClick={rolAc}>Rol aç</button>
+            </div>
+          </FormAlani>
+        </FormIzgara>
       </>
     );
   })();
