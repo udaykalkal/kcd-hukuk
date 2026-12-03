@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { buroEkipGorunumu, type BuroProfili, type EkipSatiri } from "../../../oturum/ayarVeri";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
-import { FormAlani } from "../../ds";
+import { AyarKarti, AyarSatiri, FormAlani } from "../../ds";
 import { Alan, Cerceve } from "./FormPenceresi";
 import { alindi } from "../../../oturum/kayitSonucu";
 
@@ -90,32 +90,33 @@ export function EkipKarti() {
   const kapat = () => setAcik(null);
   if (!g) return null;
   return (
-    <section className="set-group" aria-label="Ekip">
-      <div className="set-gh">
-        <h3 className="card-t">Ekip</h3>
-        <span className="grow" />
-        {yonetici ? <button type="button" className="btn sm" onClick={() => setAcik({ tur: "ekle" })}>Kişi ekle</button> : null}
-      </div>
-      <div className="set-note">Programa, bu listede e-posta adresi olan etkin kişiler girer.{yonetici ? "" : <> <span>Ekibi yönetici düzenler.</span></>}</div>
-      <div className="card set-card">
-        {g.ekip.map((e) => (
-          <div className="set-row" key={e.kisa} style={e.aktif ? undefined : { opacity: 0.6 }}>
-            <div className="set-l"><KisiAvatar kisi={e.kisa} boyut="md" /><div className="set-lt"><div className="set-label">{e.ad || e.kisa} · {e.kisa}</div><div className="set-desc">{[e.rol, e.buro, e.aktif ? "" : "Pasif"].filter(Boolean).join(" · ")}</div></div></div>
-            <div className="set-c">
+    <>
+    <AyarKarti baslik="Ekip" ust={yonetici ? <button type="button" className="btn tint" onClick={() => setAcik({ tur: "ekle" })}>Kişi ekle</button> : undefined}>
+      <p className="small muted ayar-karti-not">Programa, bu listede e-posta adresi olan etkin kişiler girer.{yonetici ? "" : <> <span>Ekibi yönetici düzenler.</span></>}</p>
+      {g.ekip.map((e) => (
+        <AyarSatiri
+          key={e.kisa}
+          pasif={!e.aktif}
+          onde={<KisiAvatar kisi={e.kisa} boyut="md" />}
+          baslik={`${e.ad || e.kisa} · ${e.kisa}`}
+          alt={[e.rol, e.buro, e.aktif ? "" : "Pasif"].filter(Boolean).join(" · ")}
+          sag={
+            <>
               {yonetici && e.foto ? <button type="button" className="btn ghost sm" disabled={komut.calisiyor} onClick={() => void komut.calistir("ekipFoto", { kisaAd: e.kisa, foto: "", yonetici: true })}>Fotoğrafı varsayılana döndür</button> : null}
               {yonetici && e.aktif ? (
                 <>
-                  <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "duzenle", kisa: e.kisa })}>Düzenle</button>
-                  <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "pasif", kisa: e.kisa })}>Pasif yap</button>
+                  <button type="button" className="btn" onClick={() => setAcik({ tur: "duzenle", kisa: e.kisa })}>Düzenle</button>
+                  <button type="button" className="btn ghost" onClick={() => setAcik({ tur: "pasif", kisa: e.kisa })}>Pasif yap</button>
                 </>
               ) : null}
-            </div>
-          </div>
-        ))}
-      </div>
+            </>
+          }
+        />
+      ))}
+    </AyarKarti>
       {acik?.tur === "ekle" ? <EkipEkleFormu burolar={g.burolar} onKapat={kapat} /> : null}
       {acik?.tur === "duzenle" ? (() => { const satir = g.ekip.find((x) => x.kisa === acik.kisa); return satir ? <EkipDuzenleFormu satir={satir} burolar={g.burolar} onKapat={kapat} /> : null; })() : null}
       {acik?.tur === "pasif" ? <PasifFormu kisa={acik.kisa} ekip={g.ekip} onKapat={kapat} /> : null}
-    </section>
+    </>
   );
 }

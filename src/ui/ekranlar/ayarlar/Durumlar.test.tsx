@@ -109,8 +109,8 @@ describe("Ayarlar in a relay session: the status cards say what is true", () => 
     git(/Ofis/);
     const drive = screen.getByRole("region", { name: "Drive" });
     expect(within(drive).getByText("Bağlı")).toBeTruthy();
-    expect(within(drive).getByText("Yazılır")).toBeTruthy();
-    expect(within(drive).getByText("Salt okunur")).toBeTruthy();
+    expect(drive.textContent).toContain("KCD yazılır");
+    expect(drive.textContent).toContain("AYH salt okunur");
     const takvim = screen.getByRole("region", { name: "Takvim" });
     expect(within(takvim).getByText("Okunur ve yazılır · Örnek Hukuk Bürosu")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "E-posta" })).toBeNull();

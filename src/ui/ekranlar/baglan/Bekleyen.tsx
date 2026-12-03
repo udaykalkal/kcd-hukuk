@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { BekleyenEylem } from "../../../oturum/bekleyen";
-import { Kart, Pencere } from "../../ds";
+import { Kart, Pencere, PencereAlt } from "../../ds";
 import { useBekleyen, useOturum } from "../../kancalar";
 
 const ETIKET: Record<BekleyenEylem, string> = {
@@ -59,7 +59,7 @@ export function BekleyenPaneli({ simdi }: { simdi: () => number }) {
       {liste(kartSatirlari)}
       {b.mesaj ? <p role="alert" className="small bad">{b.mesaj}</p> : null}
       {tumu ? (
-        <Pencere baslik="Yazılmayı bekleyenler: tümü" boyut="L" onKapat={() => setTumu(false)}>
+        <Pencere baslik="Yazılmayı bekleyenler: tümü" boyut="L" onKapat={() => setTumu(false)} alt={<PencereAlt onVazgec={() => setTumu(false)} vazgec="Kapat" />}>
           {liste(b.satirlar)}
         </Pencere>
       ) : null}

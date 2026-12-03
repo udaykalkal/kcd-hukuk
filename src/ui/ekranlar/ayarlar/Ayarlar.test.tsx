@@ -60,7 +60,9 @@ const isaretliKartlar = (): string[] =>
   Array.from(document.querySelectorAll(".set-body section"))
     .filter((e) => e.querySelector(".yonetici-isareti"))
     .map((e) => e.getAttribute("aria-label") ?? "");
-const OFIS_KARTLARI = ["Ekip", "Büro profili", "Drive", "Şablon klasörü", "Takvim", "Ofis araçları", "Gelişmiş"];
+const OFIS_KARTLARI = ["Ekip", "Büro", "Ofis araçları", "Gelişmiş"];
+/** The lines of the Onaylar card. */
+const onayAdlari = (): string[] => [...document.querySelectorAll('[aria-label="Ofis araçları"] .ayar-sat-baslik')].map((x) => x.textContent ?? "");
 const VERI_KARTLARI = ["Kayıtların durumu", "Yedekleme", "Hakkında", "Gelişmiş"];
 
 describe("Ayarlar: the four pages", () => {
@@ -106,15 +108,14 @@ describe("Ayarlar: the four pages", () => {
   it("Ofis: team, office profile, the Drive folders, the calendar and the office's tools", async () => {
     await ac();
     git(/Ofis/);
-    await waitFor(() => expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları", "Avukat onayları"]));
+    await waitFor(() => expect(onayAdlari()).toEqual(["Ofis onayları", "Avukat onayları", "Resmî tablolar"]));
     expect(kartlar()).toEqual(OFIS_KARTLARI);
     // the bulk import is behind the one closed line
     expect(screen.queryByText("Toplu içe aktar")).toBeNull();
     await gelismisAc();
     expect(await screen.findByText("Toplu içe aktar")).toBeTruthy();
     const drive = within(screen.getByRole("region", { name: "Drive" }));
-    expect(drive.getByText("Yazılır")).toBeTruthy();
-    expect(drive.getByText("Salt okunur")).toBeTruthy();
+    expect(drive.getByText(/KCD yazılır · AYH salt okunur/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Resmî tablolar/ }).getAttribute("href")).toBe("#hukuk?s=resmi");
   });
 
@@ -123,7 +124,7 @@ describe("Ayarlar: the four pages", () => {
     git(/Ofis/);
     await screen.findByRole("region", { name: "Ofis araçları" });
     await new Promise((r) => setTimeout(r, 20));
-    expect(satirAdlari("Ofis araçları")).toEqual(["Ofis onayları"]);
+    expect(onayAdlari()).toEqual(["Ofis onayları", "Resmî tablolar"]);
     expect(screen.queryByText("Toplu içe aktar")).toBeNull();
     expect(screen.queryByRole("button", { name: /Gelişmiş/ })).toBeNull();
   });
@@ -145,7 +146,7 @@ describe("Ayarlar: the four pages", () => {
     await waitFor(() => expect(satirAdlari("Düzeltme araçları")).toEqual(["Veri bulguları", "Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle"]));
     expect(satirAdlari("Bakım")).toEqual(["Bakım anahtarı", "Temiz başlangıç", "Verileri dışa aktar", "Denetim kaydı"]);
     // 19-F2 item 6 (point 9): no label on each card; one quiet line at the top names the three administrator cards
-    expect(isaretliKartlar()).toEqual(["Gelişmiş"]);
+    expect(isaretliKartlar()).toEqual(["Yedekleme", "Gelişmiş"]);
     expect(screen.queryByText(/yalnız yöneticiye görünür/)).toBeNull();
   });
 
@@ -327,7 +328,7 @@ describe("Ayarlar: Görünüm", () => {
     );
     const grup = await screen.findByRole("group", { name: "Görünüm" });
     const dugmeler = within(grup).getAllByRole("button");
-    expect(dugmeler.map((b) => b.getAttribute("aria-label"))).toEqual(["Klasik mavi", "Grafit", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
+    expect(dugmeler.map((b) => b.getAttribute("aria-label"))).toEqual(["Klasik mavi", "Grafit", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra", "Özel renk"]);
     expect(within(grup).getByRole("button", { name: "Lagün" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(grup).getByRole("button", { name: "Zümrüt" }));
     expect(secilen.at(-1)?.palet).toBe("zumrut");

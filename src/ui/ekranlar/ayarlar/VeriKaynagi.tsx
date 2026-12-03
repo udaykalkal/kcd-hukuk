@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { baglantiDurumu } from "../../../oturum/durum";
 import type { Magaza } from "../../../oturum/baglan";
+import { AyarKarti, AyarSatiri } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 
 /** How long ago a read was, in the words a lawyer would use. */
@@ -57,12 +58,14 @@ export function VeriDurumu(_: { /** Kept for the page's call; the database's own
   const okunamayan = m ? Object.values(m.dosyalar).filter((d) => d.hata !== null) : [];
   const yeniden = () => void o.islem.baglan();
   return (
-    <section className="card ayar-kart" aria-label="Kayıtların durumu">
-      <h3 className="card-t">Kayıtlar</h3>
-      <div className="ayar-durum-satir">
-        <p role="status" className="veri-cumle">{cumle}</p>
-        <button type="button" className={m ? "btn" : "btn primary"} disabled={okunuyor} onClick={yeniden}>{m ? "Yeniden oku" : "Bağlan"}</button>
-      </div>
+    <AyarKarti baslik="Kayıtlar" etiket="Kayıtların durumu">
+      <AyarSatiri
+        ikon="check"
+        ton={m && sorun === 0 ? "green" : m ? "orange" : "grey"}
+        baslik="Kayıtlar"
+        alt={<span role="status" className="veri-cumle">{cumle}</span>}
+        sag={<button type="button" className={m ? "btn" : "btn tint"} disabled={okunuyor} onClick={yeniden}>{m ? "Yeniden oku" : "Bağlan"}</button>}
+      />
       {okunamayan.length > 0 ? (
         <ul className="set-list">
           {okunamayan.slice(0, 5).map((d) => (
@@ -74,6 +77,6 @@ export function VeriDurumu(_: { /** Kept for the page's call; the database's own
         </ul>
       ) : null}
       {o.red && (o.asama === "ulasilamadi" || o.asama === "baglanti_hatali") ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
-    </section>
+    </AyarKarti>
   );
 }

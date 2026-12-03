@@ -1,7 +1,7 @@
 import { KisiEtiketi } from "../../app/KisiAvatar";
 import { useMemo, useState } from "react";
 import { denetimKaydi, type DenetimTuru } from "../../../oturum/denetim";
-import { Pencere, SayfaliListe } from "../../ds";
+import { Pencere, PencereAlt, SayfaliListe } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
 
@@ -23,7 +23,7 @@ export function Denetim() {
       acik={acik}
       onAc={() => setAcik(true)}
     >
-      <Pencere baslik="Denetim kaydı" boyut="L" onKapat={() => setAcik(false)}>
+      <Pencere baslik="Denetim kaydı" boyut="L" onKapat={() => setAcik(false)} alt={<PencereAlt onVazgec={() => setAcik(false)} vazgec="Kapat" />}>
           <div className="ayar-pencere">
             <div className="btn-row">
               <label className="small" htmlFor="dk-tur">Tür</label>

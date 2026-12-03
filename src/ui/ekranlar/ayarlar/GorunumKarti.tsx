@@ -15,10 +15,10 @@ export function GorunumKarti({ tercih, onTercih, altta }: { tercih: Tercih; onTe
           {PALETLER.map((p) => (
             <button key={p.id} type="button" data-palet={p.id} style={{ ["--nokta-renk" as string]: "var(--accent-fill)" }} aria-label={p.ad} title={p.ad} aria-pressed={!tercih.ozelRenk && tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id, ozelRenk: "" })} />
           ))}
+          {/* the seventh dot: "＋" opens the picker of the colour of one's own (shown ringed when that colour is the one in use) */}
+          <button type="button" className="palet-ekle" aria-label="Özel renk" title="Özel renk" aria-pressed={Boolean(tercih.ozelRenk)} aria-expanded={ozelAcik} style={tercih.ozelRenk ? { ["--nokta-renk" as string]: tercih.ozelRenk } : undefined} onClick={() => setOzelAcik(!ozelAcik)}>{tercih.ozelRenk ? null : "＋"}</button>
         </div>
-        <div className="palet-ozel">
-          {ozelAcik ? <OzelRenk key={tercih.palet} applied={!!tercih.ozelRenk} value={tercih.ozelRenk || paletRengi(tercih.palet)} save={(ozelRenk) => onTercih({ ...tercih, ozelRenk })} /> : <button type="button" className="btn link" onClick={() => setOzelAcik(true)}>Özel renk…</button>}
-        </div>
+        {ozelAcik ? <div className="palet-ozel"><OzelRenk key={tercih.palet} applied={!!tercih.ozelRenk} value={tercih.ozelRenk || paletRengi(tercih.palet)} save={(ozelRenk) => onTercih({ ...tercih, ozelRenk })} /></div> : null}
       </div>
     </Kart>
   );

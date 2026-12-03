@@ -82,7 +82,7 @@ describe("Ayarlar › Ofis: the team's pictures", () => {
     localStorage.setItem("kcd2:tercihler", BURO);
     ac(y);
     expect(await screen.findByText(/Selim Kaya · SK/)).toBeTruthy();
-    expect(document.querySelectorAll(".set-row .avt").length).toBe(2);
+    expect(document.querySelectorAll(".ayar-sat .avt").length).toBe(2);
     fireEvent.click(await screen.findByRole("button", { name: "Fotoğrafı varsayılana döndür" }));
     await waitFor(() => expect(ekipHucre(y, "AY")).toBe(""));
   });

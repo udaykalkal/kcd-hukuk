@@ -121,13 +121,14 @@ export function Anahtarlar() {
     const ton = s ? (s.durum === "iyi" ? "yaprak" : s.durum === "kotu" ? "kiremit" : "tas") : (saglik?.ton ?? "tas");
     const sonucAd = s ? (s.durum === "iyi" ? "Çalışıyor" : s.durum === "kotu" ? "Hata" : s.durum === "denenemedi" ? "Henüz denenmedi" : "Deneniyor…") : "";
     const zaman = saglik?.zaman ? `Son deneme ${saglik.zaman}` : "";
-    const altSatir = [zaman, hizmet.length ? `Roller: ${hizmet.join(", ")}` : ""].filter(Boolean).join(" · ");
+    // the line says "provider · the roles it serves" (or "only mine"); the time of the last try goes under it when there is one
+    const altSatir = zaman;
     return (
       <ListeSatiri
         key={r}
         ton={ton}
         baslik={ad}
-        alt={`${adi(o.saglayici)}${kapsam === "ofis" ? " · Ofis" : ""}`}
+        alt={[adi(o.saglayici), kapsam === "ofis" ? (hizmet.length ? hizmet.join(", ") : "Ofis") : "yalnız bende"].join(" · ")}
         sag={s ? <Kapsul ton={ton}>{sonucAd}</Kapsul> : saglik ? <Kapsul ton={saglik.ton}>{saglik.ad}</Kapsul> : undefined}
         ek={kisaOnay === r ? <p role="status" className="small an-sonuc">Bu, sağlayıcıya gerçek bir istek gönderir (en çok 5 sözcüklük cevap); sağlayıcı ücret alabilir. Gönderilsin mi?</p> : s?.durum === "kotu" || s?.durum === "denenemedi" ? <p role="status" className="small an-sonuc">{s.metin}</p> : altSatir ? <p className="small muted an-sonuc">{altSatir}</p> : undefined}
         eylemler={
@@ -171,7 +172,7 @@ export function Anahtarlar() {
         etiket="Anahtarlar"
         bilgi={
           <>
-            <button type="button" className="btn sm" onClick={() => ac("kendi")}>Anahtar ekle</button>
+            <button type="button" className="btn tint" onClick={() => ac("kendi")}>Anahtar ekle</button>
           </>
         }
       >

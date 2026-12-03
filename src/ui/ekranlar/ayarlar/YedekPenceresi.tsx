@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { YedekDosyasi, YedekKapisi } from "../../../oturum/yedekTipleri";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
 import { GeriYuklePenceresi } from "./GeriYuklePenceresi";
 import { yedekBasligi } from "./yedekMetin";
 
@@ -45,7 +45,7 @@ export function YedekPenceresi({ kapi, onDegisti, onKapat }: { kapi: YedekKapisi
   }
 
   return (
-    <Pencere baslik="Yedekler" boyut="L" onKapat={onKapat}>
+    <Pencere baslik="Yedekler" boyut="L" onKapat={onKapat} alt={<PencereAlt onVazgec={onKapat} vazgec="Kapat" />}>
       {hata ? <p role="alert" className="small bad">{hata}</p> : null}
       {liste === null ? (hata ? null : <p role="status" className="small muted">Yedekler okunuyor…</p>) : liste.length === 0 ? <p className="small muted">Klasörde henüz yedek yok.</p> : (
         <ListeKarti etiket="Yedek listesi">

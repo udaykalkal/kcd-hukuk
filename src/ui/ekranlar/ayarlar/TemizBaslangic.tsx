@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AYAR_ANAHTARI, eskiKayitlariKur, temizBaslangic } from "../../../oturum/temizBaslangic";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere, TarihAlani } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt, TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
 
@@ -62,7 +62,7 @@ export function TemizBaslangicSatiri({ simdi = new Date() }: { simdi?: Date }) {
         </div>
       </Pencere>
       {liste ? (
-        <Pencere baslik="Eski kayıtlar" onKapat={() => setListe(false)} boyut="XL">
+        <Pencere baslik="Eski kayıtlar" onKapat={() => setListe(false)} boyut="XL" alt={<PencereAlt onVazgec={() => setListe(false)} vazgec="Kapat" />}>
           <p className="small muted">Bunlar için uyarı gösterilmiyor. Kayıtlar yerinde duruyor; isterseniz tek tek açıp düzeltebilirsiniz.</p>
           <ListeKarti etiket="Eski kayıtlar">
             {eski.slice(0, sayi).map((k) => (

@@ -31,7 +31,7 @@ describe("19-UB-06: the state of each key, its time and the roles it serves", ()
     expect(satir.textContent).not.toContain("2026-11-24");
     expect(satir.textContent).toContain("Çalışıyor");
     expect(satir.textContent).toContain("Son deneme 24.11.2026 13:30");
-    expect(satir.textContent).toContain("Roller: Hızlı");
+    expect(satir.textContent).toContain("Groq · Hızlı");
   });
   it("a refused key says so in words, and a key never tried says that", async () => {
     await hazir([anahtar("1", "groq", { durum: "reddedildi", zaman: "2026-11-24T10:30:00Z" }), anahtar("2", "nvidia")]);

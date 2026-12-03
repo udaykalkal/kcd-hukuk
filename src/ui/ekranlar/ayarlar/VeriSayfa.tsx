@@ -15,7 +15,7 @@ import { useYedekDurumu } from "./useYedekDurumu";
 import { VeriBulgulari } from "./VeriBulgulari";
 import { VeriDisaAktarSatiri } from "./VeriDisaAktar";
 import { VeriDurumu } from "./VeriKaynagi";
-import { YedekKarti } from "./YedekKarti";
+import { YedekAyrintisi, YedekKarti } from "./YedekKarti";
 
 /**
  * The page "Veri ve bakım": the state of the records, what waits to be written, then (yönetici only) the backup, the
@@ -53,6 +53,7 @@ export function VeriSayfa() {
           </ListeKarti>
           <ListeKarti baslik="Bakım" etiket="Bakım">
             <BakimSatiri d={d} />
+            {d.kapi ? <li className="ls-pencere"><YedekAyrintisi d={d} /></li> : null}
             <TemizBaslangicSatiri />
             <VeriDisaAktarSatiri />
             <Denetim />

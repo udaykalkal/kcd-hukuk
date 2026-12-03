@@ -2,7 +2,7 @@ import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { DosyaIcerik } from "../../../oturum/baglan";
 import { baglantiDurumu, raporMetni, SORUN_METNI, type Rapor } from "../../../oturum/durum";
-import { Kart, Pencere } from "../../ds";
+import { Kart, Pencere, PencereAlt } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 
 const DOSYA_AD: Record<string, string> = {
@@ -160,7 +160,7 @@ export function BaglanPaneli() {
         </Kart>
       ) : null}
       {tumu ? (
-        <Pencere baslik="Okunan kayıtlar" boyut="M" onKapat={() => setTumu(false)}>
+        <Pencere baslik="Okunan kayıtlar" boyut="M" onKapat={() => setTumu(false)} alt={<PencereAlt onVazgec={() => setTumu(false)} vazgec="Kapat" />}>
           <ul className="set-list ayar-pencere-liste">
             {dosyalar.map((d) => (
               <DosyaSatiri key={d.rol} d={d} onYeniden={yeniden} />

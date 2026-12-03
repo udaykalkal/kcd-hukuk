@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { buroEkipGorunumu, type BuroProfili } from "../../../oturum/ayarVeri";
+import { AyarSatiri } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { Alan, Cerceve } from "./FormPenceresi";
 import { alindi } from "../../../oturum/kayitSonucu";
@@ -23,8 +24,8 @@ function ProfilFormu({ profil, onKapat }: { profil: BuroProfili; onKapat: () => 
   );
 }
 
-/** "Büro profili" (Ayarlar › Ofis): each büro's name, attorney line, letterhead and logo, as the documents print them. */
-export function BuroProfiliKarti() {
+/** "Büro profili" (Ayarlar › Ofis › Büro): one line for each büro (name, attorney line, letterhead and logo, as the documents print them) with Düzenle for an administrator. */
+export function BuroProfiliSatirlari() {
   const o = useOturum();
   const g = useMemo(() => (o.magaza ? buroEkipGorunumu(o.magaza) : null), [o.magaza]);
   const [acik, setAcik] = useState<string | null>(null);
@@ -33,19 +34,19 @@ export function BuroProfiliKarti() {
   if (!g) return null;
   const secili = g.burolar.find((b) => b.kod === acik);
   return (
-    <section className="set-group" aria-label="Büro profili">
-      <div className="set-gh">
-        <h3 className="card-t">Büro profili</h3>
-      </div>
-      <div className="card set-card">
-        {g.burolar.map((b) => (
-          <div className="set-row" key={b.kod}>
-            <div className="set-l"><div className="set-lt"><div className="set-label">{b.kod}{b.ana ? " · ana büro" : ""}</div><div className="set-desc">{[b.tamAd, b.vekil].filter(Boolean).join(" · ") || "Henüz yazılmadı"}</div></div></div>
-            {yonetici ? <div className="set-c"><button type="button" className="btn ghost sm" onClick={() => setAcik(b.kod)}>Düzenle</button></div> : null}
-          </div>
-        ))}
-      </div>
+    <>
+      {g.burolar.map((b) => (
+        <AyarSatiri
+          key={b.kod}
+          ikon="file"
+          ton="blue"
+          etiket={`Büro profili · ${b.kod}`}
+          baslik={g.burolar.length > 1 ? `Büro profili · ${b.kod}${b.ana ? " (ana büro)" : ""}` : "Büro profili"}
+          alt={[b.tamAd, b.vekil].filter(Boolean).join(" · ") || "Henüz yazılmadı"}
+          sag={yonetici ? <button type="button" className="btn" onClick={() => setAcik(b.kod)}>Düzenle</button> : undefined}
+        />
+      ))}
       {secili ? <ProfilFormu profil={secili} onKapat={() => setAcik(null)} /> : null}
-    </section>
+    </>
   );
 }

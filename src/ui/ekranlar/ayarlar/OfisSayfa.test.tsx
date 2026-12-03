@@ -61,7 +61,7 @@ describe("Ayarlar › Ofis: team and office profile", () => {
   it("the büro profile is written as one settings row", async () => {
     const t = await hazir();
     ac(t);
-    const kart = within(await screen.findByRole("region", { name: "Büro profili" }));
+    const kart = within((await screen.findAllByRole("region", { name: /^Büro profili/ }))[0] as HTMLElement);
     fireEvent.click(kart.getAllByRole("button", { name: "Düzenle" })[0] as HTMLElement);
     const f = await screen.findByRole("dialog", { name: /büro profili/ });
     fireEvent.change(within(f).getByLabelText("Büro adı"), { target: { value: "KCD Hukuk" } });
@@ -106,7 +106,7 @@ describe("Ayarlar › Ofis: team and office profile", () => {
     expect(ekip.getByText("Ekibi yönetici düzenler.")).toBeTruthy();
     await new Promise((r) => setTimeout(r, 20));
     expect(ekip.queryByRole("button")).toBeNull();
-    expect(within(screen.getByRole("region", { name: "Büro profili" })).queryByRole("button", { name: "Düzenle" })).toBeNull();
+    for (const k of screen.getAllByRole("region", { name: /^Büro profili/ })) expect(within(k).queryByRole("button", { name: "Düzenle" })).toBeNull();
   });
 
   it("the team card says who can sign in", async () => {

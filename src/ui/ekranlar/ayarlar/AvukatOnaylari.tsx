@@ -82,7 +82,7 @@ export function AvukatOnaylari() {
     setSecili(new Set());
   }
   return (
-    <YonetimSatiri baslik="Avukat onayları" ipucu="Programın dayandığı hukuki maddeler, bir avukat onaylayana kadar uyarıyla gösterilir." durum={bekleyen.length > 0 ? `${bekleyen.length} madde avukat onayı bekliyor` : "Hepsi onaylı"} acik={acik} onAc={() => setAcik(true)}>
+    <YonetimSatiri baslik="Avukat onayları" ipucu="Programın dayandığı hukuki maddeler, bir avukat onaylayana kadar uyarıyla gösterilir." durum={bekleyen.length > 0 ? `${bekleyen.length} madde avukat onayı bekliyor` : "Hepsi onaylı"} acik={acik} onAc={() => setAcik(true)} ayar={{ ikon: "scale", ton: "purple", alt: "Programın dayandığı hukuki maddeler", rozet: bekleyen.length > 0 ? `${bekleyen.length} bekliyor` : "Hepsi onaylı", rozetTon: bekleyen.length > 0 ? "orange" : "green" }}>
       <Pencere baslik="Avukat onayları" sinif="ok-pencere" altBaslik={`${onayli.length} onaylı · ${bekleyen.length} bekliyor`} boyut="M" onKapat={() => setAcik(false)} disKapatir={false} alt={bekleyen.length > 0 ? <PencereAlt onVazgec={() => setAcik(false)} vazgec="Kapat" eylem={secili.size === 0 ? "Madde seçin" : `${secili.size} maddeyi onayla`} devreDisi={secili.size === 0} calisiyor={komut.calisiyor} onEylem={() => void onayla()} /> : <PencereAlt onVazgec={() => setAcik(false)} vazgec="Kapat" />}>
         {sonuc ? <p className="ok-ileti" role="status">{sonuc}</p> : null}
         {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}

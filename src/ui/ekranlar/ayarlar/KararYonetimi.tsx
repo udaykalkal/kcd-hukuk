@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { ictihatAktarici, OFIS_KAYNAGI, type IctihatPlug } from "../../../servis/ictihat";
-import { Pencere } from "../../ds";
+import { Pencere, PencereAlt } from "../../ds";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { IctihatArama, useKaynaklar, type KararBilgisi } from "../hukuk/IctihatArama";
 import { KararDuzelt } from "../hukuk/KararDuzelt";
@@ -36,7 +36,7 @@ export function KararYonetimi({ plug: verilen }: { plug?: IctihatPlug }) {
       acik={acik}
       onAc={() => setAcik(true)}
     >
-      <Pencere baslik="İçtihat kararları" boyut="XL" onKapat={() => { setAcik(false); setDuzeltilen(null); }}>
+      <Pencere baslik="İçtihat kararları" boyut="XL" onKapat={() => { setAcik(false); setDuzeltilen(null); }} alt={<PencereAlt onVazgec={() => { setAcik(false); setDuzeltilen(null); }} vazgec="Kapat" />}>
         {bilgi ? <p className="small" role="status">{bilgi}</p> : null}
         <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} eylemler={eylemler} />
         {duzeltilen ? <KararDuzelt plug={plug} kimlik={duzeltilen.kimlik} kunye={duzeltilen.kunye} metin={duzeltilen.metin} onKapat={() => setDuzeltilen(null)} onDuzeltildi={(ad) => { duzeltilen.kapat(); setBilgi(`Karar düzeltildi: ${ad}. Eski kayıt aramadan çıkarıldı, silinmedi.`); void yenile(); }} /> : null}

@@ -8,7 +8,7 @@ import { belgeAgaciSahte, DOCX_MIME, driveSahte, type SahteDugum } from "../../.
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { YeniBaglam } from "../../app/yeniBaglam";
 import { OturumSaglayici } from "../../kancalar";
-import { SablonKlasoruKarti } from "../ayarlar/SablonKlasoruKarti";
+import { DriveSatiri } from "../ayarlar/DriveKarti";
 import { SablonSayfasi } from "./SablonListesi";
 
 afterEach(cleanup);
@@ -151,28 +151,28 @@ describe("Şablonlar tab", () => {
   });
 });
 
-describe("Ayarlar › Şablon klasörü card", () => {
+describe("Ayarlar › Drive klasörleri line (with the template folder)", () => {
   it("shows 'Seçilmedi'; only the yönetici gets 'Seç'", async () => {
     const a = await kur();
-    a.ciz(<SablonKlasoruKarti />);
-    expect(await screen.findByText("Seçilmedi")).toBeTruthy();
+    a.ciz(<DriveSatiri />);
+    expect(await screen.findByText(/şablon klasörü seçilmedi/)).toBeTruthy();
     expect(screen.getByText("Şablon klasörünü yönetici seçer.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Seç" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Şablon klasörü seç" })).toBeNull();
     cleanup();
     const b = await kur({ yonetici: true });
-    b.ciz(<SablonKlasoruKarti />);
-    expect(await screen.findByRole("button", { name: "Seç" })).toBeTruthy();
+    b.ciz(<DriveSatiri />);
+    expect(await screen.findByRole("button", { name: "Şablon klasörü seç" })).toBeTruthy();
   });
 
   it("shows the mapped folder's name as a link and 'N şablon'; the yönetici changes it in the same row and can forget it; Drive is untouched", async () => {
     const { ciz, agac, t } = await kur({ yonetici: true, esle: "sablonKlasoru01" });
     const dugumSayisi = agac.dugumler.length;
-    ciz(<SablonKlasoruKarti />);
+    ciz(<DriveSatiri />);
     const baglanti = await screen.findByRole("link", { name: "Şablonlar" });
     expect(baglanti.getAttribute("href")).toBe("https://drive.google.com/drive/folders/sablonKlasoru01");
-    expect(await screen.findByText("4 şablon")).toBeTruthy();
+    expect(await screen.findByText(/şablonlar: 4 şablon/)).toBeTruthy();
     // change: the chooser opens at the place above the mapped folder, the mapped one marked
-    fireEvent.click(screen.getByRole("button", { name: "Değiştir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Şablon klasörünü değiştir" }));
     await screen.findByText("Bos".replace("Bos", "Boş"));
     expect((screen.getByRole("radio", { name: "Seç: Şablonlar" }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: "Seç: Boş" }));
@@ -183,17 +183,17 @@ describe("Ayarlar › Şablon klasörü card", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Klasör bağlantısını kaldır" }));
     expect(screen.getByText(/hiçbir şey silinmez/)).toBeTruthy();
     fireEvent.click(within(screen.getByRole("dialog", { name: "Klasör bağlantısını kaldır" })).getByRole("button", { name: "Klasör bağlantısını kaldır" }));
-    expect(await screen.findByText("Seçilmedi")).toBeTruthy();
+    expect(await screen.findByText(/şablon klasörü seçilmedi/)).toBeTruthy();
     expect(agac.dugumler).toHaveLength(dugumSayisi);
   });
 
   it("a person who is not the yönetici sees the folder but no buttons", async () => {
     const { ciz } = await kur({ esle: "sablonKlasoru01" });
-    ciz(<SablonKlasoruKarti />);
+    ciz(<DriveSatiri />);
     await screen.findByRole("link", { name: "Şablonlar" });
-    expect(screen.queryByRole("button", { name: "Değiştir" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Şablon klasörünü değiştir" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Klasör bağlantısını kaldır" })).toBeNull();
-    expect(screen.getByText("Klasörü yönetici değiştirir.")).toBeTruthy();
+    expect(screen.getByText("Şablon klasörünü yönetici değiştirir.")).toBeTruthy();
   });
 });
 

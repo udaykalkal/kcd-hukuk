@@ -117,7 +117,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     await ekle(ANAHTAR_A, "Benim NVIDIA", "nvidia");
     expect((await screen.findAllByText("Benim NVIDIA")).length).toBeGreaterThan(0);
-    expect(screen.getByText("Nvidia")).toBeTruthy();
+    expect(screen.getByText(/^Nvidia · /)).toBeTruthy();
     // 2.21: no date added and no last four characters on the row
     expect(screen.queryByText(/…WXYZ|24\.11\.2026/)).toBeNull();
     expect(screen.queryByLabelText("Anahtar")).toBeNull();
