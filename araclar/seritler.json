@@ -1,5 +1,5 @@
 {
-  "aciklama": "Lanes of docs/denetim/plan/00-OKU.md 5.2 and the frozen engine of 5.3. Globs: ** any depth, * inside one path segment. A test file follows its subject (same path without .test).",
+  "aciklama": "Work lanes for parallel releases and the frozen engine. Globs: ** any depth, * inside one path segment. A test file follows its subject (same path without .test).",
   "donmus": {
     "surumler": [
       "2.16",

@@ -1,4 +1,4 @@
-// The lane guard (docs/denetim/plan/00-OKU.md §5): lists what the current branch changed against `base` and fails
+// The lane guard (parallel work lanes; lanes in araclar/seritler.json): lists what the current branch changed against `base` and fails
 // on any file outside the lane's globs, inside its `haric`, or in the frozen engine list.
 // Run: node araclar/seritKontrol.mjs <release> <lane> [base]      e.g. 2.16 K1, prep P1, 2.18 frozen
 // Exit: 0 clean, 1 violations, 2 unknown release or lane.

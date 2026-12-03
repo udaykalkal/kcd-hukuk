@@ -1,6 +1,6 @@
 /**
  * C-baglam, the data (release 2.20, task 20-K-02): for every calculator of the catalogue, what the file knows for each of its
- * fields. Copied from `docs/denetim/plan/2.20-ENVANTER.md` section B3 and checked by a loop test against the real field
+ * fields. Written for release 2.20 and checked by a loop test against the real field
  * lists of `hesapKatalogu()`.
  *
  * Kinds:

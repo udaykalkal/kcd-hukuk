@@ -1,4 +1,4 @@
-// The count of release 2.20 (docs/denetim/plan/2.20.md section 7). Prints one line per feature, "<feature>: n / 74", and exits 1
+// The count of release 2.20 (release 2.20; see docs/MIMARI.md §15). Prints one line per feature, "<feature>: n / 74", and exits 1
 // when any line is short. The counts come from the real code: a vitest run of src/servis/hesapSayim.test.ts writes them.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

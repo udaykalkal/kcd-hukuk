@@ -530,7 +530,7 @@ başvurma harcı; `hesap` for the tahsil harcı; `satis`, `satisGun`, `basvuru` 
 ("hesap günü"). The printed line is `tarifeGunuSatiri`: "Tarife günü: 23.11.2026 (hesap günü)". Every `hesapSonucu` carries
 `tarifeGunleri`, only for tables that answered. Firm rows today: the three AAÜT tables (Avukatlık K. m.168/son; AAÜT m.21), `bilirkisi`,
 `sgk-parametreleri`, `gecikme-zammi`; the other 15 wait for a lawyer. The table for the lawyer to confirm is part D of
-`docs/denetim/plan/HUKUKI-SATIRLAR.md` (outside git). `avukatOnayiTopluYaz` records a lawyer's yes for many rows at once (§15.8).
+the open legal questions in `docs/PLAN.md`. `avukatOnayiTopluYaz` records a lawyer's yes for many rows at once (§15.8).
 
 ### 15.5 The one result shape and the screens' door
 

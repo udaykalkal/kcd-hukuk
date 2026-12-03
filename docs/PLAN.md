@@ -3,7 +3,7 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Live: release 2.20.1, revision `kcd-hukuk-00209`, published 03.12.2026** (tag `yayin-2026-12-03-00209`; proposals fix and simpler window, keys for Z.AI, Command Code and any compatible provider). Rollback: 2.20 = `kcd-hukuk-00206`. **2.21 (design pass) built and checked, waiting for the owner's yes.**
+- **Live: release 2.21, revision `kcd-hukuk-00212`, published 03.12.2026** (tag `yayin-2026-12-03-00212`; the design pass: every screen redrawn, Klasik mavi default, Grafit added). Rollback: 2.20.1 = `kcd-hukuk-00209` (tag `yayin-2026-12-03-00209`). Older release tags were removed on 03.12.2026; every older release is still in `main`'s history.
   (`docs/MIMARI.md` §8, `docs/BAKIM.md` §4). Before them release 2.18.1 (`kcd-hukuk-00194`, 02.12.2026: 2.18 plus one server fix), 2.18 (`kcd-hukuk-00191`, 02.12.2026) and
   2.17 (`kcd-hukuk-00188`, 01.12.2026). Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`. With 2.19 live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`)
   only, never to anything older (`docs/BAKIM.md` §3).
@@ -77,7 +77,7 @@ write backups without checking that their folder is alive. Publish a fix instead
 - L3: is the Masraf defteri meant to be the whole book whatever the filters, or to follow the period and office filters (built so)?
 - L4 (answered in 2.20 by building it; the check is the next list): the inheritance form now asks for the four grandparents one by one and their descendants. It stays "Ofis onayı bekliyor" until a lawyer checks the eleven worked examples.
 - S: compare the four severance-ceiling figures the reader proposes (2025 H1 46.655,43; 2025 H2 53.919,68; 2026 H1 64.948,77; 2026 H2 73.729,87) with the Ministry's list before any Onayla.
-- **Opened in 2.20, each waits for a lawyer's yes (`docs/hesap-onay/2.20-*.md`, one record each; the lawyer's sheet is `docs/denetim/plan/HUKUKI-SATIRLAR.md` parts D and E):**
+- **Opened in 2.20, each waits for a lawyer's yes (`docs/hesap-onay/2.20-*.md`, one record each; the lawyer's sheet is the open legal questions in `docs/PLAN.md` parts D and E):**
   - D (tariff day): which day decides each of the 15 tariff tables still waiting (arabuluculuk, arabuluculuk-dilim, harclar, icra-harclari, gider-avansi, tanik-ucreti, damga-vergisi, veraset-tarifesi, tapu-harci, sermaye-giderleri, sinai-mulkiyet-ucretleri, kdv-oranlari, stopaj-oranlari, deger-artis-istisna, trafik-sigorta-limitleri)? Until then each result says "tarife günü: avukat onayı bekliyor".
   - Third zümre (TMK m.497): grandparents on one side both dead, one with descendants and one without: whose share is the second one's half (the descendants' of the first, or the other side's)? The branch stays locked.
   - Third zümre: do "dead without descendants: the other of the side takes the half" and "no heir on a side: the other side takes it" match the paragraphs of m.497, and is the "kol" counting that of m.496/2?
