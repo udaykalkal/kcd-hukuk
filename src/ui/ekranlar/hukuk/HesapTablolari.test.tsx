@@ -38,7 +38,7 @@ describe("20-UB-03: the temporary figure", () => {
       cleanup();
     }
     expect(hatalar).toEqual([]);
-  });
+  }, 30_000); // 74 calculators rendered one after another: slower than 5 s on a busy publish machine (2.21.1 run 1)
 
   it("a figure typed for this calculation is used, and the ledger says so once", async () => {
     const t = await bagli(false);
