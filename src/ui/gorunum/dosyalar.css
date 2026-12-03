@@ -15,7 +15,7 @@
 .dl2-grup-liste { max-height: 220px; overflow-y: auto; }
 
 /* a row's rail is the state, and only the states that are not the ordinary one (19-SA-02): the ordinary row keeps its place but draws no rail */
-.ls.ls-serit-yok .ls-cubuk { background: transparent; }
+.ls.ls-serit-yok .ls-cubuk { display: none; }
 .dd-kart.ls-serit-yok::before { background: transparent; }
 .dl2-aciklama { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-2) var(--s-2); padding: 0; font-size: var(--fs-13); color: var(--ink-3); }
 .dl2-aciklama li { display: inline-flex; align-items: center; gap: 6px; }

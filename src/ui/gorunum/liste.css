@@ -36,9 +36,9 @@
 .lk-bosluk { list-style: none; padding: 0; margin: 0; }
 .tablo-bosluk > td { padding: 0 !important; border: 0 !important; }
 
-/* a row: bar, two lines, capsule; the hairline starts after the bar like Apple's inset separator */
+/* a row: bar, two lines, capsule; the hairline starts on the row's own left edge (the card's text edge), like the title above it */
 .ls { display: flex; align-items: center; min-width: 0; position: relative; }
-.ls + .ls::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: var(--hair); background: var(--line); }
+.ls + .ls::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: var(--hair); background: var(--line); }
 .ls-ana {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--h-row); padding: var(--pad-row-y) var(--pad-row-x) var(--pad-row-y) 0;
   color: var(--ink); text-decoration: none; background: none; border: 0; text-align: left; font: inherit;
@@ -98,13 +98,13 @@
   .ls-a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
 }
 
-/* a row whose state is already said by its capsule has no rail (the space stays, so the texts keep their line) */
-.ls.ls-serit-yok .ls-cubuk { background: transparent; }
+/* a row whose state is already said by its capsule has no rail, and no space for one: its text starts on the card's text edge */
+.ls.ls-serit-yok .ls-cubuk { display: none; }
 
 /* 19-F2 item 3 (point 9). Dosyalar (the page with the Davalar / İcra tabs): the capsule says "Kanun yolu", so neither a rail nor a legend of rails says it again.
    Belgeler (tab row + list): a blue rail on every row means nothing. Müvekkiller keeps its rails: Aday and Pasif have no capsule. */
 .page.dl2:has(> .tabs[role="tablist"]) .dl2-aciklama { display: none; }
-.page.dl2:has(> .tabs[role="tablist"]) .ls-cubuk, .page.dl2:has(> .tabs-row) .ls-cubuk { background: transparent; }
+.page.dl2:has(> .tabs[role="tablist"]) .ls-cubuk, .page.dl2:has(> .tabs-row) .ls-cubuk { display: none; }
 .page.dl2:has(> .tabs[role="tablist"]) .dd-kart::before { background: transparent; }
 
 /* 19-F2 item 4 (point 7): on a phone a row's capsules wrap instead of being cut ("Kanun yo", "8 Ara 11:0", "Ofis onayı bekliyo") */
@@ -122,3 +122,6 @@
 @media (max-width: 599px) {
   .bugun .rk-alt { display: none; }
 }
+
+/* a row with no rail: its child line (own buttons, a note) starts on the same text edge as its title */
+.ls.ls-serit-yok > .ls-ek, .ls.ls-serit-yok.es-grup > .ls-e { padding-left: 0; }
