@@ -42,6 +42,7 @@ not part of the real program.
 |---|---|---|
 | `docs/URUN.md` | the office | every screen, the roles, what the program never does (Turkish) |
 | `docs/KULLANIM.md` | lawyers | the daily jobs, one short page each (Turkish) |
+| `docs/ISLEVLER.md` | lawyers and auditors | what every screen and tab does, and the numbered checks an auditor tests (Turkish) |
 | `docs/GIZLILIK.md` | the office | which data goes where (Turkish) |
 | `docs/BAKIM.md` | maintainer | publish, roll back, backups, costs, secrets, support |
 | `docs/MIMARI.md` | developers | how the code is built |
