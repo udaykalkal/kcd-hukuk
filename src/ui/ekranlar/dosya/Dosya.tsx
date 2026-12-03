@@ -1,3 +1,4 @@
+import { EYLEM_IKONU } from "../../ikonHaritasi";
 import { DurusmaHazirligi } from "./DurusmaHazirligi";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
@@ -190,7 +191,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   // the money is read only while the closing window is open
   const muvNo = muvekkil?.kayit ?? hucre(satir, "muvekkilNo");
   if (form === "kapat" && o.magaza && muvNo) kalanlar.push(...kapanisParasi(muvekkilMalisi(o.magaza, muvNo, gun), kayit));
-  const kapanisUyarisi = kalanlar.length ? `Bu dosyada ${kalanlar.join(", ")} var. Kapatmadan önce bakın; kapatmak bunları kaldırmaz.` : "";
+  // what closes and what stays, in the words of onay.png: the open items are named by their real counts
+  const kapanisKonusu = { ikon: EYLEM_IKONU.arsivle, ton: "red" as const, ad: hucre(satir, "muvekkil") && hucre(satir, "karsi") ? `${hucre(satir, "muvekkil")} / ${hucre(satir, "karsi")}` : konu, alt: [hucre(satir, "merci"), hucre(satir, "esas")].filter(Boolean).join(" · ") };
+  const kapanisKapanir = `Dosya açık listelerden çıkar${kalanlar.length ? `; ${kalanlar.join(", ")} kapanmadan kalır` : ""}.`;
   const sekmeler = [
     { id: "ozet", ad: "Özet" },
     ...(tur==="dava"?[{id:"hazirlik",ad:"Hazırlık"}]:[]),
@@ -259,8 +262,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           baslik={form === "kapat" ? "Dosyayı kapat" : "Dosyayı yeniden aç"}
           dugme={form === "kapat" ? "Dosyayı kapat" : "Yeniden aç"}
           {...(form === "kapat" ? { tehlike: true } : {})}
-          // nothing is left behind unseen when a file closes (plan D8)
-          {...(form === "kapat" && kapanisUyarisi ? { uyari: kapanisUyarisi } : {})}
+          // nothing is left behind unseen when a file closes (plan D8): the window names the file and says what closes and what stays
+          {...(form === "kapat" ? { konu: kapanisKonusu, kapanirKalir: { kapanir: kapanisKapanir, kalir: "Belgeler, mali kayıtlar ve geçmiş silinmez. Yeniden açabilirsiniz." } } : {})}
           mesgul={komut.calisiyor}
           {...(form === "kapat" ? {} : { secim: { etiket: "Hangi durumla açılsın", secenekler: ["Derdest", "Karara çıktı", "İstinaf", "Yargıtay"] } })}
           onGonder={async (neden, durum) => {
@@ -324,6 +327,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           dugme="Kaldır"
           tehlike
           kelime="SİL"
+          konu={{ ...kapanisKonusu, ton: "red" }}
+          kapanirKalir={{ baslik: "Kalkar", kapanir: "Dosya listelerden kalkar.", kalir: "Başka hiçbir dosya ve kayıt etkilenmez; Drive klasörü olduğu gibi durur." }}
           uyari="Yalnız hiçbir kaydı olmayan (duruşma, süre, görev, tahsilat…) bir dosya kaldırılabilir; gerçek bir dosyayı kapatın."
           mesgul={komut.calisiyor}
           onGonder={async (neden) => {

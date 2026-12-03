@@ -1,5 +1,6 @@
 import type { IkonAd } from "./app/Ikon";
 import type { Yer } from "./app/rota";
+import type { TintAilesi } from "./ds/tint";
 
 /**
  * The one table that says which icon stands for which thing, so a screen never picks its own. Pure: no React, no sheet.
@@ -124,3 +125,11 @@ export function belgeIkonu(tur: string): IkonAd {
   if (/şablon|sablon/.test(t)) return KAYIT_IKONU.sablon;
   return KAYIT_IKONU.belge;
 }
+
+/** The tile of a dosya by its kind (Dava blue, İcra orange, Soruşturma teal, Arabuluculuk purple): one map for headers, pickers and lists. */
+export const DOSYA_KUTU: Record<"dava" | "icra" | "sorusturma" | "arabuluculuk", { ikon: IkonAd; ton: TintAilesi }> = {
+  dava: { ikon: "mahkeme", ton: "blue" },
+  icra: { ikon: "icra", ton: "orange" },
+  sorusturma: { ikon: "sorusturma", ton: "teal" },
+  arabuluculuk: { ikon: "arabuluculuk", ton: "purple" },
+};

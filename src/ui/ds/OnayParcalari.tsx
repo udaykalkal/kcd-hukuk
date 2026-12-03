@@ -20,10 +20,10 @@ export function OnayKonusu({ ikon, ton = "red", ad, alt }: { ikon: IkonAd; ton?:
   );
 }
 
-export function KapanirKalir({ kapanir, kalir }: { kapanir: ReactNode; kalir: ReactNode }) {
+export function KapanirKalir({ kapanir, kalir, kapanirBaslik = "Kapanır" }: { kapanir: ReactNode; kalir: ReactNode; /** The red box's word when "Kapanır" is not the right verb ("Kalkar", "İptal olur"). */ kapanirBaslik?: string }) {
   return (
     <div className="kapanir-kalir">
-      <div className="kapanir"><h4>Kapanır</h4><p>{kapanir}</p></div>
+      <div className="kapanir"><h4>{kapanirBaslik}</h4><p>{kapanir}</p></div>
       <div className="kalir"><h4>Kalır</h4><p>{kalir}</p></div>
     </div>
   );

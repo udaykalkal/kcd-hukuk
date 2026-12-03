@@ -142,6 +142,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           baslik="Müvekkili pasif yap"
           dugme="Pasif yap"
           tehlike
+          konu={{ ikon: KAYIT_IKONU.muvekkil, ton: "red", ad: m.ad ?? no }}
+          kapanirKalir={{ baslik: "Değişir", kapanir: "Müvekkil Pasif olur; listelerde Pasif işaretiyle görünür.", kalir: "Dosyaları, belgeleri ve mali kayıtları silinmez." }}
           mesgul={komut.calisiyor}
           onGonder={async (neden) => {
             const y = await komut.calistir("muvekkilPasifYap", { m: kayit, neden });
@@ -158,6 +160,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           dugme="Kaldır"
           tehlike
           kelime="SİL"
+          konu={{ ikon: KAYIT_IKONU.muvekkil, ton: "red", ad: m.ad ?? no }}
+          kapanirKalir={{ baslik: "Kalkar", kapanir: "Müvekkil listeden kalkar.", kalir: "Başka hiçbir müvekkil, dosya ve kayıt etkilenmez." }}
           uyari="Yalnız hiçbir dosyası ve kaydı olmayan bir müvekkil kaldırılabilir; çalışmadığınız birini Pasif yapın."
           mesgul={komut.calisiyor}
           onGonder={async (neden) => {

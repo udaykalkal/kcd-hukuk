@@ -294,7 +294,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
 
           {taksitlenen ? <TaksitPenceresi anlasma={taksitlenen} onKapat={() => setTaksitNo(null)} /> : null}
           {iptal ? (
-            <NedenFormu baslik={`Anlaşmayı iptal et · ${iptal}`} dugme="İptal et" tehlike mesgul={komut.calisiyor} onKapat={() => setIptal(null)} onGonder={async (neden) => alindi(await komut.calistir("anlasmaSil", { kayitNo: iptal, neden }))} />
+            <NedenFormu baslik={`Anlaşmayı iptal et · ${iptal}`} dugme="İptal et" tehlike konu={{ ikon: "coins", ton: "red", ad: `Anlaşma ${iptal}` }} kapanirKalir={{ baslik: "İptal olur", kapanir: "Anlaşma iptal edilir; ödeme planı geçersiz sayılır.", kalir: "Alınmış tahsilatlar ve masraflar silinmez." }} mesgul={komut.calisiyor} onKapat={() => setIptal(null)} onGonder={async (neden) => alindi(await komut.calistir("anlasmaSil", { kayitNo: iptal, neden }))} />
           ) : null}
 
           <section aria-label="Anlaşmalar" className="muv-bolum">
