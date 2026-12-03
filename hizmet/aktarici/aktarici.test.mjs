@@ -8,7 +8,7 @@ import { deflateRawSync } from "node:zlib";
 import { firestoreSahte } from "./firestoreSahte.mjs";
 import { ofisli, tohumla } from "./testOfis.mjs";
 import { aktariciKur, takvimSatirlari, silmeIstegiMi, uyumluAkis, modelListesi, ekipEpostalari, ekipListesi, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, kaynakUygun, oturumImzala, oturumOku } from "./aktarici.mjs";
-import { tabloDeposu } from "./tabloDeposu.mjs";
+import { beklenenOzeti, tabloDeposu } from "./tabloDeposu.mjs";
 import { veritabaniKapisi } from "./veritabani.mjs";
 
 const EKIP_BASLIK = ["KISA AD", "AD", "E-POSTA", "AKTİF"];
@@ -1155,7 +1155,10 @@ test("tablo deposu yolları: girişsiz 401, kitap yazma yolu yok, üye okur ve y
   await tohumla(f, "dosya-1", [[5, "liste", [["no", "AD"], ["D-0001", "Ali"]]]]);
   const okunan = await gonder("oku", "uye@example.test", oku);
   assert.deepEqual([okunan.status, (await okunan.json()).degerler], [200, [[["no", "AD"], ["D-0001", "Ali"]]]]);
-  const yazilan = await gonder("yaz", "uye@example.test", { ortam: "canli", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }] });
+  // R-21: B2 holds "Ali", so the save carries the fingerprint of what was read (the page's guard does the same); without it the relay refuses
+  const bos = await gonder("yaz", "uye@example.test", { ortam: "canli", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }] });
+  assert.equal(bos.status, 400);
+  const yazilan = await gonder("yaz", "uye@example.test", { ortam: "canli", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }], beklenen: { r: ["'liste'!B2"], h: beklenenOzeti([[["Ali"]]]) } });
   assert.equal(yazilan.status, 200);
   assert.deepEqual((await (await gonder("oku", "uye@example.test", { ...oku, araliklar: ["'liste'!B2"] })).json()).degerler, [[["Veli"]]]);
   // record numbers: only from the connection file this relay is set up for (here none is set)

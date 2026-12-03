@@ -62,11 +62,14 @@ test("beklenen özet tutuyorsa yazılır; tutmuyorsa 409 cakisma ve hiçbir şey
   assert.equal(kotu.status, 409);
   assert.deepEqual(await kotu.json(), { kod: "cakisma" });
   assert.deepEqual(await a.hucre("'AYARLAR'!B2"), [["yeni"]]);
-  // without a guard: written as before (the lock still serialises it)
-  assert.equal((await yaz(a, "duz")).status, 200);
+  // R-21: without a guard a filled cell is never written over; an empty cell still takes a plain write (the lock serialises it)
+  const duz = await yaz(a, "duz");
+  assert.equal(duz.status, 400);
+  assert.deepEqual(await a.hucre("'AYARLAR'!B2"), [["yeni"]]);
+  assert.equal((await a.gonder("yaz", { dosya: "bag", yazimlar: [{ aralik: "'AYARLAR'!C2", degerler: [["bos hucre"]] }] })).status, 200);
   // a broken guard is refused before anything is written
   assert.equal((await yaz(a, "bozuk", { r: "x" })).status, 400);
-  assert.deepEqual(await a.hucre("'AYARLAR'!B2"), [["duz"]]);
+  assert.deepEqual(await a.hucre("'AYARLAR'!B2"), [["yeni"]]);
   await a.kapat();
 });
 

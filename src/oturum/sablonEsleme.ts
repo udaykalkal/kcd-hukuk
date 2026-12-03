@@ -8,6 +8,8 @@ export const SABLON_ROLU = "uygulama şablonları";
 
 const kucuk = (s: unknown): string => String(s ?? "").trim().toLocaleLowerCase("tr");
 const buyuk = (s: unknown): string => String(s ?? "").trim().toLocaleUpperCase("tr");
+/** How many rows of the tab are read (and fingerprinted); a write beyond them is refused, never made unguarded. */
+const OKUMA_SATIRI = 200;
 const sutunHarfi = (i: number): string => String.fromCharCode(65 + i);
 
 /**
@@ -18,9 +20,12 @@ const sutunHarfi = (i: number): string => String.fromCharCode(65 + i);
  */
 export async function sablonEslemeYaz(sheets: SheetsPlug, dosya: string, buro: string, klasor: { id: string; ad: string } | null): Promise<Sonuc<void>> {
   const sekme = BAGLANTI_SEKME_AD.klasor;
-  const o = await sheets.oku(dosya, `${sekme}!A1:Z200`);
+  // R-21/R-42: the write carries the fingerprint of what was read here, so a row someone else changed meanwhile is never overwritten
+  const okunanAralik = `${sekme}!A1:Z${OKUMA_SATIRI}`;
+  const o = await sheets.oku(dosya, okunanAralik);
   if (!o.ok) return red("sablon_tablo_yok");
   const satirlar = o.deger;
+  const beklenen = { araliklar: [okunanAralik], deger: [satirlar] };
   const baslik = (satirlar[0] ?? []).map(buyuk);
   // the headings (and their old spellings) are the schema's: the column of a field is found by its name there
   const sutun = (alan: string): number => {
@@ -39,7 +44,7 @@ export async function sablonEslemeYaz(sheets: SheetsPlug, dosya: string, buro: s
     const yazimlar: { aralik: string; degerler: Deger[][] }[] = [{ aralik: `${sekme}!${sutunHarfi(id)}${n}`, degerler: [[klasor?.id ?? ""]] }];
     if (ad >= 0) yazimlar.push({ aralik: `${sekme}!${sutunHarfi(ad)}${n}`, degerler: [[klasor?.ad ?? ""]] });
     if (klasor && yazma >= 0 && String(satirlar[i]?.[yazma] ?? "").trim() === "") yazimlar.push({ aralik: `${sekme}!${sutunHarfi(yazma)}${n}`, degerler: [["VAR"]] });
-    return sheets.yazCok(dosya, yazimlar);
+    return sheets.yazCok(dosya, yazimlar, beklenen);
   }
   if (!klasor) return tamam(undefined);
   // the first empty row after the last used one
@@ -48,11 +53,12 @@ export async function sablonEslemeYaz(sheets: SheetsPlug, dosya: string, buro: s
     if (r.some((h) => String(h ?? "").trim() !== "")) son = n + 1;
   });
   const n = son + 1;
+  if (n > OKUMA_SATIRI) return red("sablon_tablo_yok");
   const satir: Deger[] = baslik.map(() => "");
   satir[rol] = SABLON_ROLU;
   satir[buroS] = buro;
   satir[id] = klasor.id;
   if (ad >= 0) satir[ad] = klasor.ad;
   if (yazma >= 0) satir[yazma] = "VAR";
-  return sheets.yaz(dosya, `${sekme}!A${n}:${sutunHarfi(baslik.length - 1)}${n}`, [satir]);
+  return sheets.yazCok(dosya, [{ aralik: `${sekme}!A${n}:${sutunHarfi(baslik.length - 1)}${n}`, degerler: [satir] }], beklenen);
 }

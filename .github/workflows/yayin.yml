@@ -18,6 +18,12 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # The one place that names how many copies of the service may run at once (R-25): the database's write ceiling is
+  # counted in each copy's own memory, so it holds only while this is 1. Raise it only after making the ceiling a
+  # transaction. hizmet/aktarici/platformKapi.test.mjs reads this line.
+  MAKS_ORNEK: "1"
+
 jobs:
   # The type and layer check on its own machine, so each test part below spends its two minutes on tests only.
   tip:
@@ -66,7 +72,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/arama"
           "$RUNNER_TEMP/arama/bin/pip" install --quiet --only-binary=:all: -r hizmet/ictihat/requirements.txt
-          cd hizmet/ictihat && "$RUNNER_TEMP/arama/bin/python" -B -m unittest -q test_ictihat test_guvenlik
+          cd hizmet/ictihat && "$RUNNER_TEMP/arama/bin/python" -B -m unittest -q test_ictihat test_guvenlik test_platform_ictihat
 
   # Build, size and address check, browser journeys, relay tests. No identity token here: whatever a package does while it
   # installs or runs, it cannot become the Google account that publishes.
@@ -123,7 +129,7 @@ jobs:
           # the version serving the office now, to go back to if the new one does not answer
           echo "onceki=$(gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --format='value(status.traffic[0].revisionName)')" >> "$GITHUB_OUTPUT"
           # no visitor reaches the new version yet: it gets its own address (tag `aday`) and is tried there first
-          gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet --max-instances 1 --no-traffic --tag aday \
+          gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet --max-instances "$MAKS_ORNEK" --no-traffic --tag aday \
             --update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app,KCD_DB_ORTAM=canli,KCD_DB_CANLI=1
           aday=$(gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --format=json | jq -r '.status.traffic[] | select(.tag=="aday") | .url')
           test -n "$aday"
@@ -134,6 +140,8 @@ jobs:
         run: |
           test "$(curl -s --retry 4 --retry-delay 5 --retry-all-errors -o /dev/null -w '%{http_code}' "$ADAY/")" = 200
           curl -s --retry 4 --retry-delay 5 --retry-all-errors "$ADAY/aktarici/durum" | grep -q '"aktarici":true'
+          # R-30: the new version reads the database (an answer that is a bare true/false; no sign-in)
+          curl -s --retry 4 --retry-delay 5 --retry-all-errors "$ADAY/aktarici/saglik" | grep -q '"db":true'
       - name: Yayına al
         id: al
         run: |

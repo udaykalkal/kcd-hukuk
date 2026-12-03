@@ -37,7 +37,7 @@ const ESCAPE: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;",
 // eslint-disable-next-line no-control-regex
 const GECERSIZ = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g;
 /** The longest text one cell holds in Excel. */
-const HUCRE_AZAMI = 32767;
+export const HUCRE_AZAMI = 32767;
 
 export const xmlKacis = (s: string): string => s.replace(GECERSIZ, "").replace(/[&<>"]/g, (c) => ESCAPE[c] ?? c);
 

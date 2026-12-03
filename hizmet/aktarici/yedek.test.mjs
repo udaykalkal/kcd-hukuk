@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { firestoreSahte } from "./firestoreSahte.mjs";
-import { tabloDeposu } from "./tabloDeposu.mjs";
+import { beklenenOzeti, tabloDeposu } from "./tabloDeposu.mjs";
 import { veritabaniKapisi } from "./veritabani.mjs";
 import { YEDEK_KLASORU, driveSahte } from "./driveSahte.mjs";
 import { zipAc, zipYaz } from "./zip.mjs";
@@ -39,7 +39,11 @@ async function kur({ izinli, sinir, parti, kitaplar = [[BAG, AYAR()], [VERI, BUY
 const GUN = 86_400_000;
 const al = (o, ek = {}) => o.hizmet.al("deneme", { kim: "ayse@example.test", ...ek });
 const oku = async (o, dosya, aralik, depo = o.depo) => (await depo.oku("deneme", dosya, aralik)).degerler[0];
-const yaz = async (o, dosya, aralik, degerler) => o.depo.yaz("deneme", dosya, "ayse@example.test", aralik, degerler);
+// like the page: the cells are read first and their fingerprint goes with the write (R-21)
+const yaz = async (o, dosya, aralik, degerler) => {
+  const oku = await o.depo.oku("deneme", dosya, aralik);
+  return o.depo.yaz("deneme", dosya, "ayse@example.test", aralik, degerler, oku.ok ? { r: [aralik], h: beklenenOzeti(oku.degerler) } : undefined);
+};
 const sonDosya = (o) => [...o.drive.dosyalar.values()].at(-1);
 
 // ---------- the file ----------

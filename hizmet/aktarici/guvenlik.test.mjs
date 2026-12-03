@@ -9,6 +9,7 @@ import { deflateRawSync } from "node:zlib";
 import { aktariciKur, oturumImzala, klasorKokleri, zipOku, udfMetni } from "./aktarici.mjs";
 import { ofisli, tohumla } from "./testOfis.mjs";
 import { firestoreSahte } from "./firestoreSahte.mjs";
+import { beklenenOzeti } from "./tabloDeposu.mjs";
 
 const SIR = "deneme-sirri";
 const cerez = (eposta) => ({ cookie: `kcd_o=${oturumImzala(SIR, eposta, Date.now() + 60_000)}` });
@@ -58,7 +59,14 @@ test("R-01: tablo deposunda (db/tablo/yaz, duzenle) bağlantı dosyasının dene
   };
   const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
   const h = (kim) => ({ ...cerez(kim), origin: ORIGIN, "content-type": "application/json" });
-  const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: h(kim), body: JSON.stringify(govde) });
+  const gonder0 = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: h(kim), body: JSON.stringify(govde) });
+  // like the page: a save carries the fingerprint of the cells it read (R-21); the walls under test are judged all the same
+  const gonder = async (yol, kim, govde) => {
+    if (yol !== "yaz" || govde.beklenen) return gonder0(yol, kim, govde);
+    const araliklar = govde.yazimlar.map((y) => y.aralik);
+    const oku = await (await gonder0("oku", "sahip@example.test", { ortam: govde.ortam, dosya: govde.dosya, araliklar })).json();
+    return gonder0(yol, kim, oku.degerler ? { ...govde, beklenen: { r: araliklar, h: beklenenOzeti(oku.degerler) } } : govde);
+  };
   await tohumla(f, "bag", [[5, "KLASÖRLER", KLASORLER], [6, "AYARLAR", [["AD"], ["a"]]]]);
   const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "canli", dosya: "bag", araliklar: ["'KLASÖRLER'!A1:E3"] })).json()).degerler[0];
   const once = JSON.stringify(await oku());
@@ -87,7 +95,11 @@ test("FOTO: ofiste üye kendi fotoğrafını kaydeder ve görür; başkasınınk
   const o = await ofisli(async () => new Response(JSON.stringify({ access_token: "g", expires_in: 3600 })), [[1, "EKİP", ekip]]);
   const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, o.getir);
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
-  const yaz = (kim, yazimlar) => gonder("yaz", kim, { ortam: "canli", dosya: "bag", yazimlar });
+  const yaz = async (kim, yazimlar) => {
+    const araliklar = yazimlar.map((y) => y.aralik);
+    const okunan = await (await gonder("oku", "sahip@example.test", { ortam: "canli", dosya: "bag", araliklar })).json();
+    return gonder("yaz", kim, { ortam: "canli", dosya: "bag", yazimlar, ...(okunan.degerler ? { beklenen: { r: araliklar, h: beklenenOzeti(okunan.degerler) } } : {}) }); // like the page: the fingerprint of what it read (R-21)
+  };
   const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "canli", dosya: "bag", araliklar: ["'EKİP'!A1:E3"] })).json()).degerler[0];
   // the page writes the cell as E2:F2
   assert.equal((await yaz("uye@example.test", [{ aralik: "'EKİP'!E2:F2", degerler: [[foto]] }])).status, 200);

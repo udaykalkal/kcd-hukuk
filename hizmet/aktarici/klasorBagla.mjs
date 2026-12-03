@@ -1,6 +1,7 @@
 // A yönetici links the program's own Drive folders again (backups, templates, UYAP incoming, work without a file) when
 // one was moved, trashed or removed. Only these four, only to a living folder inside the program's own folder, and only
 // the folder's id and name are written. Nothing in Drive is changed.
+import { beklenenOzeti } from "./tabloDeposu.mjs";
 
 export const BAGLANABILIR = ["yedekler", "uygulama şablonları", "UYAP gelen", "dosyasız çalışmalar"];
 
@@ -115,7 +116,11 @@ export function klasorBagla({ depo, iste, ortam, baglanti }) {
         const deger = JSON.stringify({ ...eski, dosyasiz: id });
         yazimlar.push(n >= 0 ? { aralik: `'AYARLAR'!B${satir}`, degerler: [[deger]] } : { aralik: `'AYARLAR'!A${satir}:B${satir}`, degerler: [["driveYerleri", deger]] });
       }
-      const y = await depo.yazCok(ortam, baglanti, String(kim ?? ""), yazimlar);
+      // R-21: the cells are read right before the write and their fingerprint goes with it, so a row somebody changed in between is never overwritten
+      const araliklar = yazimlar.map((x) => x.aralik);
+      const okunan = await depo.okuCok(ortam, baglanti, araliklar);
+      if (!okunan.ok) return don(okunan.kod);
+      const y = await depo.yazCok(ortam, baglanti, String(kim ?? ""), yazimlar, { r: araliklar, h: beklenenOzeti(okunan.degerler) });
       return y.ok ? { ok: true, ad } : don(y.kod);
     }),
   };

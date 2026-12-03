@@ -18,7 +18,11 @@ export interface TakvimPlug {
   al(takvim: string, id: string): Promise<Sonuc<TakvimOlay | null>>;
   /** The event whose description holds the marker line, `null` when there is none. */
   bul(takvim: string, isaret: string): Promise<Sonuc<TakvimOlay | null>>;
-  olustur(takvim: string, girdi: TakvimGirdi): Promise<Sonuc<string>>;
+  /**
+   * `kimlik` (R-27) is a fixed event id derived from the record's marker (`olayKimligi`): a second browser that makes the
+   * same event is answered "already exists" by Calendar and gets the first one's id back, so a hearing is never doubled.
+   */
+  olustur(takvim: string, girdi: TakvimGirdi, kimlik?: string): Promise<Sonuc<string>>;
   guncelle(takvim: string, id: string, girdi: TakvimGirdi): Promise<Sonuc<void>>;
   sil(takvim: string, id: string): Promise<Sonuc<void>>;
 }
@@ -45,6 +49,12 @@ interface Google {
   colorId?: string;
   recurringEventId?: string;
   recurrence?: string[];
+}
+
+/** The fixed Calendar event id of a marker line: 32 hex characters (Calendar accepts a-v and 0-9, five to 1024 of them). */
+export async function olayKimligi(isaret: string): Promise<string> {
+  const ozet = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(isaret)));
+  return [...ozet.slice(0, 16)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
 const yerel = (s: string | undefined): string => (s ?? "").replace(/(\.\d+)?(Z|[+-]\d\d:\d\d)$/, "");
@@ -100,7 +110,7 @@ export function takvimRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN):
     if (y.status === 404 || y.status === 410) return { ...red("kayit_yok"), status: y.status };
     const ileti = (g as { error?: { message?: string; status?: string } } | null)?.error;
     if (y.status === 429 || /rate.?limit|quota/i.test(`${ileti?.message ?? ""} ${ileti?.status ?? ""}`)) return red("kota");
-    return red("baglanti_yok");
+    return { ...red("baglanti_yok"), status: y.status };
   }
   const yol = (takvim: string) => `${taban}/${encodeURIComponent(takvim)}/events`;
   const sorgu = (p: Record<string, string>) => new URLSearchParams(p).toString();
@@ -136,8 +146,16 @@ export function takvimRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN):
       const s = await sayfalar(takvim, { q: isaret, maxResults: "20" });
       return s.ok ? tamam(s.deger.find((o) => o.aciklama.includes(isaret)) ?? null) : s;
     },
-    async olustur(takvim, girdi) {
-      const s = await cagir("post", `${yol(takvim)}?${sorgu({ sendUpdates: "none" })}`, govde(girdi));
+    async olustur(takvim, girdi, kimlik) {
+      const s = await cagir("post", `${yol(takvim)}?${sorgu({ sendUpdates: "none" })}`, kimlik ? { ...govde(girdi), id: kimlik } : govde(girdi));
+      if (!s.ok && kimlik && s.status === 409) {
+        // R-27: the event with this id exists already (another browser was first, or it was removed and is in Calendar's bin)
+        const var_ = await cagir("get", `${yol(takvim)}/${encodeURIComponent(kimlik)}`);
+        if (!var_.ok) return var_;
+        if ((var_.deger as Google | null)?.status !== "cancelled") return tamam(kimlik);
+        const geri = await cagir("patch", `${yol(takvim)}/${encodeURIComponent(kimlik)}?${sorgu({ sendUpdates: "none" })}`, { ...govde(girdi), status: "confirmed" });
+        return geri.ok ? tamam(kimlik) : geri;
+      }
       const id = (s.ok ? (s.deger as Google | null)?.id : undefined) ?? "";
       return s.ok ? (id ? tamam(id) : red("baglanti_yok")) : s;
     },

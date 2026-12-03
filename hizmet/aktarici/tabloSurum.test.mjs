@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { degerOku, veritabaniKapisi } from "./veritabani.mjs";
 import { firestoreSahte } from "./firestoreSahte.mjs";
 import { tabloDeposu } from "./tabloDeposu.mjs";
+import { yazCokG, yazG } from "./testYaz.mjs";
 
 const GUN = new Date("2026-12-01T10:00:00Z");
 const ORTAM = "deneme";
@@ -68,7 +69,7 @@ test("19-S-04: an ordinary one-cell edit writes exactly the documents release 2.
     const once = f.commitler().length;
     const isaretOnce = f.belgeler.get(`${f.kok}/ortam/${ORTAM}/tabloDurum/surum`).fields.parcaSurumu?.stringValue;
     const taze = kur({ f }).d;
-    assert.equal((await taze.yaz(ORTAM, "dosya-1", "a", "'s2'!A5", [["DEĞİŞTİ"]])).ok, true);
+    assert.equal((await yazG(taze, ORTAM, "dosya-1", "a", "'s2'!A5", [["DEĞİŞTİ"]])).ok, true);
     assert.equal(f.commitler().length - once, 1, "one commit, no removal commit");
     const w = f.commitler()[once].govde.writes;
     assert.equal(w.length, 4, `pointed=${pointed}`);
@@ -93,7 +94,7 @@ test("19-S-04: a write that does not fit one commit goes the versioned way (all 
       const duzelt = kirilan ? kirikCommit(kapi, kirilan) : () => {};
       const kapi2 = baslangic === "eski" ? kapi : kapi;
       void kapi2;
-      const yaz = (dep) => dep.yazCok(ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }]);
+      const yaz = (dep) => yazCokG(dep, ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }]);
       return { f, kapi, d, yeni, taze, duzelt, yaz };
     };
     const kuru = await dene(0);
@@ -106,14 +107,14 @@ test("19-S-04: a write that does not fit one commit goes the versioned way (all 
       const o = await dene(0);
       const hedef = kur({ f: o.f, parti: { yazma: 4 } });
       const duzelt = kirikCommit(hedef.kapi, k);
-      const s = await hedef.d.yazCok(ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }]);
+      const s = await yazCokG(hedef.d, ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }]);
       duzelt();
       assert.equal(s.ok, false, `${baslangic} step ${k}/${adim}`);
       // a cold reader, and a 2.17 reader copy: the OLD rows, whole
       assert.deepEqual(await icerik(o.yeni()), etiketli("A"), `${baslangic} step ${k}: old version whole`);
       assert.deepEqual(okuyucu217(o.f).get("dosya-1"), etiketli("A"), `${baslangic} step ${k}: 2.17 reader`);
       // the write simply runs again
-      assert.equal((await hedef.d.yazCok(ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }])).ok, true);
+      assert.equal((await yazCokG(hedef.d, ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }])).ok, true);
       const g = (await icerik(o.yeni())).find(([ad]) => ad === "s1")[1].split("|");
       assert.deepEqual([g[0], g[299], g[549]], ["BİR", "İKİ", "ÜÇ"]);
       assert.deepEqual(okuyucu217(o.f).get("dosya-1"), await icerik(o.yeni()));
@@ -129,7 +130,7 @@ test("19-S-04: the first versioned write of a tab that still has today's names m
   assert.ok(adlari(f).includes("dosya-1~1~0") && JSON.parse(degerOku({ mapValue: { fields: f.belgeler.get(`${f.kok}/ortam/${ORTAM}/tablo/dosya-1~1~0`).fields } }).satirlar)[0][0] === "A-1-0");
   assert.deepEqual(okuyucu216(f).get("dosya-1"), etiketli("A"));
   const once = f.commitler().length;
-  const r = await yeni().yazCok(ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }]);
+  const r = await yazCokG(yeni(), ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }]);
   assert.equal(r.ok, true);
   const son = f.commitler().at(-1).govde.writes;
   // the pointer's commit also carries the empty marks of today's names of THAT tab (and of no other)
@@ -193,7 +194,7 @@ test("19-S-04: two writers at once over a big write: one wins, the other is told
   assert.ok([etiketli("X"), etiketli("Y")].some((x) => JSON.stringify(x) === JSON.stringify(gorulen)), "one whole dataset");
   for (const id of [1, 2, 3]) assert.ok(surumler(f, `dosya-1~${id}`).length <= 3);
   // two ordinary edits at once (in place): both land or the loser is told to retry, never a mix
-  const [w1, w2] = await Promise.all([yeni().yaz(ORTAM, "dosya-1", "x", "'s1'!A1", [["BİR"]]), yeni().yaz(ORTAM, "dosya-1", "y", "'s1'!B1", [["İKİ"]])]);
+  const [w1, w2] = await Promise.all([yazG(yeni(), ORTAM, "dosya-1", "x", "'s1'!A1", [["BİR"]]), yazG(yeni(), ORTAM, "dosya-1", "y", "'s1'!B1", [["İKİ"]])]);
   assert.ok(w1.ok || w2.ok);
   const s1 = (await yeni().okuCok(ORTAM, "dosya-1", ["'s1'!A1:B1"])).degerler[0][0];
   if (w1.ok && w2.ok) assert.deepEqual(s1, ["BİR", "İKİ"]);
@@ -252,17 +253,17 @@ function okuyucu217(f, ortam = ORTAM) {
 test("19-S-04: a store written by this release is read correctly by release 2.17's reader (the fixture copy), after imports, ordinary writes, grown tabs and a restore", async () => {
   const { f, d } = kur();
   await d.dosyaYaz(ORTAM, "dosya-1", "a", kitap("A", 300));
-  await d.yaz(ORTAM, "dosya-1", "a", "'s1'!A2", [["BİR"]]);
+  await yazG(d, ORTAM, "dosya-1", "a", "'s1'!A2", [["BİR"]]);
   await d.duzenle(ORTAM, "dosya-1", "a", [{ appendDimension: { sheetId: 2, dimension: "ROWS", length: 100 } }]);
-  await d.yaz(ORTAM, "dosya-1", "a", "'s2'!A700", [["UZAK"]]); // a part the tab did not have
-  await d.yaz(ORTAM, "dosya-1", "a", "'s3'!A1", [["ÜÇ"]]);
+  await yazG(d, ORTAM, "dosya-1", "a", "'s2'!A700", [["UZAK"]]); // a part the tab did not have
+  await yazG(d, ORTAM, "dosya-1", "a", "'s3'!A1", [["ÜÇ"]]);
   const hedef = async () => (await d.anlik(ORTAM)).get("dosya-1").sekmeler.map((s) => [s.ad, s.hucre.map((r) => r[0]).join("|")]);
   assert.deepEqual(okuyucu217(f).get("dosya-1"), await hedef());
   assert.equal(okuyucu217(f).get("dosya-1").find(([ad]) => ad === "s2")[1].split("|")[699], "UZAK");
   await d.geriYaz(ORTAM, "a", new Map([["dosya-1", kitap("R", 260)]]));
   assert.deepEqual(okuyucu217(f).get("dosya-1"), etiketli("R", 260));
   // and after more writes and clean-ups
-  for (let i = 0; i < 4; i++) await d.yaz(ORTAM, "dosya-1", "a", "'s1'!A1", [[`k${i}`]]);
+  for (let i = 0; i < 4; i++) await yazG(d, ORTAM, "dosya-1", "a", "'s1'!A1", [[`k${i}`]]);
   assert.deepEqual(okuyucu217(f).get("dosya-1"), await hedef());
 });
 
@@ -318,7 +319,7 @@ test("ROLLBACK (proof): after a big write, 2.17/2.18 read AND write the tab corr
   await d.dosyaYaz(ORTAM, "dosya-1", "a", kitap("A"));
   eskiDeposuYap(f);
   // the big write: tab 1 becomes pointed
-  assert.equal((await yeni().yazCok(ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }])).ok, true);
+  assert.equal((await yazCokG(yeni(), ORTAM, "dosya-1", "x", [{ aralik: "'s1'!A1", degerler: [["BİR"]] }, { aralik: "'s1'!A300", degerler: [["İKİ"]] }, { aralik: "'s1'!A550", degerler: [["ÜÇ"]] }])).ok, true);
   const v = isaret(f)["dosya-1~1"];
   assert.ok(v >= 1);
   // 2.17 reads it, and 2.17 WRITES it (in the pointed version's names)
@@ -330,7 +331,7 @@ test("ROLLBACK (proof): after a big write, 2.17/2.18 read AND write the tab corr
   assert.equal(okuyucu217(f).get("dosya-1").find(([ad]) => ad === "s1")[1].split("|")[3], "2.17-YAZDI", "2.17 sees its own write after a reload");
   // this release sees it too, and writes on top of it
   assert.equal((await (await yeni()).okuCok(ORTAM, "dosya-1", ["'s1'!A4"])).degerler[0][0][0], "2.17-YAZDI");
-  assert.equal((await yeni().yaz(ORTAM, "dosya-1", "a", "'s1'!A5", [["2.19-YAZDI"]])).ok, true);
+  assert.equal((await yazG(yeni(), ORTAM, "dosya-1", "a", "'s1'!A5", [["2.19-YAZDI"]])).ok, true);
   const son = okuyucu217(f).get("dosya-1").find(([ad]) => ad === "s1")[1].split("|");
   assert.deepEqual([son[3], son[4], son[0]], ["2.17-YAZDI", "2.19-YAZDI", "BİR"]);
   // release 2.16 and earlier must not be used: on this store its reader REFUSES for the pointed tab (it does not serve old rows)
@@ -344,7 +345,7 @@ test("19-S-04 (after integration): tabs with REAL ten-digit sheet ids: import, o
   const { f, d, yeni } = kur({ parti: { yazma: 4 } });
   assert.equal((await d.dosyaYaz(ORTAM, "dosya-1", "a", buyuk("A"))).ok, true);
   assert.equal(isaret(f)["dosya-1~1494518873"], 1);
-  assert.equal((await yeni().yaz(ORTAM, "dosya-1", "a", "'s1494518873'!A2", [["DEĞİŞTİ"]])).ok, true);
+  assert.equal((await yazG(yeni(), ORTAM, "dosya-1", "a", "'s1494518873'!A2", [["DEĞİŞTİ"]])).ok, true);
   assert.equal((await d.dosyaYaz(ORTAM, "dosya-1", "a", buyuk("B"))).ok, true);
   assert.equal((await d.geriYaz(ORTAM, "a", new Map([["dosya-1", buyuk("R")]]))).ok, true);
   assert.equal((await d.dosyaYaz(ORTAM, "dosya-1", "a", buyuk("C"))).ok, true);

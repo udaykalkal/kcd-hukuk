@@ -40,11 +40,7 @@ again and goes back to the previous version by itself if that check fails; then 
 `gh workflow run yayin.yml --ref main`, watches the run to its end, reports it, and switches the workflow off again. One
 yes covers one publish.
 
-By hand, from a checkout of `main`, with `gcloud` signed in:
-
-```bash
-npm run yayinla        # npm run tam, the service tests, gcloud run deploy, traffic to the newest version
-```
+There is no publish script on the machine (it was removed in 2.22, R-30: it went live at once, with no try-out at the candidate's own address). The workflow is the only way: it builds the new version without traffic at its own address (tag `aday`), checks `/aktarici/durum` and `/aktarici/saglik` (the database is readable: it answers `{"db":true}`, no sign-in, nothing else) there, and only then moves traffic.
 
 **After publishing** (the publisher, in this order):
 

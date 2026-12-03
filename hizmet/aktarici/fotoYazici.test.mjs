@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { aktariciKur, oturumImzala } from "./aktarici.mjs";
 import { firestoreSahte } from "./firestoreSahte.mjs";
 import { ofisli } from "./testOfis.mjs";
-import { tabloDeposu } from "./tabloDeposu.mjs";
+import { beklenenOzeti, tabloDeposu } from "./tabloDeposu.mjs";
 import { veritabaniKapisi } from "./veritabani.mjs";
 import { YEDEK_KLASORU, driveSahte } from "./driveSahte.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
@@ -37,7 +37,15 @@ async function kur({ ekip, sarmal = (g) => g } = {}) {
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   acik.push(sunucu);
   const taban = `http://127.0.0.1:${sunucu.address().port}/aktarici`;
-  const gonder = (kim, yol, govde, yontem = "POST") => fetch(`${taban}${yol}`, { method: yontem, headers: cerez(kim), ...(yontem === "GET" ? {} : { body: JSON.stringify(govde ?? {}) }) });
+  // like the page: a save over a filled cell carries the fingerprint of the cells it read (R-21)
+  const parmakli = async (govde) => {
+    if (!govde?.yazimlar || govde.beklenen) return govde;
+    const araliklar = govde.yazimlar.map((y) => y.aralik);
+    const oku = await fetch(`${taban}/db/tablo/oku`, { method: "POST", headers: cerez("ayse@example.test"), body: JSON.stringify({ ortam: govde.ortam, dosya: govde.dosya, araliklar }) });
+    const g = await oku.json();
+    return oku.status === 200 ? { ...govde, beklenen: { r: araliklar, h: beklenenOzeti(g.degerler) } } : govde;
+  };
+  const gonder = async (kim, yol, govde, yontem = "POST") => fetch(`${taban}${yol}`, { method: yontem, headers: cerez(kim), ...(yontem === "GET" ? {} : { body: JSON.stringify(yol === "/db/tablo/yaz" ? await parmakli(govde) : (govde ?? {})) }) });
   const hucre = async (aralik) => (await (await gonder("ayse@example.test", "/db/tablo/oku", { ortam: "canli", dosya: "bag", araliklar: [aralik] })).json()).degerler[0][0]?.[0];
   const kayitlar = () => o.f.koleksiyon("canli", "ekipFoto");
   return { o, taban, gonder, hucre, kayitlar };
@@ -151,7 +159,7 @@ test("19-S-05: a row someone changed in the meantime is skipped, never overwritt
   assert.equal((await depo.dosyaYaz("canli", "bag", "t", k)).ok, true);
   // the one who is moving reads the cell, then somebody saves another picture before the row is changed
   const asil = depo.yazCok;
-  const sarilmis = { ...depo, yazCok: async (...a) => { await asil("canli", "bag", "baska", [{ aralik: "'EKİP'!E2", degerler: [[""]] }]); return asil(...a); } };
+  const sarilmis = { ...depo, yazCok: async (...a) => { await asil("canli", "bag", "baska", [{ aralik: "'EKİP'!E2", degerler: [[""]] }], { r: ["'EKİP'!E2"], h: beklenenOzeti((await depo.oku("canli", "bag", "'EKİP'!E2")).degerler) }); return asil(...a); } };
   const { fotolariTasi } = fotoKur({ tabloDepo: sarilmis, yanit: () => {} });
   const s = await fotolariTasi({ ortam: "canli", baglanti: "bag", kim: "sahip@example.test", tasi: true });
   assert.deepEqual([s.tasinan, s.atlanan], [0, 1]);

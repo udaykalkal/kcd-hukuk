@@ -47,7 +47,7 @@ const DOSYA_KIMLIK = /^[A-Za-z0-9_-]{1,100}$/;
 const ARALIK_AZAMI = 200;
 
 /** The request kinds the program sends (src/veri/duzenIstek.ts, izgara.ts). Anything else is refused as unknown. */
-export const ISTEK_TURLERI = ["appendDimension", "addSheet", "updateCells", "repeatCell", "setDataValidation", "addProtectedRange", "updateSheetProperties", "createDeveloperMetadata", "updateDeveloperMetadata"];
+export const ISTEK_TURLERI = ["appendDimension", "addSheet", "repeatCell", "setDataValidation", "addProtectedRange", "updateSheetProperties", "createDeveloperMetadata", "updateDeveloperMetadata"];
 
 /** The same small hash as the page's `src/google/beklenen.ts` (cyrb53): of the cells the page's guard read. */
 export function beklenenOzeti(araliklar) {
@@ -118,6 +118,26 @@ export function kes(satirlar) {
 }
 
 const bosYapi = () => ({ donuk: 0, korumalar: [], dogrulama: {}, bicim: {}, meta: {} });
+
+
+/** Is every cell a write touches inside the ranges its fingerprint was made over? (`null` end = open to the grid's end.) */
+function yazimKapsandiMi(okunanAraliklar, aralik, degerler) {
+  const a = aralikOku(aralik);
+  if (!a || a.sekme === null || !Array.isArray(degerler)) return false;
+  const okunan = okunanAraliklar.map(aralikOku);
+  if (okunan.some((o) => !o || o.sekme === null)) return false;
+  for (let i = 0; i < degerler.length; i++) {
+    const satir = degerler[i];
+    if (!Array.isArray(satir)) return false;
+    for (let j = 0; j < satir.length; j++) {
+      if (satir[j] === null) continue; // the service skips null: nothing is written there
+      const r = a.satir1 + i;
+      const c = a.sutun1 + j;
+      if (!okunan.some((o) => o.sekme === a.sekme && r >= o.satir1 && (o.satir2 === null || r <= o.satir2) && c >= o.sutun1 && (o.sutun2 === null || c <= o.sutun2))) return false;
+    }
+  }
+  return true;
+}
 
 // ---------- the store ----------
 
@@ -465,6 +485,11 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     return { a, s };
   }
 
+  /** Does a write with these values land on a cell that is not empty? */
+  function doluHucreVar({ a, s }, degerler) {
+    return degerler.some((satir, i) => satir.some((v, j) => v !== null && String(s.hucre[a.satir1 + i - 1]?.[a.sutun1 + j - 1] ?? "") !== ""));
+  }
+
   function yazUygula(d, { a, s }, degerler) {
     d.sekmeIdleri.add(s.sekmeId);
     degerler.forEach((satir, i) =>
@@ -499,29 +524,6 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
         const kimlik = Number.isInteger(o.sheetId) ? o.sheetId : yeniKimlik();
         if (!o.title || typeof o.title !== "string" || sekmeBul(d, o.title) || sek(kimlik)) throw red();
         d.sekmeler.push({ sekmeId: kimlik, ad: o.title, sira: Math.max(-1, ...d.sekmeler.map((x) => x.sira)) + 1, satir: 1000, sutun: 26, hucre: [], yapi: { ...bosYapi(), donuk: o.gridProperties?.frozenRowCount ?? 0 }, klon: new Set(), kirli: new Set() });
-        return;
-      }
-      case "updateCells": {
-        const bas = g.start;
-        const hedef = sek(bas?.sheetId);
-        if (!bas || !hedef) throw red();
-        const satirlar = Array.isArray(g.rows) ? g.rows : [];
-        for (let r = 0; r < satirlar.length; r++) {
-          const hucreler = satirlar[r]?.values ?? [];
-          for (let c = 0; c < hucreler.length; c++) {
-            const v = hucreler[c]?.userEnteredValue;
-            const deger = v?.stringValue ?? v?.numberValue ?? v?.formulaValue;
-            if (deger === undefined) continue;
-            const satir = (bas.rowIndex ?? 0) + r;
-            const sutun = (bas.columnIndex ?? 0) + c;
-            if (satir >= hedef.satir || sutun >= hedef.sutun) throw red();
-            const sat = satirAl(hedef, satir);
-            while (sat.length <= sutun) sat.push("");
-            sat[sutun] = deger;
-            d.hucreSayisi++;
-          }
-        }
-        d.sekmeIdleri.add(hedef.sekmeId);
         return;
       }
       // Formatting, dropdowns and protections have no meaning in a database tab; they are kept as the last thing asked so
@@ -779,10 +781,14 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     return sar(async () => {
       await denetle(ortam, dosya);
       if (yazimlar.some((y) => !y || typeof y.aralik !== "string") || !beklenenUygun(beklenen)) throw at("istek_bozuk");
+      // the fingerprint covers what is written: a hash of one cell never licenses a write of another (R-42)
+      if (beklenen && !yazimlar.every((y) => yazimKapsandiMi(beklenen.r, y.aralik, y.degerler))) throw at("istek_bozuk");
       return degistir(ortam, dosya, kim, islem, { aralik: yazimlar.map((y) => y.aralik).join(" | ").slice(0, 500) }, (t) => {
         if (beklenen && beklenenOzeti(beklenen.r.map((r) => aralikOkut(t, r))) !== beklenen.h) throw at("cakisma");
         // every range is checked before the first cell changes: all or nothing
         const hazir = yazimlar.map((y) => [yazDenetle(t, y.aralik, y.degerler), y.degerler]);
+        // without a fingerprint a cell that already holds something is never overwritten (R-21)
+        if (!beklenen && hazir.some(([h, v]) => doluHucreVar(h, v))) throw at("istek_bozuk");
         for (const [h, v] of hazir) yazUygula(t, h, v);
       });
     });
@@ -1204,7 +1210,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
   return {
     oku: (ortam, dosya, aralik) => okuCok(ortam, dosya, [aralik]),
     okuCok,
-    yaz: (ortam, dosya, kim, aralik, degerler) => yazDeger(ortam, dosya, kim, [{ aralik, degerler }], "yaz"),
+    yaz: (ortam, dosya, kim, aralik, degerler, beklenen) => yazDeger(ortam, dosya, kim, [{ aralik, degerler }], "yaz", beklenen),
     yazCok: (ortam, dosya, kim, yazimlar, beklenen) => yazDeger(ortam, dosya, kim, yazimlar, "yazCok", beklenen),
     numaraAl,
     bilgi,

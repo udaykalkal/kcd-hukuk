@@ -11,7 +11,7 @@ import type { KayitDeposu } from "../alan/kayit/tipler";
 import { istenenSure } from "../alan/sure/etkinlik";
 import type { SureDeposu } from "../alan/sure/depo";
 import { buroAdi, isaretSatiri, takvimSec, yazilabilirTakvimler, type Istenen, type IstenenSonuc, type TakvimTuru } from "../alan/takvimOrtak";
-import type { TakvimGirdi, TakvimOlay, TakvimPlug } from "../google/takvim";
+import { olayKimligi, type TakvimGirdi, type TakvimOlay, type TakvimPlug } from "../google/takvim";
 import { denemeMi } from "../alan/deneme/kural";
 import { TUR } from "../sema/tur";
 import type { Magaza } from "./baglan";
@@ -299,7 +299,7 @@ export function takipKur(b: TakipBaglami) {
     }
     if (!var_) {
       if (istenen.yalnizVarsa) return "dokunulmadi";
-      const s = await plug.olustur(istenen.takvim, girdi(istenen));
+      const s = await plug.olustur(istenen.takvim, girdi(istenen), await olayKimligi(istenen.isaret));
       if (!s.ok) return s.kod;
       await b.kimlikYaz(h.tur, kayitNo, s.deger);
       return "olusturuldu";

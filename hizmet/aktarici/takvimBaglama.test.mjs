@@ -47,8 +47,9 @@ async function ofis({ takvimler = TAKVIMLER() } = {}) {
   const o = await ofisli(google, [[1, "TAKVİMLER", takvimler], [2, "AYARLAR", [["ANAHTAR", "DEĞER"], ["a", "b"]]], [3, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["UY", UYE, "E"]]]]);
   const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [YONETICI] }, { yenileme: "r" }, o.getir);
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
-  const yaz = (kim, yazimlar) => gonder("yaz", kim, { ortam: "canli", dosya: "bag", yazimlar });
   const oku = async () => (await (await gonder("oku", YONETICI, { ortam: "canli", dosya: "bag", araliklar: ["'TAKVİMLER'!A1:Z50", "'AYARLAR'!A1:B5"] })).json()).degerler;
+  // like the page: the table is read first and its fingerprint goes with the write (R-21: no write over a filled cell without one)
+  const yaz = async (kim, yazimlar) => gonder("yaz", kim, { ortam: "canli", dosya: "bag", yazimlar, beklenen: { r: ["'TAKVİMLER'!A1:Z50"], h: beklenenOzeti([(await oku())[0]]) } });
   const takvimIste = (id, yontem = "GET") => fetch(`${a.taban}/aktarici/takvim/v3/calendars/${encodeURIComponent(id)}/events`, { method: yontem, headers: { ...cerez(UYE), origin: ORIGIN, "content-type": "application/json" }, ...(yontem === "POST" ? { body: JSON.stringify({ summary: "x" }) } : {}) });
   return { a, gonder, yaz, oku, takvimIste, giden };
 }
@@ -172,7 +173,6 @@ test("ayar dosyasının düzen güncellemesi sürer: yönetici EKİP'e sütun ve
   const meta = (location) => ({ createDeveloperMetadata: { developerMetadata: { metadataKey: "kcd-duzen", metadataValue: "{}", location, visibility: "DOCUMENT" } } });
   const sutunEkle = [
     { appendDimension: { sheetId: 3, dimension: "COLUMNS", length: 1 } },
-    yaz(3, "FOTOĞRAF"),
     { repeatCell: { range: { sheetId: 3, startRowIndex: 1, startColumnIndex: 3, endColumnIndex: 4 }, cell: { userEnteredFormat: { numberFormat: { type: "TEXT" } } }, fields: "userEnteredFormat.numberFormat" } },
     { updateSheetProperties: { properties: { sheetId: 3, gridProperties: { frozenRowCount: 1 } }, fields: "gridProperties.frozenRowCount" } },
     meta({ spreadsheet: true }),
@@ -183,14 +183,14 @@ test("ayar dosyasının düzen güncellemesi sürer: yönetici EKİP'e sütun ve
   assert.equal((await o.gonder("duzenle", YONETICI, { ortam: "canli", dosya: "bag", istekler: sutunEkle })).status, 200);
   // a request that also touches TAKVİMLER is refused whole
   for (const kotu of [yaz(1, "x"), meta({ sheetId: 1 }), { addProtectedRange: { protectedRange: { range: { sheetId: 1 } } } }, { setDataValidation: { range: { sheetId: 1 } } }]) {
-    const y = await o.gonder("duzenle", YONETICI, { ortam: "canli", dosya: "bag", istekler: [yaz(3, "y"), kotu] });
+    const y = await o.gonder("duzenle", YONETICI, { ortam: "canli", dosya: "bag", istekler: [{ appendDimension: { sheetId: 3, dimension: "COLUMNS", length: 1 } }, kotu] });
     assert.equal(y.status, 403, JSON.stringify(kotu));
   }
 });
 
 test("ayar dosyasına yalnız eksik EKİP ya da AYARLAR sekmesi eklenebilir", () => {
   const sekmeler = [{ sekmeId: 1, ad: "TAKVİMLER" }, { sekmeId: 3, ad: "EKİP" }];
-  const ekle = (sheetId, title) => [{ addSheet: { properties: { sheetId, title, gridProperties: { frozenRowCount: 1 } } } }, { updateCells: { start: { sheetId, rowIndex: 0, columnIndex: 0 }, rows: [], fields: "userEnteredValue" } }, { createDeveloperMetadata: { developerMetadata: { metadataKey: "kcd-sekme", location: { sheetId } } } }];
+  const ekle = (sheetId, title) => [{ addSheet: { properties: { sheetId, title, gridProperties: { frozenRowCount: 1 } } } }, { createDeveloperMetadata: { developerMetadata: { metadataKey: "kcd-sekme", location: { sheetId } } } }];
   const sor = (istekler, yonetici = true) => baglantiDuzenlemesiDenetle({ istekler, yonetici, sekmeler }).ok;
   assert.equal(sor(ekle(9, "AYARLAR")), true);
   assert.equal(sor(ekle(9, "AYARLAR"), false), false);

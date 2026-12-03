@@ -54,7 +54,27 @@ function ibanVarMi(aday) {
   return false;
 }
 
-/** "iban", "tckn", "telefon" or "vkn" when one is still readable in the text, else null. */
+// R-22: an e-mail address and a payment card number, read as the page's mask reads them (src/gizlilik/maske.ts EPOSTA, KART)
+const EPOSTA = /(?<![\p{L}\p{M}\p{N}._%+-])[\p{L}\p{M}\p{N}._%+-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.\p{L}{2,}/u;
+const KART = /(?<![\d])\d(?:[ -]?\d){12,18}(?![\d])/g;
+const TELEFON_VE_GRUP = /^0[\s-]?[2-5]\d{2}[\s-]\d{3}[\s-]\d{2}[\s-]\d{2}[\s-]\d{5}$/;
+
+function luhnGecerli(s) {
+  let toplam = 0;
+  let cift = false;
+  for (let i = s.length - 1; i >= 0; i--) {
+    let n = Number(s[i]);
+    if (cift) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    toplam += n;
+    cift = !cift;
+  }
+  return toplam % 10 === 0;
+}
+
+/** "iban", "tckn", "telefon", "vkn", "eposta" or "kart" when one is still readable in the text, else null. */
 export function acikNumara(metin) {
   const t = String(metin);
   if (IBAN_TR.test(t)) return "iban";
@@ -62,5 +82,7 @@ export function acikNumara(metin) {
   for (const m of t.matchAll(TCKN)) if (tcknGecerli(m[0].replace(/\D/g, ""))) return "tckn";
   if (TELEFON.test(t) || TELEFON_YABANCI.test(t)) return "telefon";
   for (const m of t.matchAll(VKN)) if (vknGecerli(m[0])) return "vkn";
+  if (EPOSTA.test(t)) return "eposta";
+  for (const m of t.matchAll(KART)) if (!TELEFON_VE_GRUP.test(m[0]) && luhnGecerli(m[0].replace(/\D/g, ""))) return "kart";
   return null;
 }

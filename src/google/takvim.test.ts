@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Getir, GetirYanit } from "./oauth";
-import { takvimRest, type TakvimGirdi, type TakvimPlug } from "./takvim";
+import { olayKimligi, takvimRest, type TakvimGirdi, type TakvimPlug } from "./takvim";
 import { takvimSahte } from "./takvim.sahte";
 
 const TAKVIM = "kcd-durusma";
@@ -69,7 +69,8 @@ function sahteSunucu() {
     const parca = u.pathname.split("/");
     const id = parca[6] ? decodeURIComponent(parca[6]) : "";
     if (init.method.toLowerCase() === "post") {
-      const yeni = `ev_${++sayac}`;
+      const yeni = typeof govde?.id === "string" ? govde.id : `ev_${++sayac}`;
+      if (olaylar.has(yeni)) return yanit(409, { error: { message: "The requested identifier already exists." } });
       olaylar.set(yeni, { ...govde, id: yeni });
       return yanit(200, { id: yeni });
     }
@@ -111,6 +112,27 @@ describe("Calendar REST adapter", () => {
     await p.sil(TAKVIM, id.ok ? id.deger : "");
     for (const i of s.istekler) expect(i.adres).toContain("sendUpdates=none");
     expect(s.istekler[0]?.govde).toMatchObject({ start: { dateTime: "2026-12-03T10:30:00", timeZone: "Europe/Istanbul" }, attendees: [{ email: "ay@kcd.test" }] });
+  });
+  it("R-27: an event made with a fixed id is made once; the second maker is answered with the first one's id", async () => {
+    const s = sahteSunucu();
+    const p = takvimRest(async () => ({ ok: true, deger: "jeton" }), s.getir);
+    const kimlik = await olayKimligi("KCD-ID: E-0501-k2/m-durusma");
+    expect(kimlik).toMatch(/^[0-9a-f]{32}$/);
+    expect(await olayKimligi("KCD-ID: E-0501-k2/m-durusma")).toBe(kimlik);
+    const a = await p.olustur(TAKVIM, GIRDI, kimlik);
+    const b = await p.olustur(TAKVIM, GIRDI, kimlik);
+    expect(a).toMatchObject({ ok: true, deger: kimlik });
+    expect(b).toMatchObject({ ok: true, deger: kimlik });
+    expect(s.olaylar.size).toBe(1);
+  });
+  it("R-27: an event removed earlier (in Calendar's bin) comes back under its fixed id instead of failing", async () => {
+    const s = sahteSunucu();
+    const p = takvimRest(async () => ({ ok: true, deger: "jeton" }), s.getir);
+    const kimlik = await olayKimligi("KCD-ID: E-0501-k2/m-durusma");
+    s.olaylar.set(kimlik, { ...GIRDI, id: kimlik, status: "cancelled" });
+    const b = await p.olustur(TAKVIM, GIRDI, kimlik);
+    expect(b).toMatchObject({ ok: true, deger: kimlik });
+    expect(s.olaylar.get(kimlik)).toMatchObject({ status: "confirmed" });
   });
   it("every request names its method in capitals: a browser sends a lower-case patch as it is, and the server refuses it", async () => {
     const s = sahteSunucu();

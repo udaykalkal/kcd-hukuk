@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Satir } from "../../../alan/dosya/sahteDepo";
 import { kur } from "../../../oturum/sahteKur";
 import { sahteOturum } from "../../../oturum/sahteOturum";
@@ -332,6 +332,26 @@ describe("Ayarlar: Görünüm", () => {
     expect(within(grup).getByRole("button", { name: "Lagün" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(grup).getByRole("button", { name: "Zümrüt" }));
     expect(secilen.at(-1)?.palet).toBe("zumrut");
+  });
+});
+
+describe("R-46: Çıkış says so when the sign-out could not be saved for good", () => {
+  async function acCikisli() {
+    const k = await kur({}, undefined, { yonetici: true });
+    let once: unknown = null;
+    let sarili: unknown = null;
+    const o = { ...k.o, al: () => { const d = k.o.al(); if (d !== once) { once = d; sarili = { ...d, cikisAdresi: "/aktarici/oturum/cikis" }; } return sarili as ReturnType<typeof k.o.al>; } };
+    render(<OturumSaglayici oturum={o}><Ayarlar tercih={VARSAYILAN} onTercih={() => undefined} /></OturumSaglayici>);
+  }
+  it("shows the plain sentence, not success, when the relay answers `kalici: false`", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ iptal: true, kalici: false }), { headers: { "content-type": "application/json" } }));
+    try {
+      await acCikisli();
+      fireEvent.click(screen.getByRole("button", { name: "Çıkış" }));
+      expect(await screen.findByText("Oturumlar bu cihazda kapatıldı ama kalıcı olarak kaydedilemedi; birazdan tekrar deneyin.")).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
