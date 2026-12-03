@@ -2134,11 +2134,16 @@ async function main() {
   }
   const { s, adres } = await sunucu();
   let hata = 0;
+  let bakilanYolculuk = 0;
   // both browsers at once, a few journeys at a time in each (every journey has its own context, so they do not meet)
   const es = Math.max(1, Number(process.env.YOLCULUK_ES) || Math.min(3, Math.floor(availableParallelism() / 3)));
   await Promise.all(TARAYICILAR.map(async ([ad, motor]) => {
     const tarayici = await motor.launch();
-    const sira = YOLCULUKLAR.filter((y) => !process.env.YOLCULUK_AD || y.ad.includes(process.env.YOLCULUK_AD));
+    // the publish check splits the journeys over two jobs per browser (YOLCULUK_PARCA=1/2, 2/2: every second journey) so each job
+    // stays inside its 480 s limit; locally all run
+    const [parca, parcaSayisi] = (process.env.YOLCULUK_PARCA ?? "1/1").split("/").map(Number);
+    const sira = YOLCULUKLAR.filter((y, i) => (!process.env.YOLCULUK_AD || y.ad.includes(process.env.YOLCULUK_AD)) && i % parcaSayisi === parca - 1);
+    bakilanYolculuk += sira.length;
     await Promise.all(Array.from({ length: es }, async () => {
       for (let y = sira.shift(); y; y = sira.shift()) {
         const basla = Date.now();
@@ -2155,7 +2160,7 @@ async function main() {
     await tarayici.close();
   }));
   s.close();
-  console.log(hata ? `YOLCULUK: ${hata} başarısız` : `YOLCULUK: ${YOLCULUKLAR.length * TARAYICILAR.length} yolculuk geçti`);
+  console.log(hata ? `YOLCULUK: ${hata} başarısız` : `YOLCULUK: ${bakilanYolculuk} yolculuk geçti`);
   process.exit(hata ? 1 : 0);
 }
 
