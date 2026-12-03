@@ -77,7 +77,7 @@ describe("2.22.1: conversation controls of the Asistan page", () => {
     await screen.findByText("Hızlı cevap");
     fireEvent.click(screen.getByRole("button", { name: "‹ Asistan" }));
     const son = await screen.findByRole("region", { name: "Son konuşmalar" });
-    const satirlar = within(son).getAllByRole("button");
+    const satirlar = within(within(son).getByRole("list")).getAllByRole("button"); // the rows (2.22.3: "Tümünü sil" sits in the heading)
     expect(satirlar[0]?.textContent).toContain("Uzun soru");
     expect(satirlar[0]?.textContent).toContain("Sürüyor");
     await act(async () => { bitir?.(); });

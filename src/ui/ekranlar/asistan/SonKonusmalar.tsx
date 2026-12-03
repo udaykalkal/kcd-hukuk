@@ -84,7 +84,7 @@ function AdPenceresi({ s, onKapat }: { s: SohbetOzeti; onKapat: () => void }) {
  * "Son konuşmalar" under the box of the Asistan page (2.22.2): one white card with hairline rows, like Bugün. A row is a tinted tile of
  * its kind (a web search pink, a file blue, a free question purple), the title, a grey line (the file and its esas, or "Dosyasız"; "web'de
  * arandı"), the time at the right and a ⋯ menu: Aç, Yeniden adlandır, Sil. Deleting asks first and removes the conversation from this
- * device only (chat history in the browser; no Drive file is touched). "Tümünü sil" is the last line. "Tümü" shows only above ten.
+ * device only (chat history in the browser; no Drive file is touched). "Tümünü sil" sits at the right of the heading (2.22.3). "Tümü" shows only above ten.
  * Nothing is drawn on a shared computer (nothing is kept there) or when there is nothing to list.
  */
 export function SonKonusmalar({ simdi }: { simdi: Date }) {
@@ -106,11 +106,13 @@ export function SonKonusmalar({ simdi }: { simdi: Date }) {
     <section className="as-son" aria-label="Son konuşmalar">
       <div className="as-son-ust">
         <h2 className="as-son-bas">Son konuşmalar</h2>
-        {hepsi.length > SAYFADA ? <button type="button" className="btn link as-son-tumu" onClick={() => setTum(true)}>Tümü</button> : null}
+        <span className="as-son-eylem">
+          {hepsi.length > SAYFADA ? <button type="button" className="btn link as-son-tumu" onClick={() => setTum(true)}>Tümü</button> : null}
+          <button type="button" className="btn link as-son-hepsi" onClick={() => setIs({ tur: "hepsi" })}>Tümünü sil</button>
+        </span>
       </div>
       <div className="card as-son-kart">
         <ul className="as-son-liste">{hepsi.slice(0, SAYFADA).map((s) => <Satir key={s.anahtar} s={s} simdi={simdi} ac={ac} islem={setIs} />)}</ul>
-        <button type="button" className="btn link as-son-hepsi" onClick={() => setIs({ tur: "hepsi" })}>Tümünü sil</button>
       </div>
       {tum ? (
         <Pencere baslik="Son konuşmalar" boyut="M" onKapat={() => setTum(false)}>

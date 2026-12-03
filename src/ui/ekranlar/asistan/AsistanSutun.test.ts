@@ -8,7 +8,7 @@ describe("19-AS-03: the Asistan page is one column", () => {
   it("is at most 680 px wide and centred in a conversation; the first screen (2.22.2) starts at the top, left-aligned like Bugün", () => {
     expect(css).toMatch(/\.as-main\.as-main \{ max-width: 680px; \}/);
     expect(css).toMatch(/\.as-msgs:has\(> \.as-start\) \{[^}]*justify-content: flex-start/);
-    expect(css).toMatch(/\.as3-hello\.as-start\.as-start \{[^}]*max-width: 720px/);
+    expect(css).toMatch(/\.as3-hello\.as-start\.as-start \{[^}]*max-width: 1100px/); // 2.22.3: the reading width of Bugün
   });
 });
 
