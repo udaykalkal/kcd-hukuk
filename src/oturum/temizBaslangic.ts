@@ -19,13 +19,43 @@ export function eslesmemisSatiriYeniMi(r: { tarih?: string; donem?: string }, ba
   return r.donem !== undefined && r.donem > baslangic.slice(0, 7);
 }
 
-/** How many rows of one kind wait for a müvekkil: all of them, and how many of those are new by the clean start date. */
+type EslesmemisTur = keyof EslesmemisSonucu["turler"];
+
+const topla = (a: Record<string, number>, b: Record<string, number>): Record<string, number> => {
+  const c = { ...a };
+  for (const [k, v] of Object.entries(b)) c[k] = (c[k] ?? 0) + v;
+  return c;
+};
+
+/**
+ * The Eşleşmemiş list as the count of its button counts it: only the rows dated on or after the office's clean start date. THE one
+ * function (2.22.2): the count of every line and badge (`eslesmemisSayilari`) and the window's list are both read from what this returns,
+ * so a line with N opens a window with N. Each group keeps its own rows, totals and years; a group or a kind with nothing left is dropped.
+ * The older rows are one press away ("Eski kayıtlar").
+ */
+export function yalnizYeniler(l: EslesmemisSonucu, baslangic: string): EslesmemisSonucu {
+  const turler: EslesmemisSonucu["turler"] = {};
+  for (const t of Object.keys(l.turler) as EslesmemisTur[]) {
+    const v = l.turler[t];
+    if (!v) continue;
+    const gruplar = v.gruplar.flatMap((g) => {
+      const satirlar = g.satirlar.filter((r) => eslesmemisSatiriYeniMi(r, baslangic));
+      if (satirlar.length === 0) return [];
+      const toplam = satirlar.reduce((a, r) => topla(a, r.tutar), {} as Record<string, number>);
+      const avans = satirlar.reduce((a, r) => (r.avans ? topla(a, r.avans) : a), {} as Record<string, number>);
+      const yillar = [...new Set(satirlar.map((r) => (gunuCoz(r.tarih) !== "" ? gunuCoz(r.tarih).slice(0, 4) : (r.donem ?? "").slice(0, 4))).filter(Boolean))].sort();
+      return [{ ...g, satirlar, satir: satirlar.length, toplam, ...(Object.keys(avans).length > 0 ? { avans } : {}), yillar: yillar.length > 0 ? yillar : g.yillar }];
+    });
+    if (gruplar.length === 0) continue;
+    turler[t] = { ...v, gruplar, satir: gruplar.reduce((n, g) => n + g.satir, 0), toplam: gruplar.reduce((a, g) => topla(a, g.toplam), {} as Record<string, number>) };
+  }
+  return { ...l, turler, toplamSatir: Object.values(turler).reduce((n, v) => n + (v?.satir ?? 0), 0) };
+}
+
+/** How many rows of one kind wait for a müvekkil: all of them, and how many of those the list shows by default (`yalnizYeniler`). */
 export function eslesmemisSayilari(l: EslesmemisSonucu | null, tur: "tahsilat" | "masraf" | "anlasma" | "dosya", baslangic: string): { toplam: number; yeni: number } {
-  const t = l?.turler[tur];
-  if (!t) return { toplam: 0, yeni: 0 };
-  let yeni = 0;
-  for (const g of t.gruplar) for (const r of g.satirlar) if (eslesmemisSatiriYeniMi(r, baslangic)) yeni++;
-  return { toplam: t.satir, yeni };
+  if (!l) return { toplam: 0, yeni: 0 };
+  return { toplam: l.turler[tur]?.satir ?? 0, yeni: yalnizYeniler(l, baslangic).turler[tur]?.satir ?? 0 };
 }
 
 /** What the clean start date took out of the reminders (missing-information items of older records), for the "Eski kayıtlar" list. */

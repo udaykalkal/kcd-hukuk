@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
-import { eslesmemisSayilari } from "../../../oturum/temizBaslangic";
+import type { eslesmemisListesi } from "./eslesmemisVeri";
+import { eslesmemisSayilari, yalnizYeniler } from "./temizBaslangic";
 type EslesmemisSonucu = NonNullable<ReturnType<typeof eslesmemisListesi>>;
-import { yalnizYeniler } from "./eslesmemisYeni";
 
 const satir = (id: string, tarih: string, tutar: number) => ({ tur: "masraf" as const, kayitNo: id, id, etiket: "Kurgu", tarih, donem: tarih.slice(0, 7), tutar: { TRY: tutar } });
 const sonuc = (): EslesmemisSonucu => ({

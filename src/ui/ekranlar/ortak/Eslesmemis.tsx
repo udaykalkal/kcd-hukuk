@@ -8,8 +8,7 @@ import { Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt, TopluListe, Rakam
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
-import { temizBaslangic } from "../../../oturum/temizBaslangic";
-import { yalnizYeniler } from "./eslesmemisYeni";
+import { temizBaslangic, yalnizYeniler } from "../../../oturum/temizBaslangic";
 import { calismaOku, calismaYaz, useEslesmemisCalisma, type EslesmemisCalisma } from "./eslesmemisCalisma";
 import { AramaliAlan } from "./AramaliAlan";
 import { SatirKaynagi } from "./SatirKaynagi";
