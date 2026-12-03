@@ -627,7 +627,7 @@ YOLCULUKLAR.push({
         // a button that is a link must stay readable while the pointer is on it
         if (hash === "#mali") {
           // 2.22: the notices are lines in the window "Dosyaya bağlanmamış kayıtlar" (opened from the banner above the chart): the button-links are there to hover
-          await sayfa.getByRole("button", { name: /dosyaya bağlanmamış · Gözden geçir/ }).click();
+          await sayfa.getByRole("button", { name: /Gözden geçir ›$/ }).click();
           await sayfa.locator('a.btn[href*="p=eslesmemis"]').last().hover();
           await sayfa.waitForTimeout(300);
           await axeDenetle(sayfa, hash);

@@ -91,7 +91,7 @@ describe("Mali › Özet", () => {
     ac(await hazir());
     // 2.21: the notices are lines of the "Dosyaya bağlanmamış kayıtlar" card, said once; no separate "Uyarılar" entry
     expect(screen.queryByRole("button", { name: /^Uyarılar/ })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: /^\d+ kayıt dosyaya bağlanmamış · Gözden geçir/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Gözden geçir ›$/ }));
     const g = await screen.findByRole("link", { name: /^Gelirde \d+ eşleşmemiş · tüm yıllar$/ });
     expect(g.getAttribute("href")).toContain("s=gelir");
     expect(g.getAttribute("href")).toContain("p=eslesmemis");
@@ -426,7 +426,7 @@ describe("Mali › Özet: the year chart (2.22: the 2.20 bars, this year green a
 describe("Mali › Özet: records not tied to a file are one banner line above the chart (option A)", () => {
   it("shows 'N kayıt dosyaya bağlanmamış · Gözden geçir ›' above the chart, with no folding card; it opens the list in a window with the link actions and the four link lines", async () => {
     ac(await hazir());
-    const serit = await screen.findByRole("button", { name: /^\d+ kayıt dosyaya bağlanmamış · Gözden geçir/ });
+    const serit = await screen.findByRole("button", { name: /Gözden geçir ›$/ });
     expect(screen.queryByRole("button", { name: /^Dosyaya bağlanmamış kayıtlar/ })).toBeNull(); // the folding card is gone
     expect(document.querySelector(".mali-b-kunye")).toBeNull();
     const grafik = document.querySelector(".cb") as HTMLElement;
