@@ -2,6 +2,30 @@ import { temizMetin, temizMi, type Temiz } from "../cekirdek/temiz";
 import { hataKoduMu } from "../cekirdek/hata";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 
+/** One source under an answer that used web search: the page's title, its address and the domain the lawyer reads. */
+export interface WebKaynagi {
+  baslik: string;
+  adres: string;
+  alan: string;
+}
+/** What a search did: `arandi` = the model searched; `yok` = this key's provider has no search the program can use (nothing was sent); the sources it read. */
+export interface WebSonucu {
+  arandi: boolean;
+  yok?: boolean;
+  kaynaklar: WebKaynagi[];
+}
+
+/** The relay's `web` field, read with care: only http(s) links with a title and a domain are kept, whatever else arrives is dropped. */
+export function webOku(v: unknown): WebSonucu | undefined {
+  const o = v as { arandi?: unknown; yok?: unknown; kaynaklar?: unknown } | null;
+  if (!o || typeof o !== "object") return undefined;
+  const kaynaklar = (Array.isArray(o.kaynaklar) ? o.kaynaklar : []).flatMap((k): WebKaynagi[] => {
+    const x = k as { baslik?: unknown; adres?: unknown; alan?: unknown } | null;
+    return x && typeof x.baslik === "string" && typeof x.adres === "string" && /^https?:\/\//i.test(x.adres) && typeof x.alan === "string" && x.alan ? [{ baslik: x.baslik, adres: x.adres, alan: x.alan }] : [];
+  });
+  return { arandi: o.arandi === true, ...(o.yok === true ? { yok: true } : {}), kaynaklar };
+}
+
 export interface ModelSecenek {
   model?: string;
   modelTier: string;
@@ -12,6 +36,8 @@ export interface ModelSecenek {
   rol?: string;
   /** Called with each piece of the answer as it is written, where the host can stream. An empty piece = thinking. */
   akis?: (parca: string) => void;
+  /** A plain question of a free conversation: the relay may add the provider's own web search where the key's provider has one (2.22.1). */
+  web?: boolean;
 }
 
 export interface ModelYanit {
@@ -22,12 +48,14 @@ export interface ModelYanit {
   rolAdi?: string;
   /** Only for a role request: true when the answer came from a later candidate than the role's first ("yedek model"). */
   yedek?: boolean;
+  /** Only when search was asked for: what the relay says of it. */
+  web?: WebSonucu;
 }
 
 /** What both the page host and the fake implement. The screen never calls this. */
 export interface ClaudeHost {
   /** `is` is the engine's job name (`cevap`, `yaz`, `eksik` …, contract C-3.7): the relay picks the reasoning effort by it when the person chose none. */
-  sample(istem: string, secenek: ModelSecenek, sinyal?: AbortSignal, is?: string): Promise<{ text: string; model?: string; rolAdi?: string; yedek?: boolean }>;
+  sample(istem: string, secenek: ModelSecenek, sinyal?: AbortSignal, is?: string): Promise<{ text: string; model?: string; rolAdi?: string; yedek?: boolean; web?: unknown }>;
 }
 
 export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: ClaudeHost, sinyal?: AbortSignal, is?: string): Promise<Sonuc<ModelYanit>> {
@@ -37,7 +65,7 @@ export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: Cl
     const yanit = await host.sample(temizMetin(govde), secenek, sinyal, is);
     if (sinyal?.aborted) return red("claude_durduruldu");
     if (!yanit.text?.trim()) return red("model_bos_yanit");
-    return tamam({ metin: yanit.text, model: yanit.model ?? secenek.model ?? "claude", ...(typeof yanit.rolAdi === "string" && yanit.rolAdi ? { rolAdi: yanit.rolAdi } : {}), ...(yanit.yedek === true ? { yedek: true } : {}) });
+    return tamam({ metin: yanit.text, model: yanit.model ?? secenek.model ?? "claude", ...(typeof yanit.rolAdi === "string" && yanit.rolAdi ? { rolAdi: yanit.rolAdi } : {}), ...(yanit.yedek === true ? { yedek: true } : {}), ...(yanit.web !== undefined && webOku(yanit.web) ? { web: webOku(yanit.web)! } : {}) });
   } catch (e) {
     if (sinyal?.aborted) return red("claude_durduruldu");
     const ad = e instanceof Error ? e.message : "";

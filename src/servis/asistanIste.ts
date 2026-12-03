@@ -1,3 +1,4 @@
+import type { WebSonucu } from "../google/claude";
 import type { HataKodu } from "../cekirdek/hata";
 import { belgeKontrolu, type KontrolDosyasi, type KontrolSonucu } from "../alan/belge/belgeKontrolu";
 import { maddeFarklari } from "../alan/belge/maddeFarki";
@@ -55,6 +56,8 @@ export interface AsistanIstegi {
   belgeler: readonly { id: string; ad: string }[];
   /** Sources besides the office's documents: added decisions, and files from the lawyer's computer (`belge`). Named by `ad`, read as given. */
   ekKaynaklar?: readonly { ad: string; metin: string; belge?: true }[];
+  /** A plain question of a free conversation asks for the provider's web search. Honoured only when nothing ties the request to a file or a paper. */
+  web?: boolean;
   /** The template chosen for "write with a template". */
   sablon?: { id: string; ad: string };
   /** The document open in the editor, for "edit". */
@@ -62,7 +65,7 @@ export interface AsistanIstegi {
 }
 
 export type AsistanSonucu =
-  | { durum: "yanit"; metin: string; model: string; iz: string; kapsam: string; okunan: { id: string; ad: string; kisaltildi: boolean }[]; sigmayan: string[]; /** The program's own check of the answer (`belgeKontrolu`), with the lawyer's own question counted as a source. Absent for the structured jobs. */ kontrol?: KontrolSonucu }
+  | { durum: "yanit"; metin: string; model: string; iz: string; kapsam: string; okunan: { id: string; ad: string; kisaltildi: boolean }[]; sigmayan: string[]; /** What the relay said of the web search, when one was asked for. */ web?: WebSonucu; /** The program's own check of the answer (`belgeKontrolu`), with the lawyer's own question counted as a source. Absent for the structured jobs. */ kontrol?: KontrolSonucu }
   /** A ticked document or the template could not be read: nothing was sent (a job never runs on half of what was chosen). */
   | { durum: "okunamadi"; okunamayan: { id: string; ad: string; kod: HataKodu }[] }
   | { durum: "red"; kod: HataKodu; p?: Record<string, string> };
@@ -189,10 +192,12 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     ...(g.acikBelge ? { acikBelge: g.acikBelge } : {}),
   };
   // two calls only when `turKur` said so (or, for a caller that did not ask it, when its own rule says so): never with a template
+  // web search (2.22.1): only a plain question with nothing of the office attached; the relay checks the job again
+  const webIzinli = g.web === true && g.is === "cevap" && g.belgeler.length === 0 && ekler.length === 0 && !g.dosya && !g.acikBelge && !g.sablon && !g.secim;
   const zincir = !g.sablon && g.is === "yaz" && (g.zincir ?? zincirGerekliMi({ is: "dilekce", sablon: false, belgeSayisi: gercek.length, kaynakKarakter: gercek.reduce((t, b) => t + b.metin.length, 0), soru: g.soru }));
   const y = zincir
     ? await ikiAdimliBelgeYaz(oturum, istek, bugun, akis)
-    : await oturum.modelSor({ ...istek, is: g.is, ...(g.kip ? { kip: g.kip } : {}), ...(g.tekAtim ? { tekAtim: true } : {}) }, akis);
+    : await oturum.modelSor({ ...istek, is: g.is, ...(webIzinli ? { web: true } : {}), ...(g.kip ? { kip: g.kip } : {}), ...(g.tekAtim ? { tekAtim: true } : {}) }, akis);
   if (!y.ok) return y.p ? { durum: "red", kod: y.kod, p: y.p } : { durum: "red", kod: y.kod };
   const gizlenenTutar = Number(/Gelir tutarı gizlendi: (\d+)/.exec(y.deger.iz)?.[1] ?? 0);
 
@@ -223,5 +228,6 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     okunan: sigan.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: giden.get(b.id) ?? false })),
     sigmayan,
     ...(kontrol ? { kontrol } : {}),
+    ...(y.deger.web ? { web: y.deger.web } : {}),
   };
 }

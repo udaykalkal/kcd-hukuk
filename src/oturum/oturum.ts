@@ -48,6 +48,8 @@ export interface ModelAkisi {
 export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Omit<Istek, "is" | "soru" | "belgeler" | "gizlenecekTutarlar" | "simdi" | "kim" | "talimat" | "kapi">> & {
   /** The effort this call asks for when the person fixed none (a two-step draft: medium, then high). The person's own choice always wins. */
   efor?: string;
+  /** A plain question of a free conversation: the provider's own web search may be used (2.22.1). Never read by the gate. */
+  web?: boolean;
 };
 
 /** The person's own choice for their questions, kept on this device. Empty = the key's default. */
@@ -628,13 +630,14 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const s = d.modelSecimi;
       const vm = varsayilanModel(s, d.magaza ?? null);
       // the budget of document text is the chosen model's own unless the caller already worked it out (the line under the answer uses the same one)
-      const h = hazirla({ ...istek, butce: istek.butce ?? modelButcesi(vm.model), ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
+      const { web: webIstendi, ...gateIstegi } = istek;
+      const h = hazirla({ ...gateIstegi, butce: istek.butce ?? modelButcesi(vm.model), ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
       if (!h.ok) return h;
       // what the gate masked comes back into the answer before any screen sees it (audit M-04), whole or piece by piece
       const parcaGeri = akis?.parca ? h.deger.geriAkis(akis.parca) : null;
       // a role is named alone: never a key or a model with it, and a "rol:..." value is never taken for a model name
       const rol = istekRolu(s, d.magaza ?? null);
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(rol ? { rol } : vm.model && rolKimligi(vm.model) === null ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : {}), ...(rol || rolKimligi(vm.model) !== null ? {} : vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal, istek.is);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(rol ? { rol } : vm.model && rolKimligi(vm.model) === null ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : {}), ...(rol || rolKimligi(vm.model) !== null ? {} : vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}), ...(webIstendi ? { web: true } : {}) }, host, akis?.sinyal, istek.is);
       parcaGeri?.bitir();
       if (y.ok && y.deger.rolAdi) {
         rolKaydi.set(h.deger.iz, { model: y.deger.model, rolAdi: y.deger.rolAdi, yedek: y.deger.yedek === true });
