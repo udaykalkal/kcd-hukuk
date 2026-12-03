@@ -194,7 +194,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
   const bakiye = tumu.grup?.bakiye ?? 0;
   const secenekler = useMemo(() => [{ kayit: no, ad: ad || no }], [no, ad]);
   const seyir = useMemo(() => bakiyeSeyri(tumu.masraflar), [tumu.masraflar]);
-  const bos = mali.anlasmalar.length === 0 && mali.ekstre.tahsilat.length === 0 && mali.ekstre.gider.length === 0 && mali.ekstre.avans.length === 0;
+  const bos = mali.anlasmaOkundu && mali.anlasmalar.length === 0 && mali.ekstre.tahsilat.length === 0 && mali.ekstre.gider.length === 0 && mali.ekstre.avans.length === 0;
 
   const topla = (l: readonly MuvTahsilat[]): Para => l.reduce<Para>((p, t) => ({ ...p, [t.kod]: (p[t.kod] ?? 0) + t.tutar }), {});
   const masrafToplam = tumu.masraflar.filter((m) => !m.avans).reduce((t, m) => t - m.tutar, 0);
@@ -301,13 +301,13 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
             <div className="muv-bolum-ust">
               <h3 className="card-t">Anlaşmalar<SayiRozeti n={mali.anlasmalar.length} /></h3>
               <span className="grow" />
-              <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => setForm("anlasma")}>Anlaşma ekle</Dugme>
+              <Dugme tur="cerceveli" disabled={!yazabilir || !mali.anlasmaOkundu} onClick={() => setForm("anlasma")}>Anlaşma ekle</Dugme>
             </div>
             <Tablo<(typeof mali.anlasmalar)[number] & { id: string }>
               ad="Anlaşmalar"
               anahtar="anlasma"
               ilkSira=""
-              bos="Anlaşma yok."
+              bos={mali.anlasmaOkundu ? "Anlaşma yok." : "Anlaşma tablosu okunamadı."}
               satirlar={mali.anlasmalar.map((a) => ({ ...a, id: a.kayitNo }))}
               kolonlar={[
                 { id: "tur", baslik: "Anlaşma", yer: "ana", goster: (a) => <span className="muv-aciklama">{a.tur || "Anlaşma"}{yazabilir ? <button type="button" className="btn link" aria-label={`Anlaşma ${a.kayitNo}: taksitleri düzenle`} onClick={() => setTaksitNo(a.kayitNo)}>taksitler</button> : null}{yazabilir ? <button type="button" className="btn link" aria-label={`Anlaşma ${a.kayitNo}: iptal et`} onClick={() => setIptal(a.kayitNo)}>İptal et</button> : null}</span> },

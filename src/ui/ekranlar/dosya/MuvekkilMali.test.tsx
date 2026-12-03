@@ -38,6 +38,8 @@ function girdiKur(): MaliGirdi {
   };
 }
 const maliKur = (girdi: MaliGirdi): MuvekkilMalisi => ({
+  anlasmaOkundu: true,
+  taksitOkundu: true,
   girdi,
   tahsilEdilen: 0 as never,
   bekleyen: 0 as never,

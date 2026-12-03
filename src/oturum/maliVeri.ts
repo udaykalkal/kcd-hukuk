@@ -27,6 +27,8 @@ const bag = (k: OkunanKayit, alan: string): string => {
   return Array.isArray(d) ? String(d[0] ?? "") : ham(k, alan);
 };
 const tablo = (m: Magaza, rol: string, tur: string): OkunanKayit[] => m.dosyalar[rol]?.tablolar.filter((t) => t.sekme.tur === tur && t.okuma && t.hata === null).flatMap((t) => t.okuma?.kayitlar ?? []) ?? [];
+/** R-15 / R-40: a tab of that kind is in the session and was read without error (an unread tab gives no rows, and that is not "none"). */
+const okundu = (m: Magaza, tur: string): boolean => m.dosyalar.gelir?.tablolar.some((t) => t.sekme.tur === tur && t.okuma && t.hata === null) ?? false;
 /** The instalments still standing: a removed one keeps its row and is retired in SİLİNENLER. */
 const canliTaksit = (m: Magaza): OkunanKayit[] => {
   const emekli = new Set(m.dosyalar.gelir?.tablolar.flatMap((t) => (t.sekme.tur === TUR.silinen && t.okuma ? [...emekliNumaralar(t.okuma)] : [])) ?? []);
@@ -85,6 +87,8 @@ export function maliGorunumu(m: Magaza, p: { bugun: string }) {
   const gelir = gelirVeriKur(m);
   const masraf = masrafVeriKur(m);
   return {
+    anlasmaOkundu: okundu(m, TUR.anlasma),
+    taksitOkundu: okundu(m, TUR.taksit),
     anlasmalar: anlasmaListesi(gelir, {}, p.bugun).map((a) => ({ ...a, muvekkil: gelir.anlasmalar.find((x) => x.kayitNo === a.kayitNo)?.muvekkil ?? "", dosya: gelir.anlasmalar.find((x) => x.kayitNo === a.kayitNo)?.dosya ?? "" })),
     masrafVar: masraf !== null,
     masrafListe: masraf ? masrafDefteri(masraf) : null,
@@ -93,6 +97,9 @@ export function maliGorunumu(m: Magaza, p: { bugun: string }) {
 }
 
 export interface MuvekkilMalisi {
+  /** False when the agreements (or instalments) tab could not be read: the lists below are then empty, not "none". */
+  anlasmaOkundu: boolean;
+  taksitOkundu: boolean;
   /** The net of every valid tahsilat of the client. */
   tahsilEdilen: Kurus;
   /** The unpaid instalments of the client's agreements, late ones included. */
@@ -131,6 +138,8 @@ export function muvekkilMalisi(m: Magaza, muvekkilNo: string, bugun: string): Mu
     avans: maliSatirlari(pano, sec, { hedef: "tahsilEdilen", muvekkil: muvekkilNo }),
   };
   return {
+    anlasmaOkundu: okundu(m, TUR.anlasma),
+    taksitOkundu: okundu(m, TUR.taksit),
     ekstre,
     girdi: pano,
     tahsilEdilen: tahsilatlar.toplam,

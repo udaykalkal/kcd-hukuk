@@ -14,7 +14,11 @@ describe("kapanisParasi", () => {
     expect(kapanisParasi(veri("", ["Bekliyor"], 0), "D-0001")).toEqual(["1 ödenmemiş ücret taksiti"]);
     expect(kapanisParasi(veri("D-0002", ["Bekliyor"], 500), "D-0001")).toEqual([]);
   });
-  it("says nothing without money data", () => {
-    expect(kapanisParasi(null, "D-0001")).toEqual([]);
+  it("R-40: without money data it says the money could not be read, never 'nothing owed'", () => {
+    expect(kapanisParasi(null, "D-0001")).toEqual(["mali kayıtlar okunamadı; kapatmadan önce Mali'ye bakın"]);
+  });
+  it("R-15 / R-40: an agreements tab that was not read, or no masraf ledger, is named", () => {
+    expect(kapanisParasi({ ...veri("D-0001", [], 0), anlasmaOkundu: false }, "D-0001")).toEqual(["ücret anlaşmaları okunamadı; kapatmadan önce Mali'ye bakın"]);
+    expect(kapanisParasi(veri("D-0001", ["Bekliyor"], null), "D-0001")).toEqual(["masraf hesabı okunamadı; kapatmadan önce Mali'ye bakın", "1 ödenmemiş ücret taksiti"]);
   });
 });

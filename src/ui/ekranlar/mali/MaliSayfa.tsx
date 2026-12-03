@@ -96,6 +96,8 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         <><MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} /><SorumluyaGoreKarti girdi={veri.girdi} secenek={veri.secenek} /></>
       ) : sekme === "Gelir" && veri.girdi ? (
         <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} esAc={(oto) => esAc(true, oto === true)} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "tahsilat", no })} onSil={(no) => setAcik({ tur: "tahsilatSil", no })} />
+      ) : sekme === "Anlaşmalar" && g && !g.anlasmaOkundu ? (
+        <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Anlaşma tablosu okunamadı</h3><p>Bu tablo size açık değil ya da okunamadı; anlaşmalar ve taksitler gösterilmez. Sayfayı yenileyip yeniden deneyin.</p></div>
       ) : sekme === "Anlaşmalar" && anlasmalar.length === 0 ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Anlaşma yok</h3><p>Taksitli ya da sabit ücretli bir anlaşma eklediğinizde burada görünür.</p></div>
       ) : sekme === "Anlaşmalar" ? (
