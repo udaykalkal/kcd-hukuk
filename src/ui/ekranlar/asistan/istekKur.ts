@@ -30,15 +30,20 @@ export function istekKur(p: {
   bugun?: string;
   /** The file's notes with their types; only the plain ones are handed to the request (20-UA-04). Absent = the request carries none and the engine reads the file's own note field as before. */
   notlar?: readonly { metin: string; tur?: string }[];
+  /** This conversation was already tied to a file (a source of a file was ticked in it): the web is never used in it. */
+  dosyaBagli?: boolean;
 }): AsistanIstegi {
   const { karar: k, baglam: belge } = p;
   const gecmis = p.mesajlar.slice(-6).map((m) => `${m.kim === "ben" ? "Avukat" : "Asistan"}: ${m.metin}`).join("\n");
   const turAdi = k.motorIs === "yaz" ? BELGE_TURLERI.find((t) => t.id === p.yazTuru)?.ad : undefined;
   const soru = turAdi ? `${turAdi} yaz: ${p.soru}` : p.soru;
   const onay = istekOnayi(p.depo ?? null, { is: k.motorIs, soru, sablonAd: k.motorIs === "yaz" && p.sablon ? p.sablon.ad : "", dosyaNo: p.dosyaNo, bugun: p.bugun ?? "" });
+  // web search (2.22.1): only a plain question with nothing of the office in it: no file, no ticked or added source, no open paper, no template, no selection
+  const webIzinli = k.motorIs === "cevap" && !p.dosyaNo && !p.dosyaBagli && p.belgeler.length === 0 && p.kaynaklar.length === 0 && !belge && !p.sablon;
   return {
     is: k.motorIs,
     soru,
+    ...(webIzinli ? { web: true } : {}),
     adlariGizle: p.adlariGizle,
     ...(gecmis ? { konusma: gecmis } : {}),
     ...(belge?.secilen ? { secim: belge.secilen } : {}),

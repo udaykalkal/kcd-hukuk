@@ -6,7 +6,9 @@ import type { BilgisayardanEk } from "./BilgisayardanEk";
  * is at the bottom; on the Asistan page the first screen is a greeting with the composer under it, and the composer drops to the
  * bottom once there are messages. Files dragged over any of it are taken by `ek`.
  */
-export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secimler, emsal, karsilama, son }: {
+export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secimler, emsal, karsilama, son, ust }: {
+  /** The page header of an open conversation of the Asistan page: "‹ Asistan" on the left, "Yeni konuşma" on the right. */
+  ust?: ReactNode;
   /** The greeting of the page's first screen (mark, hello, one grey line). */
   karsilama?: ReactNode;
   /** "Son konuşmalar" under the box of the first screen. */
@@ -45,6 +47,7 @@ export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secim
     <>
       <div className="pane grow as-main" {...ek.birakma}>
         {ek.ortu}
+        {basladi && ust ? <div className="as-ust">{ust}</div> : null}
         <div className="as-msgs">
           {!basladi ? (
             <div className="as3-hello as-start">

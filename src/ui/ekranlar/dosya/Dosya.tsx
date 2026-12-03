@@ -15,6 +15,7 @@ import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
 import { SohbetGecmisi } from "../asistan/SohbetGecmisi";
+import { YeniKonusmaDugmesi } from "../asistan/YeniKonusmaDugmesi";
 import { dosyaSohbetiniTazele } from "../belge/sohbetDurum";
 import { sureAdiTemizle } from "../asistan/yanitYeri";
 import { BelgePencere } from "../belge/BelgePencere";
@@ -422,7 +423,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         </div>
       </div>
       {panelVar ? (
-      <YanPanel etiket="Dosya paneli" baslik={panel==="belge"?"Belge":"Asistan"} baslikEylemi={<>{editoreGit}<SohbetGecmisi kayitNo={kayit} /></>} sinif="dock insp panel" kontrol={yan}>
+      <YanPanel etiket="Dosya paneli" baslik={panel==="belge"?"Belge":"Asistan"} baslikEylemi={<>{editoreGit}<YeniKonusmaDugmesi kayitNo={kayit} /><SohbetGecmisi kayitNo={kayit} /></>} sinif="dock insp panel" kontrol={yan}>
         {panel==="belge" && <div className="panel-h ag-panel-baslik">
           <button type="button" className="btn ghost sm" onClick={()=>setPanel("agent")}>‹ Sohbete dön</button>
         </div>}

@@ -3,6 +3,7 @@ import type { Mesaj, MesajEk } from "../belge/sohbetDurum";
 import { KontrolBilgisi } from "./KontrolBilgisi";
 import { OkunanSatiri } from "./OkunanSatiri";
 import { YanitMetni } from "./YanitMetni";
+import { WebSatiri } from "./WebSatiri";
 import { bilinenIsaretler, kaynagiBul, pasajBul } from "./kaynakIsareti";
 import { kartOzeti } from "./yanitYeri";
 import { gozlemler } from "./gozlemAyikla";
@@ -64,6 +65,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
           {eylem.kopyala ? <button type="button" className="btn sm" onClick={eylem.onKopyala}>{eylem.kopyalandi ? "Kopyalandı" : "Kopyala"}</button> : null}
         </div>
       ) : null}
+      {burada?.web ? <WebSatiri web={burada.web} soru={burada.baslik} /> : null}
       {burada ? (
         <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.yedek ? { yedek: true } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
       ) : null}

@@ -373,3 +373,17 @@
 .ag-selam .as-isaret .ic { width: 22px; height: 22px; }
 .ag-selam .as-selam { font-size: var(--fs-20); }
 .ag-selam .as-gri { font-size: var(--fs-14); }
+
+/* 2.22.1: the quiet line under an answer that searched the web, and its sources */
+.as2-web { margin-top: var(--s-2); display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-13); color: var(--ink-3); }
+.as2-web-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px var(--s-4); }
+.as2-web-liste li { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.as2-web-liste a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.as2-web-alan { color: var(--ink-3); }
+
+/* 2.22.1: the page header of an open conversation of the Asistan page: "‹ Asistan" left, "Yeni konuşma" right, one height, one centre line */
+.as-ust { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: var(--h-btn); padding: var(--s-2) var(--s-4) 0; }
+.as-ust .btn { height: var(--h-btn); }
+.as-ust .btn.icon { width: var(--h-btn); }
+.as-ust .as-geri { padding-left: var(--s-2); }
+@media (max-width: 599px) { .as-ust { padding: var(--s-2) var(--s-3) 0; } }

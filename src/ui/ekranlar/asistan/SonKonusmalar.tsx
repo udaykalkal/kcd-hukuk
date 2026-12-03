@@ -39,7 +39,7 @@ function Satir({ s, simdi, ac }: { s: SohbetOzeti; simdi: Date; ac: (s: SohbetOz
         <span className="as-son-kutu" aria-hidden="true"><Ikon ad={ikon} /></span>
         <span className="as-son-metin">
           <span className="as-son-baslik">{kisalt(s.ilkSoru)}</span>
-          <span className="as-son-alt">{kime} · {sohbetZamani(s.son, simdi)}</span>
+          <span className="as-son-alt">{s.calisiyor ? "Sürüyor · " : ""}{kime} · {sohbetZamani(s.son, simdi)}</span>
         </span>
         <Ikon ad="chevR" />
       </button>
@@ -56,9 +56,15 @@ export function SonKonusmalar({ simdi }: { simdi: Date }) {
   useSyncExternalStore(sohbetDinle, () => sohbetOzetleri().length, () => 0);
   const [tum, setTum] = useState(false);
   if (ortakBilgisayarMi()) return null;
-  const hepsi = sohbetOzetleri().filter((s) => s.kayitNo !== "");
+  const hepsi = sohbetOzetleri();
   if (hepsi.length === 0) return null;
-  const ac = (s: SohbetOzeti) => { setTum(false); dosyaSohbetiniSec(s.kayitNo, s.anahtar, true); location.hash = `dosyalar?k=${encodeURIComponent(s.kayitNo)}`; };
+  const ac = (s: SohbetOzeti) => {
+    setTum(false);
+    // a conversation of the page itself reopens on the page; one of a file reopens in that file
+    if (s.kayitNo === "") { dosyaSohbetiniSec("", s.anahtar); return; }
+    dosyaSohbetiniSec(s.kayitNo, s.anahtar, true);
+    location.hash = `dosyalar?k=${encodeURIComponent(s.kayitNo)}`;
+  };
   return (
     <section className="as-son" aria-label="Son konuşmalar">
       <h2 className="as-son-bas">Son konuşmalar</h2>

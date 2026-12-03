@@ -58,6 +58,8 @@ const YOL = {
   masraf: '<circle cx="12" cy="12" r="9"/><path d="M12 16.5V8M8.25 11.5L12 7.75l3.75 3.75"/>',
   anlasma: '<path d="M6 2.62h7.88L18.75 7.5v12.38c0 .83-.68 1.5-1.5 1.5H6c-.83 0-1.5-.68-1.5-1.5v-15.75c0-.83.68-1.5 1.5-1.5z"/><path d="M13.5 2.62V7.88h5.25"/><path d="M7.5 17c1.4-3.4 2.6-3.4 2.9-1.4.2 1.3 1 1.3 1.6.3.4-.6 1.2-.8 2.5-.8"/>',
   taksit: '<path d="M12.5 21H6a3 3 0 01-3-3V7.5a3 3 0 013-3h12a3 3 0 013 3V12"/><path d="M3 9.75h18M7.9 2.6v3.75M16.1 2.6v3.75"/><circle cx="17" cy="17.5" r="4.5"/><path d="M17 15.25v2.5l1.5 1"/>',
+  // "Yeni konuşma" (SF Symbols' square.and.pencil): a rounded square open at the top right, a pencil across it
+  yeniKonusma: '<path d="M11.25 4.5H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-4.5"/><path d="M17.9 3.6a1.9 1.9 0 0 1 2.7 2.7l-8.1 8.1-3.6.9.9-3.6z"/>',
   saat: '<circle cx="12" cy="12" r="9"/><path d="M12 7.12V12l3.38 2.25"/>',
   drive: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 13.5h18M7 17h.01M10.5 17h.01"/>',
   indir: '<path d="M12 3v12M7.12 10.5l4.88 4.88L16.88 10.5M4.5 20.25h15"/>',

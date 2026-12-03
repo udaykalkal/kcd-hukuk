@@ -1,3 +1,4 @@
+import type { WebSonucu } from "../../../google/claude";
 import type { KontrolBulgusu, Secim } from "../../../alan/belge/sorgular";
 import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 import { ortakMi } from "../../../oturum/ortakBilgisayar";
@@ -29,6 +30,8 @@ export interface MesajEk {
   /** Of those, the ones only partly sent; and the ones the size limit left out. */
   kesik?: string[];
   sigmayan?: string[];
+  /** The answer used the provider's web search (or the key's provider has none): the quiet line "Web'de arandı" with the sources. */
+  web?: WebSonucu;
   acilabilir: boolean;
   /** The answer is a paper: it is drawn as a document card (title, first lines, the lawyer's checks folded). */
   kart?: boolean;
