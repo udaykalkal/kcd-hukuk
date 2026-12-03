@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MesajKarti } from "./YanitKartlari";
 import { webIstegiMi } from "./WebSatiri";
+import type { WebSonucu } from "../../../google/claude";
 
 afterEach(cleanup);
 const eylem = { kopyala: false, kopyalandi: false, onKopyala: () => undefined };
@@ -10,7 +11,7 @@ const KAYNAKLAR = [
   { baslik: "Resmî Gazete ilanı", adres: "https://www.resmigazete.gov.tr/ilan", alan: "resmigazete.gov.tr" },
   { baslik: "Çalışma Bakanlığı", adres: "https://www.csgb.gov.tr/a", alan: "csgb.gov.tr" },
 ];
-const cevap = (web: object | undefined, baslik = "Asgari ücret nedir") => ({ kim: "model" as const, metin: "Yanıt metni", at: 1, ek: { okunan: [], acilabilir: false, baslik, ...(web ? { web } : {}) } });
+const cevap = (web: WebSonucu | undefined, baslik = "Asgari ücret nedir") => ({ kim: "model" as const, metin: "Yanıt metni", at: 1, ek: { okunan: [], acilabilir: false, baslik, ...(web ? { web } : {}) } });
 
 describe("2.22.1: the quiet line under an answer that searched the web", () => {
   it("'Web'de arandı' with each source as a link (title and domain) that opens in a new tab", () => {
