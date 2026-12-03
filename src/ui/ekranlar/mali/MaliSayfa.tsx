@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { defteriSuz } from "../../../alan/mali/sorguDefter";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
-import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { maliGorunumu } from "../../../oturum/maliVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
@@ -19,12 +18,12 @@ import { SEKMELER } from "./maliDurum";
 import { ANLASMA_SUZGECLERI, anlasmaSuz, anlasmaToplami, type AnlasmaSuzgeci } from "./anlasmaSuzgeci";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { AnlasmaTablosu } from "./AnlasmaTablosu";
 import { MaliDuzenle } from "./MaliDuzenle";
 import { OdendiPenceresi } from "./OdendiPenceresi";
 
 type Acik = { tur: "odendi"; no: string } | { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | { tur: "duzenle"; ne: "tahsilat" | "masraf"; no: string } | null;
 
-const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const ustAdi = (d: string, simdi: Date): string => {
   const y = simdi.getFullYear();
   return d === "buYil" ? String(y) : d === "gecenYil" ? String(y - 1) : d === "buAy" ? `${["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"][simdi.getMonth()]} ${y}` : d === "tumu" ? "Tüm yıllar" : "Seçilen aralık";
@@ -79,7 +78,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         eylemler={
           <>
             {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
-            {bagli ? <Dugme tur="dolu" ikon="plus" onClick={() => setAcik({ tur: "tahsilat" })}>Yeni tahsilat</Dugme> : null}
+            {bagli ? <Dugme tur="acik" ikon="plus" onClick={() => setAcik({ tur: "tahsilat" })}>Yeni tahsilat</Dugme> : null}
           </>
         }
       />
@@ -116,35 +115,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         </div>
         <p className="small muted anlasma-toplam" role="status">{anlasmaTop.adet} anlaşma · Anlaşılan {para(anlasmaTop.tutar)} · Ödenen {para(anlasmaTop.odenen)} · Kalan {para(anlasmaTop.kalan)}</p>
         {gorunenAnlasma.length === 0 ? <p className="small muted" role="status">Bu aramayla ve görünümle anlaşma yok.</p> : null}
-        <div className="grid-box">
-          <table className="grid">
-            <thead><tr>{["Anlaşma", "Müvekkil", "Tür", "Tutar", "Ödenen", ""].map((b, i) => <th key={i}><div className="th">{b}</div></th>)}</tr></thead>
-            <tbody>
-              {gorunenAnlasma.flatMap((a) => {
-                return [
-                  <tr key={a.kayitNo}>
-                    <td className="num">{a.kayitNo}</td>
-                    <td>{gorunenTaraf(a.muvekkil)}</td>
-                    <td>{a.tur}</td>
-                    <td className="num">{para(a.tutar)}</td>
-                    <td className="num">%{a.odenenOran}</td>
-                    <td />
-                  </tr>,
-                  ...a.taksitler.map((t) => (
-                    <tr key={`${a.kayitNo}/${t.no}`}>
-                      <td className="num small muted">Taksit {t.no}</td>
-                      <td className="small muted">{trGun(t.vade)}</td>
-                      <td className="small muted">{t.durum}</td>
-                      <td className="num small">{para(t.tutar)}</td>
-                      <td />
-                      <td>{t.durum !== "Ödendi" ? <button type="button" className="btn ghost" onClick={() => setAcik({ tur: "tahsilat", on: { muvekkil: a.muvekkilNo, anlasma: a.kayitNo, taksit: t.no, tutar: liraMetni(t.tutar), ...(a.dosya ? { dosya: a.dosya } : {}) } })}>Ödendi</button> : null}</td>
-                    </tr>
-                  )),
-                ];
-              })}
-            </tbody>
-          </table>
-        </div>
+        <AnlasmaTablosu anlasmalar={gorunenAnlasma} ode={(on) => setAcik({ tur: "tahsilat", on })} />
         </>
       ) : masraf === null ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
@@ -158,13 +129,13 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       {acik?.tur === "masraf" ? <MasrafFormu muvekkiller={muvekkiller} bugun={bugun} onKapat={kapat} /> : null}
       {acik?.tur === "duzenle" && veri.girdi ? <MaliDuzenle tur={acik.ne} kayitNo={acik.no} girdi={veri.girdi} onKapat={kapat} /> : null}
       {acik?.tur === "tahsilatSil" ? (
-        <NedenFormu baslik="Tahsilatı sil" dugme="Tahsilatı sil" tehlike mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
+        <NedenFormu baslik="Tahsilatı sil" dugme="Tahsilatı sil" tehlike konu={{ ikon: "coins", ton: "red", ad: `Tahsilat ${acik.no}` }} kapanirKalir={{ baslik: "Kalkar", kapanir: "Tahsilat kaydı listelerden ve toplamlardan kalkar.", kalir: "Müvekkil, dosya ve diğer kayıtlar etkilenmez." }} mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("tahsilatSil", { kayitNo: acik.no, neden });
           return alindi(y);
         }} />
       ) : null}
       {acik?.tur === "masrafSil" ? (
-        <NedenFormu baslik="Masrafı sil" dugme="Masrafı sil" tehlike mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
+        <NedenFormu baslik="Masrafı sil" dugme="Masrafı sil" tehlike konu={{ ikon: "masraf", ton: "red", ad: `Masraf ${acik.no}` }} kapanirKalir={{ baslik: "Kalkar", kapanir: "Masraf kaydı listelerden ve toplamlardan kalkar.", kalir: "Müvekkil, dosya ve diğer kayıtlar etkilenmez." }} mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("masrafSil", { kayitNo: acik.no, ...(neden.trim() ? { neden: neden.trim() } : {}) });
           return alindi(y);
         }} />

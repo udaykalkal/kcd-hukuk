@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { YedekDosyasi, YedekKapisi } from "../../../oturum/yedekTipleri";
-import { Pencere } from "../../ds";
+import { FormAlani, FormIzgara, KapanirKalir, OnayKonusu, Pencere } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
 import { yedekBasligi } from "./yedekMetin";
 
@@ -40,18 +40,19 @@ export function GeriYuklePenceresi({ kapi, dosya, onBitti, onKapat }: { kapi: Ye
       alt={
         <>
           <button type="button" className="btn ghost" disabled={mesgul} onClick={onKapat}>{bitti ? "Kapat" : "Vazgeç"}</button>
-          {bitti ? null : <button type="button" className="btn primary" disabled={mesgul || yazilan.trim() !== gun} onClick={() => void yukle()}>Geri yükle</button>}
+          {bitti ? null : <button type="button" className="btn danger dolu" disabled={mesgul || yazilan.trim() !== gun} onClick={() => void yukle()}>Geri yükle</button>}
         </>
       }
     >
       <div className="pencere-form">
-        <p><b>{baslik}</b> yedeği geri yüklenir. O yedekten sonra yazılanlar ekrandan kalkar.</p>
-        <p className="small">Önce bugünkü durum ayrı bir yedek olarak saklanır. Geri yükleme sürerken kimse yazamaz. Giriş yapabilenler listesi, klasör ve takvim ayarları bugünkü haliyle korunur.</p>
+        <OnayKonusu ikon="drive" ton="red" ad={baslik} alt="Yedeği geri yüklenir" />
+        <KapanirKalir kapanirBaslik="Değişir" kapanir="O yedekten sonra yazılanlar ekrandan kalkar. Geri yükleme sürerken kimse yazamaz." kalir="Önce bugünkü durum ayrı bir yedek olarak saklanır. Giriş yapabilenler listesi, klasör ve takvim ayarları korunur." />
         {bitti ? null : (
-          <label className="small">
-            Onaylamak için yedeğin gününü yazın ({gun})
-            <input className="input" autoComplete="off" value={yazilan} disabled={mesgul} onChange={(e) => setYazilan(e.target.value)} />
-          </label>
+          <FormIzgara>
+            <FormAlani etiket="Yedeğin günü" htmlFor="gy-gun" yardim={`Onaylamak için yazın: ${gun}`}>
+              <input id="gy-gun" className="input" autoComplete="off" aria-label={`Onaylamak için yedeğin gününü yazın (${gun})`} value={yazilan} disabled={mesgul} onChange={(e) => setYazilan(e.target.value)} />
+            </FormAlani>
+          </FormIzgara>
         )}
         {mesgul ? <p role="status" className="small">Geri yükleniyor… Pencereyi ve sayfayı kapatmayın.</p> : null}
         {sonuc?.tur === "bitti" ? (

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AYAR_ANAHTARI, eskiKayitlariKur, temizBaslangic } from "../../../oturum/temizBaslangic";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt, TarihAlani } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, FormAlani, FormIzgara, Pencere, PencereAlt, TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
 
@@ -43,22 +43,19 @@ export function TemizBaslangicSatiri({ simdi = new Date() }: { simdi?: Date }) {
       acik={acik}
       onAc={() => setAcik(true)}
     >
-      <Pencere baslik="Temiz başlangıç" boyut="M" onKapat={() => { setAcik(false); setSecilen(null); }}>
+      <Pencere baslik="Temiz başlangıç" boyut="M" onKapat={() => { setAcik(false); setSecilen(null); }} alt={<PencereAlt onVazgec={() => { setAcik(false); setSecilen(null); }} vazgec="Kapat" {...(degisti ? { eylem: "Kaydet", onEylem: () => void kaydet(), devreDisi: !yazabilir || komut.calisiyor } : {})} />}>
         <div className="pencere-form">
-          <p className="small muted">Bu tarihten önceki kayıtlar eksik bilgi uyarılarında sayılmaz; kayıtlar silinmez ve aranabilir kalır.</p>
-          <ul className="set-list">
-            <li className="set-row">
-              <div className="set-l"><div className="set-lt"><label className="set-label" htmlFor="temiz-baslangic">Başlangıç tarihi</label><div className="set-desc">Süre, ödeme ve geciken işler bundan etkilenmez.</div></div></div>
-              <TarihAlani id="temiz-baslangic" deger={deger} onDegis={(iso) => setSecilen(iso)} simdi={simdi} kisayol={false} />
-            </li>
-            <li className="set-row">
-              <div className="set-l"><div className="set-lt"><div className="set-label">Eski kayıtlar</div><div className="set-desc">Bu tarihten öncesi, uyarıların dışında kalanlar.</div></div></div>
-              <button type="button" className="btn ghost" disabled={eski.length === 0} aria-haspopup="dialog" onClick={() => { setSayi(SAYFA); setListe(true); }}>
-                Eski kayıtlar: {eski.length} eksik bilgi
-              </button>
-            </li>
-          </ul>
-          {degisti ? <div className="btn-row"><button type="button" className="btn primary" disabled={!yazabilir || komut.calisiyor} onClick={() => void kaydet()}>Kaydet</button></div> : null}
+        <p className="small muted">Bu tarihten önceki kayıtlar eksik bilgi uyarılarında sayılmaz; kayıtlar silinmez ve aranabilir kalır.</p>
+        <FormIzgara>
+          <FormAlani etiket="Başlangıç tarihi" htmlFor="temiz-baslangic" yardim="Süre, ödeme ve geciken işler bundan etkilenmez.">
+            <TarihAlani id="temiz-baslangic" deger={deger} onDegis={(iso) => setSecilen(iso)} simdi={simdi} kisayol={false} />
+          </FormAlani>
+          <FormAlani etiket="Eski kayıtlar" yardim="Bu tarihten öncesi, uyarıların dışında kalanlar.">
+            <button type="button" className="btn tam" disabled={eski.length === 0} aria-haspopup="dialog" onClick={() => { setSayi(SAYFA); setListe(true); }}>
+              Eski kayıtlar: {eski.length} eksik bilgi
+            </button>
+          </FormAlani>
+        </FormIzgara>
         </div>
       </Pencere>
       {liste ? (

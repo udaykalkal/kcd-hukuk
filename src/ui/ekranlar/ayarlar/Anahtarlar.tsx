@@ -170,6 +170,7 @@ export function Anahtarlar() {
         sinif="an-karti"
         baslik="Anahtarlar"
         etiket="Anahtarlar"
+        {...(ileti ? {} : { son: yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler." })}
         bilgi={
           <>
             <button type="button" className="btn tint" onClick={() => ac("kendi")}>Anahtar ekle</button>
@@ -184,7 +185,6 @@ export function Anahtarlar() {
       </ListeKarti>
       {ileti ? <p role="status" className="small muted ay-not">{ileti}</p> : null}
       {/* the sentence after adding already says the key is never shown again: it is not said twice */}
-      {ileti ? null : <p className="small muted ay-not">{yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler."}</p>}
       <ModelSecici tazele={tazele} ofisAdlandirma={yonetici} />
       {yenilenen ? <AnahtarYenile kapsam={yenilenen.kapsam} anahtar={yenilenen.o} ad={yenilenen.o.ad || adi(yenilenen.o.saglayici)} onKapat={() => setYenilenen(null)} onYenilendi={async () => { setYenilenen(null); setIleti("Anahtar yenilendi. Ad, sağlayıcı ve roller aynı kaldı; anahtar bir daha gösterilmez."); await yukle(); setTazele((n) => n + 1); }} /> : null}
       {modeller ? <ModelEkleme anahtar={modeller} onKapat={() => { setModeller(null); setTazele((n) => n + 1); }} /> : null}

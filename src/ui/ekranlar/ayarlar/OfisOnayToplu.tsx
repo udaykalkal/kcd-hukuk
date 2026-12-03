@@ -3,7 +3,7 @@ import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
 import { onayKalemleri } from "../../../servis/ofisOnay";
 import { ofisOnayTopluDenetle } from "../../../alan/hesap/sorguOnayToplu";
 import { depoKur } from "../../../oturum/komutlar";
-import { Pencere, PencereAlt } from "../../ds";
+import { Pencere, PencereAlt, TopluHata, TopluListe } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { topluSonucSatiri } from "./topluSonuc";
 
@@ -43,30 +43,18 @@ export function OfisOnayToplu({ baslik, idler, onKapat, onBitti }: { baslik: str
       <div className="ot-toplu">
         {onaylanabilir.length > 0 ? (
           <section aria-label="Onaylanacaklar">
-            <h3 className="ty-b">Onaylanacaklar · {onaylanabilir.length}</h3>
-            <ul className="ok-liste">
-              {onaylanabilir.map((x) => (
-                <li key={x.id}>
-                  <label className="ok-tik">
-                    <input type="checkbox" checked={secili.has(x.id)} onChange={() => degis(x.id)} />
-                    <span className="ok-metin"><span className="ok-donem">{x.ad}</span><span className="small muted">{ne(x.id)}</span></span>
-                  </label>
-                  {x.neden ? <p className="small ot-neden">{x.neden}</p> : null}
-                </li>
-              ))}
-            </ul>
+            <p className="small muted toplu-ust">{secili.size} / {onaylanabilir.length} hesap seçili</p>
+            <TopluListe etiket="Onaylanacaklar" satirlar={onaylanabilir.map((x) => ({ id: x.id, ikon: "hesap" as const, ton: "green" as const, ad: x.ad, alt: x.neden ? `${ne(x.id)} · ${x.neden}` : ne(x.id), sec: { isaretli: secili.has(x.id), onDegis: () => degis(x.id), etiket: x.ad } }))} />
           </section>
         ) : <p className="ok-bos">Şu an onaylanabilecek hesap yok.</p>}
         {bekleyen.length > 0 ? (
           <section aria-label="Onaylanamayanlar">
             <h3 className="ty-b">Onaylanamayanlar · {bekleyen.length}</h3>
-            <ul className="ok-liste">
-              {bekleyen.map((x) => <li key={x.id}><span className="ok-donem">{x.ad}</span><p className="small muted">{x.neden}</p></li>)}
-            </ul>
+            <TopluListe etiket="Onaylanamayanlar" satirlar={bekleyen.map((x) => ({ id: x.id, ikon: "hesap" as const, ton: "grey" as const, ad: x.ad, alt: x.neden }))} />
           </section>
         ) : null}
         {zaten > 0 ? <p className="small muted">{zaten} hesap zaten onaylı.</p> : null}
-        {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}
+        {hata ? <TopluHata>{hata}</TopluHata> : null}
       </div>
     </Pencere>
   );

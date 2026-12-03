@@ -3,7 +3,7 @@ import { dosyaSatirlari, durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
-import { TarihAlani } from "../../ds";
+import { SaatAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
@@ -12,6 +12,7 @@ import { alindi, redKodu } from "../../../oturum/kayitSonucu";
 import { KisilerSecimi } from "../ortak/KisilerSecimi";
 import { useYeni } from "../../app/yeniBaglam";
 import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
+import { DOSYA_KUTU } from "../../ikonHaritasi";
 import { AramaliAlan } from "../ortak/AramaliAlan";
 
 /** What the edit forms of a duruşma start from. */
@@ -91,7 +92,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
           </div>
           <div>
             <label className="small" htmlFor="dk-saat">Saat</label>
-            <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => zamanDegis(setSaat, saat)(e.target.value)} />
+            <SaatAlani id="dk-saat" deger={saat} onDegis={(v) => zamanDegis(setSaat, saat)(v)} />
           </div>
         </div>
       ) : null}
@@ -132,14 +133,14 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
 /** "Yeni duruşma" on Takvim: the same fields, with a drop-down of the office's dosyalar above them. */
 export function DurusmaEkleFormu({ onKapat, tarih, dosya: acikDosya }: { onKapat: () => void; tarih?: string; /** The dosya that is open, if any: the form starts on it. Otherwise it starts on nothing. */ dosya?: string }) {
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
-  const dosyalar = okuma ? [...dosyaSatirlari(okuma, "dava"), ...dosyaSatirlari(okuma, "icra"), ...dosyaSatirlari(okuma, "sorusturma")] : [];
+  const dosyalar = okuma ? (["dava", "icra", "sorusturma"] as const).flatMap((t) => dosyaSatirlari(okuma, t).map((d) => Object.assign(d, { tur: t }))) : [];
   const [dosya, setDosya] = useState(baslangicSecimi(acikDosya));
   return (
     <DurusmaFormu
       dosya={dosya}
       eksikNeden={SECIM_ISTEGI.dosya}
       {...(tarih ? { ilk: { tarih, saat: "", sekil: "", yer: "", not: "" } } : {})}
-      ust={<AramaliAlan id="dk-dosya" etiket="Dosya" bos="Dosya seçin" secenekler={dosyalar.map((d) => ({ id: d.kayit ?? "", ad: d.merci ? gorunenMahkeme(d.merci) : (d.muvekkil || d.kayit || ""), kod: d.kayit ?? "", ...(d.muvekkil && d.merci ? { ek: d.muvekkil } : {}) }))} deger={dosya} onDegis={setDosya} kodluYaz />}
+      ust={<AramaliAlan id="dk-dosya" etiket="Dosya" bos="Dosya seçin" secenekler={dosyalar.map((d) => ({ id: d.kayit ?? "", ad: d.merci ? gorunenMahkeme(d.merci) : (d.muvekkil || d.kayit || ""), kod: d.kayit ?? "", ...DOSYA_KUTU[d.tur], ...(d.muvekkil && d.merci ? { ek: d.muvekkil } : {}) }))} deger={dosya} onDegis={setDosya} kodluYaz />}
       onBitti={onKapat}
       onKapat={onKapat}
     />
@@ -220,7 +221,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
         </div>
         <div>
           <label className="small" htmlFor="sf-saat">Sonraki duruşma saati</label>
-          <input id="sf-saat" className="input" type="time" value={saat} onChange={(e) => { setSaat(e.target.value); setSor(false); }} />
+          <SaatAlani id="sf-saat" deger={saat} onDegis={(v) => { setSaat(v); setSor(false); }} />
         </div>
       </div>
       <label className="small" htmlFor="sf-sekil">Sonraki duruşma şekli</label>

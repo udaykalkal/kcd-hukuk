@@ -2,11 +2,13 @@ import { useState } from "react";
 import { muvekkilAdi, type Satir } from "../../../alan/dosya/sorguListe";
 import { acikMi, SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
 import { alindi, redKodu } from "../../../oturum/kayitSonucu";
-import { Pencere } from "../../ds";
+import { DOSYA_KUTU } from "../../ikonHaritasi";
+import { Pencere, PencereAlt, TopluHata, TopluListe } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { KisiSecimi } from "../ortak/KisiSecimi";
 import type { Sekme } from "./listeAdres";
 import { LISTE_SEKME } from "./dosyaTur";
+import { satirSekme } from "./DosyaTablosu";
 import { degisecekler } from "./topluSecim";
 
 /** Files saved together: one save carries a limited number of changes, so a long selection goes in groups. */
@@ -68,8 +70,8 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
   const hepsi = liste.length > 0 && secili.size === liste.length;
   const secildi = sorumlu !== "" || durum !== "";
   return (
-    <Pencere baslik="Toplu değiştir" onKapat={onKapat} boyut="M" disKapatir={false}>
-      <form aria-label="Toplu değiştir" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
+    <Pencere baslik="Toplu değiştir" altBaslik={`${liste.length} açık dosya`} onKapat={onKapat} boyut="M" disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem={kaydediliyor ? "Kaydediliyor…" : `Kaydet (${yazilacak.length} dosya)`} form="tp-form" devreDisi={kaydediliyor || yazilacak.length === 0 || (!sorumlu && !durum)} />}>
+      <form id="tp-form" aria-label="Toplu değiştir" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
         <KisiSecimi id="tp-kisi" etiket="Sorumlu avukat" deger={sorumlu} onDegis={setSorumlu} bos="Değiştirme" />
         {sorumlu ? (
           <label className="small">
@@ -84,27 +86,11 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
         <label className="small">
           <input type="checkbox" checked={hepsi} onChange={() => setSecili(new Set(hepsi ? [] : liste.map((r) => r.kayit as string)))} /> Tümünü seç ({secili.size} / {liste.length})
         </label>
-        <div className="tp-liste" role="group" aria-label="Dosyalar">
-          {liste.map((r) => (
-            <label key={r.kayit}>
-              <input type="checkbox" checked={secili.has(r.kayit as string)} onChange={() => degistir(r.kayit as string)} />
-              <span>
-                {muvekkilAdi(r)}
-                <span className="small muted"> · {[r.kayit, r.durum, r.sorumlu].filter(Boolean).join(" · ")}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+        <TopluListe etiket="Dosyalar" satirlar={liste.map((r) => ({ id: r.kayit as string, ...DOSYA_KUTU[turu(sekme === "Tümü" ? satirSekme(r) : sekme)], ad: muvekkilAdi(r), alt: [r.kayit, r.sorumlu].filter(Boolean).join(" · "), deger: r.durum ?? "", sec: { isaretli: secili.has(r.kayit as string), onDegis: () => degistir(r.kayit as string), etiket: `${muvekkilAdi(r)} ${r.kayit}` } }))} />
         {kapali > 0 ? <p className="small muted">Kapalı {kapali} dosya listede yok.</p> : null}
         <p className="small muted">Liste, süzdüğünüz dosyalardır. Kalabalık seçim {PARTI} dosyalık gruplar halinde kaydedilir; her grup ayrı geri alınır.</p>
         {secildi && secili.size > yazilacak.length ? <p className="small muted">Seçili {secili.size - yazilacak.length} dosyada bu değer zaten var; yazılmaz.</p> : null}
-        {sonuc ? <p className="small" role="status">{sonuc}</p> : null}
-        <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={kaydediliyor || yazilacak.length === 0 || (!sorumlu && !durum)}>
-            {kaydediliyor ? "Kaydediliyor…" : `Kaydet (${yazilacak.length} dosya)`}
-          </button>
-          <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
-        </div>
+        {sonuc ? <TopluHata>{sonuc}</TopluHata> : null}
       </form>
     </Pencere>
   );

@@ -1,5 +1,5 @@
 import { odagiSinirla } from "./pencereOdagi";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Ikon } from "../app/Ikon";
 import { Ayirici, useBolme, type Bolme } from "./Ayirici";
 
@@ -100,6 +100,14 @@ export function YanPanel({ kontrol, etiket, baslik = etiket, baslikEylemi, serit
   }, [sayfada, kontrol]);
   // wide = about half the page; the width is remembered on this device with the rest of the split (`kcd2:boyut:<ad>`)
   const genis = typeof window !== "undefined" && bolme.durum.deger >= window.innerWidth * 0.4;
+  // the shell's floating top line ends where the page column ends: it reads this width and never lies over the panel
+  const yerGenislik = yanYana ? bolme.etkin : 0;
+  useLayoutEffect(() => {
+    const kok = document.documentElement;
+    if (yerGenislik > 0) kok.style.setProperty("--yan-genislik", `${yerGenislik}px`);
+    else kok.style.removeProperty("--yan-genislik");
+    return () => { kok.style.removeProperty("--yan-genislik"); };
+  }, [yerGenislik]);
   if (!yanYana) {
     if (!kontrol.acik) return null;
     return (

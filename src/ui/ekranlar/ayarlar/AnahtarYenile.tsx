@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { AnahtarOzeti } from "../../../oturum/oturum";
-import { Pencere, PencereAlt } from "../../ds";
+import { FormAlani, FormIzgara, Pencere, PencereAlt } from "../../ds";
 import { useOturum } from "../../kancalar";
 
 /**
@@ -31,10 +31,11 @@ export function AnahtarYenile({ kapsam, anahtar, ad, onKapat, onYenilendi }: { k
     <Pencere baslik="Anahtarı yenile" altBaslik={`${ad} · …${anahtar.son4}`} onKapat={onKapat} disKapatir={false} boyut="S" alt={<PencereAlt onVazgec={onKapat} eylem="Yenile" form={`${kimlik}-f`} devreDisi={mesgul || !deger.trim()} calisiyor={mesgul} />}>
       <form id={`${kimlik}-f`} className="an-form" onSubmit={(e) => { e.preventDefault(); void yenile(); }}>
         <p className="small muted">Eski anahtarın yerine yenisi yazılır. Ad, sağlayıcı ve roller aynı kalır.</p>
-        <div className="field">
-          <label htmlFor={`${kimlik}-a`}>Yeni anahtar</label>
-          <input id={`${kimlik}-a`} className="input" type="password" autoComplete="off" value={deger} onChange={(e) => setDeger(e.target.value)} />
-        </div>
+        <FormIzgara>
+          <FormAlani etiket="Yeni anahtar" htmlFor={`${kimlik}-a`}>
+            <input id={`${kimlik}-a`} className="input" type="password" autoComplete="off" value={deger} onChange={(e) => setDeger(e.target.value)} />
+          </FormAlani>
+        </FormIzgara>
         {hata ? <p role="alert" className="small an-hata">{hata}</p> : null}
       </form>
     </Pencere>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { Pencere } from "../../ds";
+import { Pencere, PencereAlt } from "../../ds";
 import type { YedekHali } from "./useYedekDurumu";
 import { YonetimSatiri } from "./YonetimSatiri";
 
@@ -41,7 +41,7 @@ export function BakimSatiri({ d }: { d: YedekHali }) {
       acik={acik}
       onAc={() => setAcik(true)}
     >
-      <Pencere baslik="Bakım anahtarı" boyut="S" onKapat={() => { setAcik(false); setEminMi(false); setIleti(""); }}>
+      <Pencere baslik="Bakım anahtarı" boyut="S" onKapat={() => { setAcik(false); setEminMi(false); setIleti(""); }} alt={<PencereAlt onVazgec={() => { setAcik(false); setEminMi(false); setIleti(""); }} vazgec="Kapat" {...(bakim && !hata ? { eylem: bakim.acik ? (eminMi ? "Yine de bitir" : "Bakımı bitir") : "Bakımı başlat", onEylem: () => void cevir(!bakim.acik), devreDisi: mesgul } : {})} />}>
         <div className="pencere-form">
           <p className="small">Açıkken kimse kayıt yazamaz; herkes ekranın üstünde “Bakım” yazısını görür. Kayıtlar okunmaya devam eder.</p>
           {hata ? (
@@ -50,16 +50,7 @@ export function BakimSatiri({ d }: { d: YedekHali }) {
               <div className="btn-row"><button type="button" className="btn sm" onClick={() => void d.yenile()}>Yeniden dene</button></div>
             </>
           ) : bakim ? (
-            <>
-              {yarim ? <p role="alert" className="small bad">Geri yükleme yarıda kaldı: kayıtlar eksik olabilir. Önce Yedekler listesinden bir yedeği geri yükleyin.</p> : null}
-              <div className="btn-row">
-                {bakim.acik ? (
-                  <button type="button" className="btn" disabled={mesgul} onClick={() => void cevir(false)}>{eminMi ? "Yine de bitir" : "Bakımı bitir"}</button>
-                ) : (
-                  <button type="button" className="btn primary" disabled={mesgul} onClick={() => void cevir(true)}>Bakımı başlat</button>
-                )}
-              </div>
-            </>
+            yarim ? <p role="alert" className="small bad">Geri yükleme yarıda kaldı: kayıtlar eksik olabilir. Önce Yedekler listesinden bir yedeği geri yükleyin.</p> : null
           ) : <p className="small muted">Durum okunuyor…</p>}
           {ileti ? <p role="alert" className="small bad">{ileti}</p> : null}
         </div>

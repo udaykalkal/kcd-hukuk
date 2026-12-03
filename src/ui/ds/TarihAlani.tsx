@@ -8,6 +8,11 @@ export function tarihMetni(iso: string): string {
   return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
 }
 
+/** Any "2026-12-03" inside a sentence written as a lawyer reads it ("03.12.2026"): for lines built from stored values. */
+export function isoTarihleriYaz(metin: string): string {
+  return metin.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$3.$2.$1");
+}
+
 /** The ISO day of a typed text (GG.AA.YYYY with a four-digit year, or YYYY-AA-GG), "" when it is not a real day (29.02.2025). */
 export function tarihCoz(metin: string): string {
   const s = metin.trim();

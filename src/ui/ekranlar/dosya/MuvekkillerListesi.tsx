@@ -99,7 +99,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
 
   return (
     <div className="page dl2 muv-liste">
-      <SayfaBasligi baslik="Müvekkiller" ustSatir={`${kayitlar0.length.toLocaleString("tr-TR")} müvekkil · ${acikDosya.toLocaleString("tr-TR")} açık dosya`} eylemler={<Dugme tur="dolu" ikon="plus" onClick={() => yeni.ac("Müvekkil")}>Yeni müvekkil</Dugme>} />
+      <SayfaBasligi baslik="Müvekkiller" ustSatir={`${kayitlar0.length.toLocaleString("tr-TR")} müvekkil · ${acikDosya.toLocaleString("tr-TR")} açık dosya`} eylemler={<Dugme tur="acik" ikon="plus" onClick={() => yeni.ac("Müvekkil")}>Yeni müvekkil</Dugme>} />
       <Sekmeler etiket="Müvekkil türleri" secili={tur} onSec={(id) => setTur(id as typeof tur)} sekmeler={[{ id: "tumu", ad: "Tümü", sayi: sayiTur("tumu") }, { id: "sirket", ad: "Şirket", sayi: sayiTur("sirket") }, { id: "kisi", ad: "Kişi", sayi: sayiTur("kisi") }, { id: "vekalet", ad: "Vekâleti yaklaşan", sayi: sayiTur("vekalet") }]} />
       <ListeCubugu
         yerTutucu="Ara: müvekkil, kayıt no, telefon  ( / )"

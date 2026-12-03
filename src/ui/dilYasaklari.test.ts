@@ -57,3 +57,12 @@ describe("words on screen", () => {
     expect(bulunan).toEqual([]);
   });
 });
+
+import { isoTarihleriYaz } from "./ds";
+
+describe("dates on screen", () => {
+  it("a stored day inside a sentence is written 03.12.2026, never 2026-12-03", () => {
+    expect(isoTarihleriYaz("Son tarih 2026-12-03")).toBe("Son tarih 03.12.2026");
+    expect(isoTarihleriYaz("Son gün 03.12.2026")).toBe("Son gün 03.12.2026");
+  });
+});

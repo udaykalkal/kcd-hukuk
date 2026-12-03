@@ -168,7 +168,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     const o = await screen.findByRole("dialog", { name: "Hepsini doğrula" });
     expect(o.textContent).toContain("2 kayıt");
     expect(satirlar(t)[1]?.[4] ?? "").toBe("");
-    fireEvent.click(within(o).getByRole("button", { name: "Hepsini doğrula" }));
+    fireEvent.click(within(o).getByRole("button", { name: "Hepsini doğrula (2)" }));
     await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0003"));
     expect(satirlar(t)[2]?.[4]).toBe("M-0003");
     expect(await screen.findByRole("button", { name: "Son bağlamayı geri al" })).toBeTruthy();
