@@ -69,5 +69,5 @@
   .hk-antet-tarih { text-align: right; }
   .hk-imza { margin-top: 24pt; text-align: right; break-inside: avoid; }
   /* small, grey, centred: no rule of its own (the address line below has the only one) */
-  .hk-gizlilik { margin: 0 0 6pt; padding: 0; border: 0; font-size: 7.5pt; line-height: 1.35; color: #6e6e73; text-align: center; }
+  .hk-gizlilik { margin: 0 0 6pt; padding: 0; border: 0; font-size: 7.5pt; line-height: 1.35; color: var(--antet-yazi); text-align: center; }
 }

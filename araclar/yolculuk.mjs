@@ -2209,8 +2209,9 @@ async function ekranRaporSol(sayfa, hatalar) {
   await sayfa.emulateMedia({ media: "print" });
   // 2.22.1: a short report is exactly one page (never a blank second one); the note stands in the page foot, small, grey and centred, with no rule of its own
   await sayfa.emulateMedia({ media: "print" });
-  const pdf = await sayfa.pdf({ preferCSSPageSize: true, printBackground: true });
-  const sayfaSayisi = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  // page.pdf exists only in headless Chromium (the check is skipped in WebKit)
+  const pdf = sayfa.context().browser()?.browserType().name() === "chromium" ? await sayfa.pdf({ preferCSSPageSize: true, printBackground: true }) : null;
+  const sayfaSayisi = pdf ? (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length : 1;
   if (sayfaSayisi !== 1) hatalar.push(`Müvekkil raporu: kısa rapor ${sayfaSayisi} sayfa basıyor (1 olmalı)`);
   const ayak = await sayfa.evaluate(() => {
     const not = document.querySelector(".hk-rapor .hk-r-ayak .hk-gizlilik");

@@ -69,7 +69,6 @@ function useDikkatKapali(): [boolean, (k: boolean) => void] {
 
 type Gorunum = "gun" | "hafta" | "14gun";
 const GORUNUMLER: { id: Gorunum; ad: string }[] = [{ id: "gun", ad: "Gün" }, { id: "hafta", ad: "Hafta" }, { id: "14gun", ad: "14 gün" }];
-const KISA_GUN = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const gunEkle = (iso: string, n: number): string => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
@@ -339,9 +338,10 @@ export function Bugun({ simdi }: { simdi: Date }) {
                   {serit.map((g) => {
                     const var_ = g >= ilkGun && g <= sonGun;
                     return (
-                      <button key={g} type="button" className={`bg-sg${g < gunIso ? " gecmis" : ""}${g === gunIso ? " bugun" : ""}`} aria-pressed={g === gundeSecili} disabled={!var_} aria-label={`${KISA_GUN[haftaGunu(g)]} ${gunNo(g)}, ${gunAdi(g)} ${gunNo(g)} ${ayAdi(g)}`} onClick={() => setSecilen(g)}>
+                      <button key={g} type="button" className={`bg-sg${g < gunIso ? " gecmis" : ""}${g === gunIso ? " bugun" : ""}`} aria-pressed={g === gundeSecili} disabled={!var_} onClick={() => setSecilen(g)}>
                         <span className="bg-sg-h" aria-hidden="true">{gunBasHarfi(g)}</span>
-                        <span className="bg-sg-n">{Number(gunNo(g))}</span>
+                        <span className="sr-only">{`${gunAdi(g)} ${Number(gunNo(g))} ${ayAdi(g)}`}</span>
+                        <span className="bg-sg-n" aria-hidden="true">{Number(gunNo(g))}</span>
                       </button>
                     );
                   })}

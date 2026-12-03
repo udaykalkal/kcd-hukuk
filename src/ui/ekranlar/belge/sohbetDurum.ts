@@ -1,4 +1,4 @@
-import type { WebSonucu } from "../../../google/claude";
+import type { WebSonucu } from "../../../cekirdek/web";
 import type { KontrolBulgusu, Secim } from "../../../alan/belge/sorgular";
 import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 import { ortakMi } from "../../../oturum/ortakBilgisayar";

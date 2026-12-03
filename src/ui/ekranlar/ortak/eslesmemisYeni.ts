@@ -1,6 +1,8 @@
-import type { EslesmemisSonucu, EslesmemisTur } from "../../../alan/eslesmemis";
-import { gunuCoz } from "../../../alan/temiz/baslangic";
-import { eslesmemisSatiriYeniMi } from "../../../oturum/temizBaslangic";
+import type { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
+import { eslesmemisSatiriYeniMi, gunuCoz } from "../../../oturum/temizBaslangic";
+
+type EslesmemisSonucu = NonNullable<ReturnType<typeof eslesmemisListesi>>;
+type EslesmemisTur = keyof EslesmemisSonucu["turler"];
 
 const topla = (a: Record<string, number>, b: Record<string, number>): Record<string, number> => {
   const c = { ...a };

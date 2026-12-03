@@ -6,7 +6,7 @@ import type { BekleyenOge } from "./bekleyen";
 import { bugunVeriKur } from "./bugunVeri";
 
 /** The AYARLAR key of the clean start date. */
-export { AYAR_ANAHTARI };
+export { AYAR_ANAHTARI, gunuCoz };
 
 /** The office's clean start date as the session holds it (the default when none is stored). One reader for every screen. */
 export function temizBaslangic(m: Magaza | null): string {

@@ -6,7 +6,7 @@
 .bg-serit-gun { display: inline-flex; align-items: flex-start; gap: var(--s-1); padding: 0; background: none; }
 .bg-sg { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 34px; padding: 2px; border: 0; border-radius: var(--r-ctl); background: transparent; cursor: pointer; font-variant-numeric: tabular-nums; }
 .bg-sg-h { font-size: var(--fs-12); font-weight: var(--w-400); line-height: 1; color: var(--ink-3); }
-.bg-sg-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; font-weight: var(--w-400); line-height: 1; color: var(--ink); }
+.bg-sg-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: var(--fs-16); font-weight: var(--w-400); line-height: 1; color: var(--ink); }
 .bg-sg.gecmis .bg-sg-n { color: var(--ink-3); }
 .bg-sg.bugun .bg-sg-n { color: var(--accent); font-weight: var(--w-600); }
 .bg-sg[aria-pressed="true"] .bg-sg-n { background: var(--accent-solid); color: var(--on-accent); }

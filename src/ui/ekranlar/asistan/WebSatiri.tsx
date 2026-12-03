@@ -1,4 +1,4 @@
-import type { WebSonucu } from "../../../google/claude";
+import type { WebSonucu } from "../../../cekirdek/web";
 
 /** Does the question ask for the web or for something that changes day to day? Only then is "no search with this key" said. */
 export const webIstegiMi = (soru: string): boolean => /internet|\bweb\b|google|çevrimiçi|online|güncel|bugünkü|son dakika|son durum|haber/i.test(soru);

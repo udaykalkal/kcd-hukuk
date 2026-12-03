@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MesajKarti } from "./YanitKartlari";
 import { webIstegiMi } from "./WebSatiri";
-import type { WebSonucu } from "../../../google/claude";
+import type { WebSonucu } from "../../../cekirdek/web";
 
 afterEach(cleanup);
 const eylem = { kopyala: false, kopyalandi: false, onKopyala: () => undefined };
