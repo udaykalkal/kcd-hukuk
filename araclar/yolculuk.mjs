@@ -1023,7 +1023,9 @@ function katmanDenetle(ad, o, tur, yazarak = false) {
     // 02-ASISTAN §3.6 (changed by the owner's delegation, 02.12.2026): opened with ＋ on a phone it is the sheet at the foot; opened by typing "/" it sits above the box
     if (yazarak && o.vw <= 600) {
       bekle(!k.sayfa, `${ad}: yazılırken liste ekran dibindeki sayfa olmamalı`);
-      bekle(k.r.b <= o.yazi.t + 1, `${ad}: yazılırken liste kutunun üstünde değil ${JSON.stringify(k.r)}`);
+      // 2.22.2: the Asistan page's first screen starts at the top (the box under the header), so there is no room above it: the list opens under the box then
+      const kutuAlti = Math.max(...o.kutular.map((x) => x.b));
+      bekle(k.r.b <= o.yazi.t + 1 || (o.yazi.t < 200 && k.r.t >= kutuAlti - 1), `${ad}: yazılırken liste kutunun üstünde (ya da kutu sayfanın başındaysa altında) değil ${JSON.stringify(k.r)}`);
       bekle(o.yaziGorunur, `${ad}: yazılan metnin ortasını liste örtüyor`);
       bekle(k.r.b - k.r.t <= o.vh * 0.4 + 1, `${ad}: yazılırken liste görünen yüksekliğin yüzde 40'ından uzun`);
     } else if (k.sayfa) bekle(k.r.b >= o.vh - 1 && k.r.b - k.r.t <= o.vh * 0.6 + 1, `${ad}: telefondaki sayfa ekranın dibine oturmuyor ya da yüzde 60'tan uzun ${JSON.stringify(k.r)}`);
