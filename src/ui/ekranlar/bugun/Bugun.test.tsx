@@ -69,7 +69,14 @@ describe("Bugün", () => {
     expect(screen.getByRole("button", { name: /Pazartesi 23 Kasım$/ }).getAttribute("aria-pressed")).toBe("true");
     // a card with no value is not drawn: an empty office has no card row
     for (const ad of ["Bugün", "Bu hafta", "Süre · 14 gün", "Gecikmiş iş"]) expect(screen.queryByRole("button", { name: new RegExp(`^${ad}\\d`) })).toBeNull();
-    expect(screen.getByText("Bu gün için iş yok.")).toBeTruthy();
+    // 2.22.1: an empty today is one quiet row, never a block with its own heading
+    expect(screen.queryByText("Bu gün için iş yok.")).toBeNull();
+    expect(screen.getByText("Bugün · Pazartesi 23 Kasım · iş yok")).toBeTruthy();
+    // the strip (Apple Calendar's): a grey initial above each number, today's number marked, the chosen day pressed
+    const sg = screen.getByRole("button", { name: /Pazartesi 23 Kasım$/ });
+    expect(sg.querySelector(".bg-sg-h")?.textContent).toBe("P");
+    expect(sg.querySelector(".bg-sg-n")?.textContent).toBe("23");
+    expect(sg.classList.contains("bugun")).toBe(true);
     expect(screen.queryByRole("complementary", { name: "Dikkat bekleyenler" })).toBeNull();
   });
 
@@ -221,13 +228,15 @@ describe("Bugün", () => {
     expect(within(gun).getByRole("heading", { name: /Çarşamba/ })).toBeTruthy();
     expect(gun.textContent).toContain("25 Kasım");
     expect(within(gun).getByText("Dilekçeyi yaz")).toBeTruthy();
-    const bos = within(within(ajanda).getByRole("region", { name: "Yarın · Salı 24 Kasım" })).getByText("Bu gün için iş yok.");
-    expect(bos).toBeTruthy();
-    // seven days from today, then ‹ › move by a week
-    expect(within(ajanda).getAllByRole("heading", { level: 3 })).toHaveLength(7);
+    // 2.22.1: the empty days merge into one quiet row with a chevron that opens it
+    const bos = within(ajanda).getByRole("button", { name: /Salı 24 Kasım · boş$/ });
+    expect(bos.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(bos);
+    expect(within(ajanda).getByText("Salı 24 Kasım · iş yok")).toBeTruthy();
+    expect(within(ajanda).queryByText("Bu gün için iş yok.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Sonraki" }));
     expect(within(ajanda).queryByRole("region", { name: "Çarşamba 25 Kasım" })).toBeNull();
-    expect(within(ajanda).getByRole("region", { name: "Pazartesi 30 Kasım" })).toBeTruthy();
+    expect(within(ajanda).getByRole("button", { name: /^30 Kasım – 6 Aralık · boş$/ })).toBeTruthy();
   });
 
   it("14 gün: fourteen day headings; the last choice is the one a new visit starts with", async () => {
@@ -235,7 +244,9 @@ describe("Bugün", () => {
     const t = await hazir();
     ac(t);
     const ajanda = await screen.findByRole("region", { name: "Ajanda" });
-    expect(within(ajanda).getAllByRole("heading", { level: 3 })).toHaveLength(14);
+    // an empty office: today is one row, the thirteen empty days after it are one merged row
+    expect(within(ajanda).getByText("Bugün · Pazartesi 23 Kasım · iş yok")).toBeTruthy();
+    expect(within(ajanda).getAllByRole("button", { name: /boş$/ })).toHaveLength(1);
     expect(screen.getByRole("radio", { name: "14 gün" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByRole("group", { name: "Gün seçimi" })).toBeNull();
   });

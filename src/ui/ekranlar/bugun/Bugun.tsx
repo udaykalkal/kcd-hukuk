@@ -22,6 +22,8 @@ import { tabloAdi, useOranOzeti } from "../hukuk/oranOzeti";
 import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
 import { useAnahtarMetni } from "./AnahtarUyarisi";
 import { DikkatBekleyenler, type DikkatOgesi } from "./DikkatBekleyenler";
+import { BosGunSatiri } from "./BosGunSatiri";
+import { bosGunGrupla, gunBasHarfi } from "./bosGunler";
 import { HukukiGundem } from "./HukukiGundem";
 import { MakineKarti } from "./MakineKarti";
 import { useVekaletUyarilari } from "./VekaletUyarisi";
@@ -254,10 +256,15 @@ export function Bugun({ simdi }: { simdi: Date }) {
     return (
       <section key={g.gun} id={`bg-gun-${g.gun}`} className="ak-gun" aria-label={ad}>
         {gorunum !== "gun" ? <h3 className="ak-gun-h">{baslikMetni}<span className="ak-gun-bilgi">{bilgi}</span></h3> : null}
-        {sirali.length === 0 ? <p className="ak-bos">Bu gün için iş yok.</p> : <ul className="ak-liste">{sirali.map((y, i) => akisSatiri(y.satir, g.gun, y.yapildi, i))}</ul>}
+        <ul className="ak-liste">{sirali.map((y, i) => akisSatiri(y.satir, g.gun, y.yapildi, i))}</ul>
       </section>
     );
   }
+
+  // empty days are not blocks of their own: runs of them are one quiet row, today always shows (2.22.1)
+  const bloklar = gunBos
+    ? bosGunGrupla([{ gun: gundeSecili, dolu: false }], gunIso)
+    : bosGunGrupla(gunler.map((g) => ({ gun: g.gun, dolu: yapilanlarla(g.gun, g.satirlar).length > 0 })), gunIso);
 
   // ---- the attention list ----
   const ogeler: DikkatOgesi[] = [];
@@ -332,8 +339,9 @@ export function Bugun({ simdi }: { simdi: Date }) {
                   {serit.map((g) => {
                     const var_ = g >= ilkGun && g <= sonGun;
                     return (
-                      <button key={g} type="button" className="bg-sg" aria-pressed={g === gundeSecili} disabled={!var_} aria-label={`${KISA_GUN[haftaGunu(g)]} ${gunNo(g)}, ${gunAdi(g)} ${gunNo(g)} ${ayAdi(g)}`} onClick={() => setSecilen(g)}>
-                        {`${KISA_GUN[haftaGunu(g)]}\n${gunNo(g)}`}
+                      <button key={g} type="button" className={`bg-sg${g < gunIso ? " gecmis" : ""}${g === gunIso ? " bugun" : ""}`} aria-pressed={g === gundeSecili} disabled={!var_} aria-label={`${KISA_GUN[haftaGunu(g)]} ${gunNo(g)}, ${gunAdi(g)} ${gunNo(g)} ${ayAdi(g)}`} onClick={() => setSecilen(g)}>
+                        <span className="bg-sg-h" aria-hidden="true">{gunBasHarfi(g)}</span>
+                        <span className="bg-sg-n">{Number(gunNo(g))}</span>
                       </button>
                     );
                   })}
@@ -349,7 +357,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
       <div className={`bg-cols${dikkatKapali ? " dikkat-kapali" : ""}`}>
         <div className="bg-sol" id="bg-ajanda">
           <section className="ak" aria-label="Ajanda">
-            {gunBos ? <p className="bg-bos-tum">Bu gün için iş yok.</p> : gunler.map((g) => gunBolumu(g))}
+            {bloklar.map((b) => (b.tur === "gun" ? gunBolumu(gunler.find((g) => g.gun === b.gun)!) : <BosGunSatiri key={b.tur === "bos" ? b.gunler[0] : b.gun} blok={b} />))}
           </section>
         </div>
         <DikkatBekleyenler ogeler={ogeler} sayi={dikkatSayisi} kapali={dikkatKapali} onKapali={setDikkatKapali} />

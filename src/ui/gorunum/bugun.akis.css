@@ -2,14 +2,14 @@
 .bugun .bg-baslik { align-items: flex-end; flex-wrap: wrap; }
 .bugun .sayfa-basligi-eylem { flex-wrap: wrap; justify-content: flex-end; }
 .bg-gezin { display: inline-flex; align-items: center; gap: var(--s-1); }
-.bg-serit-gun { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-field); background: var(--t-grey-bg); }
-.bg-serit-gun { padding: 2px; }
-.bg-sg { display: inline-grid; place-items: center; align-content: center; height: calc(var(--h-btn) - 4px); min-width: 40px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-ctl); background: transparent; cursor: pointer; line-height: 1.05; }
-/* the label is one text node "Pzt\n30": two lines, the first small and grey, the number bold */
-.bg-sg { white-space: pre-line; text-align: center; font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); font-variant-numeric: tabular-nums; }
-.bg-sg::first-line { font-size: var(--fs-12); font-weight: var(--w-400); color: var(--ink-3); }
-.bg-sg[aria-pressed="true"] { background: var(--accent-solid); color: var(--on-accent); }
-.bg-sg[aria-pressed="true"]::first-line { color: var(--on-accent); }
+/* the day strip, as Apple Calendar's week strip: a small grey weekday initial above each number; the number sits in a 30 px circle; the chosen day is a filled circle around the number only */
+.bg-serit-gun { display: inline-flex; align-items: flex-start; gap: var(--s-1); padding: 0; background: none; }
+.bg-sg { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 34px; padding: 2px; border: 0; border-radius: var(--r-ctl); background: transparent; cursor: pointer; font-variant-numeric: tabular-nums; }
+.bg-sg-h { font-size: var(--fs-12); font-weight: var(--w-400); line-height: 1; color: var(--ink-3); }
+.bg-sg-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; font-weight: var(--w-400); line-height: 1; color: var(--ink); }
+.bg-sg.gecmis .bg-sg-n { color: var(--ink-3); }
+.bg-sg.bugun .bg-sg-n { color: var(--accent); font-weight: var(--w-600); }
+.bg-sg[aria-pressed="true"] .bg-sg-n { background: var(--accent-solid); color: var(--on-accent); }
 .bg-sg:disabled { cursor: default; opacity: .45; }
 .bg-sg:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
@@ -22,6 +22,14 @@
 .ak-gun-h { display: flex; align-items: baseline; gap: var(--s-2); margin: 0; padding: var(--s-4) var(--s-3) var(--s-1); font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
 .ak-gun-bilgi { font-size: var(--fs-13); font-weight: var(--w-400); color: var(--ink-3); }
 .ak-liste { list-style: none; margin: 0; padding: 0; }
+/* a run of empty days (or an empty today) is one quiet row */
+.ak-bos-gun { padding: 0; }
+.ak-bos-satir { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); width: 100%; margin: 0; padding: var(--s-3); border: 0; background: transparent; font: inherit; font-size: var(--fs-14); color: var(--ink-3); text-align: left; }
+.ak-bos-dugme { cursor: pointer; border-radius: var(--r-ctl); }
+.ak-bos-dugme:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.ak-bos-ok { display: inline-flex; transition: transform .18s; }
+.ak-bos-ok.acik { transform: rotate(180deg); }
+.ak-bos-liste { list-style: none; margin: 0; padding: 0 var(--s-3) var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--fs-13); color: var(--ink-3); }
 .ak-bos { margin: 0; padding: var(--s-2) var(--s-3) var(--s-4); font-size: var(--fs-13); color: var(--ink-3); }
 /* every row carries its own side padding: the hairline, the tint of the next hearing and the day heading all span the same box, and the text sits one step inside it on every row */
 .ak-satir { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-4); padding: var(--s-3); }
@@ -98,7 +106,7 @@ div.dk-ana { cursor: default; }
 @media (max-width: 599px) {
   .bugun .sayfa-basligi-eylem { justify-content: flex-start; }
   .bg-serit-gun { flex: 1 1 0; min-width: 0; justify-content: space-between; }
-  .bg-sg { flex: 1 1 0; min-width: 0; padding: 0 2px; }
+  .bg-sg { flex: 1 1 0; min-width: 0; padding: 2px 0; }
   .bg-gezin:has(.bg-serit-gun) { width: 100%; } /* only the day strip takes the row; Hafta and 14 gün keep the arrows beside the segment */
   .bg-gezin > .btn { flex: none; }
   .ak { padding: var(--s-1) 0; }
@@ -109,3 +117,6 @@ div.dk-ana { cursor: default; }
   .ak-siradaki .ak-saat { font-size: var(--fs-20); }
   .gd-ozet { display: none; }
 }
+
+/* the day list is read at a comfortable width, left-aligned: the avatar, tick, "Dosyayı aç" and "⋯" columns stay near the text on a wide screen */
+.bugun .bg-sol { max-width: 1100px; }
