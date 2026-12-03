@@ -65,7 +65,11 @@ describe("UYAP: one confirmed paper is one command", () => {
   it("every süre the UYAP window proposes starts with service", () => {
     const turler = ["tensip", "bilirkisi", "cevap", "gerekceli"] as const;
     const mahkemeler = ["Asliye Hukuk", "Asliye Ceza", "İdare Mahkemesi", "İcra Hukuk Mahkemesi", "Bölge Adliye Mahkemesi Hukuk Dairesi", "Bölge Adliye Mahkemesi Ceza Dairesi", "Bölge İdare Mahkemesi"];
-    for (const t of turler) for (const m of mahkemeler) expect(kuralBul(kuralSec(t, m) ?? "")?.baslar, `${t} ${m}`).toBe("teblig");
+    // R-41: tensip, cevap and bilirkişi are HMK steps; a ceza or idare court gets no rule at all (nothing is proposed)
+    for (const t of turler) for (const m of mahkemeler) {
+      if (t !== "gerekceli" && /ceza|idare/u.test(m.toLocaleLowerCase("tr-TR"))) expect(kuralSec(t, m), `${t} ${m}`).toBeNull();
+      else expect(kuralBul(kuralSec(t, m) ?? "")?.baslar, `${t} ${m}`).toBe("teblig");
+    }
   });
 
   it("a süre is not written without 'Evraktan kontrol ettim', and then nothing else of the paper is written either", async () => {

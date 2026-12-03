@@ -270,6 +270,8 @@ const MIME: Record<EvrakBicimi, string> = { udf: "application/octet-stream", pdf
 export async function evrakiDriveKaydet(drive: DrivePlug, m: Magaza, g: { dosya: string; ad: string; bicim: EvrakBicimi; bayt: Uint8Array }): Promise<Sonuc<{ ad: string; driveId: string }>> {
   const ust = belgeKlasoru(m, g.dosya);
   if (!ust) return red("klasor_yok");
+  // R-16: a paper over 25 MiB is left with no bytes; an empty file is never created in Drive
+  if (g.bayt.length === 0) return red("belge_bos");
   const y = await drive.yukle({ ad: g.ad, ust, bayt: g.bayt, mime: MIME[g.bicim] });
   return y.ok ? tamam({ ad: g.ad, driveId: y.deger.id }) : y;
 }

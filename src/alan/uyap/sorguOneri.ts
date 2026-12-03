@@ -11,11 +11,13 @@ import { EVRAK_TURU_ADI, type EslesenDosya, type EvrakTuru } from "./sorgular";
 
 /** The deadline rule a kind of paper starts, as the office's rules have them; null when the paper starts none. */
 export function kuralSec(tur: EvrakTuru, mahkeme: string): string | null {
-  if (tur === "tensip") return "hmk_cevap";
-  if (tur === "cevap") return "hmk_replik";
-  if (tur === "bilirkisi") return "hmk_bilirkisi";
-  if (tur !== "gerekceli") return null;
   const m = mahkeme.toLocaleLowerCase("tr-TR");
+  // R-41: tensip, cevap and bilirkişi are HMK steps; a ceza, idare or vergi court gets none of them (no rule is proposed or ticked)
+  if (tur === "tensip" || tur === "cevap" || tur === "bilirkisi") {
+    if (/ceza|idare|vergi/u.test(m)) return null;
+    return tur === "tensip" ? "hmk_cevap" : tur === "cevap" ? "hmk_replik" : "hmk_bilirkisi";
+  }
+  if (tur !== "gerekceli") return null;
   // a regional court's or a chamber's decision goes to temyiz, a first-instance court's to istinaf
   const ust = /bölge|daire(?!si\s*başkanlığı)/u.test(m) && !/icra dairesi/u.test(m);
   const yol = ust ? "temyiz" : "istinaf";
@@ -43,6 +45,8 @@ export interface OneriGirdisi {
   /** The dosya's hearings in the office's list from today on, earliest first. */
   durusmalar: readonly ListedekiDurusma[];
   bugun: string;
+  /** False when the paper has no bytes (over 25 MiB): it cannot go to Drive from here. Absent means it has. */
+  baytVar?: boolean;
 }
 
 export type DurusmaOnerisi =
@@ -110,7 +114,7 @@ export function oneriler(g: OneriGirdisi): Oneriler {
   const sorumlu = (g.dosya?.sorumlu ?? "").trim();
   const tarih = g.tarih ? ` (${gunMetni(g.tarih)})` : "";
   return {
-    belge: { mumkun: klasor, neden: klasor ? "Dosyanın Drive klasörüne büronun adlandırmasıyla eklenir; var olan dosyalara dokunulmaz." : "Dosyanın Drive klasörü yok; önce dosyaya klasör bağlayın." },
+    belge: { mumkun: klasor && g.baytVar !== false, neden: klasor && g.baytVar === false ? "Dosya 25 MB'tan büyük; Drive'a elle ekleyin." : klasor ? "Dosyanın Drive klasörüne büronun adlandırmasıyla eklenir; var olan dosyalara dokunulmaz." : "Dosyanın Drive klasörü yok; önce dosyaya klasör bağlayın." },
     sure: kural && kuralId ? { kuralId, ad: kural.ad, ...acikMi(g.tur, kuralId, kural.dayanak) } : null,
     durusma: durusmaOnerisi(g),
     gorev: { is: IS[g.tur], neden: sorumlu ? `Dosyanın sorumlusu ${sorumlu} için açılır.` : "Dosyanın sorumlusu yazılı değil; sizin adınıza açılır." },

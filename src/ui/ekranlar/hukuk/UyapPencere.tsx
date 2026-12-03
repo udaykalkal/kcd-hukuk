@@ -47,7 +47,7 @@ export function UyapPencere({ evrak, okuma, dosyalar, simdi, onKapat }: { evrak:
   const saatDegis = (saat: string) => evrakDegistir(o.islem, evrak.id, { tani: { ...t, durusmaSaati: saat } });
   const dosyaSec = (no: string) => evrakDegistir(o.islem, evrak.id, { dosya: no });
 
-  const o2 = dosya ? oneriler({ tur: t.tur.deger, mahkeme: t.mahkeme.deger, tarih: t.tarih.deger, durusmaTarihi: t.durusmaTarihi.deger, durusmaSaati: t.durusmaSaati, dosya, durusmalar: dosyaDurusmalari(okuma, dosya.kayit, bugunIso), bugun: bugunIso }) : null;
+  const o2 = dosya ? oneriler({ tur: t.tur.deger, mahkeme: t.mahkeme.deger, tarih: t.tarih.deger, durusmaTarihi: t.durusmaTarihi.deger, durusmaSaati: t.durusmaSaati, dosya, durusmalar: dosyaDurusmalari(okuma, dosya.kayit, bugunIso), bugun: bugunIso, baytVar: evrak.bayt.length > 0 || !!evrak.drive }) : null;
 
   return (
     <Pencere baslik={evrakBasligi(evrak) || "UYAP evrakı"} altBaslik={evrak.ad} onKapat={onKapat} disKapatir={false} boyut="L">
