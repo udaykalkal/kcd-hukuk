@@ -110,3 +110,4 @@
 .mali-b-rakam-d:focus-visible { box-shadow: var(--focus); }
 .mali-b-uyari { list-style: none; margin: var(--s-2) 0 0; padding: var(--s-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--s-1); }
 .mali-b-uyari .btn.link { padding: 0; height: auto; min-height: 0; text-align: left; }
+.mali-b-uyari .btn.link:hover { opacity: 1; background: none; color: var(--accent); text-decoration: underline; }

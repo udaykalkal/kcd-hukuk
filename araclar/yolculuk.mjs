@@ -624,8 +624,7 @@ YOLCULUKLAR.push({
         await axeDenetle(sayfa, hash);
         // a button that is a link must stay readable while the pointer is on it
         if (hash === "#mali") {
-          // the notices are one "Uyarılar (n)" entry now: open it, then the button-links inside are there to hover
-          await sayfa.getByRole("button", { name: /^Uyarılar \(\d+\)$/ }).click();
+          // 2.21: the notices are lines of the "Dosyaya bağlanmamış kayıtlar" card: the button-links are there to hover
           await sayfa.locator('a.btn[href*="p=eslesmemis"]').last().hover();
           await sayfa.waitForTimeout(300);
           await axeDenetle(sayfa, hash);
@@ -648,14 +647,14 @@ YOLCULUKLAR.push({
     const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin");
     await baglanVeKisi(sayfa);
     await sayfa.evaluate(() => { location.hash = "#mali"; });
-    await sayfa.locator(".mali-ozet .rk-deger").first().waitFor();
+    await sayfa.locator(".mali-ozet .mali-b-rakam").first().waitFor();
     for (const genislik of [1280, 1024, 375]) {
       await sayfa.setViewportSize({ width: genislik, height: 800 });
       await sayfa.waitForTimeout(300);
       const tasan = await sayfa.evaluate(() =>
-        [...document.querySelectorAll(".mali-ozet .rk-kutu .rk-deger")]
+        [...document.querySelectorAll(".mali-ozet .card .mali-b-rakam, .mali-ozet .card .mali-b-tutar .num")]
           .filter((el) => {
-            const kutu = el.closest(".rk-kutu").getBoundingClientRect();
+            const kutu = el.closest(".card").getBoundingClientRect();
             const yazi = document.createRange();
             yazi.selectNodeContents(el);
             return yazi.getBoundingClientRect().right > kutu.right + 0.5;
@@ -741,8 +740,10 @@ YOLCULUKLAR.push({
     await sayfa.locator(".dyh-araclar .yan-dugme").waitFor();
     const adlar = await sayfa.evaluate(() => [...document.querySelectorAll(".dyh-araclar .yan-dugme, .dyh-araclar .dyh-daha")].map((b) => b.textContent.trim()));
     bekle(adlar.length === 2 && adlar.every((a) => a.length > 0), `başlıktaki işaret düğmeleri adsız: ${JSON.stringify(adlar)}`);
-    await sayfa.evaluate(() => { location.hash = "#mali"; });
-    await sayfa.getByText("Sorumluya göre").first().waitFor();
+    // 2.21: "Sorumluya göre" is a closed line under Müvekkile göre; opened, its table fits its box too
+    await sayfa.evaluate(() => { location.hash = "#mali?s=muvekkil"; });
+    await sayfa.locator("summary", { hasText: "Sorumluya göre" }).click();
+    await sayfa.locator('table[aria-label="Sorumluya göre"]').waitFor();
     const tasan = await sayfa.evaluate(() => [...document.querySelectorAll(".mali-tablo")].filter((k) => k.scrollWidth > k.clientWidth + 1).map((k) => k.querySelector("table")?.getAttribute("aria-label")));
     bekle(tasan.length === 0, `Mali özet: kutudan taşan tablo: ${tasan.join(", ")}`);
     await sayfa.getByRole("tab", { name: "Gelir" }).click();
