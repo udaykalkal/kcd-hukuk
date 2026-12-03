@@ -182,6 +182,16 @@
 
 .bst-kutu { position: relative; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; padding: var(--s-3); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); }
 
+/* 2.22.2: a faint edge in the four colours at rest; while an answer comes it glows and turns slowly (still under "reduce motion") */
+@property --bst-aci { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.bst-kutu::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: .4; background: conic-gradient(from var(--bst-aci), var(--as-mavi), var(--as-mor), var(--as-pembe), var(--as-turuncu), var(--as-mavi)); -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0); -webkit-mask-composite: xor; mask: linear-gradient(white 0 0) content-box exclude, linear-gradient(white 0 0); }
+.bst-kutu.bst-bekle::before { opacity: 1; }
+.bst-kutu.bst-bekle::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; z-index: -1; pointer-events: none; opacity: .35; filter: blur(10px); background: conic-gradient(from var(--bst-aci), var(--as-mavi), var(--as-mor), var(--as-pembe), var(--as-turuncu), var(--as-mavi)); }
+@media (prefers-reduced-motion: no-preference) {
+  .bst-kutu.bst-bekle::before, .bst-kutu.bst-bekle::after { animation: bst-don 7s linear infinite; }
+}
+@keyframes bst-don { to { --bst-aci: 360deg; } }
+.bst-kilit { display: inline-flex; vertical-align: -2px; margin-right: var(--s-1); }
 .bst-kutu .bst-yazi { min-height: 48px; padding: var(--s-1); border: 0; border-radius: 0; background: transparent; box-shadow: none; resize: none; }
 
 .bst-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
@@ -299,8 +309,9 @@
 
 /* 19-AS-03: the Asistan page is one centred column of at most 680 px; the box sits in the middle while empty and at the bottom once a conversation exists */
 .as-main.as-main { max-width: 680px; }
-.as-msgs:has(> .as-start) { display: flex; flex-direction: column; justify-content: center; }
-.as3-hello.as-start.as-start { max-width: 680px; width: 100%; margin: 0 auto; padding-top: 0; padding-bottom: 0; }
+.as-msgs:has(> .as-start) { display: flex; flex-direction: column; justify-content: flex-start; }
+.as3-hello.as-start.as-start { max-width: 720px; width: 100%; margin: 0; padding-top: 0; padding-bottom: 0; }
+.as-main:has(.as-start) { max-width: none; margin: 0; }
 
 /* the ONE list of the assistant's box (＋ or a typed "/"): drawn in a layer of its own, as wide as the box, scrolling inside itself */
 .bst-katman { position: fixed; z-index: 80; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-1); margin: 0; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-overlay); }
@@ -343,11 +354,12 @@
 }
 
 /* ---------- 2.21-C: the Asistan page's first screen (asistan-A-klasik.png) ---------- */
-.as-karsilama { display: grid; justify-items: center; gap: var(--s-2); text-align: center; padding: 0 var(--s-4) var(--s-5); }
-.as-isaret { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--r-card); background: var(--accent-fill); color: var(--on-fill); box-shadow: 0 8px 20px -8px var(--accent-fill); margin-bottom: var(--s-3); }
-.as-isaret .ic { width: 30px; height: 30px; }
+.as-karsilama { margin: 0 0 var(--s-5); }
+.as-karsilama h1 { display: flex; align-items: center; gap: var(--s-3); }
+.as-isaret { display: inline-grid; place-items: center; flex: none; line-height: 0; }
+.as-isaret-svg { display: block; }
+.as-karsilama-dar { display: flex; align-items: center; gap: var(--s-3); margin: 0; }
 .as-selam { margin: 0; font-size: var(--fs-large); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.15; }
-.as-gri { margin: 0; color: var(--ink-3); font-size: var(--fs-16); font-weight: var(--w-400); }
 .as-son { margin: var(--s-6) 0 0; }
 .as-son-ust { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--s-2); padding: 0 var(--s-2); }
 .as-son-bas { margin: 0; font-size: var(--fs-14); font-weight: var(--w-550); color: var(--ink-3); }
@@ -363,8 +375,9 @@
 .as-son-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .as-son-zaman { flex: none; font-size: var(--fs-sub); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .as-son-menu { flex: none; }
-.as-son-hepsi { display: block; margin: 0; padding: 10px var(--s-3); border-top: var(--hair) solid var(--line); border-radius: 0; width: 100%; text-align: left; }
-.as-msgs:has(> .as-start) { justify-content: flex-start; padding-top: 8vh; overflow: auto; }
+.as3-hello .as-son-bas { font-size: var(--fs-14); font-weight: var(--w-550); letter-spacing: 0; margin: 0; }
+.as-son-kart .btn.link.as-son-hepsi { display: block; height: auto; min-height: 0; margin: 0; padding: 12px var(--s-3); line-height: 1.3; border-top: var(--hair) solid var(--line); border-radius: 0; width: 100%; text-align: left; color: var(--ink-2); font-weight: var(--w-500); }
+.as-msgs:has(> .as-start) { justify-content: flex-start; padding-top: var(--s-5); overflow: auto; }
 
 /* 2.21-C (dosya-asistan-A.png): the question is a tinted bubble at the right, the answer plain text, the line under it quiet text, the actions small bordered buttons */
 .as2-ben { background: var(--tint); color: var(--accent); }
@@ -373,10 +386,7 @@
 
 /* 2.21.1: a fresh conversation in a file's panel: the greeting, small, in the middle of the empty space above the box */
 .ag-selam { display: grid; align-content: center; min-height: 100%; }
-.ag-selam .as-isaret { width: 44px; height: 44px; margin-bottom: 0; box-shadow: none; }
-.ag-selam .as-isaret .ic { width: 22px; height: 22px; }
 .ag-selam .as-selam { font-size: var(--fs-20); }
-.ag-selam .as-gri { font-size: var(--fs-14); }
 
 /* 2.22.1: the quiet line under an answer that searched the web, and its sources */
 .as2-web { margin-top: var(--s-2); display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-13); color: var(--ink-3); }

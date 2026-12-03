@@ -499,4 +499,30 @@ describe("2.21 Bugün: one attention list, the Istanbul date", () => {
     expect(screen.queryByRole("group", { name: "Dikkat" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Eski duruşmalar" })).toBeNull();
   });
+
+  it("2.22.2: every row of the list has a tile of its kind just before the title, and its time takes the kind's colour", async () => {
+    const t = await hazir();
+    const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
+    const yaz = (satir: number, ad: string, v: string) => t.sheets.elleYaz(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR", satir, (g[0] ?? []).indexOf(ad) + 1, v);
+    for (const [satir, no, saat] of [[2, "E-0600-k1", "10:35"], [3, "E-0601-k2", "17:00"]] as const) {
+      yaz(satir, "KCD NO", no);
+      yaz(satir, "DOSYA KCD NO", "D-0001");
+      yaz(satir, "TARİH", "23.11.2026");
+      yaz(satir, "SAAT", saat);
+      yaz(satir, "MAHKEME", "İst. 3. Asliye Hukuk");
+    }
+    await t.oturum.baglan();
+    ac(t);
+    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
+    const satirlar = [...document.querySelectorAll(".ak-satir")];
+    expect(satirlar.length).toBeGreaterThan(0);
+    for (const li of satirlar) {
+      const sinif = [...li.classList].find((c) => /^ak-t-(blue|green|orange|purple)$/.test(c));
+      expect(sinif, li.textContent ?? "").toBeTruthy();
+      const cocuklar = [...li.children].map((c) => c.className.split(" ")[0]);
+      // the time, then the tile, then the title column: one column on every row
+      expect(cocuklar.slice(0, 3)).toEqual(["ak-saat", "ak-kutu", "ak-orta"]);
+      expect(li.querySelector(".ak-kutu svg")).toBeTruthy();
+    }
+  });
 });

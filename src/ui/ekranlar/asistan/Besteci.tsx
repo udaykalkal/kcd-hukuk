@@ -227,7 +227,7 @@ export function Besteci(p: BesteciProps) {
       {p.baglam ? <div className="bst-baglam">{p.baglam}</div> : null}
       {p.oneri}
       {p.niyet ? <button type="button" className="btn ghost sm bst-niyet" onClick={p.niyet.sec}>Öneri: {p.niyet.etiket} olarak çalıştır</button> : null}
-      <div className="bst-kutu" ref={setKutuKok}>
+      <div className={`bst-kutu${p.gonderiliyor ? " bst-bekle" : ""}`} ref={setKutuKok}>
         {p.panel ? (
           <div className="bst-panel">
             {p.panel}
@@ -335,6 +335,7 @@ export function Besteci(p: BesteciProps) {
       </div>
       {p.gizlilik ? (
         <p className="bst-gizlilik">
+          <span className="bst-kilit" aria-hidden="true"><Ikon ad="lock" sm /></span>
           {p.gizlilik}
           {p.gizlilikAyrinti ? <> <button type="button" className="btn link" aria-expanded={ayrintiAcik} onClick={() => setAyrintiAcik(!ayrintiAcik)}>Ayrıntı</button></> : null}
           {ayrintiAcik && p.gizlilikAyrinti ? <span className="bst-gizlilik-ayrinti"> {p.gizlilikAyrinti}</span> : null}

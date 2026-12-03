@@ -41,7 +41,9 @@ import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
 import { SonKonusmalar } from "./SonKonusmalar";
 import { selam } from "../../../cekirdek/selam";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
+import { AsistanIsareti } from "../../app/AsistanIsareti";
 import { Ikon } from "../../app/Ikon";
+import { tamTarih } from "../ortak/tamTarih";
 import { ModelPaneli } from "./ModelPaneli";
 import { BekleyenYanit, HataKarti, MesajKarti } from "./YanitKartlari";
 
@@ -450,7 +452,7 @@ export function AsistanKonusma({
       )}
       ek={ek}
       besteci={besteci}
-      karsilama={<Karsilama simdi={simdi} ad={ilkAd} />}
+      karsilama={<Karsilama simdi={simdi} ad={ilkAd} dosyali={dosya !== undefined} />}
       son={<SonKonusmalar simdi={simdi} />}
       konusma={konusma}
       secimler={secimler}
@@ -459,13 +461,26 @@ export function AsistanKonusma({
   );
 }
 
-/** The first screen of the Asistan page: the mark in the look's fill, the greeting by the time of day with the first name, one grey line. */
-function Karsilama({ simdi, ad }: { simdi: Date; ad: string }) {
+/**
+ * The first screen of the Asistan page (2.22.2): the same header as Bugün: the date on the small line, then the greeting by the time of
+ * day with the first name as the left-aligned title, the assistant's small mark beside it. In a file's panel it is the compact greeting.
+ */
+function Karsilama({ simdi, ad, dosyali }: { simdi: Date; ad: string; dosyali: boolean }) {
+  const baslik = `${selam(simdi)}${ad ? `, ${ad}` : ""}`;
+  if (dosyali) {
+    return (
+      <header className="as-karsilama as-karsilama-dar">
+        <span className="as-isaret" aria-hidden="true"><AsistanIsareti boyut={30} /></span>
+        <h1 className="as-selam">{baslik}</h1>
+      </header>
+    );
+  }
   return (
-    <header className="as-karsilama">
-      <span className="as-isaret" aria-hidden="true"><Ikon ad="spark" /></span>
-      <h1 className="as-selam">{selam(simdi)}{ad ? `, ${ad}` : ""}</h1>
-      <p className="as-gri">Bir şey sorun, bir belge verin ya da / ile bir görev seçin.</p>
+    <header className="sayfa-basligi as-karsilama">
+      <div className="sayfa-basligi-metin">
+        <p className="sayfa-basligi-ust">{tamTarih(bugun(simdi))}</p>
+        <h1><span className="as-isaret" aria-hidden="true"><AsistanIsareti boyut={30} /></span>{baslik}</h1>
+      </div>
     </header>
   );
 }

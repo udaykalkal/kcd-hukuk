@@ -8,11 +8,12 @@ import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
-import { Ikon } from "../../app/Ikon";
+import { Ikon, type IkonAd } from "../../app/Ikon";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { BUGUN_FILTRE_OLAYI, dikkatToplami } from "../../app/dikkatSayisi";
 import { oranOnerisiDinle, oranOnerisiOku, oranTamiDinle, oranTamiOku } from "../../app/oranKontrol";
 import { Dugme, MetaSatiri, Rozet, SayfaBasligi, Segment } from "../../ds";
+import type { TintAilesi } from "../../ds/tint";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { grupAdresi } from "../ayarlar/gruplar";
@@ -20,6 +21,7 @@ import { useGundem14 } from "../hukuk/gundem14";
 import { bekleyenSayilari, kararListesi } from "../hukuk/kararListesi";
 import { tabloAdi, useOranOzeti } from "../hukuk/oranOzeti";
 import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
+import { tamTarih } from "../ortak/tamTarih";
 import { useAnahtarMetni } from "./AnahtarUyarisi";
 import { DikkatBekleyenler, type DikkatOgesi } from "./DikkatBekleyenler";
 import { BosGunSatiri } from "./BosGunSatiri";
@@ -72,7 +74,6 @@ const GORUNUMLER: { id: Gorunum; ad: string }[] = [{ id: "gun", ad: "Gün" }, { 
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const gunEkle = (iso: string, n: number): string => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
-const tamTarih = (iso: string): string => `${gunNo(iso)} ${ayAdi(iso)} ${iso.slice(0, 4)} ${gunAdi(iso)}`;
 
 function tercihOku(): "benim" | "herkes" {
   try {
@@ -97,6 +98,14 @@ function eylemTuru(x: Satir): EylemTuru {
   return x.tur;
 }
 
+/** The tile of a row's kind (2.22.2): a hearing blue, a task green, a deadline orange, a mediation or meeting purple. The time takes the same colour. */
+const TUR_KUTU: Record<Satir["tur"], { ikon: IkonAd; ton: TintAilesi }> = {
+  durusma: { ikon: "durusma", ton: "blue" },
+  gorev: { ikon: "gorev", ton: "green" },
+  sure: { ikon: "hourglass", ton: "orange" },
+  arabuluculuk: { ikon: "users", ton: "purple" },
+  toplanti: { ikon: "users", ton: "purple" },
+};
 const TUR_ETIKET: Record<Satir["tur"], string> = { durusma: "Duruşma", sure: "Süre", toplanti: "Toplantı", gorev: "Görev", arabuluculuk: "Arabuluculuk" };
 
 /** The Istanbul clock as "HH:MM" (the same rule as the queries). */
@@ -228,8 +237,9 @@ export function Bugun({ simdi }: { simdi: Date }) {
     const alt = yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : [sirada ? "Sıradaki duruşma" : tur, x.alt].filter((t) => t !== "").join(" · ");
     const adres = x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : undefined;
     return (
-      <li key={`${x.tur}-${x.kayitNo}`} className={`ak-satir${yapildi ? " bitti" : ""}${sirada ? " ak-siradaki" : ""}`}>
+      <li key={`${x.tur}-${x.kayitNo}`} className={`ak-satir ak-t-${TUR_KUTU[x.tur].ton}${yapildi ? " bitti" : ""}${sirada ? " ak-siradaki" : ""}`}>
         <span className="ak-saat num">{x.saat || ""}</span>
+        <span className="ak-kutu" aria-hidden="true"><Ikon ad={TUR_KUTU[x.tur].ikon} /></span>
         <span className="ak-orta">
           {adres ? <a className="ak-baslik" href={adres}>{x.baslik}</a> : <span className="ak-baslik">{x.baslik}</span>}
           <span className="ak-alt"><MetaSatiri metin={alt} /></span>

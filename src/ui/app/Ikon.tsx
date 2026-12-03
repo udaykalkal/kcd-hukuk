@@ -99,6 +99,9 @@ export const IKON_ADLARI = Object.keys(YOL) as IkonAd[];
  * One outline icon. It is decoration (hidden from a screen reader) unless `baslik` is given: then it is a labelled image
  * and says that word. The colour is the text colour around it.
  */
+/** The drawing of an icon (24 x 24 outline), for a mark that builds on one. */
+export const ikonYolu = (ad: IkonAd): string => YOL[ad];
+
 export function Ikon({ ad, sm, baslik }: { ad: IkonAd; sm?: boolean; baslik?: string }) {
   return (
     <svg

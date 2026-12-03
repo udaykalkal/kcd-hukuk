@@ -32,9 +32,16 @@
 .ak-bos-liste { list-style: none; margin: 0; padding: 0 var(--s-3) var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--fs-13); color: var(--ink-3); }
 .ak-bos { margin: 0; padding: var(--s-2) var(--s-3) var(--s-4); font-size: var(--fs-13); color: var(--ink-3); }
 /* every row carries its own side padding: the hairline, the tint of the next hearing and the day heading all span the same box, and the text sits one step inside it on every row */
-.ak-satir { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-4); padding: var(--s-3); }
+.ak-satir { display: grid; grid-template-columns: 56px 24px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-4); padding: var(--s-3); }
 .ak-satir + .ak-satir { border-top: var(--hair) solid var(--line); }
-.ak-saat { font-size: var(--fs-14); font-weight: var(--w-550); color: var(--ink-2); }
+.ak-saat { font-size: var(--fs-14); font-weight: var(--w-550); color: var(--tn-ink, var(--ink-2)); }
+/* 2.22.2: the tile of the row's kind, one column on every row, just before the title */
+.ak-t-blue { --tn-bg: var(--t-blue-bg); --tn-ink: var(--t-blue-ink); }
+.ak-t-green { --tn-bg: var(--t-green-bg); --tn-ink: var(--t-green-ink); }
+.ak-t-orange { --tn-bg: var(--t-orange-bg); --tn-ink: var(--t-orange-ink); }
+.ak-t-purple { --tn-bg: var(--t-purple-bg); --tn-ink: var(--t-purple-ink); }
+.ak-kutu { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-mini); background: var(--tn-bg); color: var(--tn-ink); }
+.ak-kutu .ic { width: 14px; height: 14px; }
 .ak-orta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ak-baslik { font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 a.ak-baslik:hover { color: var(--accent); }
@@ -110,7 +117,7 @@ div.dk-ana { cursor: default; }
   .bg-gezin:has(.bg-serit-gun) { width: 100%; } /* only the day strip takes the row; Hafta and 14 gün keep the arrows beside the segment */
   .bg-gezin > .btn { flex: none; }
   .ak { padding: var(--s-1) 0; }
-  .ak-satir { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: var(--s-3); padding: var(--s-3) var(--s-3); }
+  .ak-satir { grid-template-columns: 44px 24px minmax(0, 1fr) auto; column-gap: var(--s-3); padding: var(--s-3) var(--s-3); }
   .ak-sag { grid-template-columns: 28px 28px 32px; column-gap: var(--s-1); }
   .ak-sag .ke-menu { grid-column: 3; }
   .ak-k-uc, .ak-sag .chip { grid-column: 1 / -1; grid-row: 2; margin-top: var(--s-2); }
