@@ -3,6 +3,7 @@ import type { MaliSatir } from "../../../alan/mali/tip";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { useOturum } from "../../kancalar";
+import { Bolum, BolumBos, Dugme, NedenSatiri, Para, Rozet, SayiRozeti, Tablo, TarihHucresi } from "../../ds";
 import { gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
@@ -33,44 +34,36 @@ export function DosyaMali({ dosya, muvekkilNo, gun }: { dosya: string; muvekkilN
   ].sort((a, b) => (b.s.tarih || b.s.ay).localeCompare(a.s.tarih || a.s.ay));
   const dugmeler = (
     <>
-      <button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => yeni.ac("Tahsilat", { dosya })}>Tahsilat ekle</button>
-      <button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => yeni.ac("Masraf", { dosya })}>Masraf ekle</button>
+      <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => yeni.ac("Tahsilat", { dosya })}>Tahsilat ekle</Dugme>
+      <Dugme tur="cerceveli" disabled={!yazabilir} onClick={() => yeni.ac("Masraf", { dosya })}>Masraf ekle</Dugme>
+      {yazabilir ? null : <NedenSatiri neden={YAZMA_KAPALI} />}
     </>
   );
   if (hareketler.length === 0) {
     return (
-      <div className="empty compact kartta dy-mali-bos">
-        <p>Bu dosyada henüz para hareketi yok</p>
-        <div className="btn-row">{dugmeler}</div>
-      </div>
+      <Bolum baslik="Para hareketleri" etiket="Para hareketleri" eylemler={dugmeler}>
+        <BolumBos>Bu dosyada henüz para hareketi yok</BolumBos>
+      </Bolum>
     );
   }
   return (
-    <div>
-      <div className="bel-head">
-        <h3 className="card-t">Para hareketleri<span className="count">{hareketler.length}</span></h3>
-        <span className="grow" />
-        {dugmeler}
-      </div>
-      <div className="grid-box">
-        <table className="grid" aria-label="Para hareketleri">
-          <thead>
-            <tr>
-              {["Tarih", "Tür", "Açıklama", "Tutar"].map((b, i) => <th key={b} className={i === 3 ? "r" : ""}><div className="th">{b}</div></th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {hareketler.map(({ s, tur, tutar }) => (
-              <tr key={s.id}>
-                <td className="num">{gunMetni(s.tarih, s.ay) || "Tarih yok"}</td>
-                <td>{tur}</td>
-                <td>{s.aciklama}</td>
-                <td className="num r">{tutar}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div className="dy-yigin">
+      <header className="dy-ust-satir">
+        <h3 className="lk-t">Para hareketleri<SayiRozeti n={hareketler.length} /></h3>
+        <span className="bl-e">{dugmeler}</span>
+      </header>
+      <Tablo<Hareket>
+        ad="dosya-mali"
+        etiket="Para hareketleri"
+        satirlar={hareketler}
+        anahtar={(h) => h.s.id}
+        sutunlar={[
+          { id: "tarih", baslik: "Tarih", hucre: (h) => <TarihHucresi metin={gunMetni(h.s.tarih, h.s.ay) || "Tarih yok"} /> },
+          { id: "tur", baslik: "Tür", alta: true, hucre: (h) => <Rozet ton={h.tur === "Tahsilat" ? "green" : h.tur === "Avans" ? "blue" : "grey"}>{h.tur}</Rozet> },
+          { id: "aciklama", baslik: "Açıklama", satirBasi: true, hucre: (h) => h.s.aciklama },
+          { id: "tutar", baslik: "Tutar", sag: true, hucre: (h) => <Para metin={h.tutar} {...(h.tur === "Tahsilat" ? { ton: "good" as const } : {})} /> },
+        ]}
+      />
     </div>
   );
 }

@@ -68,7 +68,7 @@ describe("placements", () => {
     expect(container.querySelector(".avt-kisi .avt")).not.toBeNull();
     expect(container.querySelector(".avt-kisi .avt-ad")?.textContent).toBe("SK");
   });
-  it("5. the rail's signed-in person and the Bugün greeting show the person's picture, from the EKİP row through the session", async () => {
+  it("5. the rail's signed-in person shows the person's picture (the Bugün greeting is gone in 2.21; the rows keep KisiAvatar), from the EKİP row through the session", async () => {
     const t = sahteOturum();
     await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await t.oturum.baglan();
@@ -76,7 +76,6 @@ describe("placements", () => {
     await t.oturum.komut("ekipFoto", { komutId: "f1", kisaAd: "AY", foto: FOTO });
     render(<OturumSaglayici oturum={t.oturum}><Kabuk simdi={new Date("2026-11-23T07:00:00Z")} /></OturumSaglayici>);
     await waitFor(() => expect(document.querySelector(".profile .avt img")?.getAttribute("src")).toBe(FOTO));
-    await waitFor(() => expect(document.querySelector(".page-h .bg-selam-av img")?.getAttribute("src")).toBe(FOTO));
     await act(async () => undefined);
   });
 });

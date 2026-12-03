@@ -4,7 +4,9 @@ import { gorunenEsas, mahkemeKisa, tarafKisa } from "../../../alan/yazim/sorgula
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import type { MuvekkilMalisi } from "../../../oturum/maliVeri";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
-import { Bolum, BolumBos, BosAlan, Cubuklar, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
+import { Bolum, BolumBos, BosAlan, Cubuklar, Dugme, FormAlani, FormIzgara, Rozet, type ListeTon, type TintAilesi } from "../../ds";
+import type { IkonAd } from "../../app/Ikon";
+import { KayitSatiri } from "./KayitSatiri";
 import { ayKisa, gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
 import { DosyaBaglantisi } from "./IsSatirlari";
 import { hareketler, yaklasanlar } from "./MuvekkilGenelVeri";
@@ -14,7 +16,8 @@ import type { MuvekkilOzeti, TakvimSatiri } from "./MuvekkilVeri";
 
 /** The kind colour of a coming item and of a kind of dosya: the same bars as the lists. */
 const YAK_TON: Record<string, ListeTon> = { "Duruşma": "durusma", "Süre": "sure", "Görev": "gorev", "Toplantı": "toplanti" };
-const DOSYA_TON: Record<DosyaTur, ListeTon> = { dava: "deniz", icra: "kum", sorusturma: "yaprak", arabuluculuk: "gul" };
+const YAK_ROZET: Record<string, TintAilesi> = { "Duruşma": "blue", "Süre": "red", "Görev": "green", "Toplantı": "teal" };
+const DOSYA_KUTU: Record<DosyaTur, { ikon: IkonAd; ton: TintAilesi }> = { dava: { ikon: "mahkeme", ton: "blue" }, icra: { ikon: "icra", ton: "orange" }, sorusturma: { ikon: "sorusturma", ton: "teal" }, arabuluculuk: { ikon: "arabuluculuk", ton: "purple" } };
 const EN_FAZLA_DOSYA = 6;
 
 /**
@@ -29,11 +32,13 @@ function SurenDosya({ r, tur, sonraki }: { r: Record<string, string>; tur: Dosya
   const alt = ilk === mahkemeEsas ? "" : mahkemeEsas;
   const tarih = sonraki ? (sonraki.bekliyor ? "Sonuç bekleniyor" : `${sonraki.tur === "sure" ? "Süre " : ""}${sonraki.zaman}`) : "";
   return (
-    <ListeSatiri
-      ton={DOSYA_TON[tur]}
+    <KayitSatiri
+      ton="tas"
+      ikon={DOSYA_KUTU[tur].ikon}
+      kutuTon={DOSYA_KUTU[tur].ton}
       baslik={ilk}
       alt={alt || undefined}
-      sag={tarih ? <Kapsul ton={sonraki?.bekliyor ? "kiremit" : sonraki?.tur === "sure" ? "sure" : "durusma"}>{tarih}</Kapsul> : null}
+      sag={tarih ? <Rozet ton={sonraki?.bekliyor ? "orange" : sonraki?.tur === "sure" ? "red" : "blue"}>{tarih}</Rozet> : null}
       href={`#dosyalar?k=${encodeURIComponent(r.kayit ?? "")}`}
     />
   );
@@ -79,12 +84,12 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
           ) : (
             <ul className="lk-l" aria-label="Yaklaşanlar">
               {yak.map((y) => (
-                <ListeSatiri
+                <KayitSatiri
                   key={y.anahtar}
                   ton={YAK_TON[y.tur] ?? "gok"}
                   baslik={y.ne}
                   alt={<>{y.tur} · <DosyaBaglantisi no={y.dosya} /></>}
-                  sag={<Kapsul ton={YAK_TON[y.tur] ?? "gok"}>{y.zaman}</Kapsul>}
+                  sag={<Rozet ton={YAK_ROZET[y.tur] ?? "blue"}>{y.zaman}</Rozet>}
                 />
               ))}
             </ul>
@@ -96,10 +101,9 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
           ) : (
             <ul className="lk-l" aria-label="Son hareketler">
               {hareket.map((h) => (
-                <ListeSatiri
+                <KayitSatiri
                   key={h.anahtar}
-                  ton="tas"
-                  sinif="ls-serit-yok"
+                  ton="kum"
                   baslik={h.metin}
                   alt={[gunMetni(h.iso), h.ne].filter(Boolean).join(" · ")}
                   sag={h.kim ? <KisiAvatar kisi={h.kim} boyut="sm" /> : null}
@@ -110,7 +114,7 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
         </Bolum>
       </div>
       <div className="muv-kolon">
-        <Bolum baslik="Süren dosyalar" eylemler={acik.length > 0 ? <button type="button" className="btn sm" onClick={() => onSekme("dosyalar")}>{acik.length > EN_FAZLA_DOSYA ? `Tümü (${acik.length})` : "Tümü"}</button> : undefined}>
+        <Bolum baslik="Süren dosyalar" eylemler={acik.length > 0 ? <Dugme tur="yazi" onClick={() => onSekme("dosyalar")}>{acik.length > EN_FAZLA_DOSYA ? `Tümü (${acik.length})` : "Tümü"}</Dugme> : undefined}>
           {acik.length === 0 ? (
             <BolumBos>Süren dosya yok.</BolumBos>
           ) : (
@@ -120,7 +124,7 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
           )}
         </Bolum>
         {mali && ozetleri ? (
-          <Bolum baslik="Mali özet" eylemler={<button type="button" className="btn link" onClick={() => onSekme("mali")}>Mali sekmesi</button>}>
+          <Bolum baslik="Mali özet" eylemler={<Dugme tur="yazi" onClick={() => onSekme("mali")}>Mali sekmesi</Dugme>}>
             <div className="muv-mini">
               {aylik.slice(-6).every((a) => a.tutar === 0) ? (
                 <p className="muv-bos">Bu dönemde tahsilat yok.</p>
@@ -128,10 +132,10 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
                 <Cubuklar ad="Aylara göre tahsilat" ozet={`Son 12 ay, toplam ${kurusMetni(toplam12)}`} yon="dikey" veri={aylik.map((a) => ({ id: a.ay, etiket: ayKisa(a.ay), deger: a.tutar, metin: kurusMetni(a.tutar) }))} />
               )}
             </div>
-            <dl className="muv-satirlar">
-              <div><dt>Masraf alınacak</dt><dd><ParaYazi metin={kurusMetni(alinacak)} /></dd></div>
-              <div><dt>Vadesi geçen taksit</dt><dd><ParaYazi metin={kurusMetni(gecikenToplam)} />{gecikenTaksit.length ? <span className="small muted"> · {gecikenTaksit.length} taksit</span> : null}</dd></div>
-            </dl>
+            <FormIzgara etiket="Mali durum">
+              <FormAlani etiket="Masraf alınacak"><ParaYazi metin={kurusMetni(alinacak)} /></FormAlani>
+              <FormAlani etiket="Vadesi geçen taksit"><span><ParaYazi metin={kurusMetni(gecikenToplam)} />{gecikenTaksit.length ? <span className="small muted"> · {gecikenTaksit.length} taksit</span> : null}</span></FormAlani>
+            </FormIzgara>
           </Bolum>
         ) : null}
       </div>

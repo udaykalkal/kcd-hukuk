@@ -7,7 +7,7 @@ import { Kabuk } from "../../app/Kabuk";
 import { OturumSaglayici } from "../../kancalar";
 
 const verilen: string[] = [];
-vi.mock("./VekaletUyarisi", () => ({ VekaletUyarisi: ({ bugun }: { bugun: string }) => (verilen.push(bugun), null) }));
+vi.mock("./VekaletUyarisi", () => ({ useVekaletUyarilari: (bugun: string) => (verilen.push(bugun), []) }));
 
 beforeEach(() => {
   localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
@@ -26,7 +26,7 @@ describe("2.15 the power-of-attorney warning counts from the Istanbul day", () =
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     render(<OturumSaglayici oturum={t.oturum}><Kabuk simdi={new Date("2026-11-23T22:30:00Z")} /></OturumSaglayici>);
-    await screen.findByText(/Günaydın|Merhaba|İyi/);
+    await screen.findByRole("region", { name: "Ajanda" });
     expect(verilen.length).toBeGreaterThan(0);
     expect(verilen.every((g) => g === "2026-11-24")).toBe(true);
   });

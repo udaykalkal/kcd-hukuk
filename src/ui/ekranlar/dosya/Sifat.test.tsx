@@ -39,10 +39,13 @@ async function sayfa(sifat: string | null) {
 describe("17-U-06 (d): the file header", () => {
   it("shows the stored side beside the client's name, and nothing when it is not said", async () => {
     await sayfa("Davalı");
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Kocabaş (Davalı) – Özer");
+    // 2.21: the side is a pill on the court line, not words in the title
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Kocabaş – Özer");
+    expect(document.querySelector(".dyh-alt .rozet")?.textContent).toBe("Davalı");
     cleanup();
     await sayfa("");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Kocabaş – Özer");
+    expect(document.querySelector(".dyh-alt .rozet")).toBeNull();
     cleanup();
     await sayfa(null);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Kocabaş – Özer");

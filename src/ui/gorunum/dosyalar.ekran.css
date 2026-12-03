@@ -112,3 +112,8 @@
 .dl2-ek .dl2-bolum { margin-bottom: calc(var(--s-2) * -1); }
 .dl2-bolum-suzgec { padding-top: var(--s-3); border-top: 1px solid var(--line); }
 .dl2-grup-not { margin: 0 0 var(--s-2); }
+
+/* 2.21: the Dosyalar table and its one tool line */
+.tablo-baglanti { color: inherit; text-decoration: none; }
+.tablo-baglanti:hover { color: var(--accent); }
+.lc-sorumlu .select { min-width: 0; }

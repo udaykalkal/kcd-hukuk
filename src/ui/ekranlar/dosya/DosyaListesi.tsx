@@ -7,11 +7,14 @@ import { Ikon } from "../../app/Ikon";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { useOturum } from "../../kancalar";
-import { ListeKarti } from "../../ds";
-import { KartGorunum, SatirGorunum } from "./DosyaSatiri";
+import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
+import { SorumluMenusu } from "./SorumluMenusu";
+import { useYeni } from "../../app/yeniBaglam";
+import { KartGorunum } from "./DosyaSatiri";
+import { DosyaTablosu, SATIR_SEKME, satirSekme } from "./DosyaTablosu";
 import { SuzgecCipleri, SuzgecPaneli, type EskiKayitlar, type Secenek } from "./DosyaSuzgec";
 import { TopluPenceresi } from "./TopluPenceresi";
-import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
+import { SEKMELER, SEKME_AD, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
 import { YINELENEN } from "../../app/bosMetin";
 import { isiPlanliDosyalar } from "../../../alan/kayit/sorguPlan";
 import { durusmaSatirlari } from "../../../alan/dosya/sorgular";
@@ -52,18 +55,21 @@ function bicimYaz(b: Bicim): void {
   }
 }
 
+/** The rows of one kind, each marked with its kind (the table's "Tür" and tile read it); "Tümü" is the four lists in one. */
 function satirlar(sekme: Sekme, okuma: OfisIzgara | null): Satir[] {
   if (!okuma) return [];
   const emekli = okuma.emekli;
-  if (sekme === "Davalar") return davaSatirlari(okuma.davalar, emekli);
-  if (sekme === "İcra") return icraSatirlari(okuma.icra, emekli);
-  if (sekme === "Soruşturma") return sorusturmaSatirlari(okuma.sorusturma, emekli);
-  return arabuluculukSatirlari(okuma.arabuluculuk, emekli);
+  const isaretle = (s: Exclude<Sekme, "Tümü">, liste: Satir[]): Satir[] => liste.map((r) => ({ ...r, [SATIR_SEKME]: s }));
+  if (sekme === "Tümü") return (["Davalar", "İcra", "Soruşturma", "Arabuluculuk"] as const).flatMap((s) => satirlar(s, okuma));
+  if (sekme === "Davalar") return isaretle(sekme, davaSatirlari(okuma.davalar, emekli));
+  if (sekme === "İcra") return isaretle(sekme, icraSatirlari(okuma.icra, emekli));
+  if (sekme === "Soruşturma") return isaretle(sekme, sorusturmaSatirlari(okuma.sorusturma, emekli));
+  return isaretle("Arabuluculuk", arabuluculukSatirlari(okuma.arabuluculuk, emekli));
 }
 
 function sekmeDurumu(sekme: Sekme, okuma: OfisIzgara | null) {
   if (!okuma) return listeDurumu("dava", undefined);
-  if (sekme === "Davalar") return listeDurumu("dava", okuma.davalar);
+  if (sekme === "Tümü" || sekme === "Davalar") return listeDurumu("dava", okuma.davalar);
   if (sekme === "İcra") return listeDurumu("icra", okuma.icra);
   if (sekme === "Soruşturma") return listeDurumu("sorusturma", okuma.sorusturma);
   return listeDurumu("arabuluculuk", okuma.arabuluculuk);
@@ -87,7 +93,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   // rows know the hour too: a hearing that has passed reads "Sonuç bekleniyor", not "Bugün" in red
   const zaman = zamanIso(simdi);
-  const sayilar = useMemo(() => SEKMELER.map((ad) => satirlar(ad, okuma).length), [okuma]);
+  const sayilar = useMemo(() => SEKMELER.map((ad) => satirlar(ad, okuma).filter((r) => acikMi(r.durum ?? "")).length), [okuma]);
   const takim = oturum.magaza?.baglanti?.ekip;
   const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad, eposta: e.eposta, gelir: e.gelir, aktif: e.aktif })), [takim]);
   // one person whatever the spelling in the sheet: the person directory places every value it can
@@ -149,15 +155,16 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && f.durumlar.length + f.sorumlular.length + f.burolar.length + f.mahkemeler.length + f.turler.length + f.asamalar.length + f.sonrakiler.length === 0 && !eskiAcik;
   const hepsiniTemizle = () => { setEskiAcik(false); setD({ ...d, f: { ...BOS_SUZGEC, gorunum: "hepsi" } }); };
 
+  const yeni = useYeni();
+  const acikSayi = sayilar[0] ?? 0;
+  const sorumluAdlari = useMemo(() => new Map(ekip.map((e) => [e.kisa, e.ad])), [ekip]);
+  const sorumluAd = (k: string): string => sorumluAdlari.get(k) ?? k;
+  const sorumluSecenekleri = secenekler.sorumlu;
+
   return (
     <div className="page dl2">
-      <div className="tabs" role="tablist">
-        {SEKMELER.map((ad, i) => (
-          <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setD(bosDurum(ad, sira))}>
-            {ad} <span className="dl2-n">{sayilar[i]}</span>
-          </button>
-        ))}
-      </div>
+      <SayfaBasligi baslik="Dosyalar" ustSatir={`${acikSayi.toLocaleString("tr-TR")} açık dosya`} eylemler={<Dugme tur="dolu" ikon="plus" onClick={() => yeni.ac("Dosya")}>Yeni dosya</Dugme>} />
+      <Sekmeler etiket="Dosya türleri" secili={sekme} onSec={(id) => setD(bosDurum(id as Sekme, sira))} sekmeler={SEKMELER.map((ad, i) => ({ id: ad, ad: SEKME_AD[ad], sayi: sayilar[i] ?? 0 }))} />
       <ListeCubugu
         yerTutucu="Ara: müvekkil, esas, mahkeme, kayıt no  ( / )"
         aramaAdi="Hızlı filtre"
@@ -178,6 +185,9 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
             {kayitlar.length > 1 ? <button type="button" className="btn ghost sm dl2-toplu" onClick={() => setTopluAcik(true)}>Toplu değiştir</button> : null}
             <EslesmemisDugmesi tur="dosya" acik={esAcik} onAcik={setEsAcik} />
           </>
+        }
+        yaninda={
+          <SorumluMenusu secili={f.sorumlular} secenekler={sorumluSecenekleri} onSec={(k) => suzguc({ ...f, sorumlular: k })} />
         }
         say={`${kayitlar.length} dosya`}
       />
@@ -204,9 +214,9 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         ) : (
           <>
             {bicim === "kart" ? (
-              <div className="dd-kartlar">{gorunen.map((r, i) => <KartGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={sekme} bugunIso={zaman} />)}</div>
+              <div className="dd-kartlar">{gorunen.map((r, i) => <KartGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={satirSekme(r)} bugunIso={zaman} />)}</div>
             ) : (
-              <ListeKarti etiket={`${sekme} listesi`}>{gorunen.map((r, i) => <SatirGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={sekme} bugunIso={zaman} />)}</ListeKarti>
+              <DosyaTablosu kayitlar={gorunen} zaman={zaman} sorumluAd={sorumluAd} />
             )}
             {kalan > 0 ? (
               <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>

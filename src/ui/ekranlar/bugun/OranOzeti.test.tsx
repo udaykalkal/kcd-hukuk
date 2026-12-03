@@ -48,30 +48,32 @@ describe("16-U-05 · pending official rates, read-only for a member", () => {
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     ac(t);
-    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
+    await screen.findByRole("region", { name: "Ajanda" });
     expect(getir.mock.calls.filter((c) => String(c[0]).includes("/aktarici/oran/durum"))).toHaveLength(0);
-    expect(screen.queryByText(/Resmî oranlar yönetici onayı bekliyor/)).toBeNull();
+    expect(screen.queryByText(/Resmî oranlar onay bekliyor/)).toBeNull();
   });
 
   it("Bugün shows one quiet line naming the tables that wait for the administrator, with no button to approve", async () => {
     vi.stubGlobal("fetch", sahteGetir(OZET));
     ac(await hazir());
-    const satir = await screen.findByText(/Resmî oranlar yönetici onayı bekliyor/);
-    expect(satir.textContent).toMatch(/Yasal faiz/);
-    expect(satir.textContent).toMatch(/TÜFE/);
-    expect(satir.closest("p")?.querySelector("button, a")).toBeNull();
+    // 2.21: the line is one item of the "Dikkat bekleyenler" list (a link to the tables, no button to approve)
+    const satir = await screen.findByText(/Resmî oranlar onay bekliyor/);
+    const oge = satir.closest("li") as HTMLElement;
+    expect(oge.textContent).toMatch(/Yasal faiz/);
+    expect(oge.textContent).toMatch(/TÜFE/);
+    expect(oge.querySelector("button")).toBeNull();
   });
 
   it("nothing is drawn when no table waits, or when the answer is the administrator's own shape", async () => {
     vi.stubGlobal("fetch", sahteGetir({ ozet: { tablolar: [], sonKontrol: "" } }));
     ac(await hazir());
-    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
-    expect(screen.queryByText(/Resmî oranlar yönetici onayı bekliyor/)).toBeNull();
+    await screen.findByRole("region", { name: "Ajanda" });
+    expect(screen.queryByText(/Resmî oranlar onay bekliyor/)).toBeNull();
     cleanup();
     vi.stubGlobal("fetch", sahteGetir({ acik: true, oneriler: [] }));
     ac(await hazir());
-    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
-    expect(screen.queryByText(/Resmî oranlar yönetici onayı bekliyor/)).toBeNull();
+    await screen.findByRole("region", { name: "Ajanda" });
+    expect(screen.queryByText(/Resmî oranlar onay bekliyor/)).toBeNull();
   });
 
   it("a calculator that reads a pending table carries an amber line; one that does not, none", async () => {

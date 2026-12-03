@@ -47,7 +47,9 @@ describe("Dosya page: header and tabs", () => {
   it("the parties are the title, the court · esas · subject line follows, and the tabs come right after the header", async () => {
     await kur();
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Kocabaş – Özer");
-    expect(screen.getByText(/İstanbul 23\. İş Mahkemesi/).textContent).toContain("2025/385");
+    // 2.21: the esas no is in the number line (tile, D-0001 · Dava · 2025/385 E.); the court line follows the title
+    expect(document.querySelector(".dyh-numara")?.textContent).toContain("2025/385");
+    expect(screen.getByText(/İstanbul 23\. İş Mahkemesi/)).toBeTruthy();
     expect(screen.getByText(/Alacak \(işçi–işveren ilişkisi\)/)).toBeTruthy();
     expect(screen.getAllByRole("tab").map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual(["Özet", "Hazırlık", "Belgeler", "İş", "Mali", "Geçmiş", "Bilgiler"]);
     expect(screen.getByRole("tab", { name: "Özet" }).getAttribute("aria-selected")).toBe("true");
@@ -59,7 +61,9 @@ describe("Dosya page: header and tabs", () => {
   it("19-UA-02: the sheet's raw stage text is shown nowhere, Bilgiler names the stage; the stepper shows a real step", async () => {
     await kur();
     expect(screen.queryByText("C3 YAPILACAK")).toBeNull();
-    expect(screen.getByRole("list", { name: "Aşama: Dilekçeler" })).toBeTruthy();
+    // 2.21: the stage is one slim line of pills: finished green with a tick, the current one blue, the rest grey
+    expect(screen.getByRole("list", { name: "Aşamalar" })).toBeTruthy();
+    expect(document.querySelector(".asama-simdiki")?.textContent).toContain("Dilekçeler");
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     fireEvent.click(screen.getByRole("tab", { name: "Bilgiler" }));
     expect(screen.queryByText("C3 YAPILACAK")).toBeNull();
@@ -71,7 +75,7 @@ describe("Dosya page: header and tabs", () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
     const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosyayı düzenle…", "Bilgileri düzenle…", "Yazdır", "Hesapla", "Devam dosyası aç", "Dosyayı birleştir", "Dosyayı kapat", "Yanlış açılan dosyayı kaldır"]);
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosyayı düzenle…", "Bilgileri düzenle…", "Özeti yazdır", "Hesapla", "Devam dosyası aç", "Dosyayı birleştir", "Dosyayı kapat", "Yanlış açılan dosyayı kaldır"]);
     // the divider sits before the two that close or remove
     const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => x.getAttribute("role") === "separator" ? "|" : x.textContent);
     expect(sira.slice(-3)).toEqual(["|", "Dosyayı kapat", "Yanlış açılan dosyayı kaldır"]);
@@ -81,12 +85,10 @@ describe("Dosya page: header and tabs", () => {
     expect(screen.getByText("Bu dosyada henüz kayıtlı bir hareket yok.")).toBeTruthy();
   });
 
-  it("19-UA-01: Yazdır opens a second list with Müvekkil raporu and Özeti yazdır; Devam dosyası aç lists the ways; the first line goes back", async () => {
+  it("2.21: Müvekkil raporu is a header button; Devam dosyası aç lists the ways; the first line goes back", async () => {
     await kur();
+    expect(screen.getByRole("button", { name: "Müvekkil raporu" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
-    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Yazdır" }));
-    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Yazdır", "Müvekkil raporu", "Özeti yazdır"]);
-    fireEvent.click(within(screen.getByRole("menu")).getAllByRole("menuitem")[0] as HTMLElement);
     fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Devam dosyası aç" }));
     expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Devam dosyası aç", "İlamlı icra takibi", "İstinaf / temyiz takibi"]);
   });
@@ -189,9 +191,9 @@ describe("Dosya page: header and tabs", () => {
 
   it("the durum chip is drawn only when the durum is not Derdest", async () => {
     await kur();
-    expect(document.querySelector(".dyh-olgu .kapsul")).toBeNull();
+    expect(document.querySelector(".dyh-numara .rozet")).toBeNull();
     cleanup();
     await kur("Kapandı");
-    expect(document.querySelector(".dyh-olgu .kapsul")?.textContent).toBe("Kapandı");
+    expect(document.querySelector(".dyh-numara .rozet")?.textContent).toBe("Kapandı");
   });
 });

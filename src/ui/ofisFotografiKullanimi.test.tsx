@@ -48,7 +48,7 @@ describe("16-U-01 · the screens read the one cached picture", () => {
         <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
       </OturumSaglayici>,
     );
-    await waitFor(() => expect(document.querySelectorAll("a.ls-ana").length).toBeGreaterThan(0));
+    await waitFor(() => expect(document.querySelectorAll("a.tablo-baglanti").length).toBeGreaterThan(0));
     expect(fotografKurulumSayisi() - once).toBeLessThanOrEqual(1);
   });
 });

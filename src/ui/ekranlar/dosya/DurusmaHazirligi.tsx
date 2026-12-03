@@ -2,7 +2,8 @@ import { useState } from "react";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { useKomut, useOturum } from "../../kancalar";
 import { useYeni } from "../../app/yeniBaglam";
-import { Bolum } from "../../ds";
+import { Bolum, Dugme } from "../../ds";
+import { KayitSatiri } from "./KayitSatiri";
 import type { SiraSatiri } from "./siradaki";
 /** The three steps of the list, in their order; only these ids are kept. */
 const HAZIRLIK_ADIMLARI=["zaman","evrak","is"] as const;
@@ -24,9 +25,9 @@ export function DurusmaHazirligi({kisi,no,sira,isSayisi,belgeSayisi,git}:{kisi:s
  const checked=yerel??kayitli;
  const sure=sira.find(r=>r.tur==="sure");
  const rows=[
-  {id:"zaman",title:"Duruşma ve süreleri kontrol et",detail:sure?[sure.ne,sure.zaman].join(" · "):"Sıradaki kayıtlarda açık süre görünmüyor.",link:"Dosya özetini aç",go:()=>git("ozet")},
-  {id:"evrak",title:"Duruşma evrakını incele",detail:belgeSayisi+" çalışma taslağı · Dosya klasörünü de kontrol edin.",link:"Belgeleri aç",go:()=>git("belgeler")},
-  {id:"is",title:"Açık işleri gözden geçir",detail:isSayisi+" açık görev",link:"İş listesini aç",go:()=>git("is")}
+  {id:"zaman",ikon:"calendar" as const,ton:"blue" as const,title:"Duruşma ve süreleri kontrol et",detail:sure?[sure.ne,sure.zaman].join(" · "):"Sıradaki kayıtlarda açık süre görünmüyor.",link:"Dosya özetini aç",go:()=>git("ozet")},
+  {id:"evrak",ikon:"file" as const,ton:"purple" as const,title:"Duruşma evrakını incele",detail:belgeSayisi+" çalışma taslağı · Dosya klasörünü de kontrol edin.",link:"Belgeleri aç",go:()=>git("belgeler")},
+  {id:"is",ikon:"gorev" as const,ton:"green" as const,title:"Açık işleri gözden geçir",detail:isSayisi+" açık görev",link:"İş listesini aç",go:()=>git("is")}
  ];
  function toggle(id:string){
   const next=checked.includes(id)?checked.filter(k=>k!==id):[...checked,id];
@@ -37,7 +38,7 @@ export function DurusmaHazirligi({kisi,no,sira,isSayisi,belgeSayisi,git}:{kisi:s
  // the hearing itself and the file code are in the header strip above the tabs: only the check list is drawn here
  return <div className="dy-yigin">
  {!durusma&&!bekleyen?<p className="small muted">Yeni duruşma tarihi görünmüyor.</p>:null}
- <Bolum baslik="Hazırlık listem" etiket="Hazırlık listem" eylemler={<><button type="button" className="btn sm" onClick={()=>yeni.ac("Not",{dosya:no})}>Hazırlık notu ekle</button><button type="button" className="btn link" onClick={()=>yeni.ac("Görev",{dosya:no})}>Görev ekle</button></>}>
+ <Bolum baslik="Hazırlık listem" etiket="Hazırlık listem" eylemler={<><Dugme tur="cerceveli" onClick={()=>yeni.ac("Not",{dosya:no})}>Hazırlık notu ekle</Dugme><Dugme tur="yazi" onClick={()=>yeni.ac("Görev",{dosya:no})}>Görev ekle</Dugme></>}>
  <p className="small" role="status">{checked.length} / 3 gözden geçirildi · {yazabilir?"Dosyada saklanır":"Bağlı değil; yalnız bu ekranda"}</p>
- {rows.map(r=><div className="prep-row" key={r.id}><label><input type="checkbox" checked={checked.includes(r.id)} onChange={()=>toggle(r.id)}/><span>{r.title}<small>{r.detail}</small></span></label><button type="button" className="btn ghost sm" onClick={r.go}>{r.link}</button></div>)}</Bolum></div>;
+ <ul className="lk-l">{rows.map(r=><KayitSatiri key={r.id} ton="deniz" ikon={r.ikon} kutuTon={r.ton} baslik={r.title} alt={r.detail} eylemler={<><Dugme tur="yazi" kucuk onClick={r.go}>{r.link}</Dugme><input type="checkbox" className="dy-hazirlik-tik" aria-label={r.title} checked={checked.includes(r.id)} onChange={()=>toggle(r.id)}/></>}/>)}</ul></Bolum></div>;
 }

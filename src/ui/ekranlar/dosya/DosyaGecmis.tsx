@@ -3,7 +3,8 @@ import { dosyaGecmisi, type GecmisSatiri } from "../../../alan/dosya/sorgular";
 import { borcluOdemeleri, evreAdi } from "../../../alan/dosya/sorguBorcluOdemesi";
 import { kurusMetni } from "../mali/maliDurum";
 import { ofisFotografi } from "../../../oturum/ortak";
-import { BolumBos, Kapsul, ListeKarti, ListeSatiri, tarihMetni, type ListeTon } from "../../ds";
+import { Bolum, BolumBos, Rozet, tarihMetni, type ListeTon } from "../../ds";
+import { KayitSatiri } from "./KayitSatiri";
 import { useSorgu } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 
@@ -30,28 +31,31 @@ const TON: Readonly<Record<GecmisSatiri["tur"], ListeTon>> = { durusma: "durusma
 export function GecmisListesi({ satirlar }: { satirlar: readonly GecmisSatiri[] }) {
   const [suzgec, setSuzgec] = useState<Suzgec>("tumu");
   const gorunen = useMemo(() => (suzgec === "tumu" ? satirlar : satirlar.filter((s) => SUZGEC_TURLERI[suzgec].includes(s.tur))), [satirlar, suzgec]);
-  if (satirlar.length === 0) return <BolumBos>Bu dosyada henüz kayıtlı bir hareket yok.</BolumBos>;
+  if (satirlar.length === 0) return <Bolum baslik="Dosya geçmişi" etiket="Dosya geçmişi"><BolumBos>Bu dosyada henüz kayıtlı bir hareket yok.</BolumBos></Bolum>;
   const secili = SUZGECLER.find((s) => s.id === suzgec);
   return (
-    <div className="dy-gecmis">
-      {/* the kinds are behind one entry point, shown once and gone after use (point 9) */}
-      <div className="dy-gecmis-ust">
+    // the kinds are behind one entry point in the card's header, shown once and gone after use (point 9)
+    <Bolum
+      baslik="Dosya geçmişi"
+      etiket="Dosya geçmişi"
+      eylemler={
         <AcilirMenu etiket={suzgec === "tumu" ? "Filtre ▾" : `Filtre: ${secili?.ad ?? ""} ▾`} sinif="btn ghost sm" baslik="Hareket türü">
           {(kapat) => SUZGECLER.map((s) => (
             <MenuOgesi key={s.id} ikon={suzgec === s.id ? "check" : "listBul"} onClick={() => { kapat(); setSuzgec(s.id); }}>{s.ad}</MenuOgesi>
           ))}
         </AcilirMenu>
-      </div>
+      }
+    >
       {gorunen.length === 0 ? (
         <BolumBos>{`Bu dosyada ${secili?.nesne ?? "hareket"} kaydı yok.`}</BolumBos>
       ) : (
-        <ListeKarti etiket="Dosya geçmişi">
+        <ul className="lk-l">
           {gorunen.map((s, i) => (
-            <ListeSatiri key={`${s.tur}|${s.tarih}|${i}`} ton={TON[s.tur]} baslik={s.baslik} alt={[tarihMetni(s.tarih), s.ayrinti].filter(Boolean).join(" · ")} sag={s.durum ? <Kapsul ton="tas">{s.durum}</Kapsul> : undefined} />
+            <KayitSatiri key={`${s.tur}|${s.tarih}|${i}`} ton={TON[s.tur]} baslik={s.baslik} alt={[tarihMetni(s.tarih), s.ayrinti].filter(Boolean).join(" · ")} sag={s.durum ? <Rozet ton="grey">{s.durum}</Rozet> : undefined} />
           ))}
-        </ListeKarti>
+        </ul>
       )}
-    </div>
+    </Bolum>
   );
 }
 

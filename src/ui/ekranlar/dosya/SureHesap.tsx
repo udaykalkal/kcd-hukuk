@@ -16,7 +16,7 @@ import {
   type TebligTuru,
 } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
-import { Anahtar, TarihAlani } from "../../ds";
+import { Anahtar, FormAlani, FormIzgara, TarihAlani } from "../../ds";
 import type { KomutGirdi } from "../../../oturum/komutlar";
 import { useTebligTuru } from "../ortak/useTebligTuru";
 
@@ -129,57 +129,50 @@ export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; teblig
   const k = useId();
   const baska = h.secilen?.baslar === "baska";
   return (
-    <div className="pencere-2 dy-sure-form">
-      <div className="dy-alan">
-        <label htmlFor={`${k}-kural`}>Kural</label>
+    <FormIzgara etiket="Süre hesabı" sinif="dy-sure-form">
+      <FormAlani etiket="Kural" htmlFor={`${k}-kural`}>
         <select id={`${k}-kural`} className="select" value={h.kuralId} onChange={(e) => h.setKuralId(e.target.value)}>
           <option value="">Seçin</option>
           {SURE_KURALLARI.map((k) => (
             <option key={k.id} value={k.id}>{k.ad}</option>
           ))}
         </select>
-      </div>
+      </FormAlani>
       {tebligGizle || baska ? null : (
-        <div className="dy-alan">
-          <label htmlFor={`${k}-turu`}>Tebliğ türü</label>
+        <FormAlani etiket="Tebliğ türü" htmlFor={`${k}-turu`}>
           <select id={`${k}-turu`} className="select" value={h.tebligSecim} onChange={(e) => e.target.value && h.setTebligat(e.target.value as TebligTuru)}>
             {h.tebligSecim === "" ? <option value="">Seçin</option> : null}
             {TEBLIG.map((t) => (
               <option key={t.id} value={t.id}>{t.ad}</option>
             ))}
           </select>
-        </div>
+        </FormAlani>
       )}
       {tebligGizle && !baska ? null : (
-        <div className="dy-alan">
-          <label htmlFor={`${k}-gun`}>{gunEtiketi(h.secilen, h.tebligat)}</label>
+        <FormAlani etiket={gunEtiketi(h.secilen, h.tebligat)} htmlFor={`${k}-gun`}>
           <TarihAlani id={`${k}-gun`} deger={h.baslangic} onDegis={h.setBaslangic} />
-        </div>
+        </FormAlani>
       )}
       {tebligGizle && baska ? (
-        <p className="small muted">Bu süre bu tebliğden hesaplanmaz; başladığı günü yukarıya yazın.</p>
+        <FormAlani etiketsiz><p className="small muted">Bu süre bu tebliğden hesaplanmaz; başladığı günü yukarıya yazın.</p></FormAlani>
       ) : null}
       {h.secilen?.n === null ? (
         <>
-          <div className="dy-alan">
-            <label htmlFor={`${k}-n`}>Belgede yazan süre</label>
+          <FormAlani etiket="Belgede yazan süre" htmlFor={`${k}-n`}>
             <input id={`${k}-n`} className="input" type="number" min={1} value={h.n} onChange={(e) => h.setN(e.target.value)} />
-          </div>
-          <div className="dy-alan">
-            <label htmlFor={`${k}-birim`}>Birim</label>
+          </FormAlani>
+          <FormAlani etiket="Birim" htmlFor={`${k}-birim`}>
             <select id={`${k}-birim`} className="select" value={h.birim} onChange={(e) => h.setBirim(e.target.value as Birim)}>
               {BIRIM.map((b) => (
                 <option key={b.id} value={b.id}>{b.ad}</option>
               ))}
             </select>
-          </div>
+          </FormAlani>
         </>
       ) : null}
-      <div className="dy-secenekler">
-        <Anahtar etiket="Adli tatilde görülen iş" acik={h.ivedi} onDegis={h.setIvedi} />
-        <Anahtar etiket="Tutuklu" acik={h.tutuklu} onDegis={h.setTutuklu} />
-      </div>
-    </div>
+      <FormAlani etiketsiz><Anahtar etiket="Adli tatilde görülen iş" acik={h.ivedi} onDegis={h.setIvedi} /></FormAlani>
+      <FormAlani etiketsiz><Anahtar etiket="Tutuklu" acik={h.tutuklu} onDegis={h.setTutuklu} /></FormAlani>
+    </FormIzgara>
   );
 }
 
@@ -191,22 +184,13 @@ export function SureSonucu({ h }: { h: SureHesabi }) {
   if (!hesapMi(sonuc)) return <p>{hataMetni(sonuc.kod, sonuc.p ?? {})}</p>;
   return (
     <div>
-      <dl className="kv">
-        <dt>Güvenli son gün</dt>
-        <dd className="num">{gunYaz(sonuc.guvenli)}</dd>
-        <dt>Kanuni son gün</dt>
-        <dd className="num">{gunYaz(sonuc.kanuni)}</dd>
-        <dt>{secilen?.baslar === "baska" ? "Başlangıç" : "Tebliğ"}</dt>
-        <dd className="num">{gunYaz(sonuc.teblig)}</dd>
-        <dt>Kural</dt>
-        <dd>{secilen ? secilen.ad : ""}</dd>
-        {sonuc.tartismali ? (
-          <>
-            <dt>Tartışmalı okuma</dt>
-            <dd className="num">{gunYaz(sonuc.tartismali.tarih)}</dd>
-          </>
-        ) : null}
-      </dl>
+      <FormIzgara etiket="Hesaplanan süre">
+        <FormAlani etiket="Güvenli son gün"><span className="num">{gunYaz(sonuc.guvenli)}</span></FormAlani>
+        <FormAlani etiket="Kanuni son gün"><span className="num">{gunYaz(sonuc.kanuni)}</span></FormAlani>
+        <FormAlani etiket={secilen?.baslar === "baska" ? "Başlangıç" : "Tebliğ"}><span className="num">{gunYaz(sonuc.teblig)}</span></FormAlani>
+        <FormAlani etiket="Kural"><span>{secilen ? secilen.ad : ""}</span></FormAlani>
+        {sonuc.tartismali ? <FormAlani etiket="Tartışmalı okuma"><span className="num">{gunYaz(sonuc.tartismali.tarih)}</span></FormAlani> : null}
+      </FormIzgara>
       <ul>
         {sonuc.adimlar.map((adim, i) => (
           <li key={`${adim.kod}-${i}`}>{adimMetni(adim)}</li>

@@ -210,7 +210,7 @@ describe("süre block on the case page", () => {
     fireEvent.change(screen.getByLabelText("Tebliğ türü"), { target: { value: "fiziki" } }); // 2.6: the default is UETS; these tests count from physical service
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-07-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
-    const metin = document.querySelector("dl.kv")?.textContent ?? "";
+    const metin = screen.getByRole("group", { name: "Hesaplanan süre" }).textContent ?? "";
     expect(metin).not.toMatch(/Kanuni son gün\s*Kanuni son gün/);
     expect(metin).not.toMatch(/Kural\s*Kural/);
     expect(metin).toContain("Kural" + "HMK istinaf");

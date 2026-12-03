@@ -44,20 +44,24 @@ function ac(o: OfisIzgara | null = okuma) {
   );
 }
 
-const satirDe = (no: string) => document.querySelector(`a[href="#dosyalar?m=${no}"]`) as HTMLElement | null;
-const adlar = () => Array.from(document.querySelectorAll("a.ls-ana")).map((a) => a.querySelector(".ls-t")?.textContent);
+const satirDe = (no: string) => (document.querySelector(`a[href="#dosyalar?m=${no}"]`)?.closest("tr") ?? null) as HTMLElement | null;
+const adlar = () => Array.from(document.querySelectorAll("a.tablo-baglanti")).map((a) => a.textContent);
 
 describe("MuvekkillerListesi", () => {
-  it("a row is two lines: the name, then running dosyalar and the next date; the kayıt no is not on the row, the link carries it", () => {
+  it("a row is the name with an initials mark in the client's tint, a Kişi / Şirket pill, the running-file count and the next date; the kayıt no is not on the row, the link carries it", () => {
     ac();
     const satir = satirDe("M-0003") as HTMLElement;
-    expect(satir.getAttribute("href")).toBe("#dosyalar?m=M-0003");
+    expect(satir.querySelector("a")?.getAttribute("href")).toBe("#dosyalar?m=M-0003");
     expect(within(satir).getByText("Zeki Ltd.")).toBeTruthy();
-    expect(within(satir).getByText("2 süren dosya · sıradaki 3 Ara")).toBeTruthy();
+    expect(satir.querySelector(".bas-harfler")?.textContent).toBe("ZL");
+    expect(within(satir).getAllByText("Şirket").length).toBeGreaterThan(0);
+    expect(within(satirDe("M-0002") as HTMLElement).getAllByText("Kişi").length).toBeGreaterThan(0);
+    expect(satir.querySelector(".sayi-rozeti")?.textContent).toBe("2");
+    // the next thing of the client's files: date and hour, and its kind under it; no address fragment under the name
+    expect(within(satir).getAllByText("3 Ara 10:30").length).toBeGreaterThan(0);
+    expect(within(satir).getAllByText("Duruşma").length).toBeGreaterThan(0);
+    expect(satir.querySelector(".iki-satir-alt")).toBeNull();
     expect(satir.textContent).not.toContain("M-0003");
-    // no icon tile any more; an active client has no rail (19-SA-02)
-    expect(satir.querySelector(".dd-kutu")).toBeNull();
-    expect(satir.closest("li")?.className).toContain("ls-serit-yok");
     expect(satirDe("M-0001")).toBeTruthy();
   });
 

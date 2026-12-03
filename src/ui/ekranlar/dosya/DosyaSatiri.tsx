@@ -3,7 +3,9 @@ import { adlandirilanAsama } from "../../../alan/dosya/sorguAsama";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeSatiri } from "../../ds";
-import type { Sekme } from "./listeAdres";
+import type { Sekme as TumSekme } from "./listeAdres";
+
+type Sekme = Exclude<TumSekme, "Tümü">;
 
 /** The rows of the Dosyalar list: one look for a dosya or a müvekkil wherever it is listed (the list, a client's page). */
 

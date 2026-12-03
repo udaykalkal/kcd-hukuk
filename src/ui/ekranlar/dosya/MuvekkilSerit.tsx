@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { IkonAd } from "../../app/Ikon";
+import { Kutucuk, type TintAilesi } from "../../ds";
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
 import { paraMetni } from "../mali/maliDurum";
 import type { MaliOzetleri } from "./MuvekkilMaliVeri";
@@ -9,10 +11,10 @@ const tl = (k: number): string => `${liraMetni(k as Kurus)} TL`;
 const say = (n: number): string => n.toLocaleString("tr-TR");
 
 /** One card of the strip: a button that opens the tab it counts. Number large, one small line under it. */
-function SeritKarti({ ad, ipucu, sekme, onSec, ton, alt, children }: { ad: string; ipucu?: string; sekme: string; onSec: (id: string) => void; ton?: "bad"; alt?: ReactNode; children: ReactNode }) {
+function SeritKarti({ ad, ikon, kutuTon, ipucu, sekme, onSec, ton, alt, children }: { ad: string; ikon: IkonAd; kutuTon: TintAilesi; ipucu?: string; sekme: string; onSec: (id: string) => void; ton?: "bad"; alt?: ReactNode; children: ReactNode }) {
   return (
     <button type="button" className={`muv-kart${ton ? ` muv-kart-${ton}` : ""}`} title={ipucu ?? `${ad}: sekmesini aç`} data-sekme={sekme} onClick={() => onSec(sekme)}>
-      <span className="muv-kart-ad small">{ad}</span>
+      <span className="muv-kart-ust"><Kutucuk ikon={ikon} ton={ton === "bad" ? "red" : kutuTon} boyut="sm" /><span className="muv-kart-ad small">{ad}</span></span>
       <b className="muv-kart-sayi">{children}</b>
       <span className="muv-kart-alt small">{alt ?? " "}</span>
     </button>
@@ -37,17 +39,19 @@ export function Serit({ ozet, mali, masraf, onSec }: { ozet: MuvekkilOzeti; mali
   if (ozet.surenDosya === 0 && ozet.yaklasanDurusma === 0 && ozet.acikGorev + ozet.acikSure === 0 && toplamMetni === "—" && buYil === "—" && bakiye === 0) return null;
   return (
     <div className="muv-serit" role="group" aria-label="Özet">
-      <SeritKarti ad="Süren dosya" sekme="dosyalar" onSec={onSec} alt={kanun}>{say(ozet.surenDosya)}</SeritKarti>
-      <SeritKarti ad="Yaklaşan duruşma" sekme="takvim" onSec={onSec} alt={ozet.yaklasanDurusma === 0 ? "Yaklaşan yok" : ""}>{say(ozet.yaklasanDurusma)}</SeritKarti>
-      <SeritKarti ad="Açık iş" sekme="is" onSec={onSec} alt={`${ozet.acikSure} süre · ${ozet.acikGorev} görev`}>{say(ozet.acikGorev + ozet.acikSure)}</SeritKarti>
+      <SeritKarti ad="Süren dosya" ikon="folder" kutuTon="blue" sekme="dosyalar" onSec={onSec} alt={kanun}>{say(ozet.surenDosya)}</SeritKarti>
+      <SeritKarti ad="Yaklaşan duruşma" ikon="calendar" kutuTon="purple" sekme="takvim" onSec={onSec} alt={ozet.yaklasanDurusma === 0 ? "Yaklaşan yok" : ""}>{say(ozet.yaklasanDurusma)}</SeritKarti>
+      <SeritKarti ad="Açık iş" ikon="gorev" kutuTon="green" sekme="is" onSec={onSec} alt={`${ozet.acikSure} süre · ${ozet.acikGorev} görev`}>{say(ozet.acikGorev + ozet.acikSure)}</SeritKarti>
       {mali ? (
-        <SeritKarti ad="Tahsilat bu yıl" sekme="mali" onSec={onSec} alt={digerBirim.length > 0 ? `ayrıca ${digerBirim.join(" · ")}` : toplamMetni === "—" ? "Henüz tahsilat yok" : toplamMetni === buYilTumu ? "" : `toplam ${toplamMetni}`}>
+        <SeritKarti ad="Tahsilat bu yıl" ikon="tahsilat" kutuTon="teal" sekme="mali" onSec={onSec} alt={digerBirim.length > 0 ? `ayrıca ${digerBirim.join(" · ")}` : toplamMetni === "—" ? "Henüz tahsilat yok" : toplamMetni === buYilTumu ? "" : `toplam ${toplamMetni}`}>
           <ParaYazi metin={buYil === "—" ? tl(0) : buYil} />
         </SeritKarti>
       ) : null}
       {mali && masraf ? (
         <SeritKarti
           ad="Masraf bakiyesi"
+          ikon="masraf"
+          kutuTon="orange"
           sekme="mali"
           onSec={onSec}
           ipucu="Masraf bakiyesi: avans eksi masraf. Eksi ise müvekkil ofise borçludur."

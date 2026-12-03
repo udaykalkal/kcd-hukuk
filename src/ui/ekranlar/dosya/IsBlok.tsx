@@ -5,7 +5,8 @@ import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { useKomut, useOturum } from "../../kancalar";
 import { kayitSatiri } from "../../kayitDurumu";
-import { Bolum, BolumBos, ListeSatiri } from "../../ds";
+import { Bolum, BolumBos, Dugme } from "../../ds";
+import { KayitSatiri } from "./KayitSatiri";
 import { trGun } from "../ortak/KayitKunyesi";
 import { GorevSatiri, NotSatiri } from "./IsSatirlari";
 import { isTaslakDinle, isTaslakSurum, yerelGorevEkle, yerelGorevler, yerelNotEkle, yerelNotlar } from "./isTaslak";
@@ -95,16 +96,14 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
           <ul className="lk-l">
             {okunanGorev.map((s) => <GorevSatiri key={s.kayit} g={s} gun={gun} simdi={simdi} dosya={dosyaNo} />)}
             {yerelG.map((s) => (
-              <ListeSatiri key={s.id} ton="tas" baslik={s.metin} alt={yazabilir ? undefined : KAPALI} />
+              <KayitSatiri key={s.id} ton="gorev" baslik={s.metin} alt={yazabilir ? undefined : KAPALI} />
             ))}
           </ul>
         )}
         <div className="dy-is-ekle">
           <label className="sr-only" htmlFor="is-gorev">Görev</label>
           <input id="is-gorev" className="input" placeholder="Görev yazın…" value={gorev} onChange={(e) => setGorev(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); gorevEkle(); } }} />
-          <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={gorevEkle}>
-            {yazabilir ? "Görevi ekle" : "Görevi tut"}
-          </button>
+          <Dugme tur="cerceveli" disabled={komut.calisiyor} onClick={gorevEkle}>{yazabilir ? "Görevi ekle" : "Görevi tut"}</Dugme>
         </div>
       </Bolum>
       <Bolum baslik="Not" etiket="Not">
@@ -113,16 +112,14 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
           <ul className="lk-l">
             {okunanNot.map((s) => <NotSatiri key={s.kayit} n={s} dosya={dosyaNo} simdi={simdi} />)}
             {yerelN.map((s) => (
-              <ListeSatiri key={s.id} ton="tas" baslik={s.metin} alt={yazabilir ? undefined : KAPALI} />
+              <KayitSatiri key={s.id} ton="kum" baslik={s.metin} alt={yazabilir ? undefined : KAPALI} />
             ))}
           </ul>
         )}
         <div className="dy-is-ekle">
           <label className="sr-only" htmlFor="is-not">Not</label>
           <input id="is-not" className="input" placeholder="Not yazın…" value={not} onChange={(e) => setNot(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); notEkle(); } }} />
-          <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={notEkle}>
-            {yazabilir ? "Notu ekle" : "Notu tut"}
-          </button>
+          <Dugme tur="cerceveli" disabled={komut.calisiyor} onClick={notEkle}>{yazabilir ? "Notu ekle" : "Notu tut"}</Dugme>
         </div>
       </Bolum>
     </div>

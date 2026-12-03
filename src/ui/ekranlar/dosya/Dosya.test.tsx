@@ -114,7 +114,9 @@ describe("Dosya page: header and dead controls", () => {
   it("shows no control that can never work, and a real Drive link when the folder is bound", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" }))}</OturumSaglayici>);
     for (const ad of ["Müvekkile yaz", "Belge yükle", "Tabloda aç", "Belge yazılmaz"]) expect(screen.queryByRole("button", { name: ad })).toBeNull();
-    const baglanti = screen.getByRole("link", { name: "Drive klasörü" });
+    // 2.21: the folder is a line of İşlemler (the header keeps Asistan, Müvekkil raporu and ⋯ on one right edge)
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    const baglanti = screen.getByRole("menuitem", { name: "Drive klasörü" });
     expect(baglanti.getAttribute("href")).toBe("https://drive.google.com/drive/folders/klasor12345");
     expect(baglanti.getAttribute("target")).toBe("_blank");
     expect(baglanti.getAttribute("rel")).toBe("noopener");
@@ -122,8 +124,10 @@ describe("Dosya page: header and dead controls", () => {
 
   it("has no Drive link without a folder, shows the status in its tone and the next date in the urgency tone", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ sonraki: "24.11.2026 10:30", durum: "İstinaf" }))}</OturumSaglayici>);
-    expect(screen.queryByRole("link", { name: "Drive klasörü" })).toBeNull();
-    expect(document.querySelector(".kapsul.t-kum")?.textContent).toBe("İstinaf");
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    expect(screen.queryByRole("menuitem", { name: "Drive klasörü" })).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.querySelector(".dyh-numara .rozet")?.textContent).toBe("İstinaf");
     // 19-F1 (point 9): on Özet the cards say the next thing; the line above the tabs shows on every other tab
     expect(screen.queryByText(/^Sıradaki:/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Geçmiş" }));
@@ -135,29 +139,29 @@ describe("Dosya page: header and dead controls", () => {
     const okuma = ofis();
     okuma.durusmalar = [["KCD NO", "DOSYA KCD NO", "TARİH", "SAAT", "MAHKEME"], ["E-0700-ab", "D-0001", "23.11.2026", "10:35", "İstanbul 23. İş Mahkemesi"], ["E-0701-cd", "D-0001", "30.11.2026", "10:00", "İstanbul 23. İş Mahkemesi"]];
     render(<OturumSaglayici oturum={sahteOturum().oturum}><DosyaSayfa no="D-0001" okuma={okuma} simdi={new Date("2026-11-23T12:00:00Z")} /></OturumSaglayici>);
-    const bekleyen = screen.getByText("Duruşmanın sonucu bekleniyor").closest(".dyh-bekliyor");
+    // 2.21: on Özet the waiting hearing is the first line of the card, with its orange pill
+    const bekleyen = screen.getByText("Duruşmanın sonucu bekleniyor").closest(".dy-sira-satir");
     expect(bekleyen?.textContent).toContain("Bugün 10:35");
+    expect(bekleyen?.textContent).toContain("Sonuç bekliyor");
     expect(screen.queryByText(/^Sıradaki:/)).toBeNull();
     expect(screen.queryByText(/^Sıradaki: 23\.11\.2026/)).toBeNull();
   });
 
-  it("says so in the Sıradaki card when nothing is coming, and the Görev button moves to the İş tab", () => {
+  it("says so in the card when nothing is coming", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
     expect(screen.queryByText(/^Sıradaki:/)).toBeNull();
-    expect(screen.getByText("Yaklaşan duruşma ya da süre yok.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Görev" }));
-    expect(screen.getByRole("tab", { name: /^İş/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("region", { name: "Sıradaki duruşma, süre ve görevler" }).textContent).toContain("Yaklaşan duruşma ya da süre yok.");
   });
 
   it("shows the stage line muted when no stage is recorded, and fills the current stage otherwise", () => {
     const { unmount } = render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ durum: "" }))}</OturumSaglayici>);
     expect(screen.getAllByText("Aşama girilmemiş").length).toBeGreaterThan(0);
-    expect(document.querySelector(".dy-simdi")).toBeNull();
+    expect(document.querySelector(".asama-simdiki")).toBeNull();
     unmount();
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ asama: "Yargılama" }))}</OturumSaglayici>);
     expect(screen.queryByText("Aşama girilmemiş")).toBeNull();
-    expect(document.querySelector(".dy-simdi")?.textContent).toBe("Tahkikat");
-    expect(document.querySelectorAll(".dy-bitti").length).toBe(2);
+    expect(document.querySelector(".asama-simdiki")?.textContent).toContain("Tahkikat");
+    expect(document.querySelectorAll(".asama-bitti").length).toBe(2);
   });
 });
 
@@ -212,9 +216,9 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     fireEvent.click(screen.getByText("Ekler"));
     expect(await screen.findByText("Cevap")).toBeTruthy();
     expect(k.listelenen).toEqual(["klasor12345", "alt1"]);
-    fireEvent.click(screen.getByText("‹ Üst klasör"));
+    fireEvent.click(screen.getByText("Üst klasör"));
     expect(await screen.findByText("Dava dilekçesi")).toBeTruthy();
-    expect(screen.queryByText("‹ Üst klasör")).toBeNull();
+    expect(screen.queryByText("Üst klasör")).toBeNull();
   });
 
   it("says the documents are being read while the list is on its way", async () => {
@@ -240,7 +244,9 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
 describe("18-SON-05: the word is Asistan", () => {
   it("the header button that hides the side panel is named Asistan, never Agent", async () => {
     await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "x", model: "sahte" }) } });
-    expect(screen.getByRole("button", { name: /^Asistan.ı (gizle|göster)$/ })).toBeTruthy();
+    // 2.21: the button is hidden while the panel is open (the panel folds itself); folded, it is the way back
+    expect(screen.queryByRole("button", { name: /^Asistan.ı gizle$/ })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Dosya paneli" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Agent/ })).toBeNull();
   });
 });
@@ -380,9 +386,7 @@ describe("18-A-11 the client report goes through the same engine", () => {
   it("a refused key in the client report shows the shared error card and the report's sections stay as they were", async () => {
     let istek = "";
     await kur(sayfa(ofis()), { model: { sample: async (i) => { istek = i; throw new Error("401 invalid x-api-key"); } } });
-    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Yazdır" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Müvekkil raporu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Müvekkil raporu" }));
     const pencere = await screen.findByRole("dialog");
     await act(async () => { fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" })); });
     expect((await within(pencere).findByRole("alert")).textContent).toBeTruthy();

@@ -3,7 +3,8 @@ import { borcluOdemeleri } from "../../../alan/dosya/sorguBorcluOdemesi";
 import { kurusMetni } from "../mali/maliDurum";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { ofisFotografi } from "../../../oturum/ortak";
-import { BolumBos, ListeKarti, ListeSatiri, tarihMetni } from "../../ds";
+import { Bolum, BolumBos, Dugme, tarihMetni } from "../../ds";
+import { KayitSatiri } from "./KayitSatiri";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { evreAdi } from "../../../alan/dosya/sorguBorcluOdemesi";
 import { BorcluOdemesiFormu } from "./BorcluOdemesiFormu";
@@ -21,17 +22,14 @@ export function BorcluOdemeleri({ dosya, simdi, yaz = true, acik, onAc, onKapat 
   const yazabilir = yaz && o.magaza !== null && o.profil !== null;
   return (
     <section className="dy-borclu" aria-label="Borçlu ödemeleri">
-      <div className="dy-borclu-ust">
-        <h3 className="lk-t">Borçlu ödemeleri</h3>
-        <button type="button" className="btn" disabled={!yazabilir} onClick={onAc}>Borçlu ödemesi ekle</button>
-      </div>
+      <Bolum baslik="Borçlu ödemeleri" etiket="Borçlu ödemeleri listesi" eylemler={<Dugme tur="cerceveli" disabled={!yazabilir} onClick={onAc}>Borçlu ödemesi ekle</Dugme>}>
       {liste.length === 0 ? <BolumBos>Bu dosyada borçlu ödemesi kaydı yok.</BolumBos> : (
-        <ListeKarti etiket="Borçlu ödemeleri listesi">
+        <ul className="lk-l">
           {liste.map((p) => (
-            <ListeSatiri
+            <KayitSatiri
               key={p.kayitNo}
-              ton="tas"
-              sinif="ls-serit-yok"
+              ton="yaprak"
+              ikon="tahsilat"
               baslik={`${kurusMetni(p.tutar)} TL`}
               alt={[tarihMetni(p.gun), evreAdi(p.evre), p.yer === "haricen" ? "Haricen ödendi" : "İcra dairesine ödendi", p.not].filter(Boolean).join(" · ")}
               eylemler={sorulan === p.kayitNo ? (
@@ -43,8 +41,9 @@ export function BorcluOdemeleri({ dosya, simdi, yaz = true, acik, onAc, onKapat 
               ) : yazabilir ? <button type="button" className="btn sm ghost" aria-label={`${tarihMetni(p.gun)} ödemesini kaldır`} onClick={() => setSorulan(p.kayitNo)}>Kaldır</button> : undefined}
             />
           ))}
-        </ListeKarti>
+        </ul>
       )}
+      </Bolum>
       {acik ? <BorcluOdemesiFormu dosya={dosya} {...(simdi ? { simdi } : {})} onKapat={onKapat} /> : null}
     </section>
   );

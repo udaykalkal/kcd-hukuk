@@ -8,7 +8,7 @@ import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Bolum, ListeSatiri, Pencere, useYanKontrol, YanPanel } from "../../ds";
+import { Bolum, Pencere, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
@@ -20,8 +20,8 @@ import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya
 import { YeniBelge } from "../belge/YeniBelge";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { bilgiBolumleri } from "./bilgiBolumleri";
-import { AsamaYeri, DosyaBasligi } from "./DosyaBasligi";
-import { DosyaSekmeleri } from "./DosyaSekmeleri";
+import { KayitSatiri } from "./KayitSatiri";
+import { AsamaYeri, DosyaBasligi, type DosyaBasligiGirdi } from "./DosyaBasligi";
 import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DosyaDuzenle } from "./DosyaDuzenle";
 import { DosyaDuzenleSayfasi } from "./DosyaDuzenleSayfasi";
@@ -145,8 +145,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   // a hearing whose hour has passed waits for its result; the next thing is the first one that is still ahead
   const bekleyen = sira.find((r) => r.bekliyor);
   const ilk = sira.find((r) => !r.bekliyor);
-  // the header already says these two; the Özet tab lists what comes after them
-  const kalan = sira.filter((r) => r !== bekleyen && r !== ilk);
   const kagit = kagitDosyasi(tur, satir);
   // the one filled button of the page, chosen by fixed rules from what the file holds
   const acikSureler = sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit);
@@ -221,6 +219,35 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             if(taslak)editoruAc(taslak.id);
             else editoruAc(bosTaslakAc(kayit, o.profil?.kisa ?? "oturum", simdi).id);
           }}>Düzenleyiciyi aç</button>);
+  const baslikGirdisi: DosyaBasligiGirdi = {
+                tur,
+                satir,
+                kayit,
+                muvekkilNo: muvekkil?.kayit ?? "",
+                bekleyen,
+                ilk,
+                asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" },
+                kapali,
+                yazabilir,
+                simdi,
+                onKapatAc: () => setForm(kapali ? "ac" : "kapat"),
+                onDuzenle: () => setSayfaFormu(true),
+                onBilgiDuzenle: () => setDuzenleFormu(true),
+                onBirlestir: () => setBirlestirFormu(true),
+                onKaldir: () => setKaldirFormu(true),
+                onAsama: (adim: string) => setDurumFormu({ asama: adim }),
+                onYazdir: () => setCikti(true),
+                onRapor: () => setRapor(true),
+                hesaplar: hesapSecenekleri(tur, { konu: hucre(satir, "konu") }).map((h) => ({ ...h, adres: hesapAdresi(h.id, kayit) })),
+                devamYollari: devamlar.map((y) => y.etiket),
+                onDevam: (i: number) => { const y = devamlar[i]; if (y) yeniKayit.ac("Dosya", { on: y.on }); },
+                ozette: sekme === "ozet",
+                yan: panelVar ? yan : undefined,
+                onYeniBelge: () => setYeni(true),
+                ...(tur === "icra" ? { onBorcluOdemesi: () => { setSekme("mali"); setBorcluForm(true); } } : {}),
+                akilli,
+                onAkilli: akilliAc,
+              };
   return (<>
     {editorAcik && taslak && <div className="page belge-page dosya-editor">
       <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Asistana dön</button></nav>
@@ -311,39 +338,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
       <div className="pane grow dosya-main dosya-tek">
         <div className="dosya-in">
-            <DosyaBasligi
-              g={{
-                tur,
-                satir,
-                kayit,
-                muvekkilNo: muvekkil?.kayit ?? "",
-                bekleyen,
-                ilk,
-                asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" },
-                kapali,
-                yazabilir,
-                simdi,
-                onKapatAc: () => setForm(kapali ? "ac" : "kapat"),
-                onDuzenle: () => setSayfaFormu(true),
-                onBilgiDuzenle: () => setDuzenleFormu(true),
-                onBirlestir: () => setBirlestirFormu(true),
-                onKaldir: () => setKaldirFormu(true),
-                onAsama: (adim: string) => setDurumFormu({ asama: adim }),
-                onYazdir: () => setCikti(true),
-                onRapor: () => setRapor(true),
-                hesaplar: hesapSecenekleri(tur, { konu: hucre(satir, "konu") }).map((h) => ({ ...h, adres: hesapAdresi(h.id, kayit) })),
-                devamYollari: devamlar.map((y) => y.etiket),
-                onDevam: (i: number) => { const y = devamlar[i]; if (y) yeniKayit.ac("Dosya", { on: y.on }); },
-                ozette: sekme === "ozet",
-                yan: panelVar ? yan : undefined,
-                onYeniBelge: () => setYeni(true),
-                ...(tur === "icra" ? { onBorcluOdemesi: () => { setSekme("mali"); setBorcluForm(true); } } : {}),
-                akilli,
-                onAkilli: akilliAc,
-              }}
-            />
+            <DosyaBasligi g={baslikGirdisi} />
           <div className="dy-sekmeler">
-            <DosyaSekmeleri secenekler={sekmeler} deger={sekme} onDegis={(id) => setSekme(id as Sekme)} />
+            <Sekmeler etiket="Dosya sekmeleri" sekmeler={sekmeler} secili={sekme} onSec={(id) => setSekme(id as Sekme)} />
           </div>
           <div className="tab-body" role="tabpanel">
             {sekme==="hazirlik" && <DurusmaHazirligi key={[o.profil?.kisa, kayit, sira.find(r => r.tur === "durusma" && !r.bekliyor)?.anahtar, sira.find(r => r.tur === "durusma" && r.bekliyor)?.anahtar].join("|")} kisi={o.profil?.kisa ?? ""} no={kayit} sira={sira} isSayisi={acikIs} belgeSayisi={yazilanlar.length} git={setSekme}/>}
@@ -356,10 +353,11 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 tur={tur}
                 sureli={sureli}
                 sureler={sureler}
-                sira={kalan}
+                sira={sira}
+                gorevler={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr")))}
                 bosMetin={sira.length === 0 ? "Yaklaşan duruşma ya da süre yok." : ""}
-                onGorev={() => setSekme("is")}
-                asama={<AsamaYeri g={{ tur, satir, asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" }, kapali, yazabilir, onAsama: (adim: string) => setDurumFormu({ asama: adim }) }} />}
+                onTumGecmis={() => setSekme("gecmis")}
+                asama={<AsamaYeri g={{ tur, satir, asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" }, kapali, yazabilir, onAsama: (adim: string) => setDurumFormu({ asama: adim }), onDegistir: () => setDurumFormu({}) }} />}
               />
             ) : null}
             {sekme === "belgeler" ? (
@@ -372,9 +370,11 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                   {(
                     <ul className="lk-l">
                       {yazilanlar.map((t) => (
-                        <ListeSatiri
+                        <KayitSatiri
                           key={t.id}
                           ton="deniz"
+                          ikon="dilekce"
+                          kutuTon="purple"
                           baslik={t.ad}
                           onClick={() => { setTaslakId(t.id); setPanel("belge"); yan.ac(); }}
                           eylemler={<a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(kayit)}&b=${encodeURIComponent(t.id)}`}>Tam sayfa</a>}

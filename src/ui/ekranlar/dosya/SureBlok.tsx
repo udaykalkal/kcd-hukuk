@@ -4,7 +4,8 @@ import { gunYaz, hesapMi } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum, type HesapSatiri } from "../../../servis/sureGorunum";
 import { kayitSatiri } from "../../kayitDurumu";
-import { Bolum, BolumBos, Kapsul, ListeSatiri } from "../../ds";
+import { Bolum, BolumBos, Dugme, Rozet } from "../../ds";
+import { KayitSatiri } from "./KayitSatiri";
 import { useKomut, useOturum } from "../../kancalar";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
@@ -68,7 +69,7 @@ export function SureBlok({
     <Bolum
       baslik="Süre"
       etiket="Süre"
-      eylemler={kapaliBasla ? <button type="button" className="btn sm" aria-expanded={formAcik} onClick={() => setFormAcik(!formAcik)}>{formAcik ? "Hesabı kapat" : "Süre ekle"}</button> : null}
+      eylemler={kapaliBasla ? <Dugme tur="cerceveli" onClick={() => setFormAcik(!formAcik)}>{formAcik ? "Hesabı kapat" : "Süre ekle"}</Dugme> : null}
     >
         {gorunum.okundu ? (
           gorunum.salt ? (
@@ -76,19 +77,19 @@ export function SureBlok({
           ) : gorunum.acik.length || Object.keys(yapilan).length ? (
             <ul className="lk-l">
               {gorunum.acik.map((s) => (
-                <ListeSatiri
+                <KayitSatiri
                   key={s.kayitNo || s.baslik}
                   sinif="ke-satir"
                   ipucu={s.kayitNo || undefined}
                   ton="sure"
                   baslik={s.baslik}
                   alt={<><span className="num">{gunYaz(s.guvenli)}</span>{s.guvenli === s.sonGun ? " · Son gün aynı" : ` · Son gün ${gunYaz(s.sonGun)}`}</>}
-                  sag={<Kapsul ton="sure">{s.kalanGun < 0 ? `${-s.kalanGun} gün geçti` : s.kalanGun === 0 ? "Bugün son gün" : `${s.kalanGun} gün kaldı`}</Kapsul>}
+                  sag={<Rozet ton={s.kalanGun <= 3 ? "red" : s.kalanGun <= 7 ? "orange" : "blue"}>{s.kalanGun < 0 ? `${-s.kalanGun} gün geçti` : s.kalanGun === 0 ? "Bugün son gün" : `${s.kalanGun} gün kaldı`}</Rozet>}
                   eylemler={s.kayitNo ? <KayitEylemleri tur="sure" akilliEylemiGizle={akilliGizle} kayitNo={s.kayitNo} baslik={s.baslik} dosya={dosyaNo} simdi={simdi} onDegisti={(r) => r === "tamam" && setYapilan((m) => ({ ...m, [s.kayitNo]: { baslik: s.baslik, gun } }))} /> : null}
                 />
               ))}
               {Object.entries(yapilan).filter(([no]) => !gorunum.acik.some((s) => s.kayitNo === no)).map(([no, y]) => (
-                <ListeSatiri key={no} sinif="ke-satir ke-bitti-satir bitti" ton="sure" baslik={y.baslik} alt={`Yapıldı ${y.gun.slice(8, 10)}.${y.gun.slice(5, 7)}`} />
+                <KayitSatiri key={no} sinif="ke-satir ke-bitti-satir bitti" ton="sure" baslik={y.baslik} alt={`Yapıldı ${y.gun.slice(8, 10)}.${y.gun.slice(5, 7)}`} />
               ))}
             </ul>
           ) : (

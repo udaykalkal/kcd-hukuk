@@ -1,6 +1,7 @@
 /* KCD Hukuk prototip — screen layouts. The rules live in the files of their places; this list keeps the load order of the old single file (2.16 P2). */
 @import "./kabuk.css";
 @import "./bugun.ekran.css";
+@import "./bugun.akis.css";
 @import "./dosyalar.ekran.css";
 @import "./dosya.ekran.css";
 @import "./mali.ekran.css";
@@ -14,3 +15,4 @@
 @import "./dosya.ekran2.css";
 @import "./takvim.ekran2.css";
 @import "./belge2.css";
+@import "./dosya.yeni.css";
