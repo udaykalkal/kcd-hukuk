@@ -22,7 +22,8 @@
 .dy-sira { list-style: none; margin: 0; padding: 0; }
 .dy-sira-satir { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; }
 .dy-sira-satir + .dy-sira-satir { border-top: var(--hair) solid var(--line); }
-.dy-sira-satir.dy-sira-bugun { margin: 0 calc(-1 * var(--s-3)); padding: var(--s-3); border-radius: var(--r-field); background: var(--tint); border-top-color: transparent; }
+/* today's hearing is tinted inside the hairlines' own left and right edges (no negative margin) */
+.dy-sira-satir.dy-sira-bugun { border-radius: var(--r-field); background: var(--tint); border-top-color: transparent; }
 .dy-sira-bugun + .dy-sira-satir { border-top-color: transparent; }
 .dy-sira-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dy-sira-baslik { font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); overflow-wrap: anywhere; }

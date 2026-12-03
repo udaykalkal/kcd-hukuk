@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { DosyaTur, OfisIzgara } from "../../../alan/dosya/sorgular";
 import type { DosyaGorev } from "../../../alan/kayit/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
-import { Bolum, BolumBos, Kutucuk, Rozet, tarihMetni, type TintAilesi } from "../../ds";
+import { Bolum, BolumBos, Kutucuk, MetaSatiri, Rozet, tarihMetni, type TintAilesi } from "../../ds";
 import type { IkonAd } from "../../app/Ikon";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { OzetKart } from "./OzetKart";
@@ -52,7 +52,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
                 <Kutucuk ikon={g.ikon} ton={r.bekliyor ? "orange" : g.ton} />
                 <span className="dy-sira-metin">
                   <span className="dy-sira-baslik">{r.ne}</span>
-                  <span className="dy-sira-alt">{[r.zaman ? r.zaman.charAt(0).toLocaleUpperCase("tr") + r.zaman.slice(1) : "", r.alt].filter(Boolean).join(" · ")}</span>
+                  <span className="dy-sira-alt"><MetaSatiri metin={[r.zaman ? r.zaman.charAt(0).toLocaleUpperCase("tr") + r.zaman.slice(1) : "", r.alt].filter(Boolean).join(" · ")} /></span>
                 </span>
                 <Rozet ton={r.bekliyor ? "orange" : g.ton}>{r.bekliyor ? "Sonuç bekliyor" : g.ad}</Rozet>
                 {r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} akilliEylemiGizle kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
@@ -64,7 +64,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
               <Kutucuk ikon="gorev" ton="green" />
               <span className="dy-sira-metin">
                 <span className="dy-sira-baslik">{g.gorev}</span>
-                <span className="dy-sira-alt">{["Görev", g.son ? tarihMetni(g.son) : "", g.sorumlu].filter(Boolean).join(" · ")}</span>
+                <span className="dy-sira-alt"><MetaSatiri metin={["Görev", g.son ? tarihMetni(g.son) : "", g.sorumlu].filter(Boolean).join(" · ")} /></span>
               </span>
               <KayitEylemleri sade tur={g.tur === "Toplantı" ? "toplanti" : "gorev"} kayitNo={g.kayit} baslik={g.gorev} dosya={kayit} simdi={simdi} />
             </li>

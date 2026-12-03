@@ -54,6 +54,7 @@ export function GeriYuklePenceresi({ kapi, dosya, onBitti, onKapat }: { kapi: Ye
             </FormAlani>
           </FormIzgara>
         )}
+        {bitti ? null : <p className="small muted gy-ekip-not">Yedekteki ekip listesinde etkin kimse yoksa bugünkü ekip listesi korunur; kimse dışarıda kalmaz.</p>}
         {mesgul ? <p role="status" className="small">Geri yükleniyor… Pencereyi ve sayfayı kapatmayın.</p> : null}
         {sonuc?.tur === "bitti" ? (
           <p role="status" className="small">

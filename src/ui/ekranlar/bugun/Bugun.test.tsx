@@ -40,7 +40,7 @@ describe("Bugün", () => {
     uykuYaz("kapali");
     const t = await hazir();
     ac(t);
-    await screen.findByRole("region", { name: "Ajanda" });
+    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/); // the greeting is the title again (2.22)
     expect(screen.queryByText(/İçtihat makinesi/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
     uykuYaz("bilinmiyor");
@@ -53,12 +53,16 @@ describe("Bugün", () => {
     expect(screen.queryByRole("region", { name: "Ajanda" })).toBeNull();
   });
 
-  it("connected: the date is the eyebrow, the switch and the day strip are in the head; the empty day says so; no tiles, no greeting", async () => {
+  it("connected: the time-of-day greeting with the first name is the big title, the date is the eyebrow above it, the switch and the day strip are in the head; the empty day says so; no tiles", async () => {
     const t = await hazir();
     ac(t);
     await screen.findByRole("region", { name: "Ajanda" });
     expect(screen.getByText("23 Kasım 2026 Pazartesi")).toBeTruthy();
-    expect(screen.queryByText(/Günaydın/)).toBeNull();
+    // 2.22 (the owner, 03.12): the greeting is the title again (07:00 UTC is 10:00 in Istanbul); "Bugün" is only the side menu's word
+    const baslik = screen.getByRole("heading", { level: 1 });
+    expect(baslik.textContent).toBe("Günaydın, Ayşe");
+    expect(baslik.previousElementSibling?.textContent).toBe("23 Kasım 2026 Pazartesi"); // the date line sits above the title
+    expect(screen.queryByRole("heading", { level: 1, name: "Bugün" })).toBeNull();
     // the head: Gün / Hafta / 14 gün, the day strip of the week (Pzt 23 chosen), Benim / Herkes
     expect(screen.getByRole("radio", { name: "Gün" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: "14 gün" })).toBeTruthy();
@@ -183,7 +187,7 @@ describe("Bugün", () => {
     t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satir, 2, '"2026-11-22"');
     await t.oturum.baglan();
     ac(t);
-    await screen.findByRole("region", { name: "Ajanda" });
+    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/); // the greeting is the title again (2.22)
     expect(screen.queryByRole("complementary", { name: "Dikkat bekleyenler" })).toBeNull();
   });
 
@@ -200,7 +204,7 @@ describe("Bugün", () => {
     t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", a.findIndex((r) => r[0] === "temizBaslangic") + 1, 2, "");
     await t.oturum.baglan();
     ac(t);
-    await screen.findByRole("region", { name: "Ajanda" });
+    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/); // the greeting is the title again (2.22)
     expect(screen.queryByRole("complementary", { name: "Dikkat bekleyenler" })).toBeNull();
   });
 
@@ -278,6 +282,29 @@ describe("Bugün", () => {
     expect(within(dikkat).getAllByText("Gecikti")).toHaveLength(5);
     // the count in the head is the five items, not the "more" line
     expect(within(dikkat).getByText("5", { selector: ".dk-sayi" })).toBeTruthy();
+  });
+
+  it("2.22: 'Dikkat bekleyenler' folds into a slim strip with its count at the right edge, the day list takes the width, and the device remembers it", async () => {
+    const t = await hazir();
+    for (const [i, gun] of ["2026-11-16", "2026-11-17"].entries()) await t.oturum.komut("gorevEkle", { komutId: `g${i}`, is: `Geçmiş iş ${i + 1}`, dosya: "D-0001", son: gun });
+    t.ileri(120_000);
+    ac(t);
+    const dikkat = await screen.findByRole("complementary", { name: "Dikkat bekleyenler" });
+    const kolonlar = document.querySelector(".bg-cols") as HTMLElement;
+    expect(kolonlar.className).not.toContain("dikkat-kapali");
+    fireEvent.click(within(dikkat).getByRole("button", { name: "Dikkat bekleyenleri katla" }));
+    const serit = await screen.findByRole("button", { name: "Dikkat bekleyenleri aç · 2" });
+    expect(serit.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("complementary", { name: "Dikkat bekleyenler" }).textContent).toContain("2");
+    expect(screen.queryByText("Geçmiş iş 1")).toBeNull();
+    expect((document.querySelector(".bg-cols") as HTMLElement).className).toContain("dikkat-kapali");
+    expect(localStorage.getItem("kcd2:bugun:dikkat-kapali")).toBe("1");
+    cleanup();
+    ac(t); // a new visit starts folded
+    expect(await screen.findByRole("button", { name: "Dikkat bekleyenleri aç · 2" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dikkat bekleyenleri aç · 2" }));
+    expect((await screen.findByRole("complementary", { name: "Dikkat bekleyenler" })).textContent).toContain("Geçmiş iş 1");
+    expect(localStorage.getItem("kcd2:bugun:dikkat-kapali")).toBe("0");
   });
 
   it("an overdue görev about a hearing that has passed leaves the red lines for one 'gözden geçirilecek' line that opens", async () => {
@@ -425,7 +452,7 @@ describe("Bugün", () => {
       t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, (d[0] ?? []).indexOf("DAVA TARİHİ") + 1, "01.12.2026");
       await t.oturum.baglan();
       ac(t);
-      await screen.findByRole("region", { name: "Ajanda" });
+      await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/); // the greeting is the title again (2.22)
     };
     await ac2(true);
     expect(await screen.findByText(/^\d+ veri bulgusu$/)).toBeTruthy();

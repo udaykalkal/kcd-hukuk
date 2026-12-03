@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
@@ -106,7 +106,7 @@ describe("2.22: the printed report's 'Sıradaki önemli tarih' box and section 3
     { id: "siradaki" as const, baslik: "Önümüzdeki Aşamalar ve Tarihler", metin: "Duruşma: 12.12.2026 saat 10:00.\nBeyan süresi: son gün 14.12.2026.", acik: true },
   ];
   function yazdir(bolumler: typeof S) {
-    window.print = () => undefined;
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
     render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={bolumler} muvekkil="Ada" avukatlar={[]} avukat="" bugunMetni="03.12.2026" onKapat={() => undefined} /></OturumSaglayici>);
     fireEvent.click(screen.getByRole("button", { name: "Yazdır / PDF" }));
     return document.querySelector(".hk-rapor") as HTMLElement;

@@ -82,6 +82,8 @@ const sekmeAc = (ad: string) => fireEvent.click(screen.getByRole("tab", { name: 
 
 const sayfa = (okuma: OfisIzgara) => <DosyaSayfa no="D-0001" okuma={okuma} simdi={AN} />;
 
+const metinde = (r: RegExp | string) => (_: string, el: Element | null) => !!el && (typeof r === "string" ? el.textContent === r : r.test(el.textContent ?? "")) && ![...el.children].some((c) => (typeof r === "string" ? c.textContent === r : r.test(c.textContent ?? ""))); // a meta line is split into spans (2.22)
+
 describe("Dosya page: a merged dosya", () => {
   it("opens a page that says where it went, with a link to it, and no dosya page", () => {
     const okuma: OfisIzgara = { ...ofis(), davalar: [["KCD NO", "DURUM", "NOTLAR"], ["D-0001", "Birleştirildi", "→ D-0007 ile birleştirildi (23.11.2026, AY)"], ["D-0007", "Derdest", ""]] };
@@ -221,7 +223,7 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     const baglanti = dilekce.closest("a");
     expect(baglanti?.getAttribute("href")).toContain("/file/d/f1");
     expect(baglanti?.getAttribute("target")).toBe("_blank");
-    expect(screen.getByText("02.11.2026 · 2 KB")).toBeTruthy();
+    expect(screen.getByText(metinde("02.11.2026 · 2 KB"))).toBeTruthy();
     expect(document.body.textContent).not.toContain("https://drive.google.com/drive/folders/klasor12345");
     fireEvent.click(screen.getByText("Ekler"));
     expect(await screen.findByText("Cevap")).toBeTruthy();

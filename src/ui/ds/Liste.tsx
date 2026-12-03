@@ -1,3 +1,4 @@
+import { MetaSatiri } from "./MetaSatiri";
 import { Children, useRef, type DragEvent, type ReactNode } from "react";
 import { useSanal } from "./sanal";
 
@@ -66,7 +67,7 @@ export function ListeSatiri({ ton, baslik, alt, sag, href, yeniSekme = false, iz
       <span className={`ls-cubuk t-${ton}`} aria-hidden="true" />
       <span className="ls-orta">
         <span className="ls-t">{baslik}</span>
-        {alt ? <span className="ls-a">{alt}</span> : null}
+        {alt ? <span className="ls-a">{typeof alt === "string" ? <MetaSatiri metin={alt} /> : alt}</span> : null}
       </span>
       {sag ? <span className="ls-sag">{sag}</span> : null}
     </>

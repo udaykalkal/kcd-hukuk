@@ -19,21 +19,30 @@
 /* the flow: one white card, a hairline between lines */
 .ak { background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-card); box-shadow: var(--card-shadow-lift); padding: var(--s-2) var(--s-4); }
 .ak-gun + .ak-gun { border-top: var(--hair) solid var(--line); }
-.ak-gun-h { display: flex; align-items: baseline; gap: var(--s-2); margin: 0; padding: var(--s-4) 0 var(--s-1); font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
+.ak-gun-h { display: flex; align-items: baseline; gap: var(--s-2); margin: 0; padding: var(--s-4) var(--s-3) var(--s-1); font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
 .ak-gun-bilgi { font-size: var(--fs-13); font-weight: var(--w-400); color: var(--ink-3); }
 .ak-liste { list-style: none; margin: 0; padding: 0; }
-.ak-bos { margin: 0; padding: var(--s-2) 0 var(--s-4); font-size: var(--fs-13); color: var(--ink-3); }
-.ak-satir { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-4); padding: var(--s-3) 0; }
+.ak-bos { margin: 0; padding: var(--s-2) var(--s-3) var(--s-4); font-size: var(--fs-13); color: var(--ink-3); }
+/* every row carries its own side padding: the hairline, the tint of the next hearing and the day heading all span the same box, and the text sits one step inside it on every row */
+.ak-satir { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-4); padding: var(--s-3); }
 .ak-satir + .ak-satir { border-top: var(--hair) solid var(--line); }
 .ak-saat { font-size: var(--fs-14); font-weight: var(--w-550); color: var(--ink-2); }
 .ak-orta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ak-baslik { font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 a.ak-baslik:hover { color: var(--accent); }
 .ak-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow-wrap: anywhere; }
-.ak-sag { display: inline-flex; align-items: center; gap: var(--s-2); }
+/* the right side is four fixed columns: the person, the tick, "Dosyayı aç" (or the pill of a waiting result), "⋯": the same x on every row, whether or not a row has them all */
+.ak-sag { display: grid; grid-template-columns: 28px 28px 116px 32px; align-items: center; justify-items: center; column-gap: var(--s-2); }
+.ak-sag > * { grid-row: 1; }
+.ak-sag .ke-eylem { display: contents; }
+.ak-k-kisi { grid-column: 1; }
+.ak-k-uc { grid-column: 3; justify-self: end; }
+.ak-sag .ke-onay { grid-column: 2; }
+.ak-sag .ke-menu { grid-column: 4; }
+.ak-sag .chip { grid-column: 3; justify-self: end; }
 .ak-satir.bitti .ak-baslik, .ak-satir.bitti .ak-saat { text-decoration: line-through; color: var(--ink-3); }
 /* the next hearing: tinted inside the flow at its hour */
-.ak-satir.ak-siradaki { margin: var(--s-1) calc(-1 * var(--s-3)); padding: var(--s-3); border: 0; border-radius: var(--r-field); background: var(--tint); }
+.ak-satir.ak-siradaki { border-top-color: transparent; border-radius: var(--r-field); background: var(--tint); }
 .ak-siradaki + .ak-satir { border-top: 0; }
 .ak-siradaki .ak-saat { font-size: var(--fs-figure); font-weight: var(--w-600); color: var(--accent); }
 .ak-siradaki .ak-baslik, .ak-siradaki .ak-alt { color: var(--accent); }
@@ -44,6 +53,21 @@ a.ak-baslik:hover { color: var(--accent); }
 .dk-ust { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); margin: 0 0 var(--s-2); }
 .dk-ust h2 { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
 .dk-sayi { font-size: var(--fs-13); color: var(--ink-3); }
+.dk-ust-sag { display: inline-flex; align-items: center; gap: var(--s-2); }
+/* folded: a slim strip at the right edge with its count; the day list takes the width */
+.bugun .bg-cols.dikkat-kapali { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1200px) { .bugun .bg-cols.dikkat-kapali { grid-template-columns: minmax(0, 1fr) 48px; } }
+.dk-serit { padding: 0; }
+.dk-serit-dugme { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--s-2); width: 100%; padding: var(--s-3) var(--s-4); cursor: pointer; border-radius: var(--r-card); color: var(--ink-2); font-size: var(--fs-14); font-weight: var(--w-600); }
+.dk-serit-dugme:hover { color: var(--accent); }
+.dk-serit-dugme:focus-visible { box-shadow: var(--focus); }
+.dk-serit-sayi { margin-left: auto; order: 3; }
+.dk-serit-ad { order: 2; }
+@media (min-width: 1200px) {
+  .dk-serit-dugme { flex-direction: column; justify-content: flex-start; padding: var(--s-3) 0; min-height: 180px; }
+  .dk-serit-sayi { margin: 0; order: 0; font-weight: var(--w-600); color: var(--ink); }
+  .dk-serit-ad { writing-mode: vertical-rl; transform: rotate(180deg); order: 3; }
+}
 .dk-liste { list-style: none; margin: 0; padding: 0; }
 .dk-oge { display: flex; align-items: center; gap: var(--s-2); }
 .dk-oge + .dk-oge { border-top: var(--hair) solid var(--line); }
@@ -77,10 +101,11 @@ div.dk-ana { cursor: default; }
   .bg-sg { flex: 1 1 0; min-width: 0; padding: 0 2px; }
   .bg-gezin { width: 100%; }
   .bg-gezin > .btn { flex: none; }
-  .ak { padding: var(--s-1) var(--s-3); }
-  .ak-satir { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: var(--s-3); }
-  .ak-satir.ak-siradaki { margin: var(--s-1) calc(-1 * var(--s-2)); padding: var(--s-2); }
+  .ak { padding: var(--s-1) 0; }
+  .ak-satir { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: var(--s-3); padding: var(--s-3) var(--s-3); }
+  .ak-sag { grid-template-columns: 28px 28px 32px; column-gap: var(--s-1); }
+  .ak-sag .ke-menu { grid-column: 3; }
+  .ak-k-uc, .ak-sag .chip { grid-column: 1 / -1; grid-row: 2; margin-top: var(--s-2); }
   .ak-siradaki .ak-saat { font-size: var(--fs-20); }
-  .ak-siradaki .ak-sag { grid-column: 2 / 4; justify-self: start; }
   .gd-ozet { display: none; }
 }

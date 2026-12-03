@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { IkonAd } from "../../app/Ikon";
-import { Kutucuk, Rozet, type ListeTon, type TintAilesi } from "../../ds";
+import { Kutucuk, MetaSatiri, Rozet, type ListeTon, type TintAilesi } from "../../ds";
 
 /** The tile of each kind of record: its icon and its tint (blue hearing, red deadline, green task, grey note…). One map for every tab. */
 const KUTU: Record<ListeTon, { ikon: IkonAd; ton: TintAilesi }> = {
@@ -45,7 +45,7 @@ export function KayitSatiri({ ton, ikon, kutuTon, baslik, alt, sag, href, yeniSe
       <Kutucuk ikon={ikon ?? k.ikon} ton={kutuTon ?? k.ton} />
       <span className="ls-orta">
         <span className="ls-t">{baslik}</span>
-        {alt ? <span className="ls-a">{alt}</span> : null}
+        {alt ? <span className="ls-a">{typeof alt === "string" ? <MetaSatiri metin={alt} /> : alt}</span> : null}
       </span>
       {sag ? <span className="ls-sag">{sag}</span> : null}
     </>

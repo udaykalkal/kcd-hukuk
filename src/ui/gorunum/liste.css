@@ -49,7 +49,8 @@
 @media (hover: hover) and (pointer: fine) {
   a.ls-ana:hover .ls-t, button.ls-ana:hover .ls-t { color: var(--accent); }
 }
-.ls-ana[aria-current="true"], .ls-ana[aria-pressed="true"] { background: var(--select); margin-left: calc(-1 * var(--pad-row-x)); padding-left: var(--pad-row-x); }
+/* a selected row is tinted inside the hairlines' own left and right edges: it starts where the hairline starts (the text edge), not at the card's edge */
+.ls-ana[aria-current="true"], .ls-ana[aria-pressed="true"] { background: var(--select); border-radius: var(--r-field); }
 .ls-ana:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--r-ctl); }
 .ls-cubuk { flex: none; align-self: stretch; width: 4px; min-height: var(--h-sm); border-radius: var(--r-xs); background: var(--ton-f); }
 .ls-orta { flex: 1; min-width: 0; display: grid; gap: 1px; }
@@ -125,3 +126,6 @@
 
 /* a row with no rail: its child line (own buttons, a note) starts on the same text edge as its title */
 .ls.ls-serit-yok > .ls-ek, .ls.ls-serit-yok.es-grup > .ls-e { padding-left: 0; }
+
+/* a meta line ("Görev · Borsan CNC · 2025/39 E."): a wrapped line never starts with the dot, a court file number stays whole */
+.mt-ay, .mt-es { white-space: nowrap; }

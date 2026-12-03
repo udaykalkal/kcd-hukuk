@@ -1,5 +1,6 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
+import { selam } from "../../../cekirdek/selam";
 import { ayAdi, bugunuBol, gelenKutusu, gunAdi, gunNo, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso, gunMetni } from "../../../cekirdek/tarih";
@@ -11,7 +12,7 @@ import { Ikon } from "../../app/Ikon";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { BUGUN_FILTRE_OLAYI, dikkatToplami } from "../../app/dikkatSayisi";
 import { oranOnerisiDinle, oranOnerisiOku, oranTamiDinle, oranTamiOku } from "../../app/oranKontrol";
-import { Dugme, Rozet, SayfaBasligi, Segment } from "../../ds";
+import { Dugme, MetaSatiri, Rozet, SayfaBasligi, Segment } from "../../ds";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { grupAdresi } from "../ayarlar/gruplar";
@@ -40,6 +41,29 @@ function oranKarariniAc(): void {
 /** How many items of one kind the attention list shows before "N daha". */
 const ILK = 3;
 const GORUNUM_ANAHTARI = "kcd2:bugunGorunum";
+const DIKKAT_ANAHTARI = "kcd2:bugun:dikkat-kapali";
+
+/** Whether "Dikkat bekleyenler" is folded to its strip: kept on this device. */
+function useDikkatKapali(): [boolean, (k: boolean) => void] {
+  const [k, set] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(DIKKAT_ANAHTARI) === "1";
+    } catch {
+      return false;
+    }
+  });
+  return [
+    k,
+    (yeni) => {
+      set(yeni);
+      try {
+        localStorage.setItem(DIKKAT_ANAHTARI, yeni ? "1" : "0");
+      } catch {
+        /* the choice then lasts until the page is closed */
+      }
+    },
+  ];
+}
 
 type Gorunum = "gun" | "hafta" | "14gun";
 const GORUNUMLER: { id: Gorunum; ad: string }[] = [{ id: "gun", ad: "Gün" }, { id: "hafta", ad: "Hafta" }, { id: "14gun", ad: "14 gün" }];
@@ -78,7 +102,8 @@ const TUR_ETIKET: Record<Satir["tur"], string> = { durusma: "Duruşma", sure: "S
 const yerelSaat = (simdi: Date): string => new Date(simdi.getTime() + 3 * 3_600_000).toISOString().slice(11, 16);
 
 /**
- * The morning page (design C, release 2.21): the day's flow is the screen. The head holds the date, "Bugün", the switch
+ * The morning page (design C, release 2.21; the greeting is the title again from 2.22): the day's flow is the screen. The head holds
+ * the date above the greeting ("İyi akşamlar, Asena"), the switch
  * Gün / Hafta / 14 gün, the day strip (Gün) and Benim / Herkes; the flow shows time, title, a plain kind line and a tick,
  * with the next hearing tinted at its hour; on the right "Dikkat bekleyenler" is ONE list; "Hukuki gündem" is one closed line
  * at the foot. It owns no command; a görev is ticked with the görev slice's command.
@@ -93,6 +118,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const [secilen, setSecilen] = useState<string | null>(null);
   const [kayma, setKayma] = useState(0);
   const [gorulen, setGorulen] = useState<ReadonlySet<string>>(new Set());
+  const [dikkatKapali, setDikkatKapali] = useDikkatKapali();
   const [gecikenAcik, setGecikenAcik] = useState(false);
   const [sonucAcik, setSonucAcik] = useState(false);
   const [gozdenAcik, setGozdenAcik] = useState(false);
@@ -139,7 +165,8 @@ export function Bugun({ simdi }: { simdi: Date }) {
     }
   };
 
-  const baslik = <SayfaBasligi baslik="Bugün" ustSatir={tamTarih(gunIso)} sinif="bg-baslik" />;
+  // the greeting of the time of day is the title (the first name once it is known), the date is the line above it
+  const baslik = <SayfaBasligi baslik={veri ? `${selam(simdi)}, ${veri.ad}` : selam(simdi)} ustSatir={tamTarih(gunIso)} sinif="bg-baslik" />;
   if (!veri) {
     return (
       <div className="page bugun">
@@ -204,12 +231,12 @@ export function Bugun({ simdi }: { simdi: Date }) {
         <span className="ak-saat num">{x.saat || ""}</span>
         <span className="ak-orta">
           {adres ? <a className="ak-baslik" href={adres}>{x.baslik}</a> : <span className="ak-baslik">{x.baslik}</span>}
-          <span className="ak-alt">{alt}</span>
+          <span className="ak-alt"><MetaSatiri metin={alt} /></span>
         </span>
         <span className="ak-sag">
-          {kim ? <KisiAvatar kisi={kim} boyut="sm" /> : null}
-          {bekliyor ? <Rozet ton="orange">Sonuç bekliyor</Rozet> : null}
-          {sirada && adres ? <a className="btn sm ak-ac" href={adres}>Dosyayı aç</a> : null}
+          {kim ? <span className="ak-k ak-k-kisi"><KisiAvatar kisi={kim} boyut="sm" /></span> : null}
+          {bekliyor ? <span className="ak-k ak-k-uc"><Rozet ton="orange">Sonuç bekliyor</Rozet></span> : null}
+          {sirada && adres ? <span className="ak-k ak-k-uc"><a className="btn sm ak-ac" href={adres}>Dosyayı aç</a></span> : null}
           <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />
         </span>
       </li>
@@ -292,7 +319,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   return (
     <div className="page bugun">
       <SayfaBasligi
-        baslik="Bugün"
+        baslik={`${selam(simdi)}, ${veri.ad}`}
         ustSatir={tamTarih(gunIso)}
         sinif="bg-baslik"
         eylemler={
@@ -319,13 +346,13 @@ export function Bugun({ simdi }: { simdi: Date }) {
         }
       />
       <MakineKarti />
-      <div className="bg-cols">
+      <div className={`bg-cols${dikkatKapali ? " dikkat-kapali" : ""}`}>
         <div className="bg-sol" id="bg-ajanda">
           <section className="ak" aria-label="Ajanda">
             {gunBos ? <p className="bg-bos-tum">Bu gün için iş yok.</p> : gunler.map((g) => gunBolumu(g))}
           </section>
         </div>
-        <DikkatBekleyenler ogeler={ogeler} sayi={dikkatSayisi} />
+        <DikkatBekleyenler ogeler={ogeler} sayi={dikkatSayisi} kapali={dikkatKapali} onKapali={setDikkatKapali} />
       </div>
       <HukukiGundem faz={gazete.faz} metin={gazete.faz === "hata" ? gazete.metin : ""} gunler={gundemGunleri} />
     </div>

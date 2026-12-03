@@ -59,3 +59,13 @@ describe("16-U-14: the restore window says when it cannot take a safety copy fir
     expect(pencere.queryByRole("button", { name: "Önce yedek almadan geri yükle" })).toBeNull();
   });
 });
+
+describe("2.22 (D5): the restore window says the team list is kept when the backup has no active member", () => {
+  it("shows the one quiet line where the restore is confirmed", async () => {
+    const kapi = yedekSahte({ saat, dosyalar: [DOSYA] });
+    const k = await kur({}, undefined, { yonetici: true, yedek: kapi });
+    render(<OturumSaglayici oturum={k.o}><GeriYuklePenceresi kapi={kapi} dosya={DOSYA} onBitti={async () => undefined} onKapat={() => undefined} /></OturumSaglayici>);
+    const pencere = within(screen.getByRole("dialog", { name: "Yedeği geri yükle" }));
+    expect(pencere.getByText("Yedekteki ekip listesinde etkin kimse yoksa bugünkü ekip listesi korunur; kimse dışarıda kalmaz.")).toBeTruthy();
+  });
+});

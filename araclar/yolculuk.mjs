@@ -2207,6 +2207,89 @@ async function ekranRaporSol(sayfa, hatalar) {
   if (!o.son) hatalar.push("Müvekkil raporu: kapanış bloğu (son paragraf, imza, not) tek parça değil");
 }
 
+/**
+ * Lists: (1) the next hearing's tint sits inside the hairlines' left and right edges (same box as the row beside it); (2) on every row of
+ * a day list the person, the tick, "Dosyayı aç" and "⋯" sit at the same x; (3) a meta line ("Görev · … · 2025/39 E.") never starts a wrapped
+ * line with "·" and a court file number stays on one line. Measured on Bugün (Gün, Hafta, 14 gün), Takvim › Liste, Dosyalar, Müvekkiller
+ * and the file page's tabs.
+ */
+async function ekranMetaOlc(sayfa, yer, en) {
+  return sayfa.evaluate(([yer, en]) => {
+    const bulgu = [];
+    const gor = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== "hidden" && c.display !== "none"; };
+    for (const el of document.querySelectorAll(".ak-alt, .dk-alt, .ls-a, .dy-sira-alt, .mali-b-meta, .kr .ls-a")) {
+      if (!gor(el)) continue;
+      const yazi = (el.textContent || "").trim();
+      if (!yazi.includes("·") && !/\d\/\d+\s+[A-ZÇĞİÖŞÜ]\./.test(yazi)) continue;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let ust = null;
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const t = n.textContent || "";
+        for (let i = 0; i < t.length; i++) {
+          if (/\s/.test(t[i])) continue;
+          const r = document.createRange();
+          r.setStart(n, i); r.setEnd(n, i + 1);
+          const k = r.getClientRects()[0];
+          if (!k) continue;
+          if (ust !== null && Math.abs(k.top - ust) > 4 && t[i] === "·") bulgu.push(`${yer} ${en}px: satır «·» ile başlıyor: «${yazi.slice(0, 50)}»`);
+          ust = k.top;
+        }
+      }
+      for (const es of el.querySelectorAll(".mt-es")) if (es.getClientRects().length > 1) bulgu.push(`${yer} ${en}px: esas numarası bölünüyor: «${es.textContent}»`);
+    }
+    return bulgu;
+  }, [yer, en]);
+}
+
+async function ekranBugunHiza(sayfa, hatalar, en) {
+  const olc = (gorunum) => sayfa.evaluate((gorunum) => {
+    const bulgu = [];
+    const sol = (e) => Math.round(e.getBoundingClientRect().left * 10) / 10;
+    const sag = (e) => Math.round(e.getBoundingClientRect().right * 10) / 10;
+    // the tint of the next hearing against the hairline box of the row beside it
+    for (const t of document.querySelectorAll(".ak-siradaki")) {
+      const kom = t.nextElementSibling ?? t.previousElementSibling;
+      if (kom && (Math.abs(sol(t) - sol(kom)) > 0.6 || Math.abs(sag(t) - sag(kom)) > 0.6)) bulgu.push(`${gorunum}: sıradaki satırın zemini çizgilerin kenarında değil (zemin ${sol(t)}–${sag(t)}, çizgi ${sol(kom)}–${sag(kom)})`);
+      const baslik = t.closest(".ak-gun")?.querySelector(".ak-gun-h");
+      if (baslik && Math.abs(sol(t) - sol(baslik)) > 0.6) bulgu.push(`${gorunum}: sıradaki satırın zemini gün başlığının kenarında değil`);
+    }
+    // the columns of the right side: one x on every row
+    const kolon = { kisi: [], tik: [], menu: [], ac: [] };
+    for (const r of document.querySelectorAll(".ak-satir")) {
+      const k = r.querySelector(".ak-k-kisi .avt, .ak-k-kisi"); if (k && k.getBoundingClientRect().width) kolon.kisi.push(sol(k));
+      const tk = r.querySelector(".ke-onay"); if (tk) kolon.tik.push(sol(tk));
+      const m = r.querySelector(".ke-menu"); if (m) kolon.menu.push(sol(m));
+      const a = r.querySelector(".ak-k-uc > *"); if (a) kolon.ac.push(sag(a));
+    }
+    for (const [ad, l] of Object.entries(kolon)) if (l.length > 1 && Math.max(...l) - Math.min(...l) > 0.6) bulgu.push(`${gorunum}: «${ad}» sütunu satırlarda aynı x'te değil (${[...new Set(l)].join(", ")})`);
+    return bulgu;
+  }, gorunum);
+  await sayfa.evaluate(() => { location.hash = "#bugun"; });
+  await sayfa.getByRole("region", { name: "Ajanda" }).waitFor();
+  for (const [ad, adi] of [["Gün", "Gün"], ["Hafta", "Hafta"], ["14 gün", "14 gün"]]) {
+    await sayfa.getByRole("radio", { name: ad, exact: true }).click();
+    await sayfa.waitForTimeout(250);
+    hatalar.push(...(await olc(`Bugün ${adi} ${en}px`)));
+    hatalar.push(...(await ekranMetaOlc(sayfa, `Bugün ${adi}`, en)));
+  }
+  await sayfa.getByRole("radio", { name: "Gün", exact: true }).click();
+}
+
+async function ekranListeHiza(sayfa, hatalar, en) {
+  for (const [yer, hash] of [["Dosyalar", "#dosyalar"], ["Müvekkiller", "#muvekkiller"], ["Dosya sayfası", "#dosyalar?k=D-0001"], ["Müvekkil sayfası", "#dosyalar?m=M-0001"], ["Takvim", "#takvim"]]) {
+    await sayfa.evaluate((h) => { location.hash = h; }, hash);
+    await sayfa.waitForTimeout(450);
+    if (hash === "#takvim") { const liste = sayfa.getByRole("radio", { name: /Liste/ }); if ((await liste.count()) > 0) { await liste.first().click(); await sayfa.waitForTimeout(250); } }
+    hatalar.push(...(await ekranMetaOlc(sayfa, yer, en)));
+    const sekmeler = await sayfa.evaluate(() => [...(document.querySelector("main [role=tablist]")?.querySelectorAll("[role=tab]") ?? [])].filter((t) => t.getBoundingClientRect().width > 0).length);
+    if (hash.startsWith("#dosyalar?")) for (let i = 0; i < sekmeler; i++) {
+      await sayfa.locator("main [role=tablist]").first().locator("[role=tab]").nth(i).click();
+      await sayfa.waitForTimeout(250);
+      hatalar.push(...(await ekranMetaOlc(sayfa, `${yer} sekme ${i + 1}`, en)));
+    }
+  }
+}
+
 YOLCULUKLAR.push({
   ad: "2.22-ekran: Mali, dosya Özeti, müvekkil raporu, Bugün ve satır hizası (1440, 1280, 1000, 390)",
   async calis(tarayici, adres) {
@@ -2217,6 +2300,11 @@ YOLCULUKLAR.push({
       await ekranOzetYerlesim(sayfa, hatalar);
       await ekranOzetTasmaz(sayfa, hatalar);
       await ekranRaporSol(sayfa, hatalar);
+      for (const [en, boy] of EKRAN_GENISLIKLER) {
+        await sayfa.setViewportSize({ width: en, height: boy });
+        await ekranBugunHiza(sayfa, hatalar, en);
+        await ekranListeHiza(sayfa, hatalar, en);
+      }
       if (hatalar.length) {
         console.error(`2.22-ekran: ${hatalar.length} bulgu\n${hatalar.join("\n")}`);
         bekle(false, `2.22-ekran: ${hatalar.length} bulgu (ilki: ${hatalar[0]})`);
