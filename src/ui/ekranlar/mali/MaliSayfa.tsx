@@ -79,7 +79,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         eylemler={
           <>
             {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
-            {bagli ? <Dugme tur="dolu" ikon="plus" onClick={() => setAcik({ tur: "tahsilat" })}>Yeni tahsilat</Dugme> : null}
+            {bagli ? <Dugme tur="acik" ikon="plus" onClick={() => setAcik({ tur: "tahsilat" })}>Yeni tahsilat</Dugme> : null}
           </>
         }
       />

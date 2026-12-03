@@ -163,7 +163,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
 
   return (
     <div className="page dl2">
-      <SayfaBasligi baslik="Dosyalar" ustSatir={`${acikSayi.toLocaleString("tr-TR")} açık dosya`} eylemler={<Dugme tur="dolu" ikon="plus" onClick={() => yeni.ac("Dosya")}>Yeni dosya</Dugme>} />
+      <SayfaBasligi baslik="Dosyalar" ustSatir={`${acikSayi.toLocaleString("tr-TR")} açık dosya`} eylemler={<Dugme tur="acik" ikon="plus" onClick={() => yeni.ac("Dosya")}>Yeni dosya</Dugme>} />
       <Sekmeler etiket="Dosya türleri" secili={sekme} onSec={(id) => setD(bosDurum(id as Sekme, sira))} sekmeler={SEKMELER.map((ad, i) => ({ id: ad, ad: SEKME_AD[ad], sayi: sayilar[i] ?? 0 }))} />
       <ListeCubugu
         yerTutucu="Ara: müvekkil, esas, mahkeme, kayıt no  ( / )"

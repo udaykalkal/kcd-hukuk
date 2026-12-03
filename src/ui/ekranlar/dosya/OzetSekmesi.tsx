@@ -3,7 +3,7 @@ import type { DosyaTur, OfisIzgara } from "../../../alan/dosya/sorgular";
 import { dosyaGecmisi } from "../../../alan/dosya/sorgular";
 import type { DosyaGorev } from "../../../alan/kayit/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
-import { Bolum, BolumBos, Kutucuk, Rozet, tarihMetni, type TintAilesi } from "../../ds";
+import { Bolum, BolumBos, Kutucuk, Rozet, isoTarihleriYaz, tarihMetni, type TintAilesi } from "../../ds";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { useSorgu } from "../../kancalar";
 import type { IkonAd } from "../../app/Ikon";
@@ -96,7 +96,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
               {son.map((s, i) => (
                 <li key={`${s.tur}|${s.tarih}|${i}`}>
                   <span className="dy-sira-baslik">{s.baslik}</span>
-                  <span className="dy-sira-alt">{[tarihMetni(s.tarih), s.ayrinti].filter(Boolean).join(" · ")}</span>
+                  <span className="dy-sira-alt">{[tarihMetni(s.tarih), s.ayrinti ? isoTarihleriYaz(s.ayrinti) : ""].filter(Boolean).join(" · ")}</span>
                 </li>
               ))}
             </ul>

@@ -3,7 +3,7 @@ import { dosyaGecmisi, type GecmisSatiri } from "../../../alan/dosya/sorgular";
 import { borcluOdemeleri, evreAdi } from "../../../alan/dosya/sorguBorcluOdemesi";
 import { kurusMetni } from "../mali/maliDurum";
 import { ofisFotografi } from "../../../oturum/ortak";
-import { Bolum, BolumBos, Rozet, tarihMetni, type ListeTon } from "../../ds";
+import { Bolum, BolumBos, Rozet, isoTarihleriYaz, tarihMetni, type ListeTon } from "../../ds";
 import { KayitSatiri } from "./KayitSatiri";
 import { useSorgu } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
@@ -51,7 +51,7 @@ export function GecmisListesi({ satirlar }: { satirlar: readonly GecmisSatiri[] 
       ) : (
         <ul className="lk-l">
           {gorunen.map((s, i) => (
-            <KayitSatiri key={`${s.tur}|${s.tarih}|${i}`} ton={TON[s.tur]} baslik={s.baslik} alt={[tarihMetni(s.tarih), s.ayrinti].filter(Boolean).join(" · ")} sag={s.durum ? <Rozet ton="grey">{s.durum}</Rozet> : undefined} />
+            <KayitSatiri key={`${s.tur}|${s.tarih}|${i}`} ton={TON[s.tur]} baslik={s.baslik} alt={[tarihMetni(s.tarih), s.ayrinti ? isoTarihleriYaz(s.ayrinti) : ""].filter(Boolean).join(" · ")} sag={s.durum ? <Rozet ton="grey">{s.durum}</Rozet> : undefined} />
           ))}
         </ul>
       )}

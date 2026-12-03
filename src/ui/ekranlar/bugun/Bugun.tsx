@@ -9,6 +9,7 @@ import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
 import { KisiAvatar } from "../../app/KisiAvatar";
+import { BUGUN_FILTRE_OLAYI, dikkatToplami } from "../../app/dikkatSayisi";
 import { oranOnerisiDinle, oranOnerisiOku, oranTamiDinle, oranTamiOku } from "../../app/oranKontrol";
 import { Dugme, Rozet, SayfaBasligi, Segment } from "../../ds";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
@@ -124,6 +125,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     } catch {
       /* the choice then lasts until the page is closed */
     }
+    window.dispatchEvent(new Event(BUGUN_FILTRE_OLAYI));
   };
   const gorunumDegis = (g: string) => {
     const yeni = g === "hafta" || g === "14gun" ? g : "gun";
@@ -251,7 +253,13 @@ export function Bugun({ simdi }: { simdi: Date }) {
         ogeler.push({ id: `gozden-${x.kayitNo}`, girinti: true, ikon: "gorev", ton: "grey", baslik: x.baslik, alt: y.yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt, ...(x.dosya ? { href: `#dosyalar?k=${encodeURIComponent(x.dosya)}` } : {}), eylem: <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={y.yapildi} simdi={simdi} onDegisti={hatirla(x, "gozden", i)} /> });
       });
   }
-  if (yonetici && oranSayisi > 0) ogeler.push({ id: "oran", ikon: "hesap", ton: "blue", baslik: `${oranSayisi} resmî oran önerisi`, alt: "Karar penceresini açar", onClick: oranKarariniAc });
+  // what waits, by name: the first two tables and a count of the rest, from the same data the Resmî tablolar band uses
+  const oranBekleyenAdlari = (() => {
+    const adlar = (oranOzeti?.tablolar ?? []).filter((t) => t.bekleyen > 0).map((t) => tabloAdi(t.ad));
+    if (adlar.length === 0) return "Karar bekleyen oranlar";
+    return adlar.length <= 2 ? adlar.join(" ve ") : `${adlar.slice(0, 2).join(", ")} ve ${adlar.length - 2} tablo daha`;
+  })();
+  if (yonetici && oranSayisi > 0) ogeler.push({ id: "oran", ikon: "hesap", ton: "blue", baslik: `${oranSayisi} resmî oran önerisi`, alt: oranBekleyenAdlari, onClick: oranKarariniAc });
   else if (!yonetici) {
     const adlar = (oranOzeti?.tablolar ?? []).filter((t) => t.bekleyen > 0).map((t) => tabloAdi(t.ad));
     if (adlar.length > 0) ogeler.push({ id: "oran-uye", ikon: "hesap", ton: "blue", baslik: "Resmî oranlar onay bekliyor", alt: `${adlar.join(", ")}: hesaplar onaylanan son değeri kullanır`, href: "#hukuk?s=resmi" });
@@ -259,7 +267,8 @@ export function Bugun({ simdi }: { simdi: Date }) {
   for (const u of vekaletler) ogeler.push({ id: `vekalet-${u.muvekkil}`, ikon: "file", ton: "orange", baslik: `Vekaletname · ${u.ad}`, alt: `${u.kalan < 0 ? "süresi doldu" : `${u.kalan} gün kaldı`} · ${gunMetni(u.sonGun)}`, ...(u.kalan < 0 ? { durum: { metin: "Süresi doldu", ton: "red" as const } } : {}), href: `#dosyalar?m=${encodeURIComponent(u.muvekkil)}&s=bilgiler` });
   if (yonetici && h.veriBulgu > 0) ogeler.push({ id: "veri", ikon: "bilgi", ton: "grey", baslik: `${h.veriBulgu} veri bulgusu`, alt: "Ayarlar › Veri ve bakım", href: "#ayarlar?g=veri" });
   if (anahtarMetni !== "") ogeler.push({ id: "anahtar", ikon: "uyari", ton: "orange", baslik: anahtarMetni, alt: "Ayarlar › Asistan", href: grupAdresi("asistan") });
-  const dikkatSayisi = ogeler.filter((x) => !x.girinti && x.id !== "sonuc-daha" && x.id !== "geciken-daha").length;
+  // the heading's number is the very sum the side menu shows (one function, `dikkatToplami`), not the count of the lines drawn
+  const dikkatSayisi = dikkatToplami({ sonuc: sonuclar.length, geciken: h.geciken.length, gozden: h.gozdenGecir.length, oran: yonetici ? oranSayisi : 0, oranUye: yonetici ? 0 : (oranOzeti?.tablolar ?? []).filter((t) => t.bekleyen > 0).length, vekalet: vekaletler.length, veri: yonetici ? h.veriBulgu : 0, anahtar: anahtarMetni !== "" });
 
   // Hukuki gündem: today and the last two weeks, newest day first, the titles that concern the office; at most GUNDEM_SINIR of them
   const gundemGunleri = (() => {
