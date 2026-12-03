@@ -180,3 +180,36 @@
 .galeri-t { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); }
 .galeri-satir { align-items: center; }
 .galeri-menu.pop { position: static; opacity: 1; transform: none; width: 280px; max-width: 100%; }
+
+/* ---------- 2.21-C: notices in ONE place (bottom centre; above the tab bar on a phone), as bildirim.png ---------- */
+.toast.toast-yeni { top: auto; bottom: 20px; animation-name: toast-in; }
+body:has(.toast-yeni) .toast:not(.toast-yeni) { bottom: 112px; }
+@media (max-width: 599px) {
+  .toast.toast-yeni { bottom: 88px; }
+  body:has(.toast-yeni) .toast:not(.toast-yeni) { bottom: 176px; }
+}
+/* the sign is a tinted round tile (green done, orange waiting, red refused, grey information), the title bold, the words grey, the action in the look's colour */
+.toast { grid-template-columns: auto minmax(0, 1fr) auto; padding: 12px 12px 12px 14px; }
+.toast-ikon { width: 36px; height: 36px; border-radius: 50%; place-items: center; background: var(--t-green-bg); color: var(--t-green-ink); }
+.toast-bekliyor .toast-ikon { background: var(--t-orange-bg); color: var(--t-orange-ink); }
+.toast-kismen .toast-ikon, .toast-hata .toast-ikon, .toast-cakisma .toast-ikon { background: var(--t-red-bg); color: var(--t-red-ink); }
+.toast .btn.link { color: var(--accent); }
+
+/* ---------- 2.21-C: phone bottom sheets carry a real grabber, drawn here ---------- */
+@media (max-width: 599px) {
+  .cmd.pencere::before, .pop.bw-sayfa::before, .daha-sayfa::before { content: ""; display: block; flex: none; width: 36px; height: 5px; margin: 8px auto 4px; border-radius: var(--r-pill); background: var(--line-strong); }
+}
+/* ---------- 2.21-C: the parts of a confirmation window (onay.png) ---------- */
+.onay-konu { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); min-width: 0; }
+.onay-konu-metin { display: grid; gap: 2px; min-width: 0; }
+.onay-konu-ad { font-size: var(--fs-16); font-weight: var(--w-600); overflow-wrap: anywhere; }
+.onay-konu-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow-wrap: anywhere; }
+.kapanir-kalir { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-bottom: var(--s-4); }
+.kapanir-kalir > div { padding: var(--s-3) var(--s-4); border-radius: var(--r-field); font-size: var(--fs-14); }
+.kapanir-kalir h4 { margin: 0 0 4px; font-size: var(--fs-13); font-weight: var(--w-600); }
+.kapanir-kalir p { margin: 0; color: var(--ink); }
+.kapanir-kalir .kapanir { background: var(--t-red-bg); }
+.kapanir-kalir .kapanir h4 { color: var(--t-red-ink); }
+.kapanir-kalir .kalir { background: var(--t-green-bg); }
+.kapanir-kalir .kalir h4 { color: var(--t-green-ink); }
+@media (max-width: 599px) { .kapanir-kalir { grid-template-columns: 1fr; } }

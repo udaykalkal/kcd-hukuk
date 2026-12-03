@@ -35,3 +35,7 @@
   .ara-satir { min-height: 48px; }
   .ara-alt-cubuk { display: none; }
 }
+/* 2.21-C: tinted tiles and soft pills in the results; the esc key mark in the box */
+.ara-esc { flex: none; padding: 2px 8px; border-radius: var(--r-sm); background: var(--fill); color: var(--ink-3); font: inherit; font-size: var(--fs-12); font-weight: var(--w-600); }
+.ara-satir .kutucuk, .ara-satir .bas-harfler { flex: none; }
+.ara-satir[aria-selected="true"] .ic { color: inherit; }

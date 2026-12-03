@@ -33,3 +33,4 @@ export { MenuAyirici, MenuBasligi, MenuSatiri } from "./Menu";
 export { IkiSatir, KisiAdi, Para, TarihHucresi } from "./TabloParcalari";
 export { BILDIRIM_SURESI, GERI_ALLI_BILDIRIM_SURESI } from "./bildirimSaati";
 export { useRayInce, useRayInceIstegi } from "./rayInce";
+export { KapanirKalir, OnayKonusu } from "./OnayParcalari";
