@@ -149,7 +149,11 @@ export function eskiGenel(tanim: HesapTanim, girdi: Record<string, string>, goru
     return yerelTabloDegeri(gorunum, a, donemi) ?? a.varsayilan ?? (a.tur === "evet" ? "hayir" : "");
   }
   const ham: Record<string, string> = {};
-  for (const a of tanim.alanlar) ham[a.ad] = deger(a);
+  for (const a of tanim.alanlar) {
+    ham[a.ad] = deger(a);
+    // 2.22 (R-20): the engine is told whether a marked field was typed or read from the table (the same marker as the one reader)
+    if (a.kaynakIsareti) ham[`${a.ad}Kaynak`] = Object.prototype.hasOwnProperty.call(girdi, a.ad) ? "yazilan" : "tablo";
+  }
   const sonuc = tarihli && (!ayKurus || ayKurus.length !== 12) ? ({ ok: false as const, metin: "Seçilen bordro yılı için tüm aylarda geçerli onaylı brüt tutar gerekli." }) : tanim.hesapla(ham, ayKurus, gunIso);
   return { ham, sonuc };
 }

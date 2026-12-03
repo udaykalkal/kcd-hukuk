@@ -3,7 +3,8 @@
   "girdi": {
     "aylik": "100.000,00",
     "bosta": "6",
-    "baslatilmadi": "evet"
+    "baslatilmadi": "evet",
+    "ucretGunu": "2026-03-20"
   },
   "ham": {
     "aylik": "100.000,00",
@@ -11,7 +12,8 @@
     "digerAylik": "",
     "baslatilmadi": "evet",
     "baslatmamaAy": "4",
-    "damga": "1,239"
+    "damga": "0,759",
+    "ucretGunu": "2026-03-20"
   },
   "sonuc": {
     "ok": true,
@@ -34,7 +36,7 @@
         },
         {
           "ad": "Damga vergisi (toplam)",
-          "deger": "9.912,00 TL"
+          "deger": "6.072,00 TL"
         }
       ]
     },
@@ -52,7 +54,7 @@
         "kural": "4857 m.21/1, m.21/5"
       },
       {
-        "ne": "Damga vergisi %1,239: 9.912,00 TL",
+        "ne": "Damga vergisi %0,759: 6.072,00 TL",
         "kural": "488 sayılı Kanun"
       }
     ],

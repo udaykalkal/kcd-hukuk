@@ -10,14 +10,14 @@
     "cikis": "2026-03-20",
     "aylik": "100.000,00",
     "tavan": "64.948,77",
-    "damga": "1,239"
+    "damga": "0,759"
   },
   "sonuc": {
     "ok": true,
     "sonuc": {
       "baslik": "Kıdem tazminatı",
-      "buyuk": "193.486,59 TL",
-      "alt": "Brüt 195.913,96 TL · damga vergisi 2.427,37 TL",
+      "buyuk": "194.426,97 TL",
+      "alt": "Brüt 195.913,96 TL · damga vergisi 1.486,99 TL",
       "kalemler": [
         {
           "ad": "Brüt kıdem tazminatı",
@@ -25,11 +25,11 @@
         },
         {
           "ad": "Damga vergisi",
-          "deger": "2.427,37 TL"
+          "deger": "1.486,99 TL"
         },
         {
           "ad": "Net kıdem tazminatı",
-          "deger": "193.486,59 TL"
+          "deger": "194.426,97 TL"
         }
       ]
     },
@@ -51,11 +51,11 @@
         "kural": "1475 m.14"
       },
       {
-        "ne": "Damga vergisi %1,239 × 195.913,96 TL = 2.427,37 TL",
+        "ne": "Damga vergisi %0,759 × 195.913,96 TL = 1.486,99 TL",
         "kural": "488 sayılı Kanun, (1) sayılı tablo"
       },
       {
-        "ne": "Net tutar 195.913,96 TL − 2.427,37 TL = 193.486,59 TL; gelir vergisi ve SGK kesintisi yoktur",
+        "ne": "Net tutar 195.913,96 TL − 1.486,99 TL = 194.426,97 TL; gelir vergisi ve SGK kesintisi yoktur",
         "kural": "193 sayılı Kanun m.25/7"
       }
     ],
@@ -70,8 +70,8 @@
     ],
     "deger": {
       "brut": 19591396,
-      "damga": 242737,
-      "net": 19348659,
+      "damga": 148699,
+      "net": 19442697,
       "yil": 3,
       "ay": 0,
       "gun": 6

@@ -6,9 +6,11 @@
   },
   "ham": {
     "artirim": "100.000,00",
+    "islemGunu": "",
     "damgaIstisna": "hayir",
     "damga": "0",
     "rekabet": "0,04",
+    "rekabetKaynak": "tablo",
     "sicil": "1.200,00",
     "ilan": "2.500,00",
     "diger": "900,00"

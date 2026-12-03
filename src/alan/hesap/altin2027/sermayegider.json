@@ -6,15 +6,75 @@
   },
   "ham": {
     "artirim": "100.000,00",
+    "islemGunu": "",
     "damgaIstisna": "hayir",
     "damga": "0,1",
     "rekabet": "0,16",
+    "rekabetKaynak": "tablo",
     "sicil": "1.801,00",
     "ilan": "3.751,00",
     "diger": "1.351,00"
   },
   "sonuc": {
-    "ok": false,
-    "metin": "Rekabet Kurumu payı onbinde 4'tür, yani yüzde 0,04. Alana 0,04 yazın; 0,4 (binde 4) yazılırsa pay 10 kat fazla çıkar."
+    "ok": true,
+    "sonuc": {
+      "baslik": "Sermaye artırımı giderleri",
+      "buyuk": "7.163,00 TL",
+      "alt": "Artırılan sermaye 100.000,00 TL",
+      "kalemler": [
+        {
+          "ad": "Damga vergisi",
+          "deger": "100,00 TL"
+        },
+        {
+          "ad": "Rekabet Kurumu payı",
+          "deger": "160,00 TL"
+        },
+        {
+          "ad": "Ticaret sicili harcı",
+          "deger": "1.801,00 TL"
+        },
+        {
+          "ad": "Tescil ve ilan",
+          "deger": "3.751,00 TL"
+        },
+        {
+          "ad": "Noter ve diğer",
+          "deger": "1.351,00 TL"
+        }
+      ]
+    },
+    "satirlar": [
+      {
+        "ne": "Damga vergisi 100.000,00 TL × %0,1 = 100,00 TL",
+        "kural": "488 sayılı Damga Vergisi Kanunu, (1) sayılı tablo"
+      },
+      {
+        "ne": "Rekabet Kurumu payı 100.000,00 TL × %0,16 = 160,00 TL",
+        "kural": "4054 sayılı Kanun"
+      },
+      {
+        "ne": "Ticaret sicili harcı 1.801,00 TL + tescil ve ilan 3.751,00 TL + noter ve diğer 1.351,00 TL",
+        "kural": "492 sayılı Harçlar Kanunu; Ticaret Sicili Yönetmeliği"
+      },
+      {
+        "ne": "Toplam 7.163,00 TL"
+      }
+    ],
+    "dayanak": [
+      "6102 sayılı TTK m.456 vd. (sermaye artırımı); 488 sayılı Damga Vergisi Kanunu; 4054 sayılı Kanun",
+      "Sermaye artırımı giderleri tablosu"
+    ],
+    "uyarilar": [
+      "Damga vergisi istisnası uygulanmadı; tablodaki oran uygulandı. Sermaye artırımı kâğıtlarında istisna varsa “Damga vergisi istisnası uygulanıyor” anahtarını açın.",
+      "Tablodaki Rekabet Kurumu payı oranı %0,16; bu oran onbinde 4'ün (%0,04) çok üstünde. Resmî tablolar'da oranı kontrol edin.",
+      "Oranlar ve maktu tutarlar yıllık değişir; tablodaki değerlerin işlem yılına ait olduğunu denetleyin.",
+      "Pay ihraç primi, esas sözleşme tadili için noter ve danışmanlık ücretleri kalemlere göre ayrıca girilebilir."
+    ],
+    "deger": {
+      "damga": 10000,
+      "rekabet": 16000,
+      "toplam": 716300
+    }
   }
 }

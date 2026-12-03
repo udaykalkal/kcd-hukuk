@@ -2,18 +2,20 @@
   "id": "sendikal",
   "girdi": {
     "aylik": "100.000,00",
-    "ay": "12"
+    "ay": "12",
+    "ucretGunu": "2026-03-20"
   },
   "ham": {
     "aylik": "100.000,00",
     "ay": "12",
-    "damga": "1,239"
+    "damga": "0,759",
+    "ucretGunu": "2026-03-20"
   },
   "sonuc": {
     "ok": true,
     "sonuc": {
       "baslik": "Sendikal tazminat",
-      "buyuk": "1.185.132,00 TL",
+      "buyuk": "1.190.892,00 TL",
       "alt": "Brüt 1.200.000,00 TL",
       "kalemler": [
         {
@@ -22,11 +24,11 @@
         },
         {
           "ad": "Damga vergisi",
-          "deger": "14.868,00 TL"
+          "deger": "9.108,00 TL"
         },
         {
           "ad": "Net",
-          "deger": "1.185.132,00 TL"
+          "deger": "1.190.892,00 TL"
         }
       ]
     },
@@ -36,7 +38,7 @@
         "kural": "6356 m.25/4"
       },
       {
-        "ne": "Damga vergisi %1,239: 14.868,00 TL; net 1.185.132,00 TL",
+        "ne": "Damga vergisi %0,759: 9.108,00 TL; net 1.190.892,00 TL",
         "kural": "488 sayılı Kanun"
       }
     ],
@@ -49,8 +51,8 @@
     ],
     "deger": {
       "tazminat": 120000000,
-      "damga": 1486800,
-      "net": 118513200
+      "damga": 910800,
+      "net": 119089200
     }
   }
 }

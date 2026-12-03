@@ -2,19 +2,21 @@
   "id": "ayrimcilik",
   "girdi": {
     "aylik": "100.000,00",
-    "ay": "3"
+    "ay": "3",
+    "ucretGunu": "2026-03-20"
   },
   "ham": {
     "aylik": "100.000,00",
     "ay": "3",
     "yoksun": "",
-    "damga": "1,239"
+    "damga": "0,759",
+    "ucretGunu": "2026-03-20"
   },
   "sonuc": {
     "ok": true,
     "sonuc": {
       "baslik": "Ayrımcılık tazminatı",
-      "buyuk": "296.283,00 TL",
+      "buyuk": "297.723,00 TL",
       "alt": "Brüt 300.000,00 TL",
       "kalemler": [
         {
@@ -23,11 +25,11 @@
         },
         {
           "ad": "Damga vergisi",
-          "deger": "3.717,00 TL"
+          "deger": "2.277,00 TL"
         },
         {
           "ad": "Net",
-          "deger": "296.283,00 TL"
+          "deger": "297.723,00 TL"
         }
       ]
     },
@@ -37,7 +39,7 @@
         "kural": "4857 m.5/6"
       },
       {
-        "ne": "Damga vergisi %1,239: 3.717,00 TL; net 296.283,00 TL",
+        "ne": "Damga vergisi %0,759: 2.277,00 TL; net 297.723,00 TL",
         "kural": "488 sayılı Kanun"
       }
     ],
@@ -50,8 +52,8 @@
     ],
     "deger": {
       "tazminat": 30000000,
-      "damga": 371700,
-      "net": 29628300,
+      "damga": 227700,
+      "net": 29772300,
       "yoksun": 0
     }
   }
