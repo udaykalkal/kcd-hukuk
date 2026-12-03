@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { anahtarDeposuKoy, bellekAnahtarDeposu } from "../../../cekirdek/sifreli";
 import { ORTAK_ANAHTAR } from "../../../oturum/ortakBilgisayar";
 import { SOHBET_ENFAZLA, SOHBET_MESAJ, sohbetAnahtar, sohbetOku as kayitliOku, sohbetSakla } from "../asistan/sohbetKalici";
-import { dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sohbetKisiKoy, sohbetiSil, sohbetOku, sohbetYazmaBekle, sohbetYuklemeBekle, type Mesaj } from "./sohbetDurum";
+import { dosyaSohbetiniSec, sohbetOzetleri, dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sohbetKisiKoy, sohbetiSil, sohbetOku, sohbetYazmaBekle, sohbetYuklemeBekle, type Mesaj } from "./sohbetDurum";
 
 const GUN = 86_400_000;
 const SIMDI = new Date("2026-12-01T10:00:00Z");
@@ -39,6 +39,11 @@ describe("18-A-08 conversations kept on the device", () => {
     mesajEkle("model", "Yanıt", SIMDI.getTime());
     dosyaMesajiEkle("D-0001", m("ben", "Dosya sorusu"));
     await cikisVeDonus(d);
+    // 2.22.1: the page opens on its start screen; its earlier conversation is in the list ("Son konuşmalar") and reopens from there
+    expect(sohbetOku()).toEqual([]);
+    const eski = sohbetOzetleri().find((o) => o.kayitNo === "");
+    expect(eski).toMatchObject({ ilkSoru: "Soru", mesajSayisi: 2 });
+    dosyaSohbetiniSec("", eski!.anahtar);
     expect(sohbetOku().map((x) => x.metin)).toEqual(["Soru", "Yanıt"]);
     expect(dosyaSohbetiOku("D-0001").map((x) => x.metin)).toEqual(["Dosya sorusu"]);
   });
