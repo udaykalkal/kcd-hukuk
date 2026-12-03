@@ -51,8 +51,26 @@ describe("16-U-13: a calculator opened from a dosya", () => {
     expect((within(sayfa).getByLabelText("Takip günü") as HTMLInputElement).value).toMatch(/12\.11\.2026|2026-11-12/);
     expect(within(sayfa).getByText("Dosya İ-0901 · Alacak tutarı")).toBeTruthy();
     expect(within(sayfa).getByText("Dosya İ-0901 · Takip tarihi")).toBeTruthy();
+    // 2.21: a small "Dosyadan" tag stands beside the label of each field the file filled, and not beside the others
+    expect(within(sayfa).getAllByText("Dosyadan")).toHaveLength(within(sayfa).getAllByText(/^Dosya İ-0901 · /).length);
     // what the lawyer chooses alone stays empty
     expect((within(sayfa).getByLabelText("Hesap günü") as HTMLInputElement).value).toBe("");
+  });
+
+  it("Dosyayı değiştir opens the file picker over the same page: what was typed stays, the file line changes", async () => {
+    const t = await hazir();
+    location.hash = "#hukuk?s=hesap&modul=icra-dosya&dosya=%C4%B0-0901";
+    ac(t);
+    const sayfa = await screen.findByRole("region", { name: "İcra dosya hesabı" });
+    await waitFor(() => expect((within(sayfa).getByLabelText("Asıl alacak") as HTMLInputElement).value).toBe("120.000,00"));
+    fireEvent.change(within(sayfa).getByLabelText("İcra masrafları"), { target: { value: "500" } });
+    fireEvent.click(within(sayfa).getByRole("button", { name: "Dosyayı değiştir" }));
+    const p = await screen.findByRole("dialog", { name: "Dosyayı değiştir" });
+    expect(within(p).getByRole("combobox")).toBeTruthy();
+    fireEvent.click(within(p).getByRole("button", { name: "Vazgeç" }));
+    expect(screen.queryByRole("dialog", { name: "Dosyayı değiştir" })).toBeNull();
+    expect((within(sayfa).getByLabelText("İcra masrafları") as HTMLInputElement).value).toContain("500");
+    expect(location.hash).toContain("dosya=");
   });
 
   it("the way back is ONE link in the header, named for the file; the list's own back button is not there beside it", async () => {
