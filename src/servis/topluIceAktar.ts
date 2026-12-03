@@ -6,7 +6,7 @@ import type { Magaza } from "../oturum/baglan";
 import type { Oturum } from "../oturum/oturum";
 import { depoKur } from "../oturum/komutlar";
 import { OFIS_ONAY_ANAHTARI, OFIS_ONAY_GECMIS_ANAHTARI } from "./ofisOnay";
-import { kendiYazilir } from "../oturum/kayitSonucu";
+import { kayitSonucu, kendiYazilir, redKodu } from "../oturum/kayitSonucu";
 
 /**
  * Ayarlar › Ofis › Toplu içe aktar: a file of checked figures and approvals is read, checked line by line against the
@@ -245,6 +245,9 @@ export const uygulanabilirMi = (o: Onizleme): boolean => !o.genelHata && o.sayac
 export interface UygulaSonucu {
   rakam: number;
   onay: number;
+  /** R-5: written answers that clashed (nothing written: someone else changed the cell) and answers kept on the waiting list. */
+  cakisma: number;
+  bekliyor: number;
   /** The reason the run stopped early; what was written before stays (a second run carries on). */
   hata?: string;
   denetimYazildi: boolean;
@@ -256,19 +259,27 @@ export interface UygulaSonucu {
  * name in the note. Stops at the first refusal. One audit line at the end.
  */
 export async function uygula(islem: Oturum, o: Onizleme, kim: string, simdi: Date): Promise<UygulaSonucu> {
-  const s: UygulaSonucu = { rakam: 0, onay: 0, denetimYazildi: true };
+  const s: UygulaSonucu = { rakam: 0, onay: 0, cakisma: 0, bekliyor: 0, denetimYazildi: true };
   if (!uygulanabilirMi(o)) return { ...s, hata: "Dosyada hata var ya da yazılacak bir şey yok." };
-  const gun = gunMetni(simdi.toISOString());
+  const gun = gunMetni(istanbulGunu(simdi));
   for (const x of o.satirlar) {
     if (x.tur !== "rakam" || !x.yazi || (x.durum !== "Yeni" && x.durum !== "Değişecek")) continue;
     const y = x.durum === "Yeni"
       ? await islem.komut("resmiTabloSatirEkle", { komutId: islem.komutNo(), tablo: x.yazi.tablo, a: x.yazi.a, b: x.yazi.b, kaynak: x.yazi.kaynak })
       : await islem.komut("resmiTabloSatirDuzelt", { komutId: islem.komutNo(), tablo: x.yazi.tablo, eskiA: x.yazi.eskiA ?? x.yazi.a, a: x.yazi.a, b: x.yazi.b, kaynak: x.yazi.kaynak });
-    if (y.yanit.durum === "reddedildi") {
-      s.hata = `${x.ad}: yazılamadı (${y.yanit.kod})`;
+    // R-5: a figure counts as written only when it was saved; a clash stops the run, a waiting one is counted apart
+    const durum = kayitSonucu(y)?.durum;
+    if (durum === "reddedildi") {
+      s.hata = `${x.ad}: yazılamadı (${redKodu(y)?.kod ?? "red"})`;
       return await denetle(islem, s);
     }
-    s.rakam += 1;
+    if (durum === "cakisma") {
+      s.cakisma += 1;
+      s.hata = `${x.ad}: kayıtta başka bir değişiklik var, yazılmadı`;
+      return await denetle(islem, s);
+    }
+    if (durum === "bekliyor") s.bekliyor += 1;
+    else s.rakam += 1;
   }
   const yeniler = o.satirlar.flatMap((x) => (x.tur === "onay" && x.durum === "Yeni" && x.yazi ? [x.yazi] : []));
   const zaman = simdi.toISOString();
@@ -276,15 +287,22 @@ export async function uygula(islem: Oturum, o: Onizleme, kim: string, simdi: Dat
     const parca = yeniler.slice(i, i + PARCA);
     const harita = Object.fromEntries(parca.map((p) => [p.id, { kim, zaman, not: `${DOGRULAYAN_ON_EKI(gun)}${p.not}` }]));
     const y = await islem.komut("ayarYaz", { komutId: islem.komutNo(), anahtar: OFIS_ONAY_ANAHTARI, deger: JSON.stringify(harita) });
-    if (y.yanit.durum === "reddedildi") {
-      s.hata = `Onaylar yazılamadı (${y.yanit.kod})`;
+    const onayDurumu = kayitSonucu(y)?.durum;
+    if (onayDurumu === "reddedildi") {
+      s.hata = `Onaylar yazılamadı (${redKodu(y)?.kod ?? "red"})`;
       return await denetle(islem, s);
     }
-    s.onay += parca.length;
+    if (onayDurumu === "cakisma") {
+      s.cakisma += parca.length;
+      s.hata = "Onaylar yazılamadı: kayıtta başka bir değişiklik var";
+      return await denetle(islem, s);
+    }
+    if (onayDurumu === "bekliyor") s.bekliyor += parca.length;
+    else s.onay += parca.length;
     const gecmis = parca.map((p) => ({ id: p.id, ne: "onay", kim, zaman, not: `${DOGRULAYAN_ON_EKI(gun)}${p.not}`.slice(0, GECMIS_NOT_SINIRI) }));
     const g = await islem.komut("ayarYaz", { komutId: islem.komutNo(), anahtar: OFIS_ONAY_GECMIS_ANAHTARI, deger: JSON.stringify(gecmis) });
-    if (g.yanit.durum === "reddedildi") {
-      s.hata = `Onay geçmişi yazılamadı (${g.yanit.kod})`;
+    if (kayitSonucu(g)?.durum === "reddedildi") {
+      s.hata = `Onay geçmişi yazılamadı (${redKodu(g)?.kod ?? "red"})`;
       return await denetle(islem, s);
     }
   }

@@ -87,7 +87,7 @@ export function TopluIceAktar() {
           {sonuc ? (
             <div className="tia-sonuc" role="status">
               {sonuc.hata ? <p className="vda-uyari">Yarıda kaldı: {sonuc.hata}. Yazılanlar duruyor; dosyayı tekrar uygulayınca kalanı yazılır.</p> : null}
-              <p>{sonuc.rakam} rakam · {sonuc.onay} onay yazıldı.</p>
+              <p>{sonuc.rakam} rakam · {sonuc.onay} onay yazıldı{sonuc.cakisma ? ` · ${sonuc.cakisma} çakışma` : ""}{sonuc.bekliyor ? ` · ${sonuc.bekliyor} bekliyor` : ""}.</p>
               {sonuc.denetimYazildi ? null : <p className="small muted">Denetim kaydına yazılamadı; yazılanlar yine de duruyor.</p>}
             </div>
           ) : null}
