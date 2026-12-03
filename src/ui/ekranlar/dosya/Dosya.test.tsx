@@ -153,6 +153,16 @@ describe("Dosya page: header and dead controls", () => {
     expect(screen.getByRole("region", { name: "Sıradaki duruşma, süre ve görevler" }).textContent).toContain("Yaklaşan duruşma ya da süre yok.");
   });
 
+  it("2.22: the Özet tab has no 'Son işlemler' card, and 'Sıradaki duruşma, süre ve görevler' is its own card beside the summary, not inside it", () => {
+    render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
+    expect(screen.queryByRole("region", { name: "Son işlemler" })).toBeNull();
+    const sira = screen.getByRole("region", { name: "Sıradaki duruşma, süre ve görevler" });
+    const ozet = screen.getByRole("region", { name: "Dava özeti" });
+    expect(ozet.contains(sira)).toBe(false);
+    expect(ozet.parentElement).toBe(sira.parentElement);
+    expect(ozet.compareDocumentPosition(sira) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the summary is first (left); a phone moves Sıradaki up by CSS
+  });
+
   it("shows the stage line muted when no stage is recorded, and fills the current stage otherwise", () => {
     const { unmount } = render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ durum: "" }))}</OturumSaglayici>);
     expect(screen.getAllByText("Aşama girilmemiş").length).toBeGreaterThan(0);

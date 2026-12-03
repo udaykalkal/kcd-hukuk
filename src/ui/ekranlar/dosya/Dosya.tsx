@@ -365,7 +365,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 sira={sira}
                 gorevler={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr")))}
                 bosMetin={sira.length === 0 ? "Yaklaşan duruşma ya da süre yok." : ""}
-                onTumGecmis={() => setSekme("gecmis")}
                 asama={<AsamaYeri g={{ tur, satir, asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" }, kapali, yazabilir, onDegistir: () => setDurumFormu({}) }} />}
               />
             ) : null}

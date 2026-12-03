@@ -2127,6 +2127,80 @@ YOLCULUKLAR.push({
   },
 });
 
+// ---------- 2.22-ekran: the screens of release 2.22 (lane U) ----------
+// Each step collects its findings (never stops at the first) and the journey reports them all. Widths of the sweep: 1440, 1280, 1000, 390.
+const EKRAN_GENISLIKLER = [[1440, 900], [1280, 800], [1000, 800], [390, 844]];
+
+/** File › Özet: the summary never goes past its card (while the answer is awaited, as a draft, once saved) at every width. */
+async function ekranOzetTasmaz(sayfa, hatalar) {
+  await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+  await sayfa.getByRole("region", { name: "Dava özeti" }).waitFor();
+  const olc = (durum, en) => sayfa.evaluate(([durum, en]) => {
+    const kart = document.querySelector('[aria-label="Dava özeti"]');
+    const r = kart.getBoundingClientRect();
+    const tasan = [...kart.querySelectorAll("*")].filter((e) => { const x = e.getBoundingClientRect(); return x.width > 0 && (x.right > r.right + 0.5 || x.left < r.left - 0.5); }).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]}`);
+    const yana = document.documentElement.scrollWidth > innerWidth + 1;
+    return [...(tasan.length ? [`Özet ${en}px ${durum}: karttan taşan ${tasan.slice(0, 3).join(", ")}`] : []), ...(yana ? [`Özet ${en}px ${durum}: sayfa yana kayıyor`] : [])];
+  }, [durum, en]);
+  let ilk = true;
+  for (const [en, boy] of EKRAN_GENISLIKLER) {
+    await sayfa.setViewportSize({ width: en, height: boy });
+    await sayfa.getByRole("button", { name: /Özeti yaz|Güncelle/ }).click();
+    await sayfa.waitForTimeout(500);
+    hatalar.push(...(await olc("yazılırken", en)));
+    await sayfa.getByRole("textbox", { name: "Dava özeti" }).waitFor({ timeout: 8000 });
+    hatalar.push(...(await olc("taslak", en)));
+    // the first width saves the text; the others leave the draft (the same text cannot be saved twice) and look at what is kept
+    if (ilk) await sayfa.getByRole("button", { name: "Kaydet", exact: true }).click();
+    else await sayfa.getByRole("button", { name: "Vazgeç", exact: true }).click();
+    await sayfa.getByRole("button", { name: /Güncelle|Düzenle/ }).first().waitFor();
+    hatalar.push(...(await olc("kaydedildi", en)));
+    ilk = false;
+  }
+}
+
+/** File › Özet: no "Son işlemler"; Dava özeti on the left and wider, Sıradaki its own card on the right; on a phone Sıradaki comes first. */
+async function ekranOzetYerlesim(sayfa, hatalar) {
+  for (const [en, boy] of EKRAN_GENISLIKLER) {
+    await sayfa.setViewportSize({ width: en, height: boy });
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+    await sayfa.getByRole("region", { name: "Dava özeti" }).waitFor();
+    const o = await sayfa.evaluate(() => {
+      const k = (ad) => { const e = document.querySelector(`[aria-label="${ad}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return { sol: Math.round(r.left), ust: Math.round(r.top), en: Math.round(r.width) }; };
+      return { son: !!document.querySelector('[aria-label="Son işlemler"]'), ozet: k("Dava özeti"), sira: k("Sıradaki duruşma, süre ve görevler"), siraKart: !!document.querySelector('[aria-label="Dava özeti"] [aria-label="Sıradaki duruşma, süre ve görevler"]'), oda: Math.round(document.querySelector(".dy-ozet-kap")?.getBoundingClientRect().width ?? 0) };
+    });
+    if (o.son) hatalar.push(`Özet ${en}px: "Son işlemler" hâlâ var`);
+    if (!o.ozet || !o.sira) { hatalar.push(`Özet ${en}px: Dava özeti ya da Sıradaki kartı yok`); continue; }
+    if (o.siraKart) hatalar.push(`Özet ${en}px: Sıradaki, Dava özeti kartının içinde`);
+    const iki = o.oda >= 760; // two columns follow the room the page has (an open Asistan panel narrows it)
+    if (iki && !(o.ozet.sol < o.sira.sol && Math.abs(o.ozet.ust - o.sira.ust) <= 1)) hatalar.push(`Özet ${en}px: iki kart yan yana ve aynı üst çizgide değil (${JSON.stringify(o)})`);
+    if (iki && !(o.ozet.en > o.sira.en)) hatalar.push(`Özet ${en}px: Dava özeti Sıradaki'nden geniş değil (${o.ozet.en} ≤ ${o.sira.en})`);
+    if (!iki && en <= 600 && !(o.sira.ust < o.ozet.ust)) hatalar.push(`Özet ${en}px: telefonda Sıradaki önce gelmiyor`);
+  }
+}
+
+YOLCULUKLAR.push({
+  ad: "2.22-ekran: Mali, dosya Özeti, müvekkil raporu, Bugün ve satır hizası (1440, 1280, 1000, 390)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli,gazete,oran,uzunozet&v=1");
+    const hatalar = [];
+    try {
+      await baglanVeKisi(sayfa);
+      await ekranOzetYerlesim(sayfa, hatalar);
+      await ekranOzetTasmaz(sayfa, hatalar);
+      if (hatalar.length) {
+        console.error(`2.22-ekran: ${hatalar.length} bulgu\n${hatalar.join("\n")}`);
+        bekle(false, `2.22-ekran: ${hatalar.length} bulgu (ilki: ${hatalar[0]})`);
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${x.message.split("\n")[0]}`);
+      throw x;
+    }
+    await baglam.close();
+    return sorunlar.filter((x) => !x.startsWith("konsol: Failed to load resource"));
+  },
+});
+
 async function main() {
   if (!existsSync(join(KOK, "index.html"))) {
     console.error("dist-sahte/index.html yok: önce `vite build --mode sahte --outDir dist-sahte`");

@@ -12,23 +12,28 @@
 .dy-asama-not { color: var(--ink-3); }
 .dy-asama-degistir { margin-left: auto; }
 
-/* Dosya özeti | Son işlemler: two cards that start on one line, each as tall as its content */
+/* Dava özeti (left, wider) | Sıradaki duruşma, süre ve görevler (right, its own card): two cards that start on one line, each as tall as its content.
+   The two columns follow the room the page has (a container, not the screen: an open Asistan panel narrows it); on a phone Sıradaki comes first. */
+.dy-ozet-kap { container-type: inline-size; min-width: 0; }
 .dy-ozet-izgara { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
-@media (min-width: 1200px) { .dy-ozet-izgara { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+@container (min-width: 760px) { .dy-ozet-izgara { grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); } }
 .dy-ozet-izgara > .lk { margin: 0; }
-.dy-alt-bolum { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-4); }
-.dy-alt-baslik { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
-.dy-alt-baslik h4 { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
-.dy-sira, .dy-son { list-style: none; margin: 0; padding: 0; }
+@media (max-width: 599px) { .dy-ozet-izgara > .lk:last-child { order: -1; } }
+.dy-sira { list-style: none; margin: 0; padding: 0; }
 .dy-sira-satir { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; }
-.dy-sira-satir + .dy-sira-satir, .dy-son li + li { border-top: var(--hair) solid var(--line); }
+.dy-sira-satir + .dy-sira-satir { border-top: var(--hair) solid var(--line); }
 .dy-sira-satir.dy-sira-bugun { margin: 0 calc(-1 * var(--s-3)); padding: var(--s-3); border-radius: var(--r-field); background: var(--tint); border-top-color: transparent; }
 .dy-sira-bugun + .dy-sira-satir { border-top-color: transparent; }
 .dy-sira-metin { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dy-sira-baslik { font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); overflow-wrap: anywhere; }
 .dy-sira-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow-wrap: anywhere; }
-.dy-son li { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3) 0; }
 .dy-ozet-izgara .dy-ozet-metin { font-size: var(--fs-14); line-height: 1.6; color: var(--ink); }
+.dy-ozet-izgara > .lk:last-child { container-type: inline-size; }
+/* a narrow card (a phone, or the right card beside the summary with the Asistan panel open): the pill and the buttons drop under the text */
+@container (max-width: 460px) {
+  .dy-sira-satir { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .dy-sira-satir > .rozet { grid-column: 2; justify-self: start; }
+}
 @media (max-width: 599px) {
   .dy-sira-satir { grid-template-columns: auto minmax(0, 1fr) auto; }
   .dy-sira-satir > .rozet { grid-column: 2; justify-self: start; }
@@ -64,9 +69,8 @@
 
 /* a section card keeps the spacing scale: the waiting line of the assistant is one text-row high, with no margins of its own,
    and the block that follows it sits one scale step (section gap 20 px) under it */
-.bl-g > .as2-mesaj { margin: 0 var(--pad-row-x); padding: 0; max-width: none; }
+.bl-g > .as2-mesaj { margin: 0 var(--pad-row-x); padding: 0; max-width: none; width: auto; }
 .bl-g .as2-mesaj .as2-alt:not(.as2-sessiz) { margin: 0; min-height: var(--h-row); align-items: center; }
-.bl-g > .dy-alt-bolum { margin-top: var(--s-2); }
 /* the special powers of a power of attorney: a quiet wrapped row of choices, not a boxed fieldset */
 .dy-yetkiler { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
 .dy-yetkiler label { display: inline-flex; align-items: center; gap: var(--s-2); }
