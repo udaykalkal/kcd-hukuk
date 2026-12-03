@@ -51,7 +51,7 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = fals
       {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{kayitAdedi(oto, tur)} otomatik bağlandı · gözden geçir</button> : null}
       {acik ? (
         <Pencere baslik={ad.pencere} onKapat={() => onAcik(false)} boyut="XL" sinif="es-pencere">
-          <Eslesmemis key={`${ara}|${otomatik}`} tur={tur} yazabilir={o.profil !== null} ara={ara} otomatikAc={otomatik} />
+          <Eslesmemis key={`${ara}|${otomatik}`} tur={tur} yazabilir={o.profil !== null} ara={ara} otomatikAc={otomatik} eskiAc={sayi === 0} />
         </Pencere>
       ) : null}
     </>

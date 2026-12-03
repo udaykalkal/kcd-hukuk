@@ -38,8 +38,11 @@ function kaynakli(istem: string, metin: string): string {
   return alinti ? `${metin}\n\nBelgede şöyle yazıyor: “${alinti}” [B1].` : metin;
 }
 
+/** What the made-up model says of a web search (`web` asked for, and a question that holds "internet", "web", "güncel" or "asgari"): two sources, to look at the line under the answer. */
+const SAHTE_WEB = { arandi: true, kaynaklar: [{ baslik: "Resmî Gazete: asgari ücret ilanı", adres: "https://www.resmigazete.gov.tr/", alan: "resmigazete.gov.tr" }, { baslik: "Çalışma ve Sosyal Güvenlik Bakanlığı", adres: "https://www.csgb.gov.tr/", alan: "csgb.gov.tr" }] };
+
 export const sahteModel: ClaudeHost = {
-  sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : /tebliğ günlerini ve süre ifadelerini/.test(istem) ? TARIHLER : kaynakli(istem, GENEL), model: "sahte" }),
+  sample: async (istem, secenek) => ({ ...(secenek.web && /internet|web|güncel|asgari/i.test(istem) ? { web: SAHTE_WEB } : {}), text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : /tebliğ günlerini ve süre ifadelerini/.test(istem) ? TARIHLER : kaynakli(istem, GENEL), model: "sahte" }),
 };
 
 /** The made-up model that refuses its key (`?sahte=model,modelred`), so the assistant's error card can be looked at in the fake build. */

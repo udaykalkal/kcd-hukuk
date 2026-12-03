@@ -8,6 +8,8 @@ import { Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt, TopluListe, Rakam
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
+import { temizBaslangic } from "../../../oturum/temizBaslangic";
+import { yalnizYeniler } from "./eslesmemisYeni";
 import { calismaOku, calismaYaz, useEslesmemisCalisma, type EslesmemisCalisma } from "./eslesmemisCalisma";
 import { AramaliAlan } from "./AramaliAlan";
 import { SatirKaynagi } from "./SatirKaynagi";
@@ -112,10 +114,15 @@ const SIRALAR: Readonly<Record<Sira, string>> = { toplam: "Toplam", satir: "Kay�
  * person who may write sees the actions; a reader sees the list. Nothing is tied before "Bağla" is pressed; rows leave the list the moment
  * they are tied. A group of more than twenty rows goes in parts through the one-at-a-time runner, with progress and Durdur.
  */
-export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = false }: { yazabilir?: boolean; tur?: Tur; ara?: string; otomatikAc?: boolean }) {
+export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = false, eskiAc = false }: { yazabilir?: boolean; tur?: Tur; ara?: string; otomatikAc?: boolean; /** The older records (before the clean start date) are shown from the start: the button that opened this said "Eski kayıtlar". */ eskiAc?: boolean }) {
   const o = useOturum();
   const komut = useKomut();
-  const s = useSorgu(eslesmemisListesi);
+  const tam = useSorgu(eslesmemisListesi);
+  // the list and the count of the button that opened it are one rule (2.22.1): the records the count counts; the older ones behind "Eski kayıtlar"
+  const [eskiGoster, setEskiGoster] = useState(eskiAc);
+  const baslangic = temizBaslangic(o.magaza);
+  const s = useMemo(() => (tam && !eskiGoster ? yalnizYeniler(tam, baslangic) : tam), [tam, eskiGoster, baslangic]);
+  const eskiSayi = tam && s ? tam.toplamSatir - s.toplamSatir : 0;
   const [secili, setSecili] = useState<Tur | null>(yalniz ?? null);
   const [otoMod, setOtoMod] = useState(otomatikAc);
   const [hepsiOnay, setHepsiOnay] = useState(false);
@@ -268,7 +275,8 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     <p role="status" className="es-durum">{ayrilan.ad} ayrıldı; artık otomatik bağlanmayacak. <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={() => void ayirmayiGeriAl()}>Geri al</button></p>
   ) : bilgi !== "" ? <p role="status" className="es-durum">{bilgi}</p> : null;
   // after the last row is tied the list is empty, but the notice of what was just done (and its undo) stays
-  if (turler.length === 0 && otoSatir === 0) return <div className="es">{durumSatiri}<p role="status" className="small">Eşleşmemiş kayıt yok.</p></div>;
+  const eskiDugmesi = eskiSayi > 0 && !eskiGoster ? <button type="button" className="btn ghost sm es-eski" onClick={() => setEskiGoster(true)}>Eski kayıtlar · {eskiSayi}</button> : null;
+  if (turler.length === 0 && otoSatir === 0) return <div className="es">{durumSatiri}<p role="status" className="small">Eşleşmemiş kayıt yok.</p>{eskiDugmesi}</div>;
   const otoGoster = otoSatir > 0 && (otoMod || turler.length === 0);
   const rakam = otoGoster ? { satir: otoSatir, toplam: otoTurler.reduce((t, k) => toplamla(t, s.otomatik[k]?.toplam ?? {}), {} as Record<string, number>), ad: otoGruplar.length, adi: "otomatik bağlanan kayıt", adSayi: "ad" } : { satir: ozet.satir, toplam: ozet.toplam, ad: ozet.ad, adi: "eşleşmemiş kayıt", adSayi: "ad" };
   const toplamMetni = tutarMetni(rakam.toplam);
@@ -290,6 +298,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
           {otoSatir > 0 ? <button type="button" className="chip toggle lg" aria-pressed={otoGoster} onClick={() => setOtoMod(true)}>Otomatik bağlananlar ({otoSatir})</button> : null}
         </span>
         <span className="grow" />
+        {eskiDugmesi}
         {otoGoster ? null : (
           <>
             <label className="small" htmlFor="es-sira">Sırala</label>
