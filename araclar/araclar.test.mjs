@@ -189,9 +189,9 @@ describe("one command proves everything (M8)", () => {
     expect(paket.scripts.tam).toContain("node --test hizmet/aktarici/*.test.mjs");
     expect(paket.scripts.tam).toMatch(/^node araclar\/sureli\.mjs 600 /);
   });
-  it("publishing by hand does not run the relay tests a second time", () => {
-    expect(paket.scripts.yayinla).not.toMatch(/node --test hizmet/);
-    expect(paket.scripts.yayinla).toMatch(/^npm run tam && gcloud/);
+  it("R-30: there is no local publish script (it deployed with traffic at once, with no try-out at the candidate's address)", () => {
+    expect(paket.scripts.yayinla).toBeUndefined();
+    expect(Object.values(paket.scripts).join("\n")).not.toMatch(/gcloud run deploy/);
   });
 });
 
@@ -270,7 +270,7 @@ describe("CI and image (audit M-02)", () => {
     for (const dosya of ["aktarici.mjs", "tabloDeposu.mjs"]) expect(oku(`../hizmet/aktarici/${dosya}`), dosya).not.toMatch(/(\?\?|=)\s*"deneme"/);
     expect(oku("../src/google/sheetsDb.ts")).toMatch(/ortam: TabloOrtami = OFIS_ORTAMI/);
     expect(oku("../src/google/yedek.ts")).toMatch(/const ORTAM = OFIS_ORTAMI;/);
-    const komutlar = { yayin: blok(blok(yml, "jobs", 0), "yayin", 2), yayinla: JSON.parse(oku("../package.json")).scripts.yayinla };
+    const komutlar = { yayin: blok(blok(yml, "jobs", 0), "yayin", 2) };
     for (const [ad, komut] of Object.entries(komutlar)) {
       const degiskenler = komut.match(/--update-env-vars[ =](\S+)/)?.[1] ?? "";
       expect(degiskenler.split(","), ad).toContain(`KCD_DB_ORTAM=${sayfa}`);
@@ -305,9 +305,10 @@ describe("yayın güvenliği (8.3, 8.2)", () => {
   const yml = readFileSync(new URL("../.github/workflows/yayin.yml", import.meta.url), "utf8");
   const paket = readFileSync(new URL("../package.json", import.meta.url), "utf8");
 
-  it("publishes exactly one server instance, from GitHub and by hand", () => {
-    expect(yml).toMatch(/gcloud run deploy kcd-hukuk [^\n]*--max-instances 1\b/);
-    expect(paket).toMatch(/gcloud run deploy kcd-hukuk [^&]*--max-instances 1\b/);
+  it("R-25: publishes exactly one server instance, and the number is named in one place (the workflow's MAKS_ORNEK)", () => {
+    expect(yml).toMatch(/^ {2}MAKS_ORNEK: "1"$/m);
+    expect(yml).toMatch(/gcloud run deploy kcd-hukuk [^\n]*--max-instances "\$MAKS_ORNEK"/);
+    expect(paket).not.toMatch(/max-instances/);
   });
 
   it("tries the new version at its own address before the office gets it", () => {
@@ -316,6 +317,7 @@ describe("yayın güvenliği (8.3, 8.2)", () => {
     expect([...sira].sort((a, b) => a - b)).toEqual(sira);
     const aday = yml.slice(yml.indexOf("Açmadan yokla"), yml.indexOf("Yayına al"));
     expect(aday).toContain('"$ADAY/aktarici/durum"');
+    expect(aday).toContain('"$ADAY/aktarici/saglik"'); // R-30: the database is read before traffic moves
     expect(aday).not.toMatch(/continue-on-error/);
   });
 

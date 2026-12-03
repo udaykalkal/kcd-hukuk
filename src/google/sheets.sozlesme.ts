@@ -121,8 +121,6 @@ export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () =
     it("updates a metadata entry in place through a batch", async () => {
       const { plug, hazir } = uret();
       hazir();
-      const b = await plug.bilgi(DOSYA);
-      const id = b.ok ? (b.deger.sekmeler[0]?.sekmeId ?? 0) : 0;
       await plug.duzenle(DOSYA, [{ createDeveloperMetadata: { developerMetadata: { metadataKey: "k", metadataValue: "1", location: { spreadsheet: true }, visibility: "DOCUMENT" } } }]); // katman: baslik-degil
       expect((await plug.duzenle(DOSYA, [{ updateDeveloperMetadata: { dataFilters: [{ developerMetadataLookup: { metadataKey: "k", locationType: "SPREADSHEET" } }], developerMetadata: { metadataValue: "2" }, fields: "metadataValue" } }])).ok).toBe(true); // katman: baslik-degil
       const y = await plug.yapi(DOSYA);
