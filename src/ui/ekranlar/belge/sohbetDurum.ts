@@ -97,7 +97,7 @@ function cihazDeposu(): Storage | null {
 
 function paket(): SohbetKaydi[] {
   const son = (l: readonly Mesaj[]) => l[l.length - 1]?.at ?? 0;
-  return [...dosyalar].map(([anahtar, mesajlar]) => ({ anahtar, guncel: son(mesajlar), mesajlar })).filter((k) => k.mesajlar.length > 0);
+  return [...dosyalar].map(([anahtar, mesajlar]) => ({ anahtar, guncel: son(mesajlar), mesajlar, ...(adlar.has(anahtar) ? { ad: adlar.get(anahtar) as string } : {}) })).filter((k) => k.mesajlar.length > 0);
 }
 
 function simdiSakla(): void {
@@ -144,6 +144,7 @@ export function sohbetKisiKoy(eposta: string, simdi: Date = new Date(), depo?: S
       // what comes back from the device goes to the list: the page opens on its start screen, never inside an old conversation
       if ((d.get(k.anahtar)?.length ?? 0) > 0) continue;
       d.set(k.anahtar, k.mesajlar);
+      if (k.ad) adlar.set(k.anahtar, k.ad);
       if (k.anahtar === dosyaEtkinAnahtar("")) etkin.set("", `#${Date.now()}`);
     }
     yayin(d, false);
@@ -155,6 +156,8 @@ export function sohbetKisiKoy(eposta: string, simdi: Date = new Date(), depo?: S
 const etkin = new Map<string, string>();
 const taze = new Set<string>();
 const calisan = new Set<string>();
+/** The names people gave to conversations, by key (kept with the conversation on this device). */
+const adlar = new Map<string, string>();
 /** The file a stored conversation belongs to ("D-0001#1700000000000" → "D-0001"). */
 export const sohbetDosyaNo = (anahtar: string): string => anahtar.split("#")[0] ?? anahtar;
 /** The key under which the file's current conversation is stored. */
@@ -217,6 +220,39 @@ export function dosyaGecmisi(kayitNo: string): GecmisSatiri[] {
   return satirlar.sort((a, b) => Number(b.calisiyor) - Number(a.calisiyor) || b.son - a.son);
 }
 
+/**
+ * Removes ONE conversation from this device (2.22.2): its memory and, a moment later, its encrypted copy. This is chat history in the
+ * browser; no Drive file is touched. A conversation whose answer is still on its way is kept (its answer would only write it back).
+ */
+export function sohbetKaldir(anahtar: string): void {
+  if (!dosyalar.has(anahtar) || calisan.has(anahtar)) return;
+  const k = new Map(dosyalar);
+  k.delete(anahtar);
+  adlar.delete(anahtar);
+  for (const [no, a] of etkin) if (a === anahtar) etkin.delete(no);
+  yayin(k);
+}
+
+/** "Tümünü sil": every conversation of this device that is not running. Returns how many were removed. */
+export function tumSohbetleriKaldir(): number {
+  const kalan = new Map([...dosyalar].filter(([a]) => calisan.has(a)));
+  const n = dosyalar.size - kalan.size;
+  if (n === 0) return 0;
+  for (const a of [...adlar.keys()]) if (!kalan.has(a)) adlar.delete(a);
+  for (const [no, a] of etkin) if (!kalan.has(a)) etkin.delete(no);
+  yayin(kalan);
+  return n;
+}
+
+/** "Yeniden adlandır": the name the list shows for a conversation; an empty name takes it back. */
+export function sohbetAdlandir(anahtar: string, ad: string): void {
+  if (!dosyalar.has(anahtar)) return;
+  const t = ad.trim().slice(0, 80);
+  if (t === "") adlar.delete(anahtar);
+  else adlar.set(anahtar, t);
+  yayin(dosyalar);
+}
+
 /** Removes the current conversation from the memory and, a moment later, from the device. */
 export function sohbetiSil(kayitNo = ""): void {
   const anahtar = dosyaEtkinAnahtar(kayitNo);
@@ -266,6 +302,7 @@ export const sohbetDeposu: CihazMetniDeposu = {
   temizle() {
     const n = [...dosyalar.values()].reduce((t, l) => t + l.length, 0);
     etkin.clear();
+    adlar.clear();
     taze.clear();
     calisan.clear();
     if (n) simdiSakla();
@@ -296,13 +333,17 @@ export interface SohbetOzeti {
   mesajSayisi: number;
   /** A turn of this conversation is still on its way. */
   calisiyor: boolean;
+  /** An answer of this conversation searched the web. */
+  webde: boolean;
+  /** The name the person gave it ("Yeniden adlandır"); without one the list shows the first question. */
+  ad?: string;
 }
 
 /** The conversations in memory: one still running first, then newest first (the page's own and each file's). A conversation without a question of the lawyer is left out. */
 export function sohbetOzetleri(): SohbetOzeti[] {
   const ozet = (anahtar: string, l: readonly Mesaj[]): SohbetOzeti | null => {
     const ilk = l.find((m) => m.kim === "ben");
-    return ilk ? { anahtar, kayitNo: sohbetDosyaNo(anahtar), ilkSoru: ilk.metin, son: l[l.length - 1]?.at ?? 0, mesajSayisi: l.length, calisiyor: calisan.has(anahtar) } : null;
+    return ilk ? { anahtar, kayitNo: sohbetDosyaNo(anahtar), ilkSoru: ilk.metin, son: l[l.length - 1]?.at ?? 0, mesajSayisi: l.length, calisiyor: calisan.has(anahtar), webde: l.some((m) => m.ek?.web?.arandi === true), ...(adlar.has(anahtar) ? { ad: adlar.get(anahtar) as string } : {}) } : null;
   };
   return [...dosyalar].map(([k, l]) => ozet(k, l)).filter((x): x is SohbetOzeti => x !== null).sort((a, b) => Number(b.calisiyor) - Number(a.calisiyor) || b.son - a.son);
 }

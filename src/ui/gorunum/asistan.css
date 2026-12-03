@@ -348,18 +348,22 @@
 .as-isaret .ic { width: 30px; height: 30px; }
 .as-selam { margin: 0; font-size: var(--fs-large); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.15; }
 .as-gri { margin: 0; color: var(--ink-3); font-size: var(--fs-16); font-weight: var(--w-400); }
-.as-son { margin: var(--s-6) var(--s-4) 0; }
-.as-son-bas { margin: 0 0 var(--s-2); padding: 0 var(--s-2); font-size: var(--fs-14); font-weight: var(--w-550); color: var(--ink-3); }
+.as-son { margin: var(--s-6) 0 0; }
+.as-son-ust { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--s-2); padding: 0 var(--s-2); }
+.as-son-bas { margin: 0; font-size: var(--fs-14); font-weight: var(--w-550); color: var(--ink-3); }
+.as-son-kart { padding: 0; overflow: hidden; }
 .as-son-liste { list-style: none; margin: 0; padding: 0; }
-.as-son-liste li + li { border-top: var(--hair) solid var(--line); }
-.as-son-satir { display: flex; align-items: center; gap: var(--s-3); width: 100%; padding: 10px var(--s-2); border: 0; background: none; border-radius: var(--r-field); color: var(--ink); text-align: left; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .as-son-satir:hover { background: var(--tint); } }
-.as-son-satir > .ic { flex: none; color: var(--ink-2); }
-.as-son-kutu { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-tile); background: var(--tint); color: var(--accent); }
+.as-son-li { display: flex; align-items: center; gap: var(--s-1); padding-right: var(--s-2); }
+.as-son-li + .as-son-li { border-top: var(--hair) solid var(--line); }
+.as-son-satir { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--s-3); padding: 10px var(--s-3); border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .as-son-li:hover { background: var(--tint); } }
+.as-son-satir .kutucuk { flex: none; width: 30px; height: 30px; }
 .as-son-metin { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .as-son-baslik { font-size: var(--fs-14); font-weight: var(--w-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .as-son-alt { font-size: var(--fs-sub); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.as-son-tumu { margin: var(--s-2) var(--s-2) 0; }
+.as-son-zaman { flex: none; font-size: var(--fs-sub); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.as-son-menu { flex: none; }
+.as-son-hepsi { display: block; margin: 0; padding: 10px var(--s-3); border-top: var(--hair) solid var(--line); border-radius: 0; width: 100%; text-align: left; }
 .as-msgs:has(> .as-start) { justify-content: flex-start; padding-top: 8vh; overflow: auto; }
 
 /* 2.21-C (dosya-asistan-A.png): the question is a tinted bubble at the right, the answer plain text, the line under it quiet text, the actions small bordered buttons */
