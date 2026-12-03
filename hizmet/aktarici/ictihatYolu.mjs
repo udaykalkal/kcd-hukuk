@@ -4,11 +4,12 @@
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { olay } from "./oturum.mjs";
 import { DOSYA_SINIRI } from "./drive.mjs";
+import { DIS_CAGRI_SURESI, sureli } from "./sure.mjs";
 
 const KOK = "/aktarici";
 
 /** What the case-law door needs from the relay: the way out, the limits, the answer helpers and the two readers of a file's text. */
-export function ictihatKur({ getir, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin }) {
+export function ictihatKur({ getir, sure = DIS_CAGRI_SURESI, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin }) {
   const uyku = ictihatUyku({ getir });
   /** One call: answers the case-law routes, or `false` when the path is not theirs. */
   async function ictihatIstegi({ req, res, u, yol, kisi, a }) {
@@ -82,8 +83,14 @@ export function ictihatKur({ getir, kota, yanit, govdeOku, yoneticiMi, metinOku,
           const kunye = g.kunye && typeof g.kunye === "object" && !Array.isArray(g.kunye) ? g.kunye : {};
           govde = Buffer.from(JSON.stringify({ metin, kunye, dosyaNo: String(g.dosyaNo ?? "").slice(0, 60), kim: kisi }));
         }
-        const y = await getir(`${taban}${uc}${u.search}`, { method: yontem, headers: { authorization: `Bearer ${anahtar}`, ...(yonetim || ekleme ? { "content-type": "application/json" } : {}) }, ...(govde && govde.length ? { body: govde } : {}) });
-        let b = Buffer.from(await y.arrayBuffer());
+        // R-28: searching and reading a decision wait at most the deadline; the administrator's long jobs (download, update, import) keep the platform's own limits
+        const uzunIs = yonetim;
+        const cagir = async (signal) => {
+          const yn = await getir(`${taban}${uc}${u.search}`, { method: yontem, ...(signal ? { signal } : {}), headers: { authorization: `Bearer ${anahtar}`, ...(yonetim || ekleme ? { "content-type": "application/json" } : {}) }, ...(govde && govde.length ? { body: govde } : {}) });
+          return [yn, Buffer.from(await yn.arrayBuffer())];
+        };
+        const [y, b0] = uzunIs ? await cagir(undefined) : await sureli(sure, cagir);
+        let b = b0;
         // the preview hands the text read from a file back, so the page adds exactly what it showed without reading the file again
         if (cikarilan && y.status === 200 && u.searchParams.get("onizle") === "1") {
           try {
@@ -95,6 +102,7 @@ export function ictihatKur({ getir, kota, yanit, govdeOku, yoneticiMi, metinOku,
         res.writeHead(y.status === 401 ? 502 : y.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
         return res.end(b);
       } catch (e) {
+        if (e && e.kod === "sure_doldu") return yanit(res, 504, { kod: "ictihat_yanit_vermedi" });
         if (e && typeof e.kod === "string") return yanit(res, e.kod === "izin_yok" ? 403 : e.kod === "klasor_yok" ? 400 : e.kod === "okunamadi" || e.kod === "buyuk" ? 422 : 502, { kod: e.kod });
         // not reachable: the machine is off or still coming up; this only reports, it never starts the machine
         if (uyku.ayarli() && (await uyku.durum({})).durum !== "bilinmiyor") return yanit(res, 503, { kod: "ictihat_uyuyor" });

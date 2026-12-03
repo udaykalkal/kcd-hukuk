@@ -151,6 +151,11 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
 
   // yaz: cells of existing rows
   const yazlar = adimlar.filter((a): a is Extract<Adim, { tur: "yaz" }> => a.tur === "yaz");
+  // R-23: a stamp ("son güncelleme") is rewritten with every save; on a retry that has nothing left to write it must not
+  // rewind a newer stamp another lawyer left on the row meanwhile. Per row: how many cells were already at their target, and how many still need writing.
+  const satirDurumu = new Map<string, { hedefte: number; yazilacak: number }>();
+  const bekleyenDamgalar: { e: Duzenleme; anahtar: string; simdiki: Deger; once: Deger }[] = [];
+  const satirAnahtariDurum = (r: RowRef): string => `${r.dosya}|${r.sekmeId}|${r.kayitNo}`;
   for (const h of hucreleriBirlestir(yazlar).values()) {
     const a = anlik.get(h.ref.sekmeId);
     if (!a) return { ...cikti, red: hata("bagli_degil") };
@@ -171,17 +176,31 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     const sonraK = kanonik(tur, h.sonra);
     const oldu = (e: Duzenleme) => cikti.duzenlemeler.push(e);
     const taban = { tab: a.sb, satir, sutun: kol, alan: h.alan, tur, sonra: h.sonra, beklenen: sonraK, kayitNo: h.ref.kayitNo, kimlik: "numara" as const, yeni: false, ref: h.ref };
+    const durum = satirDurumu.get(satirAnahtariDurum(h.ref)) ?? { hedefte: 0, yazilacak: 0 };
+    satirDurumu.set(satirAnahtariDurum(h.ref), durum);
     if (karsilastirilir(tur)) {
       const k = kanonik(tur, simdiki);
-      if (k === sonraK) continue; // already applied: a retry finds the target value and writes nothing
+      if (k === sonraK) {
+        durum.hedefte++;
+        continue; // already applied: a retry finds the target value and writes nothing
+      }
       if (k !== kanonik(tur, h.once)) {
         cikti.cakismalar.push({ ref: h.ref, alan: h.alan, tablodaki: simdiki, benimki: h.sonra });
         continue;
       }
+      durum.yazilacak++;
       oldu({ ...taban, eski: k });
+    } else if (tur === "damga") {
+      bekleyenDamgalar.push({ e: { ...taban, eski: kanonik(tur, simdiki) }, anahtar: satirAnahtariDurum(h.ref), simdiki, once: h.once });
     } else {
       oldu({ ...taban, eski: kanonik(tur, simdiki) });
     }
+  }
+  for (const b of bekleyenDamgalar) {
+    const durum = satirDurumu.get(b.anahtar);
+    const yeniDamga = kanonik("damga", b.simdiki) !== "" && kanonik("damga", b.simdiki) !== kanonik("damga", b.once);
+    if (durum && durum.hedefte > 0 && durum.yazilacak === 0 && yeniDamga) continue; // a retry with nothing left to write: the newer stamp stays
+    cikti.duzenlemeler.push(b.e);
   }
 
   // ekle: a new row after the last numbered row, never an append

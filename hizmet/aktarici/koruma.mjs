@@ -307,8 +307,7 @@ export function baglantiDuzenlemesiDenetle({ istekler, yonetici, sekmeler }) {
       const o = g.properties ?? {};
       uygun = Number.isInteger(o.sheetId) && !sekmeler.some((x) => x.sekmeId === o.sheetId) && DUZENLENEBILIR_SEKMELER.has(buyukKatla(o.title));
       if (uygun) izinli.add(o.sheetId);
-    } else if (tur === "updateCells") uygun = izinli.has(g.start?.sheetId);
-    else if (tur === "repeatCell" || tur === "setDataValidation") uygun = izinli.has(g.range?.sheetId);
+    } else if (tur === "repeatCell" || tur === "setDataValidation") uygun = izinli.has(g.range?.sheetId);
     else if (tur === "addProtectedRange") uygun = izinli.has(g.protectedRange?.range?.sheetId);
     else if (tur === "updateSheetProperties") uygun = izinli.has(g.properties?.sheetId) && g.properties.title === undefined;
     else if (tur === "createDeveloperMetadata") {
@@ -724,6 +723,8 @@ export function takvimIstegiHazirla({ yontem, sorgu, govde, izinliEpostalar = ne
   if (!o || Array.isArray(o)) return { ok: false, durum: 400, kod: "istek_bozuk" };
   const cikti = {};
   for (const k of TAKVIM_ALANLARI) if (o[k] !== undefined) cikti[k] = o[k];
+  // R-27: a new event may name its own fixed id (Calendar's alphabet, a-v and 0-9), so a second maker is answered "already exists"
+  if (String(yontem).toUpperCase() === "POST" && typeof o.id === "string" && /^[a-v0-9]{5,1024}$/.test(o.id)) cikti.id = o.id;
   if (cikti.status !== undefined && !["confirmed", "tentative", "cancelled"].includes(cikti.status)) delete cikti.status;
   let dusen = 0;
   if (cikti.attendees !== undefined) {

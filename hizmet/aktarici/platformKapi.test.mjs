@@ -153,12 +153,12 @@ test("R-27: a calendar call that never answers is cut off by the relay within a 
   const SIR = "deneme-sirri-deneme-sirri-deneme-sirri";
   writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [] }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
-  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: o.getir });
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: o.getir, disCagriSuresi: 1500 });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   acik.push(sunucu);
   const sinyal = AbortSignal.timeout(8000);
   const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/takvim/v3/calendars/${encodeURIComponent("kcd.durusma@example.test")}/events?timeMin=2026-12-01T00:00:00Z`, { headers: { cookie: `kcd_o=${oturumImzala(SIR, "uye@example.test", Date.now() + 60_000)}`, origin: "http://localhost:0" }, signal: sinyal }).catch((e) => ({ status: `no answer in 8 s (${e.name})` }));
-  assert.ok(typeof y.status === "number", String(y.status));
+  assert.equal(y.status, 504, String(y.status));
 });
 
 // ---------- R-28: tariff PDF inflate has no output cap ----------
@@ -210,4 +210,14 @@ test("R-46: 'sign out everywhere' does not answer {iptal:true} when the durable 
   const y = await fetch(`${taban}/aktarici/oturum/hepsini-kapat`, { method: "POST", headers: { cookie, origin: "http://localhost:0" } });
   const g = await y.json();
   assert.notDeepEqual(g, { iptal: true }, "told the lawyer other sessions are dead, while only this process knows");
+});
+
+// ---------- R-27: the fixed event id passes the calendar door, only on a new event ----------
+
+test("R-27: a new event may carry a fixed id of Calendar's alphabet; a change or a badly formed id may not", async () => {
+  const { takvimIstegiHazirla } = await import("./koruma.mjs");
+  const gonder = (yontem, govde) => JSON.parse(takvimIstegiHazirla({ yontem, sorgu: new URLSearchParams(), govde: Buffer.from(JSON.stringify(govde)) }).govde.toString("utf8"));
+  assert.equal(gonder("POST", { summary: "x", id: "0123456789abcdef0123456789abcdef" }).id, "0123456789abcdef0123456789abcdef");
+  assert.equal(gonder("PATCH", { summary: "x", id: "0123456789abcdef0123456789abcdef" }).id, undefined);
+  for (const kotu of ["AB", "abcdw", "a b c d e", "../../x", 5]) assert.equal(gonder("POST", { summary: "x", id: kotu }).id, undefined, String(kotu));
 });

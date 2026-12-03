@@ -32,6 +32,16 @@ function googleSahte({ sekmeler, gridSatir = 1000, giris = true, durum = 200 } =
   return { getir, adresler, giris };
 }
 
+/**
+ * An ordinary write the way the page makes it: the cells are read first and their fingerprint goes with the write (R-21: a
+ * write over a filled cell without one is refused, so these tests, which are about commits and counters, send it).
+ */
+async function yazG(d, ortam, dosya, kim, aralik, degerler) {
+  const o = await d.okuCok(ortam, dosya, [aralik]);
+  if (!o.ok) return o;
+  return d.yaz(ortam, dosya, kim, aralik, degerler, { r: [aralik], h: beklenenOzeti(o.degerler) });
+}
+
 const LISTE = [["no", "AD"], ["D-0001", "Ali"], ["D-0002"]];
 
 /** The workbook of a fake Google, written whole into a store (what the one-time import does). */
@@ -131,11 +141,11 @@ test("dosyaYaz: bozuk bir kitap hiçbir şey yazmadan reddedilir", async () => {
 test("yaz → oku: bir yazma tek commit, sayaç bir artar, geçmiş satırı hücre değeri taşımaz", async () => {
   const { f, d } = await kur();
   const onceki = f.commitler().length;
-  assert.deepEqual(await d.yaz("deneme", DOSYA, "ali@ofis.test", "'liste'!B3", [["Veli GİZLİ"]]), { ok: true, surum: 2 });
+  assert.deepEqual(await yazG(d, "deneme", DOSYA, "ali@ofis.test", "'liste'!B3", [["Veli GİZLİ"]]), { ok: true, surum: 2 });
   assert.equal(f.commitler().length - onceki, 1);
   assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!A3:B3")).degerler[0], [["D-0002", "Veli GİZLİ"]]);
   // a null cell is skipped, a leading apostrophe forces text and is not stored
-  await d.yaz("deneme", DOSYA, "ali@ofis.test", "'liste'!A1:B1", [[null, "'=1+1"]]);
+  await yazG(d, "deneme", DOSYA, "ali@ofis.test", "'liste'!A1:B1", [[null, "'=1+1"]]);
   assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!A1:B1")).degerler[0], [["no", "=1+1"]]);
   const gecmis = f.koleksiyon("deneme", "gecmis").map(([, a]) => degerOku({ mapValue: { fields: a } }));
   assert.equal(gecmis.length, 3); // the first write of the workbook and the two writes
@@ -148,8 +158,8 @@ test("yaz → oku: bir yazma tek commit, sayaç bir artar, geçmiş satırı hü
   // the counter in the database moved once per write: the workbook 1, two writes
   assert.equal(degerOku(f.koleksiyon("deneme", "tabloDurum")[0][1].n), 3);
   // grid limits are Google's: beyond the grid fails until the grid is extended
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A1001", [["x"]])).kod, "aralik_gecersiz");
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!AA1", [["x"]])).kod, "aralik_gecersiz");
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A1001", [["x"]])).kod, "aralik_gecersiz");
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!AA1", [["x"]])).kod, "aralik_gecersiz");
   assert.equal(yazanCommitler(f).length - onceki, 2); // (19-S-04: the second write also removes the oldest version in a commit of its own, which is not counted here)
 });
 
@@ -160,12 +170,12 @@ test("yazCok hep ya da hiç: bir aralık bozuksa hiçbir hücre değişmez, comm
   assert.equal(s.kod, "sekme_yok");
   assert.equal(f.commitler().length, onceki);
   assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!A1")).degerler[0], [["no"]]);
-  const iyi = await d.yazCok("deneme", DOSYA, "a", [{ aralik: "'liste'!A1", degerler: [["N"]] }, { aralik: "'Ali''nin'!A2", degerler: [["y"]] }]);
+  const iyi = await d.yazCok("deneme", DOSYA, "a", [{ aralik: "'liste'!A1", degerler: [["N"]] }, { aralik: "'Ali''nin'!A2", degerler: [["y"]] }], { r: ["'liste'!A1", "'Ali''nin'!A1:A2"], h: beklenenOzeti([[["no"]], [["x"]]]) });
   assert.equal(iyi.ok, true);
   assert.equal(f.commitler().length, onceki + 1);
   assert.deepEqual((await d.okuCok("deneme", DOSYA, ["'liste'!A1", "'Ali''nin'!A1:A2"])).degerler, [[["N"]], [["x"], ["y"]]]);
   assert.equal((await d.yazCok("deneme", DOSYA, "a", [])).kod, "istek_bozuk");
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [[{ obje: 1 }]])).kod, "istek_bozuk");
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A1", [[{ obje: 1 }]])).kod, "istek_bozuk");
 });
 
 test("sekme 250 satırı aşınca ikinci parça yazılır; yalnız değişen parça gider", async () => {
@@ -175,7 +185,7 @@ test("sekme 250 satırı aşınca ikinci parça yazılır; yalnız değişen par
   assert.equal(bilgi.sekmeler[0].satir, 1100);
   assert.equal(bilgi.locale, "tr_TR");
   const onceki = f.commitler().length;
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A300", [["UZAK"]])).ok, true);
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A300", [["UZAK"]])).ok, true);
   const yazilan = f.commitler()[onceki].govde.writes.map((w) => (w.update?.name ?? w.transform.document).split("/documents/")[1]);
   // part 0 (the padding rows), part 1 (row 300), the workbook document (a part was added), history line, counter, day's counter
   assert.ok(yazilan.includes(`ortam/deneme/tablo/${DOSYA}~10~0`) && yazilan.includes(`ortam/deneme/tablo/${DOSYA}~10~1`));
@@ -185,7 +195,7 @@ test("sekme 250 satırı aşınca ikinci parça yazılır; yalnız değişen par
   assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!A300")).degerler[0], [["UZAK"]]);
   // a write inside part 1 touches only part 1 (and not the workbook document: nothing about its size changed)
   const once2 = f.commitler().length;
-  await d.yaz("deneme", DOSYA, "a", "'liste'!B300", [["bir"]]);
+  await yazG(d, "deneme", DOSYA, "a", "'liste'!B300", [["bir"]]);
   const adlar = f.commitler()[once2].govde.writes.map((w) => (w.update?.name ?? w.transform.document).split("/documents/")[1]);
   assert.deepEqual(adlar.filter((n) => n.startsWith("ortam/deneme/tablo/")), [`ortam/deneme/tablo/${DOSYA}~10~1`]);
   // a cold reader (another instance) sees the same rows over the part border
@@ -200,9 +210,9 @@ test("yazma çakışması: ikinci yazan cakisma alır, yeniden yükler, bir kez 
   await diger.oku("deneme", DOSYA, "'liste'!A1"); // loads its memory at the current counter
   // the other writer slips in between this one's read of the counter and its commit
   f.hook.once = async () => {
-    assert.equal((await diger.yaz("deneme", DOSYA, "obur", "'liste'!A1", [["DİĞERİ"]])).ok, true);
+    assert.equal((await yazG(diger, "deneme", DOSYA, "obur", "'liste'!A1", [["DİĞERİ"]])).ok, true);
   };
-  const s = await d.yaz("deneme", DOSYA, "biz", "'liste'!B1", [["BİZ"]]);
+  const s = await yazG(d, "deneme", DOSYA, "biz", "'liste'!B1", [["BİZ"]]);
   assert.equal(s.ok, true);
   assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!A1:B1")).degerler[0], [["DİĞERİ", "BİZ"]]); // nobody's write was lost
   assert.deepEqual((await diger.oku("deneme", DOSYA, "'liste'!A1:B1")).degerler[0], [["DİĞERİ", "BİZ"]]);
@@ -210,17 +220,17 @@ test("yazma çakışması: ikinci yazan cakisma alır, yeniden yükler, bir kez 
   let kez = 0;
   const arada = async () => {
     kez++;
-    await diger.yaz("deneme", DOSYA, "obur", "'liste'!C1", [[`k${kez}`]]);
+    await yazG(diger, "deneme", DOSYA, "obur", "'liste'!C1", [[`k${kez}`]]);
     f.hook.once = kez < 2 ? arada : null;
   };
   f.hook.once = arada;
   const onceki = yazanCommitler(f).length;
-  const kotu = await d.yaz("deneme", DOSYA, "biz", "'liste'!B2", [["KAYBOLMAZ"]]);
+  const kotu = await yazG(d, "deneme", DOSYA, "biz", "'liste'!B2", [["KAYBOLMAZ"]]);
   assert.deepEqual(kotu, { ok: false, kod: "yeniden_dene" });
   assert.equal(kez, 2);
   assert.equal(yazanCommitler(f).length - onceki, 4); // two of the other's, two refused (the removals of old versions are commits of their own and not counted)
   assert.notEqual((await d.oku("deneme", DOSYA, "'liste'!B2")).degerler[0][0]?.[0], "KAYBOLMAZ");
-  const sonra = await d.yaz("deneme", DOSYA, "biz", "'liste'!B2", [["ŞİMDİ"]]);
+  const sonra = await yazG(d, "deneme", DOSYA, "biz", "'liste'!B2", [["ŞİMDİ"]]);
   assert.equal(sonra.ok, true);
   assert.equal(tabloIstegiDurumu(kotu), 409);
 });
@@ -235,7 +245,7 @@ test("başka biri yazınca sayaç ilerler ve bellek baştan yüklenir; sayaç ay
   const once = okuma();
   await d.oku("deneme", DOSYA, "'liste'!A1");
   assert.equal(okuma() - once, 1); // only the counter
-  await diger.yaz("deneme", DOSYA, "obur", "'liste'!A1", [["YENİ"]]);
+  await yazG(diger, "deneme", DOSYA, "obur", "'liste'!A1", [["YENİ"]]);
   assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!A1")).degerler[0], [["YENİ"]]);
   const ofis = await d.ofis("deneme", [DOSYA, "yok-dosya"]);
   assert.equal(ofis.ok, true);
@@ -251,18 +261,18 @@ test("günlük yazma sınırı dolunca yazma reddedilir (kapının sayacı)", as
   const kalan = kapi.kota().kalan;
   assert.ok(kalan < 12);
   let son;
-  for (let i = 0; i < 6; i++) son = await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [[`v${i}`]]);
+  for (let i = 0; i < 6; i++) son = await yazG(d, "deneme", DOSYA, "a", "'liste'!A1", [[`v${i}`]]);
   assert.equal(son.ok, false);
   assert.equal(son.kod, "gunluk_sinir");
   const commitler = f.commitler().length;
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [["x"]])).kod, "gunluk_sinir");
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A1", [["x"]])).kod, "gunluk_sinir");
   assert.equal(f.commitler().length, commitler);
 });
 
 test("gerçek ortam kapalıyken reddedilir; olmayan ortam da", async () => {
   const { d } = await kur();
   assert.equal((await d.oku("canli", DOSYA, "'liste'!A1")).kod, "canli_kapali");
-  assert.equal((await d.yaz("canli", DOSYA, "a", "'liste'!A1", [["x"]])).kod, "canli_kapali");
+  assert.equal((await yazG(d, "canli", DOSYA, "a", "'liste'!A1", [["x"]])).kod, "canli_kapali");
   assert.equal((await d.dosyaYaz("canli", DOSYA, "a", {})).kod, "canli_kapali");
   assert.equal((await d.oku("uretim", DOSYA, "'liste'!A1")).kod, "ortam_yok");
   const acik = await kur({ canli: true, ortam: "canli" });
@@ -274,7 +284,6 @@ test("duzenle: programın gönderdiği her istek türü işlenir; sekme eklenir,
   const r = await d.duzenle("deneme", DOSYA, "a", [
     { addSheet: { properties: { sheetId: 77, title: "yeni", gridProperties: { frozenRowCount: 1 } } } },
     { appendDimension: { sheetId: 77, dimension: "COLUMNS", length: 4 } },
-    { updateCells: { start: { sheetId: 77, rowIndex: 0, columnIndex: 1 }, rows: [{ values: [{ userEnteredValue: { stringValue: "BAŞ" } }, { userEnteredValue: { numberValue: 5 } }] }], fields: "userEnteredValue" } },
     { repeatCell: { range: { sheetId: 10, startRowIndex: 1, startColumnIndex: 0, endColumnIndex: 1 }, cell: { userEnteredFormat: { numberFormat: { type: "TEXT", pattern: "@" } } }, fields: "x" } },
     { setDataValidation: { range: { sheetId: 10, startRowIndex: 1, startColumnIndex: 1, endColumnIndex: 2 }, rule: { condition: { type: "ONE_OF_LIST", values: [{ userEnteredValue: "a" }] }, strict: true } } },
     { addProtectedRange: { protectedRange: { range: { sheetId: 10, startColumnIndex: 0, endColumnIndex: 1 }, description: "kcd-duzen: x", warningOnly: true } } },
@@ -283,7 +292,6 @@ test("duzenle: programın gönderdiği her istek türü işlenir; sekme eklenir,
     { updateDeveloperMetadata: { dataFilters: [{ developerMetadataLookup: { metadataKey: "kcd-duzen", locationType: "SPREADSHEET" } }], developerMetadata: { metadataValue: "{\"v\":2}" }, fields: "metadataValue" } },
   ]);
   assert.equal(r.ok, true, JSON.stringify(r));
-  assert.deepEqual((await d.oku("deneme", DOSYA, "'yeni'!A1:C1")).degerler[0], [["", "BAŞ", 5]]);
   const y = (await d.yapi("deneme", DOSYA)).yapi;
   assert.deepEqual(y.meta, { "kcd-duzen": '{"v":2}', k: "1" });
   const liste = y.sekmeler.find((x) => x.sekmeId === 10);
@@ -294,7 +302,7 @@ test("duzenle: programın gönderdiği her istek türü işlenir; sekme eklenir,
   assert.equal(y.sekmeler.find((x) => x.sekmeId === 77).sutunSayisi, 30);
   // the dressing that was written in is there too
   assert.equal(y.sekmeler.find((x) => x.sekmeId === 11).bicimler[0], "@");
-  assert.deepEqual(ISTEK_TURLERI.length, 9);
+  assert.deepEqual(ISTEK_TURLERI.length, 8);
 });
 
 test("duzenle: bir istek geçersizse hiçbiri uygulanmaz; satır, sütun, sekme silen her istek silme_yasak ile reddedilir", async () => {
@@ -357,8 +365,9 @@ test("yollar: giriş yoksa 401, dosya yazma yolu yoktur; okuma ve yazma üyeye a
   for (const alt of ["kopyala", "dosyaYaz"]) assert.equal((await istek({ alt, yonetici: true })).durum, 404, alt);
   const oku = await istek({ alt: "oku", govde: { ortam: "deneme", dosya: DOSYA, araliklar: ["'liste'!A1:B1"] } });
   assert.deepEqual([oku.durum, oku.govde.degerler], [200, [[["no", "AD"]]]]);
-  assert.equal((await istek({ alt: "yaz", govde: { ortam: "deneme", dosya: DOSYA, yazimlar: [{ aralik: "'liste'!A1", degerler: [["N"]] }] } })).durum, 200);
-  assert.equal((await istek({ alt: "yaz", govde: { ortam: "canli", dosya: DOSYA, yazimlar: [{ aralik: "'liste'!A1", degerler: [["N"]] }] } })).govde.kod, "canli_kapali");
+  const a1 = { r: ["'liste'!A1"], h: beklenenOzeti([[["no"]]]) };
+  assert.equal((await istek({ alt: "yaz", govde: { ortam: "deneme", dosya: DOSYA, yazimlar: [{ aralik: "'liste'!A1", degerler: [["N"]] }], beklenen: a1 } })).durum, 200);
+  assert.equal((await istek({ alt: "yaz", govde: { ortam: "canli", dosya: DOSYA, yazimlar: [{ aralik: "'liste'!A1", degerler: [["N"]] }], beklenen: a1 } })).govde.kod, "canli_kapali");
   assert.equal((await istek({ alt: "duzenle", govde: { ortam: "deneme", dosya: DOSYA, istekler: [{ deleteSheet: { sheetId: 10 } }] } })).durum, 403);
   const gb = await tabloIstegi(d, { alt: "bilgi", yontem: "GET", kisi: "uye@ofis.test", sorgu: new URLSearchParams({ ortam: "deneme", dosya: DOSYA }) });
   assert.equal(gb.govde.bilgi.ad, "Deneme");
@@ -384,7 +393,7 @@ test("GÜVENLİK: tablo deposunda silme yoktur", async () => {
   // not even JavaScript's own delete operator or Map.delete: nothing in this file removes anything
   assert.equal(/\.delete\(|\bdelete\s+[\w$]/.test(kaynak.replace(/\/\/.*$/gm, "")), false);
   const { f, d } = await kur();
-  await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [["x"]]);
+  await yazG(d, "deneme", DOSYA, "a", "'liste'!A1", [["x"]]);
   await d.duzenle("deneme", DOSYA, "a", [{ addSheet: { properties: { title: "z" } } }]);
   assert.equal(f.istekler.some((i) => i.yontem === "DELETE" || JSON.stringify(i.govde ?? {}).includes('"delete"')), false);
   assert.deepEqual(Object.keys(d).sort(), ["anlik", "bakimAyarla", "bakimOku", "bilgi", "dosyaYaz", "durumOku", "durumYaz", "duzenle", "fotoOku", "fotoYaz", "fotolariOku", "fotolariYaz", "geriYaz", "izinliListe", "masrafDefteriAc", "numaraAl", "ofis", "oku", "okuCok", "ozet", "yapi", "yaz", "yazCok", "yerVarMi"]);
@@ -417,7 +426,7 @@ test("yazma koruması: iki yazma aynı anda gelirse biri yazılır, öteki cakis
   await baska.oku("deneme", DOSYA, "'liste'!B2");
   const g = await gorulen(d, ["'liste'!B3"]);
   f.hook.once = async () => {
-    await baska.yaz("deneme", DOSYA, "b", "'liste'!B3", [["araya giren"]]);
+    await yazG(baska, "deneme", DOSYA, "b", "'liste'!B3", [["araya giren"]]);
   };
   const s = await d.yazCok("deneme", DOSYA, "a", [{ aralik: "'liste'!B3", degerler: [["benim"]] }], g);
   assert.equal(s.kod, "cakisma");
@@ -462,7 +471,7 @@ test("bakım: açıkken sayfanın hiçbir yazımı kabul edilmez, okumalar bunu 
   await diger.okuCok("deneme", DOSYA, ["'liste'!A1"]);
   assert.equal((await d.bakimAyarla("deneme", "ayse@ofis.test", true, "elle")).ok, true);
   for (const depo of [d, diger]) {
-    assert.equal((await depo.yaz("deneme", DOSYA, "a", "'liste'!A2", [["x"]])).kod, "bakimda");
+    assert.equal((await yazG(depo, "deneme", DOSYA, "a", "'liste'!A2", [["x"]])).kod, "bakimda");
     assert.equal((await depo.yazCok("deneme", DOSYA, "a", [{ aralik: "'liste'!A2", degerler: [["x"]] }])).kod, "bakimda");
     assert.equal((await depo.numaraAl("deneme", DOSYA, "a", "D", 1, 0)).kod, "bakimda");
     assert.equal((await depo.duzenle("deneme", DOSYA, "a", [{ addSheet: { properties: { title: "z" } } }])).kod, "bakimda");
@@ -474,7 +483,7 @@ test("bakım: açıkken sayfanın hiçbir yazımı kabul edilmez, okumalar bunu 
   const istek = await tabloIstegi(d, { alt: "yaz", yontem: "POST", kisi: "u", govde: { ortam: "deneme", dosya: DOSYA, yazimlar: [{ aralik: "'liste'!A2", degerler: [["x"]] }] } });
   assert.deepEqual([istek.durum, istek.govde.kod], [423, "bakimda"]);
   assert.equal((await d.bakimAyarla("deneme", "ayse@ofis.test", false)).ok, true);
-  assert.equal((await diger.yaz("deneme", DOSYA, "a", "'liste'!A2", [["x"]])).ok, true);
+  assert.equal((await yazG(diger, "deneme", DOSYA, "a", "'liste'!A2", [["x"]])).ok, true);
   assert.equal((await d.okuCok("deneme", DOSYA, ["'liste'!A2"])).bakim, undefined);
 });
 
@@ -504,7 +513,7 @@ test("16-S-05: a reload that overlaps another writer's commit never serves parts
     const y = await f.getir(adres, init);
     if (!tetik && /\/ortam\/deneme\/tablo\?pageSize/.test(adres)) {
       tetik = true;
-      assert.equal((await yazar.yaz("deneme", DOSYA, "b", "'liste'!A251", [["YENİ"]])).ok, true);
+      assert.equal((await yazG(yazar, "deneme", DOSYA, "b", "'liste'!A251", [["YENİ"]])).ok, true);
     }
     return y;
   };
@@ -525,7 +534,7 @@ test("16-S-05: a reload that keeps overlapping commits ends in yeniden_dene, nev
   let n = 0;
   const getir = async (adres, init) => {
     const y = await f.getir(adres, init);
-    if (/\/ortam\/deneme\/tablo\?pageSize/.test(adres)) await yazar.yaz("deneme", DOSYA, "b", "'liste'!B1", [[`k${++n}`]]);
+    if (/\/ortam\/deneme\/tablo\?pageSize/.test(adres)) await yazG(yazar, "deneme", DOSYA, "b", "'liste'!B1", [[`k${++n}`]]);
     return y;
   };
   const okuyucu = tabloDeposu({ kapi: veritabaniKapisi({ getir, saat: () => GUN }), saat: () => GUN });
@@ -644,7 +653,7 @@ test("17-S-07: with no pointer an ordinary write names exactly the documents it 
   const { f, yeni } = await kur();
   const d = yeni();
   const liste = await sekmeNo(d);
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A2", [["D-9999"]])).ok, true);
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A2", [["D-9999"]])).ok, true);
   const adlar = YAZILAN_ADLAR(f);
   assert.ok(adlar.includes(`deneme/tablo/${DOSYA}~${liste}~0`));
   assert.equal(adlar.some((a) => a.includes("~v")), false);
@@ -659,11 +668,11 @@ test("17-S-07: on a pointed tab an edit, a new part and a growth all land in the
   const eskiler = JSON.stringify(PARCALAR(f).filter(([n]) => n.endsWith(`~${liste}~0`)).map(([n, b]) => [n, b.fields]));
   const d = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir, saat: () => GUN }), saat: () => GUN });
   // an edit
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A2", [["DEĞİŞTİ"]])).ok, true);
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A2", [["DEĞİŞTİ"]])).ok, true);
   assert.ok(YAZILAN_ADLAR(f).includes(`deneme/tablo/${DOSYA}~${liste}~v2~0`));
   assert.equal(YAZILAN_ADLAR(f).some((a) => a.includes(`tablo/${DOSYA}~${liste}~0`)), false);
   // an added row that makes a second part
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A251", [["YENİ"]])).ok, true);
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A251", [["YENİ"]])).ok, true);
   assert.ok(YAZILAN_ADLAR(f).includes(`deneme/tablo/${DOSYA}~${liste}~v2~1`));
   // a growth of the grid
   assert.equal((await d.duzenle("deneme", DOSYA, "a", [{ appendDimension: { sheetId: liste, dimension: "COLUMNS", length: 2 } }])).ok, true);
@@ -686,13 +695,13 @@ test("17-S-07: a pointer that moves between the read and the write never mixes: 
   assert.equal(await ilkHucre(d), "no"); // read: pointer says 2
   const v2 = JSON.stringify([...f.belgeler].filter(([n]) => n.includes("~v2~")));
   f.hook.once = async () => isaretKoy(f, { [`${DOSYA}~${liste}`]: 3 }, "deneme", "2099-02-02T00:00:00Z"); // somebody moves the pointer just before our commit
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [["SON"]])).ok, true);
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A1", [["SON"]])).ok, true);
   assert.equal(JSON.stringify([...f.belgeler].filter(([n]) => n.includes("~v2~"))), v2, "nothing written into the version the pointer left");
   assert.equal(await ilkHucre(yeni()), "SON"); // landed in v3
   // moved to a version that does not exist: refused, nothing written
   isaretKoy(f, { [`${DOSYA}~${liste}`]: 9 }, "deneme", "2099-03-03T00:00:00Z");
   const once = f.commitler().length;
-  assert.equal((await yeni().yaz("deneme", DOSYA, "a", "'liste'!A1", [["X"]])).kod, "tablo_bozuk");
+  assert.equal((await yazG(yeni(), "deneme", DOSYA, "a", "'liste'!A1", [["X"]])).kod, "tablo_bozuk");
   assert.equal(f.commitler().length, once);
 });
 
@@ -700,7 +709,7 @@ test("17-S-07: a pointer that cannot be understood refuses the write", async () 
   const { f, yeni } = await kur();
   isaretKoy(f, "{kirik");
   const once = f.commitler().length;
-  assert.equal((await yeni().yaz("deneme", DOSYA, "a", "'liste'!A1", [["X"]])).kod, "tablo_bozuk");
+  assert.equal((await yazG(yeni(), "deneme", DOSYA, "a", "'liste'!A1", [["X"]])).kod, "tablo_bozuk");
   assert.equal(f.commitler().length, once);
 });
 
@@ -711,7 +720,7 @@ test("17-S-07: a backup of a store with a pointed tab holds that tab's current r
   surumluParcaKoy(f, liste, 2, "no");
   isaretKoy(f, { [`${DOSYA}~${liste}`]: 2 });
   const d = yeni();
-  assert.equal((await d.yaz("deneme", DOSYA, "a", "'liste'!A2", [["PAKETE-GİRER"]])).ok, true);
+  assert.equal((await yazG(d, "deneme", DOSYA, "a", "'liste'!A2", [["PAKETE-GİRER"]])).ok, true);
   const p = paketKur(await yeni().anlik("deneme"), { zaman: GUN, surum: "t", ortam: "deneme" });
   const { zipAc } = await import("./zip.mjs");
   const hepsi = [...zipAc(p.zip)].map(([a, v]) => v.toString("utf8")).join("\n");

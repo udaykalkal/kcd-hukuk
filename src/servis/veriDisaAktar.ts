@@ -4,7 +4,7 @@ import type { AlanBaslik } from "../sema/baslik";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import { GRUPLAR, kayitlar, satirKalir, tabloListesi, temizBaslangicOku, type Secim, type TabloBilgi } from "./veriKatalog";
-import { gunH, gunSaatH, metinH, paraH, sayiH, saatH, xlsxYap, excelGunu, sayfaAdlari, type Hucre, type Sayfa } from "./xlsx";
+import { gunH, gunSaatH, metinH, paraH, sayiH, saatH, xlsxYap, excelGunu, sayfaAdlari, sutunHarfi, HUCRE_AZAMI, type Hucre, type Sayfa } from "./xlsx";
 
 export * from "./veriKatalog";
 
@@ -225,7 +225,7 @@ export interface DosyaGirdisi {
 }
 
 export type DosyaSonucu =
-  | { ok: true; bayt: Uint8Array; ad: string; tablo: number; satir: number; hatali: { ad: string; neden: string }[]; sayfalar: string[] }
+  | { ok: true; bayt: Uint8Array; ad: string; tablo: number; satir: number; hatali: { ad: string; neden: string }[]; sayfalar: string[]; kesilen: number }
   | { ok: false; durduruldu: true };
 
 
@@ -272,6 +272,11 @@ export async function dosyaYap(g: DosyaGirdisi): Promise<DosyaSonucu> {
 
   const aralik = g.secim.baslangic || g.secim.bitis ? `${trGun(g.secim.baslangic) || "başlangıç yok"} – ${trGun(g.secim.bitis) || "bitiş yok"}` : "yok (bütün kayıtlar)";
   const temizMetni = temiz ? (g.secim.eskiDahil ? `dahil (temiz başlangıç: ${trGun(temiz)})` : `hariç (${trGun(temiz)} öncesi)`) : null;
+  // R-29: Excel holds 32,767 characters in a cell and the writer cuts there; every cut cell is named here, so a long note is never lost without a word
+  const kesilenler: { sayfa: string; yer: string; uzunluk: number }[] = [];
+  okunan.forEach((x, i) => x.sayfa.satirlar.forEach((satir, r) => satir.forEach((h, c) => {
+    if (h && h.t === "m" && h.v.length > HUCRE_AZAMI) kesilenler.push({ sayfa: sayfaAd(i), yer: `${sutunHarfi(c)}${r + 1}`, uzunluk: h.v.length });
+  })));
   const b = (v: string) => metinH(v, { kalin: true });
   const m = (v: string) => metinH(v, { sar: true });
   const okunus: Hucre[][] = [
@@ -293,7 +298,15 @@ export async function dosyaYap(g: DosyaGirdisi): Promise<DosyaSonucu> {
     [b("Sütunlar")],
     [b("Sayfa"), b("Sütun"), b("Anlamı")],
     ...okunan.flatMap((x, i) => x.sutunlar.map((s): Hucre[] => [m(sayfaAd(i)), m(s.baslik), m(s.anlam)])),
+    ...(kesilenler.length
+      ? [
+          [],
+          [b(`Kesilen hücreler: ${kesilenler.length} hücre Excel'in hücre sınırına (${HUCRE_AZAMI.toLocaleString("tr-TR")} karakter) sığmadığı için sonu kesildi`)],
+          [b("Sayfa"), b("Hücre"), b("Asıl uzunluk (karakter)")],
+          ...kesilenler.map((k): Hucre[] => [m(k.sayfa), m(k.yer), sayiH(k.uzunluk)]),
+        ]
+      : []),
   ];
   const sayfalar: Sayfa[] = [{ ad: "Okunuşu", satirlar: okunus, genislik: [34, 48, 18, 60] }, ...okunan.map((x) => x.sayfa)];
-  return { ok: true, bayt: xlsxYap(sayfalar), ad: an.ad, tablo: okunan.length, satir: toplamSatir, hatali, sayfalar: adSirasi };
+  return { ok: true, bayt: xlsxYap(sayfalar), ad: an.ad, tablo: okunan.length, satir: toplamSatir, hatali, sayfalar: adSirasi, kesilen: kesilenler.length };
 }

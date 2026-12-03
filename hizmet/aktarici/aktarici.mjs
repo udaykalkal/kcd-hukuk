@@ -42,6 +42,7 @@ export { KURULUM_BILDIRIMI, kurulumEkle } from "./sayfalar.mjs";
 import { oturumDeposuKur } from "./oturum.mjs";
 import { fotoKur } from "./fotoYolu.mjs";
 import { belgeKur } from "./belgeYolu.mjs";
+import { DIS_CAGRI_SURESI } from "./sure.mjs";
 import { ictihatKur } from "./ictihatYolu.mjs";
 import { modelKur } from "./modeller.mjs";
 import { rolSatiriniBul } from "./roller.mjs";
@@ -64,7 +65,7 @@ const YEDEK_ISLERI = new Set(["yedek", "yedek-durum", "yedek-liste", "yedek-indi
 
 
 
-export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now(), cozucu = (ad) => dnsAra(ad, { all: true }) } = {}) {
+export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now(), cozucu = (ad) => dnsAra(ad, { all: true }), disCagriSuresi = DIS_CAGRI_SURESI } = {}) {
   const kota = kotaKur({ simdi });
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
@@ -231,9 +232,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
   const { modelIstegi } = modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi, rolAyari, simdi });
 
-  const { ictihatIstegi } = ictihatKur({ getir, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin });
+  const { ictihatIstegi } = ictihatKur({ getir, sure: disCagriSuresi, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin });
 
-  const { belgeIstegi } = belgeKur({ getir, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku } });
+  const { belgeIstegi } = belgeKur({ getir, sure: disCagriSuresi, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku } });
 
   const { fotoIstegi, fotoDonustur } = fotoKur({ tabloDepo, yanit, govdeOku, yoneticiMi });
 

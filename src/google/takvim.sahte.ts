@@ -50,10 +50,12 @@ export function takvimSahte(): SahteTakvim {
     async bul(t, isaret) {
       return ariza() ?? tamam([...al(t).values()].find((o) => o.aciklama.includes(isaret)) ?? null);
     },
-    async olustur(t, girdi) {
+    async olustur(t, girdi, kimlik) {
       const a = ariza();
       if (a) return a;
-      const id = `ev_${++sayac}`;
+      // like Calendar: an event with this fixed id answers "already exists" and the caller gets that one's id
+      if (kimlik && al(t).has(kimlik)) return tamam(kimlik);
+      const id = kimlik ?? `ev_${++sayac}`;
       al(t).set(id, { ...girdi, id, takvim: t, tekrarli: false });
       return tamam(id);
     },

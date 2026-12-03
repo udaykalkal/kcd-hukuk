@@ -6,11 +6,12 @@ import { randomBytes } from "node:crypto";
 import { takvimIstegiHazirla } from "./koruma.mjs";
 import { DOSYA_SINIRI, KLASOR } from "./drive.mjs";
 import { kucuk } from "./oturum.mjs";
+import { DIS_CAGRI_SURESI, sureli } from "./sure.mjs";
 
 const KOK = "/aktarici";
 
 /** What these routes need from the relay: the way out, the answer helpers, the office token, the maintenance check, the team list and the Drive helpers. */
-export function belgeKur({ getir, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive }) {
+export function belgeKur({ getir, sure = DIS_CAGRI_SURESI, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive }) {
   const { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku } = drive;
   /** One call: answers the document and calendar routes, or `false` when the path is not theirs. */
   async function belgeIstegi({ req, res, u, yol, kisi, a }) {
@@ -170,8 +171,18 @@ export function belgeKur({ getir, yanit, govdeOku, erisimAl, bakimRedi, ekipOku,
       // removing an entry is sent as "cancelled": Google keeps a cancelled entry in the calendar's bin, so it can be brought back
       const gonder = { method: yontem === "DELETE" ? "PATCH" : yontem, ...(hazir.govde ? { body: hazir.govde } : {}) };
       const hedefT = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(takvimId)}/events${olay ? `/${olay}` : ""}${hazir.sorgu}`;
-      const y = await getir(hedefT, { ...gonder, headers: { authorization: `Bearer ${t}`, ...(gonder.body ? { "content-type": "application/json" } : {}) } });
-      const b = Buffer.from(await y.arrayBuffer());
+      // R-27: the calendar answers within the deadline or the lawyer is told it did not
+      let y;
+      let b;
+      try {
+        [y, b] = await sureli(sure, async (signal) => {
+          const yn = await getir(hedefT, { ...gonder, signal, headers: { authorization: `Bearer ${t}`, ...(gonder.body ? { "content-type": "application/json" } : {}) } });
+          return [yn, Buffer.from(await yn.arrayBuffer())];
+        });
+      } catch (e) {
+        if (e && e.kod === "sure_doldu") return yanit(res, 504, { kod: "takvim_yanit_vermedi" });
+        throw e;
+      }
       res.writeHead(y.status, { "content-type": y.headers.get("content-type") ?? "application/json", "cache-control": "no-store" });
       return void res.end(b);
     }
