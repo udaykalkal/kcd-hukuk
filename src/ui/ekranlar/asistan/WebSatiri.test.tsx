@@ -2,7 +2,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MesajKarti } from "./YanitKartlari";
-import { webIstegiMi } from "./WebSatiri";
 import type { WebSonucu } from "../../../cekirdek/web";
 
 afterEach(cleanup);
@@ -38,13 +37,11 @@ describe("2.22.1: the quiet line under an answer that searched the web", () => {
     expect(document.body.textContent).not.toMatch(/Web/);
   });
 
-  it("with no key that can search, the lawyer is told to add one, but only when the question asked for the web", () => {
-    render(<MesajKarti m={cevap({ arandi: false, yok: true, aramaYok: true, kaynaklar: [] }, "İnternette ara: güncel asgari ücret")} eylem={eylem} />);
-    expect(screen.getByText("Web araması için arama yapabilen bir anahtar ekleyin (Claude, OpenAI, Gemini ya da Z.AI).")).toBeTruthy();
-    cleanup();
-    render(<MesajKarti m={cevap({ arandi: false, yok: true, aramaYok: true, kaynaklar: [] }, "TBK 117 ne diyor")} eylem={eylem} />);
-    expect(document.body.textContent).not.toMatch(/web/i);
-    expect(webIstegiMi("Web'de ara")).toBe(true);
-    expect(webIstegiMi("Hukuki hüküm nedir")).toBe(false);
+  it("2.22.2: with no key that can search, the lawyer is told to add one under every such answer, whatever the question", () => {
+    for (const soru of ["İnternette ara: güncel asgari ücret", "whats the temperature today ın istanbul", "TBK 117 ne diyor"]) {
+      render(<MesajKarti m={cevap({ arandi: false, yok: true, aramaYok: true, kaynaklar: [] }, soru)} eylem={eylem} />);
+      expect(screen.getByText("Web araması için arama yapabilen bir anahtar ekleyin (Claude, OpenAI, Gemini ya da Z.AI).")).toBeTruthy();
+      cleanup();
+    }
   });
 });

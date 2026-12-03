@@ -82,9 +82,18 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
   const sorKayitla = async (ham, istem, istenenModel, efor, akis = null, kisa = false, web = false) => {
     if (!web) return sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, null);
     const k = tam(ham);
+    // the answer a provider gave to the tool it took on trust but never used (2.22.2: Command Code accepts `web_search` and answers from memory)
+    let ilk = null;
     if (!aramaReddedilmis(k.anahtar)) {
       try {
-        return await sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, aramaDeneme(k));
+        const deneme = aramaDeneme(k);
+        const guvenilmez = deneme === "uyumlu" || deneme === "anthropicBicim";
+        // such an answer is held back until it is known to have cited something, so a second answer never streams after it
+        const y = await sorKayitla0(ham, istem, istenenModel, efor, guvenilmez && akis ? { ...akis, yaz: undefined } : akis, kisa, deneme);
+        // a provider whose search is not confirmed that cites nothing did not search: the same as refusing the tool, for this question
+        if (!guvenilmez) return y;
+        if (y.web?.arandi === true) { akis?.yaz?.(y.text); return y; }
+        ilk = y;
       } catch (e) {
         if (e?.kod !== "arama_araci_yok") throw e;
         aramaRed.set(k.anahtar, simdi() + ARAMA_RED_SURESI_MS);
@@ -102,7 +111,8 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       const y = await sorKayitla0(ham, `${istem}${aramaBlogu(ad, bulgu.text, bulgu.web?.kaynaklar ?? [])}`, istenenModel, efor, akis, kisa, null);
       return { ...y, web: { arandi: true, anahtarAdi: ad, kaynaklar: bulgu.web?.kaynaklar ?? [] } };
     }
-    return { ...(await sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, null)), web: WEB_YOK };
+    if (ilk) akis?.yaz?.(ilk.text);
+    return { ...(ilk ?? (await sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, null))), web: WEB_YOK };
   };
   /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
   const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getirOf(t.saglayici)));

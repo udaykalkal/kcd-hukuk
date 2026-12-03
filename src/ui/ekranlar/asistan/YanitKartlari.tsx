@@ -65,7 +65,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
           {eylem.kopyala ? <button type="button" className="btn sm" onClick={eylem.onKopyala}>{eylem.kopyalandi ? "Kopyalandı" : "Kopyala"}</button> : null}
         </div>
       ) : null}
-      {burada?.web ? <WebSatiri web={burada.web} soru={burada.baslik} /> : null}
+      {burada?.web ? <WebSatiri web={burada.web} /> : null}
       {burada ? (
         <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.yedek ? { yedek: true } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
       ) : null}

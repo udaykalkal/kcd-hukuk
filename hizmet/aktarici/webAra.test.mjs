@@ -52,6 +52,8 @@ async function kur(model, secenek = {}) {
     if (!a.startsWith("https://api.z.ai/") && a.endsWith("/chat/completions") && init.body && JSON.parse(init.body).tools) {
       // a provider of the OpenAI shape is offered the tool: it refuses (400) or takes it and cites its pages
       if (secenek.araRed) return new Response(JSON.stringify({ error: { message: "unknown tool web_search" } }), { status: 400 });
+      // 2.22.2: Command Code takes the tool (200) and answers from memory: no citation, no search
+      if (secenek.araYoksay) return new Response(JSON.stringify({ model: "cc-model", choices: [{ message: { content: "Bu talep hukuki yardım kapsamında değildir; güncel veriye erişimim yok." }, finish_reason: "stop" }] }));
       return new Response(JSON.stringify({ model: "cc-model", choices: [{ message: { content: "Yanıt metni", annotations: [{ type: "url_citation", url_citation: { url: "https://www.csgb.gov.tr/a", title: "Bakanlık duyurusu" } }] }, finish_reason: "stop" }] }));
     }
     if (a.startsWith("https://api.z.ai/") || a.endsWith("/chat/completions")) return new Response(JSON.stringify(a.startsWith("https://api.z.ai/") ? ZAI_YANIT : { ...ZAI_YANIT, model: "gpt-x" }));
@@ -240,6 +242,44 @@ test("a provider that refused the tool is not asked again for 24 hours: the next
   const araclilar = s.modelCagrilari().filter((c) => c.govde.tools);
   assert.equal(araclilar.length, 1, "the failed attempt was paid once");
   assert.equal(s.modelCagrilari().length, 3);
+  await s.kapat();
+});
+
+// 2.22.2 item 4 (c): Command Code (api.commandcode.ai/provider/v1, chat/completions, Bearer) takes the tool and never searches
+test("2.22.2: a Command Code key that takes the tool but answers with no citation did not search: the question goes to the search key, and the lawyer is told whose key searched", async () => {
+  const gelen = [];
+  const s = await kur(async (a) => { gelen.push(a); return { text: "İstanbul'da bugün 11 derece.", model: "claude-haiku-5-5", kullanim: { girdi: 1, cikti: 1 }, web: { arandi: true, kaynaklar: [{ baslik: "MGM", adres: "https://www.mgm.gov.tr/x", alan: "mgm.gov.tr" }] } }; }, { araYoksay: true });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  await s.anahtarKoy(ANT, "anthropic");
+  const g = await (await s.sor({ anahtar: cc, model: "model-a", istem: "whats the temperature today ın istanbul", web: true })).json();
+  assert.equal(g.web.arandi, true);
+  assert.equal(g.web.anahtarAdi, "Claude");
+  assert.deepEqual(g.web.kaynaklar.map((k) => k.alan), ["mgm.gov.tr"]);
+  assert.equal(gelen.length, 1, "the Claude key searched once");
+  const c = s.modelCagrilari();
+  assert.equal(c.length, 2);
+  assert.deepEqual(c[0].govde.tools, [{ type: "web_search" }]);
+  assert.equal("tools" in c[1].govde, false);
+  assert.ok(c[1].govde.messages[0].content.includes("MGM") || c[1].govde.messages[0].content.includes("mgm.gov.tr"));
+  await s.kapat();
+});
+
+test("2.22.2: the same with no key that can search: the answer is kept (one call), and it carries the add-a-key notice", async () => {
+  const s = await kur(undefined, { araYoksay: true });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  const g = await (await s.sor({ anahtar: cc, model: "model-a", istem: "whats the temperature today ın istanbul", web: true })).json();
+  assert.deepEqual(g.web, { arandi: false, yok: true, aramaYok: true, kaynaklar: [] });
+  assert.equal(s.modelCagrilari().length, 1);
+  await s.kapat();
+});
+
+test("2.22.2: a streamed Command Code answer that did not search is sent once, after the search key's results (no first answer streams before)", async () => {
+  const s = await kur(async (a) => ({ text: "Arama özeti", model: "m", kullanim: { girdi: 1, cikti: 1 }, web: { arandi: true, kaynaklar: [{ baslik: "K", adres: "https://ornek.com/k", alan: "ornek.com" }] } }), { araYoksay: true });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  await s.anahtarKoy(ANT, "anthropic");
+  const y = await s.sor({ anahtar: cc, model: "model-a", web: true, akis: true });
+  const metin = await y.text();
+  assert.equal(metin.includes("hukuki yardım kapsamında değildir"), false, "the unsearched answer never reached the page");
   await s.kapat();
 });
 

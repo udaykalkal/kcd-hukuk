@@ -219,4 +219,18 @@ describe("yönerge: the rules never hold a literal placeholder the gate would co
       expect(y, is).not.toContain("[Gelir tutarı gizlendi]");
     }
   });
+
+  // 2.22.2 item 4a: a free conversation (no file, no document, no template) answered "Bu talep hukuki yardım kapsamında değildir" to the weather
+  it("a free conversation answers any question like a general assistant and keeps the law-office role for legal ones; a file conversation keeps the office role only", () => {
+    const serbest = yonerge("cevap", undefined, HIC);
+    expect(serbest).toContain("her konuda yardımcı");
+    expect(serbest).toMatch(/hukuki olmayan (bir )?soru/);
+    expect(serbest).toMatch(/reddetme|geri çevirme/);
+    expect(serbest).toContain("Türk hukukunu esas al"); // the legal role stays
+    expect(serbest).not.toMatch(/yalnız(ca)? hukuk/i);
+    const dosyali = yonerge("cevap", undefined, { ...HIC, dosyaVar: true });
+    expect(dosyali).not.toContain("her konuda yardımcı");
+    const yaz = yonerge("yaz", undefined, HIC);
+    expect(yaz).not.toContain("her konuda yardımcı");
+  });
 });
