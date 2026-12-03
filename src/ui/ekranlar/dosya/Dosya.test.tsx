@@ -216,9 +216,9 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     fireEvent.click(screen.getByText("Ekler"));
     expect(await screen.findByText("Cevap")).toBeTruthy();
     expect(k.listelenen).toEqual(["klasor12345", "alt1"]);
-    fireEvent.click(screen.getByText("‹ Üst klasör"));
+    fireEvent.click(screen.getByText("Üst klasör"));
     expect(await screen.findByText("Dava dilekçesi")).toBeTruthy();
-    expect(screen.queryByText("‹ Üst klasör")).toBeNull();
+    expect(screen.queryByText("Üst klasör")).toBeNull();
   });
 
   it("says the documents are being read while the list is on its way", async () => {

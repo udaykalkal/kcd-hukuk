@@ -1,6 +1,5 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { sorumluKisaYap } from "../../../alan/dosya/sorguListe";
-import type { DosyaGrubu, DosyaTur } from "../../../alan/dosya/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { belgeGorunumu, taslakSatirlari } from "../../../oturum/belgeVeri";
@@ -9,15 +8,14 @@ import { useOturum } from "../../kancalar";
 import { BelgeSatirlari } from "../belge/BelgeSatirlari";
 import { kayitsizMi, taslaklariDinle, taslaklarOku } from "../belge/taslakDurum";
 import { ListeCubugu } from "../ortak/ListeCubugu";
-import { SatirGorunum } from "./DosyaSatiri";
-import { Bolum, BolumBos, ListeKarti } from "../../ds";
+import { DosyaTablosu, SATIR_SEKME, TUR_SEKME } from "./DosyaTablosu";
+import { Bolum, BolumBos, Dugme } from "../../ds";
 import { DriveListesi } from "./DriveListesi";
 import { KAPALI_DURUM } from "./IsBlok";
 import { GorevSatiri, NotSatiri, TakvimSatiri } from "./IsSatirlari";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
 import type { MuvekkilOzeti } from "./MuvekkilVeri";
 
-const SEKME_AD: Record<DosyaTur, "Davalar" | "İcra" | "Soruşturma" | "Arabuluculuk"> = { dava: "Davalar", icra: "İcra", sorusturma: "Soruşturma", arabuluculuk: "Arabuluculuk" };
 
 const BOS = (metin: string) => <p className="muv-bos">{metin}</p>;
 const kucuk = (s: string): string => s.toLocaleLowerCase("tr");
@@ -39,15 +37,9 @@ export function DosyalarSekmesi({ ozet, ekip, simdi }: { ozet: MuvekkilOzeti; ek
     return ozet.dosyalar.map((d, i) => ({ ...d, satir: kisa[i] ?? d.satir }));
   }, [ozet.dosyalar, ekip]);
   const bulunan = satirlar.filter((d) => icerir(Object.values(d.satir).join(" "), aranan));
-  const grup = (baslik: string, g: DosyaGrubu) => {
-    const l = bulunan.filter((d) => d.grup === g);
-    if (l.length === 0) return null;
-    return (
-      <ListeKarti key={g} etiket={baslik} baslik={baslik} bilgi={String(l.length)}>
-        {l.map((d) => <SatirGorunum key={`${d.tur}-${d.satir.kayit ?? ""}`} r={d.satir} sekme={SEKME_AD[d.tur]} bugunIso={gun} />)}
-      </ListeKarti>
-    );
-  };
+  // one table for the client's files, in three groups: Süren dosyalar, Kanun yolunda, Kapanan
+  const tabloSatirlari = bulunan.map((d) => ({ ...d.satir, [SATIR_SEKME]: TUR_SEKME[d.tur], _grup: d.grup }));
+  const ekipAd = (k: string): string => ekip.find((e) => e.kisa === k)?.ad ?? k;
   if (satirlar.length === 0) {
     return (
       <div className="muv-bos-kutu">
@@ -60,9 +52,16 @@ export function DosyalarSekmesi({ ozet, ekip, simdi }: { ozet: MuvekkilOzeti; ek
     <div className="dy-yigin">
       <Cubuk ad="Dosyalar" yerTutucu="Dosya, mahkeme, esas no ara" sorgu={sorgu} onSorgu={setSorgu} say={`${bulunan.length} dosya`} />
       {bulunan.length === 0 ? BOS("Aramaya uyan dosya yok.") : null}
-      {grup("Süren dosyalar", "suren")}
-      {grup("Kanun yolunda", "kanunYolu")}
-      {grup("Kapanan", "kapanan")}
+      {bulunan.length > 0 ? (
+        <DosyaTablosu
+          kayitlar={tabloSatirlari}
+          zaman={gun}
+          sorumluAd={ekipAd}
+          ad="muvekkil-dosyalari"
+          gruplar={[{ id: "suren", baslik: "Süren dosyalar" }, { id: "kanunYolu", baslik: "Kanun yolunda" }, { id: "kapanan", baslik: "Kapanan" }]}
+          grup={(r) => r._grup ?? "suren"}
+        />
+      ) : null}
     </div>
   );
 }
@@ -79,14 +78,14 @@ export function IsSekmesi({ ozet, muvekkil, simdi }: { ozet: MuvekkilOzeti; muve
   return (
     <div className="dy-yigin">
       <Cubuk ad="İş" yerTutucu="Görev ya da not ara" sorgu={sorgu} onSorgu={setSorgu} say={`${gorevler.length} görev · ${notlar.length} not`} />
-      <Bolum baslik={<>Görev ve toplantı<span className="count">{gorevler.length}</span></>} etiket="Görev ve toplantı" eylemler={<button type="button" className="btn sm" onClick={() => yeni.ac("Görev")}>Görev ekle</button>}>
+      <Bolum baslik={<>Görev ve toplantı<span className="count">{gorevler.length}</span></>} etiket="Görev ve toplantı" eylemler={<Dugme tur="cerceveli" onClick={() => yeni.ac("Görev")}>Görev ekle</Dugme>}>
         {gorevler.length === 0 ? <BolumBos>{ozet.gorevler.length === 0 ? "Bu müvekkilin görevi ya da toplantısı yok." : "Aramaya uyan görev yok."}</BolumBos> : (
           <ul className="lk-l">
             {gorevler.map((g) => <GorevSatiri key={g.kayit} g={g} gun={gun} simdi={simdi} dosya={g.dosyaNo} dosyaBagi />)}
           </ul>
         )}
       </Bolum>
-      <Bolum baslik={<>Not<span className="count">{notlar.length}</span></>} etiket="Not" eylemler={<button type="button" className="btn sm" onClick={() => yeni.ac("Not", { muvekkil })}>Not ekle</button>}>
+      <Bolum baslik={<>Not<span className="count">{notlar.length}</span></>} etiket="Not" eylemler={<Dugme tur="cerceveli" onClick={() => yeni.ac("Not", { muvekkil })}>Not ekle</Dugme>}>
         {notlar.length === 0 ? <BolumBos>{ozet.notlar.length === 0 ? "Bu müvekkilin notu yok." : "Aramaya uyan not yok."}</BolumBos> : (
           <ul className="lk-l">
             {notlar.map((n) => <NotSatiri key={n.kayit} n={n} dosya={n.bagli} simdi={simdi} bagli={n.bagli !== muvekkil ? n.bagli : ""} />)}
@@ -107,11 +106,11 @@ export function TakvimSekmesi({ ozet, simdi }: { ozet: MuvekkilOzeti; simdi: Dat
     <div className="dy-yigin">
       <Cubuk ad="Takvim" yerTutucu="Duruşma, süre, mahkeme ara" sorgu={sorgu} onSorgu={setSorgu} say={`${l.length} kayıt`} />
       {l.length === 0 ? BOS("Aramaya uyan kayıt yok.") : (
-        <div className="lk">
+        <Bolum baslik="Yaklaşan duruşma ve süreler" etiket="Yaklaşan duruşma ve süreler">
           <ul className="lk-l" aria-label="Yaklaşan duruşma ve süreler">
             {l.map((r) => <TakvimSatiri key={`${r.dosya}-${r.anahtar}`} r={r} simdi={simdi} />)}
           </ul>
-        </div>
+        </Bolum>
       )}
     </div>
   );

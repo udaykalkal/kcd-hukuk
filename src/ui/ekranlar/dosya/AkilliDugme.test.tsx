@@ -54,7 +54,7 @@ describe("17-U-03: the file header's one filled button", () => {
     await sayfa();
     expect(screen.queryByRole("button", { name: "+ Ekle" })).toBeNull();
     const yeni = screen.getByRole("button", { name: "+ Yeni" });
-    expect(document.querySelectorAll(".dy-alt-bolum .btn.primary")).toHaveLength(1);
+    expect(document.querySelectorAll(".dyh .btn.primary")).toHaveLength(1);
     fireEvent.click(yeni);
     expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf", "Belge"]);
   });
@@ -62,7 +62,7 @@ describe("17-U-03: the file header's one filled button", () => {
   it("rule 1: a hearing awaiting its result: the button is 'Duruşma sonucu gir' and opens that result window", async () => {
     await sayfa({ durusmalar: [["E-0001", "D-0001", "23.11.2026", "00:30", "İstanbul 23. İş Mahkemesi", "2025/385"]] });
     expect(ana()?.textContent).toBe("Duruşma sonucu gir");
-    expect(document.querySelectorAll(".dy-alt-bolum .btn.primary")).toHaveLength(2); // the primary and its small menu, one filled group
+    expect(document.querySelectorAll(".dyh .btn.primary")).toHaveLength(2); // the primary and its small menu, one filled group
     fireEvent.click(screen.getByRole("button", { name: "Duruşma sonucu gir" }));
     expect(await screen.findByRole("dialog", { name: "Duruşma sonucu" })).toBeTruthy();
   });
@@ -90,5 +90,20 @@ describe("17-U-03: the file header's one filled button", () => {
     fireEvent.click(within(m).getByRole("menuitem", { name: "İstinaf / temyiz takibi" }));
     expect(acilanlar[0]?.[0]).toBe("Dosya");
     expect((acilanlar[0]?.[1] as { on: { tur: string } }).on.tur).toBe("dava");
+  });
+
+  it("2.21: the smart action and the add menu are in the header, so the İş tab (and every other tab) reaches them in the same clicks", async () => {
+    await sayfa({ sureler: [["S-0001", "D-0001", "Cevap süresi", "27.11.2026", "27.11.2026", "Onaylandı"]] });
+    for (const sekme of ["İş", "Belgeler", "Mali", "Geçmiş", "Bilgiler"]) {
+      fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${sekme}`) }));
+      expect(ana()?.textContent).toBe("Cevap dilekçesi aç");
+    }
+    fireEvent.click(screen.getByRole("tab", { name: /^İş/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Cevap dilekçesi aç" }));
+    expect(acilanlar[0]).toEqual(["Belge", { dosya: "D-0001", belgeTuru: "Cevap dilekçesi" }]);
+    fireEvent.click(screen.getByRole("button", { name: "Başka ekle" }));
+    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf", "Belge"]);
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Görev" }));
+    expect(acilanlar[1]).toEqual(["Görev", { dosya: "D-0001" }]);
   });
 });

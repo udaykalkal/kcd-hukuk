@@ -39,22 +39,41 @@ export function siradakiHucre(r: Satir, zaman: string): { ust: string; alt: stri
   return { ust: metin, alt: sure ? "Süre" : etiket, ton: o.alt === "geçti" ? "bad" : bugun ? "accent" : undefined, bekliyor: false };
 }
 
+export const TUR_SEKME: Record<DosyaTur, Tur> = { dava: "Davalar", icra: "İcra", sorusturma: "Soruşturma", arabuluculuk: "Arabuluculuk" };
+
+/**
+ * The next thing across a client's files (the Müvekkiller table): the nearest of their open files' next things; a hearing that
+ * waits for its result comes first. Same two lines as the Dosyalar table ("Bugün 14:45" over "Duruşma", "Süre", …).
+ */
+export function enYakinSiradaki(dosyalar: readonly { tur: DosyaTur; satir: Record<string, string> }[], zaman: string): ReturnType<typeof siradakiHucre> | null {
+  let en: { s: ReturnType<typeof siradakiHucre>; sira: number } | null = null;
+  for (const d of dosyalar) {
+    if (!acikMi(d.satir.durum ?? "")) continue;
+    const r: Satir = { ...d.satir, [SATIR_SEKME]: TUR_SEKME[d.tur] };
+    const o = siradakiOge(r, OGE_ETIKET[TUR_SEKME[d.tur]], zaman);
+    if (!o.ana) continue;
+    const sira = o.bekliyor ? -1 : o.gun === null ? 1e6 : o.gun >= 0 ? o.gun : 2e6 - o.gun;
+    if (en === null || sira < en.sira) en = { s: siradakiHucre(r, zaman), sira };
+  }
+  return en?.s ?? null;
+}
+
 /**
  * The Dosyalar table (release 2.21, picture dosyalar-A2): Dosya (type tile, name, court line), Tür, Aşama (calm-rule pill),
  * Sıradaki (date and kind), Sorumlu (avatar and name). A file that waits for a result is pinned on top under "Dikkat bekleyen".
  * Under 560 px the table is a plain list: name and court line, then Aşama, Sıradaki and Sorumlu under it.
  */
-export function DosyaTablosu({ kayitlar, zaman, sorumluAd }: { kayitlar: readonly Satir[]; zaman: string; sorumluAd: (kisa: string) => string }) {
+export function DosyaTablosu({ kayitlar, zaman, sorumluAd, ad = "dosyalar", gruplar: ozelGruplar, grup: ozelGrup }: { kayitlar: readonly Satir[]; zaman: string; sorumluAd: (kisa: string) => string; /** The table's remembered name (the client page uses its own). */ ad?: string; /** Own group headings and the rule that places a row (the client page: Süren dosyalar, Kanun yolunda, Kapanan). */ gruplar?: readonly { id: string; baslik: string; sabit?: boolean }[]; grup?: (r: Satir) => string }) {
   const bekleyenVar = kayitlar.some((r) => siradakiHucre(r, zaman).bekliyor);
   return (
     <Tablo<Satir>
-      ad="dosyalar"
+      ad={ad}
       etiket="Dosyalar"
       satirlar={kayitlar}
       anahtar={(r) => `${satirSekme(r)}-${r.kayit ?? ""}-${r.esas ?? ""}-${r.muvekkil ?? ""}`}
       satirAc={(r) => { const a = adres(r); if (a) location.hash = a; }}
       satirEylemi="Dosyayı aç"
-      {...(bekleyenVar ? { gruplar: [{ id: "dikkat", baslik: "Dikkat bekleyen", sabit: true }, { id: "tum", baslik: "Tüm dosyalar" }], grup: (r: Satir) => (siradakiHucre(r, zaman).bekliyor ? "dikkat" : "tum") } : {})}
+      {...(ozelGruplar && ozelGrup ? { gruplar: ozelGruplar, grup: ozelGrup } : bekleyenVar ? { gruplar: [{ id: "dikkat", baslik: "Dikkat bekleyen", sabit: true }, { id: "tum", baslik: "Tüm dosyalar" }], grup: (r: Satir) => (siradakiHucre(r, zaman).bekliyor ? "dikkat" : "tum") } : {})}
       sutunlar={[
         {
           id: "ad",

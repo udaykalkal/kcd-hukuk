@@ -24,7 +24,7 @@ const SIRA_GORUNUM: Record<SiraSatiri["tur"], { ikon: IkonAd; ton: TintAilesi; a
  * on the left "Dosya özeti" with "Sıradaki duruşma, süre ve görevler" under it, on the right "Son işlemler". The deadline block
  * (calculator, new deadline) stays below, full width.
  */
-export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, sira, gorevler, bosMetin, eylem, onTumGecmis, asama }: {
+export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, sira, gorevler, bosMetin, onTumGecmis, asama }: {
   /** The stage line (the first card). */
   asama?: ReactNode;
   kayit: string;
@@ -39,8 +39,6 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
   /** The open tasks of the file. */
   gorevler: readonly DosyaGorev[];
   bosMetin: string;
-  /** The file's filled button and the add menu, drawn at the right of the section title. */
-  eylem?: ReactNode;
   /** "Tümü" of "Son işlemler": the Geçmiş tab. */
   onTumGecmis: () => void;
 }) {
@@ -51,7 +49,6 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
     <section className="dy-alt-bolum" aria-label="Sıradaki duruşma, süre ve görevler">
       <header className="dy-alt-baslik">
         <h4>Sıradaki duruşma, süre ve görevler</h4>
-        {eylem ? <span className="bl-e">{eylem}</span> : null}
       </header>
       {bos ? (
         <BolumBos>{bosMetin || "Yaklaşan duruşma, süre ya da görev yok."}</BolumBos>

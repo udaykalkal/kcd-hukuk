@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Bolum } from "../../ds";
+import { Bolum, FormAlani, FormIzgara } from "../../ds";
 import { DegisimDD } from "./DegisimDD";
 import { klasorAdresi } from "./DriveListesi";
 
@@ -46,11 +46,11 @@ export function DosyaBilgiler({ no, bolumler }: { no: string; bolumler: readonly
         if (gorunen.length === 0) return null;
         return (
           <Bolum key={b.baslik} baslik={b.baslik}>
-            <dl className="kv">
+            <FormIzgara etiket={b.baslik}>
               {gorunen.map((a) => (
                 <BilgiSatir key={a.etiket} no={no} a={a} />
               ))}
-            </dl>
+            </FormIzgara>
           </Bolum>
         );
       })}
@@ -66,13 +66,12 @@ export function DosyaBilgiler({ no, bolumler }: { no: string; bolumler: readonly
 function BilgiSatir({ no, a }: { no: string; a: BilgiAlani }) {
   const dolu = a.deger.trim() !== "";
   return (
-    <>
-      <dt>{a.etiket}</dt>
+    <FormAlani etiket={a.etiket}>
       {a.alan ? (
         <DegisimDD no={no} alan={a.alan} {...(a.sinif ? { sinif: a.sinif } : {})}>{dolu ? icerik(a) : <span className="muted">—</span>}</DegisimDD>
       ) : (
-        <dd {...(a.sinif ? { className: a.sinif } : {})}>{dolu ? icerik(a) : <span className="muted">—</span>}</dd>
+        <div className={`dy-bilgi-deger${a.sinif ? ` ${a.sinif}` : ""}`}>{dolu ? icerik(a) : <span className="muted">—</span>}</div>
       )}
-    </>
+    </FormAlani>
   );
 }

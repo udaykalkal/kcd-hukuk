@@ -3,13 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { BelgeOgesi } from "../../../oturum/oturum";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
-import { Ikon } from "../../app/Ikon";
 import { useKomut, useOturum } from "../../kancalar";
 import { BekleSatiri, useToast } from "../../ds";
 import { boyutMetni, klasorKimligi, tarihMetni } from "../belge/BelgeSecici";
 import { KararEkle } from "../hukuk/KararEkle";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
+import { KayitSatiri } from "./KayitSatiri";
 import { googleAdresi } from "../../../cekirdek/adres";
 import { trKarsilastir } from "../../../cekirdek/sirala";
 import { alindi } from "../../../oturum/kayitSonucu";
@@ -112,39 +112,30 @@ export function DriveListesi({ klasor, dosya, ictihat }: { klasor: string; dosya
       ) : ogeler === null ? (
         <BekleSatiri metin="Belgeler okunuyor…" onVazgec={vazgec} sinif="muted dy-bel-bos" />
       ) : (
-        <ul className="dy-bel-liste">
-          {yigin.length > 0 ? (
-            <li className="dy-bel-satir">
-              <button type="button" className="dy-bel-ac" onClick={() => setYigin((y) => y.slice(0, -1))}>
-                <span className="dy-bel-ad">‹ Üst klasör</span>
-              </button>
-            </li>
-          ) : null}
+        <ul className="lk-l dy-bel-liste">
+          {yigin.length > 0 ? <KayitSatiri ton="tas" ikon="chevL" baslik="Üst klasör" onClick={() => setYigin((y) => y.slice(0, -1))} /> : null}
           {sirali.length === 0 ? <li className="muted dy-bel-bos">Bu klasörde belge yok.</li> : null}
-          {sirali.map((o) => (
-            <li key={o.id} className="dy-bel-satir">
-              {o.tur === "klasor" ? (
-                <button type="button" className="dy-bel-ac" onClick={() => setYigin((y) => [...y, o.id])}>
-                  <span className="dy-bel-ikon dy-bel-klasor"><Ikon ad="folder" sm /></span>
-                  <span className="dy-bel-ad">{o.ad}</span>
-                  <span className="dy-bel-not">{tarihMetni(o.degisti)}</span>
-                </button>
-              ) : (
-                <div className="dy-bel-dosya">
-                  <a className="dy-bel-ac" href={dosyaAdresi(o.id)} target="_blank" rel="noopener">
-                    <span className="dy-bel-ikon"><Ikon ad="file" sm /></span>
-                    <span className="dy-bel-ad">{dosyaAdi(o.ad)}</span>
-                    <span className="dy-bel-not">{[tarihMetni(o.degisti), boyutMetni(o.boyut)].filter(Boolean).join(" · ")}</span>
-                  </a>
-                  {plug && dosya ? (
-                    <AcilirMenu etiket="Belge işlemleri" ad={`${o.ad} işlemleri`} ikon="more" sinif="btn ghost icon sm">
-                      {(kapat) => <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setEklenecek({ id: o.id, ad: o.ad }); }}>İçtihada ekle</MenuOgesi>}
-                    </AcilirMenu>
-                  ) : null}
-                </div>
-              )}
-            </li>
-          ))}
+          {sirali.map((o) =>
+            o.tur === "klasor" ? (
+              <KayitSatiri key={o.id} ton="deniz" ikon="folder" baslik={o.ad} alt={tarihMetni(o.degisti)} onClick={() => setYigin((y) => [...y, o.id])} />
+            ) : (
+              <KayitSatiri
+                key={o.id}
+                ton="tas"
+                ikon="file"
+                kutuTon="purple"
+                baslik={dosyaAdi(o.ad)}
+                alt={[tarihMetni(o.degisti), boyutMetni(o.boyut)].filter(Boolean).join(" · ")}
+                href={dosyaAdresi(o.id)}
+                yeniSekme
+                eylemler={plug && dosya ? (
+                  <AcilirMenu etiket="Belge işlemleri" ad={`${o.ad} işlemleri`} ikon="more" sinif="btn ghost icon sm">
+                    {(kapat) => <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setEklenecek({ id: o.id, ad: o.ad }); }}>İçtihada ekle</MenuOgesi>}
+                  </AcilirMenu>
+                ) : null}
+              />
+            ),
+          )}
         </ul>
       )}
     </div>

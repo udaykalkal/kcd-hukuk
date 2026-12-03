@@ -57,7 +57,10 @@ describe("MuvekkillerListesi", () => {
     expect(within(satir).getAllByText("Şirket").length).toBeGreaterThan(0);
     expect(within(satirDe("M-0002") as HTMLElement).getAllByText("Kişi").length).toBeGreaterThan(0);
     expect(satir.querySelector(".sayi-rozeti")?.textContent).toBe("2");
-    expect(within(satir).getAllByText("3 Ara").length).toBeGreaterThan(0);
+    // the next thing of the client's files: date and hour, and its kind under it; no address fragment under the name
+    expect(within(satir).getAllByText("3 Ara 10:30").length).toBeGreaterThan(0);
+    expect(within(satir).getAllByText("Duruşma").length).toBeGreaterThan(0);
+    expect(satir.querySelector(".iki-satir-alt")).toBeNull();
     expect(satir.textContent).not.toContain("M-0003");
     expect(satirDe("M-0001")).toBeTruthy();
   });

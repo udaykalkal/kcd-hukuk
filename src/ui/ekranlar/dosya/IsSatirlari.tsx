@@ -1,6 +1,7 @@
 import type { DosyaGorev, DosyaNot } from "../../../alan/kayit/sorgular";
 import { KisiAvatar } from "../../app/KisiAvatar";
-import { Kapsul, ListeSatiri } from "../../ds";
+import { Rozet } from "../../ds";
+import { KayitSatiri } from "./KayitSatiri";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { EskiHesapSatiri } from "../hukuk/EskiHesapSatiri";
 import { gorevAltSatiri, gunMetni, KAPALI_DURUM } from "./IsBlok";
@@ -20,7 +21,7 @@ export function GorevSatiri({ g, gun, simdi, dosya, dosyaBagi = false }: { g: Do
   const alt = gorevAltSatiri({ ...g, sorumlu: "" }, gun);
   const bitti = KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"));
   return (
-    <ListeSatiri
+    <KayitSatiri
       sinif={bitti ? "ke-satir ke-bitti-satir bitti" : "ke-satir"}
       ipucu={g.kayit}
       ton={g.tur === "Toplantı" ? "toplanti" : "gorev"}
@@ -44,7 +45,7 @@ export function GorevSatiri({ g, gun, simdi, dosya, dosyaBagi = false }: { g: Do
 export function NotSatiri({ n, dosya, simdi, bagli = "" }: { n: DosyaNot; dosya: string; simdi?: Date | undefined; bagli?: string }) {
   const alt = n.tarih.trim() ? gunMetni(n.tarih) : "";
   return (
-    <ListeSatiri
+    <KayitSatiri
       sinif="ke-satir"
       ipucu={n.kayit}
       ton="kum"
@@ -70,7 +71,7 @@ export function NotSatiri({ n, dosya, simdi, bagli = "" }: { n: DosyaNot; dosya:
 export function TakvimSatiri({ r, simdi }: { r: TakvimKaydi; simdi?: Date | undefined }) {
   const ton = r.tur === "sure" ? "sure" : "durusma";
   return (
-    <ListeSatiri
+    <KayitSatiri
       ton={ton}
       baslik={r.ne}
       alt={
@@ -80,7 +81,7 @@ export function TakvimSatiri({ r, simdi }: { r: TakvimKaydi; simdi?: Date | unde
           {r.alt.includes(r.dosya) ? null : <DosyaBaglantisi no={r.dosya} />}
         </span>
       }
-      sag={<Kapsul ton={ton}>{r.zaman}</Kapsul>}
+      sag={<Rozet ton={ton === "sure" ? "red" : "blue"}>{r.zaman}</Rozet>}
       eylemler={r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ne} dosya={r.dosya} simdi={simdi} /> : null}
     />
   );

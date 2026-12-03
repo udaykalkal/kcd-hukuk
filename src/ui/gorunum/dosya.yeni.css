@@ -39,3 +39,9 @@
 
 .muv-tablo .para-hucre { color: var(--accent); font-weight: var(--w-600); }
 .muv-tablo .tablo-altta .para-hucre { color: var(--accent); }
+
+/* the record rows of the file and client tabs: a tile in place of the rail, one text edge, the title never loses its second line */
+.ks .ls-ana { gap: var(--s-3); }
+.ks .ls-t, .ks .ls-a { white-space: normal; overflow-wrap: anywhere; }
+.ks .ls-t { font-size: var(--fs-14); }
+.ks .ls-sag { max-width: 50%; }

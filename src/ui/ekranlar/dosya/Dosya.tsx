@@ -8,7 +8,7 @@ import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Bolum, ListeSatiri, Pencere, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
+import { Bolum, Pencere, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
@@ -20,7 +20,8 @@ import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya
 import { YeniBelge } from "../belge/YeniBelge";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { bilgiBolumleri } from "./bilgiBolumleri";
-import { AsamaYeri, DosyaBasligi, DosyaYeniEylemleri, type DosyaBasligiGirdi } from "./DosyaBasligi";
+import { KayitSatiri } from "./KayitSatiri";
+import { AsamaYeri, DosyaBasligi, type DosyaBasligiGirdi } from "./DosyaBasligi";
 import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DosyaDuzenle } from "./DosyaDuzenle";
 import { DosyaDuzenleSayfasi } from "./DosyaDuzenleSayfasi";
@@ -356,7 +357,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 gorevler={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr")))}
                 bosMetin={sira.length === 0 ? "Yaklaşan duruşma ya da süre yok." : ""}
                 onTumGecmis={() => setSekme("gecmis")}
-                eylem={<DosyaYeniEylemleri g={baslikGirdisi} />}
                 asama={<AsamaYeri g={{ tur, satir, asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" }, kapali, yazabilir, onAsama: (adim: string) => setDurumFormu({ asama: adim }), onDegistir: () => setDurumFormu({}) }} />}
               />
             ) : null}
@@ -370,9 +370,11 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                   {(
                     <ul className="lk-l">
                       {yazilanlar.map((t) => (
-                        <ListeSatiri
+                        <KayitSatiri
                           key={t.id}
                           ton="deniz"
+                          ikon="dilekce"
+                          kutuTon="purple"
                           baslik={t.ad}
                           onClick={() => { setTaslakId(t.id); setPanel("belge"); yan.ac(); }}
                           eylemler={<a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(kayit)}&b=${encodeURIComponent(t.id)}`}>Tam sayfa</a>}

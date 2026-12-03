@@ -6,7 +6,7 @@ export function DegisimDD({ no, alan, sinif, children }: { no: string; alan: str
   const { degisim, kapat } = useDegisim(no);
   const d = degisim(alan);
   return (
-    <dd {...(sinif ? { className: sinif } : {})}>
+    <div className={`dy-bilgi-deger${sinif ? ` ${sinif}` : ""}`}>
       {children}
       {d ? (
         <span className="chip warn sm" role="note">
@@ -14,6 +14,6 @@ export function DegisimDD({ no, alan, sinif, children }: { no: string; alan: str
           <button type="button" className="btn ghost sm" onClick={() => kapat(d.anahtar)}>Tamam</button>
         </span>
       ) : null}
-    </dd>
+    </div>
   );
 }

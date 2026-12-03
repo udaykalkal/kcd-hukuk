@@ -186,6 +186,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
               </>
             )}
           </AcilirMenu>
+          {/* the file's one filled button (the smart action) and the add menu: on every tab, at the right of the header */}
+          <DosyaYeniEylemleri g={g} />
         </div>
       </div>
       </div>
@@ -214,7 +216,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
 
 /**
  * The file's one filled button (what the fixed rules chose: "Sonucu gir", "Belge hazırla"…) and the add menu (the kinds that can be
- * tied to this file). They sit in the header of the Özet card "Sıradaki duruşma, süre ve görevler", not in the page header.
+ * tied to this file). They sit at the right end of the page header, so every tab reaches them.
  */
 export function DosyaYeniEylemleri({ g }: { g: DosyaBasligiGirdi }) {
   const yeni = useYeni();

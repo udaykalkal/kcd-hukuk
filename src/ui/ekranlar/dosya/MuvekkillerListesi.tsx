@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { listeDurumu, muvekkilListesi, type OfisIzgara } from "../../../alan/dosya/sorgular";
+import { listeDurumu, muvekkilinDosyalari, muvekkilListesi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { BOS_SUZGEC, DIGER, satirlariHazirla, secenekSayimi, sirala, suz, type Sira } from "../../../alan/dosya/sorguListe";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilBakiyeHaritasi } from "../../../oturum/maliVeri";
@@ -7,6 +7,7 @@ import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { MuvekkilTablosu } from "./MuvekkilTablosu";
+import { enYakinSiradaki } from "./DosyaTablosu";
 import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
 import { useYeni } from "../../app/yeniBaglam";
 import { tuzelMi } from "../../../alan/dosya/sorguListe";
@@ -65,6 +66,8 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
     };
   }, [ham, f, zaman, ekip]);
   const yeni = useYeni();
+  // each client's next thing, from their files (kind under the date: Duruşma, Süre, Toplantı …)
+  const siradakiler = useMemo(() => new Map(ham.map((r) => [r.kayit ?? "", enYakinSiradaki(muvekkilinDosyalari(okuma, r.kayit ?? ""), zaman)] as const)), [ham, okuma, zaman]);
   const [tur, setTur] = useState<"tumu" | "sirket" | "kisi" | "vekalet">("tumu");
   const vekaletNolari = useVekaletUyarilari(bugunIso(simdi)).map((u) => u.muvekkil.trim().toUpperCase());
   const turde = (r: Record<string, string>): boolean => tur === "tumu" || (tur === "vekalet" ? vekaletNolari.includes((r.kayit ?? "").trim().toUpperCase()) : tur === "sirket" ? tuzelMi(r.tur) : !tuzelMi(r.tur));
@@ -130,7 +133,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
           </div>
         ) : (
           <>
-            <MuvekkilTablosu kayitlar={gorunen} zaman={zaman} sorumluAd={(k) => sorumluAdlari.get(k) ?? k} />
+            <MuvekkilTablosu kayitlar={gorunen} siradaki={(r) => siradakiler.get(r.kayit ?? "") ?? null} sorumluAd={(k) => sorumluAdlari.get(k) ?? k} />
             {kalan > 0 ? (
               <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
             ) : null}
