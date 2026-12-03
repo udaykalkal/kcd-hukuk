@@ -37,8 +37,14 @@ export function GorevKatmani({ ankraj, adi, children, odakSira, yazarak = false 
       // the part of the window the lawyer sees: the on-screen keyboard is not in it
       const gorunen = vv?.height ?? vh;
       if (window.innerWidth <= TELEFON && yazarak) {
-        const yeni: Yer = { left: Math.round(r.left), width: Math.round(r.width), maxH: Math.max(96, Math.round(Math.min(gorunen * 0.4, r.top - 4))), bottom: Math.round(vh - r.top + 4), sayfa: false };
-        setYer((o) => (o && o.left === yeni.left && o.width === yeni.width && o.maxH === yeni.maxH && o.bottom === yeni.bottom && !o.sayfa ? o : yeni));
+        // above the box while there is room (the box sits low, the keyboard under it); below it when the box is near the top of the page (2.22.2: the first screen starts at the top)
+        const ustBos = r.top - 4;
+        const altBos = gorunen - r.bottom - KENAR;
+        const yukari = ustBos >= 120 || ustBos >= altBos;
+        const yeni: Yer = yukari
+          ? { left: Math.round(r.left), width: Math.round(r.width), maxH: Math.max(96, Math.round(Math.min(gorunen * 0.4, ustBos))), bottom: Math.round(vh - r.top + 4), sayfa: false }
+          : { left: Math.round(r.left), width: Math.round(r.width), maxH: Math.max(96, Math.round(Math.min(gorunen * 0.4, altBos - 4))), top: Math.round(r.bottom + 4), sayfa: false };
+        setYer((o) => (o && o.left === yeni.left && o.width === yeni.width && o.maxH === yeni.maxH && o.top === yeni.top && o.bottom === yeni.bottom && !o.sayfa ? o : yeni));
         return;
       }
       if (window.innerWidth <= TELEFON) {
