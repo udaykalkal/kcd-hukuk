@@ -279,3 +279,9 @@ body:has(.toast-yeni) .toast:not(.toast-yeni) { bottom: 112px; }
 .card .grid :is(td, th):last-child, .card .grid th:last-child .th { padding-right: 0; }
 /* an unlabelled switch row: its words at the text edge, the switch at the right edge */
 .fk-tam .fk-c > .anahtar { justify-content: space-between; }
+/* the icon sheet of the gallery: every icon at 16 and at 20 px, side by side */
+.galeri-ikonlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--s-2); }
+.galeri-ikon { margin: 0; display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: var(--s-3); row-gap: var(--s-1); padding: var(--s-2); border-radius: var(--r-ctl); color: var(--ink); }
+.galeri-ikon .g16 .ic { width: 16px; height: 16px; vertical-align: 0; }
+.galeri-ikon .g20 .ic { width: 20px; height: 20px; vertical-align: 0; stroke-width: 1.5; }
+.galeri-ikon figcaption { grid-column: 1 / -1; font-size: var(--fs-11); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

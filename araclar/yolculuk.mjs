@@ -1377,7 +1377,7 @@ YOLCULUKLAR.push({
         await (en < 600 ? sayfa.locator(".fab") : sayfa.getByRole("button", { name: "Yeni", exact: true }).first()).click();
         const menu = sayfa.getByRole("menu", { name: "Yeni" });
         await menu.waitFor();
-        bekle((await menu.getByRole("menuitem").count()) === 12, `${adim}: Yeni menüsü 12 çeşit göstermeli`);
+        bekle((await menu.getByRole("menuitem").count()) === 13, `${adim}: Yeni menüsü 13 çeşit göstermeli`);
         await menu.getByRole("menuitem", { name: "Görev", exact: true }).click();
         await sayfa.getByRole("dialog", { name: "Yeni" }).waitFor();
         await bitir();

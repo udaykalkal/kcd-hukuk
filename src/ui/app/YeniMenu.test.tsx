@@ -36,7 +36,7 @@ describe("Yeni", () => {
     expect(kapandi).toBe(1);
   });
 
-  it("19-DS-07: with no kind given, all twelve kinds (19-SB-03: Anlaşma beside Tahsilat and Masraf) are visible at once under three small headings, none greyed out, and no tabs (replaces the three group tabs)", async () => {
+  it("19-DS-07: with no kind given, all thirteen kinds (19-SB-03: Anlaşma beside Tahsilat and Masraf) are visible at once under three small headings, none greyed out, and no tabs (replaces the three group tabs)", async () => {
     const t = await hazir();
     menu(t);
     const izgara = screen.getByRole("group", { name: "Ne eklenecek" });
@@ -46,9 +46,9 @@ describe("Yeni", () => {
     expect(gruplar.map((g) => g.kutular.map((k) => k.textContent))).toEqual([
       ["Duruşma", "Süre", "Görev", "Toplantı"],
       ["Tahsilat", "Masraf", "Anlaşma"],
-      ["Not", "Tebligat", "Belge", "Dosya", "Müvekkil"],
+      ["Not", "Tebligat", "Belge", "Dosya", "Müvekkil", "Vekâletname"],
     ]);
-    expect(within(izgara).getAllByRole("button")).toHaveLength(12);
+    expect(within(izgara).getAllByRole("button")).toHaveLength(13);
     expect(within(izgara).getAllByRole("button").some((k) => (k as HTMLButtonElement).disabled)).toBe(false);
     expect(screen.queryByRole("form")).toBeNull();
   });

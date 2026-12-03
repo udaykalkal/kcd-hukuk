@@ -259,7 +259,7 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
     const ad = (g: string) => within(screen.getByRole("region", { name: g })).getAllByRole("button").map((b) => b.textContent);
     expect(ad("Takvim")).toEqual(["Duruşma", "Süre", "Görev", "Toplantı"]);
     expect(ad("Para")).toEqual(["Tahsilat", "Masraf", "Anlaşma"]);
-    expect(ad("Kayıt")).toEqual(["Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
+    expect(ad("Kayıt")).toEqual(["Not", "Tebligat", "Belge", "Dosya", "Müvekkil", "Vekâletname"]);
   });
 
   it("19-DS-07: choosing a tile from another heading goes straight to that kind's form (replaces 'choosing another tab chooses the first kind')", async () => {

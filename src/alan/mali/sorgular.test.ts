@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ayinSonGunu } from "../../cekirdek/donem";
-import { ayaGore, dosyayaGore, esmmKesildiMi, muvekkileGore, maliOzet, kategoriyeGore, neviMetni, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
+import { ayHareketleri, ayaGore, dosyayaGore, esmmKesildiMi, muvekkileGore, maliOzet, kategoriyeGore, neviMetni, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
 import type { AnlasmaGirdi, MaliGirdi, MaliSecenek, MasrafGirdi, Para, TahsilatGirdi, TaksitGirdi } from "./tip";
 
 const th = (o: Partial<TahsilatGirdi>): TahsilatGirdi => ({ kayitNo: "T-0001", tarih: "2026-03-10", ay: "", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "", net: 100000, brut: null, kdv: null, stopaj: null, paraBirimi: "TRY", doviz: null, dovizBrut: null, esmm: "", durum: "Geçerli", sorumlu: "", aciklama: "", ...o });
@@ -504,5 +504,23 @@ describe("the expense list obeys the period and the filters (17-K-04)", () => {
     expect(satirlar(ofis(), { ...S, bas: "2026-01-01", bit: "2026-12-31" }, { hedef: "gider" }).map((x) => x.kayitNo)).not.toContain("X-4");
     expect(satirlar(ofis(), S, { hedef: "gider" }).map((x) => x.kayitNo)).toContain("X-4");
     expect(satirlar(ofis(), { ...S, buro: ["İstanbul"] }, { hedef: "gider" }).map((x) => x.kayitNo)).not.toContain("X-4");
+  });
+});
+
+describe("ayHareketleri (the chart's month filter)", () => {
+  it("is the month's tahsilat and masraf rows together, newest first, whatever period the page is on; the rows add up to the month's bars", () => {
+    const g = ofis();
+    for (const ay of ["2026-01", "2026-02", "2026-03"]) {
+      const r = ayHareketleri(g, { ...S, bas: "2026-03-01", bit: "2026-03-31" }, ay);
+      expect(r.every((x) => x.ay === ay && (x.tur === "Tahsilat" || x.tur === "Masraf"))).toBe(true);
+      const a = ayaGore(g, { ...S, bas: "2026-01-01", bit: "2026-12-31" }).aylar.find((x) => x.ay === ay);
+      expect(r.filter((x) => x.tur === "Masraf" && !x.sayilmaz).reduce((t, x) => t + x.tutar, 0)).toBe(a?.masraf ?? 0);
+      expect(r.filter((x) => x.tur === "Tahsilat" && !x.sayilmaz && x.kod === "TRY").reduce((t, x) => t + x.tutar, 0)).toBe(a?.tahsilat.TRY ?? 0);
+      expect([...r].map((x) => x.tarih || x.ay)).toEqual([...r].map((x) => x.tarih || x.ay).sort().reverse());
+    }
+    expect(ayHareketleri(g, S, "2026-02").some((x) => x.tur === "Tahsilat")).toBe(true);
+  });
+  it("a month with nothing is an empty list", () => {
+    expect(ayHareketleri(ofis(), S, "2031-05")).toEqual([]);
   });
 });

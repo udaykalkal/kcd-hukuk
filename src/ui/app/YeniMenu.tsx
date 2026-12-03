@@ -13,6 +13,7 @@ import { kagitDosyasi } from "../ekranlar/belge/kagitDosya";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../ekranlar/dosya/IsFormlari";
 import { SureFormu, TebligatFormu } from "../ekranlar/dosya/SureFormlari";
 import { YeniDosyaFormu, YeniMuvekkilFormu } from "../ekranlar/dosya/YeniFormlar";
+import { VekaletFormu } from "../ekranlar/dosya/VekaletKarti";
 import { AnlasmaFormuGovde, MasrafFormuGovde, TahsilatFormuGovde } from "../ekranlar/mali/MaliFormlari";
 import type { YeniBitti } from "../ekranlar/ortak/FormAlt";
 import { dosyaninMuvekkili, KayitSecici, type Secim } from "../ekranlar/ortak/KayitSecici";
@@ -46,13 +47,14 @@ export const KALEMLER: readonly { ad: string; grup: Grup; ikon: IkonAd; secici: 
   { ad: "Belge", ikon: KAYIT_IKONU.belge, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: false } },
   { ad: "Dosya", ikon: KAYIT_IKONU.klasor, grup: "Kayıt", secici: null },
   { ad: "Müvekkil", ikon: KAYIT_IKONU.muvekkil, grup: "Kayıt", secici: null },
+  { ad: "Vekâletname", ikon: "anlasma", grup: "Kayıt", secici: { dosya: false, muvekkil: true, zorunlu: true } },
 ];
 
 /** The tint of each kind's tile in the Yeni menu (the pictures `menuler.png`): calendar blue/orange/green/teal, money green/orange/purple, records pink/blue/purple/blue/teal. */
 export const KALEM_TONU: Record<string, TintAilesi> = {
   Duruşma: "blue", Süre: "orange", Görev: "green", Toplantı: "teal",
   Tahsilat: "green", Masraf: "orange", Anlaşma: "purple",
-  Not: "pink", Tebligat: "blue", Belge: "purple", Dosya: "blue", Müvekkil: "teal",
+  Not: "pink", Tebligat: "blue", Belge: "purple", Dosya: "blue", Müvekkil: "teal", Vekâletname: "purple",
 };
 
 export { GRUPLAR as YENI_GRUPLARI };
@@ -95,6 +97,7 @@ const yeniNo = (etkinlik: string | null): string => etkinlik?.split(" · ")[1]?.
 /** Where a made record can be seen: its own page, or the page of the dosya or müvekkil it was added to. */
 function sonucAdresi(kalem: string, no: string, dosyaNo: string, muvekkilNo: string): { adres: string; metin: string } | null {
   if (kalem === "Dosya" && no) return { adres: `#dosyalar?k=${encodeURIComponent(no)}`, metin: "Dosyayı aç" };
+  if (kalem === "Vekâletname" && muvekkilNo) return { adres: `#dosyalar?m=${encodeURIComponent(muvekkilNo)}&s=vekaletname`, metin: "Vekâletnameyi aç" };
   if (kalem === "Müvekkil" && no) return { adres: `#dosyalar?m=${encodeURIComponent(no)}`, metin: "Müvekkili aç" };
   if (dosyaNo) return { adres: `#dosyalar?k=${encodeURIComponent(dosyaNo)}`, metin: "Dosyayı aç" };
   if (muvekkilNo) return { adres: `#dosyalar?m=${encodeURIComponent(muvekkilNo)}`, metin: "Müvekkili aç" };
@@ -248,6 +251,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       {yazabilir && kalem === "Tahsilat" ? <TahsilatFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Masraf" ? <MasrafFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Anlaşma" ? <AnlasmaFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...ortak} /> : null}
+      {yazabilir && kalem === "Vekâletname" && muvekkilNo ? <VekaletFormu key={muvekkilNo} no={muvekkilNo} {...ortak} /> : null}
       {yazabilir && kalem === "Tebligat" ? <TebligatFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
       {yazabilir && kalem === "Belge" ? (
         <YeniBelgeFormu {...(baglam?.sablon ? { sablon: baglam.sablon } : {})} {...(baglam?.belgeTuru ? { tur: baglam.belgeTuru } : {})} dosya={dosyaSatiri ? kagitDosyasi(dosyaSatiri.tur, dosyaSatiri.satir) : null} zaman={bugun(gun)} kim={o.profil?.kisa ?? "oturum"} onAc={belgeAc} onBitti={() => onKapat()} onKapat={onKapat} />

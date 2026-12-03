@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { IKON_ADLARI, Ikon } from "../app/Ikon";
 import { AramaliSecim, Anahtar, AsamaHaplari, BasHarfler, Dugme, FormAlani, FormIzgara, IkiSatir, KisiAdi, Kutucuk, MenuAyirici, MenuBasligi, MenuSatiri, ParaAlani, Para, Pencere, PencereAlt, Rozet, SayfaBasligi, SayiRozeti, Sekmeler, TarihAlani, TarihHucresi, Tablo, TINT_AILELERI, ToastSaglayici, tintOf, useToast, type DugmeTuru } from "./index";
 
 /**
@@ -72,6 +73,14 @@ function Icerik() {
           ]} />
       </section>
 
+      <section className="galeri-kart card" aria-label="Simgeler" data-galeri="ikonlar">
+        <h3>Simgeler</h3>
+        <div className="galeri-ikonlar">
+          {IKON_ADLARI.map((ad) => (
+            <figure key={ad} className="galeri-ikon"><span className="g16"><Ikon ad={ad} /></span><span className="g20"><Ikon ad={ad} /></span><figcaption>{ad}</figcaption></figure>
+          ))}
+        </div>
+      </section>
       <section className="galeri-kart card" aria-label="Menü ve bildirim" data-galeri="menu">
         <h2 className="galeri-t">Menü ve bildirim</h2>
         <div className="galeri-menu pop open" role="menu">

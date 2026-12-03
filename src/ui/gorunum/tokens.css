@@ -84,7 +84,7 @@
   /* color. Apple system colours only: backgrounds and grays from the system palette; text in Apple's accessible variants
      (4.5:1, checked by paletler.test.ts); fills, dots and edges in the standard colours. light-dark() follows the
      colour-scheme below: light, dark, or the device's. */
-  --canvas: light-dark(#F5F5F7, #000000);
+  --canvas: light-dark(#F2F2F7, #000000);   /* Apple's grouped background */
   --surface: light-dark(#FFFFFF, #1C1C1E);
   --raised: color-mix(in srgb, var(--fill) 55%, transparent);   /* a fill nested inside a card (a header row, a field ground, a track): Apple's tertiary system fill */
   /* the rail (20-DS-03, decision D-2): neutral in the default palette. A calm grey column with dark glyphs in light, black with
@@ -111,7 +111,7 @@
   --ink-2: light-dark(#3C3C43, #EBEBF5);
   --ink-3: light-dark(#636366, #AEAEB2);
   --line: light-dark(rgba(60, 60, 67, .12), rgba(84, 84, 88, .58));   /* the hairline of a card, a row and a window */
-  --line-strong: light-dark(rgba(60, 60, 67, .2), rgba(84, 84, 88, .8));   /* a control's own edge, a divider that must be seen */
+  --line-strong: light-dark(rgba(60, 60, 67, .29), rgba(84, 84, 88, .8));   /* a control's own edge, a divider that must be seen */
   --accent-wash: color-mix(in srgb, var(--accent-fill) 12%, var(--surface));
   --accent-line: color-mix(in srgb, var(--accent-fill) 45%, var(--surface));
   --select: color-mix(in srgb, var(--accent-fill) 14%, var(--surface));
@@ -163,14 +163,14 @@
   /* The shared tint families (release 2.21): a tinted tile, an initials mark, a soft pill. Each family is a background (the tint),
      an ink (text on it, 4.5:1, checked by paletKontrast.test.ts) and a dot. Orange and red are for states only (a result
      waiting, an overdue date); a person or a client takes blue, green, purple, teal or pink (`tintOf` in ds/tint.ts), grey is the quiet one. */
-  --t-blue-bg: light-dark(#E5F0FF, rgba(10, 132, 255, .22));    --t-blue-ink: light-dark(#0050B8, #8CC4FF);    --t-blue-dot: light-dark(#0A84FF, #0A84FF);
+  --t-blue-bg: light-dark(#E5F0FF, rgba(10, 132, 255, .22));    --t-blue-ink: light-dark(#0050B8, #8CC4FF);    --t-blue-dot: light-dark(#007AFF, #0A84FF);
   --t-green-bg: light-dark(#E6F6EA, rgba(48, 209, 88, .20));    --t-green-ink: light-dark(#1E7B36, #7BE69F);   --t-green-dot: light-dark(#34C759, #30D158);
   --t-orange-bg: light-dark(#FFF1DE, rgba(255, 159, 10, .20));  --t-orange-ink: light-dark(#A85400, #FFC066);  --t-orange-dot: light-dark(#FF9500, #FF9F0A);
-  --t-purple-bg: light-dark(#EFEAFE, rgba(155, 128, 255, .22)); --t-purple-ink: light-dark(#5A3FC4, #B8A4FF);  --t-purple-dot: light-dark(#8B6CF0, #9B80FF);
+  --t-purple-bg: light-dark(#F4E9FB, rgba(191, 90, 242, .22));  --t-purple-ink: light-dark(#8944AB, #DA8FFF);  --t-purple-dot: light-dark(#AF52DE, #BF5AF2);
   --t-teal-bg: light-dark(#E1F5F7, rgba(64, 200, 224, .20));    --t-teal-ink: light-dark(#00707F, #6BD8EC);    --t-teal-dot: light-dark(#30B0C7, #40C8E0);
-  --t-pink-bg: light-dark(#FDE7EF, rgba(255, 55, 95, .20));     --t-pink-ink: light-dark(#B0325F, #FF8FAE);    --t-pink-dot: light-dark(#F0568A, #FF375F);
+  --t-pink-bg: light-dark(#FDE7EF, rgba(255, 55, 95, .20));     --t-pink-ink: light-dark(#B0325F, #FF8FAE);    --t-pink-dot: light-dark(#FF2D55, #FF375F);
   --t-red-bg: light-dark(#FDECEC, rgba(255, 69, 58, .20));      --t-red-ink: light-dark(#C4161C, #FF8A82);     --t-red-dot: light-dark(#FF3B30, #FF453A);
-  --t-grey-bg: light-dark(#EEEEF0, rgba(118, 118, 128, .28));   --t-grey-ink: light-dark(#48484D, #D1D1D6);    --t-grey-dot: light-dark(#8E8E93, #98989F);
+  --t-grey-bg: light-dark(#EEEEF0, rgba(118, 118, 128, .28));   --t-grey-ink: light-dark(#48484D, #D1D1D6);    --t-grey-dot: light-dark(#8E8E93, #8E8E93);
 
   /* kinds (calendar edges, dots): one colour map for the app and Google Calendar */
   --k-durusma: var(--ton-deniz);     --k-durusma-w: var(--ton-deniz-wash);

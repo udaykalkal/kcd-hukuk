@@ -454,3 +454,9 @@ export function satirlar(g: MaliGirdi, s: MaliSecenek, secim: Secim): MaliSatir[
   });
   return sonuc.sort((a, b) => (b.tarih || b.ay).localeCompare(a.tarih || a.ay) || a.kayitNo.localeCompare(b.kayitNo));
 }
+
+/** The rows behind one bar pair of the Özet chart: the month's tahsilat and masraf together, newest first. The page's period does not narrow them (the chart shows the whole year), its filters do. */
+export function ayHareketleri(g: MaliGirdi, s: MaliSecenek, ay: string): MaliSatir[] {
+  const donem = { ...s, bas: `${ay}-01`, bit: `${ay}-31` };
+  return [...satirlar(g, donem, { hedef: "tahsilat", ay }), ...satirlar(g, donem, { hedef: "gider", ay })].sort((a, b) => (b.tarih || b.ay).localeCompare(a.tarih || a.ay) || a.kayitNo.localeCompare(b.kayitNo));
+}

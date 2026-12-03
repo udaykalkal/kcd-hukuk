@@ -264,7 +264,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     const adlar = (oranOzeti?.tablolar ?? []).filter((t) => t.bekleyen > 0).map((t) => tabloAdi(t.ad));
     if (adlar.length > 0) ogeler.push({ id: "oran-uye", ikon: "hesap", ton: "blue", baslik: "Resmî oranlar onay bekliyor", alt: `${adlar.join(", ")}: hesaplar onaylanan son değeri kullanır`, href: "#hukuk?s=resmi" });
   }
-  for (const u of vekaletler) ogeler.push({ id: `vekalet-${u.muvekkil}`, ikon: "file", ton: "orange", baslik: `Vekaletname · ${u.ad}`, alt: `${u.kalan < 0 ? "süresi doldu" : `${u.kalan} gün kaldı`} · ${gunMetni(u.sonGun)}`, ...(u.kalan < 0 ? { durum: { metin: "Süresi doldu", ton: "red" as const } } : {}), href: `#dosyalar?m=${encodeURIComponent(u.muvekkil)}&s=bilgiler` });
+  for (const u of vekaletler) ogeler.push({ id: `vekalet-${u.muvekkil}`, ikon: "file", ton: "orange", baslik: `Vekaletname · ${u.ad}`, alt: `${u.kalan < 0 ? "süresi doldu" : `${u.kalan} gün kaldı`} · ${gunMetni(u.sonGun)}`, ...(u.kalan < 0 ? { durum: { metin: "Süresi doldu", ton: "red" as const } } : {}), href: `#dosyalar?m=${encodeURIComponent(u.muvekkil)}&s=vekaletname` });
   if (yonetici && h.veriBulgu > 0) ogeler.push({ id: "veri", ikon: "bilgi", ton: "grey", baslik: `${h.veriBulgu} veri bulgusu`, alt: "Ayarlar › Veri ve bakım", href: "#ayarlar?g=veri" });
   if (anahtarMetni !== "") ogeler.push({ id: "anahtar", ikon: "uyari", ton: "orange", baslik: anahtarMetni, alt: "Ayarlar › Asistan", href: grupAdresi("asistan") });
   // the heading's number is the very sum the side menu shows (one function, `dikkatToplami`), not the count of the lines drawn

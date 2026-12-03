@@ -1,7 +1,10 @@
 /* KCD Hukuk prototip — components. One of each: button, chip, field, row, card, grid, sheet, popover, menu, toast. */
 
 /* ---------- icon ---------- */
-.ic { display: inline-block; vertical-align: -3px; width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ic { display: inline-block; vertical-align: -3px; width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* SF-style weight: the drawing is on a 24 grid and its stroke is measured on the screen, 1.6 px at 16 px, 1.5 px from 18 px up */
+.ic * { vector-effect: non-scaling-stroke; }
+.nav a .ic, .rail-search .ic, .ara-giris .ic, .kutucuk-lg .ic, .kutucuk .ic, .gd-ikon .ic, .tabbar .ic, .as-isaret .ic { stroke-width: 1.5; }
 .ic--sm { width: 14px; height: 14px; }
 
 /* ---------- button ---------- */

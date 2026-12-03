@@ -133,7 +133,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
           </div>
         ) : (
           <>
-            <MuvekkilTablosu kayitlar={gorunen} siradaki={(r) => siradakiler.get(r.kayit ?? "") ?? null} sorumluAd={(k) => sorumluAdlari.get(k) ?? k} />
+            <MuvekkilTablosu {...(tur === "vekalet" ? { sekme: "vekaletname" } : {})} kayitlar={gorunen} siradaki={(r) => siradakiler.get(r.kayit ?? "") ?? null} sorumluAd={(k) => sorumluAdlari.get(k) ?? k} />
             {kalan > 0 ? (
               <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
             ) : null}
