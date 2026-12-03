@@ -13,6 +13,8 @@ import { modelProfili } from "./modelProfili.mjs";
 import { denemeler, rolleriCoz } from "./roller.mjs";
 import { rolCalistir } from "./rolCalistir.mjs";
 import { saglikKur } from "./anahtarSaglik.mjs";
+import { WEB_YOK, aramaSaglayicisi, webIzni } from "./webAra.mjs";
+import { googleAra, openaiAra } from "./webAraCagri.mjs";
 
 const KOK = "/aktarici";
 
@@ -25,7 +27,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
   /** A record saved before providers existed has no provider: it is told from the key itself. */
   const tam = (kayit) => (kayit.saglayici ? kayit : { ...kayit, saglayici: saglayiciTani(kayit.anahtar) ?? "anthropic" });
   /** The person's own choice of model and effort comes with each question; the record's model is only the fallback. */
-  const sorKayitla = (ham, istem, istenenModel, efor, akis = null, kisa = false) => {
+  const sorKayitla0 = (ham, istem, istenenModel, efor, akis = null, kisa = false, arama = null) => {
     const kayit = tam(ham);
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
     // a name of the shape of Anthropic's own (the provider lists its models, 19-S-03); anything else is no Claude model
@@ -40,13 +42,25 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         return model({ getir: digerGetir, profil, taban: tabani(kayit), eforYok: true, tekDeneme: kisa, anahtar: kayit.anahtar, model: secilen, istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
       })();
     }
-    if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+    if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), ...(arama === "anthropic" ? { web: true } : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
     if (!secilen) return Promise.reject({ kod: "model_sec" });
     return (async () => {
       // audit R-12: an address an owner typed is checked again before EVERY call (a name can be moved into the private network later)
       if (kayit.saglayici === "diger" && !(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
+      // web search (2.22.1): the provider's own search tool on this same key; only the providers `aramaSaglayicisi` knows
+      if (arama === "openai") return openaiAra({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir: getirOf(kayit.saglayici), yaz: akis?.yaz, sinyal: akis?.sinyal });
+      if (arama === "google") return googleAra({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, getir: getirOf(kayit.saglayici), yaz: akis?.yaz, sinyal: akis?.sinyal });
       return akis ? uyumluAkis({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir: getirOf(kayit.saglayici), ...akis }) : uyumluCagir({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir: getirOf(kayit.saglayici) });
     })();
+  };
+  /**
+   * One question; with `web` (a plain question of a free conversation, decided by `webIzni`) the provider's own search tool goes with it where the
+   * key's provider has one. A provider with none gets no tool at all and its answer carries `web.yok`, so the page can say so plainly.
+   */
+  const sorKayitla = (ham, istem, istenenModel, efor, akis = null, kisa = false, web = false) => {
+    const arama = web ? aramaSaglayicisi(tam(ham)) : null;
+    const y = sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, arama);
+    return web && !arama ? y.then((r) => ({ ...r, web: WEB_YOK })) : y;
   };
   /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
   const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getirOf(t.saglayici)));
@@ -314,9 +328,11 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           throw e;
         }
       };
+      // web search only for a plain question the page marked as free; the whole prompt has passed the number check above (R-22)
+      const web = webIzni(g);
       const calistir = async (akisEk) => {
-        if (!rol) return { y: await kullan(kayit, g.istem, g.model, g.efor, akisEk), ek: {} };
-        const r = await rolCalistir({ denemeler: sira, akis: akisEk !== null, yaz: akisEk?.yaz, dusun: akisEk?.dusun, sinyal: akisEk?.sinyal, cagir: (d, e) => kullan(d.kayit, g.istem, d.aday.model, g.efor, akisEk ? { yaz: e.yaz, dusun: e.dusun, sinyal: e.sinyal } : null) });
+        if (!rol) return { y: await kullan(kayit, g.istem, g.model, g.efor, akisEk, false, web), ek: {} };
+        const r = await rolCalistir({ denemeler: sira, akis: akisEk !== null, yaz: akisEk?.yaz, dusun: akisEk?.dusun, sinyal: akisEk?.sinyal, cagir: (d, e) => kullan(d.kayit, g.istem, d.aday.model, g.efor, akisEk ? { yaz: e.yaz, dusun: e.dusun, sinyal: e.sinyal } : null, false, web) });
         return { y: r.sonuc, ek: { rolAdi: rol.ad, yedek: r.yedek } };
       };
       const say = (y) => {
@@ -339,7 +355,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           const dusun = () => { if (Date.now() - sonDusun > 2000) { sonDusun = Date.now(); satir({ d: 1 }); } };
           const { y, ek } = await calistir({ yaz: (p) => { yazildi = true; satir({ p }); }, dusun, sinyal: kes.signal });
           say(y);
-          satir({ bitti: true, model: y.model, ...ek });
+          satir({ bitti: true, model: y.model, ...ek, ...(y.web ? { web: y.web } : {}) });
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
           if (!yazildi && SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();
@@ -354,7 +370,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       try {
         const { y, ek } = await calistir(null);
         say(y);
-        return yanit(res, 200, { text: y.text, model: y.model, ...ek });
+        return yanit(res, 200, { text: y.text, model: y.model, ...ek, ...(y.web ? { web: y.web } : {}) });
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
         if (SAGLAYICI_YANITSIZ.has(kod)) izin.geriVer();

@@ -37,6 +37,8 @@ COPY hizmet/aktarici/numaraDenetimi.mjs ./numaraDenetimi.mjs
 COPY hizmet/aktarici/sure.mjs ./sure.mjs
 COPY hizmet/aktarici/sabitGetir.mjs ./sabitGetir.mjs
 COPY hizmet/aktarici/modelAdaptor.mjs ./modelAdaptor.mjs
+COPY hizmet/aktarici/webAra.mjs ./webAra.mjs
+COPY hizmet/aktarici/webAraCagri.mjs ./webAraCagri.mjs
 COPY hizmet/aktarici/kasa.mjs ./kasa.mjs
 COPY hizmet/aktarici/oturum.mjs ./oturum.mjs
 COPY hizmet/aktarici/sayfalar.mjs ./sayfalar.mjs

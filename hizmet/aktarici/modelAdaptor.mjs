@@ -1,5 +1,9 @@
 // KCD aktarıcı: the model adapters. Which provider a key belongs to, one question or a streamed answer to Anthropic (its SDK) or to
 // any service of the common chat-completions shape, and the list of a key's models. Moved out of aktarici.mjs unchanged (17-S-01).
+import { ANTHROPIC_ARAMA_ARACI, WEB_AZAMI, anthropicKaynaklari } from "./webAra.mjs";
+
+/** How many times a paused search turn (`pause_turn`) is handed back to the provider. */
+const WEB_DEVAM = 3;
 
 /** The Claude models a key of Anthropic may use. The first is the default. */
 export const MODELLER = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"];
@@ -46,7 +50,7 @@ export function guvenliAyrinti(metin, anahtar = "") {
 }
 
 /** The provider's own error answer (`{ error: { code, message } }`, the shape Z.AI documents and OpenAI's own): the message, and whether it says "no balance". */
-async function hataAyrintisi(y, anahtar) {
+export async function hataAyrintisi(y, anahtar) {
   const g = await y.clone().json().catch(() => null);
   const e = g?.error;
   const kodu = String(e?.code ?? "");
@@ -87,7 +91,7 @@ function bitisHatasi(neden, ret) {
   return null;
 }
 
-async function baglamSiniriniKontrolEt(yanit) {
+export async function baglamSiniriniKontrolEt(yanit) {
   if (yanit.status !== 400 && yanit.status !== 413 && yanit.status !== 422) return;
   const sorun = await yanit.clone().json().catch(() => null);
   if (yanit.status === 413 || ["context_length_exceeded","prompt_too_long","input_too_long","request_too_large"].includes(sorun?.error?.code)) throw {kod:"istem_buyuk"};
@@ -330,25 +334,38 @@ export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "bakiye_yok",
 /** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
 export const VARSAYILAN_EFOR = "high";
 
-export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal, taban, eforYok = false, tekDeneme = false, getir = fetch, sdk = null }) {
+export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal, taban, eforYok = false, tekDeneme = false, web = false, getir = fetch, sdk = null }) {
   const Anthropic = sdk ?? (await import("@anthropic-ai/sdk")).default; // `sdk` is for tests only
   // another address of the Anthropic style (`taban` = the root where /v1/messages hangs): no redirect is followed, so the key cannot be sent elsewhere
   const istemci = new Anthropic({ apiKey: anahtar, ...(taban ? { baseURL: taban, fetch: (u, i) => getir(u, { ...i, redirect: "error" }) } : {}), ...(tekDeneme ? { maxRetries: 0 } : {}) });
+  // web search (2.22.1): Anthropic's own server tool, at most WEB_AZAMI searches; only for the key of Anthropic itself, never for another address
+  const arac = web && !taban ? [{ type: ANTHROPIC_ARAMA_ARACI, name: "web_search", max_uses: WEB_AZAMI }] : null;
+  let mesajlar = [{ role: "user", content: istem }];
   let ileti;
+  const icerik = [];
+  let girdi = 0, cikti = 0;
   try {
-    const akis = istemci.beta.messages.stream(
-      {
-        model,
-        max_tokens: profil.ciktiToken ?? 32000,
-        ...(eforYok ? {} : { output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR } }),
-
-        messages: [{ role: "user", content: istem }],
-      },
-      sinyal ? { signal: sinyal } : undefined,
-    );
-    if (yaz) akis.on("text", (parca) => yaz(parca));
-    if (dusun) akis.on("thinking", () => dusun());
-    ileti = await akis.finalMessage();
+    // a long search may be paused by the provider (`pause_turn`): the turn is handed back to it as it is, a few times at most
+    for (let tur = 0; tur <= (arac ? WEB_DEVAM : 0); tur++) {
+      const akis = istemci.beta.messages.stream(
+        {
+          model,
+          max_tokens: profil.ciktiToken ?? 32000,
+          ...(eforYok ? {} : { output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR } }),
+          ...(arac ? { tools: arac } : {}),
+          messages: mesajlar,
+        },
+        sinyal ? { signal: sinyal } : undefined,
+      );
+      if (yaz) akis.on("text", (parca) => yaz(parca));
+      if (dusun) akis.on("thinking", () => dusun());
+      ileti = await akis.finalMessage();
+      icerik.push(...(ileti.content ?? []));
+      girdi += ileti.usage?.input_tokens ?? 0;
+      cikti += ileti.usage?.output_tokens ?? 0;
+      if (!arac || ileti.stop_reason !== "pause_turn") break;
+      mesajlar = [...mesajlar, { role: "assistant", content: ileti.content }];
+    }
   } catch (e) {
     if (sinyal?.aborted) throw { kod: "durduruldu" };
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw { kod: "anahtar_red" };
@@ -358,7 +375,7 @@ export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VA
   }
   const bitis = bitisHatasi(ileti.stop_reason) ?? (!ileti.stop_reason ? "model_yarim" : null);
   if (bitis) throw { kod: bitis };
-  const text = ileti.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  const text = icerik.filter((b) => b.type === "text").map((b) => b.text).join("");
   if (!text.trim()) throw { kod: "bos_yanit" };
-  return { text, model: ileti.model, kullanim: { girdi: ileti.usage?.input_tokens ?? 0, cikti: ileti.usage?.output_tokens ?? 0 } };
+  return { text, model: ileti.model, kullanim: { girdi, cikti }, ...(arac ? { web: anthropicKaynaklari(icerik) } : {}) };
 }
