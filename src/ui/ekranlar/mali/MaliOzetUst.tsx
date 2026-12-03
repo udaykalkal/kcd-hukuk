@@ -76,7 +76,7 @@ export interface OzetUyarilari {
   ac: (baslik: string, secim: Secim) => () => void;
 }
 
-export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, uyarilar, secili, onAy, onBagla, onNet }: { secili: string | null; girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; anlasmalar: readonly AnlasmaOzeti[]; uyarilar: OzetUyarilari; onAy: (ay: string | null) => void; onBagla: (tur: "tahsilat" | "masraf") => void; onNet: () => void }) {
+export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu = true, uyarilar, secili, onAy, onBagla, onNet }: { secili: string | null; girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; anlasmalar: readonly AnlasmaOzeti[]; anlasmaOkundu?: boolean; uyarilar: OzetUyarilari; onAy: (ay: string | null) => void; onBagla: (tur: "tahsilat" | "masraf") => void; onNet: () => void }) {
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
   const kart = useMemo(() => gelirKartlari(girdi, secenek), [girdi, secenek]);
   const aylar = useMemo(() => {
@@ -129,7 +129,7 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, uyarilar, secil
   ) : null;
   // the card of unlinked records stays in ONE place of the tree (so folding keeps the keyboard focus); the grid moves it
   return (
-    <div className={`mali-b${borclular.length > 0 ? "" : " sagsiz"}${kapali ? " bagsiz-kapali" : ""}`}>
+    <div className={`mali-b${borclular.length > 0 || !anlasmaOkundu ? "" : " sagsiz"}${kapali ? " bagsiz-kapali" : ""}`}>
       <section className="card mali-b-sol" aria-label="Tahsil edilen">
         <div className="mali-b-ust"><Kutucuk ikon="coins" ton="green" /><span className="mali-b-ad">{yilAdi.charAt(0).toLocaleUpperCase("tr")}{yilAdi.slice(1)} tahsil edilen</span></div>
         <button type="button" className="mali-b-rakam-d" title="Kayıtları aç" aria-label={`Net · ${ozet.tahsilat.adet} kayıt ${buyuk}`} onClick={onNet}><span className="mali-b-rakam num">{buyuk}</span></button>
@@ -144,7 +144,12 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, uyarilar, secil
         {secilen ? <p className="mali-b-ay-not num">{ayMetni(secilen, mod, yil)}</p> : null}
         <YilGrafik aylar={aylar} secili={secili} onSec={onAy} mod={mod} onMod={setMod} yil={yil} />
       </section>
-        {borclular.length > 0 ? (
+        {!anlasmaOkundu ? (
+          <section className="card mali-b-kart" aria-label="Kalan alacak">
+            <div className="mali-b-bas"><h3>Kalan alacak</h3></div>
+            <p className="small muted" role="status">Anlaşma ya da taksit tablosu okunamadı; kalan alacak gösterilemiyor.</p>
+          </section>
+        ) : borclular.length > 0 ? (
           <section className="card mali-b-kart" aria-label="Kalan alacak">
             <div className="mali-b-bas"><h3>Kalan alacak</h3><span className="mali-b-toplam num">{kurusMetni(toplamKalan)}</span></div>
             <ul className="mali-b-liste">

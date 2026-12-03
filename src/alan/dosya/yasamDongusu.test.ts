@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ASAMA_ADIMLARI, gercekAsama } from "./sorguAsama";
 import { dosyaGrubu } from "../../sema/durumlar";
 import { dosyaAsamaSec, dosyaKapat, dosyaYenidenAc } from "./durum";
-import { SABIT, SEKME, baglam, hucreler, type SahteSecenek } from "./sahteDepo";
+import { SABIT, SEKME, baglam, hucreler, tabloYap, type SahteSecenek } from "./sahteDepo";
+import { SURE_ALAN } from "../../sema/kayitlar";
+import { hataMetni } from "../../cekirdek/hata";
 import { durusmaSonucGir } from "../durusma/komut";
 import type { KomutSonuc } from "../ortak";
 
@@ -88,4 +90,16 @@ describe("dosya yaşam döngüsü (2.22 büro)", () => {
     expect(hucreler(r.plan, SEKME.sorusturma, "D-0130").durum).toBeUndefined();
   });
 
+
+  it("R-11: a file with only an open deadline (no hearing, no task) closes with 'Açık süre ve görevler listede kalır.'; a finished or cancelled deadline does not", () => {
+    const ctx = (durum: string) => {
+      const b = baglam(genis());
+      (b.depo.kayitTablolari as Record<string, unknown>).sure = tabloYap("fUyg", 20, SURE_ALAN, [{ kayit: "S-1", dosyaNo: "D-0119", durum, son: "2026-12-10" }]);
+      return b;
+    };
+    const acik = plan(dosyaKapat(ctx("Onaylandı"), { komutId: "k", dosya: "D-0119", neden: "Feragat" }));
+    expect(acik.uyarilar.map((u) => u.kod)).toEqual(["acik_is_kaldi"]);
+    expect(hataMetni("acik_is_kaldi")).toBe("Açık süre ve görevler listede kalır.");
+    for (const d of ["Yapıldı", "İptal"]) expect(plan(dosyaKapat(ctx(d), { komutId: "k", dosya: "D-0119", neden: "Feragat" })).uyarilar).toEqual([]);
+  });
 });
