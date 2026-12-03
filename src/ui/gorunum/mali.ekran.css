@@ -58,7 +58,14 @@
 
 /* ---------- 2.21-B: Mali (mali-B.png) ---------- */
 .mali-b { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--s-4); align-items: stretch; min-width: 0; }
-.mali-b-sag { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.mali-b > .mali-b-sol { grid-column: 1; grid-row: 1 / span 2; }
+.mali-b > .mali-b-kart { grid-column: 2; grid-row: 1; min-width: 0; }
+.mali-b > .mali-b-kart[aria-label="Dosyaya bağlanmamış kayıtlar"] { grid-row: 2; }
+.mali-b.sagsiz > .mali-b-kart { grid-row: 1; align-self: start; }
+.mali-b.bagsiz-kapali > .mali-b-kart[aria-label="Dosyaya bağlanmamış kayıtlar"] { grid-column: 1 / -1; grid-row: 3; }
+.mali-b.bagsiz-kapali.sagsiz > .mali-b-sol { grid-row: 1; }
+.mali-b.bagsiz-kapali.sagsiz > .mali-b-kart { grid-row: 2; }
+.mali-b .mali-b-kapali { padding: var(--s-3) var(--s-5); }
 .mali-b .card { padding: var(--s-5); margin: 0; }
 .mali-b-sol { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .mali-b-ust { display: flex; align-items: center; gap: var(--s-3); }
@@ -116,7 +123,7 @@
 .mali-b-cubuk i.gecikti { background: var(--bad-fill); }
 .mali-b-tutar { display: grid; justify-items: end; gap: var(--s-1); font-size: var(--fs-14); font-weight: var(--w-600); text-align: right; }
 .mali-b-es { grid-template-columns: auto minmax(0, 1fr) auto; }
-@media (max-width: 899px) { .mali-b { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 899px) { .mali-b { grid-template-columns: minmax(0, 1fr); } .mali-b > .mali-b-sol, .mali-b > .mali-b-kart, .mali-b.bagsiz-kapali > .mali-b-kart[aria-label="Dosyaya bağlanmamış kayıtlar"], .mali-b.sagsiz > .mali-b-kart { grid-column: 1; grid-row: auto; } }
 @media (max-width: 599px) { .mali-b .card { padding: var(--s-4); } .mali-ay-yan, .mali-ay-eksen, .mali-ay-izgara { height: 160px; } .mali-b-rakam { font-size: var(--fs-figure); } }
 .mali-hr-muv { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
 .mali-hr-ad { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; }
@@ -141,7 +148,6 @@
 .an-odeme .mali-b-cubuk { margin-top: 0; }
 .an-taksit-ad { padding-left: var(--s-6, 28px); }
 
-.mali-b.tek { grid-template-columns: minmax(0, 1fr); }
 .mali-b-ayri { display: flex; flex-direction: column; gap: var(--s-4); }
 .mali-b-kunye { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; cursor: pointer; border-radius: var(--r-ctl); }
 .mali-b-kunye:focus-visible { box-shadow: var(--focus); }
@@ -154,5 +160,4 @@
 .mali-ay-chip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-3); border-radius: var(--r-pill); background: var(--fill); color: var(--ink-2); font-size: var(--fs-13); cursor: pointer; }
 .mali-ay-chip:focus-visible { box-shadow: var(--focus); }
 .mali-ay-liste { padding: var(--s-5); margin: var(--s-4) 0 0; }
-.mali-ozet > .mali-b-kapali { padding: var(--s-3) var(--s-5); margin: var(--s-4) 0 0; }
-@media (max-width: 599px) { .mali-ay-liste { padding: var(--s-4); } .mali-ozet > .mali-b-kapali { padding: var(--s-3) var(--s-4); } }
+@media (max-width: 599px) { .mali-ay-liste { padding: var(--s-4); } .mali-b .mali-b-kapali { padding: var(--s-3) var(--s-4); } }

@@ -63,3 +63,6 @@
   .ayar-tablo.muv-tablo :is(th, td), .ayar-tablo.muv-tablo :is(th, td):first-child, .ayar-tablo.muv-tablo :is(th, td):last-child { padding: 0; border: 0; }
   .ayar-tablo.muv-tablo tbody tr:first-child { border-top: 0; }
 }
+/* the special powers of a power of attorney: a quiet wrapped row of choices, not a boxed fieldset */
+.dy-yetkiler { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+.dy-yetkiler label { display: inline-flex; align-items: center; gap: var(--s-2); }

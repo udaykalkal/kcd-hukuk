@@ -127,10 +127,9 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, uyarilar, secil
       ) : null}
     </section>
   ) : null;
-  const sagda = borclular.length > 0 || (!kapali && bagsizKart !== null);
+  // the card of unlinked records stays in ONE place of the tree (so folding keeps the keyboard focus); the grid moves it
   return (
-    <>
-    <div className={`mali-b${sagda ? "" : " tek"}`}>
+    <div className={`mali-b${borclular.length > 0 ? "" : " sagsiz"}${kapali ? " bagsiz-kapali" : ""}`}>
       <section className="card mali-b-sol" aria-label="Tahsil edilen">
         <div className="mali-b-ust"><Kutucuk ikon="coins" ton="green" /><span className="mali-b-ad">{yilAdi.charAt(0).toLocaleUpperCase("tr")}{yilAdi.slice(1)} tahsil edilen</span></div>
         <button type="button" className="mali-b-rakam-d" title="Kayıtları aç" aria-label={`Net · ${ozet.tahsilat.adet} kayıt ${buyuk}`} onClick={onNet}><span className="mali-b-rakam num">{buyuk}</span></button>
@@ -145,7 +144,6 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, uyarilar, secil
         {secilen ? <p className="mali-b-ay-not num">{ayMetni(secilen, mod, yil)}</p> : null}
         <YilGrafik aylar={aylar} secili={secili} onSec={onAy} mod={mod} onMod={setMod} yil={yil} />
       </section>
-      {sagda ? <div className="mali-b-sag">
         {borclular.length > 0 ? (
           <section className="card mali-b-kart" aria-label="Kalan alacak">
             <div className="mali-b-bas"><h3>Kalan alacak</h3><span className="mali-b-toplam num">{kurusMetni(toplamKalan)}</span></div>
@@ -170,11 +168,8 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, uyarilar, secil
             </ul>
           </section>
         ) : null}
-      {!kapali ? bagsizKart : null}
-      </div> : null}
+      {bagsizKart}
     </div>
-    {kapali ? bagsizKart : null}
-    </>
   );
 }
 

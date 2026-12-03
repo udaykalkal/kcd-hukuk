@@ -435,6 +435,19 @@ describe("Mali › Özet: the card of records not tied to a file folds", () => {
     fireEvent.click(kapali);
     expect(localStorage.getItem("kcd2:mali:bagsiz-kapali")).toBe("0");
   });
+  it("folding and opening keep the same title button, with the keyboard focus on it (the card is not remounted)", async () => {
+    ac(await hazir());
+    const baslik = await screen.findByRole("button", { name: /Dosyaya bağlanmamış kayıtlar/ });
+    baslik.focus();
+    fireEvent.click(baslik);
+    expect(baslik.isConnected).toBe(true);
+    expect(baslik.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(baslik);
+    fireEvent.click(baslik);
+    expect(baslik.isConnected).toBe(true);
+    expect(baslik.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(baslik);
+  });
   it("starts folded when it was left folded", async () => {
     localStorage.setItem("kcd2:mali:bagsiz-kapali", "1");
     ac(await hazir());
