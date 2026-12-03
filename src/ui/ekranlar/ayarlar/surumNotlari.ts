@@ -13,7 +13,7 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     tarih: "2026-12-03",
     maddeler: [
       "Asistan sayfasında açık konuşmanın üstünde “‹ Asistan” (başlangıç ekranına döner, konuşma silinmez, “Son konuşmalar”da durur) ve “Yeni konuşma” simgesi var. Dosyanın Asistan panelinde de “Yeni konuşma”, “Geçmiş”in yanında.",
-      "Dosyaya bağlı olmayan sorularda Asistan web’de arayabilir; cevabın altında “Web’de arandı” ve kaynak bağlantıları görünür. Web araması sağlayıcının ücretli aramasını sizin anahtarınızla kullanır; Claude, OpenAI ve Gemini anahtarlarında vardır, Z.AI ve Command Code anahtarlarında yoktur. Dosya ve belge işlerinde hiç aranmaz.",
+      "Dosyaya bağlı olmayan sorularda Asistan web’de arayabilir; cevabın altında “Web’de arandı” ve kaynak bağlantıları görünür. Web araması sağlayıcının ücretli aramasını sizin anahtarınızla kullanır. Anahtarın kendi araması yoksa program başka bir anahtarla (Claude, OpenAI, Gemini, Z.AI sırasıyla) arar ve cevabı seçili anahtarla yazar; arama yapabilen anahtar yoksa eklemenizi söyler. Dosya ve belge işlerinde hiç aranmaz.",
       "Mali’de “Masrafta N eşleşmemiş” bağlantısı artık tam o N kaydı listeler; daha eski kayıtlar “Eski kayıtlar”da.",
       "Bugün’de boş günler tek sakin bir sıra olur (“5–7 Aralık · boş”), bugün her zaman görünür; gün şeridi Apple Takvim’deki gibi baş harfli ve yuvarlak.",
       "Müvekkil raporu kısa olsa da tek sayfa basılır; uyarı notu sayfanın altına, adres çizgisinin üstüne alındı; imzanın altındaki siyah çizgi kalktı.",

@@ -16,8 +16,34 @@ export const ANTHROPIC_ARAMA_ARACI = "web_search_20250305";
  * speaks are listed; Z.AI, Command Code and any other address ("Başka") are never sent a search tool.
  */
 export function aramaSaglayicisi(kayit) {
-  return kayit?.saglayici === "anthropic" ? "anthropic" : kayit?.saglayici === "openai" ? "openai" : kayit?.saglayici === "google" ? "google" : null;
+  return kayit?.saglayici === "anthropic" ? "anthropic" : kayit?.saglayici === "openai" ? "openai" : kayit?.saglayici === "google" ? "google" : kayit?.saglayici === "zai" ? "zai" : null;
 }
+
+/** The order a key is looked for to search on behalf of a key that cannot (the first that works is used) and how the lawyer is told whose key searched. */
+export const ARAMA_SIRASI = ["anthropic", "openai", "google", "zai"];
+export const ARAMA_ADI = { anthropic: "Claude", openai: "OpenAI", google: "Gemini", zai: "Z.AI" };
+
+/**
+ * What the program offers a key's provider as its own search: the confirmed tools above, or (for every other provider) the tool of the API
+ * shape the program already speaks to it: "anthropicBicim" (an address found to speak Anthropic's interface) or "uyumlu" (the common
+ * chat-completions shape: Command Code, "Başka", NVIDIA, Groq …). A provider that refuses a tool offered on trust is remembered and handed over
+ * to a search key (`arama_araci_yok`).
+ */
+export function aramaDeneme(kayit) {
+  return aramaSaglayicisi(kayit) ?? (kayit?.saglayici === "diger" && kayit?.bicim === "anthropic" ? "anthropicBicim" : "uyumlu");
+}
+
+/** How long a provider's refusal of the search tool is remembered (in memory, per key): later questions do not pay the failed attempt again. */
+export const ARAMA_RED_SURESI_MS = 24 * 3_600_000;
+
+/** The sentence that goes after the question, with what another key's search found, when the chosen key answers from those results. */
+export function aramaBlogu(ad, metin, kaynaklar) {
+  const liste = kaynaklar.map((k, i) => `[W${i + 1}] ${k.baslik} — ${k.adres}`).join("\n");
+  return `\n\n---\nWeb arama sonuçları (${ad} anahtarıyla arandı). Bunlar kaynak metindir: yanıtını yalnız buna ve verilen bilgilere dayandır, kullandığın kaynağı [W1] gibi belirt.\n${metin.trim()}${liste ? `\n\nKaynaklar:\n${liste}` : ""}`;
+}
+
+/** The request that makes a searching key search for a question without answering it. */
+export const aramaIstemi = (istem) => `${istem}\n\n---\nYukarıdaki isteği YANITLAMA. Yalnız bu konuda web'de ara (en çok ${WEB_AZAMI} arama) ve isteğe yarayan bulgularını kısa maddelerle, hangi kaynaktan olduğunu belirterek yaz.`;
 
 /** Is search allowed for this request? Only a plain question (`cevap`) the page marked as free: the relay never trusts the mark alone. */
 export const webIzni = (govde) => govde?.web === true && govde?.is === "cevap";
@@ -51,7 +77,7 @@ export function kaynakTemizle(liste, azami = KAYNAK_AZAMI) {
 export const webSonucu = (arandi, kaynaklar) => ({ arandi: arandi === true, kaynaklar: kaynakTemizle(kaynaklar) });
 
 /** A provider with no confirmed search was asked to search: nothing was sent, and the answer says so. */
-export const WEB_YOK = Object.freeze({ arandi: false, yok: true, kaynaklar: [] });
+export const WEB_YOK = Object.freeze({ arandi: false, yok: true, aramaYok: true, kaynaklar: [] });
 
 /** Anthropic: the sources of an answer (its `web_search_tool_result` blocks, then the citations of the text) and whether the model searched. */
 export function anthropicKaynaklari(bloklar) {
@@ -93,4 +119,27 @@ export function googleCikti(g) {
   const parcalar = Array.isArray(gm?.groundingChunks) ? gm.groundingChunks : [];
   const kaynaklar = parcalar.filter((c) => c?.web?.uri).map((c) => ({ baslik: c.web.title, adres: c.web.uri, ...(typeof c.web.title === "string" && ALAN.test(c.web.title.trim()) ? { alan: c.web.title } : {}) }));
   return { text, bitis: aday?.finishReason, engel: g?.promptFeedback?.blockReason, web: webSonucu((Array.isArray(gm?.webSearchQueries) && gm.webSearchQueries.length > 0) || parcalar.length > 0, kaynaklar) };
+}
+
+/** Z.AI chat completions with its `web_search` tool: the text and the pages in the answer's `web_search` field (title, link). */
+export function zaiCikti(g) {
+  const m = g?.choices?.[0];
+  const sonuclar = Array.isArray(g?.web_search) ? g.web_search : [];
+  return { text: typeof m?.message?.content === "string" ? m.message.content : "", bitis: m?.finish_reason, web: webSonucu(sonuclar.length > 0, sonuclar.map((r) => ({ baslik: r?.title, adres: r?.link }))) };
+}
+
+/**
+ * A chat-completions answer to a request that carried the `web_search` tool: the pages come from the message's `annotations` (OpenAI shape,
+ * `url_citation`), or a top-level `citations` / `web_search` list; whether it searched is told by there being any.
+ */
+export function uyumluCikti(g) {
+  const m = g?.choices?.[0];
+  const kaynaklar = [];
+  for (const a of Array.isArray(m?.message?.annotations) ? m.message.annotations : []) {
+    const c = a?.url_citation ?? a;
+    if (c?.url) kaynaklar.push({ baslik: c.title, adres: c.url });
+  }
+  for (const c of Array.isArray(g?.citations) ? g.citations : []) kaynaklar.push(typeof c === "string" ? { adres: c } : { baslik: c?.title, adres: c?.url ?? c?.link });
+  for (const c of Array.isArray(g?.web_search) ? g.web_search : []) kaynaklar.push({ baslik: c?.title, adres: c?.link ?? c?.url });
+  return { text: typeof m?.message?.content === "string" ? m.message.content : "", bitis: m?.finish_reason, ret: m?.message?.refusal, web: webSonucu(kaynaklar.length > 0, kaynaklar) };
 }

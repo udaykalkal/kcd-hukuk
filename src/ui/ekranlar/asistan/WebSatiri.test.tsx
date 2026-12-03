@@ -25,6 +25,11 @@ describe("2.22.1: the quiet line under an answer that searched the web", () => {
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
+  it("when another key searched for the chosen one, the line says whose", () => {
+    render(<MesajKarti m={cevap({ arandi: true, anahtarAdi: "Claude", kaynaklar: KAYNAKLAR })} eylem={eylem} />);
+    expect(screen.getByText("Web'de arandı (Claude anahtarıyla)")).toBeTruthy();
+  });
+
   it("an answer that did not search says nothing about the web", () => {
     render(<MesajKarti m={cevap({ arandi: false, kaynaklar: [] })} eylem={eylem} />);
     expect(document.body.textContent).not.toMatch(/Web/);
@@ -33,11 +38,11 @@ describe("2.22.1: the quiet line under an answer that searched the web", () => {
     expect(document.body.textContent).not.toMatch(/Web/);
   });
 
-  it("a key with no search says so plainly, but only when the question asked for the web", () => {
-    render(<MesajKarti m={cevap({ arandi: false, yok: true, kaynaklar: [] }, "İnternette ara: güncel asgari ücret")} eylem={eylem} />);
-    expect(screen.getByText("Bu anahtarla web'de arama yapılamıyor.")).toBeTruthy();
+  it("with no key that can search, the lawyer is told to add one, but only when the question asked for the web", () => {
+    render(<MesajKarti m={cevap({ arandi: false, yok: true, aramaYok: true, kaynaklar: [] }, "İnternette ara: güncel asgari ücret")} eylem={eylem} />);
+    expect(screen.getByText("Web araması için arama yapabilen bir anahtar ekleyin (Claude, OpenAI, Gemini ya da Z.AI).")).toBeTruthy();
     cleanup();
-    render(<MesajKarti m={cevap({ arandi: false, yok: true, kaynaklar: [] }, "TBK 117 ne diyor")} eylem={eylem} />);
+    render(<MesajKarti m={cevap({ arandi: false, yok: true, aramaYok: true, kaynaklar: [] }, "TBK 117 ne diyor")} eylem={eylem} />);
     expect(document.body.textContent).not.toMatch(/web/i);
     expect(webIstegiMi("Web'de ara")).toBe(true);
     expect(webIstegiMi("Hukuki hüküm nedir")).toBe(false);

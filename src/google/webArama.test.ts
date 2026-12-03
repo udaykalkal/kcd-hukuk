@@ -29,6 +29,13 @@ describe("2.22.1: web search on the request to the relay", () => {
     expect(await sor(temizYap("Soru"), { modelTier: "default", web: true }, modelAktarici(getir), undefined, "cevap")).toMatchObject({ ok: true, deger: { web: { arandi: false, yok: true, kaynaklar: [] } } });
   });
 
+  it("the name of the key that searched and the 'no key can search' flag are kept", async () => {
+    const getir: Getir = async () => yanit(200, { text: "Yanıt", model: "m", web: { arandi: true, anahtarAdi: "Claude", kaynaklar: KAYNAKLAR } });
+    expect(await sor(temizYap("Soru"), { modelTier: "default", web: true }, modelAktarici(getir), undefined, "cevap")).toMatchObject({ ok: true, deger: { web: { arandi: true, anahtarAdi: "Claude" } } });
+    const yok: Getir = async () => yanit(200, { text: "Yanıt", web: { arandi: false, yok: true, aramaYok: true, kaynaklar: [] } });
+    expect(await sor(temizYap("Soru"), { modelTier: "default", web: true }, modelAktarici(yok), undefined, "cevap")).toMatchObject({ ok: true, deger: { web: { yok: true, aramaYok: true } } });
+  });
+
   it("a malformed `web` of the relay is dropped, never shown (only http(s) links, a title and a domain each)", async () => {
     const kotu = { arandi: true, kaynaklar: [{ baslik: "x", adres: "javascript:alert(1)", alan: "a.com" }, { baslik: 5 }, "metin", ...KAYNAKLAR] };
     const getir: Getir = async () => yanit(200, { text: "Yanıt", web: kotu });

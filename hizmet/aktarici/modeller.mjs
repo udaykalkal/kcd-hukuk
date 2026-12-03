@@ -13,8 +13,8 @@ import { modelProfili } from "./modelProfili.mjs";
 import { denemeler, rolleriCoz } from "./roller.mjs";
 import { rolCalistir } from "./rolCalistir.mjs";
 import { saglikKur } from "./anahtarSaglik.mjs";
-import { WEB_YOK, aramaSaglayicisi, webIzni } from "./webAra.mjs";
-import { googleAra, openaiAra } from "./webAraCagri.mjs";
+import { ARAMA_ADI, ARAMA_RED_SURESI_MS, ARAMA_SIRASI, WEB_YOK, aramaBlogu, aramaDeneme, aramaIstemi, aramaSaglayicisi, webIzni } from "./webAra.mjs";
+import { googleAra, openaiAra, uyumluAra, zaiAra } from "./webAraCagri.mjs";
 
 const KOK = "/aktarici";
 
@@ -39,7 +39,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       if (!secilen) return Promise.reject({ kod: "model_sec" });
       return (async () => {
         if (!(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
-        return model({ getir: digerGetir, profil, taban: tabani(kayit), eforYok: true, tekDeneme: kisa, anahtar: kayit.anahtar, model: secilen, istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+        return model({ getir: digerGetir, profil, taban: tabani(kayit), eforYok: true, tekDeneme: kisa, ...(arama === "anthropicBicim" ? { web: true } : {}), anahtar: kayit.anahtar, model: secilen, istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
       })();
     }
     if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), ...(arama === "anthropic" ? { web: true } : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
@@ -50,17 +50,59 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       // web search (2.22.1): the provider's own search tool on this same key; only the providers `aramaSaglayicisi` knows
       if (arama === "openai") return openaiAra({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir: getirOf(kayit.saglayici), yaz: akis?.yaz, sinyal: akis?.sinyal });
       if (arama === "google") return googleAra({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, getir: getirOf(kayit.saglayici), yaz: akis?.yaz, sinyal: akis?.sinyal });
+      if (arama === "zai") return zaiAra({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, getir: getirOf(kayit.saglayici), yaz: akis?.yaz, sinyal: akis?.sinyal });
+      if (arama === "uyumlu") return uyumluAra({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, getir: getirOf(kayit.saglayici), yaz: akis?.yaz, sinyal: akis?.sinyal });
       return akis ? uyumluAkis({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir: getirOf(kayit.saglayici), ...akis }) : uyumluCagir({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir: getirOf(kayit.saglayici) });
     })();
   };
+  /** Providers that refused the search tool offered on trust, by key, until this time (ms): remembered in memory for a day, never written anywhere. */
+  const aramaRed = new Map();
+  const aramaReddedilmis = (anahtar) => (aramaRed.get(anahtar) ?? 0) > simdi();
+  /** Every other key this person may use that can search, in the order Claude, OpenAI, Gemini, Z.AI (the person's own before the office's within a kind). */
+  const aramaAdaylari = async (kisi, secilenAnahtar) => {
+    const liste = [...(await anahtarlar.tamListe(kisi).catch(() => [])), ...(await anahtarlar.tamListe("ofis").catch(() => []))].map(tam);
+    const bak = (k) => ARAMA_SIRASI.indexOf(aramaSaglayicisi(k));
+    return liste.filter((k) => aramaSaglayicisi(k) !== null && k.anahtar !== secilenAnahtar).sort((a, b) => bak(a) - bak(b));
+  };
+  /** One search on another key: asks that key's own search to look up the question (not to answer it); its text and pages come back. */
+  const aramaKos = (k, istem) => {
+    const tur = aramaSaglayicisi(k);
+    const ortak = { istem: aramaIstemi(istem), profil: { ciktiToken: 4000 }, getir: getirOf(k.saglayici), efor: "low" };
+    if (tur === "anthropic") return model({ anahtar: k.anahtar, model: k.model && ANTHROPIC_MODEL_ADI.test(k.model) ? k.model : MODELLER[2], istem: ortak.istem, profil: ortak.profil, efor: "low", web: true });
+    if (tur === "openai") return openaiAra({ ...ortak, taban: tabani(k), anahtar: k.anahtar, model: k.model || "gpt-5-mini" });
+    if (tur === "google") return googleAra({ ...ortak, taban: tabani(k), anahtar: k.anahtar, model: k.model || "gemini-2.5-flash" });
+    return zaiAra({ ...ortak, taban: tabani(k), anahtar: k.anahtar, model: k.model || SAGLAYICILAR.zai.modeller[2] });
+  };
   /**
-   * One question; with `web` (a plain question of a free conversation, decided by `webIzni`) the provider's own search tool goes with it where the
-   * key's provider has one. A provider with none gets no tool at all and its answer carries `web.yok`, so the page can say so plainly.
+   * One question; with `web` (a plain question of a free conversation, decided by `webIzni`) the provider's own search tool goes with it:
+   * the confirmed tools (Anthropic, OpenAI, Gemini, Z.AI), or the tool of the API shape the program speaks to any other provider, offered on
+   * trust. A provider that refuses it is remembered for a day and the program searches first with another key that can (Claude, OpenAI,
+   * Gemini, Z.AI), then answers with the chosen key from those results; with no such key the answer comes without a search and says so.
    */
-  const sorKayitla = (ham, istem, istenenModel, efor, akis = null, kisa = false, web = false) => {
-    const arama = web ? aramaSaglayicisi(tam(ham)) : null;
-    const y = sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, arama);
-    return web && !arama ? y.then((r) => ({ ...r, web: WEB_YOK })) : y;
+  const sorKayitla = async (ham, istem, istenenModel, efor, akis = null, kisa = false, web = false) => {
+    if (!web) return sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, null);
+    const k = tam(ham);
+    if (!aramaReddedilmis(k.anahtar)) {
+      try {
+        return await sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, aramaDeneme(k));
+      } catch (e) {
+        if (e?.kod !== "arama_araci_yok") throw e;
+        aramaRed.set(k.anahtar, simdi() + ARAMA_RED_SURESI_MS);
+      }
+    }
+    for (const a of await aramaAdaylari(web.kisi, k.anahtar)) {
+      let bulgu;
+      try {
+        akis?.dusun?.();
+        bulgu = await aramaKos(a, istem);
+      } catch {
+        continue; // this key could not search just now: the next one
+      }
+      const ad = ARAMA_ADI[aramaSaglayicisi(a)];
+      const y = await sorKayitla0(ham, `${istem}${aramaBlogu(ad, bulgu.text, bulgu.web?.kaynaklar ?? [])}`, istenenModel, efor, akis, kisa, null);
+      return { ...y, web: { arandi: true, anahtarAdi: ad, kaynaklar: bulgu.web?.kaynaklar ?? [] } };
+    }
+    return { ...(await sorKayitla0(ham, istem, istenenModel, efor, akis, kisa, null)), web: WEB_YOK };
   };
   /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
   const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getirOf(t.saglayici)));
@@ -329,7 +371,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         }
       };
       // web search only for a plain question the page marked as free; the whole prompt has passed the number check above (R-22)
-      const web = webIzni(g);
+      const web = webIzni(g) ? { kisi } : false;
       const calistir = async (akisEk) => {
         if (!rol) return { y: await kullan(kayit, g.istem, g.model, g.efor, akisEk, false, web), ek: {} };
         const r = await rolCalistir({ denemeler: sira, akis: akisEk !== null, yaz: akisEk?.yaz, dusun: akisEk?.dusun, sinyal: akisEk?.sinyal, cagir: (d, e) => kullan(d.kayit, g.istem, d.aday.model, g.efor, akisEk ? { yaz: e.yaz, dusun: e.dusun, sinyal: e.sinyal } : null, false, web) });

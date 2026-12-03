@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { aktariciKur, oturumImzala } from "./aktarici.mjs";
 import { modelCagir } from "./modelAdaptor.mjs";
-import { WEB_AZAMI, aramaSaglayicisi, kaynakTemizle } from "./webAra.mjs";
+import { WEB_AZAMI, aramaDeneme, aramaSaglayicisi, kaynakTemizle } from "./webAra.mjs";
 
 const SIR = "deneme-sirri";
 const cerez = (e) => ({ cookie: `kcd_o=${oturumImzala(SIR, e, Date.now() + 60_000)}` });
@@ -35,7 +35,7 @@ const GOOGLE_YANIT = {
 };
 const ZAI_YANIT = { model: "glm-4.7-flash", choices: [{ message: { content: "Yanıt metni" }, finish_reason: "stop" }] };
 
-async function kur(model) {
+async function kur(model, secenek = {}) {
   const disari = [];
   const veri = mkdtempSync(join(tmpdir(), "web-"));
   writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
@@ -45,6 +45,15 @@ async function kur(model) {
     disari.push({ adres: a, govde: init.body ? JSON.parse(init.body) : null, basliklar: init.headers ?? {} });
     if (a === "https://api.openai.com/v1/responses") return new Response(JSON.stringify(OPENAI_YANIT));
     if (a.startsWith("https://generativelanguage.googleapis.com/v1beta/models/")) return new Response(JSON.stringify(GOOGLE_YANIT));
+    if (a.startsWith("https://api.z.ai/") && init.body && JSON.parse(init.body).tools) {
+      if (secenek.zaiAracRed) return new Response(JSON.stringify({ error: { code: "1210", message: "bad tool" } }), { status: 400 });
+      return new Response(JSON.stringify({ ...ZAI_YANIT, web_search: [{ title: "Resmî Gazete", link: "https://www.resmigazete.gov.tr/x", content: "metin" }, { title: "Bakanlık", link: "https://www.csgb.gov.tr/y" }] }));
+    }
+    if (!a.startsWith("https://api.z.ai/") && a.endsWith("/chat/completions") && init.body && JSON.parse(init.body).tools) {
+      // a provider of the OpenAI shape is offered the tool: it refuses (400) or takes it and cites its pages
+      if (secenek.araRed) return new Response(JSON.stringify({ error: { message: "unknown tool web_search" } }), { status: 400 });
+      return new Response(JSON.stringify({ model: "cc-model", choices: [{ message: { content: "Yanıt metni", annotations: [{ type: "url_citation", url_citation: { url: "https://www.csgb.gov.tr/a", title: "Bakanlık duyurusu" } }] }, finish_reason: "stop" }] }));
+    }
     if (a.startsWith("https://api.z.ai/") || a.endsWith("/chat/completions")) return new Response(JSON.stringify(a.startsWith("https://api.z.ai/") ? ZAI_YANIT : { ...ZAI_YANIT, model: "gpt-x" }));
     return new Response("{}");
   };
@@ -58,15 +67,21 @@ async function kur(model) {
   return { ist, disari, anahtarKoy, sor, modelCagrilari, kapat: () => new Promise((r) => sunucu.close(r)) };
 }
 
-test("the cap is three searches, and only Anthropic, OpenAI and Google are known to search", () => {
+test("the cap is three searches, and only Anthropic, OpenAI, Gemini and Z.AI have a confirmed search; every other provider is offered the tool of its API shape", () => {
   assert.equal(WEB_AZAMI, 3);
   assert.equal(aramaSaglayicisi({ saglayici: "anthropic" }), "anthropic");
   assert.equal(aramaSaglayicisi({ saglayici: "openai" }), "openai");
   assert.equal(aramaSaglayicisi({ saglayici: "google" }), "google");
-  for (const s of ["zai", "commandcode", "nvidia", "openrouter", "groq", "mistral", "deepseek"]) assert.equal(aramaSaglayicisi({ saglayici: s }), null, s);
+  // Z.AI documents a native web_search tool of its chat completions (2.22.1)
+  assert.equal(aramaSaglayicisi({ saglayici: "zai" }), "zai");
+  for (const s of ["commandcode", "nvidia", "openrouter", "groq", "mistral", "deepseek"]) assert.equal(aramaSaglayicisi({ saglayici: s }), null, s);
   // another address ("Başka"), even one that speaks the Anthropic style, is not confirmed
   assert.equal(aramaSaglayicisi({ saglayici: "diger", bicim: "anthropic" }), null);
   assert.equal(aramaSaglayicisi({ saglayici: "diger" }), null);
+  assert.equal(aramaDeneme({ saglayici: "diger", bicim: "anthropic" }), "anthropicBicim");
+  assert.equal(aramaDeneme({ saglayici: "commandcode" }), "uyumlu");
+  assert.equal(aramaDeneme({ saglayici: "diger" }), "uyumlu");
+  assert.equal(aramaDeneme({ saglayici: "openai" }), "openai");
 });
 
 test("sources are cleaned: http(s) only, no repeats, a title and a domain each", () => {
@@ -145,17 +160,143 @@ test("Google: a file conversation sends no google_search", async () => {
   await s.kapat();
 });
 
-test("Z.AI: no search is confirmed, so no search tool is sent; the answer says search is not available with that key", async () => {
+test("Z.AI natively: its own web_search tool goes with the chat request on the same key, and the sources are read from the answer's web_search field", async () => {
   const s = await kur();
   const anahtar = await s.anahtarKoy(ZAI, "zai");
   const y = await s.sor({ anahtar, model: "glm-4.7-flash", web: true });
   assert.equal(y.status, 200);
   const g = await y.json();
   assert.equal(g.text, "Yanıt metni");
-  assert.deepEqual(g.web, { arandi: false, yok: true, kaynaklar: [] });
+  assert.deepEqual(g.web, { arandi: true, kaynaklar: [{ baslik: "Resmî Gazete", adres: "https://www.resmigazete.gov.tr/x", alan: "resmigazete.gov.tr" }, { baslik: "Bakanlık", adres: "https://www.csgb.gov.tr/y", alan: "csgb.gov.tr" }] });
   const [c] = s.modelCagrilari();
-  assert.equal(JSON.stringify(c.govde).includes("search"), false);
+  assert.equal(c.adres, "https://api.z.ai/api/paas/v4/chat/completions");
+  assert.deepEqual(c.govde.tools, [{ type: "web_search", web_search: { enable: true, search_engine: "search-prime", search_result: true } }]);
+  assert.equal(c.basliklar.authorization, `Bearer ${ZAI}`);
+  await s.kapat();
+});
+
+test("Z.AI refuses the tool (400): it is dropped, the answer is made without it, and with no other key that can search the page is told to add one", async () => {
+  const s = await kur(undefined, { zaiAracRed: true });
+  const anahtar = await s.anahtarKoy(ZAI, "zai");
+  const y = await s.sor({ anahtar, model: "glm-4.7-flash", web: true });
+  assert.equal(y.status, 200);
+  const g = await y.json();
+  assert.equal(g.text, "Yanıt metni");
+  assert.deepEqual(g.web, { arandi: false, yok: true, aramaYok: true, kaynaklar: [] });
+  const c = s.modelCagrilari();
+  assert.equal(c.length, 2);
+  assert.ok(c[0].govde.tools);
+  assert.equal("tools" in c[1].govde, false);
+  await s.kapat();
+});
+
+test("Command Code (no search of its own) searches first through a Claude key, then answers with its own key from those results; the lawyer is told whose key searched", async () => {
+  const gelen = [];
+  const s = await kur(async (a) => { gelen.push(a); return { text: "Asgari ücret 28.075 TL olarak açıklandı.", model: "claude-haiku-5-5", kullanim: { girdi: 1, cikti: 1 }, web: { arandi: true, kaynaklar: [{ baslik: "Resmî Gazete", adres: "https://www.resmigazete.gov.tr/x", alan: "resmigazete.gov.tr" }] } }; }, { araRed: true });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  await s.anahtarKoy(ANT, "anthropic");
+  const y = await s.sor({ anahtar: cc, model: "model-a", istem: "Bugün yürürlükte olan asgari ücret nedir", web: true });
+  assert.equal(y.status, 200);
+  const g = await y.json();
+  assert.equal(g.text, "Yanıt metni");
+  assert.deepEqual(g.web, { arandi: true, anahtarAdi: "Claude", kaynaklar: [{ baslik: "Resmî Gazete", adres: "https://www.resmigazete.gov.tr/x", alan: "resmigazete.gov.tr" }] });
+  // the search ran on the Claude key with the search tool; the answer went to Command Code with the results as source text
+  assert.equal(gelen.length, 1);
+  assert.equal(gelen[0].web, true);
+  // its own search was tried first and refused; the last request is the answer with the results as source text, no tool
+  const cagrilar = s.modelCagrilari();
+  assert.equal(cagrilar.length, 2);
+  assert.deepEqual(cagrilar[0].govde.tools, [{ type: "web_search" }]);
+  const c = cagrilar[1];
+  assert.equal(c.adres, "https://api.commandcode.ai/provider/v1/chat/completions");
   assert.equal("tools" in c.govde, false);
+  const istem = c.govde.messages[0].content;
+  assert.ok(istem.startsWith("Bugün yürürlükte olan asgari ücret nedir"));
+  assert.ok(istem.includes("28.075 TL"));
+  assert.ok(istem.includes("https://www.resmigazete.gov.tr/x"));
+  await s.kapat();
+});
+
+test("a Command Code-shaped key that takes the tool searches by itself: no other key is asked, the sources are read from its citations", async () => {
+  const gelen = [];
+  const s = await kur(async (a) => { gelen.push(a); return { text: "x", model: "m", kullanim: { girdi: 1, cikti: 1 } }; });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  await s.anahtarKoy(ANT, "anthropic");
+  const g = await (await s.sor({ anahtar: cc, model: "model-a", web: true })).json();
+  assert.equal(g.text, "Yanıt metni");
+  assert.deepEqual(g.web, { arandi: true, kaynaklar: [{ baslik: "Bakanlık duyurusu", adres: "https://www.csgb.gov.tr/a", alan: "csgb.gov.tr" }] });
+  assert.equal(gelen.length, 0);
+  assert.equal(s.modelCagrilari().length, 1);
+  assert.deepEqual(s.modelCagrilari()[0].govde.tools, [{ type: "web_search" }]);
+  await s.kapat();
+});
+
+test("a provider that refused the tool is not asked again for 24 hours: the next question goes straight to the search key", async () => {
+  const s = await kur(async () => ({ text: "Arama özeti", model: "m", kullanim: { girdi: 1, cikti: 1 }, web: { arandi: true, kaynaklar: [{ baslik: "K", adres: "https://ornek.com/k", alan: "ornek.com" }] } }), { araRed: true });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  await s.anahtarKoy(ANT, "anthropic");
+  await s.sor({ anahtar: cc, model: "model-a", web: true });
+  await s.sor({ anahtar: cc, model: "model-a", web: true });
+  const araclilar = s.modelCagrilari().filter((c) => c.govde.tools);
+  assert.equal(araclilar.length, 1, "the failed attempt was paid once");
+  assert.equal(s.modelCagrilari().length, 3);
+  await s.kapat();
+});
+
+test("the search key is looked for in the order Claude, OpenAI, Gemini, Z.AI; one that fails hands over to the next", async () => {
+  const s = await kur(async () => { throw { kod: "limit" }; }, { araRed: true });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  await s.anahtarKoy(ZAI, "zai");
+  await s.anahtarKoy(GOOGLE, "google");
+  await s.anahtarKoy(OPENAI, "openai");
+  await s.anahtarKoy(ANT, "anthropic");
+  const g = await (await s.sor({ anahtar: cc, model: "model-a", web: true })).json();
+  assert.equal(g.web.arandi, true);
+  // Claude failed (limit), so OpenAI searched; Gemini and Z.AI were never asked
+  const adresler = s.disari.filter((c) => c.govde).map((c) => c.adres);
+  assert.ok(adresler.includes("https://api.openai.com/v1/responses"));
+  assert.equal(adresler.some((a) => a.includes("generativelanguage") || a.startsWith("https://api.z.ai/")), false);
+  assert.equal(g.web.anahtarAdi, "OpenAI");
+  await s.kapat();
+});
+
+test("a key that cannot search and no other key that can: the answer comes without a search and says to add a key (the same for every provider without native search, \"Başka\" included)", async () => {
+  const s = await kur(undefined, { araRed: true });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  const nv = await s.anahtarKoy("nvapi-deneme-anahtari-000000002-WXYZ", "nvidia");
+  for (const anahtar of [cc, nv]) {
+    const g = await (await s.sor({ anahtar, model: "model-a", web: true })).json();
+    assert.equal(g.text, "Yanıt metni");
+    assert.deepEqual(g.web, { arandi: false, yok: true, aramaYok: true, kaynaklar: [] });
+  }
+  // each was offered the tool once (refused); the answers themselves carry none
+  const c = s.modelCagrilari();
+  assert.equal(c.length, 4);
+  assert.deepEqual(c.map((x) => "tools" in x.govde), [true, false, true, false]);
+  await s.kapat();
+});
+
+test("a conversation tied to a file never searches and never falls back to another key, whatever the provider", async () => {
+  const gelen = [];
+  const s = await kur(async (a) => { gelen.push(a); return { text: "Yanıt", model: "m", kullanim: { girdi: 1, cikti: 1 } }; });
+  const cc = await s.anahtarKoy("cc-deneme-anahtari-000000000000001", "commandcode");
+  await s.anahtarKoy(ANT, "anthropic");
+  for (const ek of [{}, { web: false }, { web: true, is: "yaz" }, { web: true, is: "ozet" }]) {
+    const g = await (await s.sor({ anahtar: cc, model: "model-a", ...ek })).json();
+    assert.equal(g.web, undefined);
+  }
+  assert.equal(gelen.length, 0, "the Claude key was never asked");
+  assert.equal(s.modelCagrilari().length, 4);
+  for (const c of s.modelCagrilari()) assert.equal(c.govde.messages[0].content, "Bugün yürürlükte olan asgari ücret nedir");
+  await s.kapat();
+});
+
+test("Gemini: the prompt asks for at most 3 searches (the API has no hard cap)", async () => {
+  const s = await kur();
+  const anahtar = await s.anahtarKoy(GOOGLE, "google");
+  await s.sor({ anahtar, model: "gemini-2.5-pro", web: true });
+  const [c] = s.modelCagrilari();
+  assert.ok(c.govde.contents[0].parts[0].text.includes("En fazla 3 web araması"));
   await s.kapat();
 });
 
@@ -250,4 +391,20 @@ test("Anthropic call: a paused turn (the provider's long search) is continued, n
   assert.equal(y.text, "Asgari ücret şudur.");
   assert.equal(y.web.arandi, true);
   assert.equal(y.web.kaynaklar.length, 2);
+});
+
+test("an address of the Anthropic style is offered the Messages web_search tool (max_uses 3); a 400 from it means 'no such tool' and hands the question to a search key", async () => {
+  const kayit = [];
+  class Hata extends Error { constructor(m, status) { super(m); this.status = status; } }
+  class Sdk {
+    static AuthenticationError = class {};
+    static PermissionDeniedError = class {};
+    static RateLimitError = class {};
+    static APIError = Hata;
+    constructor() { this.beta = { messages: { stream: (g) => { kayit.push(g); return { on() {}, finalMessage: async () => { throw new Hata("unknown tool", 400); } }; } } }; }
+  }
+  await assert.rejects(() => modelCagir({ sdk: Sdk, anahtar: "k", model: "m", istem: "x", taban: "https://api.ornek.com", eforYok: true, web: true }), (e) => e.kod === "arama_araci_yok");
+  assert.deepEqual(kayit[0].tools, [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }]);
+  // the same refusal without a tool is an ordinary failure
+  await assert.rejects(() => modelCagir({ sdk: Sdk, anahtar: "k", model: "m", istem: "x", taban: "https://api.ornek.com", eforYok: true }), (e) => e.kod === "ulasilamadi");
 });

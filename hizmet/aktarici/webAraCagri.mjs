@@ -3,7 +3,7 @@
 //   OpenAI: the Responses API (`POST {taban}/responses`) with its `web_search` tool and `max_tool_calls` (the chat route has no search for the chosen model).
 //   Google: the same key at Gemini's own `generateContent` with `google_search` grounding (the OpenAI-compatible route cannot carry it).
 import { MODEL_SURESI_MS, baglamSiniriniKontrolEt, hataAyrintisi } from "./modelAdaptor.mjs";
-import { WEB_AZAMI, googleCikti, openaiCikti } from "./webAra.mjs";
+import { WEB_AZAMI, googleCikti, openaiCikti, uyumluCikti, zaiCikti } from "./webAra.mjs";
 
 /** The relay's own codes for a provider's HTTP status (the same ones the chat route uses). */
 const durumKodu = (d) => (d === 401 || d === 403 ? "anahtar_red" : d === 429 ? "limit" : d === 400 || d === 404 || d === 422 ? "model_yok" : d >= 500 ? "saglayici_hata" : "ulasilamadi");
@@ -54,6 +54,12 @@ export async function openaiAra({ taban, anahtar, model, istem, efor, profil = {
   return { text: c.text, model: typeof g.model === "string" ? g.model : model, kullanim: { girdi: g.usage?.input_tokens ?? 0, cikti: g.usage?.output_tokens ?? 0 }, web: c.web };
 }
 
+/**
+ * Gemini has NO hard cap on searches: its API has no max-uses field. The only brake is this sentence in the prompt, which the model may
+ * ignore. (Anthropic's `max_uses` and OpenAI's `max_tool_calls` are real limits.)
+ */
+const gemini = (istem) => `${istem}\n\n(En fazla ${WEB_AZAMI} web araması yap.)`;
+
 /** The native Gemini root of a key whose program address is the OpenAI-compatible one ("…/v1beta/openai" → "…/v1beta"). */
 const googleKok = (taban) => taban.replace(/\/$/, "").replace(/\/openai$/, "");
 
@@ -63,9 +69,9 @@ export async function googleAra({ taban, anahtar, model, istem, profil = {}, yaz
   const adres = `${googleKok(taban)}/models/${encodeURIComponent(ad)}:generateContent`;
   let y;
   try {
-    y = await gonder({ adres, basliklar: { "x-goog-api-key": anahtar }, govde: { contents: [{ role: "user", parts: [{ text: istem }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: profil.ciktiToken ?? 16000 } }, getir, sure, sinyal });
+    y = await gonder({ adres, basliklar: { "x-goog-api-key": anahtar }, govde: { contents: [{ role: "user", parts: [{ text: gemini(istem) }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: profil.ciktiToken ?? 16000 } }, getir, sure, sinyal });
     await baglamSiniriniKontrolEt(y);
-    if (y.status >= 500) y = await gonder({ adres, basliklar: { "x-goog-api-key": anahtar }, govde: { contents: [{ role: "user", parts: [{ text: istem }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: profil.ciktiToken ?? 16000 } }, getir, sure, sinyal });
+    if (y.status >= 500) y = await gonder({ adres, basliklar: { "x-goog-api-key": anahtar }, govde: { contents: [{ role: "user", parts: [{ text: gemini(istem) }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: profil.ciktiToken ?? 16000 } }, getir, sure, sinyal });
   } catch (e) {
     throw aktar(e, sinyal, model);
   }
@@ -78,3 +84,32 @@ export async function googleAra({ taban, anahtar, model, istem, profil = {}, yaz
   yaz?.(c.text);
   return { text: c.text, model: typeof g.modelVersion === "string" ? g.modelVersion : ad, kullanim: { girdi: g.usageMetadata?.promptTokenCount ?? 0, cikti: g.usageMetadata?.candidatesTokenCount ?? 0 }, web: c.web };
 }
+
+/** A chat-completions request that carries a search tool: the status that says "this provider does not know the tool". */
+const aracRed = (d) => d === 400 || d === 422;
+
+async function sohbetAra({ taban, anahtar, model, istem, profil = {}, arac, cikti, yaz, sinyal, getir = fetch, sure = MODEL_SURESI_MS }) {
+  let y;
+  try {
+    y = await gonder({ adres: `${taban.replace(/\/$/, "")}/chat/completions`, basliklar: { authorization: `Bearer ${anahtar}` }, govde: { model, messages: [{ role: "user", content: istem }], [profil.tokenAlani ?? "max_tokens"]: profil.ciktiToken ?? 8000, tools: [arac] }, getir, sure, sinyal });
+    await baglamSiniriniKontrolEt(y);
+  } catch (e) {
+    throw aktar(e, sinyal, model);
+  }
+  // the provider does not take the tool: the caller hands the question to a search key (and remembers this)
+  if (aracRed(y.status)) throw { kod: "arama_araci_yok" };
+  if (y.status !== 200) await hataFirlat(y, anahtar, model);
+  const g = await y.json().catch(() => null);
+  const c = cikti(g);
+  if (c.ret || c.bitis === "content_filter") throw { kod: "model_reddetti" };
+  if (c.bitis && !["stop", "end_turn", "stop_sequence"].includes(c.bitis)) throw { kod: "model_yarim" };
+  if (!c.text.trim()) throw { kod: "bos_yanit" };
+  yaz?.(c.text);
+  return { text: c.text, model: typeof g.model === "string" ? g.model : model, kullanim: { girdi: g.usage?.prompt_tokens ?? 0, cikti: g.usage?.completion_tokens ?? 0 }, web: c.web };
+}
+
+/** Z.AI's own search: its documented `web_search` tool of chat completions (search-prime, with the pages returned). Z.AI has no cap on searches either. */
+export const zaiAra = (a) => sohbetAra({ ...a, arac: { type: "web_search", web_search: { enable: true, search_engine: "search-prime", search_result: true } }, cikti: zaiCikti });
+
+/** Any other provider of the common chat-completions shape, offered the OpenAI `web_search` tool on trust (Command Code, "Başka" …). */
+export const uyumluAra = (a) => sohbetAra({ ...a, arac: { type: "web_search" }, cikti: uyumluCikti });

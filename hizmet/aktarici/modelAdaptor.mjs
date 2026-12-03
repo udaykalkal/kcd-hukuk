@@ -338,8 +338,8 @@ export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VA
   const Anthropic = sdk ?? (await import("@anthropic-ai/sdk")).default; // `sdk` is for tests only
   // another address of the Anthropic style (`taban` = the root where /v1/messages hangs): no redirect is followed, so the key cannot be sent elsewhere
   const istemci = new Anthropic({ apiKey: anahtar, ...(taban ? { baseURL: taban, fetch: (u, i) => getir(u, { ...i, redirect: "error" }) } : {}), ...(tekDeneme ? { maxRetries: 0 } : {}) });
-  // web search (2.22.1): Anthropic's own server tool, at most WEB_AZAMI searches; only for the key of Anthropic itself, never for another address
-  const arac = web && !taban ? [{ type: ANTHROPIC_ARAMA_ARACI, name: "web_search", max_uses: WEB_AZAMI }] : null;
+  // web search (2.22.1): Anthropic's own server tool, at most WEB_AZAMI searches (`max_uses`); offered on trust to another address that speaks the Anthropic style
+  const arac = web ? [{ type: ANTHROPIC_ARAMA_ARACI, name: "web_search", max_uses: WEB_AZAMI }] : null;
   let mesajlar = [{ role: "user", content: istem }];
   let ileti;
   const icerik = [];
@@ -371,6 +371,8 @@ export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VA
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw { kod: "anahtar_red" };
     if (e instanceof Anthropic.RateLimitError) throw { kod: "limit" };
     if (e instanceof Anthropic.APIError && e.status === 529) throw { kod: "limit" };
+    // another address that does not know the tool: the caller hands the question to a search key
+    if (arac && taban && e instanceof Anthropic.APIError && (e.status === 400 || e.status === 422)) throw { kod: "arama_araci_yok" };
     throw { kod: "ulasilamadi" };
   }
   const bitis = bitisHatasi(ileti.stop_reason) ?? (!ileti.stop_reason ? "model_yarim" : null);
