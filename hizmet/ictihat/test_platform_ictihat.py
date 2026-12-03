@@ -87,6 +87,55 @@ class R8(Temel):
         self.assertEqual(yeni, 1, "a different file with the same basename was skipped without being read")
 
 
+class R8Onar(Temel):
+    """The repair script: it works on a COPY only, audits first, and leaves a healthy pack as it is."""
+
+    def _bozuk_paket(self):
+        # what the old import left behind: a text and an index entry for a decision whose metadata row was ignored
+        ic.parquet_isle("yargitay", dosya("a.parquet", karar("yargitay:1", "kira bedelinin tespiti")))
+        d = ic._ac("yargitay")
+        d.execute("INSERT INTO metin VALUES(?,?)", (99, __import__("zlib").compress("kira bedelinin tespiti".encode("utf-8"))))
+        d.execute("INSERT INTO ara(rowid, metin) VALUES(?,?)", (99, ic.katla("kira bedelinin tespiti")))
+        d.commit()
+        d.close()
+
+    def test_R8_repair_refuses_the_live_folder_and_a_folder_without_the_copy_mark(self):
+        if GERCEK:
+            self.skipTest("the stand-in reader is used on purpose")
+        import onar
+        self._bozuk_paket()
+        self.assertIn("KOPYA", onar.klasor_denetle(ic.KLASOR) or "")  # no mark: refused
+        self.assertEqual(onar.main([ic.KLASOR, "--kaynak", "yargitay", "--onar"]), 2)
+        d = ic._ac("yargitay")
+        self.assertEqual(onar.denetle(d)["yetim_metin"], [99], "nothing was changed")
+        d.close()
+
+    def test_R8_repair_audits_without_writing_and_then_cleans_a_marked_copy(self):
+        if GERCEK:
+            self.skipTest("the stand-in reader is used on purpose")
+        import onar
+        self._bozuk_paket()
+        kopya = os.path.join(self.kok, "kopya")
+        shutil.copytree(ic.KLASOR, kopya)
+        open(os.path.join(kopya, "KOPYA"), "w").close()
+        self.assertEqual(onar.main([kopya, "--kaynak", "yargitay"]), 0)
+        ic.KLASOR = kopya
+        d = ic._ac("yargitay")
+        self.assertEqual(onar.denetle(d)["yetim_metin"], [99], "the audit alone writes nothing")
+        d.close()
+        self.assertEqual(onar.main([kopya, "--kaynak", "yargitay", "--onar"]), 0)
+        d = ic._ac("yargitay")
+        sonra = onar.denetle(d)
+        self.assertEqual((sonra["yetim_metin"], sonra["metinsiz_belge"]), ([], 0))
+        self.assertEqual(d.execute("SELECT COUNT(*) FROM belge").fetchone()[0], 1, "the real decision stays")
+        d.close()
+        # and the original is untouched
+        ic.KLASOR = os.path.join(self.kok, "veri")
+        d = ic._ac("yargitay")
+        self.assertEqual(onar.denetle(d)["yetim_metin"], [99])
+        d.close()
+
+
 class R9(Temel):
     def test_R9_a_failed_index_is_not_the_same_answer_as_no_relevant_decision(self):
         """R-9: one source's index throws; the answer must differ from an honest empty search."""

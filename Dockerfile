@@ -34,6 +34,8 @@ COPY hizmet/aktarici/resmiOran.mjs ./resmiOran.mjs
 COPY hizmet/aktarici/sayfaOnbellek.mjs ./sayfaOnbellek.mjs
 COPY hizmet/aktarici/koruma.mjs ./koruma.mjs
 COPY hizmet/aktarici/numaraDenetimi.mjs ./numaraDenetimi.mjs
+COPY hizmet/aktarici/sure.mjs ./sure.mjs
+COPY hizmet/aktarici/sabitGetir.mjs ./sabitGetir.mjs
 COPY hizmet/aktarici/modelAdaptor.mjs ./modelAdaptor.mjs
 COPY hizmet/aktarici/kasa.mjs ./kasa.mjs
 COPY hizmet/aktarici/oturum.mjs ./oturum.mjs

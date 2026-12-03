@@ -308,3 +308,44 @@ test("R-9: the machine's list of failed sources and its 503 `ictihat_kaynak_yok`
   const g2 = await y2.json();
   assert.deepEqual([y2.status, g2.kod, g2.basarisiz], [503, "ictihat_kaynak_yok", ["yargitay"]]);
 });
+
+// ---------- R-45: the checked address is the address that is connected to ----------
+
+test("R-45: the name is resolved once and the connection goes to that checked address; a name that answers with a private one is refused", async () => {
+  const { sabitAdresliGetir } = await import("./sabitGetir.mjs");
+  const { PassThrough } = await import("node:stream");
+  const baglanilan = [];
+  const istek = (secenek, cevap) => {
+    baglanilan.push(secenek);
+    const yaz = [];
+    const g = new PassThrough();
+    g.on("data", (x) => yaz.push(x));
+    queueMicrotask(() => {
+      const yanit = new PassThrough();
+      yanit.statusCode = 200;
+      yanit.headers = { "content-type": "application/json" };
+      cevap(yanit);
+      yanit.end('{"data":[]}');
+    });
+    g.destroy = () => {};
+    return g;
+  };
+  let cozumSayisi = 0;
+  const cozucu = async () => (++cozumSayisi, [{ address: "93.184.216.34", family: 4 }]);
+  const getir = sabitAdresliGetir({ cozucu, istek });
+  const y = await getir("https://api.ornek.com/v1/models", { method: "GET", headers: { authorization: "Bearer k" } });
+  assert.equal(y.status, 200);
+  assert.deepEqual(await y.json(), { data: [] });
+  assert.equal(cozumSayisi, 1, "resolved once");
+  // the socket's own lookup answers the checked address whatever it is asked, both ways Node calls it
+  const lookup = baglanilan[0].lookup;
+  assert.deepEqual(await new Promise((r) => lookup("api.ornek.com", {}, (e, a, f) => r([e, a, f]))), [null, "93.184.216.34", 4]);
+  assert.deepEqual(await new Promise((r) => lookup("api.ornek.com", { all: true }, (e, l) => r([e, l]))), [null, [{ address: "93.184.216.34", family: 4 }]]);
+  assert.equal(baglanilan[0].servername, "api.ornek.com", "the name stays for the certificate");
+  // a private answer (even beside a public one), a plain http address and a redirect are all refused
+  const ozel = sabitAdresliGetir({ cozucu: async () => [{ address: "93.184.216.34", family: 4 }, { address: "169.254.169.254", family: 4 }], istek });
+  await assert.rejects(() => ozel("https://api.ornek.com/v1/models"), /adres_ozel/);
+  await assert.rejects(() => getir("http://api.ornek.com/v1/models"), /https_gerekli/);
+  const yonlendiren = sabitAdresliGetir({ cozucu, istek: (s, cb) => istek(s, (y2) => { y2.statusCode = 302; cb(y2); }) });
+  await assert.rejects(() => yonlendiren("https://api.ornek.com/v1/models"), /redirect/);
+});

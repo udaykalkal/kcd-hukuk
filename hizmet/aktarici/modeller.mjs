@@ -7,6 +7,7 @@ import { tabanDogrula } from "./koruma.mjs";
 import { ANAHTAR_AZAMI } from "./kasa.mjs";
 import { olay } from "./oturum.mjs";
 import { saglayiciBul, tabanTemizle } from "./saglayiciBul.mjs";
+import { sabitAdresliGetir } from "./sabitGetir.mjs";
 import { ANTHROPIC_MODEL_ADI, anthropicBicimi, guvenliAyrinti, EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelListesi, saglayiciTani, tabanGecerli, tabani, ucretsizDene, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
 import { modelProfili } from "./modelProfili.mjs";
 import { denemeler, rolleriCoz } from "./roller.mjs";
@@ -17,6 +18,9 @@ const KOK = "/aktarici";
 
 /** What the model routes need from the relay: the way out, the model caller, the name resolver, the limits, the key vault and the answer helpers. */
 export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeOku, yoneticiMi, rolAyari = async () => null, simdi = () => Date.now() }) {
+  // R-45: calls to an address an owner typed connect to the address that was checked (see sabitGetir.mjs); with the real `fetch` only
+  const digerGetir = getir === globalThis.fetch ? sabitAdresliGetir({ cozucu }) : getir;
+  const getirOf = (saglayici) => (saglayici === "diger" ? digerGetir : getir);
   /** One question with one stored key: Anthropic through its SDK, every other provider through the common shape. */
   /** A record saved before providers existed has no provider: it is told from the key itself. */
   const tam = (kayit) => (kayit.saglayici ? kayit : { ...kayit, saglayici: saglayiciTani(kayit.anahtar) ?? "anthropic" });
@@ -41,16 +45,16 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
     return (async () => {
       // audit R-12: an address an owner typed is checked again before EVERY call (a name can be moved into the private network later)
       if (kayit.saglayici === "diger" && !(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
-      return akis ? uyumluAkis({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
+      return akis ? uyumluAkis({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir: getirOf(kayit.saglayici), ...akis }) : uyumluCagir({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir: getirOf(kayit.saglayici) });
     })();
   };
   /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
-  const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getir));
+  const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getirOf(t.saglayici)));
   /** The try of a key (19-S-03): ONLY the provider's free list call; never a question to a model. An address someone typed is checked first. */
   const anahtariDene = async (ham) => {
     const k = tam(ham);
     if (k.saglayici === "diger" && !(await tabanDogrula(tabani(k), cozucu)).ok) throw { kod: "ulasilamadi" };
-    await ucretsizDene(k, getir);
+    await ucretsizDene(k, getirOf(k.saglayici));
   };
   const saglik = saglikKur({ dene: anahtariDene, simdi });
   const yarisla = async (is, ms) => {
@@ -157,7 +161,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           const temiz = typeof g.taban === "string" ? tabanTemizle(g.taban) : null;
           if (!temiz || !tabanGecerli(temiz) || !(await tabanDogrula(temiz, cozucu)).ok) return yanit(res, 400, { kod: "adres_gecersiz" });
           // the format is found with FREE calls only (GET of the model list); no chat request is sent here
-          const b = await saglayiciBul({ taban: temiz, anahtar: a2, getir });
+          const b = await saglayiciBul({ taban: temiz, anahtar: a2, getir: digerGetir });
           if (b.durum === "red") return yanit(res, 400, { kod: "anahtar_red", ...(b.ayrinti ? { ayrinti: guvenliAyrinti(b.ayrinti, a2) } : {}) });
           if (b.durum === "api_degil") return yanit(res, 400, { kod: "adres_api_degil" });
           if (b.durum === "ulasilamadi") return yanit(res, 400, { kod: "adres_ulasilamadi" });
