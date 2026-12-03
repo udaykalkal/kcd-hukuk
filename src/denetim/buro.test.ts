@@ -106,3 +106,10 @@ describe("buro denetimi: UYAP", () => {
     expect(y).toMatchObject({ ok: false });
   });
 });
+
+describe("buro denetimi: UYAP kural seçimi", () => {
+  it("R-41: a bilirkişi report from a ceza court is not given the HMK m. 281 rule", async () => {
+    const { kuralSec } = await import("../alan/uyap/sorguOneri");
+    expect(kuralSec("bilirkisi", "İstanbul 3. Ağır Ceza Mahkemesi")).not.toBe("hmk_bilirkisi");
+  });
+});
