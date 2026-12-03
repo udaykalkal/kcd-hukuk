@@ -91,6 +91,7 @@ describe("Mali › Özet", () => {
     ac(await hazir());
     // 2.21: the notices are lines of the "Dosyaya bağlanmamış kayıtlar" card, said once; no separate "Uyarılar" entry
     expect(screen.queryByRole("button", { name: /^Uyarılar/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /Gözden geçir ›$/ }));
     const g = await screen.findByRole("link", { name: /^Gelirde \d+ eşleşmemiş · tüm yıllar$/ });
     expect(g.getAttribute("href")).toContain("s=gelir");
     expect(g.getAttribute("href")).toContain("p=eslesmemis");
@@ -360,27 +361,41 @@ describe("Mali › Masraf: the ledger list follows the period like the figures a
   });
 });
 
-describe("Mali › Özet: the year chart", () => {
+describe("Mali › Özet: the year chart (2.22: the 2.20 bars, this year green and last year grey)", () => {
   const ay = (ad: RegExp) => screen.findByRole("button", { name: ad });
 
-  it("shows a month's line only while a month is pointed at (nothing until asked: no '— · —' line under a resting chart)", async () => {
+  it("draws January to the current month, no later month, no three-button switch and no amount printed on a bar", async () => {
     ac(await hazir());
-    const mart = await ay(/^Mart 2026 · tahsilat/);
-    const oku = document.querySelector(".mali-ay-oku");
-    expect(oku?.textContent ?? "").toBe("");
-    fireEvent.focus(mart);
-    expect(document.querySelector(".mali-ay-oku")?.textContent).toContain("Mar");
-    fireEvent.blur(mart);
-    expect(document.querySelector(".mali-ay-oku")?.textContent ?? "").toBe("");
+    const mart = await ay(/^Mart 2026: 10\.000,00 TL/);
+    const kok = mart.closest(".cb") as HTMLElement;
+    const adlar = within(kok).getAllByRole("button", { name: /kayıtları aç/ }).map((b) => b.getAttribute("aria-label") ?? "");
+    expect(adlar).toHaveLength(11); // Ocak … Kasım (the page's today is 23.11.2026)
+    expect(adlar[0]).toContain("Ocak 2026");
+    expect(adlar[10]).toContain("Kasım 2026");
+    expect(screen.queryByRole("radio", { name: "Geçen yılla karşılaştır" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Masraf" })).toBeNull();
+    expect(kok.querySelector(".mali-ay-yan")).toBeNull();
+    expect(kok.querySelector("svg text.cb-deger")).toBeNull();
+    expect(kok.querySelectorAll("svg .cb-bu").length).toBeGreaterThan(0);
+    expect(kok.querySelectorAll("svg .cb-onceki").length).toBeGreaterThan(0); // last year's grey bar beside this year's green one
   });
 
-  it("draws January to the current month, no later month, and a quiet chip with a month's entries after a click; the year figures stay", async () => {
+  it("the amount of a month, and last year's, show only while the bar is pointed at or focused", async () => {
     ac(await hazir());
-    const grup = await screen.findByRole("group", { name: /Oca 26: tahsilat/ });
-    const adlar = within(grup).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? "");
-    expect(adlar).toHaveLength(11); // Ocak … Kasım (the page's today is 23.11.2026)
-    expect(adlar[10]).toContain("Kasım 2026");
-    const mart = await ay(/^Mart 2026 · tahsilat/);
+    const mart = await ay(/^Mart 2026: 10\.000,00 TL/);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.focus(mart);
+    const ipucu = await screen.findByRole("tooltip");
+    expect(ipucu.textContent).toContain("Mart 2026");
+    expect(ipucu.textContent).toContain("10.000,00 TL");
+    expect(ipucu.textContent).toContain("2.000,00 TL"); // March 2025
+    fireEvent.blur(mart);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("a click selects the month and lists its entries (tahsilat and masraf) under the chart with a chip; the year figures stay; the same bar again clears it", async () => {
+    ac(await hazir());
+    const mart = await ay(/^Mart 2026: 10\.000,00 TL/);
     expect(screen.queryByRole("region", { name: "Mart 2026: kayıtlar" })).toBeNull();
     fireEvent.click(mart);
     expect(mart.getAttribute("aria-pressed")).toBe("true");
@@ -390,33 +405,14 @@ describe("Mali › Özet: the year chart", () => {
     expect(liste.textContent).toContain("Masraf");
     expect(liste.textContent).not.toContain("Şubat 2026");
     expect(await kart(/^Net · \d+ kayıt.*?27\.600,00 TL/)).toBeTruthy(); // the heading total stays for the year
-    // the same bar again clears it
     fireEvent.click(mart);
+    expect(mart.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByRole("region", { name: "Mart 2026: kayıtlar" })).toBeNull();
   });
 
-  it("the segmented control compares with last year (legend 2026 / 2025, the year-to-date line, no masraf bars) and has a Masraf segment", async () => {
+  it("the chip's ✕ and Esc clear the month", async () => {
     ac(await hazir());
-    await screen.findByRole("group", { name: /Oca 26: tahsilat/ });
-    expect(document.querySelectorAll(".mali-ay-m").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("radio", { name: "Geçen yılla karşılaştır" }));
-    const fig = await screen.findByRole("figure");
-    expect(fig.querySelector(".mali-ay-anahtar")?.textContent).toBe("20262025");
-    expect(fig.querySelectorAll(".mali-ay-yan .mali-ay-m")).toHaveLength(0);
-    expect(screen.getByText(/2026: .* · 2025 aynı dönem: /)).toBeTruthy();
-    // March 2026 has 10.000 TL; March 2025 had 2.000 TL: both years and the change are in the month's name
-    const mart = await screen.findByRole("button", { name: /^Mart 2026 · 2026: .*10\.000,00 TL · 2025: .*2\.000,00 TL · \+%400$/ });
-    expect(fig.querySelectorAll(".mali-ay-o").length).toBeGreaterThan(1); // legend swatch + the months last year had something in
-    fireEvent.click(mart); // still filters the list below
-    expect(await screen.findByRole("region", { name: "Mart 2026: kayıtlar" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Masraf" }));
-    expect(fig.querySelectorAll(".mali-ay-yan .mali-ay-t")).toHaveLength(0);
-    expect(fig.querySelectorAll(".mali-ay-yan .mali-ay-m").length).toBeGreaterThan(0);
-  });
-
-  it("the chip's ✕ and Esc clear the month; the arrow keys move between bars", async () => {
-    ac(await hazir());
-    const mart = await ay(/^Mart 2026 · tahsilat/);
+    const mart = await ay(/^Mart 2026: 10\.000,00 TL/);
     fireEvent.click(mart);
     fireEvent.click(await screen.findByRole("button", { name: "Mart 2026 süzgecini kaldır" }));
     expect(screen.queryByRole("region", { name: "Mart 2026: kayıtlar" })).toBeNull();
@@ -424,45 +420,25 @@ describe("Mali › Özet: the year chart", () => {
     await screen.findByRole("region", { name: "Mart 2026: kayıtlar" });
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("region", { name: "Mart 2026: kayıtlar" })).toBeNull());
-    mart.focus();
-    fireEvent.keyDown(mart, { key: "ArrowRight" });
-    expect(document.activeElement?.getAttribute("aria-label")).toContain("Nisan 2026");
   });
 });
 
-describe("Mali › Özet: the card of records not tied to a file folds", () => {
-  it("the title row is the toggle (keyboard button), the state is kept on this device, the link lines live inside", async () => {
+describe("Mali › Özet: records not tied to a file are one banner line above the chart (option A)", () => {
+  it("shows 'N kayıt dosyaya bağlanmamış · Gözden geçir ›' above the chart, with no folding card; it opens the list in a window with the link actions and the four link lines", async () => {
     ac(await hazir());
-    const baslik = await screen.findByRole("button", { name: /Dosyaya bağlanmamış kayıtlar/ });
-    expect(baslik.getAttribute("aria-expanded")).toBe("true");
-    const kartYeri = baslik.closest("section") as HTMLElement;
-    expect(kartYeri.className).not.toContain("mali-b-kapali");
-    expect(within(kartYeri).getAllByRole("link").length).toBeGreaterThan(0);
-    fireEvent.click(baslik);
-    const kapali = await screen.findByRole("button", { name: /Dosyaya bağlanmamış kayıtlar/ }); // folded, it sits under the chart (full width)
-    expect(kapali.getAttribute("aria-expanded")).toBe("false");
-    expect((kapali.closest("section") as HTMLElement).className).toContain("mali-b-kapali");
-    expect(localStorage.getItem("kcd2:mali:bagsiz-kapali")).toBe("1");
-    fireEvent.click(kapali);
-    expect(localStorage.getItem("kcd2:mali:bagsiz-kapali")).toBe("0");
-  });
-  it("folding and opening keep the same title button, with the keyboard focus on it (the card is not remounted)", async () => {
-    ac(await hazir());
-    const baslik = await screen.findByRole("button", { name: /Dosyaya bağlanmamış kayıtlar/ });
-    baslik.focus();
-    fireEvent.click(baslik);
-    expect(baslik.isConnected).toBe(true);
-    expect(baslik.getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(baslik);
-    fireEvent.click(baslik);
-    expect(baslik.isConnected).toBe(true);
-    expect(baslik.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(baslik);
-  });
-  it("starts folded when it was left folded", async () => {
-    localStorage.setItem("kcd2:mali:bagsiz-kapali", "1");
-    ac(await hazir());
-    const baslik = await screen.findByRole("button", { name: /Dosyaya bağlanmamış kayıtlar/ });
-    expect(baslik.getAttribute("aria-expanded")).toBe("false");
+    const serit = await screen.findByRole("button", { name: /Gözden geçir ›$/ });
+    expect(screen.queryByRole("button", { name: /^Dosyaya bağlanmamış kayıtlar/ })).toBeNull(); // the folding card is gone
+    expect(document.querySelector(".mali-b-kunye")).toBeNull();
+    const grafik = document.querySelector(".cb") as HTMLElement;
+    expect(serit.compareDocumentPosition(grafik) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // above the chart
+    expect(screen.queryByRole("link", { name: /eşleşmemiş · tüm yıllar$/ })).toBeNull(); // the lines live in the window
+    fireEvent.click(serit);
+    const p = await screen.findByRole("dialog", { name: "Dosyaya bağlanmamış kayıtlar" });
+    expect(within(p).getAllByRole("button", { name: "Dosyaya bağla" }).length).toBeGreaterThan(0);
+    const g = within(p).getByRole("link", { name: /^Gelirde \d+ eşleşmemiş · tüm yıllar$/ });
+    expect(g.getAttribute("href")).toContain("s=gelir");
+    expect(within(p).getByRole("link", { name: /^Masrafta \d+ eşleşmemiş · tüm yıllar$/ }).getAttribute("href")).toContain("s=masraf");
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Dosyaya bağlanmamış kayıtlar" })).toBeNull());
   });
 });

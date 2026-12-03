@@ -48,3 +48,17 @@ export const sahteModelRed: ClaudeHost = {
     throw new Error("anahtar_red:ofis");
   },
 };
+
+/**
+ * The made-up model of `?sahte=model,uzunozet`: the summary job (`is` = "ozet") answers after 2.5 s with a very long text that holds
+ * one unbroken word, so the card of "Dava özeti" can be measured while the answer is awaited, in the edit box and once saved
+ * (the 2.22 overflow check). Every other job answers as `sahteModel` does.
+ */
+export const sahteModelUzunOzet: ClaudeHost = {
+  sample: async (istem, secenek, sinyal, is) => {
+    if (is !== "ozet") return sahteModel.sample(istem, secenek, sinyal, is);
+    await new Promise((coz) => setTimeout(coz, 2500));
+    const uzun = Array.from({ length: 5 }, (_, i) => `${i + 1}. Davacı vekili, kira bedelinin tespiti istemiyle açılan davada, sözleşmenin on ikinci maddesindeki artış koşulunun uygulanmadığını, piyasa rayicinin bilirkişi raporuyla belirleneceğini ve davalının itirazlarının dosyadaki belgelerle çelişmediğini ayrıntılı biçimde ileri sürmüştür.`).join(" ");
+    return { text: `${uzun} Esas numarası İstanbulAnadoluBölgeAdliyeMahkemesi17HukukDairesi2026ESasNumarasıKırkİkiBinYüzOtuzDörtSayılıDosya olarak kayıtlıdır; ${uzun.slice(0, 500)}`, model: "sahte" };
+  },
+};

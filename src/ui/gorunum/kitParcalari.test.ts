@@ -36,7 +36,7 @@ const DUGME_TURLERI = new Set([
   // screen parts whose look is written in their own css file
   "ag-belge-ac", "ag-link", "ag-tog", "as2-x", "bs-klasor", "bw-ad-d", "bw-kt", "bw-menu-d", "dy-bel-ac", "dy-devam",
   "ke-takvim", "mpk-kontrol-d", "mpk-oto", "muv-kart", "muv-meta-oge", "tkv-ay-dugme", "tkv-ay-no-dugme", "tkv-bildirim",
-  "nav-sayi", "palet-ekle", "as-son-satir", "ayar-gelismis-baslik", "tkv-cakisma-satiri", "tkv-daha", "tkv-oge", "tkv-tur", "tkv-yazi", "tkv-yeni-gun", "cb-dugme", "mali-ay-chip", "mali-b-kunye", "bg-sg", "dk-ana", "gd-satir", "mali-ay-cift", "hk-hesap-ad", "bl-tablo-ad", "mali-b-rakam-d",
+  "nav-sayi", "palet-ekle", "as-son-satir", "ayar-gelismis-baslik", "tkv-cakisma-satiri", "tkv-daha", "tkv-oge", "tkv-tur", "tkv-yazi", "tkv-yeni-gun", "cb-dugme", "mali-ay-chip", "mali-b-kunye", "bg-sg", "mali-b-serit", "dk-serit-dugme", "dk-ana", "gd-satir", "mali-ay-cift", "hk-hesap-ad", "bl-tablo-ad", "mali-b-rakam-d",
 ]);
 
 describe("every visible native element uses its kit part", () => {

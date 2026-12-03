@@ -34,6 +34,8 @@ const denetle = async () => {
   fireEvent.click(screen.getByRole("button", { name: "Yazımı denetle" }));
 };
 
+const metinde = (r: RegExp | string) => (_: string, el: Element | null) => !!el && (typeof r === "string" ? el.textContent === r : r.test(el.textContent ?? "")) && ![...el.children].some((c) => (typeof r === "string" ? c.textContent === r : r.test(c.textContent ?? ""))); // a meta line is split into spans (2.22)
+
 describe("Yazım düzeltme", () => {
   it("is not there before the tables are read", () => {
     ac(sahteOturum().oturum);
@@ -159,7 +161,7 @@ describe("Yazım düzeltme", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     // the card carries the last result in its one line
-    expect(screen.getByText(/Son denetim: \d+ düzeltme · \d+ olduğu gibi bırakılan/)).toBeTruthy();
+    expect(screen.getByText(metinde(/Son denetim: \d+ düzeltme · \d+ olduğu gibi bırakılan/))).toBeTruthy();
     const once = JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR));
     await pencereAc();
     expect(screen.getByRole("tab", { name: /^Olduğu gibi bırakılanlar/ }).getAttribute("aria-selected")).toBe("true");

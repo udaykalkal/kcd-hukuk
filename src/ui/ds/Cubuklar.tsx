@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 export interface CubukVeri {
   id: string;
   etiket: string;
+  /** The full name of the bar for a screen reader and the small tip ("Mart 2026" under the label "Mar"); `etiket` when absent. */
+  ad?: string;
   /** What the bar measures, in kuruş or any whole unit; a negative value draws no bar. */
   deger: number;
   /** The amount as the page writes it ("12.500,00 TL"). */
@@ -17,7 +19,7 @@ export interface CubukVeri {
 /** The id of the last bar `enFazla` adds ("Diğer (N kalem)"). */
 export const DIGER_ID = "__diger__";
 
-const DIKEY = { grup: 60, cubuk: 20, yukseklik: 190, ust: 10, alt: 34, sol: 6 };
+const DIKEY_ESAS = { grup: 60, cubuk: 20, yukseklik: 190, ust: 10, alt: 34, sol: 6 };
 const YATAY = { satir: 54, cubuk: 14, genislik: 520, ust: 4, sol: 6 };
 
 const sar = (s: string, n: number): string[] => {
@@ -34,7 +36,7 @@ const sar = (s: string, n: number): string[] => {
  * opens `onSec` on Enter or click; on hover or focus a month with a bar of the year before shows both values in a small tip. Colours come from CSS classes (the design tokens), sizes from SVG attributes. "Tablo
  * olarak göster" shows the same data as a table. A bar of something that exists is never thinner than 3 units.
  */
-export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec, enFazla, toplamMetni }: { ad: string; ozet: string; veri: readonly CubukVeri[]; yon: "dikey" | "yatay"; buAdi?: string; oncekiAdi?: string; onSec?: (id: string) => void; enFazla?: number; toplamMetni?: (deger: number) => string }) {
+export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec, enFazla, toplamMetni, secili, hepsi }: { ad: string; ozet: string; veri: readonly CubukVeri[]; yon: "dikey" | "yatay"; buAdi?: string; oncekiAdi?: string; onSec?: (id: string) => void; enFazla?: number; toplamMetni?: (deger: number) => string; /** The id of the bar that is picked: its button is pressed and the others fade. */ secili?: string | null; /** Every bar is drawn, never paged: in a narrow box the bars sit closer (a year's months on a phone). */ hepsi?: boolean }) {
   const [tablo, setTablo] = useState(false);
   const [ipucu, setIpucu] = useState<number | null>(null);
   // 19-F2-01: a vertical chart shows only the most recent bars that FIT its box (never a hidden sideways scroll); older ones
@@ -56,7 +58,10 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
   const kes = enFazla !== undefined && toplamMetni !== undefined && tumVeri.length > enFazla + 1;
   const kalan = kes ? tumVeri.slice(enFazla) : [];
   const kisa: readonly CubukVeri[] = kes ? [...tumVeri.slice(0, enFazla), { id: DIGER_ID, etiket: `Diğer (${kalan.length} kalem)`, deger: kalan.reduce((t, v) => t + Math.max(0, v.deger), 0), metin: toplamMetni(kalan.reduce((t, v) => t + v.deger, 0)) }] : tumVeri;
-  const sigar = yon === "dikey" && !tablo && genislik > 0 ? Math.max(3, Math.floor((genislik - DIKEY.sol * 2) / (DIKEY.grup * 0.75))) : Infinity;
+  // `hepsi`: the bars share the box (never narrower than 30 units, so a label of three letters still fits)
+  const DIKEY = hepsi && genislik > 0 ? { ...DIKEY_ESAS, grup: Math.max(30, Math.floor((genislik - DIKEY_ESAS.sol * 2) / Math.max(1, tumVeri.length))) } : DIKEY_ESAS;
+  const dar = DIKEY.grup < 48;
+  const sigar = hepsi ? Infinity : yon === "dikey" && !tablo && genislik > 0 ? Math.max(3, Math.floor((genislik - DIKEY.sol * 2) / (DIKEY.grup * 0.75))) : Infinity;
   const gizli = Math.max(0, kisa.length - sigar);
   const geriSinir = Math.min(geri, gizli);
   const veri = tablo ? tumVeri : gizli > 0 ? kisa.slice(gizli - geriSinir, kisa.length - geriSinir) : kisa;
@@ -70,7 +75,8 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
       type="button"
       className="cb-dugme"
       style={yer}
-      aria-label={`${v.etiket}: ${v.metin}${onSec ? " — kayıtları aç" : ""}`}
+      aria-label={`${v.ad ?? v.etiket}: ${v.metin}${onSec ? " — kayıtları aç" : ""}`}
+      aria-pressed={secili === undefined ? undefined : secili === v.id}
       onClick={() => onSec?.(v.id)}
       onMouseEnter={() => setIpucu(i)}
       onMouseLeave={() => setIpucu(null)}
@@ -85,7 +91,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
   const vh = DIKEY.yukseklik + DIKEY.alt + DIKEY.ust;
 
   return (
-    <div className="cb" ref={kap}>
+    <div className={`cb${secili ? " cb-secimli" : ""}`} ref={kap}>
       <div className="cb-ust">
         {onceki && !tablo && veri.some((v) => (v.onceki?.deger ?? 0) > 0) ? (
           <span className="small muted cb-aciklama">
@@ -122,15 +128,16 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
               {[0.5, 1].map((p) => <line key={p} className="cb-izgi" x1={DIKEY.sol} x2={veri.length * DIKEY.grup + DIKEY.sol} y1={DIKEY.ust + Math.round(DIKEY.yukseklik * (1 - p))} y2={DIKEY.ust + Math.round(DIKEY.yukseklik * (1 - p))} />)}
               <line className="cb-eksen" x1={DIKEY.sol} x2={veri.length * DIKEY.grup + DIKEY.sol} y1={DIKEY.ust + DIKEY.yukseklik} y2={DIKEY.ust + DIKEY.yukseklik} />
               {veri.map((v, i) => {
-                const x = DIKEY.sol + i * DIKEY.grup + (onceki ? 6 : (DIKEY.grup - DIKEY.cubuk) / 2);
+                const cubuk = dar ? Math.floor((DIKEY.grup - 6) / (onceki ? 2.1 : 1)) : hepsi ? Math.min(28, Math.max(DIKEY.cubuk, Math.round(DIKEY.grup * 0.3))) : DIKEY.cubuk;
+                const x = DIKEY.sol + i * DIKEY.grup + (onceki ? Math.round((DIKEY.grup - cubuk * 2 - 2) / 2) : (DIKEY.grup - cubuk) / 2);
                 const h = boy(v.deger, DIKEY.yukseklik);
                 const ho = boy(v.onceki?.deger ?? 0, DIKEY.yukseklik);
                 return (
-                  <g key={v.id} className={ipucu === i ? "cb-secili" : undefined}>
+                  <g key={v.id} className={`${ipucu === i ? "cb-secili" : ""}${secili === v.id ? " cb-sec" : ""}`.trim() || undefined}>
                     <rect className="cb-alan" x={DIKEY.sol + i * DIKEY.grup} y={DIKEY.ust} width={DIKEY.grup} height={DIKEY.yukseklik + DIKEY.alt} />
-                    {onceki ? <rect className="cb-cubuk cb-onceki" x={x} y={DIKEY.ust + DIKEY.yukseklik - ho} width={DIKEY.cubuk} height={ho} rx={Math.min(5, ho / 2)} /> : null}
-                    <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={Math.min(5, h / 2)} />
-                    <text className="cb-yazi" x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} y={DIKEY.ust + DIKEY.yukseklik + 16} textAnchor="middle">
+                    {onceki ? <rect className="cb-cubuk cb-onceki" x={x} y={DIKEY.ust + DIKEY.yukseklik - ho} width={cubuk} height={ho} rx={Math.min(5, ho / 2)} /> : null}
+                    <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={cubuk} height={h} rx={Math.min(5, h / 2)} />
+                    <text className={`cb-yazi${dar ? " cb-dar" : ""}`} x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} y={DIKEY.ust + DIKEY.yukseklik + 16} textAnchor="middle">
                       {sar(v.etiket, 9).map((s, j) => <tspan key={j} x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} dy={j === 0 ? 0 : 12}>{s}</tspan>)}
                     </text>
                   </g>
@@ -142,7 +149,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
             </div>
             {ipucu !== null && veri[ipucu] ? (
               <div className="cb-ipucu" role="tooltip" style={{ left: `${((DIKEY.sol + ipucu * DIKEY.grup + DIKEY.grup / 2) / vw) * 100}%` }}>
-                <b>{veri[ipucu]?.etiket}</b>
+                <b>{veri[ipucu]?.ad ?? veri[ipucu]?.etiket}</b>
                 <span><span className="cb-anahtar cb-bu" aria-hidden="true" /> {buAdi ?? "Bu dönem"}: {veri[ipucu]?.metin}</span>
                 {onceki ? <span><span className="cb-anahtar cb-onceki" aria-hidden="true" /> {oncekiAdi ?? "Bir yıl önce"}: {veri[ipucu]?.onceki?.metin ?? "—"}</span> : null}
               </div>

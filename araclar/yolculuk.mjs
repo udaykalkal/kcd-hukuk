@@ -626,11 +626,13 @@ YOLCULUKLAR.push({
         await axeDenetle(sayfa, hash);
         // a button that is a link must stay readable while the pointer is on it
         if (hash === "#mali") {
-          // 2.21: the notices are lines of the "Dosyaya bağlanmamış kayıtlar" card: the button-links are there to hover
+          // 2.22: the notices are lines in the window "Dosyaya bağlanmamış kayıtlar" (opened from the banner above the chart): the button-links are there to hover
+          await sayfa.getByRole("button", { name: /Gözden geçir ›$/ }).click();
           await sayfa.locator('a.btn[href*="p=eslesmemis"]').last().hover();
           await sayfa.waitForTimeout(300);
           await axeDenetle(sayfa, hash);
           await sayfa.mouse.move(0, 0);
+          await sayfa.keyboard.press("Escape");
         }
       } catch (e) {
         ihlaller.push(e instanceof Error ? e.message : String(e));
@@ -2123,6 +2125,240 @@ YOLCULUKLAR.push({
     }
     await baglam.close();
     // the service of the İçtihat machine does not exist in the made-up office: its 404s are no finding of this measurement
+    return sorunlar.filter((x) => !x.startsWith("konsol: Failed to load resource"));
+  },
+});
+
+// ---------- 2.22-ekran: the screens of release 2.22 (lane U) ----------
+// Each step collects its findings (never stops at the first) and the journey reports them all. Widths of the sweep: 1440, 1280, 1000, 390.
+const EKRAN_GENISLIKLER = [[1440, 900], [1280, 800], [1000, 800], [390, 844]];
+
+/** File › Özet: the summary never goes past its card (while the answer is awaited, as a draft, once saved) at every width. */
+async function ekranOzetTasmaz(sayfa, hatalar) {
+  await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+  await sayfa.getByRole("region", { name: "Dava özeti" }).waitFor();
+  const olc = (durum, en) => sayfa.evaluate(([durum, en]) => {
+    const kart = document.querySelector('[aria-label="Dava özeti"]');
+    const r = kart.getBoundingClientRect();
+    const tasan = [...kart.querySelectorAll("*")].filter((e) => { const x = e.getBoundingClientRect(); return x.width > 0 && (x.right > r.right + 0.5 || x.left < r.left - 0.5); }).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]}`);
+    const yana = document.documentElement.scrollWidth > innerWidth + 1;
+    return [...(tasan.length ? [`Özet ${en}px ${durum}: karttan taşan ${tasan.slice(0, 3).join(", ")}`] : []), ...(yana ? [`Özet ${en}px ${durum}: sayfa yana kayıyor`] : [])];
+  }, [durum, en]);
+  let ilk = true;
+  for (const [en, boy] of EKRAN_GENISLIKLER) {
+    await sayfa.setViewportSize({ width: en, height: boy });
+    await sayfa.getByRole("button", { name: /Özeti yaz|Güncelle/ }).click();
+    await sayfa.waitForTimeout(500);
+    hatalar.push(...(await olc("yazılırken", en)));
+    await sayfa.getByRole("textbox", { name: "Dava özeti" }).waitFor({ timeout: 8000 });
+    hatalar.push(...(await olc("taslak", en)));
+    // the first width saves the text; the others leave the draft (the same text cannot be saved twice) and look at what is kept
+    if (ilk) await sayfa.getByRole("button", { name: "Kaydet", exact: true }).click();
+    else await sayfa.getByRole("button", { name: "Vazgeç", exact: true }).click();
+    await sayfa.getByRole("button", { name: /Güncelle|Düzenle/ }).first().waitFor();
+    hatalar.push(...(await olc("kaydedildi", en)));
+    ilk = false;
+  }
+}
+
+/** File › Özet: no "Son işlemler"; Dava özeti on the left and wider, Sıradaki its own card on the right; on a phone Sıradaki comes first. */
+async function ekranOzetYerlesim(sayfa, hatalar) {
+  for (const [en, boy] of EKRAN_GENISLIKLER) {
+    await sayfa.setViewportSize({ width: en, height: boy });
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+    await sayfa.getByRole("region", { name: "Dava özeti" }).waitFor();
+    const o = await sayfa.evaluate(() => {
+      const k = (ad) => { const e = document.querySelector(`[aria-label="${ad}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return { sol: Math.round(r.left), ust: Math.round(r.top), en: Math.round(r.width) }; };
+      return { son: !!document.querySelector('[aria-label="Son işlemler"]'), ozet: k("Dava özeti"), sira: k("Sıradaki duruşma, süre ve görevler"), siraKart: !!document.querySelector('[aria-label="Dava özeti"] [aria-label="Sıradaki duruşma, süre ve görevler"]'), oda: Math.round(document.querySelector(".dy-ozet-kap")?.getBoundingClientRect().width ?? 0) };
+    });
+    if (o.son) hatalar.push(`Özet ${en}px: "Son işlemler" hâlâ var`);
+    if (!o.ozet || !o.sira) { hatalar.push(`Özet ${en}px: Dava özeti ya da Sıradaki kartı yok`); continue; }
+    if (o.siraKart) hatalar.push(`Özet ${en}px: Sıradaki, Dava özeti kartının içinde`);
+    const iki = o.oda >= 760; // two columns follow the room the page has (an open Asistan panel narrows it)
+    if (iki && !(o.ozet.sol < o.sira.sol && Math.abs(o.ozet.ust - o.sira.ust) <= 1)) hatalar.push(`Özet ${en}px: iki kart yan yana ve aynı üst çizgide değil (${JSON.stringify(o)})`);
+    if (iki && !(o.ozet.en > o.sira.en)) hatalar.push(`Özet ${en}px: Dava özeti Sıradaki'nden geniş değil (${o.ozet.en} ≤ ${o.sira.en})`);
+    if (!iki && en <= 600 && !(o.sira.ust < o.ozet.ust)) hatalar.push(`Özet ${en}px: telefonda Sıradaki önce gelmiyor`);
+  }
+}
+
+/** The printed client report: every section's text starts on one left edge; the next-date box holds the date and the step and section 3 does not repeat them. */
+async function ekranRaporSol(sayfa, hatalar) {
+  await sayfa.setViewportSize({ width: 1280, height: 900 });
+  await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+  await sayfa.getByRole("button", { name: "Müvekkil raporu" }).click();
+  await sayfa.getByRole("dialog", { name: "Müvekkil raporu" }).getByRole("button", { name: "Yazdır / PDF" }).click();
+  await sayfa.locator(".hk-rapor").waitFor({ state: "attached" });
+  await sayfa.emulateMedia({ media: "print" });
+  const o = await sayfa.evaluate(() => {
+    const sol = (e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().left * 10) / 10; };
+    const kok = document.querySelector(".hk-rapor");
+    const ad = (e) => e.closest("section, dl, .hk-r-one, .hk-r-son, p")?.className || e.tagName.toLowerCase();
+    const kenarlar = [...kok.querySelectorAll(".hk-r-bolum h2, .hk-r-bolum p, .hk-r-bolum li, .hk-r-one strong, .hk-r-kunye dt, .hk-r-metin")].filter((e) => e.getClientRects().length).map((e) => ({ ad: `${e.tagName.toLowerCase()}.${ad(e)}`, sol: sol(e) }));
+    const kutu = kok.querySelector(".hk-r-one");
+    const tarih = kutu?.querySelector("strong")?.textContent ?? "";
+    const tekrar = tarih ? [...kok.querySelectorAll(".hk-r-bolum")].filter((b) => b.textContent.includes(tarih)).length : 0;
+    return { kenarlar, kutu: !!kutu, tarih, tekrar, son: !!kok.querySelector(".hk-r-son"), bolumler: kok.querySelectorAll(".hk-r-bolum").length };
+  });
+  await sayfa.emulateMedia({ media: "screen" });
+  await sayfa.mouse.click(5, 5);
+  const ilk = o.kenarlar[0]?.sol ?? 0;
+  const kayan = o.kenarlar.filter((k) => Math.abs(k.sol - ilk) > 1);
+  if (kayan.length) hatalar.push(`Müvekkil raporu: bölümler tek sol kenarda değil (${ilk}px'e karşı ${kayan.slice(0, 3).map((k) => `${k.ad} ${k.sol}`).join(", ")})`);
+  if (!o.kutu) hatalar.push("Müvekkil raporu: 'Sıradaki önemli tarih' kutusu yok");
+  if (o.kutu && o.tekrar > 0) hatalar.push(`Müvekkil raporu: kutudaki tarih (${o.tarih}) bölümlerde yeniden yazılmış`);
+  if (!o.son) hatalar.push("Müvekkil raporu: kapanış bloğu (son paragraf, imza, not) tek parça değil");
+}
+
+/**
+ * Lists: (1) the next hearing's tint sits inside the hairlines' left and right edges (same box as the row beside it); (2) on every row of
+ * a day list the person, the tick, "Dosyayı aç" and "⋯" sit at the same x; (3) a meta line ("Görev · … · 2025/39 E.") never starts a wrapped
+ * line with "·" and a court file number stays on one line. Measured on Bugün (Gün, Hafta, 14 gün), Takvim › Liste, Dosyalar, Müvekkiller
+ * and the file page's tabs.
+ */
+async function ekranMetaOlc(sayfa, yer, en) {
+  return sayfa.evaluate(([yer, en]) => {
+    const bulgu = [];
+    const gor = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== "hidden" && c.display !== "none"; };
+    for (const el of document.querySelectorAll(".ak-alt, .dk-alt, .ls-a, .dy-sira-alt, .mali-b-meta, .kr .ls-a")) {
+      if (!gor(el)) continue;
+      const yazi = (el.textContent || "").trim();
+      if (!yazi.includes("·") && !/\d\/\d+\s+[A-ZÇĞİÖŞÜ]\./.test(yazi)) continue;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let ust = null;
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const t = n.textContent || "";
+        for (let i = 0; i < t.length; i++) {
+          if (/\s/.test(t[i])) continue;
+          const r = document.createRange();
+          r.setStart(n, i); r.setEnd(n, i + 1);
+          const k = r.getClientRects()[0];
+          if (!k) continue;
+          if (ust !== null && Math.abs(k.top - ust) > 4 && t[i] === "·") bulgu.push(`${yer} ${en}px: satır «·» ile başlıyor: «${yazi.slice(0, 50)}»`);
+          ust = k.top;
+        }
+      }
+      for (const es of el.querySelectorAll(".mt-es")) if (es.getClientRects().length > 1) bulgu.push(`${yer} ${en}px: esas numarası bölünüyor: «${es.textContent}»`);
+    }
+    return bulgu;
+  }, [yer, en]);
+}
+
+async function ekranBugunHiza(sayfa, hatalar, en) {
+  const olc = (gorunum) => sayfa.evaluate((gorunum) => {
+    const bulgu = [];
+    const sol = (e) => Math.round(e.getBoundingClientRect().left * 10) / 10;
+    const sag = (e) => Math.round(e.getBoundingClientRect().right * 10) / 10;
+    // the tint of the next hearing against the hairline box of the row beside it
+    for (const t of document.querySelectorAll(".ak-siradaki")) {
+      const kom = t.nextElementSibling ?? t.previousElementSibling;
+      if (kom && (Math.abs(sol(t) - sol(kom)) > 0.6 || Math.abs(sag(t) - sag(kom)) > 0.6)) bulgu.push(`${gorunum}: sıradaki satırın zemini çizgilerin kenarında değil (zemin ${sol(t)}–${sag(t)}, çizgi ${sol(kom)}–${sag(kom)})`);
+      const baslik = t.closest(".ak-gun")?.querySelector(".ak-gun-h");
+      if (baslik && Math.abs(sol(t) - sol(baslik)) > 0.6) bulgu.push(`${gorunum}: sıradaki satırın zemini gün başlığının kenarında değil`);
+    }
+    // the columns of the right side: one x on every row
+    const kolon = { kisi: [], tik: [], menu: [], ac: [] };
+    for (const r of document.querySelectorAll(".ak-satir")) {
+      const k = r.querySelector(".ak-k-kisi .avt, .ak-k-kisi"); if (k && k.getBoundingClientRect().width) kolon.kisi.push(sol(k));
+      const tk = r.querySelector(".ke-onay"); if (tk) kolon.tik.push(sol(tk));
+      const m = r.querySelector(".ke-menu"); if (m) kolon.menu.push(sol(m));
+      const a = r.querySelector(".ak-k-uc > *"); if (a) kolon.ac.push(sag(a));
+    }
+    for (const [ad, l] of Object.entries(kolon)) if (l.length > 1 && Math.max(...l) - Math.min(...l) > 0.6) bulgu.push(`${gorunum}: «${ad}» sütunu satırlarda aynı x'te değil (${[...new Set(l)].join(", ")})`);
+    return bulgu;
+  }, gorunum);
+  await sayfa.evaluate(() => { location.hash = "#bugun"; });
+  await sayfa.getByRole("region", { name: "Ajanda" }).waitFor();
+  for (const [ad, adi] of [["Gün", "Gün"], ["Hafta", "Hafta"], ["14 gün", "14 gün"]]) {
+    await sayfa.getByRole("radio", { name: ad, exact: true }).click();
+    await sayfa.waitForTimeout(250);
+    hatalar.push(...(await olc(`Bugün ${adi} ${en}px`)));
+    hatalar.push(...(await ekranMetaOlc(sayfa, `Bugün ${adi}`, en)));
+  }
+  await sayfa.getByRole("radio", { name: "Gün", exact: true }).click();
+}
+
+async function ekranListeHiza(sayfa, hatalar, en) {
+  for (const [yer, hash] of [["Dosyalar", "#dosyalar"], ["Müvekkiller", "#muvekkiller"], ["Dosya sayfası", "#dosyalar?k=D-0001"], ["Müvekkil sayfası", "#dosyalar?m=M-0001"], ["Takvim", "#takvim"]]) {
+    await sayfa.evaluate((h) => { location.hash = h; }, hash);
+    await sayfa.waitForTimeout(450);
+    if (hash === "#takvim") { const liste = sayfa.getByRole("radio", { name: /Liste/ }); if ((await liste.count()) > 0) { await liste.first().click(); await sayfa.waitForTimeout(250); } }
+    hatalar.push(...(await ekranMetaOlc(sayfa, yer, en)));
+    const sekmeler = await sayfa.evaluate(() => [...(document.querySelector("main [role=tablist]")?.querySelectorAll("[role=tab]") ?? [])].filter((t) => t.getBoundingClientRect().width > 0).length);
+    if (hash.startsWith("#dosyalar?")) for (let i = 0; i < sekmeler; i++) {
+      await sayfa.locator("main [role=tablist]").first().locator("[role=tab]").nth(i).click();
+      await sayfa.waitForTimeout(250);
+      hatalar.push(...(await ekranMetaOlc(sayfa, `${yer} sekme ${i + 1}`, en)));
+    }
+  }
+}
+
+/**
+ * Hesapla: the optional day fields (Hesap günü, Tarife günü …) that lane H added sit in the one control column of their form: same left
+ * and right edge as the other controls (1440; and at 390 for every calculator that has one).
+ */
+async function ekranGunAlanlari(sayfa, hatalar) {
+  const altin = join(KOK, "..", "src", "alan", "hesap", "altin");
+  const idler = readdirSync(altin).filter((d) => d.endsWith(".json")).map((d) => d.slice(0, -5)).sort();
+  const icraTuru = new Set(["faiz-kismi", "kamu-gecikme", "icra-dosya", "icra-vekalet", "tahsil-harci", "nafaka-kira", "ihale", "sira-cetveli", "icra-paketi"]);
+  const olc = (ad) => sayfa.evaluate((ad) => {
+    const x = (e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left * 10) / 10, r: Math.round(r.right * 10) / 10 }; };
+    const kon = []; let gun = 0; const bulgu = [];
+    for (const s of document.querySelectorAll("section.hk-sayfa .fk-s")) {
+      if (s.classList.contains("fk-tam")) continue;
+      const c = s.querySelector(".fk-c"); if (!c) continue;
+      const k = [...c.children].find((e) => e.matches(".input, .select, .para-alani, .tarih-alani, textarea"));
+      if (!k || !k.offsetParent) continue;
+      const etiket = (s.querySelector("label, .fk-e, .fk-ad")?.textContent ?? s.textContent ?? "").trim();
+      const g = k.matches(".tarih-alani") && /(günü|tarihi|tarifesi)/i.test(etiket) && !/^(Tarih|Evre|Tutar)$/.test(etiket);
+      if (g) gun++;
+      kon.push({ ...x(k), g });
+    }
+    if (kon.length >= 2) {
+      const ref = kon.filter((k) => !k.g);
+      for (const k of kon.filter((q) => q.g)) if (ref.some((r) => Math.abs(r.l - k.l) > 1 || Math.abs(r.r - k.r) > 1)) bulgu.push(`${ad}: gün alanı öteki alanlarla aynı sütunda değil (${k.l}–${k.r})`);
+    }
+    return { gun, bulgu };
+  }, ad);
+  const gunlu = [];
+  for (const [en, boy, secili] of [[1440, 900, idler], [390, 844, null]]) {
+    await sayfa.setViewportSize({ width: en, height: boy });
+    for (const id of secili ?? gunlu) {
+      await sayfa.evaluate(([i, n]) => { location.hash = `#hukuk?s=hesap&modul=${i}&dosya=${encodeURIComponent(n)}`; }, [id, icraTuru.has(id) ? "İ-0002" : "D-0007"]);
+      try { await sayfa.locator("section.hk-sayfa .fk-s").first().waitFor({ timeout: 3000 }); } catch { continue; }
+      await sayfa.waitForTimeout(60);
+      const o = await olc(`${id} ${en}px`);
+      if (o.gun > 0 && en === 1440) gunlu.push(id);
+      hatalar.push(...o.bulgu);
+    }
+  }
+  if (gunlu.length < 10) hatalar.push(`Hesapla: gün alanı olan hesap ${gunlu.length} bulundu (en az 10 beklenir)`);
+}
+
+YOLCULUKLAR.push({
+  ad: "2.22-ekran: Mali, dosya Özeti, müvekkil raporu, Bugün ve satır hizası (1440, 1280, 1000, 390)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli,gazete,oran,uzunozet&v=1");
+    const hatalar = [];
+    try {
+      await baglanVeKisi(sayfa);
+      await ekranOzetYerlesim(sayfa, hatalar);
+      await ekranOzetTasmaz(sayfa, hatalar);
+      await ekranRaporSol(sayfa, hatalar);
+      await ekranGunAlanlari(sayfa, hatalar);
+      for (const [en, boy] of EKRAN_GENISLIKLER) {
+        await sayfa.setViewportSize({ width: en, height: boy });
+        await ekranBugunHiza(sayfa, hatalar, en);
+        await ekranListeHiza(sayfa, hatalar, en);
+      }
+      if (hatalar.length) {
+        console.error(`2.22-ekran: ${hatalar.length} bulgu\n${hatalar.join("\n")}`);
+        bekle(false, `2.22-ekran: ${hatalar.length} bulgu (ilki: ${hatalar[0]})`);
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${x.message.split("\n")[0]}`);
+      throw x;
+    }
+    await baglam.close();
     return sorunlar.filter((x) => !x.startsWith("konsol: Failed to load resource"));
   },
 });

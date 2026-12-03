@@ -26,6 +26,7 @@ export { boyutMetni, DosyaAlani, dosyaAdi } from "./DosyaAlani";
 export { KISI_TINTLERI, TINT_AILELERI, tintOf, tintSinifi, type KisiTinti, type TintAilesi } from "./tint";
 export { Rozet, SayiRozeti } from "./Rozet";
 export { BasHarfler, Kutucuk } from "./Kutucuk";
+export { MetaSatiri } from "./MetaSatiri";
 export { AsamaHaplari, type Asama } from "./AsamaHaplari";
 export { SayfaBasligi } from "./SayfaBasligi";
 export { FormAlani, FormIzgara } from "./Form";

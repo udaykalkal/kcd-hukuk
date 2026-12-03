@@ -1,11 +1,8 @@
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { DosyaTur, OfisIzgara } from "../../../alan/dosya/sorgular";
-import { dosyaGecmisi } from "../../../alan/dosya/sorgular";
 import type { DosyaGorev } from "../../../alan/kayit/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
-import { Bolum, BolumBos, Kutucuk, Rozet, isoTarihleriYaz, tarihMetni, type TintAilesi } from "../../ds";
-import { ofisFotografi } from "../../../oturum/ortak";
-import { useSorgu } from "../../kancalar";
+import { Bolum, BolumBos, Kutucuk, MetaSatiri, Rozet, tarihMetni, type TintAilesi } from "../../ds";
 import type { IkonAd } from "../../app/Ikon";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { OzetKart } from "./OzetKart";
@@ -20,11 +17,11 @@ const SIRA_GORUNUM: Record<SiraSatiri["tur"], { ikon: IkonAd; ton: TintAilesi; a
 };
 
 /**
- * The first tab of a dosya (release 2.21, picture dosya-A3): the stage as one slim line, then two cards that end on one line:
- * on the left "Dosya özeti" with "Sıradaki duruşma, süre ve görevler" under it, on the right "Son işlemler". The deadline block
- * (calculator, new deadline) stays below, full width.
+ * The first tab of a dosya (release 2.22): the stage as one slim line, then two cards that start on one line: "Dava özeti" on the
+ * left, wider, and "Sıradaki duruşma, süre ve görevler" as its own card on the right (on a phone the upcoming items come first).
+ * "Son işlemler" is gone: the history is in the Geçmiş tab. The deadline block (calculator, new deadline) stays below, full width.
  */
-export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, sira, gorevler, bosMetin, onTumGecmis, asama }: {
+export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, sira, gorevler, bosMetin, asama }: {
   /** The stage line (the first card). */
   asama?: ReactNode;
   kayit: string;
@@ -39,17 +36,10 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
   /** The open tasks of the file. */
   gorevler: readonly DosyaGorev[];
   bosMetin: string;
-  /** "Tümü" of "Son işlemler": the Geçmiş tab. */
-  onTumGecmis: () => void;
 }) {
-  const foto = useSorgu(ofisFotografi);
-  const son = useMemo(() => dosyaGecmisi(foto, kayit).slice(0, 4), [foto, kayit]);
   const bos = sira.length === 0 && gorevler.length === 0;
   const siradaki = (
-    <section className="dy-alt-bolum" aria-label="Sıradaki duruşma, süre ve görevler">
-      <header className="dy-alt-baslik">
-        <h4>Sıradaki duruşma, süre ve görevler</h4>
-      </header>
+    <Bolum baslik="Sıradaki duruşma, süre ve görevler" etiket="Sıradaki duruşma, süre ve görevler">
       {bos ? (
         <BolumBos>{bosMetin || "Yaklaşan duruşma, süre ya da görev yok."}</BolumBos>
       ) : (
@@ -62,7 +52,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
                 <Kutucuk ikon={g.ikon} ton={r.bekliyor ? "orange" : g.ton} />
                 <span className="dy-sira-metin">
                   <span className="dy-sira-baslik">{r.ne}</span>
-                  <span className="dy-sira-alt">{[r.zaman ? r.zaman.charAt(0).toLocaleUpperCase("tr") + r.zaman.slice(1) : "", r.alt].filter(Boolean).join(" · ")}</span>
+                  <span className="dy-sira-alt"><MetaSatiri metin={[r.zaman ? r.zaman.charAt(0).toLocaleUpperCase("tr") + r.zaman.slice(1) : "", r.alt].filter(Boolean).join(" · ")} /></span>
                 </span>
                 <Rozet ton={r.bekliyor ? "orange" : g.ton}>{r.bekliyor ? "Sonuç bekliyor" : g.ad}</Rozet>
                 {r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} akilliEylemiGizle kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
@@ -74,34 +64,23 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
               <Kutucuk ikon="gorev" ton="green" />
               <span className="dy-sira-metin">
                 <span className="dy-sira-baslik">{g.gorev}</span>
-                <span className="dy-sira-alt">{["Görev", g.son ? tarihMetni(g.son) : "", g.sorumlu].filter(Boolean).join(" · ")}</span>
+                <span className="dy-sira-alt"><MetaSatiri metin={["Görev", g.son ? tarihMetni(g.son) : "", g.sorumlu].filter(Boolean).join(" · ")} /></span>
               </span>
               <KayitEylemleri sade tur={g.tur === "Toplantı" ? "toplanti" : "gorev"} kayitNo={g.kayit} baslik={g.gorev} dosya={kayit} simdi={simdi} />
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Bolum>
   );
   return (
     <div className="dy-yigin">
       {asama}
-      <div className="dy-ozet-izgara">
-        <OzetKart dosyaNo={kayit} klasor={drive} okunan={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)} simdi={simdi} tur={tur} devam={siradaki} />
-        <Bolum baslik="Son işlemler" etiket="Son işlemler" eylemler={<button type="button" className="btn link" onClick={onTumGecmis}>Tümü</button>}>
-          {son.length === 0 ? (
-            <BolumBos>Bu dosyada henüz kayıtlı bir hareket yok.</BolumBos>
-          ) : (
-            <ul className="dy-son">
-              {son.map((s, i) => (
-                <li key={`${s.tur}|${s.tarih}|${i}`}>
-                  <span className="dy-sira-baslik">{s.baslik}</span>
-                  <span className="dy-sira-alt">{[tarihMetni(s.tarih), s.ayrinti ? isoTarihleriYaz(s.ayrinti) : ""].filter(Boolean).join(" · ")}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Bolum>
+      <div className="dy-ozet-kap">
+        <div className="dy-ozet-izgara">
+          <OzetKart dosyaNo={kayit} klasor={drive} okunan={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)} simdi={simdi} tur={tur} />
+          {siradaki}
+        </div>
       </div>
       <SureBlok akilliGizle dosyaNo={kayit} sureli={sureli} sureler={sureler} geriAlinan={okuma?.geriAlinanSureler} simdi={simdi} tur={tur} kapaliBasla />
     </div>

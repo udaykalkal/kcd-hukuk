@@ -57,15 +57,8 @@
 
 
 /* ---------- 2.21-B: Mali (mali-B.png) ---------- */
+.mali-b-kok { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 .mali-b { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--s-4); align-items: stretch; min-width: 0; }
-.mali-b > .mali-b-sol { grid-column: 1; grid-row: 1 / span 2; }
-.mali-b > .mali-b-kart { grid-column: 2; grid-row: 1; min-width: 0; }
-.mali-b > .mali-b-kart[aria-label="Dosyaya bağlanmamış kayıtlar"] { grid-row: 2; }
-.mali-b.sagsiz > .mali-b-kart { grid-row: 1; align-self: start; }
-.mali-b.bagsiz-kapali > .mali-b-kart[aria-label="Dosyaya bağlanmamış kayıtlar"] { grid-column: 1 / -1; grid-row: 3; }
-.mali-b.bagsiz-kapali.sagsiz > .mali-b-sol { grid-row: 1; }
-.mali-b.bagsiz-kapali.sagsiz > .mali-b-kart { grid-row: 2; }
-.mali-b .mali-b-kapali { padding: var(--s-3) var(--s-5); }
 .mali-b .card { padding: var(--s-5); margin: 0; }
 .mali-b-sol { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .mali-b-ust { display: flex; align-items: center; gap: var(--s-3); }
@@ -73,41 +66,7 @@
 .mali-b-rakam { margin: 0; font-size: var(--fs-display); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
 .mali-b-alt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-height: var(--s-6); }
 .mali-b-not { font-size: var(--fs-13); color: var(--ink-3); }
-.mali-ay { margin: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; container-type: inline-size; }
-.mali-ay-alan { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2); }
-.mali-ay-eksen { display: flex; flex-direction: column; justify-content: space-between; height: 200px; font-size: var(--fs-11); line-height: 1; color: var(--ink-3); text-align: right; transform: translateY(-.5em); }
-.mali-ay-plan { position: relative; min-width: 0; }
-.mali-ay-izgara { position: absolute; inset: 0 0 auto 0; height: 200px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
-.mali-ay-izgara i { display: block; height: 0; border-top: 1px solid var(--line); }
-.mali-ay-cubuklar { position: relative; display: grid; gap: var(--s-1); }
-.mali-ay-cift { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-width: 0; cursor: pointer; border-radius: var(--r-ctl); }
-.mali-ay-cift:focus-visible { box-shadow: var(--focus); }
-.mali-ay-yan { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 200px; width: 100%; }
-.mali-ay-yan i { display: block; width: min(14px, 38%); border-radius: var(--r-xs) var(--r-xs) 0 0; min-height: 0; transition: opacity .12s; }
-.mali-ay-cubuklar.secimli .mali-ay-cift:not(.secili) .mali-ay-yan i { opacity: .28; }
-.mali-ay-cubuklar.secimli .mali-ay-cift:not(.secili) .mali-ay-yan::before { opacity: .4; }
-.mali-ay-cift.secili .mali-ay-ad { color: var(--ink); font-weight: var(--w-600); }
-.mali-ay-ince { position: absolute; left: 22%; right: 22%; bottom: 0; height: 0; border-top: 1px solid var(--line-strong); }
 
-.mali-ay-t { background: var(--t-green-dot); }
-.mali-ay-o { background: var(--t-grey-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-grey-dot) 60%, transparent); }
-.mali-ay-karsilastir .mali-ay-yan i { width: min(22px, 60%); }
-.mali-ay-karsilastir .mali-ay-yan .mali-ay-o { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); opacity: 1; }
-.mali-ay-karsilastir .mali-ay-yan .mali-ay-t { position: relative; }
-.mali-ay-masraf .mali-ay-yan i { width: min(18px, 50%); }
-.mali-ay-anahtar .mali-ay-o { width: 10px; height: 10px; }
-.mali-ay-m { background: var(--t-orange-dot); }
-.mali-ay-ad { font-size: var(--fs-11); color: var(--ink-3); }
-/* the month's short name is generated: the button's name is the full month and both amounts (a short visible word the name does not contain fails the label rule) */
-.mali-ay-ad::before { content: attr(data-ad); }
-.mali-ay-cift.simdiki .mali-ay-ad { color: var(--ink); font-weight: var(--w-600); }
-.mali-ay-alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
-.mali-ay-oku { margin: 0; min-height: 1.4em; font-size: var(--fs-13); color: var(--ink-3); }
-/* the amount above a tahsilat bar is generated (not text of the button: its name is the month and both amounts), drawn only where there is room */
-@container (min-width: 560px) { .mali-ay-yan[data-d]::before { content: attr(data-d); position: absolute; left: 0; right: 0; bottom: var(--ust); margin-bottom: 3px; text-align: center; font-size: var(--fs-11); line-height: 1; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; } }
-.mali-ay-anahtar { display: flex; gap: var(--s-4); font-size: var(--fs-13); color: var(--ink-3); }
-.mali-ay-anahtar span { display: inline-flex; align-items: center; gap: var(--s-2); }
-.mali-ay-anahtar i { width: 10px; height: 10px; border-radius: var(--r-xs); display: inline-block; }
 .mali-b-bas { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
 .mali-b-bas h3 { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); }
 .mali-b-toplam { font-size: var(--fs-16); font-weight: var(--w-600); color: var(--accent); }
@@ -122,8 +81,6 @@
 .mali-b-cubuk i.gecikti { background: var(--bad-fill); }
 .mali-b-tutar { display: grid; justify-items: end; gap: var(--s-1); font-size: var(--fs-14); font-weight: var(--w-600); text-align: right; }
 .mali-b-es { grid-template-columns: auto minmax(0, 1fr) auto; }
-@media (max-width: 899px) { .mali-b { grid-template-columns: minmax(0, 1fr); } .mali-b > .mali-b-sol, .mali-b > .mali-b-kart, .mali-b.bagsiz-kapali > .mali-b-kart[aria-label="Dosyaya bağlanmamış kayıtlar"], .mali-b.sagsiz > .mali-b-kart { grid-column: 1; grid-row: auto; } }
-@media (max-width: 599px) { .mali-b .card { padding: var(--s-4); } .mali-ay-yan, .mali-ay-eksen, .mali-ay-izgara { height: 160px; } .mali-b-rakam { font-size: var(--fs-figure); } }
 .mali-hr-muv { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
 .mali-hr-ad { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .mali-hr-metin { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-14); color: var(--ink); }
@@ -147,16 +104,28 @@
 .an-odeme .mali-b-cubuk { margin-top: 0; }
 .an-taksit-ad { padding-left: var(--s-6, 28px); }
 
-.mali-b-ayri { display: flex; flex-direction: column; gap: var(--s-4); }
-.mali-b-kunye { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; cursor: pointer; border-radius: var(--r-ctl); }
-.mali-b-kunye:focus-visible { box-shadow: var(--focus); }
-.mali-b-kunye h3 { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); display: inline-flex; align-items: center; gap: var(--s-2); }
-.mali-b-kunye .ic { color: var(--ink-3); }
-.mali-b-kapali .mali-b-liste, .mali-b-kapali .mali-b-uyari { display: none; }
-.mali-b-kapali .mali-b-bas { margin-bottom: 0; }
-.mali-b-ay-not { margin: 0; font-size: var(--fs-13); color: var(--ink-3); }
 .mali-ay-suzgec { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
 .mali-ay-chip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-3); border-radius: var(--r-pill); background: var(--fill); color: var(--ink-2); font-size: var(--fs-13); cursor: pointer; }
 .mali-ay-chip:focus-visible { box-shadow: var(--focus); }
 .mali-ay-liste { padding: var(--s-5); margin: var(--s-4) 0 0; }
-@media (max-width: 599px) { .mali-ay-liste { padding: var(--s-4); } .mali-b .mali-b-kapali { padding: var(--s-3) var(--s-4); } }
+
+/* 2.22: the Mali chart is the 2.20 bars (green this year, grey last year); the column on the right is the clients who still owe, only when there are any */
+.mali-b > .mali-b-sol { grid-column: 1; }
+.mali-b > .mali-b-kart { grid-column: 2; grid-row: 1; align-self: start; min-width: 0; }
+.mali-b.sagsiz { grid-template-columns: minmax(0, 1fr); }
+.mali-ay { margin: var(--s-4) 0 0; min-width: 0; }
+.mali-ay .cb-bu, .mali-ay span.cb-anahtar.cb-bu { fill: var(--t-green-dot); background: var(--t-green-dot); }
+.mali-ay svg .cb-bu { background: none; }
+.mali-ay .cb-secimli g:not(.cb-sec) .cb-cubuk { opacity: .3; }
+.mali-ay .cb-secimli g.cb-sec > .cb-alan { fill: var(--hover); }
+.mali-ay .cb-yazi.cb-dar { font-size: var(--fs-11); }
+/* the one line of records not tied to a file, above the chart (option A) */
+.mali-b-serit { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--s-8); padding: var(--s-2) var(--s-5); border-radius: var(--r-card); background: var(--t-orange-bg); color: var(--t-orange-ink); font-size: var(--fs-14); font-weight: var(--w-500); cursor: pointer; }
+.mali-b-serit:hover .mali-b-serit-ac { text-decoration: underline; }
+.mali-b-serit:focus-visible { box-shadow: var(--focus); }
+.mali-b-serit-ac { flex: none; color: var(--accent); font-weight: var(--w-600); white-space: nowrap; }
+.mali-b-serit-metin { min-width: 0; }
+@media (max-width: 899px) { .mali-b { grid-template-columns: minmax(0, 1fr); } .mali-b > .mali-b-sol, .mali-b > .mali-b-kart { grid-column: 1; grid-row: auto; } }
+@media (max-width: 599px) { .mali-b .card { padding: var(--s-4); } .mali-b-rakam { font-size: var(--fs-figure); } .mali-ay-liste { padding: var(--s-4); } .mali-b-serit { padding: var(--s-2) var(--s-4); } }
+.mali-b-pencere { padding: var(--s-2) var(--s-5) var(--s-4); }
+@media (max-width: 599px) { .mali-b-pencere { padding-inline: var(--s-4); } }

@@ -19,6 +19,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const metinde = (r: RegExp | string) => (_: string, el: Element | null) => !!el && (typeof r === "string" ? el.textContent === r : r.test(el.textContent ?? "")) && ![...el.children].some((c) => (typeof r === "string" ? c.textContent === r : r.test(c.textContent ?? ""))); // a meta line is split into spans (2.22)
+
 describe("Asistan on a host that holds the key (Y-50)", () => {
   it("a typed question is sent through the session and the answer is shown; no key is asked on the page", async () => {
     // a stand-in model: the screens may not import the plugs (docs/MIMARI.md §2)
@@ -117,7 +119,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     await ekle(ANAHTAR_A, "Benim NVIDIA", "nvidia");
     expect((await screen.findAllByText("Benim NVIDIA")).length).toBeGreaterThan(0);
-    expect(screen.getByText(/^Nvidia · /)).toBeTruthy();
+    expect(screen.getByText(metinde(/^Nvidia · /))).toBeTruthy();
     // 2.21: no date added and no last four characters on the row
     expect(screen.queryByText(/…WXYZ|24\.11\.2026/)).toBeNull();
     expect(screen.queryByLabelText("Anahtar")).toBeNull();

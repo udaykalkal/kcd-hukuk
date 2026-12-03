@@ -2,7 +2,7 @@ import { derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekk
 import { adlandirilanAsama } from "../../../alan/dosya/sorguAsama";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { KisiAvatar } from "../../app/KisiAvatar";
-import { Kapsul, ListeSatiri } from "../../ds";
+import { Kapsul, ListeSatiri, MetaSatiri } from "../../ds";
 import type { Sekme as TumSekme } from "./listeAdres";
 
 type Sekme = Exclude<TumSekme, "Tümü">;
@@ -95,7 +95,7 @@ export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bu
   const ic = (
     <>
       <span className="ls-t">{dosyaBasligi(r)}</span>
-      <span className="ls-a">{alt(r, sekme, bugunIso)}</span>
+      <span className="ls-a"><MetaSatiri metin={alt(r, sekme, bugunIso)} /></span>
       <span className="dd-kart-sag"><Sag r={r} sekme={sekme} zaman={bugunIso} /></span>
     </>
   );

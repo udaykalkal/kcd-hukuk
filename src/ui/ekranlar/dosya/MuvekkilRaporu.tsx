@@ -14,6 +14,18 @@ const BURO_ADI = "Kolan Coşkuner Doğan Hukuk";
 /** The foot of the letterhead (owner, 28.11.2026). */
 const ALT_BILGI = ["Vişnezade Mah. Süleyman Seba Cad. Abacı Latif Sok. No: 20/4, 34357 Beşiktaş / İstanbul", "+90 212 269 24 71 · info@kolancoskuner.av.tr", "www.kolancoskuner.av.tr"];
 
+/**
+ * The next date of the report as the "Sıradaki önemli tarih" box says it: only the date (with the hour of a hearing) and the step it is for.
+ * Reads the first line of the "Önümüzdeki Aşamalar ve Tarihler" text ("Duruşma: 12.12.2026 saat 10:00." or "Beyan süresi: son gün 14.12.2026.");
+ * a line written by hand in another shape is shown whole, with no step.
+ */
+function sonrakiTarih(satir: string): { tarih: string; adim: string } | null {
+  if (!satir) return null;
+  const m = /^(.*?):\s*(son gün\s+)?(\d{2}\.\d{2}\.\d{4})(?:\s+saat\s+(\d{1,2}:\d{2}))?\.?$/i.exec(satir);
+  if (!m) return { tarih: satir, adim: "" };
+  return { tarih: `${m[3]}${m[4] ? ` saat ${m[4]}` : ""}`, adim: `${m[1]}${m[2] ? " · son gün" : ""}` };
+}
+
 export interface Antet {
   /** The office's name, then its representative and contact lines, as the office profile holds them. */
   satirlar: readonly string[];
@@ -85,8 +97,13 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   const giden = liste.filter((b) => b.acik && b.metin.trim() !== "");
   const deger = (ad: string) => konu.find((x) => x[0] === ad)?.[1] ?? "";
   const konuSatiri = [konu[0]?.[0] !== "Müvekkil" ? konu[0]?.[1] : "", deger("Dosya no") ? `${deger("Dosya no")} sayılı dosya` : ""].filter(Boolean).join(", ");
-  // what the client looks for first: the next date, taken from the section the lawyer approved
-  const siradakiIlk = giden.find((b) => b.id === "siradaki")?.metin.trim().split("\n")[0] ?? "";
+  // what the client looks for first: the next date and the step it belongs to, taken from the section the lawyer approved
+  const siradakiSatirlar = (giden.find((b) => b.id === "siradaki")?.metin ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
+  const siradakiOne = sonrakiTarih(siradakiSatirlar[0] ?? "");
+  // section 3 does not repeat the sentence of the box; with nothing else to say it is not printed
+  const basilan = giden
+    .map((b) => (b.id === "siradaki" && siradakiOne ? { ...b, metin: siradakiSatirlar.slice(1).join("\n") } : b))
+    .filter((b) => b.metin.trim() !== "");
   return (
     <Pencere baslik="Müvekkil raporu" onKapat={onKapat} boyut="M" disKapatir={false}>
       <form aria-label="Müvekkil raporu" onSubmit={(e) => { e.preventDefault(); setYazdir(true); }}>
@@ -148,6 +165,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
               </div>
             </header>
           )}
+          <div className="hk-r-icerik">
           <div className="hk-r-ust">
             <p className="hk-r-gizli">Gizli · Avukat–Müvekkil Gizliliğine Tabidir</p>
             <p>İstanbul, {bugunMetni}{referans ? <><br />Referansımız: {referans}</> : null}</p>
@@ -162,8 +180,8 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
           </dl>
           {hitap.trim() ? <p>{hitap.trim()}</p> : null}
           <p className="hk-r-metin">Büromuz tarafından takip edilen yukarıda bilgileri yazılı dosyanızın bugün itibarıyla ulaştığı aşamayı bilgilerinize sunarız.</p>
-          {siradakiIlk ? <div className="hk-r-one"><span>Sıradaki önemli tarih</span><strong>{siradakiIlk}</strong></div> : null}
-          {giden.map((b, i) => (
+          {siradakiOne ? <div className="hk-r-one"><span>Sıradaki önemli tarih</span><strong>{siradakiOne.tarih}</strong>{siradakiOne.adim ? <em>{siradakiOne.adim}</em> : null}</div> : null}
+          {basilan.map((b, i) => (
             <section key={b.id} className="hk-r-bolum">
               <h2><span>{i + 1}.</span> {b.baslik}</h2>
               {b.id === "yapilan" || b.id === "siradaki" || b.id === "beklenen" ? (
@@ -173,15 +191,19 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
               )}
             </section>
           ))}
-          <div className="hk-r-kapanis">
-            <p className="hk-r-metin">Gelişmeler oldukça sizi bilgilendirmeye devam edeceğiz. Her türlü sorunuz için bizimle iletişime geçebilirsiniz.</p>
-            <div className="hk-imza">
-              <p>Saygılarımızla,</p>
-              {imza.trim() ? <p className="hk-yazdir-metin"><strong>{imza.trim()}</strong></p> : null}
-              {antetTuru === "buro" ? <p>{BURO_ADI}</p> : null}
+          {/* the closing paragraph, "Saygılarımızla", the signature and the footer note are one block: never split across two pages, never a note alone */}
+          <div className="hk-r-son">
+            <div className="hk-r-kapanis">
+              <p className="hk-r-metin">Gelişmeler oldukça sizi bilgilendirmeye devam edeceğiz. Her türlü sorunuz için bizimle iletişime geçebilirsiniz.</p>
+              <div className="hk-imza">
+                <p>Saygılarımızla,</p>
+                {imza.trim() ? <p className="hk-yazdir-metin"><strong>{imza.trim()}</strong></p> : null}
+                {antetTuru === "buro" ? <p>{BURO_ADI}</p> : null}
+              </div>
             </div>
+            <p className="hk-gizlilik">Bu rapor yalnız muhatabının bilgisi içindir; yazılı onayımız olmaksızın üçüncü kişilerle paylaşılamaz. Rapor, düzenlendiği tarihteki bilgi ve belgelere dayanır; yargılamanın sonucuna ilişkin bir taahhüt içermez.</p>
           </div>
-          <p className="hk-gizlilik">Bu rapor yalnız muhatabının bilgisi içindir; yazılı onayımız olmaksızın üçüncü kişilerle paylaşılamaz. Rapor, düzenlendiği tarihteki bilgi ve belgelere dayanır; yargılamanın sonucuna ilişkin bir taahhüt içermez.</p>
+          </div>
           {antetTuru === "buro" ? <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer> : null}
         </KagitYazdir>
       ) : null}
