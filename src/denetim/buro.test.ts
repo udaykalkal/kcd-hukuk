@@ -11,7 +11,7 @@ import { kur } from "../oturum/sahteKur";
 import type { KomutSonuc } from "../alan/ortak";
 
 function plan(r: KomutSonuc) {
-  if (r.durum !== "plan") throw new Error(`plan beklenirdi: ${r.durum === "reddedildi" ? r.kod : r.durum}`);
+  if (r.durum !== "plan") throw new Error(`plan beklenirdi: ${JSON.stringify(r)}`);
   return r;
 }
 const icraKayit = { kayit: "D-0131", buro: "KCD", durum: "Derdest", sorumlu: "AY", acilis: "01.09.2026", merci: "İst. 4. İcra", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007" };
