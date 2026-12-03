@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { defteriSuz } from "../../../alan/mali/sorguDefter";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
-import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { maliGorunumu } from "../../../oturum/maliVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
@@ -19,12 +18,12 @@ import { SEKMELER } from "./maliDurum";
 import { ANLASMA_SUZGECLERI, anlasmaSuz, anlasmaToplami, type AnlasmaSuzgeci } from "./anlasmaSuzgeci";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { AnlasmaTablosu } from "./AnlasmaTablosu";
 import { MaliDuzenle } from "./MaliDuzenle";
 import { OdendiPenceresi } from "./OdendiPenceresi";
 
 type Acik = { tur: "odendi"; no: string } | { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | { tur: "duzenle"; ne: "tahsilat" | "masraf"; no: string } | null;
 
-const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const ustAdi = (d: string, simdi: Date): string => {
   const y = simdi.getFullYear();
   return d === "buYil" ? String(y) : d === "gecenYil" ? String(y - 1) : d === "buAy" ? `${["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"][simdi.getMonth()]} ${y}` : d === "tumu" ? "Tüm yıllar" : "Seçilen aralık";
@@ -116,35 +115,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         </div>
         <p className="small muted anlasma-toplam" role="status">{anlasmaTop.adet} anlaşma · Anlaşılan {para(anlasmaTop.tutar)} · Ödenen {para(anlasmaTop.odenen)} · Kalan {para(anlasmaTop.kalan)}</p>
         {gorunenAnlasma.length === 0 ? <p className="small muted" role="status">Bu aramayla ve görünümle anlaşma yok.</p> : null}
-        <div className="grid-box">
-          <table className="grid">
-            <thead><tr>{["Anlaşma", "Müvekkil", "Tür", "Tutar", "Ödenen", ""].map((b, i) => <th key={i}><div className="th">{b}</div></th>)}</tr></thead>
-            <tbody>
-              {gorunenAnlasma.flatMap((a) => {
-                return [
-                  <tr key={a.kayitNo}>
-                    <td className="num">{a.kayitNo}</td>
-                    <td>{gorunenTaraf(a.muvekkil)}</td>
-                    <td>{a.tur}</td>
-                    <td className="num">{para(a.tutar)}</td>
-                    <td className="num">%{a.odenenOran}</td>
-                    <td />
-                  </tr>,
-                  ...a.taksitler.map((t) => (
-                    <tr key={`${a.kayitNo}/${t.no}`}>
-                      <td className="num small muted">Taksit {t.no}</td>
-                      <td className="small muted">{trGun(t.vade)}</td>
-                      <td className="small muted">{t.durum}</td>
-                      <td className="num small">{para(t.tutar)}</td>
-                      <td />
-                      <td>{t.durum !== "Ödendi" ? <button type="button" className="btn ghost" onClick={() => setAcik({ tur: "tahsilat", on: { muvekkil: a.muvekkilNo, anlasma: a.kayitNo, taksit: t.no, tutar: liraMetni(t.tutar), ...(a.dosya ? { dosya: a.dosya } : {}) } })}>Ödendi</button> : null}</td>
-                    </tr>
-                  )),
-                ];
-              })}
-            </tbody>
-          </table>
-        </div>
+        <AnlasmaTablosu anlasmalar={gorunenAnlasma} ode={(on) => setAcik({ tur: "tahsilat", on })} />
         </>
       ) : masraf === null ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
