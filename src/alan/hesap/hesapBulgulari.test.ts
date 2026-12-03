@@ -31,7 +31,7 @@ describe("R-1: a saved calculation drops its lists", () => {
     const r = hesapla("icra-dosya", g);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const geri = hesapNotunuCoz(hesapNotu(h, ekranGirdisi(h, g.alanlar), r).metin) as { listeler?: Record<string, string[][]> } | null;
+    const geri = hesapNotunuCoz(hesapNotu(h, ekranGirdisi(h, g.alanlar), r, { listeler: g.listeler }).metin);
     expect(geri?.listeler?.tahsilat).toEqual([["2025-12-01", "20.000,00", "once"]]);
   });
 
@@ -42,7 +42,7 @@ describe("R-1: a saved calculation drops its lists", () => {
       const g = sahteGirdi(h);
       const r = hesapla(id, g);
       if (!r.ok) { eksik.push(`${id}: refused`); continue; }
-      const geri = hesapNotunuCoz(hesapNotu(h, ekranGirdisi(h, g.alanlar), r).metin) as { listeler?: Record<string, string[][]> } | null;
+      const geri = hesapNotunuCoz(hesapNotu(h, ekranGirdisi(h, g.alanlar), r, { listeler: g.listeler }).metin);
       for (const [ad, satirlar] of Object.entries(g.listeler ?? {})) if (JSON.stringify(geri?.listeler?.[ad]) !== JSON.stringify(satirlar)) eksik.push(`${id}.${ad}`);
     }
     expect(eksik).toEqual([]);
@@ -57,7 +57,7 @@ describe("R-1: a saved calculation drops its lists", () => {
       const girdi = { ...g.alanlar, [ad]: deger };
       const r = hesapla(id, { alanlar: girdi });
       if (!r.ok) { eksik.push(`${id}: refused (${r.metin})`); continue; }
-      const geri = hesapNotunuCoz(hesapNotu(h, ekranGirdisi(h, girdi), r).metin);
+      const geri = hesapNotunuCoz(hesapNotu(h, ekranGirdisi(h, girdi), r, { listeler: {} }).metin);
       if (geri?.girdi[ad] !== deger) eksik.push(`${id}.${ad}`);
     }
     expect(eksik).toEqual([]);
@@ -77,6 +77,46 @@ describe("R-1: a saved calculation drops its lists", () => {
     const kaynak = readFileSync("src/servis/sahteHesapAltin.ts", "utf8");
     const govde = kaynak.slice(kaynak.indexOf("export function kayitSorunlari"), kaynak.indexOf("/** The fixed inputs of the two page calculators"));
     expect(govde).not.toMatch(/a\.tur !== "liste"/);
+  });
+});
+
+describe("R-1 / R-35 (2.22): the note format", () => {
+  it("R-1: a note written before 2.22 (no machine line) of a calculator with a list opens marked 'eksik', never as a clean replay", () => {
+    const h = KATALOG("icra-dosya");
+    const g = sahteGirdi(h);
+    const r = hesapla("icra-dosya", g);
+    if (!r.ok) throw new Error(r.metin);
+    const yeni = hesapNotu(h, g.alanlar, r, { listeler: g.listeler }).metin;
+    const eski = yeni.split("\n").filter((s) => !s.startsWith("Kayıt verisi")).join("\n");
+    expect(hesapNotunuCoz(eski)?.eksik).toBe("eksik: liste satırları kaydedilmemiş");
+    expect(hesapNotunuCoz(yeni)?.eksik).toBeUndefined();
+    // a calculator with no list is a complete replay without the line
+    const k = KATALOG("harc");
+    const hr = hesapla("harc", sahteGirdi(k));
+    if (!hr.ok) throw new Error(hr.metin);
+    expect(hesapNotunuCoz(hesapNotu(k, sahteGirdi(k).alanlar, hr).metin)?.eksik).toBeUndefined();
+  });
+  it("R-1: the icra package keeps its collections, and the copied paragraph (no machine line) stays free of them", () => {
+    const h = KATALOG("icra-paketi");
+    const g = { alanlar: { ana: "100.000,00", takip: "2025-01-10", hesap: "2026-03-20" }, listeler: { tahsilat: [["2025-12-01", "20.000,00", "once"]] } };
+    const r = hesapla("icra-paketi", g);
+    if (!r.ok) throw new Error(r.metin);
+    const geri = hesapNotunuCoz(hesapNotu(h, g.alanlar, r, { listeler: g.listeler }).metin);
+    expect(geri?.id).toBe("icra-paketi");
+    expect(geri?.listeler?.tahsilat).toEqual(g.listeler.tahsilat);
+    expect(hesapNotu(h, g.alanlar, r, { listeler: g.listeler }, false).metin).not.toContain("Kayıt verisi");
+  });
+  it("R-35: a payroll note carries 'Bordro yılı' and reads it back; the title is not doubled", () => {
+    const h = KATALOG("bruttennete");
+    const g = sahteGirdi(h);
+    const r = hesapla("bruttennete", { alanlar: { ...g.alanlar, bordroYili: "2026" } });
+    if (!r.ok) throw new Error(r.metin);
+    const n = hesapNotu(h, g.alanlar, r, { bordroYili: "2026" }).metin;
+    expect(n).toContain("Bordro yılı = 2026");
+    expect(hesapNotunuCoz(n)?.girdi.bordroYili).toBe("2026");
+    const icra = KATALOG("icra-dosya");
+    expect(hesapNotu(icra, {}, r).metin.split("\n")[0]).toBe("İcra dosya hesabı");
+    expect(hesapNotu(h, {}, r).metin).not.toContain("hesabı hesabı");
   });
 });
 

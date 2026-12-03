@@ -149,12 +149,14 @@ export function kayitSorunlari(h: HesapTanimi): string[] {
   const girdi = sahteGirdi(h);
   const r = hesapSonucu(h.id, girdi, tabloOkumaci(sahteTabloDeposu(), BUGUN), BUGUN);
   if (!r.ok) return [`refused: ${r.metin}`];
-  const n = hesapNotu(h, girdi.alanlar, r);
+  const n = hesapNotu(h, girdi.alanlar, r, { listeler: girdi.listeler });
   const geri = hesapNotunuCoz(n.metin);
   if (geri?.id !== h.id) sorun.push("the note does not read back to its calculator");
   for (const a of h.alanlar) {
     const v = (girdi.alanlar[a.ad] ?? "").trim();
-    if (v && a.tur !== "liste" && geri && geri.girdi[a.ad] !== v) sorun.push(`field ${a.ad} lost in the note`);
+    // a list (module form: its rows; general form: its lines of text) must come back as it was typed
+    if (a.tur === "liste" && girdi.listeler[a.ad] && JSON.stringify(geri?.listeler?.[a.ad]) !== JSON.stringify(girdi.listeler[a.ad])) sorun.push(`list ${a.ad} lost in the note`);
+    if (v && geri && geri.girdi[a.ad] !== v) sorun.push(`${a.tur === "liste" ? "list" : "field"} ${a.ad} lost in the note`);
   }
   const okunan = hesapDonemiOku({ tur: n.tur });
   if (r.okumalar.length === 0) {

@@ -1,6 +1,6 @@
 import type { DosyaDeposu } from "../alan/dosya/depo";
 import { giydirilmisAlani, giydirilmisEkle } from "../alan/hesap/giydirilmisEkle";
-import { hesapNotu, hesapNotunuCoz } from "../alan/hesap/kayitNotu";
+import { hesapBasligi, hesapNotu, hesapNotunuCoz, notuGoster } from "../alan/hesap/kayitNotu";
 import { eskiOnayNedeni, onaylandiMi } from "../alan/hesap/ofisOnay";
 import { PAKET_IDLERI, paketMi } from "../alan/hesap/paketler";
 import { hesapSonucu } from "../alan/hesap/sonuc";
@@ -13,7 +13,7 @@ import { hesapOkumaciKur } from "./hesapModul";
  * The door of the calculator screens (20-K-16): everything a screen needs to make the one result shape, the one saved note, the
  * approval words and the temporary figure, without importing `src/alan` itself. Re-exports only, and the reader below.
  */
-export { eskiOnayNedeni, giydirilmisAlani, giydirilmisEkle, hesapNotu, hesapNotunuCoz, hesapSonucu, onaylandiMi, PAKET_IDLERI, paketMi, tarifeGunu, tarifeGunuSatiri };
+export { eskiOnayNedeni, giydirilmisAlani, giydirilmisEkle, hesapBasligi, hesapNotu, hesapNotunuCoz, notuGoster, hesapSonucu, onaylandiMi, PAKET_IDLERI, paketMi, tarifeGunu, tarifeGunuSatiri };
 export type { HesapOkumaci };
 export type { HesapSonucu, HesapReddi, HesapAdimi, HesapKalemi } from "../alan/hesap/sonuc";
 export type { HesapGirdisi } from "../alan/hesap/hesapYurut";
