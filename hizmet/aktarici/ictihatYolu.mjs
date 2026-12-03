@@ -7,6 +7,8 @@ import { DOSYA_SINIRI } from "./drive.mjs";
 import { DIS_CAGRI_SURESI, sureli } from "./sure.mjs";
 
 const KOK = "/aktarici";
+/** The most results a search may skip (the machine holds the same number: hizmet/ictihat/ictihat.py ATLA_AZAMI). */
+export const ATLA_AZAMI = 500;
 
 /** What the case-law door needs from the relay: the way out, the limits, the answer helpers and the two readers of a file's text. */
 export function ictihatKur({ getir, sure = DIS_CAGRI_SURESI, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin }) {
@@ -53,6 +55,8 @@ export function ictihatKur({ getir, sure = DIS_CAGRI_SURESI, kota, yanit, govdeO
       const ekleme = yontem === "POST" && uc === "/karar";
       const yonetim = yontem === "POST" && (["/indir", "/kaldir", "/guncelle"].includes(uc) || /^\/karar\/[A-Za-z0-9_:%-]{1,60}\/arsivle$/.test(uc));
       if (!okuma && !yonetim && !ekleme) return yanit(res, 404, { kod: "adres_yok" });
+      // R-44: the machine asks its index for (limit + atla) candidates; the same cap as there (500) is held here, before anything is forwarded
+      if (uc === "/ara" && Number(u.searchParams.get("atla") ?? 0) > ATLA_AZAMI) return yanit(res, 400, { kod: "atla_cok_buyuk" });
       if (yonetim && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       if (yonetim) olay("ictihat_yonetim", kisi, { yol: uc.replace(/\/karar\/[^/]+\/arsivle$/, "/karar/…/arsivle") });
       try {

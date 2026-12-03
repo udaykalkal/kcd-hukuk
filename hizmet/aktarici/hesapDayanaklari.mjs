@@ -68,6 +68,7 @@ export const DAYANAKLAR = [...lawDocuments, ...tariffDocuments];
  * Best-effort text of a small PDF: the deflate streams are opened and the strings of the text operators are read. A PDF whose
  * fonts are encoded in a way this does not follow gives little or no text, and then no suggestion is made (never a guess).
  */
+const AKIS_AZAMI = 20_000_000;
 export function pdfMetni(buf) {
   const parcalar = [];
   const ham = buf.toString("latin1");
@@ -76,7 +77,8 @@ export function pdfMetni(buf) {
     const son = ham.indexOf("endstream", bas);
     if (son < 0) continue;
     let veri;
-    try { veri = inflateSync(buf.subarray(bas, son)).toString("latin1"); } catch { continue; }
+    // R-28: one stream opens to at most 20 MB; a bigger one (a deflate bomb) is skipped, as an unreadable one is
+    try { veri = inflateSync(buf.subarray(bas, son), { maxOutputLength: AKIS_AZAMI }).toString("latin1"); } catch { continue; }
     for (const satir of veri.split(/\r?\n|T\*|ET/)) {
       let metin = "";
       for (const t of satir.matchAll(/\(((?:\\.|[^\\)])*)\)|<([0-9A-Fa-f\s]+)>/g)) {

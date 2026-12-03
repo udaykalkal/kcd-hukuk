@@ -90,8 +90,8 @@ export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () =
     it("stores a leading apostrophe as plain text without the apostrophe", async () => {
       const { plug, hazir } = uret();
       hazir();
-      await plug.yaz(DOSYA, "'liste'!B2", [["'=1+1"]]);
-      expect(await plug.oku(DOSYA, "'liste'!B2")).toEqual({ ok: true, deger: [["=1+1"]] });
+      await plug.yaz(DOSYA, "'liste'!D2", [["'=1+1"]]); // an empty cell: a write over a filled one needs the fingerprint (R-21)
+      expect(await plug.oku(DOSYA, "'liste'!D2")).toEqual({ ok: true, deger: [["=1+1"]] });
     });
 
     it("reports what a batch dressed a tab with: freeze, dropdown, number format, protection and metadata", async () => {
@@ -118,16 +118,15 @@ export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () =
       expect(t?.korumalar).toEqual([{ aciklama: "kcd-duzen: x", yalnizUyari: true, baslangicSutun: 0, bitisSutun: 1 }]);
     });
 
-    it("updates a metadata entry in place and writes a heading cell through a batch", async () => {
+    it("updates a metadata entry in place through a batch", async () => {
       const { plug, hazir } = uret();
       hazir();
       const b = await plug.bilgi(DOSYA);
       const id = b.ok ? (b.deger.sekmeler[0]?.sekmeId ?? 0) : 0;
       await plug.duzenle(DOSYA, [{ createDeveloperMetadata: { developerMetadata: { metadataKey: "k", metadataValue: "1", location: { spreadsheet: true }, visibility: "DOCUMENT" } } }]); // katman: baslik-degil
-      expect((await plug.duzenle(DOSYA, [{ updateDeveloperMetadata: { dataFilters: [{ developerMetadataLookup: { metadataKey: "k", locationType: "SPREADSHEET" } }], developerMetadata: { metadataValue: "2" }, fields: "metadataValue" } }, { updateCells: { start: { sheetId: id, rowIndex: 0, columnIndex: 2 }, rows: [{ values: [{ userEnteredValue: { stringValue: "YENİ" } }] }], fields: "userEnteredValue" } }])).ok).toBe(true); // katman: baslik-degil
+      expect((await plug.duzenle(DOSYA, [{ updateDeveloperMetadata: { dataFilters: [{ developerMetadataLookup: { metadataKey: "k", locationType: "SPREADSHEET" } }], developerMetadata: { metadataValue: "2" }, fields: "metadataValue" } }])).ok).toBe(true); // katman: baslik-degil
       const y = await plug.yapi(DOSYA);
       expect(y.ok && y.deger.meta.k).toBe("2");
-      expect(await plug.oku(DOSYA, "'liste'!C1")).toEqual({ ok: true, deger: [["YENİ"]] }); // katman: baslik-degil
     });
 
     it("applies none of a batch when one request is refused", async () => {

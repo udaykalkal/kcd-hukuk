@@ -10,6 +10,7 @@ import { DOSYA, TABLO, sozlesme, yapiJson } from "../../src/google/sheets.sozles
 import { sheetsDb, type SheetsDb } from "../../src/google/sheetsDb";
 import { kur, fark, type Izgara } from "../../src/oturum/sahteKur";
 import ofisVeri from "../../src/oturum/sahteOfis.json";
+import { sablonEslemeYaz } from "../../src/oturum/sablonEsleme";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../src/oturum/sahteOfis";
 // @ts-expect-error plain JavaScript module of the one-time import
 import { sheetsKitabiOku } from "../../araclar/sheetsKopyasi.mjs";
@@ -117,6 +118,13 @@ sozlesme(
   "db_kota",
 );
 
+/** Another device's ordinary save: it reads the cell and sends its fingerprint with the write (R-21: nobody writes over a filled cell without one). */
+async function fingerli(db: SheetsDb, dosya: string, aralik: string, degerler: Deger[][]) {
+  const o = await db.oku(dosya, aralik);
+  if (!o.ok) return o;
+  return db.yazCok(dosya, [{ aralik, degerler }], { araliklar: [aralik], deger: [o.deger] });
+}
+
 /** The made-up office copied into the store, and a session (the one the session tests use) running on `sheetsDb`. */
 async function dbOturumu(ortak?: ReturnType<typeof aktarici>) {
   let r!: ReturnType<typeof aktarici>;
@@ -211,7 +219,7 @@ describe("the session on the database plug (the same behaviours as the session t
     expect(y1.yanit.durum).toBe("yazildi");
     expect((await tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("Deneme Ltd. Şti.");
     // another device writes the same cell; this one has not read it yet
-    expect((await baska().yaz(dosya, `'DAVALAR'!${sutunAd(sutun + 1)}2`, [["Elle değişti"]])).ok).toBe(true);
+    expect((await fingerli(baska(), dosya, `'DAVALAR'!${sutunAd(sutun + 1)}2`, [["Elle değişti"]])).ok).toBe(true);
     const once = await goruntu();
     const y2 = await o.komut("dosyaAlanDuzenle", { komutId: "k2", dosya: "D-0118", alan: "karsi", deger: "Başka Ltd." });
     expect(y2.yanit.durum).toBe("cakisma");
@@ -273,7 +281,7 @@ describe("the session on the database plug (the same behaviours as the session t
     const dosya = SAHTE_DOSYA.dosya as string;
     const sutun = ((await tab(dosya, "DAVALAR"))[0] ?? []).indexOf("KARŞI TARAF");
     r.yazmadanOnce(async () => {
-      expect((await baska().yaz(dosya, `'DAVALAR'!${sutunAd(sutun + 1)}2`, [["Aradaki kayıt"]])).ok).toBe(true);
+      expect((await fingerli(baska(), dosya, `'DAVALAR'!${sutunAd(sutun + 1)}2`, [["Aradaki kayıt"]])).ok).toBe(true);
     });
     const y = await o.komut("dosyaAlanDuzenle", { komutId: "k1", dosya: "D-0118", alan: "karsi", deger: "Benim Ltd." });
     expect(y.yanit.durum).toBe("cakisma");
@@ -308,5 +316,46 @@ describe("the session on the database plug (the same behaviours as the session t
     expect(y.yanit.durum).toBe("yazildi");
     expect((await tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("Deneme Ltd. Şti.");
     expect((await tab(SAHTE_DOSYA.uygulama as string, "GÖREVLER"))[8]?.[0]).toBe("başka");
+  });
+});
+
+describe("R-21/R-42: every write the page itself makes still passes the tightened write door", () => {
+  it("R-21: the template-folder mapping (append, replace, forget) reads, fingerprints and writes through the store", async () => {
+    const { db, tab } = await dbOturumu();
+    const bag = SAHTE_BAGLANTI_DOSYASI as string;
+    const once = (await tab(bag, "KLASÖRLER")).length;
+    expect((await sablonEslemeYaz(db, bag, "KCD", { id: "klasorSablonlar000001", ad: "Şablonlar" })).ok).toBe(true);
+    const sonra = await tab(bag, "KLASÖRLER");
+    expect(sonra.length).toBeGreaterThanOrEqual(once);
+    expect(sonra.some((r) => r[2] === "klasorSablonlar000001")).toBe(true);
+    // the row exists now: choosing another folder writes over filled cells, with a fingerprint
+    expect((await sablonEslemeYaz(db, bag, "KCD", { id: "klasorBaska00000002", ad: "Yeni şablonlar" })).ok).toBe(true);
+    expect((await tab(bag, "KLASÖRLER")).filter((r) => r[2] === "klasorBaska00000002")).toHaveLength(1);
+    expect((await sablonEslemeYaz(db, bag, "KCD", null)).ok).toBe(true);
+    expect((await tab(bag, "KLASÖRLER")).some((r) => r[2] === "klasorBaska00000002")).toBe(false);
+  });
+
+  it("R-21: the template mapping meets a row somebody else changed after it read: nothing is overwritten (cakisma)", async () => {
+    const { db, r, tab } = await dbOturumu();
+    const bag = SAHTE_BAGLANTI_DOSYASI as string;
+    expect((await sablonEslemeYaz(db, bag, "KCD", { id: "klasorSablonlar000001", ad: "Şablonlar" })).ok).toBe(true);
+    const baska = sheetsDb(r.baskaGetir());
+    r.yazmadanOnce(async () => {
+      const t = await tab(bag, "KLASÖRLER");
+      const i = t.findIndex((x) => x[2] === "klasorSablonlar000001");
+      await fingerli(baska, bag, `'KLASÖRLER'!D${i + 1}`, [["Başkasının adı"]]);
+    });
+    const y = await sablonEslemeYaz(db, bag, "KCD", { id: "klasorBaska00000002", ad: "Yeni" });
+    expect(y.ok).toBe(false);
+    expect((await tab(bag, "KLASÖRLER")).some((x) => x[3] === "Başkasının adı")).toBe(true);
+  });
+
+  it("R-42: a page save of several fields of a file (stamp, status, count) is covered by its own guard ranges", async () => {
+    const { o, tab } = await dbOturumu();
+    const dosya = SAHTE_DOSYA.dosya as string;
+    const y = await o.komut("dosyaAlanDuzenle", { komutId: "k-r42", dosya: "D-0118", alan: "karsi", deger: "Kapı Ltd. Şti." });
+    expect(y.yanit.durum).toBe("yazildi");
+    const sutun = ((await tab(dosya, "DAVALAR"))[0] ?? []).indexOf("KARŞI TARAF");
+    expect((await tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("Kapı Ltd. Şti.");
   });
 });

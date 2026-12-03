@@ -173,12 +173,13 @@ export function oturumDeposuKur({ veri, simdi, ayar, tabloDepo }) {
     }
     // the sign-out is answered only after it is in the database (writes are one at a time); a database that cannot be reached is not an error here
     iptalYazim = iptalYazim.then(iptalDbYaz).catch(() => false);
-    await iptalYazim;
+    // R-46: whether it reached the database (true) or lives in this process only (false) is told to the caller (with no database set up, the file is the record)
+    return !ayar().baglanti || (await iptalYazim) === true;
   };
   /** Every session of this person issued before now is over. */
   const oturumlariIptalEt = async (eposta) => {
     iptalAni.set(kucuk(eposta), simdi());
-    await iptalKaydet();
+    return iptalKaydet();
   };
   const oturumGecerliMi = (o) => {
     if (o.s && kapaliOturumlar.has(o.s)) return false;

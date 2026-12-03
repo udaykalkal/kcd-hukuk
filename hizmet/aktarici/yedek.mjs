@@ -464,11 +464,24 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
     }
   }
 
+  /** What each team photo is, as a short digest: the restore compares these to know whether a photo was touched (R-24). */
+  const fotoOzetleri = async (ortam) => new Map([...(await depo.fotolariOku(ortam))].map(([id, foto]) => [id, createHash("sha256").update(String(foto)).digest("hex")]));
+
   /** Does the database still hold exactly this? False too when it cannot be read. */
   async function ayniMi(ortam, once) {
     try {
       const simdi = izinliOlanlar(await depo.anlik(ortam), await izinli(ortam));
       return !paketKarsilastir(once, simdi) && !paketKarsilastir(simdi, once);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Are the team photos exactly as the digests say? False too when they cannot be read. */
+  async function fotolarAyniMi(ortam, once) {
+    try {
+      const simdi = await fotoOzetleri(ortam);
+      return simdi.size === once.size && [...once].every(([id, ozet]) => simdi.get(id) === ozet);
     } catch {
       return false;
     }
@@ -564,10 +577,12 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
         if (!ac.ok) throw at(ac.kod);
         let once = null;
         let simdi = null;
+        let oncekiFotolar = null;
         let yazmaBasladi = false;
         let onceAtlandi = false;
         try {
           simdi = izinliOlanlar(await depo.anlik(ortam), izinliListe);
+          oncekiFotolar = await fotoOzetleri(ortam);
           const yazilacak = geriYukBirlestir(simdi, geriDosyalar, baglanti());
           // what is there now is saved first; an empty database has nothing to lose
           if (simdi.size > 0) {
@@ -597,7 +612,8 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
           const kod = e?.tablo?.kod ?? e?.kod ?? "geri_yukleme_yarim";
           // nothing changed: back to how it was. Half written (or unknown): writes stay frozen until a restore succeeds.
           let yarimKaldi = false;
-          const yarim = yazmaBasladi && !(await ayniMi(ortam, simdi));
+          // the workbooks AND the team photos must be as they were before the restore began; photos that changed make it partial (R-24)
+          const yarim = yazmaBasladi && (!(await ayniMi(ortam, simdi)) || !(await fotolarAyniMi(ortam, oncekiFotolar)));
           // never an error that hides the real one: a switch that cannot be turned back is said as a half-finished restore
           if (!yarim) {
             const geri = await depo.bakimAyarla(ortam, kim, onceki.acik, onceki.neden).catch(() => ({ ok: false }));

@@ -6,7 +6,7 @@ aym_norm, aym_bb); her kaynak kendi dosyasıdır, silmek o kaynağı kaldırır.
 (ı/İ/ş/ğ/ü/ö/ç), kelimeler ek alır (kira* → kira, kirası, kiralayan), "tırnaklı" ifade tam eşleşir.
 Hiçbir şeyi dışarıya göndermez; yalnız indirirken huggingface.co'ya gider. Ayrıntı: README.md
 """
-import argparse, hmac, json, os, re, secrets, shutil, sqlite3, subprocess, sys, threading, time, urllib.request, zlib
+import argparse, hashlib, hmac, json, os, re, secrets, shutil, sqlite3, subprocess, sys, threading, time, urllib.request, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -93,14 +93,27 @@ def _paket_motoru(d, kaynak):
     return m
 
 
+def _dosya_ozeti(yol):
+    """İçeriğin SHA-256'sı (ilk 16 hane); dosya okunamıyorsa boş: işlenmiş işareti yoldan ve içerikten kurulur (R-8)."""
+    h = hashlib.sha256()
+    try:
+        with open(yol, "rb") as f:
+            for parca in iter(lambda: f.read(1 << 20), b""):
+                h.update(parca)
+    except OSError:
+        return ""
+    return h.hexdigest()[:16]
+
+
 def parquet_isle(kaynak, yol, ilerle=None):
-    """Bir parquet dosyasını paketin içine alır: künye + sıkıştırılmış metin (FTS5 paketinde arama dizini de). Aynı dosya iki kez
-    işlenmez. Tantivy dizini ayrıca `dizini_surdur` ile (SQLite'a işlenmiş satırlardan) kurulur."""
+    """Bir parquet dosyasını paketin içine alır: künye + sıkıştırılmış metin (FTS5 paketinde arama dizini de). Aynı dosya (aynı yol,
+    aynı içerik) iki kez işlenmez; aynı dış kimlik iki kez girmez. Tantivy dizini ayrıca `dizini_surdur` ile (SQLite'a işlenmiş
+    satırlardan) kurulur. Dönen sayı yalnız gerçekten eklenen kararlardır."""
     import pyarrow.parquet as pq
 
     d = _ac(kaynak)
-    ad = os.path.basename(yol)
-    if d.execute("SELECT 1 FROM meta WHERE k=?", (f"dosya:{ad}",)).fetchone():
+    isaret = f"dosya:{os.path.normpath(yol)}:{_dosya_ozeti(yol)}"
+    if d.execute("SELECT 1 FROM meta WHERE k=?", (isaret,)).fetchone():
         d.close()
         return 0
     d.execute("PRAGMA journal_mode=WAL")
@@ -108,22 +121,24 @@ def parquet_isle(kaynak, yol, ilerle=None):
     n = 0
     pf = pq.ParquetFile(yol)
     sutunlar = ["id", "court", "esas_no", "karar_no", "karar_tarihi", "year", "text"]
-    sonid = d.execute("SELECT COALESCE(MAX(id),0) FROM belge").fetchone()[0]
     for g in range(pf.num_row_groups):
         tab = pf.read_row_group(g, columns=sutunlar).to_pydict()
         for i in range(len(tab["id"])):
-            sonid += 1
+            # R-8: the external id is resolved FIRST; a decision that is already in the pack is skipped whole (no text, no index entry, not counted)
+            if d.execute("SELECT 1 FROM belge WHERE kimlik=?", (tab["id"][i],)).fetchone():
+                continue
             metin = tab["text"][i] or ""
             mahkeme = tab["court"][i] if tab["court"][i] not in (None, "None") else ""
-            d.execute("INSERT OR IGNORE INTO belge VALUES(?,?,?,?,?,?,?,?)", (sonid, tab["id"][i], mahkeme, katla(mahkeme), tab["esas_no"][i], tab["karar_no"][i], tab["karar_tarihi"][i], tab["year"][i]))
-            d.execute("INSERT INTO metin VALUES(?,?)", (sonid, zlib.compress(metin.encode("utf-8"), 6)))
+            imle = d.execute("INSERT INTO belge(kimlik,mahkeme,mahkeme_k,esas,karar,tarih,yil) VALUES(?,?,?,?,?,?,?)", (tab["id"][i], mahkeme, katla(mahkeme), tab["esas_no"][i], tab["karar_no"][i], tab["karar_tarihi"][i], tab["year"][i]))
+            rid = imle.lastrowid  # text and index take the NEW row's id
+            d.execute("INSERT OR REPLACE INTO metin VALUES(?,?)", (rid, zlib.compress(metin.encode("utf-8"), 6)))
             if fts:
-                d.execute("INSERT INTO ara(rowid, metin) VALUES(?,?)", (sonid, katla(metin)))
+                d.execute("INSERT INTO ara(rowid, metin) VALUES(?,?)", (rid, katla(metin)))
             n += 1
         d.commit()
         if ilerle:
             ilerle(g + 1, pf.num_row_groups)
-    d.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (f"dosya:{ad}", str(n)))
+    d.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (isaret, str(n)))
     d.commit()
     d.close()
     return n
@@ -433,13 +448,12 @@ def _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n):
     try:
         for r in d.execute(sql, par + [n]):
             cikti.append((r[6], k, r))
-    except sqlite3.OperationalError:
-        pass
     finally:
         d.close()
-    return cikti
+    return cikti  # R-9: a broken index raises sqlite3.OperationalError; `ara` records the source as failed, never as "nothing relevant"
 
 
+ATLA_AZAMI = 500  # R-44: the most results a search may skip (the relay holds the same number)
 OKUMA_KOLU = 8  # aday metinleri diskten bu kadar kolla birlikte okunur (yavaş diskte sırayla okumak aramanın en uzun kısmıydı)
 
 
@@ -543,21 +557,23 @@ def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atl
     """motor=None: her kaynak kendi motoruyla (tantivy dizini tamamsa tantivy, yoksa FTS5); "fts5"/"tantivy": zorla (karşılaştırma için)."""
     fts = sorgu_kur(q, herhangi)
     if not fts:
-        return {"donen": 0, "sonuclar": [], "sorgu": ""}
+        return {"donen": 0, "sonuclar": [], "sorgu": "", "aranan": [], "basarisiz": []}
     hazir = paketler()
     sec = [k for k in (kaynaklar or hazir) if k in hazir]
     parcalar = _parcala(q)
     n = (limit + atla) * ADAY_KATI
     # 1) her kaynağın en iyi n adayı, yalnız dizinden; BM25 kaynağın en iyisine oranlanır (kaynaklar arası ölçek farkı kalmaz)
     havuz = []  # (oran, sıra anahtarı, kaynak, satır numarası, hazır satır ya da None)
+    basarisiz = []  # R-9: dizini okunamayan kaynaklar; "ilgili karar yok" ile karıştırılmaz
     for k in sec:
-        if (motor or motor_of(k)) == "tantivy":
-            try:
+        try:
+            if (motor or motor_of(k)) == "tantivy":
                 bulunan = [(skor, rid, None) for skor, rid in _tv_adaylar(k, q, herhangi, mahkeme, yil_bas, yil_son, n)]
-            except (OSError, ValueError, RuntimeError):
-                bulunan = []
-        else:
-            bulunan = [(skor, r[0], r) for skor, _, r in _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n)]
+            else:
+                bulunan = [(skor, r[0], r) for skor, _, r in _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n)]
+        except (OSError, ValueError, RuntimeError, sqlite3.Error):
+            basarisiz.append(k)
+            continue
         if k == OFIS and bulunan:  # geri çekilen (arşivlenen) karar aramada çıkmaz
             gizli = _ofis_arsivli()
             bulunan = [x for x in bulunan if x[1] not in gizli]
@@ -594,7 +610,7 @@ def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atl
     sonuc = []
     for puan, _, k, r, metin in adaylar[atla : atla + limit]:
         sonuc.append({"kimlik": r[1], "kaynak": k, "mahkeme": r[2], "esas": r[3], "karar": r[4], "tarih": r[5], "puan": puan, "parca": _parca(metin, q), "uzunluk": len(metin)})
-    return {"donen": len(sonuc), "sonuclar": sonuc, "sorgu": fts}
+    return {"donen": len(sonuc), "sonuclar": sonuc, "sorgu": fts, "aranan": list(sec), "basarisiz": basarisiz}
 
 
 def karar_getir(kimlik):
@@ -1167,9 +1183,11 @@ def yeni_dosyalar(kaynak, liste):
     """Veri setinin dosya listesinden, paketin henüz işlemediği olanlar."""
     d = sqlite3.connect(f"file:{paket_yolu(kaynak)}?mode=ro", uri=True)
     try:
-        islenen = {r[0][len("dosya:") :] for r in d.execute("SELECT k FROM meta WHERE k LIKE 'dosya:%'")}
+        ham = [r[0][len("dosya:") :] for r in d.execute("SELECT k FROM meta WHERE k LIKE 'dosya:%'")]
     finally:
         d.close()
+    # the marker is `<yol>:<içerik özeti>` (R-8); an old one is only the file name. What the listing can compare is the name.
+    islenen = {os.path.basename(m.rsplit(":", 1)[0] if re.search(r":[0-9a-f]{16}$|:$", m) else m) for m in ham}
     return [(y, b) for y, b in liste if os.path.basename(y) not in islenen]
 
 
@@ -1355,12 +1373,16 @@ class Isleyici(BaseHTTPRequestHandler):
             try:
                 limit = max(1, min(50, int(q.get("limit", "15"))))
                 atla = max(0, int(q.get("atla", "0")))
+                if atla > ATLA_AZAMI:  # R-44: the index is asked for (limit + atla) candidates; an unbounded skip is an unbounded read
+                    return self._yanit(400, {"hata": "atla çok büyük"})
                 for yil in (q.get("yil_bas"), q.get("yil_son")):
                     if yil not in (None, ""):
                         int(yil)
             except ValueError:
                 return self._yanit(400, {"hata": "sayı geçersiz"})
             r = ara(q.get("q", ""), kaynaklar, q.get("mahkeme", ""), q.get("yil_bas"), q.get("yil_son"), limit, atla, q.get("herhangi") == "1")
+            if r["aranan"] and len(r["basarisiz"]) == len(r["aranan"]):  # R-9: every source asked failed: not an empty answer
+                return self._yanit(503, {"kod": "ictihat_kaynak_yok", "hata": "kaynak yanıt vermedi", "basarisiz": r["basarisiz"], "aranan": r["aranan"]})
             return self._yanit(200, r)
         if u.path == "/karar":
             r = karar_getir(q.get("kimlik", ""))

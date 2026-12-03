@@ -67,6 +67,7 @@ const YEDEK_ISLERI = new Set(["yedek", "yedek-durum", "yedek-liste", "yedek-indi
 
 export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now(), cozucu = (ad) => dnsAra(ad, { all: true }), disCagriSuresi = DIS_CAGRI_SURESI } = {}) {
   const kota = kotaKur({ simdi });
+  let saglikOnbellek = null;
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
   const kendi = (adres || `http://localhost:${port}`).replace(/\/$/, "");
@@ -307,6 +308,22 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (yol === `${KOK}/durum`) {
       return yanit(res, 200, { aktarici: true, kurulu: Boolean(a.istemciId && a.istemciSirri), giris: Boolean(await ofis.oku()), baglanti: kisi ? (a.baglanti ?? null) : null, kisi, yonetici: kisi ? yoneticiMi(kisi) : false });
     }
+    // R-30: the check a new version must pass before traffic moves to it: can it read the database? No sign-in, and the
+    // answer is one true/false and nothing else. The result is kept for 30 s (5 s when it failed), so a crowd of callers costs two reads a minute.
+    if (yol === `${KOK}/saglik`) {
+      const an = simdi();
+      if (!saglikOnbellek || an - saglikOnbellek.zaman > (saglikOnbellek.db ? 30_000 : 5_000)) {
+        let db = false;
+        try {
+          await tabloDepo.ozet(a.dbOrtam ?? OFIS_ORTAMI);
+          db = true;
+        } catch {
+          /* false */
+        }
+        saglikOnbellek = { zaman: an, db };
+      }
+      return yanit(res, saglikOnbellek.db ? 200 : 503, { db: saglikOnbellek.db });
+    }
     if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: istemci kimliği ve sırrı yok.</p>");
     // A member signs in: identity only (no access to their Drive, mail or calendar is asked).
     if (yol === `${KOK}/oturum/giris`) return googleaGit("kisi", "openid email", { prompt: "select_account" });
@@ -355,9 +372,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         hedefKisi = typeof g?.eposta === "string" && /^[^\s@]+@[^\s@]+$/.test(g.eposta.trim()) && g.eposta.length <= 200 ? kucuk(g.eposta) : "";
         if (!hedefKisi) return yanit(res, 400, { kod: "eposta_gecersiz" });
       }
-      await oturumlariIptalEt(hedefKisi);
-      olay("oturum_iptal", kisi, { hedef: hedefKisi });
-      return yanit(res, 200, { iptal: true }, hedefKisi === kucuk(kisi) ? { "set-cookie": cerez("", 0) } : {});
+      // R-46: the other devices are only sure to be signed out when the database holds it; say so when it did not
+      const kalici = await oturumlariIptalEt(hedefKisi);
+      olay("oturum_iptal", kisi, { hedef: hedefKisi, kalici });
+      return yanit(res, 200, kalici ? { iptal: true } : { iptal: true, kalici: false }, hedefKisi === kucuk(kisi) ? { "set-cookie": cerez("", 0) } : {});
     }
     // The office account approves once; only an owner named in the settings may start it.
     if (yol === `${KOK}/giris`) {

@@ -101,6 +101,48 @@ class R9(Temel):
         d.close()
         bozuk = ic.ara("zzzyoksozcuk", ["yargitay"])
         self.assertNotEqual(bozuk, saglam, "a source that failed answers exactly like a source with nothing relevant")
+        # the shape the page reads: `basarisiz` lists the sources that did not answer
+        self.assertEqual(saglam["basarisiz"], [])
+        self.assertEqual(bozuk["basarisiz"], ["yargitay"])
+        self.assertEqual(bozuk["aranan"], ["yargitay"])
+
+    def test_R9_the_server_answers_503_when_every_source_failed_and_200_when_one_answered(self):
+        if GERCEK:
+            self.skipTest("the stand-in reader is used on purpose")
+        ic.parquet_isle("yargitay", dosya("a.parquet", karar("yargitay:1", "kira bedelinin tespiti")))
+        ic.paketi_tamamla("yargitay")
+        ic.parquet_isle("danistay", dosya("b.parquet", karar("danistay:1", "vergi cezasinin iptali")))
+        ic.paketi_tamamla("danistay")
+        s = ic.sunucu_kur("127.0.0.1", 0, token="gizli")
+        port = s.server_address[1]
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            def al(yol):
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                c.request("GET", yol, headers={"Authorization": "Bearer gizli"})
+                r = c.getresponse()
+                g = json.loads(r.read())
+                c.close()
+                return r.status, g
+
+            durum, g = al("/ara?q=zzzyoksoz")
+            self.assertEqual((durum, g["basarisiz"]), (200, []))
+            for k in ("yargitay", "danistay"):
+                d = ic._ac(k)
+                d.execute("DROP TABLE ara")
+                d.commit()
+                d.close()
+                if k == "yargitay":
+                    # one of two failed: still an answer, and the failure is named
+                    durum, g = al("/ara?q=zzzyoksoz")
+                    self.assertEqual((durum, g["basarisiz"]), (200, ["yargitay"]))
+            durum, g = al("/ara?q=zzzyoksoz")
+            self.assertEqual(durum, 503)
+            self.assertEqual(g["kod"], "ictihat_kaynak_yok")
+            self.assertEqual(sorted(g["basarisiz"]), ["danistay", "yargitay"])
+        finally:
+            s.shutdown()
+            s.server_close()
 
 
 class R44(unittest.TestCase):

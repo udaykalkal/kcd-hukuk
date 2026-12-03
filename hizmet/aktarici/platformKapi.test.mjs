@@ -123,20 +123,29 @@ test("R-24: a restore that rewrote photo bytes and then failed says it is partia
   assert.equal(g.yarim, true, "photo bytes were rewritten and the restore stopped: it must be reported as partial");
 });
 
-// ---------- R-25: the day's write ceiling across two processes ----------
+// ---------- R-25: the day's write ceiling holds because one copy of the service runs ----------
+// The counter is kept in each copy's memory, so two copies could together pass the ceiling. The decision of 2.22: the ceiling stays
+// as it is and the number of copies is fixed at one, in ONE place (the publish workflow), which this test reads.
 
-test("R-25: two gateways over one database never take the day's counter past the ceiling", async () => {
+test("R-25: the publish workflow names the number of copies once, and it is 1", () => {
+  const yml = readFileSync(join(KOK, ".github/workflows/yayin.yml"), "utf8");
+  assert.match(yml, /^ {2}MAKS_ORNEK: "1"$/m, "the one place that names the number of copies");
+  const bayraklar = yml.match(/--max-instances\s+\S+/g) ?? [];
+  assert.deepEqual(bayraklar, ['--max-instances "$MAKS_ORNEK"'], "every deploy reads the number from that one place");
+  const paket = JSON.parse(readFileSync(join(KOK, "package.json"), "utf8"));
+  assert.ok(!JSON.stringify(paket.scripts).includes("max-instances"), "no second place in package.json");
+});
+
+test("R-25: with one copy the day's counter never passes the ceiling", async () => {
   const f = firestoreSahte();
   const saat = () => new Date("2026-11-25T10:00:00Z");
   const a = veritabaniKapisi({ getir: f.getir, saat, sinir: 4 });
-  const b = veritabaniKapisi({ getir: f.getir, saat, sinir: 4 });
   await a.kotaTazele();
-  await b.kotaTazele(); // both read the same count
-  const yaz = (db, n) => db.yazdir((kok) => [{ update: { name: `${kok}/ortam/deneme/notlar/N-${n}`, fields: { metin: { stringValue: "x" } } } }]);
-  const sonuc = [await yaz(a, 1), await yaz(b, 2), await yaz(a, 3), await yaz(b, 4)];
+  const yaz = (n) => a.yazdir((kok) => [{ update: { name: `${kok}/ortam/deneme/notlar/N-${n}`, fields: { metin: { stringValue: "x" } } } }]);
+  const sonuc = [await yaz(1), await yaz(2), await yaz(3), await yaz(4), await yaz(5)];
   const kota = [...f.belgeler.entries()].find(([ad]) => ad.includes("/kota/"));
-  const sayac = Number(kota?.[1]?.fields?.yazilan?.integerValue ?? 0);
-  assert.ok(sayac <= 4, `the database counter is ${sayac} for a ceiling of 4 (results: ${sonuc.map((x) => x.kod ?? "ok").join(",")})`);
+  assert.ok(Number(kota?.[1]?.fields?.yazilan?.integerValue ?? 0) <= 4, sonuc.map((x) => x.kod ?? "ok").join(","));
+  assert.equal(sonuc[4].ok, false);
 });
 
 // ---------- R-27: the calendar call has no deadline ----------
@@ -179,17 +188,51 @@ test("R-28: pdfMetni does not inflate a stream into hundreds of megabytes", () =
   assert.ok(o.artisMB < 100, `a ${o.pdfKB} KB stream grew the process by ${o.artisMB} MB`);
 });
 
-// ---------- R-30: the publish paths ----------
+// ---------- R-30: the publish paths and the health probe ----------
 
-test("R-30: `npm run yayinla` goes through the candidate (no traffic) path like the workflow does", () => {
+test("R-30: there is no local publish script that deploys with traffic at once; if there is one it goes through the candidate", () => {
   const paket = JSON.parse(readFileSync(join(KOK, "package.json"), "utf8"));
-  assert.match(paket.scripts.yayinla, /--no-traffic/, "yayinla deploys with traffic at once and never probes a candidate first");
+  assert.ok(!paket.scripts.yayinla || /--no-traffic/.test(paket.scripts.yayinla));
+  assert.ok(!Object.values(paket.scripts).some((x) => /gcloud run deploy/.test(x) && !/--no-traffic/.test(x)), "no script deploys with traffic at once");
 });
 
-test("R-30: the candidate probe opens something that reads the database, not only a constant", () => {
+test("R-30: the candidate probe opens the health route, which reads the database", () => {
   const yml = readFileSync(join(KOK, ".github/workflows/yayin.yml"), "utf8");
   const aday = yml.slice(yml.indexOf("Açmadan yokla"), yml.indexOf("Yayına al"));
-  assert.match(aday, /veritaban|kota|\/db\/|saglik/i, "the only candidate checks are GET / (HTTP 200) and /aktarici/durum (a constant)");
+  assert.match(aday, /\/aktarici\/saglik/);
+  assert.match(aday, /"db":true/);
+});
+
+async function saglikSunucusu({ sekmeler = [[1, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "uye@example.test", "Evet"]]]] } = {}) {
+  const o = await ofisli(async () => new Response("{}"), sekmeler);
+  const veri = mkdtempSync(join(tmpdir(), "platform-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: "deneme-sirri-deneme-sirri-deneme-sirri", dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [] }));
+  writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  let an = 1_000_000;
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: o.getir, simdi: () => an });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  return { o, ilerle: (ms) => (an += ms), git: () => fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/saglik`) };
+}
+
+test("R-30: /aktarici/saglik needs no sign-in, answers nothing but a boolean, and says false when the database cannot be read", async () => {
+  const s = await saglikSunucusu();
+  const iyi = await s.git();
+  assert.equal(iyi.status, 200);
+  assert.deepEqual(await iyi.json(), { db: true });
+  s.o.durum.kapali = true; // the database now answers 503
+  s.ilerle(60_000); // past the short memory of the last answer
+  const kotu = await s.git();
+  assert.equal(kotu.status, 503);
+  assert.deepEqual(await kotu.json(), { db: false });
+});
+
+test("R-30: the probe is not a way to run up reads: callers within 30 seconds share one database read", async () => {
+  const s = await saglikSunucusu();
+  await s.git();
+  const once = s.o.durum.cagri.length;
+  for (let i = 0; i < 20; i++) assert.equal((await s.git()).status, 200);
+  assert.equal(s.o.durum.cagri.length, once);
 });
 
 // ---------- R-46: sign out everywhere ----------
@@ -220,4 +263,48 @@ test("R-27: a new event may carry a fixed id of Calendar's alphabet; a change or
   assert.equal(gonder("POST", { summary: "x", id: "0123456789abcdef0123456789abcdef" }).id, "0123456789abcdef0123456789abcdef");
   assert.equal(gonder("PATCH", { summary: "x", id: "0123456789abcdef0123456789abcdef" }).id, undefined);
   for (const kotu of ["AB", "abcdw", "a b c d e", "../../x", 5]) assert.equal(gonder("POST", { summary: "x", id: kotu }).id, undefined, String(kotu));
+});
+
+// ---------- R-28 / R-44 / R-9: the case-law door of the relay ----------
+
+async function ictihatSunucusu(makine, ek = {}) {
+  const veri = mkdtempSync(join(tmpdir(), "platform-"));
+  const SIR = "deneme-sirri-deneme-sirri-deneme-sirri";
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: [], ictihatAdres: "http://ictihat.ic:8765", ictihatAnahtari: "gizli" }));
+  writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    giden.push(String(adres));
+    return makine(String(adres), init);
+  };
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, ...ek });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const git = (yol) => fetch(`http://127.0.0.1:${sunucu.address().port}${yol}`, { headers: { cookie: `kcd_o=${oturumImzala(SIR, "uye@example.test", Date.now() + 60_000)}` }, signal: AbortSignal.timeout(8000) }).catch((e) => ({ status: `no answer (${e.name})` }));
+  return { git, giden };
+}
+
+test("R-28: a case-law machine that never answers is cut off by the relay (504), not waited for", { timeout: 20_000 }, async () => {
+  const s = await ictihatSunucusu(() => new Promise(() => {}), { disCagriSuresi: 1200 });
+  const y = await s.git("/aktarici/ictihat/ara?q=kira");
+  assert.equal(y.status, 504, String(y.status));
+});
+
+test("R-44: a search that skips more than 500 is refused by the relay before the machine is asked", async () => {
+  const s = await ictihatSunucusu(async () => new Response('{"donen":0,"sonuclar":[],"sorgu":"","aranan":[],"basarisiz":[]}'));
+  assert.equal((await s.git("/aktarici/ictihat/ara?q=kira&atla=100000000")).status, 400);
+  assert.equal(s.giden.length, 0, "nothing was forwarded");
+  assert.equal((await s.git("/aktarici/ictihat/ara?q=kira&atla=500")).status, 200);
+  assert.equal(s.giden.length, 1);
+});
+
+test("R-9: the machine's list of failed sources and its 503 `ictihat_kaynak_yok` reach the page unchanged", async () => {
+  const kismen = { donen: 0, sonuclar: [], sorgu: "x", aranan: ["yargitay", "danistay"], basarisiz: ["danistay"] };
+  const s1 = await ictihatSunucusu(async () => new Response(JSON.stringify(kismen), { headers: { "content-type": "application/json" } }));
+  const y1 = await s1.git("/aktarici/ictihat/ara?q=kira");
+  assert.deepEqual([y1.status, (await y1.json()).basarisiz], [200, ["danistay"]]);
+  const s2 = await ictihatSunucusu(async () => new Response(JSON.stringify({ kod: "ictihat_kaynak_yok", basarisiz: ["yargitay"], aranan: ["yargitay"] }), { status: 503, headers: { "content-type": "application/json" } }));
+  const y2 = await s2.git("/aktarici/ictihat/ara?q=kira");
+  const g2 = await y2.json();
+  assert.deepEqual([y2.status, g2.kod, g2.basarisiz], [503, "ictihat_kaynak_yok", ["yargitay"]]);
 });
