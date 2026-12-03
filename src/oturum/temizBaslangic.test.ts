@@ -23,7 +23,7 @@ describe("Eşleşmemiş rows by the start date", () => {
     expect(eslesmemisSatiriYeniMi({}, "2026-11-26")).toBe(false);
   });
   it("counts the new ones of a kind next to the total", () => {
-    const l = { turler: { tahsilat: { satir: 3, toplam: {}, gruplar: [{ satirlar: [{ tarih: "2026-11-30" }, { tarih: "2025-01-01" }] }, { satirlar: [{ tarih: "2026-11-26" }] }] } } } as unknown as EslesmemisSonucu;
+    const l = { turler: { tahsilat: { satir: 3, toplam: {}, gruplar: [{ satirlar: [{ tarih: "2026-11-30", tutar: { TRY: 1 } }, { tarih: "2025-01-01", tutar: { TRY: 1 } }] }, { satirlar: [{ tarih: "2026-11-26", tutar: { TRY: 1 } }] }] } } } as unknown as EslesmemisSonucu;
     expect(eslesmemisSayilari(l, "tahsilat", "2026-11-26")).toEqual({ toplam: 3, yeni: 2 });
     expect(eslesmemisSayilari(l, "masraf", "2026-11-26")).toEqual({ toplam: 0, yeni: 0 });
     expect(eslesmemisSayilari(null, "masraf", "2026-11-26")).toEqual({ toplam: 0, yeni: 0 });

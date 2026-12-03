@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.22.2",
+    tarih: "2026-12-03",
+    maddeler: [
+      "Mali › Gözden geçir: “Dosyaya bağla” artık bir dosya seçici açar; mahkemesi ve esas numarası kaydın yazısıyla uyan dosyalar en başta gelir, sonra arama yapılır. Seçince kayıt bağlanır ve bunu söyler; bağlanamazsa nedeni pencerede yazar.",
+      "Makbuz takibi (e-SMM) her yerden kalktı: uyarı satırı, kartlar, müvekkil sayfasındaki sütun ve alan. Kayıtlardaki bilgiler olduğu gibi duruyor.",
+      "Dosyaya bağlı olmayan sohbetlerde Asistan her soruyu yanıtlar (hava durumu dahil), hukuki sorularda büro asistanı olarak kalır; her soruda web’de arar. Arama yapamayan bir anahtarda cevabın altında “arama yapabilen bir anahtar ekleyin” yazar.",
+      "Asistan › Son konuşmalar: her satırda ⋯ menüsü (Aç, Yeniden adlandır, Sil); silme sorar, yalnız bu bilgisayardaki konuşmayı siler. Listenin sonunda “Tümünü sil”. Dosyalarınıza dokunulmaz.",
+      "Bugün’de her satırın başında türünün renkli simgesi var (duruşma mavi, görev yeşil, süre turuncu, toplantı ve arabuluculuk mor). Asistan sayfası Bugün gibi başlar; kutunun kenarı cevap gelirken renklenir.",
+    ],
+  },
+  {
     surum: "2.22.1",
     tarih: "2026-12-03",
     maddeler: [

@@ -3,6 +3,15 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.22.2 (03.12.2026)
+
+- Düzeltme (Mali): “Dosyaya bağla” hiçbir şey yapmıyordu (düğme yalnız arkadaki sekmeyi değiştiriyor, pencere açık kalıyordu). Şimdi `DosyayaBaglaPenceresi` açılır: dosyalar `dosyaUyumu` ile (mahkeme + esas no katlanmış) uyanlar önce, sonra arama; `kayitMuvekkileBagla` ile yazar, yanıt pencerede söylenir, ret pencerede kalır. Test: `MaliDosyayaBagla.test.tsx`.
+- Düzeltme (Mali): Eşleşmemiş sayısı ve pencere listesi tek işlevden (`yalnizYeniler`, `oturum/temizBaslangic.ts`). Sahibin durumunu (başlangıç tarihi, adsız, tarihsiz, iptal/silinmiş, tüm yıllar) kuran testlerle bu sürümde yeniden üretilemedi; sayı ve liste artık aynı işlevden. Test: `MaliEslesmemisSayi.test.tsx`.
+- Kaldırıldı: makbuz takibi / e-SMM (uyarı satırı, kartlar, müvekkil sayfası sütunu ve alanı, sürüm notu). Veri sütunları ve `maliOzet` sorguları duruyor.
+- Düzeltme (Asistan): serbest konuşmanın yönergesi artık hukuk dışı soruları da yanıtlar (`yonerge.ts`, `serbest`); “arama yapabilen anahtar ekleyin” satırı anahtar kelime kapısı olmadan her cevabın altında; kaynak göstermeyen “uyumlu” (Command Code) cevabı arama sayılmaz, arama anahtarına gider (`modeller.mjs`).
+- Yeni (Asistan): Son konuşmalar tek kart; satır başına tür simgesi, ⋯ menüsü (Aç, Yeniden adlandır, Sil), onaylı silme (`sohbetKaldir`), “Tümünü sil”; “Tümü” yalnız 10’dan fazlada. Ad şifreli kayıtla birlikte saklanır.
+- Yeni (görünüm): Bugün satırlarında tür kutusu; Asistan başlığı Bugün gibi, `AsistanIsareti`, kutu kenarı cevap gelirken dört renkte döner (hareket azaltılmışsa durağan).
+
 ## 2.22.1 (03.12.2026)
 
 - Yeni (Asistan): açık konuşmada sayfa başlığında **‹ Asistan** (başlangıç ekranına döner; konuşma silinmez, “Son konuşmalar”da kalır, sürüyorsa en üstte) ve **Yeni konuşma** (kalem simgesi). Dosyanın Asistan panelinde aynı simge “Geçmiş”in önünde; başlıktaki bütün düğmeler tek boy ve tek orta çizgide. Sayfanın konuşmaları artık dosya konuşmaları gibi saklanır; sürmekte olan bir konuşmadan çıkmak onu durdurmaz, başka bir konuşmada soru sorulabilir.
