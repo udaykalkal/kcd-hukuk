@@ -63,7 +63,7 @@ export interface DegisenHesap {
 const v20 = (ne: string): DegisenHesap => ({ ne, surum: "2.20", gun: DEGISEN_GUN });
 const v222 = (ne: string): DegisenHesap => ({ ne, surum: "2.22", gun: DEGISEN_GUN_2_22 });
 export const DEGISEN_HESAPLAR: Readonly<Record<string, DegisenHesap>> = {
-  "icra-dosya": v20("icra vekâlet ücreti tarifeye göre hesaplanabiliyor, hukuki yardımın tamamlandığı gün sorulur"),
+  "icra-dosya": v222("her tahsilatın tahsil harcı kendi gününün oranıyla hesaplanır"),
   "icra-vekalet": v20("tarife günü hukuki yardımın tamamlandığı gün"),
   vekalet: v20("tarife günü karar günü"),
   "karsi-vekalet": v20("tarife günü karar günü"),
