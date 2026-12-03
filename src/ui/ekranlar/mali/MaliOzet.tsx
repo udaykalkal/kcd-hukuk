@@ -20,7 +20,7 @@ interface Acik {
  * The figures that belong elsewhere live in their tabs: brüt, KDV, stopaj and makbuz in Gelir, yansıtılan masraf in Masraf, the
  * instalments in Anlaşmalar, "Sorumluya göre" in Müvekkile göre.
  */
-export function MaliOzet({ girdi, secenek, bos, durum, anlasmalar = [], anlasmaOkundu = true, onBagla }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean; durum: MaliDurum; anlasmalar?: readonly AnlasmaOzeti[]; /** False when the agreements or instalments table could not be read: the card says so instead of showing nothing owed. */ anlasmaOkundu?: boolean; onBagla?: (tur: "tahsilat" | "masraf") => void }) {
+export function MaliOzet({ girdi, secenek, bos, durum, anlasmalar = [], anlasmaOkundu = true }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean; durum: MaliDurum; anlasmalar?: readonly AnlasmaOzeti[]; /** False when the agreements or instalments table could not be read: the card says so instead of showing nothing owed. */ anlasmaOkundu?: boolean }) {
   const [acik, setAcik] = useState<Acik | null>(null);
   const [ay, setAy] = useState<string | null>(null);
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
@@ -54,7 +54,7 @@ export function MaliOzet({ girdi, secenek, bos, durum, anlasmalar = [], anlasmaO
   };
   return (
     <div className="mali-ozet">
-      <MaliOzetUst girdi={girdi} secenek={secenek} donem={durum.donem} anlasmalar={anlasmalar} anlasmaOkundu={anlasmaOkundu} uyarilar={uyarilar} secili={ay} onAy={setAy} onBagla={(tur) => onBagla?.(tur)} onNet={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
+      <MaliOzetUst girdi={girdi} secenek={secenek} donem={durum.donem} anlasmalar={anlasmalar} anlasmaOkundu={anlasmaOkundu} uyarilar={uyarilar} secili={ay} onAy={setAy} onNet={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
       {ay ? <AyHareketleri girdi={girdi} secenek={secenek} ay={ay} onTemizle={() => setAy(null)} /> : null}
       {acik ? <SatirlarPenceresi baslik={acik.baslik} secim={acik.secim} girdi={girdi} secenek={secenek} onKapat={() => setAcik(null)} /> : null}
     </div>

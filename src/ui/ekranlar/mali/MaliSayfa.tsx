@@ -91,7 +91,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : panoSekmesi && !veri.okundu ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Gelir tabloları okunamadı</h3><p>Bu tablolar size açık değil ya da okunamadı; tutarlar gösterilmez. Masraf sekmesi ayrıca okunur.</p></div>
       ) : sekme === "Özet" && veri.girdi ? (
-        <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} durum={durum} anlasmalar={anlasmalar} anlasmaOkundu={!g || (g.anlasmaOkundu && g.taksitOkundu)} onBagla={(tur) => { guncelle({ sekme: tur === "masraf" ? "masraf" : "gelir", p: true, es: null }); }} />
+        <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} durum={durum} anlasmalar={anlasmalar} anlasmaOkundu={!g || (g.anlasmaOkundu && g.taksitOkundu)} />
       ) : sekme === "Müvekkile göre" && veri.girdi ? (
         <><MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} /><SorumluyaGoreKarti girdi={veri.girdi} secenek={veri.secenek} /></>
       ) : sekme === "Gelir" && veri.girdi ? (

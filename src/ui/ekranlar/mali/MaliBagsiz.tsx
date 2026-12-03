@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { MaliSatir } from "../../../alan/mali/tip";
 import { Dugme, Kutucuk, Pencere } from "../../ds";
+import { DosyayaBaglaPenceresi } from "./DosyayaBaglaPenceresi";
 import { gunMetni, paraMetni } from "./maliDurum";
 import type { OzetUyarilari } from "./MaliOzetUst";
 
@@ -12,8 +13,9 @@ const EN_FAZLA = 100;
  * "N kayıt dosyaya bağlanmamış · Gözden geçir ›". It opens a window with the records (each with "Dosyaya bağla") and the link
  * lines of the notices. With no such record nothing is drawn.
  */
-export function BagsizSerit({ kayitlar, uyarilar, onBagla }: { kayitlar: readonly MaliSatir[]; uyarilar: OzetUyarilari; onBagla: (tur: "tahsilat" | "masraf") => void }) {
+export function BagsizSerit({ kayitlar, uyarilar }: { kayitlar: readonly MaliSatir[]; uyarilar: OzetUyarilari }) {
   const [acik, setAcik] = useState(false);
+  const [baglanan, setBaglanan] = useState<MaliSatir | null>(null);
   // every notice is one item; the biggest is named, the rest are counted (the window lists them all)
   const n = (x: number) => x.toLocaleString("tr-TR");
   const ogeler = [
@@ -48,7 +50,7 @@ export function BagsizSerit({ kayitlar, uyarilar, onBagla }: { kayitlar: readonl
                   <span className="mali-b-baslik">{s.aciklama || (s.tur === "Masraf" ? "Masraf" : "Tahsilat")}</span>
                   <span className="mali-b-meta num">{[gunMetni(s.tarih, s.ay), paraMetni({ [s.kod]: s.tutar })].filter(Boolean).join(" · ")}</span>
                 </span>
-                <Dugme tur="acik" kucuk onClick={() => onBagla(s.tur === "Masraf" ? "masraf" : "tahsilat")}>Dosyaya bağla</Dugme>
+                <Dugme tur="acik" kucuk onClick={() => setBaglanan(s)}>Dosyaya bağla</Dugme>
               </li>
             ))}
           </ul> : null}
@@ -65,6 +67,7 @@ export function BagsizSerit({ kayitlar, uyarilar, onBagla }: { kayitlar: readonl
           </div>
         </Pencere>
       ) : null}
+      {baglanan ? <DosyayaBaglaPenceresi satir={baglanan} onKapat={() => setBaglanan(null)} /> : null}
     </>
   );
 }

@@ -76,7 +76,7 @@ export interface OzetUyarilari {
   ac: (baslik: string, secim: Secim) => () => void;
 }
 
-export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu = true, uyarilar, secili, onAy, onBagla, onNet }: { secili: string | null; girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; anlasmalar: readonly AnlasmaOzeti[]; anlasmaOkundu?: boolean; uyarilar: OzetUyarilari; onAy: (ay: string | null) => void; onBagla: (tur: "tahsilat" | "masraf") => void; onNet: () => void }) {
+export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu = true, uyarilar, secili, onAy, onNet }: { secili: string | null; girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; anlasmalar: readonly AnlasmaOzeti[]; anlasmaOkundu?: boolean; uyarilar: OzetUyarilari; onAy: (ay: string | null) => void; onNet: () => void }) {
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
   const kart = useMemo(() => gelirKartlari(girdi, secenek), [girdi, secenek]);
   const aylar = useMemo(() => {
@@ -99,7 +99,7 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu =
   // option A (2.22): the records not tied to a file are one line above the chart; with none, nothing is drawn
   return (
     <div className="mali-b-kok">
-    <BagsizSerit kayitlar={baglanmamis} uyarilar={uyarilar} onBagla={onBagla} />
+    <BagsizSerit kayitlar={baglanmamis} uyarilar={uyarilar} />
     <div className={`mali-b${borclular.length > 0 || !anlasmaOkundu ? "" : " sagsiz"}`}>
       <section className="card mali-b-sol" aria-label="Tahsil edilen">
         <div className="mali-b-ust"><Kutucuk ikon="coins" ton="green" /><span className="mali-b-ad">{yilAdi.charAt(0).toLocaleUpperCase("tr")}{yilAdi.slice(1)} tahsil edilen</span></div>
