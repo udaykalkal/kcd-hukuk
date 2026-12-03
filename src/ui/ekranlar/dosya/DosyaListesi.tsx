@@ -7,9 +7,8 @@ import { Ikon } from "../../app/Ikon";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { useOturum } from "../../kancalar";
-import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
+import { SayfaBasligi, Sekmeler } from "../../ds";
 import { SorumluMenusu } from "./SorumluMenusu";
-import { useYeni } from "../../app/yeniBaglam";
 import { KartGorunum } from "./DosyaSatiri";
 import { DosyaTablosu, SATIR_SEKME, satirSekme } from "./DosyaTablosu";
 import { SuzgecCipleri, SuzgecPaneli, type EskiKayitlar, type Secenek } from "./DosyaSuzgec";
@@ -155,7 +154,6 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && f.durumlar.length + f.sorumlular.length + f.burolar.length + f.mahkemeler.length + f.turler.length + f.asamalar.length + f.sonrakiler.length === 0 && !eskiAcik;
   const hepsiniTemizle = () => { setEskiAcik(false); setD({ ...d, f: { ...BOS_SUZGEC, gorunum: "hepsi" } }); };
 
-  const yeni = useYeni();
   const acikSayi = sayilar[0] ?? 0;
   const sorumluAdlari = useMemo(() => new Map(ekip.map((e) => [e.kisa, e.ad])), [ekip]);
   const sorumluAd = (k: string): string => sorumluAdlari.get(k) ?? k;
@@ -163,7 +161,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
 
   return (
     <div className="page dl2">
-      <SayfaBasligi baslik="Dosyalar" ustSatir={`${acikSayi.toLocaleString("tr-TR")} açık dosya`} eylemler={<Dugme tur="acik" ikon="plus" onClick={() => yeni.ac("Dosya")}>Yeni dosya</Dugme>} />
+      <SayfaBasligi baslik="Dosyalar" ustSatir={`${acikSayi.toLocaleString("tr-TR")} açık dosya`} />
       <Sekmeler etiket="Dosya türleri" secili={sekme} onSec={(id) => setD(bosDurum(id as Sekme, sira))} sekmeler={SEKMELER.map((ad, i) => ({ id: ad, ad: SEKME_AD[ad], sayi: sayilar[i] ?? 0 }))} />
       <ListeCubugu
         yerTutucu="Ara: müvekkil, esas, mahkeme, kayıt no  ( / )"

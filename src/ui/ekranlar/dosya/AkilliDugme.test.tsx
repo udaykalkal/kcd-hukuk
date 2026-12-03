@@ -50,10 +50,12 @@ async function sayfa(k: Kurulum = {}) {
 const ana = () => document.querySelector<HTMLElement>(".dyh-ana");
 
 describe("17-U-03: the file header's one filled button", () => {
-  it("a file with nothing pressing shows the plain + Yeni menu with the kinds of the old + Ekle, and no separate + Ekle", async () => {
+  it("a file with nothing pressing shows only the Ekle menu (tinted, the last of the header row, never called Yeni)", async () => {
     await sayfa();
     expect(screen.queryByRole("button", { name: "+ Ekle" })).toBeNull();
-    const yeni = screen.getByRole("button", { name: "+ Yeni" });
+    const yeni = screen.getByRole("button", { name: "Ekle" });
+    expect(screen.queryByRole("button", { name: /Yeni/ })).toBeNull();
+    expect(document.querySelector(".dyh-araclar > :last-child .dyh-ek, .dyh-araclar > .dyh-ek:last-child")).toBe(yeni);
     expect(document.querySelectorAll(".dyh .btn.tint.dyh-ana, .dyh .btn.tint.dyh-ek")).toHaveLength(1);
     fireEvent.click(yeni);
     expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf", "Belge"]);
@@ -101,7 +103,7 @@ describe("17-U-03: the file header's one filled button", () => {
     fireEvent.click(screen.getByRole("tab", { name: /^İş/ }));
     fireEvent.click(screen.getByRole("button", { name: "Cevap dilekçesi aç" }));
     expect(acilanlar[0]).toEqual(["Belge", { dosya: "D-0001", belgeTuru: "Cevap dilekçesi" }]);
-    fireEvent.click(screen.getByRole("button", { name: "Başka ekle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
     expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf", "Belge"]);
     fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Görev" }));
     expect(acilanlar[1]).toEqual(["Görev", { dosya: "D-0001" }]);

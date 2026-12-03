@@ -9,8 +9,7 @@ import { ListeCubugu } from "../ortak/ListeCubugu";
 import { MuvekkilTablosu } from "./MuvekkilTablosu";
 import { SorumluMenusu } from "./SorumluMenusu";
 import { enYakinSiradaki } from "./DosyaTablosu";
-import { Dugme, SayfaBasligi, Sekmeler } from "../../ds";
-import { useYeni } from "../../app/yeniBaglam";
+import { SayfaBasligi, Sekmeler } from "../../ds";
 import { tuzelMi } from "../../../alan/dosya/sorguListe";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { useVekaletUyarilari } from "../bugun/VekaletUyarisi";
@@ -66,7 +65,6 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
       buro: say("buro"),
     };
   }, [ham, f, zaman, ekip]);
-  const yeni = useYeni();
   // each client's next thing, from their files (kind under the date: Duruşma, Süre, Toplantı …)
   const siradakiler = useMemo(() => new Map(ham.map((r) => [r.kayit ?? "", enYakinSiradaki(muvekkilinDosyalari(okuma, r.kayit ?? ""), zaman)] as const)), [ham, okuma, zaman]);
   const [tur, setTur] = useState<"tumu" | "sirket" | "kisi" | "vekalet">("tumu");
@@ -99,7 +97,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
 
   return (
     <div className="page dl2 muv-liste">
-      <SayfaBasligi baslik="Müvekkiller" ustSatir={`${kayitlar0.length.toLocaleString("tr-TR")} müvekkil · ${acikDosya.toLocaleString("tr-TR")} açık dosya`} eylemler={<Dugme tur="acik" ikon="plus" onClick={() => yeni.ac("Müvekkil")}>Yeni müvekkil</Dugme>} />
+      <SayfaBasligi baslik="Müvekkiller" ustSatir={`${kayitlar0.length.toLocaleString("tr-TR")} müvekkil · ${acikDosya.toLocaleString("tr-TR")} açık dosya`} />
       <Sekmeler etiket="Müvekkil türleri" secili={tur} onSec={(id) => setTur(id as typeof tur)} sekmeler={[{ id: "tumu", ad: "Tümü", sayi: sayiTur("tumu") }, { id: "sirket", ad: "Şirket", sayi: sayiTur("sirket") }, { id: "kisi", ad: "Kişi", sayi: sayiTur("kisi") }, { id: "vekalet", ad: "Vekâleti yaklaşan", sayi: sayiTur("vekalet") }]} />
       <ListeCubugu
         yerTutucu="Ara: müvekkil, kayıt no, telefon  ( / )"

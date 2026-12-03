@@ -14,7 +14,6 @@
 /* ---------- record side panel (YanPanel) ---------- */
 .yan-panel { flex: none; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); border-left: var(--hair) solid var(--line); }
 .yan-icerik { flex: 1; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
-.yan-kapat { position: absolute; top: 6px; right: 6px; z-index: 2; }
 .yan-serit { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; }
 /* narrow: the panel is a sheet from the right (.sheet in components.css) holding the same content */
 .yan-sayfa { z-index: 70; }
@@ -64,5 +63,9 @@ html.yog-genis { --h-row: 48px; }
 .tablo-altta-ad { color: var(--ink-3); }
 .tablo-dar .tablo-alta { display: none; }
 @media (max-width: 899px) { .ayar-tablo tbody :is(td, th) { height: var(--h-touch); } }
-/* 2.21-C: the handle that widens a side panel to about half the page; the close button keeps the corner */
-.yan-genislet { position: absolute; top: 6px; right: 40px; z-index: 2; }
+/* 2.21.1: the header of a side panel: the title at the left, the actions at the right on one centre line, 8 px apart, nothing laid over anything */
+.yan-kafa { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: calc(var(--h-btn) + 2 * var(--s-2)); padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); border-bottom: var(--hair) solid var(--line); min-width: 0; }
+.yan-kafa-baslik { margin: 0; flex: 1 1 auto; min-width: 64px; font-size: var(--fs-16); font-weight: var(--w-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yan-kafa-eylem { flex: none; margin-left: auto; display: flex; align-items: center; gap: var(--s-2); }
+.yan-kafa-eylem .btn { height: var(--h-btn); }
+.yan-kafa-eylem .btn.icon { width: var(--h-btn); }

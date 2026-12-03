@@ -132,8 +132,15 @@ export function YanPanel({ kontrol, etiket, baslik = etiket, baslikEylemi, serit
           </div>
         ) : (
           <>
-            <button type="button" className="btn ghost icon sm yan-genislet" aria-label={genis ? `${etiket} panelini daralt` : `${etiket} panelini genişlet`} aria-pressed={genis} title={genis ? "Eski genişliğe dön" : "Sayfanın yarısına kadar genişlet"} onClick={() => bolme.koy({ deger: genis ? bolme.ayar.varsayilan : Math.min(bolme.ayar.max, Math.round(window.innerWidth / 2)), kapali: false })}>{genis ? "⇥" : "⇤"}</button>
-            <button type="button" className="btn ghost icon sm yan-kapat" aria-label={`${etiket} panelini daralt`} onClick={bolme.degistir}>»</button>
+            {/* the header: the title at the left; at the right, on one centre line with 8 px gaps: what the page adds, widen, close */}
+            <div className="yan-kafa">
+              <h3 className="yan-kafa-baslik" title={baslik}>{baslik}</h3>
+              <div className="yan-kafa-eylem">
+                {baslikEylemi}
+                <button type="button" className="btn ghost icon yan-genislet" aria-label={genis ? `${etiket} panelini eski genişliğe getir` : `${etiket} panelini genişlet`} aria-pressed={genis} title={genis ? "Eski genişliğe dön" : "Sayfanın yarısına kadar genişlet"} onClick={() => bolme.koy({ deger: genis ? bolme.ayar.varsayilan : Math.min(bolme.ayar.max, Math.round(window.innerWidth / 2)), kapali: false })}><Ikon ad={genis ? "daralt" : "genislet"} /></button>
+                <button type="button" className="btn ghost icon yan-kapat" aria-label={`${etiket} panelini daralt`} title="Paneli kapat" onClick={bolme.degistir}><Ikon ad="kapat" /></button>
+              </div>
+            </div>
             <div className="yan-icerik">{children}</div>
           </>
         )}

@@ -145,9 +145,11 @@
   .dyh-araclar .btn, .ls-e .btn { min-height: 36px; }
   .dyh-araclar .btn.icon, .ls-e .btn.icon { min-width: 36px; }
   /* 19-SON-01: the two sign-only buttons of a file's header carry their names on a phone; the main button gets its own full line */
+  /* "Müvekkil raporu" is in the İşlemler menu (Yazdır); a phone does not draw it twice */
+  .dyh-araclar .dyh-rapor { display: none; }
   .dyh-araclar .yan-dugme, .dyh-araclar .dyh-daha { width: auto; padding: 0 var(--s-3); gap: var(--s-2); border-radius: var(--r-ctl); }
   .dyh-araclar .yan-dugme-ad, .dyh-araclar .menu-kisa-ad { display: inline; font-size: var(--fs-13); }
-  .dyh-bolunmus { flex: 1 1 100%; }
+  .dyh-araclar .dyh-bolunmus { display: flex; align-items: center; gap: var(--s-2); flex: 1 1 100%; }
   .dyh-bolunmus > .dyh-ana:first-child { flex: 1; }
 }
 

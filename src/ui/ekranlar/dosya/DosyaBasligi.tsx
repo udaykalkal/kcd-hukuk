@@ -148,7 +148,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         <div className="dyh-araclar">
           {/* the Asistan button is hidden while its panel is open (the panel has its own handle to fold it) */}
           {g.yan && !(g.yan.yanYana && g.yan.acik) ? <YanDugme kontrol={g.yan} ad="Asistan" etiketli /> : null}
-          {g.onRapor ? <Dugme tur="cerceveli" onClick={g.onRapor}>Müvekkil raporu</Dugme> : null}
+          {g.onRapor ? <Dugme tur="cerceveli" sinif="dyh-rapor" onClick={g.onRapor}>Müvekkil raporu</Dugme> : null}
           <AcilirMenu etiket="İşlemler" ikon="more" kisaAd="İşlemler" sinif="btn icon dyh-daha" baslik="İşlemler" onKapandi={() => setAltListe(null)}>
             {(kapat) => altListe ? (
               // a second small list (Yazdır, Hesapla, Devam dosyası aç); the first line goes back
@@ -231,7 +231,7 @@ export function DosyaYeniEylemleri({ g }: { g: DosyaBasligiGirdi }) {
             ) : g.akilli.tur !== "yeni" ? (
               <button type="button" className="btn tint dyh-ana" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => g.onAkilli(g.akilli)}>{g.akilli.etiket}</button>
             ) : null}
-            <AcilirMenu etiket={g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle"} {...(g.akilli.tur === "yeni" ? {} : { ikon: "chevD" as const })} sinif={g.akilli.tur === "yeni" ? "btn tint bw-caret dyh-ana" : "btn tint icon dyh-ek"} devre={!g.yazabilir} baslik={yaz ?? (g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle")}>
+            <AcilirMenu etiket="Ekle" sinif="btn tint bw-caret dyh-ek" devre={!g.yazabilir} baslik={yaz ?? "Bu dosyaya ekle"}>
               {(kapat) => (
                 <>
                   {EKLENEBILIR.map((k) => (

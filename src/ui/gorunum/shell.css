@@ -116,10 +116,7 @@
 }
 .logo { flex: none; display: block; border-radius: var(--r-sm); }
 
-/* "Yeni" on the desktop is the one primary button in the top bar. On a phone the centre "+" of the bar replaces it (U17). */
-@media (max-width: 599px) {
-  .topbar .yeni-dugme { display: none; }
-}
+/* "Yeni" is the side menu's one filled button; on a phone the centre "+" of the tab bar is the same menu (U17). */
 
 /* the phone's "Daha" sheet: an inset-grouped list above the bar */
 .daha-ortu { align-items: end; padding: 0 0 88px; background: var(--scrim); z-index: 60; }
@@ -168,23 +165,33 @@ button.nav-sayi { cursor: pointer; }
   .nav-oge { width: 40px; }
 }
 
-/* the page's title is not repeated here (every screen carries a SayfaBasligi): the bar holds only Yeni and what waits, floating on the
-   title line of the page so the page starts at the top. A header makes room for it at the right. */
-.topbar { position: absolute; top: calc(var(--s-2) + 56px - var(--h-btn)); right: calc(var(--page-x) + var(--yan-genislik, 0px)); z-index: 6; min-height: 0; padding: 0; background: none; width: auto; }
+/* the top line holds only the chips of what waits (sync, offline): a quiet row above the page, right-aligned, drawn only when there is a chip.
+   "Yeni" is not here any more (2.21.1): it is the one filled button of the side menu, under "Ara veya komut". */
+.topbar { position: static; padding: var(--s-2) var(--page-x) 0; min-height: 0; background: none; width: auto; justify-content: flex-end; }
+.topbar:not(:has(.chip)) { display: none; }
 .topbar .tb-r { gap: var(--s-2); }
-.yeni-dugme .menu-kisa-ad { display: inline; }
-.view:not(.fill) .sayfa-basligi { padding-right: var(--yeni-yer, 0px); min-height: 56px; }
-@media (min-width: 600px) { .shell-main { --yeni-yer: 104px; } }
+.view:not(.fill) .sayfa-basligi { min-height: 56px; }
+.rail-yeni { margin-bottom: 10px; }
+.rail-yeni > .yeni-dugme { width: 100%; justify-content: flex-start; gap: 8px; padding: 0 10px; height: var(--h-ctl); background: var(--rail-chosen); color: var(--rail-chosen-ink); border: 0; box-shadow: var(--lift); font-weight: var(--w-600); font-size: var(--fs-13); }
+.rail-yeni > .yeni-dugme .ic { width: 18px; height: 18px; }
+.rail-yeni > .yeni-dugme .menu-kisa-ad { display: inline; }
+.rail .pop, .rail .pop .mi { color: var(--ink); }
+/* collapsed side menu: "Yeni" is a round plus */
+.app.rail-min .rail-yeni { display: flex; justify-content: center; }
+.app.rail-min .rail-yeni > .yeni-dugme { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+.app.rail-min .rail-yeni > .yeni-dugme .menu-kisa-ad { display: none; }
+@media (max-width: 899px) {
+  .rail-yeni { display: flex; justify-content: center; }
+  .rail-yeni > .yeni-dugme { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+  .rail-yeni > .yeni-dugme .menu-kisa-ad { display: none; }
+}
+@media (max-width: 599px) {
+  .rail-yeni { display: none; }
+}
 .yeni-menu { min-width: 240px; padding: 2px 0; }
 .yeni-menu .menu-bas { padding: 8px 10px 4px; font-size: var(--fs-13); font-weight: var(--w-550); }
 .yeni-menu .mi-kutulu { min-height: 40px; }
 @media (max-width: 599px) {
-  .topbar { position: static; padding: 8px var(--page-x) 0; }
-  /* no chip waiting: the bar has no height, but it stays in the page because the phone's Yeni menu (opened by the centre +) is drawn inside it */
-  .topbar:not(:has(.chip)) { padding: 0; height: 0; min-height: 0; overflow: visible; }
+  .topbar { padding: 8px var(--page-x) 0; }
   .view:not(.fill) .sayfa-basligi { min-height: 0; }
 }
-/* an open document has its own header at the top right: the floating Yeni does not cover it (the menu itself is still reachable with `n`) */
-body.belge-acik .topbar .yeni-dugme, body:has(.as3-sayfa.bolunmus) .topbar .yeni-dugme { visibility: hidden; }
-/* the floating bar takes no clicks except on its own buttons, so it never blocks what lies under its empty part */
-@media (min-width: 600px) { .topbar, .topbar .tb-r { pointer-events: none; } .topbar .chip, .topbar .yeni-dugme, .topbar .pop { pointer-events: auto; } }

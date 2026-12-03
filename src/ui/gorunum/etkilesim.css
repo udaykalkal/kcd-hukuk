@@ -122,3 +122,9 @@
 .hk-farklar summary { cursor: pointer; }
 .hk-farklar table { table-layout: fixed; width: 100%; text-align: start; overflow-wrap: anywhere; }
 .hk-farklar th, .hk-farklar td { padding: var(--s-1); text-align: start; border-bottom: var(--hair) solid var(--line); }
+
+/* 2.21.1: "Geçmiş" list of the file's Asistan: the first line, the date under it */
+.gecmis-liste { min-width: 260px; max-width: 340px; }
+.gecmis-liste .mi-ad { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gecmis-ilk { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gecmis-tarih { font-size: var(--fs-13); color: var(--ink-3); }

@@ -33,7 +33,7 @@ import { KALEMLER, YeniMenu } from "./YeniMenu";
 import { GirisBandi } from "./GirisBandi";
 import { UstSerit, oranKarariAc, useBekleyenOneri } from "./UstSerit";
 import { useDikkatSayisi } from "./dikkatSayisi";
-import { YeniDugmesi } from "./YeniDugmesi";
+import { YENI_ISARETI, YeniDugmesi } from "./YeniDugmesi";
 import { OranKarari } from "../ekranlar/hukuk/OranKarari";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
 import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
@@ -81,7 +81,9 @@ function KabukIc({ simdi }: { simdi: Date }) {
   const aracDepo = useRef<AracDepo>(new Map());
   const rayBolme = useBolme("ray", RAY_AYARI);
   // a page (the document editor) may ask for the icons-only menu (`useRayInce`); the lawyer's own choice returns when it closes
-  const dar = rayBolme.kapali || useRayInceIstegi();
+  // the hook is always called (a call after `||` is skipped while the menu is collapsed and breaks the hook order)
+  const rayInce = useRayInceIstegi();
+  const dar = rayBolme.kapali || rayInce;
   useYogunluk();
   const [ara, setAra] = useState(false);
   const dahaPanel = useRef<HTMLDivElement>(null);
@@ -114,7 +116,8 @@ function KabukIc({ simdi }: { simdi: Date }) {
     // no kind named: the lawyer chooses in the menu of the top right button, which then calls this with the kind
     if (kalem === "") {
       menuBaglami.current = baglam;
-      document.querySelector<HTMLButtonElement>(".yeni-dugme")?.click();
+      // the visible one: the side menu's on a computer, the tab bar's ＋ on a phone
+      document.querySelector<HTMLButtonElement>(`[${YENI_ISARETI}="${window.innerWidth <= 599 ? "fab" : "yan"}"]`)?.click();
       return;
     }
     setYeniKalem(kalem);
@@ -282,6 +285,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
             <span className="lbl">Ara veya komut</span>
             <span className="kbd" aria-hidden="true">⌘K</span>
           </button>
+          <div className="rail-yeni"><YeniDugmesi yer={yer} onSec={(k) => yeniAc(k)} /></div>
           <div className="nav">
             {MENU.map((m) => {
               // a count only where something waits for this person: Bugün (Dikkat bekleyenler), Hukuk (rate proposals, administrator)
@@ -329,7 +333,6 @@ function KabukIc({ simdi }: { simdi: Date }) {
                   <span className="desk-txt">{c.metin}</span>
                 </button>
               ))}
-              <YeniDugmesi onSec={(k) => yeniAc(k)} />
             </div>
           </header>
           <GirisBandi />
@@ -354,9 +357,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
           <span>Dosyalar</span>
         </a>
         <span className="fab-slot">
-          <button type="button" className="fab" aria-label="Yeni" onClick={() => { setDaha(false); yeniAc(); }}>
-            <Ikon ad="plus" />
-          </button>
+          <YeniDugmesi tur="fab" yer={yer} onSec={(k) => yeniAc(k)} />
         </span>
         <a href="#takvim" aria-current={yer === "takvim" ? "page" : undefined} onClick={() => { setYer("takvim"); setDaha(false); }}>
           <Ikon ad={YER_IKONU.takvim} />

@@ -98,10 +98,22 @@ describe("phone bar and profile (U16, U17)", () => {
     expect(screen.queryByRole("dialog", { name: "Daha" })).toBeNull();
   });
 
-  it("the desktop Yeni is the one primary button", () => {
+  it("the desktop Yeni is the one primary button, in the side menu under the search, and not in the top line", () => {
     ac(oturum());
-    const dugme = document.querySelector(".topbar .yeni-dugme") as HTMLElement;
+    const dugme = document.querySelector(".rail .rail-yeni > .yeni-dugme") as HTMLElement;
     expect(dugme.className).toContain("primary");
+    expect(document.querySelector(".topbar .yeni-dugme")).toBeNull();
+    // directly under "Ara veya komut"
+    expect(document.querySelector(".rail-search")?.nextElementSibling).toBe(dugme.parentElement);
+  });
+
+  it("collapsing the side menu keeps the page alive (the hook order does not change) and Yeni stays, as a round plus", () => {
+    ac(oturum());
+    fireEvent.click(screen.getByRole("button", { name: "Menüyü daralt" }));
+    expect(document.querySelector(".app.rail-min")).not.toBeNull();
+    expect(document.querySelector(".rail-yeni > .yeni-dugme")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Menüyü genişlet" }));
+    expect(document.querySelector(".app.rail-min")).toBeNull();
   });
 
   it("shows the person's initials, name and office in the rail, and a waiting chip only when something waits", async () => {

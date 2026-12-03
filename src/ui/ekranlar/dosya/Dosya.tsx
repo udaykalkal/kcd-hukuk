@@ -1,6 +1,6 @@
 import { EYLEM_IKONU } from "../../ikonHaritasi";
 import { DurusmaHazirligi } from "./DurusmaHazirligi";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
 import { dosyaEmsalMetni } from "../../../alan/belge/sorgular";
@@ -13,6 +13,8 @@ import { Bolum, Pencere, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
 import { SonucFormu } from "../takvim/DurusmaFormlari";
 import { akilliEylem, type AkilliEylem } from "./akilliEylem";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
+import { SohbetGecmisi } from "../asistan/SohbetGecmisi";
+import { dosyaSohbetiniTazele } from "../belge/sohbetDurum";
 import { sureAdiTemizle } from "../asistan/yanitYeri";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
@@ -95,6 +97,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [sonucKayit, setSonucKayit] = useState("");
   const o = useOturum();
   const komut = useKomut();
+  // opening a file (or coming back to it) starts a fresh, empty Asistan conversation; the earlier ones stay under "Geçmiş"
+  useLayoutEffect(() => { dosyaSohbetiniTazele(no); }, [no]);
   const [yeni, setYeni] = useState(false);
   // the panel on the right: one header button shows and hides it (beside the page, or as a sheet on a narrow window)
   const yan = useYanKontrol("dosya-yan");
@@ -218,7 +222,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     requestAnimationFrame(()=>editorDugmesi.current?.focus());
   }
 
-  const editoreGit=(<button type="button" className="btn ghost sm" aria-label="Belge düzenleyicisini aç" title={taslak?.ad ?? "Bu dosyada yeni belge aç"} ref={editorDugmesi} onClick={()=>{
+  const editoreGit=(<button type="button" className="btn ghost" aria-label="Belge düzenleyicisini aç" title={taslak?.ad ?? "Bu dosyada yeni belge aç"} ref={editorDugmesi} onClick={()=>{
             if(taslak)editoruAc(taslak.id);
             else editoruAc(bosTaslakAc(kayit, o.profil?.kisa ?? "oturum", simdi).id);
           }}>Düzenleyiciyi aç</button>);
@@ -417,12 +421,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         </div>
       </div>
       {panelVar ? (
-      <YanPanel etiket="Dosya paneli" baslik={panel==="belge"?"Belge":"Asistan"} baslikEylemi={editoreGit} sinif="dock insp panel" kontrol={yan}>
-        {(yan.yanYana || panel==="belge") && <div className="panel-h ag-panel-baslik">
-          {panel==="belge"
-            ? <button type="button" className="btn ghost sm" onClick={()=>setPanel("agent")}>‹ Sohbete dön</button>
-            : <h3 className="insp-t">Asistan</h3>}
-          {yan.yanYana && editoreGit}
+      <YanPanel etiket="Dosya paneli" baslik={panel==="belge"?"Belge":"Asistan"} baslikEylemi={<>{editoreGit}<SohbetGecmisi kayitNo={kayit} /></>} sinif="dock insp panel" kontrol={yan}>
+        {panel==="belge" && <div className="panel-h ag-panel-baslik">
+          <button type="button" className="btn ghost sm" onClick={()=>setPanel("agent")}>‹ Sohbete dön</button>
         </div>}
         <div className="ag-sar" hidden={panel !== "agent"}>
           <AsistanKonusma

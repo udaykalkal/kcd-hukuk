@@ -89,7 +89,7 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
             <span className="uy-buyuk-ikon" aria-hidden="true"><Ikon ad="tebligat" /></span>
             <p className="uy-buyuk-b">UYAP'tan indirdiğiniz evrakı buraya bırakın</p>
             <p className="small muted">{okunuyor ? "Okunuyor…" : "UDF veya PDF, birden çok dosya olabilir. Mahkeme, esas no, evrakın türü ve tarihleri okunur; siz onaylamadan hiçbir şey kaydedilmez."}</p>
-            <button type="button" className="btn primary" disabled={okunuyor} onClick={() => girdi.current?.click()}>Dosya seç</button>
+            <button type="button" className="btn tint" disabled={okunuyor} onClick={() => girdi.current?.click()}>Dosya seç</button>
           </section>
         ) : (
           <ListeKarti etiket="Evrak bırakma alanı">

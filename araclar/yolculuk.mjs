@@ -1809,6 +1809,185 @@ YOLCULUKLAR.push({
   },
 });
 
+/**
+ * 2.21.1 sweep: what the page shows right now, measured. Returns the failures as text lines (empty = clean):
+ * two visible buttons whose boxes overlap; a header row whose buttons differ in height or centre line (> 1 px); more than one
+ * filled button outside open windows; two visible buttons on one screen with the same label.
+ */
+function dugmeOlcusu() {
+  const gorunur = (e) => {
+    if (e.closest("[hidden], [inert]")) return false;
+    const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || e.getClientRects().length === 0) return false;
+    if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return false;
+    for (let a = e; a; a = a.parentElement) {
+      const st = getComputedStyle(a);
+      if (st.visibility === "hidden" || st.display === "none" || Number(st.opacity) === 0) return false;
+    }
+    return true;
+  };
+  const ad = (e) => (e.getAttribute("aria-label") || e.textContent || e.getAttribute("title") || "").replace(/\s+/g, " ").trim() || `<${e.tagName.toLowerCase()}.${[...e.classList].join(".")}>`;
+  // an open window (a sheet) is the only thing that can be pressed: what lies under it is not looked at
+  const pencere = [...document.querySelectorAll('[aria-modal="true"], .cmd.pencere')].filter(gorunur).at(-1);
+  const tum = [...document.querySelectorAll('button, a.btn, [role="button"], select')].filter((e) => gorunur(e) && (!pencere || pencere.contains(e)));
+  const dugmeler = tum.filter((e) => e.tagName !== "SELECT");
+  const alt = document.querySelector(".tabbar");
+  const altUst = alt && alt.getClientRects().length > 0 ? alt.getBoundingClientRect().top : Infinity;
+  // what of a box is on show: a page button under the phone's fixed tab bar is not (it scrolls under it)
+  const kutu = (e) => {
+    const r = e.getBoundingClientRect();
+    const sayfadaMi = e.closest(".view") !== null;
+    const bottom = sayfadaMi ? Math.min(r.bottom, altUst) : r.bottom;
+    return { left: r.left, right: r.right, top: r.top, bottom, width: r.width, height: r.height, gorunen: Math.max(0, bottom - r.top) };
+  };
+  const hatalar = [];
+  // 1. overlap (a box inside another one is a part of it, not a second button)
+  for (let i = 0; i < tum.length; i++) {
+    for (let j = i + 1; j < tum.length; j++) {
+      const a = tum[i], b = tum[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const x = kutu(a), y = kutu(b);
+      if (x.gorunen < 2 || y.gorunen < 2) continue;
+      const en = Math.min(x.right, y.right) - Math.max(x.left, y.left);
+      const boy = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
+      if (en > 1 && boy > 1) hatalar.push(`üst üste: "${ad(a)}" ve "${ad(b)}"`);
+    }
+  }
+  // 2. header rows: one height, one centre line
+  for (const satir of document.querySelectorAll(".sayfa-basligi-eylem, .dyh-araclar, .yan-kafa-eylem")) {
+    // a segmented control or the day strip is one control: it is measured as a whole
+    const birim = (e) => e.closest(".seg, .segment, .bg-serit-gun") ?? e;
+    const cocuklar = [...new Set([...satir.querySelectorAll('button, a.btn, select')].filter((e) => gorunur(e) && !e.closest(".pop")).map(birim))];
+    if (cocuklar.length < 2) continue;
+    // a row that has to wrap is read line by line; on one line: one height, one centre line, an icon-only button is square
+    const orta = (e) => { const k = e.getBoundingClientRect(); return k.top + k.height / 2; };
+    const satirlar = [];
+    for (const e of [...cocuklar].sort((p, q) => orta(p) - orta(q))) {
+      const son = satirlar.at(-1);
+      if (son && Math.abs(orta(e) - orta(son[0])) < e.getBoundingClientRect().height / 2) son.push(e);
+      else satirlar.push([e]);
+    }
+    // a label that does not fit, or a button pushed over the window's edge
+    for (const k of cocuklar) {
+      if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth > 0 && k.tagName !== "SELECT") hatalar.push(`yazı kesiliyor: "${ad(k)}" (${k.scrollWidth} > ${k.clientWidth})`);
+      if (k.getBoundingClientRect().right > window.innerWidth + 1 || k.getBoundingClientRect().left < -1) hatalar.push(`pencereden taşıyor: "${ad(k)}"`);
+    }
+    for (const l of satirlar) {
+      const h0 = l[0].getBoundingClientRect().height;
+      for (const k of l.slice(1)) {
+        const hk = k.getBoundingClientRect().height;
+        if (Math.abs(hk - h0) > 1) hatalar.push(`satır boyu: "${ad(l[0])}" ${h0.toFixed(1)} px, "${ad(k)}" ${hk.toFixed(1)} px`);
+        else if (Math.abs(orta(k) - orta(l[0])) > 1) hatalar.push(`satır orta çizgisi: "${ad(l[0])}" ve "${ad(k)}" (${Math.abs(orta(k) - orta(l[0])).toFixed(1)} px fark)`);
+      }
+      for (const k of l) {
+        const r = k.getBoundingClientRect();
+        if (k.classList.contains("icon") && !k.textContent.trim() && Math.abs(r.width - r.height) > 1) hatalar.push(`simge düğmesi kare değil: "${ad(k)}" ${r.width.toFixed(1)}×${r.height.toFixed(1)}`);
+      }
+    }
+  }
+  // 3. one filled button outside open windows
+  const dolu = dugmeler.filter((e) => (e.matches(".btn.primary, .btn.danger.dolu, .fab")) && !e.closest(".cmd.pencere, [role='dialog']:not(.yan-sayfa)"));
+  if (dolu.length > 1) hatalar.push(`${dolu.length} dolu düğme: ${dolu.map((e) => `"${ad(e)}"`).join(", ")}`);
+  // 4. the same label twice (the rows of a list or table repeat their own actions, so those are not compared)
+  const sayim = new Map();
+  for (const e of dugmeler) {
+    if (e.closest("table, ul, ol, [role=list], [role=listitem], [role=row], [role=tablist], [role=grid], .pop, .menu")) continue;
+    // an action that repeats once per row of a card (same structure as its sibling) is the row's own
+    let tekrar = false;
+    for (let a = e.parentElement, n = 0; a && n < 5 && !tekrar; a = a.parentElement, n++) {
+      const kardes = [...(a.parentElement?.children ?? [])].filter((k) => k !== a && k.tagName === a.tagName && k.className === a.className && a.className !== "");
+      tekrar = kardes.length > 0;
+    }
+    if (tekrar) continue;
+    const t = ad(e);
+    sayim.set(t, [...(sayim.get(t) ?? []), e]);
+  }
+  for (const [t, l] of sayim) if (l.length > 1) hatalar.push(`aynı ad iki düğmede: "${t}" (${l.length})`);
+  return hatalar;
+}
+
+YOLCULUKLAR.push({
+  ad: "2.21.1-dugme: her ana sayfa ve sekme, panel kapalı ve açık, 1440×900, 1280×720, 390×844 (düğmeler üst üste binmez, satırlar tek boyda ve tek orta çizgide, en çok bir dolu düğme, aynı adlı iki düğme yok)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli,gazete,oran&v=1");
+    await sayfa.route("**/aktarici/ictihat/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: r.request().url().endsWith("/makine") ? '{"durum":"kapali"}' : '{"kaynaklar":[]}' }));
+    const sessiz = async () => {
+      await sayfa.waitForTimeout(250);
+      await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* an endless one has no end */ } } });
+      await sayfa.waitForTimeout(80);
+    };
+    const git = async (hash) => { await sayfa.evaluate((h) => { location.hash = h; }, hash); await sessiz(); };
+    const hatalar = [];
+    let bakilan = 0;
+    const bak = async (ne) => {
+      bakilan++;
+      const l = await sayfa.evaluate(dugmeOlcusu);
+      for (const h of new Set(l)) { hatalar.push(`${ne}: ${h}`); console.error(`    ✗ ${ne}: ${h}`); }
+    };
+    /** Looks at the page, then at each tab of its first tab list (the tab is clicked, so the page shows that tab's own header). */
+    const sayfaVeSekmeler = async (hash, ne, sekmeAdlari = null) => {
+      await git(hash);
+      await bak(ne);
+      // an open side sheet (narrow window) covers the tabs: the sheet itself is what is looked at
+      if ((await sayfa.locator(".yan-sayfa").count()) > 0) return;
+      const adlar = sekmeAdlari ?? (await sayfa.evaluate(() => [...(document.querySelector(".view [role=tablist]")?.querySelectorAll("[role=tab]") ?? [])].map((t) => (t.textContent ?? "").trim())));
+      for (const t of adlar) {
+        const sekme = sayfa.locator(".view [role=tablist]").first().getByRole("tab").filter({ hasText: t }).first();
+        if ((await sekme.count()) === 0 || !(await sekme.isVisible())) continue;
+        await sekme.click();
+        await sessiz();
+        await bak(`${ne} › ${t}`);
+      }
+    };
+    try {
+      await baglanVeKisi(sayfa);
+      for (const [en, boy] of [[1440, 900], [1280, 720], [390, 844]]) {
+        await sayfa.setViewportSize({ width: en, height: boy });
+        const g = `${en}×${boy}`;
+        for (const [hash, ad] of [["#bugun", "Bugün"], ["#dosyalar", "Dosyalar"], ["#muvekkiller", "Müvekkiller"], ["#takvim", "Takvim"], ["#belgeler", "Belgeler"], ["#mali", "Mali"], ["#hukuk", "Hukuk"], ["#asistan", "Asistan"], ["#ayarlar", "Ayarlar"]]) {
+          await sayfaVeSekmeler(hash, `${g} ${ad}`);
+        }
+        // the client page and the file page: every tab; the file page with the Asistan panel closed and open
+        await sayfaVeSekmeler("#dosyalar?m=M-0001", `${g} Müvekkil sayfası`);
+        // one conversation in the file's Asistan, so that after the file is opened again "Geçmiş" has something to list
+        if (en === 1440) {
+          await git("#dosyalar?k=D-0001");
+          if ((await sayfa.locator(".yan-panel:not(.kapali), .yan-sayfa").count()) === 0) { await sayfa.locator("button.yan-dugme").first().click(); await sessiz(); }
+          await sayfa.locator("#as-in").fill("Kira alacağı için hangi süre geçerli");
+          await sayfa.getByRole("button", { name: "Gönder" }).click();
+          await sayfa.locator(".yan-panel .ag-msgs .card-b").waitFor();
+          await sayfa.waitForTimeout(1800);
+          await git("#bugun");
+        }
+        for (const panel of ["kapalı", "açık", "geniş"]) {
+          await git("#dosyalar?k=D-0001");
+          const acik = await sayfa.evaluate(() => !!document.querySelector(".yan-panel:not(.kapali), .yan-sayfa"));
+          if (panel === "kapalı" && acik) {
+            await sayfa.locator(".yan-kapat, .yan-sayfa .sheet-h > .btn:last-child").first().click();
+            await sessiz();
+          } else if (panel !== "kapalı" && !acik) {
+            await sayfa.locator("button.yan-dugme").first().click();
+            await sessiz();
+          }
+          if (panel === "geniş" && (await sayfa.locator(".yan-genislet").count()) > 0) { await sayfa.locator(".yan-genislet").click(); await sessiz(); }
+          if (en >= 1280 && panel !== "kapalı") {
+            bekle((await sayfa.locator('.yan-kafa-eylem button[aria-label="Geçmiş"]').count()) === 1, `${g} panel ${panel}: Geçmiş düğmesi panel başlığında yok`);
+            bekle((await sayfa.locator(".ag-selam").count()) === 1, `${g} panel ${panel}: dosya yeniden açılınca panel boş selamlama göstermeli`);
+          }
+          await sayfaVeSekmeler(sayfa.url().slice(sayfa.url().indexOf("#")), `${g} Dosya sayfası (panel ${panel})`);
+        }
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${x.message.split("\n").slice(0, 8).join(" ")}`);
+      throw x;
+    }
+    await baglam.close();
+    console.log(`    2.21.1-dugme: ${bakilan} ekran bakıldı, ${hatalar.length} hata`);
+    if (hatalar.length > 0) throw new Error(`${hatalar.length} düğme hatası (ilki: ${hatalar[0]})`);
+    return sorunlar;
+  },
+});
+
 async function main() {
   if (!existsSync(join(KOK, "index.html"))) {
     console.error("dist-sahte/index.html yok: önce `vite build --mode sahte --outDir dist-sahte`");

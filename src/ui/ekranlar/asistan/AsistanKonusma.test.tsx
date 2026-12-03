@@ -505,6 +505,11 @@ describe("18-A-08 one memory per file", () => {
     dosyaMesajiEkle("D-0001", { kim: "model", metin: "İkinci taslak yanıtı", at: t - 6 });
     await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yeni yanıt", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
+    // a file opened again is empty (only the greeting and the box); the earlier conversation is one tap away under Geçmiş
+    expect(screen.queryByText("Birinci taslak sorusu")).toBeNull();
+    expect(document.querySelector(".ag-selam")).not.toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Geçmiş" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Birinci taslak sorusu/ }));
     fireEvent.change(kutu(), { target: { value: "Yeni soru" } });
     await gonder();
     await screen.findByText("Yeni yanıt");
@@ -517,6 +522,8 @@ describe("18-A-08 one memory per file", () => {
     for (let i = 0; i < 10; i++) dosyaMesajiEkle("D-0001", { kim: i % 2 ? "model" : "ben", metin: `satir-${i}`, at: t - 100 + i });
     await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yeni yanıt", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
+    fireEvent.click(await screen.findByRole("button", { name: "Geçmiş" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /satir-0/ }));
     fireEvent.change(kutu(), { target: { value: "Yeni soru" } });
     await gonder();
     await screen.findByText("Yeni yanıt");

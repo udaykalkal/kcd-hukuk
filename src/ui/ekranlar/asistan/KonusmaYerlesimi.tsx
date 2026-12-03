@@ -27,7 +27,7 @@ export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secim
         <div className="ag-kok ag-sade" {...ek.birakma}>
           {ek.ortu}
           <div className="as-msgs ag-msgs">
-            {basladi ? <div className="card-b">{konusma}</div> : null}
+            {basladi ? <div className="card-b">{konusma}</div> : <div className="ag-selam">{karsilama}</div>}
           </div>
           <div className="ag-yazim">{besteci}</div>
         </div>

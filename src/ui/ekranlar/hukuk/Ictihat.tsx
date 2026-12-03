@@ -63,11 +63,11 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
           {ofis ? <MakineDugmesi /> : null}
           {kaynaklar ? <button type="button" className="btn ghost sm" onClick={() => setKaynakAcik(true)}>Kaynaklar</button> : null}
           {!verilen && !ofis ? <button type="button" className="btn ghost sm" onClick={() => { ayarYaz(null); setAyar(null); sifirla(); }}>Bağlantıyı değiştir</button> : null}
-          {kaynaklar ? <button type="button" className="btn primary sm" onClick={() => setEkleAcik(true)}>Karar ekle</button> : null}
+          {kaynaklar ? <button type="button" className="btn tint sm" onClick={() => setEkleAcik(true)}>Karar ekle</button> : null}
         </span>
       </div>
       <div className="card-b ic-ekran">
-        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} />
+        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} makineDugmesiVar={ofis} />
         {kaynakAcik ? <KaynakOzetleri plug={plug} yonetici={false} onKapat={() => setKaynakAcik(false)} /> : null}
         {ekleAcik ? <KararEkle plug={plug} onKapat={() => setEkleAcik(false)} onEklendi={(k) => { bildir({ metin: `Karar eklendi: ${k}. Aramada hemen çıkar.`, tur: "tamam" }); void yenile(); }} /> : null}
       </div>

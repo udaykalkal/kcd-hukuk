@@ -27,3 +27,9 @@
   .fk-c > .input:not(.select) { text-align: left; }
   .fk-tam { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 2.21.1: on touch the calendar sign is 44 px wide: the day shortcut ("Dün", "Bugün") stands left of it, not under it */
+@media (max-width: 899px) {
+  .tarih-sira > .tarih-kisayol { right: calc(var(--h-touch) + 4px); }
+  .tarih-sira:has(> .tarih-kisayol) .tarih-girdi { padding-right: calc(var(--h-touch) + 76px); }
+}

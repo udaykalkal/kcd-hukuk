@@ -12,7 +12,7 @@ import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { GIZLILIK, GIZLILIK_KISA, RAPORLAR, type AcikTaslak, type KonusmaDosyasi, type KonusmaYeri, type RaporTuru } from "./konusmaTipleri";
 import { grupAdresi } from "../ayarlar/gruplar";
 import { type SeciliBelge } from "../belge/BelgeSecici";
-import { dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDinle, sohbetiSil, sohbetKisiKoy, sohbetOku, sonMesajiKaldir, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
+import { dosyaEtkinAnahtar, dosyaMesajiEkle, dosyaSohbetiOku, sohbetCalisiyor, mesajEkle, sohbetDinle, sohbetiSil, sohbetKisiKoy, sohbetOku, sonMesajiKaldir, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
 import { taslakBul } from "../belge/taslakDurum";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { AgentEmsal } from "./AgentEmsal";
@@ -112,6 +112,8 @@ export function AsistanKonusma({
   // what the wait is for: the documents being read, then the step of a two-step draft
   const [bekleme, setBekleme] = useState("");
   const durdurucu = useRef<AbortController | null>(null);
+  /** The conversation a turn started in: its answer lands there even when the lawyer has left the file and come back to a fresh one. */
+  const turAnahtari = useRef<string | null>(null);
   const oturum = useOturum();
   // the person at the keyboard gets their conversations back from this device
   const eposta = oturum.profil?.eposta ?? "";
@@ -161,7 +163,7 @@ export function AsistanKonusma({
 
   function ekle(kim: Mesaj["kim"], metin: string, at: number, ekBilgi?: MesajEk) {
     const belge = ekBilgi?.hedef?.belge ?? taslak?.baglam?.()?.hedef.belge;
-    if (dosya) dosyaMesajiEkle(dosya.kayitNo, { kim, metin, at, ...(belge ? { belge } : {}), ...(ekBilgi ? { ek: ekBilgi } : {}) });
+    if (dosya) dosyaMesajiEkle(dosya.kayitNo, { kim, metin, at, ...(belge ? { belge } : {}), ...(ekBilgi ? { ek: ekBilgi } : {}) }, turAnahtari.current ?? dosyaEtkinAnahtar(dosya.kayitNo));
     else mesajEkle(kim, metin, at, ekBilgi);
   }
   const yanitEkle = (metin: string, ekBilgi?: MesajEk) => ekle("model", metin, Date.now(), ekBilgi);
@@ -220,13 +222,16 @@ export function AsistanKonusma({
     }
     setHataKarti(null);
     setGonderiliyor(true);
+    turAnahtari.current = dosya ? dosyaEtkinAnahtar(dosya.kayitNo) : null;
+    const turKimligi = turAnahtari.current;
+    if (turKimligi) sohbetCalisiyor(turKimligi, true);
     sohbetDosyasi.current ??= kaynakDosyalari(belgeler)[0] ?? null;
     // a protected template opened with an empty box has no words of the lawyer: its name is never posted as his message
     const sablonAcilir = k.korunanSablonAc === true;
     const benEklendi = !(sablonAcilir && !yazilan);
     if (benEklendi) ekle("ben", soru, simdi.getTime());
     // an error is a card, never a message: the thread is as it was, the question and the job return
-    const geri = () => { if (benEklendi) sonMesajiKaldir(dosya?.kayitNo); setYazi(yazilan); setIs(isDegeri); setYazTuru(turDegeri); setOdak((n) => n + 1); };
+    const geri = () => { if (benEklendi) sonMesajiKaldir(dosya?.kayitNo, turKimligi ?? undefined); setYazi(yazilan); setIs(isDegeri); setYazTuru(turDegeri); setOdak((n) => n + 1); };
     try {
       const sablonTur = sablon && sablonTuru(sablon.ad, sablon.mime ?? "");
       if (k.korunanSablonAc && sablon && (sablonTur === "docx" || sablonTur === "udf")) {
@@ -265,6 +270,8 @@ export function AsistanKonusma({
         setHataKarti({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
       }
     } finally {
+      if (turKimligi) sohbetCalisiyor(turKimligi, false);
+      turAnahtari.current = null;
       durdurucu.current = null;
       setAkan("");
       setGonderiliyor(false);

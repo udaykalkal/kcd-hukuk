@@ -67,7 +67,11 @@
 .sayfa-basligi-metin { min-width: 0; }
 .sayfa-basligi-ust { margin: 0 0 2px; font-size: var(--fs-13); font-weight: var(--w-550); color: var(--ink-3); }
 .sayfa-basligi h1 { margin: 0; font-size: var(--fs-large); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
-.sayfa-basligi-eylem { flex: none; display: flex; align-items: center; gap: var(--s-2); }
+.sayfa-basligi-eylem { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); margin-left: auto; }
+/* 2.21.1: a header row of actions: every control one height and one centre line, icon-only ones square, 8 px apart, the row ends on the page's right edge */
+.sayfa-basligi-eylem :is(.btn, select.select):not(.link), .dyh-araclar .btn:not(.link) { height: var(--h-btn); min-height: var(--h-btn); box-sizing: border-box; }
+@media (min-width: 600px) { .sayfa-basligi-eylem .btn.icon:not(.link), .dyh-araclar .btn.icon:not(.link) { width: var(--h-btn); min-width: var(--h-btn); padding: 0; } }
+.sayfa-basligi-eylem .seg { min-height: var(--h-btn); box-sizing: border-box; }
 @media (max-width: 599px) { .sayfa-basligi { flex-wrap: wrap; align-items: flex-start; } .sayfa-basligi-eylem { width: 100%; } }
 
 /* ---------- light underlined tabs ---------- */

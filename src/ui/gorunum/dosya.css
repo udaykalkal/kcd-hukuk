@@ -117,9 +117,7 @@
 .yan-sayfa .yan-icerik { padding: 0; }
 
 /* the file's one filled button: the primary action and, beside it, the small menu of what else can be added */
-.dyh-bolunmus { display: inline-flex; align-items: center; gap: 1px; }
-.dyh-bolunmus > .dyh-ana:not(:only-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.dyh-bolunmus > .dyh-ek { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.dyh-bolunmus { display: contents; }
 
 /* the file tabs on a phone: the first four in the row, the rest under "Diğer ▾"; nothing is cut at the edge */
 .dy-sekme-sira { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }

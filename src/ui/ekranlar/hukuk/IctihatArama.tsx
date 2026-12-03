@@ -24,11 +24,11 @@ function HazirlikSatiri() {
   return <p className="ic-bos ia-hazirlik" role="status"><span className="spin-dot" aria-hidden="true" /> {HAZIRLANIYOR}</p>;
 }
 /** One calm line while the machine is off: what it means and the one button that fixes it. */
-function KapaliSatiri({ bekliyor }: { bekliyor: boolean }) {
+function KapaliSatiri({ bekliyor, dugmeVar }: { bekliyor: boolean; /** The screen has the machine switch of its own: the line only says it. */ dugmeVar: boolean }) {
   return (
     <p className="ic-bos ia-kapali" role="status">
       <span>{bekliyor ? "İçtihat makinesi kapanıyor." : "İçtihat makinesi kapalı. Arama için önce açın."}</span>
-      {bekliyor ? null : <button type="button" className="btn sm" onClick={() => void makineAc((u, i) => fetch(u, i))}>Aç</button>}
+      {bekliyor || dugmeVar ? null : <button type="button" className="btn sm" onClick={() => void makineAc((u, i) => fetch(u, i))}>Aç</button>}
     </p>
   );
 }
@@ -163,7 +163,9 @@ export function IctihatArama({
   karar = "pencere",
   eylemler,
   ilkSoz = "",
+  makineDugmesiVar = false,
 }: {
+  makineDugmesiVar?: boolean;
   plug: IctihatPlug;
   /** The words the search opens with; when given, it is searched at once. */
   ilkSoz?: string;
@@ -312,7 +314,7 @@ export function IctihatArama({
   return (
     <div className={yanda ? "ia-kok ia-yanda" : "ia-kok"}>
       {hata || acmaHata ? <p className="small" role="alert">{hata || acmaHata}</p> : null}
-      {kapaliMi(uyku) && !aranior ? <KapaliSatiri bekliyor={uyku === "kapaniyor"} /> : null}
+      {kapaliMi(uyku) && !aranior ? <KapaliSatiri bekliyor={uyku === "kapaniyor"} dugmeVar={makineDugmesiVar} /> : null}
       {uyaniyorMu(uyku) && !aranior ? <HazirlikSatiri /> : null}
       {hazirlar.length > 0 ? (
         <form className="ic-ara ia-ust" aria-label="İçtihat ara" onSubmit={(e) => void ara(e)}>

@@ -8,7 +8,7 @@ import { Pencere } from "../../ds";
 import { KAYIT_IKONU } from "../../ikonHaritasi";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { useSorgu } from "../../kancalar";
-import { sohbetDinle, sohbetOzetleri, type SohbetOzeti } from "../belge/sohbetDurum";
+import { dosyaSohbetiniSec, sohbetDinle, sohbetOzetleri, type SohbetOzeti } from "../belge/sohbetDurum";
 
 const gunFarki = (a: number, simdi: Date): number => Math.round((new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate()).getTime() - new Date(new Date(a).getFullYear(), new Date(a).getMonth(), new Date(a).getDate()).getTime()) / 86_400_000);
 const trTarih = (a: number): string => new Date(a).toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -58,15 +58,15 @@ export function SonKonusmalar({ simdi }: { simdi: Date }) {
   if (ortakBilgisayarMi()) return null;
   const hepsi = sohbetOzetleri().filter((s) => s.kayitNo !== "");
   if (hepsi.length === 0) return null;
-  const ac = (s: SohbetOzeti) => { setTum(false); location.hash = `dosyalar?k=${encodeURIComponent(s.kayitNo)}`; };
+  const ac = (s: SohbetOzeti) => { setTum(false); dosyaSohbetiniSec(s.kayitNo, s.anahtar, true); location.hash = `dosyalar?k=${encodeURIComponent(s.kayitNo)}`; };
   return (
     <section className="as-son" aria-label="Son konuşmalar">
       <h2 className="as-son-bas">Son konuşmalar</h2>
-      <ul className="as-son-liste">{hepsi.slice(0, 3).map((s) => <Satir key={s.kayitNo} s={s} simdi={simdi} ac={ac} />)}</ul>
+      <ul className="as-son-liste">{hepsi.slice(0, 3).map((s) => <Satir key={s.anahtar} s={s} simdi={simdi} ac={ac} />)}</ul>
       {hepsi.length > 3 ? <button type="button" className="btn link as-son-tumu" onClick={() => setTum(true)}>Tümü</button> : null}
       {tum ? (
         <Pencere baslik="Son konuşmalar" boyut="M" onKapat={() => setTum(false)}>
-          <ul className="as-son-liste as-son-tum">{hepsi.map((s) => <Satir key={s.kayitNo} s={s} simdi={simdi} ac={ac} />)}</ul>
+          <ul className="as-son-liste as-son-tum">{hepsi.map((s) => <Satir key={s.anahtar} s={s} simdi={simdi} ac={ac} />)}</ul>
         </Pencere>
       ) : null}
     </section>

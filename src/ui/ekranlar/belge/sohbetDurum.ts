@@ -145,35 +145,96 @@ export function sohbetKisiKoy(eposta: string, simdi: Date = new Date(), depo?: S
   }).catch(() => undefined);
 }
 
+// ---- more than one conversation per file (2.21.1): opening a file starts a fresh one; the earlier ones stay in the same store
+// under "<kayıt no>#<time>" and are listed under "Geçmiş". Which key is the file's current conversation is kept in memory only.
+const etkin = new Map<string, string>();
+const taze = new Set<string>();
+const calisan = new Set<string>();
+/** The file a stored conversation belongs to ("D-0001#1700000000000" → "D-0001"). */
+export const sohbetDosyaNo = (anahtar: string): string => anahtar.split("#")[0] ?? anahtar;
+/** The key under which the file's current conversation is stored. */
+export const dosyaEtkinAnahtar = (kayitNo: string): string => etkin.get(kayitNo) ?? kayitNo;
+
+/**
+ * Opening a file (or coming back to it): the panel starts with an empty conversation. The earlier one is NOT deleted: it keeps its
+ * key and is listed by `dosyaGecmisi`. A conversation still running keeps running into its own key. An empty current one is reused.
+ */
+export function dosyaSohbetiniTazele(kayitNo: string): void {
+  if (taze.delete(kayitNo)) return;
+  const simdiki = etkin.get(kayitNo);
+  // a conversation of an earlier opening that is still empty is reused; the file's own key is never the current one again, so what the device gives back later lands in the list
+  if (simdiki !== undefined && (dosyalar.get(simdiki)?.length ?? 0) === 0) return;
+  let yeni = `${kayitNo}#${Date.now()}`;
+  while (dosyalar.has(yeni)) yeni += "x";
+  etkin.set(kayitNo, yeni);
+  yayin(liste, dosyalar, false);
+}
+
+/** Reopens an earlier conversation of the file as its current one. */
+export function dosyaSohbetiniSec(kayitNo: string, anahtar: string, sonrakiAcilis = false): void {
+  if (sohbetDosyaNo(anahtar) !== kayitNo || !dosyalar.has(anahtar)) return;
+  if (anahtar === kayitNo) etkin.delete(kayitNo);
+  else etkin.set(kayitNo, anahtar);
+  // from outside the file ("Son konuşmalar"): the opening that follows must not replace it
+  if (sonrakiAcilis) taze.add(kayitNo);
+  yayin(liste, dosyalar, false);
+}
+
+/** A turn is on its way for this conversation (it keeps running when the lawyer leaves the file). */
+export function sohbetCalisiyor(anahtar: string, calisiyor: boolean): void {
+  if (calisiyor) calisan.add(anahtar);
+  else calisan.delete(anahtar);
+  yayin(liste, dosyalar, false);
+}
+
+export interface GecmisSatiri {
+  anahtar: string;
+  ilkSoru: string;
+  son: number;
+  calisiyor: boolean;
+}
+
+/** The earlier conversations of a file, running ones first, then newest first. The current one is not listed. */
+export function dosyaGecmisi(kayitNo: string): GecmisSatiri[] {
+  const simdiki = dosyaEtkinAnahtar(kayitNo);
+  const satirlar: GecmisSatiri[] = [];
+  for (const [anahtar, l] of dosyalar) {
+    if (anahtar === simdiki || sohbetDosyaNo(anahtar) !== kayitNo) continue;
+    const ilk = l.find((m) => m.kim === "ben");
+    if (ilk) satirlar.push({ anahtar, ilkSoru: ilk.metin, son: l[l.length - 1]?.at ?? 0, calisiyor: calisan.has(anahtar) });
+  }
+  return satirlar.sort((a, b) => Number(b.calisiyor) - Number(a.calisiyor) || b.son - a.son);
+}
+
 /** "Yeni sohbet": this conversation goes from the memory and, a moment later, from the device. */
 export function sohbetiSil(kayitNo?: string): void {
   if (kayitNo === undefined) { if (liste.length) yayin([]); return; }
-  if (!dosyalar.has(kayitNo)) return;
+  const anahtar = dosyaEtkinAnahtar(kayitNo);
+  if (!dosyalar.has(anahtar)) return;
   const k = new Map(dosyalar);
-  k.delete(kayitNo);
+  k.delete(anahtar);
   yayin(liste, k);
 }
 
 export function dosyaSohbetiOku(kayitNo: string): readonly Mesaj[] {
-  return dosyalar.get(kayitNo) ?? BOS;
+  return dosyalar.get(dosyaEtkinAnahtar(kayitNo)) ?? BOS;
 }
 
-export function dosyaMesajiEkle(kayitNo: string, m: Mesaj): void {
-  yayin(liste, new Map(dosyalar).set(kayitNo, [...dosyaSohbetiOku(kayitNo), m]));
+/** `anahtar`: the conversation a turn started in (it may no longer be the file's current one). */
+export function dosyaMesajiEkle(kayitNo: string, m: Mesaj, anahtar: string = dosyaEtkinAnahtar(kayitNo)): void {
+  yayin(liste, new Map(dosyalar).set(anahtar, [...(dosyalar.get(anahtar) ?? BOS), m]));
 }
 
 export function dosyaSohbetiniTemizle(kayitNo: string): void {
-  if (!dosyalar.has(kayitNo)) return;
-  const k = new Map(dosyalar);
-  k.delete(kayitNo);
-  yayin(liste, k);
+  sohbetiSil(kayitNo);
 }
 
 /** An error is no message of the thread: the lawyer's last words come out again (they go back into the box). */
-export function sonMesajiKaldir(kayitNo?: string): void {
+export function sonMesajiKaldir(kayitNo?: string, anahtar?: string): void {
   if (kayitNo === undefined) { if (liste.length) yayin(liste.slice(0, -1)); return; }
-  const l = dosyaSohbetiOku(kayitNo);
-  if (l.length) yayin(liste, new Map(dosyalar).set(kayitNo, l.slice(0, -1)));
+  const a = anahtar ?? dosyaEtkinAnahtar(kayitNo);
+  const l = dosyalar.get(a) ?? BOS;
+  if (l.length) yayin(liste, new Map(dosyalar).set(a, l.slice(0, -1)));
 }
 
 export function sohbetDinle(fn: () => void) {
@@ -194,6 +255,9 @@ export const sohbetDeposu: CihazMetniDeposu = {
   // Çıkış or another person: what was said is written under the person's key first, then the memory is emptied
   temizle() {
     const n = liste.length + [...dosyalar.values()].reduce((t, l) => t + l.length, 0);
+    etkin.clear();
+    taze.clear();
+    calisan.clear();
     if (n) simdiSakla();
     saklamaPlaniniBirak();
     if (n) yayin([], new Map(), false);
@@ -215,6 +279,8 @@ export const sohbetDeposu: CihazMetniDeposu = {
 
 /** One stored conversation in short: for "Son konuşmalar" of the Asistan page. `kayitNo` is "" for the page's own chat. Read only. */
 export interface SohbetOzeti {
+  /** The key of the conversation in the store. */
+  anahtar: string;
   kayitNo: string;
   ilkSoru: string;
   son: number;
@@ -225,7 +291,7 @@ export interface SohbetOzeti {
 export function sohbetOzetleri(): SohbetOzeti[] {
   const ozet = (kayitNo: string, l: readonly Mesaj[]): SohbetOzeti | null => {
     const ilk = l.find((m) => m.kim === "ben");
-    return ilk ? { kayitNo, ilkSoru: ilk.metin, son: l[l.length - 1]?.at ?? 0, mesajSayisi: l.length } : null;
+    return ilk ? { anahtar: kayitNo, kayitNo: sohbetDosyaNo(kayitNo), ilkSoru: ilk.metin, son: l[l.length - 1]?.at ?? 0, mesajSayisi: l.length } : null;
   };
   return [ozet("", liste), ...[...dosyalar].map(([k, l]) => ozet(k, l))].filter((x): x is SohbetOzeti => x !== null).sort((a, b) => b.son - a.son);
 }

@@ -3,7 +3,8 @@
 .bugun .sayfa-basligi-eylem { flex-wrap: wrap; justify-content: flex-end; }
 .bg-gezin { display: inline-flex; align-items: center; gap: var(--s-1); }
 .bg-serit-gun { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-field); background: var(--t-grey-bg); }
-.bg-sg { display: inline-block; min-width: 40px; padding: 2px var(--s-2); border: 0; border-radius: var(--r-ctl); background: transparent; cursor: pointer; line-height: 1.15; }
+.bg-serit-gun { padding: 2px; }
+.bg-sg { display: inline-grid; place-items: center; align-content: center; height: calc(var(--h-btn) - 4px); min-width: 40px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-ctl); background: transparent; cursor: pointer; line-height: 1.05; }
 /* the label is one text node "Pzt\n30": two lines, the first small and grey, the number bold */
 .bg-sg { white-space: pre-line; text-align: center; font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); font-variant-numeric: tabular-nums; }
 .bg-sg::first-line { font-size: var(--fs-12); font-weight: var(--w-400); color: var(--ink-3); }
@@ -72,8 +73,10 @@ div.dk-ana { cursor: default; }
 
 @media (max-width: 599px) {
   .bugun .sayfa-basligi-eylem { justify-content: flex-start; }
-  .bg-serit-gun { width: 100%; justify-content: space-between; }
+  .bg-serit-gun { flex: 1 1 0; min-width: 0; justify-content: space-between; }
+  .bg-sg { flex: 1 1 0; min-width: 0; padding: 0 2px; }
   .bg-gezin { width: 100%; }
+  .bg-gezin > .btn { flex: none; }
   .ak { padding: var(--s-1) var(--s-3); }
   .ak-satir { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: var(--s-3); }
   .ak-satir.ak-siradaki { margin: var(--s-1) calc(-1 * var(--s-2)); padding: var(--s-2); }
