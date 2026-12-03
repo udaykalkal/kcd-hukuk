@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.21",
+    tarih: "2026-12-03",
+    maddeler: [
+      "Bütün ekranlar yeni görünümde: sakin zemin, büyük başlık, altı çizili sekmeler, her şey aynı kenarda hizalı.",
+      "Klasik mavi varsayılan renk; Grafit eklendi. Açık ve koyu temada altı renk ailesi.",
+      "Bugün günün akışıdır: sıradaki duruşma kendi saatinde, Gün / Hafta / 14 gün, sağda tek “Dikkat bekleyenler” listesi.",
+      "Dosyalar, Müvekkiller, Belgeler ve hesaplar aynı tabloyla; Mali önce yılın tahsilatını ve kalan alacakları gösterir.",
+      "Ayarlar sadeleşti; pencereler, menüler ve onaylar tek biçimde; “Dosyayı kapat” neyin kalacağını söyler.",
+    ],
+  },
+  {
     surum: "2.20.1",
     tarih: "2026-12-03",
     maddeler: [

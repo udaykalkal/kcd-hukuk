@@ -3,6 +3,16 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.21 (03.12.2026)
+
+- Yeni görünüm: bütün ekranlar avukatlarla birlikte seçilen resimlere göre yeniden çizildi. Sakin, açık zemin; büyük sayfa başlığı; sayfanın bölümleri altı çizili sekmeler; her ekranda tek bir dolu düğme; her şey ölçülerek aynı kenarda hizalı.
+- Yeni: renk ailesi olarak **Klasik mavi** yeni kullanıcıların varsayılanıdır; **Grafit** eklendi; Gökyüzü kalktı (seçmiş olan Klasik mavi görür). Lagün, Zümrüt, Alacakaranlık ve Pudra duruyor; açık ve koyu temada.
+- Yeni: **Bugün** günün akışıdır; sıradaki duruşma kendi saatinde renklenir; Gün / Hafta / 14 gün seçilebilir. Sağda tek bir “Dikkat bekleyenler” listesi; Hukuki gündem altta kapalı tek satır.
+- Yeni: Dosyalar, Müvekkiller, Belgeler ve hesap listesi aynı tabloyla gösterilir: türüne göre renkli simge, müvekkil baş harfleri, durum ve aşama hapları, sorumlunun rengi. Dosyanın aşaması tek satırdır (biten yeşil, şimdiki mavi, gelmeyen gri).
+- Yeni: Mali önce yılın tahsilatını ve kimden ne kadar alacak kaldığını gösterir; hesap ekranı solda bilgiler, sağda sonuç ve adımlardır; Asistan sayfası selam ve son konuşmalarla açılır; belge düzenleyicide yan menü simgelere küçülür. Ayarlar sadeleşti: teknik satırlar kalktı, yönetici araçları her sayfada tek “Gelişmiş” satırında.
+- Yeni: pencereler, menüler, seçiciler, takvim ve onaylar tek biçimdedir; “Dosyayı kapat” neyin kapanıp neyin kaldığını söyler; toplu işlemler ne yazılacağını önce listeler; bildirimler tek yerde, “Geri al” ile.
+- Teknik: yalnız görünüm; kayıtlar, komutlar, hesaplar ve sunucu değişmedi. Ortak parçalar `src/ui/ds` (`SayfaBasligi`, `Sekmeler`, `Tablo` grupları, `FormIzgara`, `Dugme`, `Pencere`, `MenuSatiri`, `tintOf`), tek bildirim saati, yolculuklarda kenar ölçümü (`kenarOlc`). Geri dönüş: 2.20.1 (00209).
+
 ## 2.20.1 (03.12.2026)
 
 - Yeni: **Başka (adresini yazın)** artık tanımadığımız her sağlayıcı için çalışır. Adresi olduğu gibi yapıştırın (sonda / ya da /chat/completions, /models, /messages olabilir; /v1 yazmasanız da denenir); servisin türü (OpenAI ya da Anthropic biçimi) soru göndermeden, yalnız model listesine bakılarak bulunur. Liste yoksa bir model adı yazarsınız; anahtar “Henüz denenmedi” kalır ve ⋯ menüsündeki **Kısa bir soruyla dene** düğmesi (yalnız sizin tıklamanızla, en çok 5 sözcük cevap, sağlayıcı ücret alabilir) Z.AI için de aynı şekilde sunulur. Birbirinden farklı adresli iki “Başka” anahtar her yerde ayrı kalır.

@@ -3,7 +3,7 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Live: release 2.20, revision `kcd-hukuk-00206`, published 02.12.2026** (tag `yayin-2026-12-02-00206`; a verified backup was seen on it at 21:49, written by the two-step route). Rollback: 2.19.2 = `kcd-hukuk-00203` (`docs/BAKIM.md` §3: the office-wide rejections and gazette announcements are lost on that step back). Before it: 2.19.2 = `kcd-hukuk-00203` (2.19.1 = `kcd-hukuk-00200`, 2.19 = `kcd-hukuk-00197`). 2.19.2 made the daily backup reach Drive again
+- **Live: release 2.20.1, revision `kcd-hukuk-00209`, published 03.12.2026** (tag `yayin-2026-12-03-00209`; proposals fix and simpler window, keys for Z.AI, Command Code and any compatible provider). Rollback: 2.20 = `kcd-hukuk-00206`. **2.21 (design pass) built and checked, waiting for the owner's yes.**
   (`docs/MIMARI.md` §8, `docs/BAKIM.md` §4). Before them release 2.18.1 (`kcd-hukuk-00194`, 02.12.2026: 2.18 plus one server fix), 2.18 (`kcd-hukuk-00191`, 02.12.2026) and
   2.17 (`kcd-hukuk-00188`, 01.12.2026). Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`. With 2.19 live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`)
   only, never to anything older (`docs/BAKIM.md` §3).
