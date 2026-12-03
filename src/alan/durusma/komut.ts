@@ -3,6 +3,7 @@ import { takvimHucresiIstek, takvimHucresiKimlik, takvimHucresiSecim } from "../
 import { DURUM } from "../../sema/durumlar";
 import { TUR } from "../../sema/tur";
 import type { Adim } from "../../veri/plan";
+import { SECILIR_DURUMLAR } from "../dosya/durum";
 import { baglantilar, damgala, dosyaBul, ekipUyeleri, metin, refOf, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
 import { katla, reddet, trTarih, type KomutSonuc } from "../ortak";
 import { cakisiyor, durusmaBul, durusmalar, gorunumler, gunAdi, sonrakiDurusmaNo, sonucluMu, tarihKontrol, yansiAdimi, type Gorunum, type Hucreler } from "./ortak";
@@ -306,7 +307,8 @@ export function durusmaSonucGir(ctx: Baglam, g: SonucGirdi): KomutSonuc {
     sonra = [...sonra, { kayitNo: no, dosya, tarih: g.sonrakiTarih, saat: hedefSaat, sonuclu: false }];
   }
   const b = dosyaBul(d, dosya);
-  if (g.tur === "Karar" && b && metin(b.kayit, "durum") !== DURUM.karar) {
+  // R-39: only a kind of file that can be "Karara çıktı" is offered or given that status (a soruşturma or an arabuluculuk is not)
+  if (g.tur === "Karar" && b && metin(b.kayit, "durum") !== DURUM.karar && SECILIR_DURUMLAR[b.tur].includes(DURUM.karar)) {
     if (g.durumOnay) {
       const y = yazAdimi(b.tablo, b.kayit, { durum: DURUM.karar });
       if (y) adimlar.push(y);

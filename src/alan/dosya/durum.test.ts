@@ -84,7 +84,7 @@ describe("dosyaKapat", () => {
     const r = plan(dosyaKapat(baglam(), { komutId: "k", dosya: "D-0118", neden: "Sulh" }));
     expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ durum: ["Derdest", "Kapandı"], kapanis: ["", "23.11.2026"], kapanisNedeni: ["", "Sulh"] });
     expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ derdest: ["2", "1"] });
-    expect(r.uyarilar).toEqual([{ kod: "acik_is_kaldi" }]);
+    expect(r.uyarilar).toEqual([{ kod: "acik_durusma_kaldi" }]);
   });
 
   it("takes a chosen date and gives no warning when nothing is open", () => {

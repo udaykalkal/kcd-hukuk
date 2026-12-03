@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { dosyaSatirlari, durusmaSatirlari } from "../../../alan/dosya/sorgular";
+import { dosyaBul, dosyaSatirlari, durusmaSatirlari } from "../../../alan/dosya/sorgular";
+import { SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
@@ -159,6 +160,11 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const eski = durusmaSatirlari(okuma?.durusmalar, okuma?.emekli).find((d) => d.kayit === kayitNo);
   const [tur, setTur] = useState<(typeof TURLER)[number]>("Ertelendi");
+  // R-39: the "Karara çıktı" tick is offered only for a kind of file that can be in that status
+  const kararaCikabilir = (() => {
+    const d = okuma && eski?.dosya ? dosyaBul(okuma, eski.dosya) : null;
+    return d ? SECILIR_DURUMLAR[d.tur].includes("Karara çıktı") : true;
+  })();
   const [ozet, setOzet] = useState("");
   const [lehe, setLehe] = useState("");
   const [sonraki, setSonraki] = useState("");
@@ -171,7 +177,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
   const yeni = useYeni();
 
   async function kaydet(onayli: boolean) {
-    const y = await komut.calistir("durusmaSonucGir", { kayitNo, tur, ozet, ...(tur === "Karar" && lehe ? { leheAleyhe: lehe } : {}), ...(sonraki ? { sonrakiTarih: sonraki, sonrakiSaat: saat, sonrakiSekil: sekil } : {}), ...(tur === "Karar" && durumOnay ? { durumOnay: true } : {}), ...(onayli ? { kuskuOnay: true } : {}) });
+    const y = await komut.calistir("durusmaSonucGir", { kayitNo, tur, ozet, ...(tur === "Karar" && lehe ? { leheAleyhe: lehe } : {}), ...(sonraki ? { sonrakiTarih: sonraki, sonrakiSaat: saat, sonrakiSekil: sekil } : {}), ...(tur === "Karar" && durumOnay && kararaCikabilir ? { durumOnay: true } : {}), ...(onayli ? { kuskuOnay: true } : {}) });
     if (alindi(y)) {
       if (tur === "Karar" || tur === "Ara karar") setSonrasi(true);
       else onKapat();
@@ -211,7 +217,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
             <option>Kısmen</option>
             <option>Aleyhe</option>
           </select>
-          <label className="small"><input type="checkbox" checked={durumOnay} onChange={(e) => setDurumOnay(e.target.checked)} /> Dosya durumu "Karara çıktı" olsun</label>
+          {kararaCikabilir ? <label className="small"><input type="checkbox" checked={durumOnay} onChange={(e) => setDurumOnay(e.target.checked)} /> Dosya durumu "Karara çıktı" olsun</label> : null}
         </>
       ) : null}
       <div className="pencere-2">

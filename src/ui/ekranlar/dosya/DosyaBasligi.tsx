@@ -60,7 +60,6 @@ export interface DosyaBasligiGirdi {
   onBilgiDuzenle: () => void;
   onBirlestir: () => void;
   onKaldir: () => void;
-  onAsama: (adim: string) => void;
   onYazdir?: () => void;
   /** The paths the file can go on by (one line each in İşlemler); `onDevam(i)` opens the new file's form for path `i`. */
   devamYollari?: readonly string[];
@@ -250,7 +249,7 @@ export function DosyaYeniEylemleri({ g }: { g: DosyaBasligiGirdi }) {
  * The stage of a dosya as ONE slim line (release 2.21): "Aşama", the stage pills (finished green with a tick, current blue,
  * not started grey) and "Değiştir". It is the first card of the Özet tab; the header above the tabs keeps no stage phrase.
  */
-export function AsamaYeri({ g }: { g: Pick<DosyaBasligiGirdi, "tur" | "satir" | "asama" | "kapali" | "yazabilir" | "onAsama"> & { onDegistir: () => void } }) {
+export function AsamaYeri({ g }: { g: Pick<DosyaBasligiGirdi, "tur" | "satir" | "asama" | "kapali" | "yazabilir"> & { onDegistir: () => void } }) {
   const neden = g.satir["kapanisNedeni"] ?? "";
   const not = asamaNotu({ kapali: g.kapali, alanVar: "asama" in g.satir, neden });
   const adimlar = ASAMA_ADIMLARI[g.tur];

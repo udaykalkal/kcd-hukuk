@@ -51,7 +51,20 @@ function sayimAdimlari(ctx: Baglam, b: Bulunan, fark: number): Adim[] {
 const gelecekDurusmaVar = (ctx: Baglam, dosyaNo: string): boolean =>
   (ctx.depo.durusma?.kayitlar ?? []).some((k) => kayitAnahtari(metin(k, "dosya")) === kayitAnahtari(dosyaNo) && String(k.alanlar.tarih?.deger ?? "") >= ctx.bugun);
 
-function planla(ctx: Baglam, komutId: string, ad: string, b: Bulunan, adimlar: Adim[], etkinlik: string, uyarilar: { kod: "acik_is_kaldi" }[] = []): KomutSonuc {
+/** Open deadlines and tasks of the file, read from the records tabs when the session has them (finished and cancelled ones do not count). */
+const acikSureVeGorevVar = (ctx: Baglam, dosyaNo: string): boolean =>
+  (["gorev", "sure"] as const).some((tur) => {
+    const t = ctx.depo.kayitTablolari?.[tur];
+    return (t?.kayitlar ?? []).some((k) => {
+      const durum = metin(k, "durum").trim();
+      const bitti = tur === "gorev" ? /^(tamamland|iptal|i̇ptal|İptal)/i.test(durum) : durum === "Yapıldı" || durum === "İptal";
+      return !bitti && kayitAnahtari(baglantilar(k, "dosyaNo")[0] ?? metin(k, "dosyaNo")) === kayitAnahtari(dosyaNo);
+    });
+  });
+
+type KapanisUyarisi = { kod: "acik_is_kaldi" | "acik_durusma_kaldi" };
+
+function planla(ctx: Baglam, komutId: string, ad: string, b: Bulunan, adimlar: Adim[], etkinlik: string, uyarilar: KapanisUyarisi[] = []): KomutSonuc {
   const tablolar = [b.tablo, ctx.depo.muvekkil];
   return { durum: "plan", plan: { komutId, ad, kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli: [] }, uyarilar, etkinlik };
 }
@@ -117,8 +130,9 @@ export function dosyaAsamaSec(ctx: Baglam, g: { komutId: string; dosya: string; 
   if (kapaliMi(b.kayit)) return reddet("dosya_kapali");
   const simdiki = metin(b.kayit, "durum");
   const kanunYolunda = [DURUM.istinaf, DURUM.temyiz].some((d) => katla(d) === katla(simdiki));
-  const durum = b.tur !== "dava" ? DURUM.derdest : g.asama === "Karar" ? DURUM.karar : g.asama === "Kanun yolu" ? (kanunYolunda ? simdiki : DURUM.istinaf) : g.asama === "Kesinleşti" ? DURUM.karar : DURUM.derdest;
-  const hucreler: Record<string, string> = { asama: g.asama, durum };
+  // R-10: only a dava's status follows its stage; any other kind keeps its status (the stage is all that is written)
+  const durum = b.tur !== "dava" ? null : g.asama === "Karar" ? DURUM.karar : g.asama === "Kanun yolu" ? (kanunYolunda ? simdiki : DURUM.istinaf) : g.asama === "Kesinleşti" ? DURUM.karar : DURUM.derdest;
+  const hucreler: Record<string, string> = durum === null ? { asama: g.asama } : { asama: g.asama, durum };
   const eski = metin(b.kayit, "asama").trim();
   if (eski && !ASAMA_ADIMLARI[b.tur].some((a) => katla(a) === katla(eski))) {
     const not = metin(b.kayit, "not").trim();
@@ -147,13 +161,10 @@ export function dosyaKapat(ctx: Baglam, g: KapatGirdi): KomutSonuc {
   if (!tarihGecerli(tarih, ctx.bugun) || (/^\d{4}-\d{2}-\d{2}$/.test(acilis) && tarih < acilis)) return reddet("gecersiz_tarih", ["tarih"]);
   const adim = yazAdimi(b.tablo, b.kayit, { durum: DURUM.kapandi, kapanis: trTarih(tarih), kapanisNedeni: neden });
   if (!adim) return reddet("degisiklik_yok");
-  // Open süreler and görevler are not in this command's store yet (step 3.x); a future hearing is.
-  const uyar: { kod: "acik_is_kaldi" }[] = gelecekDurusmaVar(ctx, g.dosya) ? [{ kod: "acik_is_kaldi" }] : [];
+  // R-11: the hearing has its own sentence; an open deadline or task has the other one, with or without a hearing.
+  const uyar: KapanisUyarisi[] = [...(gelecekDurusmaVar(ctx, g.dosya) ? [{ kod: "acik_durusma_kaldi" as const }] : []), ...(acikSureVeGorevVar(ctx, g.dosya) ? [{ kod: "acik_is_kaldi" as const }] : [])];
   return planla(ctx, g.komutId, "Dosya kapandı", b, [adim, ...sayimAdimlari(ctx, b, -1)], `Dosya kapandı · ${g.dosya} · ${neden}`, uyar);
 }
-
-/** What a file can be reopened as. */
-const ACIK_DURUMLAR = ["Derdest", "Karara çıktı", "İstinaf", "Yargıtay"] as const;
 
 export interface YenidenAcGirdi {
   komutId: string;
@@ -171,7 +182,8 @@ export function dosyaYenidenAc(ctx: Baglam, g: YenidenAcGirdi): KomutSonuc {
   if (!neden) return reddet("zorunlu_alan", ["neden"]);
   if (!kapaliMi(b.kayit)) return reddet("kapali_degil");
   const durum = g.durum ?? DURUM.derdest;
-  if (!(ACIK_DURUMLAR as readonly string[]).includes(durum)) return reddet("gecersiz_secim", ["durum"]);
+  // R-39: the same words the "Durumu değiştir" picker offers for this kind (a soruşturma or an arabuluculuk reopens as Derdest only)
+  if (!SECILIR_DURUMLAR[b.tur].includes(durum)) return reddet("gecersiz_secim", ["durum"]);
   const adim = yazAdimi(b.tablo, b.kayit, { durum, kapanis: "", kapanisNedeni: "" });
   if (!adim) return reddet("degisiklik_yok");
   return planla(ctx, g.komutId, "Dosya yeniden açıldı", b, [adim, ...sayimAdimlari(ctx, b, +1)], `Dosya yeniden açıldı · ${g.dosya} · ${neden}`);

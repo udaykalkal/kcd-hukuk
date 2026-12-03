@@ -98,7 +98,7 @@ describe("session commands", () => {
     const once = goruntu();
     const y = await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
     expect(y.yanit.durum).toBe("yazildi");
-    expect(y.uyarilar).toEqual([{ kod: "acik_is_kaldi" }]);
+    expect(y.uyarilar).toEqual([{ kod: "acik_durusma_kaldi" }]);
     expect(fark(once, goruntu())).toEqual([
       'DAVALAR r2 DURUM: "Derdest" → "Kapandı"',
       'DAVALAR r2 KAPANIŞ TARİHİ: "" → "23.11.2026"',

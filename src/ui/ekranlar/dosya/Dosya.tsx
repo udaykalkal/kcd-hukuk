@@ -3,6 +3,7 @@ import { DurusmaHazirligi } from "./DurusmaHazirligi";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
+import { SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
 import { dosyaEmsalMetni } from "../../../alan/belge/sorgular";
 import { dosyaGorevleri, dosyaNotlari, sureNolulari } from "../../../alan/kayit/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
@@ -242,7 +243,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onBilgiDuzenle: () => setDuzenleFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
                 onKaldir: () => setKaldirFormu(true),
-                onAsama: (adim: string) => setDurumFormu({ asama: adim }),
                 onYazdir: () => setCikti(true),
                 onRapor: () => setRapor(true),
                 hesaplar: hesapSecenekleri(tur, { konu: hucre(satir, "konu") }).map((h) => ({ ...h, adres: hesapAdresi(h.id, kayit) })),
@@ -269,7 +269,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           // nothing is left behind unseen when a file closes (plan D8): the window names the file and says what closes and what stays
           {...(form === "kapat" ? { konu: kapanisKonusu, kapanirKalir: { kapanir: kapanisKapanir, kalir: "Belgeler, mali kayıtlar ve geçmiş silinmez. Yeniden açabilirsiniz." } } : {})}
           mesgul={komut.calisiyor}
-          {...(form === "kapat" ? {} : { secim: { etiket: "Hangi durumla açılsın", secenekler: ["Derdest", "Karara çıktı", "İstinaf", "Yargıtay"] } })}
+          {...(form === "kapat" || SECILIR_DURUMLAR[tur].length < 2 ? {} : { secim: { etiket: "Hangi durumla açılsın", secenekler: [...SECILIR_DURUMLAR[tur]] } })}
           onGonder={async (neden, durum) => {
             const y = await (form === "kapat" ? komut.calistir("dosyaKapat", { dosya: kayit, neden }) : komut.calistir("dosyaYenidenAc", { dosya: kayit, neden, ...(durum ? { durum } : {}) }));
             return alindi(y);
@@ -366,7 +366,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 gorevler={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr")))}
                 bosMetin={sira.length === 0 ? "Yaklaşan duruşma ya da süre yok." : ""}
                 onTumGecmis={() => setSekme("gecmis")}
-                asama={<AsamaYeri g={{ tur, satir, asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" }, kapali, yazabilir, onAsama: (adim: string) => setDurumFormu({ asama: adim }), onDegistir: () => setDurumFormu({}) }} />}
+                asama={<AsamaYeri g={{ tur, satir, asama: { gecerli: gercekAsama(tur, { durum, asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) }), girilmis: asama.trim() !== "" }, kapali, yazabilir, onDegistir: () => setDurumFormu({}) }} />}
               />
             ) : null}
             {sekme === "belgeler" ? (
