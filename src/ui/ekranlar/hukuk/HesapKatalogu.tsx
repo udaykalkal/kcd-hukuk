@@ -28,6 +28,12 @@ export function katalogGruplari(aranan: string): { ad: string; hesaplar: HesapTa
   return KATALOG_GRUPLARI.map((ad) => ({ ad, hesaplar: hepsi.filter((h) => h.grup === ad) })).filter((g) => g.hesaplar.length > 0);
 }
 
+/**
+ * The pill "Ofis onayı bekliyor" on a line is drawn only when FEWER than half of the lines on screen wait: a pill on nearly every
+ * line says nothing and reads as a wall. Otherwise the tool line's one count says it and the pill stands inside the opened calculator.
+ */
+export const satirPilGoster = (bekleyen: number, gorunen: number): boolean => bekleyen > 0 && bekleyen * 2 < gorunen;
+
 /** The tile of each field of law: an icon and a tint, the same on every line of the field (`hukuk-hesapla.png`). */
 const ALAN_KUTUSU: Record<string, { ikon: IkonAd; ton: TintAilesi }> = {
   Paketler: { ikon: "folder", ton: "purple" },
@@ -54,6 +60,7 @@ export function HesapKatalogu({ aranan, onAra, gorunum, onAc }: { aranan: string
   const bekleyen = hesapKatalogu().filter((h) => !onaylandiMi(harita, h.id)).length;
   const gruplar = katalogGruplari(aranan).filter((g) => alan === "" || g.ad === alan);
   const satirlar = gruplar.flatMap((g) => g.hesaplar);
+  const pilVar = satirPilGoster(satirlar.filter((h) => !onaylandiMi(harita, h.id)).length, satirlar.length);
   const sutunlar: readonly TabloSutun<HesapTanimi>[] = [
     {
       id: "hesap",
@@ -69,7 +76,7 @@ export function HesapKatalogu({ aranan, onAra, gorunum, onAc }: { aranan: string
       },
     },
     { id: "alan", baslik: "Alan", alta: true, hucre: (h) => (h.paket ? "Paket" : h.grup) },
-    { id: "durum", baslik: "Durum", hucre: (h) => <OnayIsareti id={h.id} sadeceBekleyen /> },
+    ...(pilVar ? [{ id: "durum", baslik: "Durum", hucre: (h: HesapTanimi) => <OnayIsareti id={h.id} sadeceBekleyen /> }] : []),
   ];
   return (
     <div className="hk-indeks">

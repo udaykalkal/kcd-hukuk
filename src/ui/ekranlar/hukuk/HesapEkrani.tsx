@@ -8,7 +8,7 @@ import { BasHarfler, FormKarti, FormSatiri, Kutucuk, tintOf, useToast } from "..
 import type { IkonAd } from "../../app/Ikon";
 import { HesapCetveli, type CetvelEylemi } from "../../ds/HesapCetveli";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
-import { DosyayaKaydet } from "./DosyayaKaydet";
+import { DosyaDegistir, DosyayaKaydet } from "./DosyayaKaydet";
 import { adresteDosya, useDosyaBaglami } from "./dosyaGirdisi";
 import { AlanSatiri, GiydirilmisEkleme, ListeBolumu, type Alan, type ListeTanimi } from "./HesapAlanlari";
 import { HesapBaglamiSeridi, HesapGeriBaglantisi } from "./HesapBaglamiSeridi";
@@ -61,7 +61,9 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   const o = useOturum();
   const komut = useKomut();
   const bildir = useToast();
-  const dosyadan = useDosyaBaglami(h.id);
+  const [dosyaNo, setDosyaNo] = useState(() => adresteDosya(location.hash));
+  const [dosyaSecici, setDosyaSecici] = useState(false);
+  const dosyadan = useDosyaBaglami(h.id, dosyaNo);
   const gun = bugunIsoYap(simdi);
   const [aktar] = useState(() => hesapAktarOku(h.id));
   useMemo(() => { if (aktar) hesapAktarSil(); }, [aktar]);
@@ -164,7 +166,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
   return (
     <section className="hk-sayfa" aria-label={h.ad}>
       <header className="hk-ust">
-        <HesapGeriBaglantisi dosyaNo={adresteDosya(location.hash)} onGeri={onGeri} />
+        <HesapGeriBaglantisi dosyaNo={dosyaNo} onGeri={onGeri} />
         <div className="hk-ust-kafa">
           <div className="hk-ust-metin">
             <p className="hk-ust-alan"><Kutucuk ikon={ALAN_IKONU[h.grup] ?? "hesap"} ton="blue" boyut="sm" />{h.paket ? "Paket" : h.grup}</p>
@@ -179,7 +181,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
           </div>
         </div>
         {dosyadan.dosya ? (
-          <p className="hk-dosya-satir"><BasHarfler ad={dosyadan.dosya.ad || dosyadan.dosya.no} ton={tintOf(dosyadan.dosya.no)} boyut="sm" /><span>{dosyadan.dosya.ad ? `${dosyadan.dosya.ad} · ${dosyadan.dosya.no}` : dosyadan.dosya.no}</span><a className="btn link" href="#dosyalar">Dosyayı değiştir</a></p>
+          <p className="hk-dosya-satir"><BasHarfler ad={dosyadan.dosya.ad || dosyadan.dosya.no} ton={tintOf(dosyadan.dosya.no)} boyut="sm" /><span>{dosyadan.dosya.ad ? `${dosyadan.dosya.ad} · ${dosyadan.dosya.no}` : dosyadan.dosya.no}</span><button type="button" className="btn link" onClick={() => setDosyaSecici(true)}>Dosyayı değiştir</button></p>
         ) : null}
       </header>
       {B ? (
@@ -252,6 +254,21 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
           ) : null}
         </div>
       </div>
+      {dosyaSecici ? (
+        <DosyaDegistir
+          onKapat={() => setDosyaSecici(false)}
+          bugun={gun}
+          onSec={(no) => {
+            // the form and what was typed stay; the file's facts are read again and offered, nothing is overwritten
+            setDosyaNo(no);
+            const [yol, sorgu = ""] = location.hash.split("?");
+            const p = new URLSearchParams(sorgu);
+            p.set("dosya", no);
+            history.replaceState(history.state, "", `${yol}?${p.toString()}`);
+            setDosyaSecici(false);
+          }}
+        />
+      ) : null}
       {kayitAcik && sonuc.ok ? (
         <DosyayaKaydet
           baslik="Dosyaya kaydet"

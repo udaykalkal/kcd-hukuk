@@ -46,7 +46,9 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     for (const ad of ["İcra dosya hesabı", "İcra vekâlet ücreti", "Tahsil harcı", "Nafaka ve kira takibi", "İhale teminatı ve bedeli", "Sıra cetveli"]) {
       expect(within(icra).getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
-    expect(within(icra).getAllByText("Ofis onayı bekliyor").length).toBe(6);
+    // 2.21: with every calculator waiting the lines carry no pill; the tool line says how many wait
+    expect(within(icra).queryAllByText("Ofis onayı bekliyor")).toHaveLength(0);
+    expect(screen.getByText(/^\d+ hesap ofis onayı bekliyor$/)).toBeTruthy();
   });
 
   it("a table the office has not entered is named in plain words, with the link to the tables", async () => {

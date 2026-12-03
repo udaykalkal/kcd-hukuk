@@ -317,6 +317,7 @@ export function HesapCetveli({ sonuc, ad = "A", karsi, eylemler = [], yazdir, ya
         <Ozet s={sonuc} />
       </div>
       {sonuc.adimlar.length > 0 ? <AdimTablosu s={sonuc} /> : null}
+      {sonuc.adimlar.length > 0 ? <p className="hc-toplam"><span>Sonuç</span><span className="num">{sonuc.buyuk}</span></p> : null}
       <Notlar s={sonuc} />
       {karsi ? <KarsiKutusu a={sonuc} b={karsi} ad={ad} /> : null}
       {eylemHedefi ? (eylemSatiri ? createPortal(eylemSatiri, eylemHedefi) : null) : eylemSatiri}

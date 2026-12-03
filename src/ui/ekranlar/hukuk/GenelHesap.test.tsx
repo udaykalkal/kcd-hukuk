@@ -91,7 +91,8 @@ describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
     fireEvent.change(screen.getByLabelText("Takdir edilen temel ceza"), { target: { value: "3 yıl 6 ay" } });
     fireEvent.change(screen.getByLabelText("Artırım oranı"), { target: { value: "1/2" } });
     const sonuc = (await screen.findByRole("region", { name: "Sonuç" })) as HTMLElement;
-    expect(within(sonuc).getByText("5 yıl 3 ay hapis")).toBeTruthy();
+    expect(sonuc.querySelector(".hc-buyuk")?.textContent).toBe("5 yıl 3 ay hapis");
+    expect(sonuc.querySelector(".hc-toplam")?.textContent).toContain("5 yıl 3 ay hapis");
     fireEvent.change(screen.getByLabelText("Artırım oranı"), { target: { value: "yarım" } });
     expect(await screen.findByText("Artırım oranı okunamadı.")).toBeTruthy();
   });

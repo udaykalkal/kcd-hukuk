@@ -138,9 +138,9 @@ describe("Hukuk › Hesapla", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
     fireEvent.change(screen.getByLabelText("Görevlendirme tarihi"), { target: { value: "2026-01-01" } });
     fireEvent.change(screen.getByLabelText("Görevlendiren merci"), { target: { value: "agir-ceza" } });
-    expect(await screen.findByText("4.100,00 TL")).toBeTruthy();
+    expect((await screen.findAllByText("4.100,00 TL")).length).toBeGreaterThan(0); // the figure band and the total line under the steps
     fireEvent.change(screen.getByLabelText("Bilirkişi türü"), { target: { value: "tuzel" } });
-    expect(await screen.findByText("5.900,00 TL")).toBeTruthy();
+    expect((await screen.findAllByText("5.900,00 TL")).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText("Görevlendirme tarihi"), { target: { value: "2027-01-01" } });
     expect(await screen.findByText(/geçerli tarife kaydı bulunamadı/)).toBeTruthy();
     expect(screen.queryByText("5.900,00 TL")).toBeNull();
