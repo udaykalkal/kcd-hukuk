@@ -49,7 +49,6 @@ export function AnlasmaTablosu({ anlasmalar, ode }: { anlasmalar: readonly Anlas
     {
       id: "durum",
       baslik: "Ödeme",
-      alta: true,
       hucre: (s) => {
         if (s.tur === "taksit") {
           const t = s.t;

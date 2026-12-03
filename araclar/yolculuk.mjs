@@ -1201,7 +1201,7 @@ YOLCULUKLAR.push({
         await denetle(`${e} kabuktan karar penceresi`);
         await hizala(`${e} karar penceresi`, en);
         await sayfa.getByRole("button", { name: /^Hepsini kaydet \(/ }).first().click();
-        await sayfa.locator(".ok-toplu").waitFor();
+        await sayfa.locator(".toplu-liste").waitFor();
         await denetle(`${e} toplu liste (kaydedilecekler)`);
         await kapat();
         // from Resmî tablolar: the line, a table's editor
@@ -1628,6 +1628,164 @@ YOLCULUKLAR.push({
       }
     } catch (x) {
       if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n")[0]}`);
+      throw x;
+    }
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
+YOLCULUKLAR.push({
+  ad: "2.21-SON: onay, seçici, tarih ve saat, toplu ve ayar pencereleri (bir dolu düğme, kenarlar tek hizada, ekrana sığar), her ana sayfada en çok bir dolu düğme, tarihte ISO yok",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli,gazete,oran&v=1");
+    await sayfa.route("**/aktarici/ictihat/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: r.request().url().endsWith("/makine") ? '{"durum":"kapali"}' : '{"kaynaklar":[]}' }));
+    let adim = "";
+    const bitir = async () => {
+      await sayfa.waitForTimeout(250);
+      await sayfa.evaluate(() => { for (const a of document.getAnimations()) { try { a.finish(); } catch { /* an endless one has no end */ } } });
+      await sayfa.waitForTimeout(100);
+    };
+    const git = async (hash) => { await sayfa.evaluate((h) => { location.hash = h; }, hash); await bitir(); };
+    /** The open window: exactly one filled button, inside the viewport, no sideways page. */
+    const pencereSinavi = async (ne) => {
+      const o = await sayfa.evaluate(() => {
+        const p = [...document.querySelectorAll(".cmd.pencere")].at(-1);
+        if (!p) return null;
+        const r = p.getBoundingClientRect();
+        return { dolu: p.querySelectorAll(".btn.primary, .btn.danger.dolu").length, sol: r.left, ust: r.top, sag: r.right, alt: r.bottom, en: window.innerWidth, boy: window.innerHeight, tasma: document.documentElement.scrollWidth - window.innerWidth };
+      });
+      bekle(o !== null, `${adim} ${ne}: pencere yok`);
+      bekle(o.dolu <= 1, `${adim} ${ne}: ${o.dolu} dolu düğme`);
+      bekle(o.sol >= -1 && o.ust >= -1 && o.sag <= o.en + 1 && o.alt <= o.boy + 1, `${adim} ${ne}: pencere ekrana sığmıyor (${Math.round(o.sol)},${Math.round(o.ust)},${Math.round(o.sag)},${Math.round(o.alt)} / ${o.en}×${o.boy})`);
+      bekle(o.tasma <= 1, `${adim} ${ne}: sayfa yana kaydı (${o.tasma} px)`);
+      return o;
+    };
+    /** A form window's edges: labels on one left, controls on one left and one right, the footer button ends on the controls' right edge. */
+    const formKenari = async (ne) => {
+      const w = await kenarOlc(sayfa, ".cmd.pencere");
+      if (w.etiketSol.length > 0 && sayfa.viewportSize().width >= 600) {
+        bekle(genis(w.etiketSol) <= 1, `${adim} ${ne}: etiketlerin sol kenarı tek hizada değil`);
+        bekle(genis(w.denetimSol) <= 1, `${adim} ${ne}: denetimlerin sol kenarı tek hizada değil`);
+        bekle(genis(w.denetimSag) <= 1, `${adim} ${ne}: denetimlerin sağ kenarı tek hizada değil`);
+        if (w.altSag.length === 1) bekle(w.denetimSag.every((x) => Math.abs(x - w.altSag[0]) <= 1), `${adim} ${ne}: alt düğme denetimlerin sağ kenarında bitmiyor`);
+      }
+    };
+    const kapatPencere = async () => {
+      await sayfa.keyboard.press("Escape");
+      await sayfa.waitForTimeout(150);
+      if ((await sayfa.locator(".cmd.pencere").count()) > 0) await sayfa.keyboard.press("Escape");
+      await sayfa.locator(".cmd.pencere").first().waitFor({ state: "detached" });
+    };
+    try {
+      await baglanVeKisi(sayfa);
+      // every main page: at most one filled button outside windows (the shell's Yeni), no ISO date in the text
+      adim = "ana sayfalar 1440×900";
+      await sayfa.setViewportSize({ width: 1440, height: 900 });
+      for (const hash of ["#bugun", "#dosyalar", "#muvekkiller", "#takvim", "#belgeler", "#mali", "#mali?s=anlasma", "#hukuk", "#asistan", "#dosyalar?k=D-0001"]) {
+        await git(hash);
+        const dolu = await sayfa.evaluate(() => [...document.querySelectorAll(".btn.primary, .btn.danger.dolu")].filter((b) => !b.closest(".cmd.pencere") && b.getClientRects().length > 0).map((b) => (b.textContent ?? "").trim()));
+        bekle(dolu.length <= 1, `${hash}: ${dolu.length} dolu düğme görünüyor (${dolu.join(" | ")})`);
+        const iso = await sayfa.evaluate(() => (document.body.innerText.match(/\b\d{4}-\d{2}-\d{2}\b/g) ?? []).slice(0, 3));
+        bekle(iso.length === 0, `${hash}: ISO tarih görünüyor (${iso.join(", ")})`);
+      }
+      // the side menu's Bugün count is the page's own number
+      await git("#bugun");
+      const yan = await sayfa.evaluate(() => { const r = [...document.querySelectorAll("nav a, nav button")].find((e) => /^Bugün\s*\d*$/.test((e.textContent ?? "").replace(/\s+/g, " ").trim())); const m = /(\d+)\s*$/.exec((r?.textContent ?? "").trim()); return m ? Number(m[1]) : 0; });
+      const sayfaSayi = await sayfa.evaluate(() => { const h = [...document.querySelectorAll("h2, h3")].find((e) => /Dikkat bekleyenler/.test(e.textContent ?? "")); const m = /(\d+)/.exec((h?.parentElement?.textContent ?? "").replace(/Dikkat bekleyenler/, "")); return m ? Number(m[1]) : 0; });
+      bekle(yan === sayfaSayi, `Bugün sayısı yanda ${yan}, sayfada ${sayfaSayi}: aynı olmalı`);
+      for (const [en, boy] of [[1280, 720], [1000, 560], [390, 844]]) {
+        adim = `${en}×${boy}`;
+        await sayfa.setViewportSize({ width: en, height: boy });
+        // Dosyayı kapat
+        await git("#dosyalar?k=D-0001");
+        await sayfa.getByRole("button", { name: "İşlemler" }).first().click();
+        await sayfa.getByRole("menuitem", { name: "Dosyayı kapat", exact: true }).click();
+        await sayfa.getByRole("dialog", { name: "Dosyayı kapat" }).waitFor();
+        await bitir();
+        await pencereSinavi("Dosyayı kapat");
+        bekle((await sayfa.locator(".cmd.pencere .onay-konu").count()) === 1, `${adim}: Dosyayı kapat: dosya adı ve kutusu yok`);
+        bekle((await sayfa.locator(".cmd.pencere .kapanir-kalir .kapanir").count()) === 1 && (await sayfa.locator(".cmd.pencere .kapanir-kalir .kalir").count()) === 1, `${adim}: Dosyayı kapat: Kapanır / Kalır kutuları yok`);
+        bekle((await sayfa.locator(".cmd.pencere .btn.danger.dolu").count()) === 1, `${adim}: Dosyayı kapat: tek kırmızı dolu düğme yok`);
+        await formKenari("Dosyayı kapat");
+        await kapatPencere();
+        // Yeni › Duruşma: the file picker with kind tiles, the date field with its calendar, the clock field
+        await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+        await (en < 600 ? sayfa.locator(".fab") : sayfa.getByRole("button", { name: "Yeni", exact: true }).first()).click();
+        await sayfa.getByRole("menu", { name: "Yeni" }).getByRole("menuitem", { name: "Duruşma", exact: true }).click();
+        await sayfa.getByRole("dialog", { name: "Yeni" }).waitFor();
+        await bitir();
+        const dosyaAlani = sayfa.getByRole("combobox", { name: "Dosya" });
+        if (await dosyaAlani.count()) {
+          await dosyaAlani.click();
+          await sayfa.getByRole("listbox", { name: "Dosya" }).waitFor();
+          bekle((await sayfa.locator(".as-secenek .kutucuk").count()) > 0, `${adim}: dosya seçicide tür kutuları yok`);
+          await sayfa.keyboard.press("Escape");
+        }
+        bekle((await sayfa.locator(".cmd.pencere .saat-simge").count()) >= 1, `${adim}: saat alanında simge yok`);
+        await sayfa.getByRole("button", { name: "Takvimden seç" }).first().click();
+        await sayfa.locator(".tarih-pencere").waitFor();
+        await bitir();
+        bekle((await sayfa.locator(".tarih-pencere .tarih-gun.bugun, .tarih-pencere .tarih-gun.secili").count()) >= 1, `${adim}: takvimde bugün işaretli değil`);
+        bekle((await sayfa.locator(".tarih-pencere [aria-label=\"Önceki ay\"]").count()) === 1 && (await sayfa.locator(".tarih-pencere [aria-label=\"Sonraki ay\"]").count()) === 1, `${adim}: takvimde ay okları yok`);
+        await pencereSinavi("Yeni duruşma");
+        await kapatPencere();
+        // the bulk list of the rate proposals
+        await sayfa.evaluate(() => window.dispatchEvent(new Event("kcd:oranKarariAc")));
+        await sayfa.getByRole("dialog", { name: "Resmî oran önerileri" }).waitFor();
+        await bitir();
+        await sayfa.getByRole("button", { name: /^Hepsini kaydet \(/ }).first().click();
+        await sayfa.locator(".toplu-liste").waitFor();
+        await bitir();
+        await pencereSinavi("Hepsini kaydet");
+        bekle((await sayfa.locator(".cmd.pencere .toplu-satir").count()) >= 1, `${adim}: toplu listede satır yok`);
+        const sag = await sayfa.evaluate(() => [...document.querySelectorAll(".cmd.pencere .toplu-deger")].map((e) => Math.round(e.getBoundingClientRect().right)));
+        bekle(genis(sag) <= 1, `${adim}: toplu listede değerlerin sağ kenarı tek hizada değil`);
+        bekle((await sayfa.locator(".cmd.pencere .pencere-a .btn").last().textContent() ?? "").match(/\d/) !== null, `${adim}: toplu pencerenin düğmesi sayıyı söylemiyor`);
+        await kapatPencere();
+        // settings windows
+        await git("#ayarlar?g=veri");
+        await sayfa.getByText("Gelişmiş", { exact: true }).first().click();
+        for (const [satir, pencere] of [["Bakım anahtarı", "Bakım anahtarı"], ["Temiz başlangıç", "Temiz başlangıç"]]) {
+          const dugme = sayfa.getByText(satir, { exact: true }).first();
+          if ((await dugme.count()) === 0) continue;
+          await dugme.click();
+          await sayfa.getByRole("dialog", { name: pencere }).waitFor();
+          await bitir();
+          await pencereSinavi(pencere);
+          await formKenari(pencere);
+          await kapatPencere();
+        }
+        await git("#ayarlar?g=asistan");
+        const anahtarYenile = sayfa.getByRole("button", { name: /Anahtarı yenile|Anahtar menüsü|Diğer işlemler/ });
+        if ((await anahtarYenile.count()) > 0) {
+          await anahtarYenile.first().click();
+          const yenile = sayfa.getByRole("menuitem", { name: "Anahtarı yenile" });
+          if ((await yenile.count()) > 0) {
+            await yenile.first().click();
+            await sayfa.getByRole("dialog", { name: "Anahtarı yenile" }).waitFor();
+            await bitir();
+            await pencereSinavi("Anahtarı yenile");
+            await formKenari("Anahtarı yenile");
+            await kapatPencere();
+          } else await sayfa.keyboard.press("Escape");
+        }
+      }
+      // the file page with the panel open: the top line ends left of the panel (1440 and 1280, also widened)
+      for (const en of [1440, 1280]) {
+        adim = `dosya paneli ${en}`;
+        await sayfa.setViewportSize({ width: en, height: 900 });
+        await git("#dosyalar?k=D-0001");
+        const sonuc = await sayfa.evaluate(() => {
+          const y = document.querySelector(".yeni-dugme");
+          const p = document.querySelector(".yan-panel");
+          if (!y || !p || y.getClientRects().length === 0) return null;
+          return { yeniSag: y.getBoundingClientRect().right, panelSol: p.getBoundingClientRect().left };
+        });
+        if (sonuc) bekle(sonuc.yeniSag <= sonuc.panelSol + 1, `${adim}: Yeni düğmesi panelin üstüne biniyor (${Math.round(sonuc.yeniSag)} > ${Math.round(sonuc.panelSol)})`);
+      }
+    } catch (x) {
+      if (x instanceof Error && !x.message.startsWith("BEKLENEN OLMADI")) throw new Error(`${adim}: ${x.message.split("\n").slice(0, process.env.YOLCULUK_AYRINTI ? 8 : 1).join(" ")}`);
       throw x;
     }
     await baglam.close();

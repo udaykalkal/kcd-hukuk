@@ -23,7 +23,7 @@ function ac() {
 describe("TopluPenceresi", () => {
   it("opens with no file ticked and the action off, then counts what is ticked", () => {
     ac();
-    const kutular = screen.getAllByRole("checkbox").filter((k) => k.closest(".tp-liste"));
+    const kutular = screen.getAllByRole("checkbox").filter((k) => k.closest(".toplu-liste"));
     expect(kutular).toHaveLength(2);
     expect(kutular.every((k) => !(k as HTMLInputElement).checked)).toBe(true);
     expect(screen.getByText(/Tümünü seç \(0 \/ 2\)/)).toBeTruthy();
