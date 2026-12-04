@@ -85,7 +85,7 @@ export type { Anlik, Gecmis } from "./gecmis";
 export { maddeFarklari } from "./maddeFarki";
 export { AKISLAR, belgeAilesi, akisIcerigi } from "./isAkisi";
 export type { BelgeAilesi } from "./isAkisi";
-export { ALAN_ONERISI_CIKTI, alanOnerisiOku } from "./alanOnerisi";
+export { ALAN_ONERISI_CIKTI, ALANLAR_ONERISI_CIKTI, alanOnerisiOku, alanOnerileriOku } from "./alanOnerisi";
 export { acikParcalar, sablonTuru, sablondanTaslakIcerigi, SABLON_TURLERI } from "./sablonBelge";
 export type { AcikParca, SablonIcerigi, SablonTuru } from "./sablonBelge";
 export { korunanlar, kaybolanBilgi, sabitBolumler, SECENEK_AZAMI, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimBaglami, secimDegistirilmis, secimIstemi, secimIstemiAyrik, secimMetni, talimatGecmisi } from "./secimAgent";

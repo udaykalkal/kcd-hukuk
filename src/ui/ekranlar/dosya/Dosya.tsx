@@ -442,7 +442,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
       {panelVar ? (
       <YanPanel etiket="Dosya paneli" baslik="Asistan" baslikEylemi={<>{editoreGit}<YeniKonusmaDugmesi kayitNo={kayit} /><SohbetGecmisi kayitNo={kayit} /></>} sinif="dock insp panel" kontrol={yan}>
         <div className="ag-sar" ref={setPanelYeri} />
-        {taslak && !editorAcik ? (
+        {taslak && !taslak.asil && !editorAcik ? (
           // out of sight: the draft that was open stays the Asistan's target, so "İmlece ekle" and "Emsal bul" can still write into it
           <div className="ag-sar" hidden>
             <BelgePencere taslak={taslak} mode="dock" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setTaslakId(null)} onKol={setTaslakKol} />

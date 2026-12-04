@@ -55,3 +55,7 @@
 /* the panel's tabs sit close to their content; in the phone sheet the room is short */
 .dw-panel-sekmeleri .sekme-sar { margin-bottom: var(--s-2); }
 .yan-sayfa .dw-panel-sekmeleri .sekme-sar { margin-bottom: 0; }
+.kb-oneriler { display: grid; gap: var(--s-3); }
+.kb-oneriler > div + div { border-block-start: 1px solid var(--line); padding-block-start: var(--s-2); }
+.kb-degisti { display: grid; gap: var(--s-2); justify-items: start; padding: var(--s-3); background: var(--raised); border-radius: var(--r-ctl); }
+.kb-degisti :is(p, ul) { margin: 0; }

@@ -1,7 +1,7 @@
 import { SablonAlanlari } from "./SablonAlanlari";
 import { BelgeSurumleri } from "./BelgeSurumleri";
 import { useState } from "react";
-import { ALAN_ONERISI_CIKTI, alanOnerisiOku, type Taslak } from "../../../alan/belge/sorgular";
+import { ALAN_ONERISI_CIKTI, ALANLAR_ONERISI_CIKTI, alanOnerileriOku, alanOnerisiOku, type Taslak } from "../../../alan/belge/sorgular";
 import { kurusOku } from "../../../cekirdek/para";
 import { tutarYazi } from "../../../cekirdek/sayiYazi";
 import { turKur } from "../../../alan/asistan/sorgular";
@@ -12,27 +12,37 @@ import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
 import { wordMetni } from "../../../servis/asilKopya";
 import { belgeOzu } from "../../../servis/belgeOzu";
 import { udfMetni } from "../../../servis/uyapOku";
-import { sablonuDoldur } from "../../../servis/korunanSablon";
+import { sablonuDoldur, sablonuTani } from "../../../servis/korunanSablon";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { BelgeSecici, type SeciliBelge } from "./BelgeSecici";
 import { BelgeIsAkisi } from "./BelgeIsAkisi";
-import { driveKaydiTamamla, surumEkle, taslakBul, taslakYaz } from "./taslakDurum";
+import { driveKaydiTamamla, surumEkle, taslakBul, taslakYaz, taslakYeniAsilla } from "./taslakDurum";
 import { DosyaAlani } from "../../ds";
+
+/** The template in Drive is no longer the file the draft was opened from; the card under the fields offers the way on. */
+const DEGISMIS = "Drive’daki şablon bu belge açıldıktan sonra değiştirilmiş.";
+class SablonDegisti extends Error {}
 
 export function KorunanBelge({
   taslak: t,
   kim,
   zaman,
   onKapat,
+  onTaslakAc,
+  dosyadayiz,
 }: {
   taslak: Taslak;
   kim: string;
   zaman: string;
   onKapat?: (() => void) | undefined;
+  onTaslakAc?: ((id: string) => void) | undefined;
+  /** The file's own page shows the way back: no second link or "Kapat" here. */
+  dosyadayiz?: boolean | undefined;
 }) {
   const o = useOturumOpsiyonel();
   const asil = t.asil!;
-  const [alan, setAlan] = useState(0);
+  // the field the suggestion is asked for; -1 = every blank one, in one request (2.24)
+  const [secilenAlan, setAlan] = useState(-1);
   const [talimat, setTalimat] = useState(t.talimat);
   const [kaynaklar, setKaynaklar] = useState<SeciliBelge[]>(t.okunacaklar ?? []);
   const [secici, setSecici] = useState(false);
@@ -41,16 +51,18 @@ export function KorunanBelge({
   const [mesaj, setMesaj] = useState("");
   const [mesgul, setMesgul] = useState(false);
   const [red, setRed] = useState<{ kod: HataKodu; p?: Record<string, string> | undefined } | null>(null);
+  // what the Asistan suggested, field by field, with the paper it was suggested for: a paper typed in since makes it stale
   const [oneri, setOneri] = useState<{
-    i: number;
     taslak: Taslak;
-    yeni: string;
-    gerekce: string;
     model: string;
+    kalemler: { i: number; yeni: string; gerekce: string }[];
+    eksik: { i: number; gerekce: string }[];
   } | null>(null);
+  const [degisen, setDegisen] = useState<NonNullable<Taslak["asil"]> | null>(null);
   const [isAkisi, setIsAkisi] = useState(false);
   const degerler = t.paragraflar.map((p) => p.metin);
   const kalan = degerler.filter((v) => !v.trim()).length;
+  const alan = secilenAlan >= 0 ? secilenAlan : kalan > 1 ? -1 : Math.max(0, degerler.findIndex((v) => !v.trim()));
   const guncel = () => taslakBul(t.id);
   /** Only a Word field takes several lines; an amount is one line anywhere. */
   const cokSatir = (i: number) => asil.tur === "docx" && !asil.alanlar[i]?.endsWith(":tutar");
@@ -66,8 +78,34 @@ export function KorunanBelge({
       ? { ok: true as const, deger: new Uint8Array(await yerel.arrayBuffer()) }
       : await drive?.oku(asil.id);
     if (!okuma?.ok) throw new Error("Asıl şablona erişilemedi. Başlangıçtaki dosyayı aşağıdan seçebilirsiniz.");
-    if ((await belgeOzu(okuma.deger)) !== asil.oz) throw new Error("Asıl dosya değişmiş. Başlangıçtaki şablonu seçin.");
+    if ((await belgeOzu(okuma.deger)) !== asil.oz) {
+      if (yerel) throw new Error("Seçtiğiniz dosya bu belgenin açıldığı dosya değil. Başlangıçtaki dosyayı seçin.");
+      const yeni = await sablonuTani(okuma.deger, asil.tur, asil.id).catch(() => null);
+      if (!yeni) throw new Error(DEGISMIS + " Yeni hâli okunamadı; başlangıçtaki dosyayı “Şablonun kaynağı” bölümünden seçin.");
+      setDegisen(yeni);
+      throw new SablonDegisti(DEGISMIS);
+    }
     return { bayt: okuma.deger, drive };
+  }
+  /** The paper on the template's new version: values go by field name; the old paper stays as it was. */
+  function yeniSablonla(yeniAsil: NonNullable<Taslak["asil"]>) {
+    const g = guncel();
+    if (!g) return;
+    const paragraflar = yeniAsil.alanlar.map((ad, i) => ({ id: `p${i + 1}`, rol: "govde" as const, metin: g.paragraflar[asil.alanlar.indexOf(ad)]?.metin ?? "" }));
+    const yeni = taslakYeniAsilla(g, yeniAsil, paragraflar, kim, zaman);
+    setDegisen(null);
+    if (onTaslakAc) onTaslakAc(yeni.id);
+    else location.hash = (yeni.dosyaNo ? `#dosyalar?k=${encodeURIComponent(yeni.dosyaNo)}&b=` : "#belgeler?b=") + encodeURIComponent(yeni.id);
+  }
+  /** Applies suggestions to the paper they were made for; the others of the same answer stay ready. */
+  function uygula(secilen: readonly { i: number; yeni: string }[]) {
+    const g = guncel();
+    if (!g || !oneri || g !== oneri.taslak) return;
+    const paragraflar = g.paragraflar.map((p, n) => { const k = secilen.find((x) => x.i === n); return k ? { ...p, metin: k.yeni } : p; });
+    taslakYaz(surumEkle({ ...g, degisti: zaman, paragraflar }, kim, secilen.map((k) => asil.alanlar[k.i]).join(", ") + " · " + oneri.model, zaman));
+    const kalanlar = oneri.kalemler.filter((x) => !secilen.some((k) => k.i === x.i));
+    const yeniTaslak = guncel();
+    setOneri(kalanlar.length && yeniTaslak ? { ...oneri, taslak: yeniTaslak, kalemler: kalanlar } : null);
   }
   async function calistir(is: "oner" | "indir" | "kaydet" | "oku") {
     if (mesgul || !o) return;
@@ -77,6 +115,7 @@ export function KorunanBelge({
     setMesaj("");
     setRed(null);
     setOneri(null);
+    setDegisen(null);
     try {
       const { bayt, drive } = await kaynak();
       if (is === "oku") {
@@ -86,7 +125,8 @@ export function KorunanBelge({
       if (is === "oner") {
         const metin = asil.tur === "udf" ? await udfMetni(bayt) : await wordMetni(bayt);
         // what kind of turn this is (the job, the mode, one shot) is `turKur`'s decision for a protected template's fields
-        const soru = `Şablonda yalnız seçilen alan için, çevresindeki ifadelerle aynı dilde ve üslupta tek paragraf öner. Kaynak yeterliyse durum oner olsun ve gerekçede dayanağı belirt. Eksik bilgi varsa durum eksik olsun, metin boş kalsın ve gerekçede gereken bilgiyi sor. ${ALAN_ONERISI_CIKTI} Talimat: ${talimat}`;
+        const istenen = alan < 0 ? once.paragraflar.flatMap((p, i) => (p.metin.trim() ? [] : [i])) : [alan];
+        const soru = alan < 0 ? `Şablonun boş alanlarının her biri için, çevresindeki ifadelerle aynı dilde ve üslupta tek paragraf öner. Şu alanlar boş: ${istenen.map((i) => asil.alanlar[i]).join(", ")}. ${ALANLAR_ONERISI_CIKTI}` : `Şablonda yalnız seçilen alan için, çevresindeki ifadelerle aynı dilde ve üslupta tek paragraf öner. Kaynak yeterliyse durum oner olsun ve gerekçede dayanağı belirt. Eksik bilgi varsa durum eksik olsun, metin boş kalsın ve gerekçede gereken bilgiyi sor. ${ALAN_ONERISI_CIKTI} Talimat: ${talimat}`;
         const karar = turKur({
           yer: "korunanSablon",
           dosya: t.dosyaNo ? { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 } : null,
@@ -112,9 +152,9 @@ export function KorunanBelge({
             ekKaynaklar: [
               ...(t.ekler ?? []),
               {
-                ad: "Seçilen alan ve mevcut değerler",
+                ad: alan < 0 ? "Boş alanlar ve mevcut değerler" : "Seçilen alan ve mevcut değerler",
                 metin: JSON.stringify({
-                  alan: asil.alanlar[alan],
+                  ...(alan < 0 ? { bosAlanlar: istenen.map((i) => asil.alanlar[i]) } : { alan: asil.alanlar[alan] }),
                   degerler: asil.alanlar.map((ad, i) => ({ ad, deger: degerler[i] })),
                 }),
               },
@@ -127,12 +167,20 @@ export function KorunanBelge({
           return;
         }
         if (s.durum !== "yanit") throw new Error("Seçilen kaynak okunamadı.");
-        const sonuc = alanOnerisiOku(s.metin);
-        setOneri({ i: alan, taslak: once, yeni: sonuc.metin, gerekce: sonuc.gerekce, model: s.model });
+        if (alan < 0) {
+          const adlar = istenen.map((i) => asil.alanlar[i]!);
+          const okunan = alanOnerileriOku(s.metin, adlar);
+          const sira = (ad: string) => istenen[adlar.indexOf(ad)]!;
+          setOneri({ taslak: once, model: s.model, kalemler: okunan.oneriler.map((x) => ({ i: sira(x.ad), yeni: x.metin, gerekce: x.gerekce })), eksik: okunan.eksikler.map((x) => ({ i: sira(x.ad), gerekce: x.gerekce })) });
+        } else {
+          const sonuc = alanOnerisiOku(s.metin);
+          setOneri({ taslak: once, model: s.model, kalemler: [{ i: alan, yeni: sonuc.metin, gerekce: sonuc.gerekce }], eksik: [] });
+        }
         return;
       }
-      // a copy with open fields may be taken out to look at; it is never saved to Drive that way
-      const yarim = is === "indir" && once.paragraflar.some((p) => !p.metin.trim());
+      // open fields may go out with the copy and, since 2.24, to Drive: each is marked in the paper, and the name says so
+      const bos = once.paragraflar.filter((p) => !p.metin.trim()).length;
+      const yarim = bos > 0;
       const veriler = once.paragraflar.map((p, i) => {
         if (!asil.alanlar[i]?.endsWith(":tutar") || (yarim && !p.metin.trim())) return p.metin;
         const tutar = kurusOku(p.metin);
@@ -149,7 +197,7 @@ export function KorunanBelge({
           paragraflar: [],
           asilBayt: veri,
           bicim: asil.tur,
-          baslik: t.ad,
+          baslik: yarim ? t.ad + " (boş alanlı)" : t.ad,
           surum: no,
           tarih: zaman,
           dosya: t.dosyaNo,
@@ -166,7 +214,7 @@ export function KorunanBelge({
               zaman,
             ),
           );
-        setMesaj("Drive’a kaydedildi · v" + no);
+        setMesaj("Drive’a kaydedildi · v" + no + (yarim ? ` · ${bos} alan boş; belgede [DOLDURULACAK] olarak duruyor.` : ""));
       } else {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([new Uint8Array(veri)]));
@@ -176,7 +224,7 @@ export function KorunanBelge({
         setMesaj(yarim ? "Taslak indirildi. Boş alanlar [DOLDURULACAK] olarak duruyor." : "İndirildi. Sayfa sonlarını ve imza yerini asıl düzenleyicide kontrol edin.");
       }
     } catch (e) {
-      setMesaj(e instanceof Error ? e.message : "İşlem tamamlanamadı.");
+      setMesaj(e instanceof SablonDegisti ? "" : e instanceof Error ? e.message : "İşlem tamamlanamadı.");
     } finally {
       setMesgul(false);
     }
@@ -184,7 +232,7 @@ export function KorunanBelge({
   return (
     <section className="card bw-form korunan-belge" aria-label="Korunan şablon">
       <header>
-        <a className="btn ghost sm bw-geri-yazili" href={t.dosyaNo ? `#dosyalar?k=${encodeURIComponent(t.dosyaNo)}` : "#belgeler"}>‹ {t.dosyaNo || "Belgeler"}</a>
+        {!dosyadayiz && <a className="btn ghost sm bw-geri-yazili" href={t.dosyaNo ? `#dosyalar?k=${encodeURIComponent(t.dosyaNo)}` : "#belgeler"}>‹ {t.dosyaNo || "Belgeler"}</a>}
         <h2>{t.ad}</h2>
         <p>
           {t.dosyaNo ? `${t.dosyaNo} · ` : ""}{asil.tur.toUpperCase()} · Korunan şablon ·{" "}
@@ -202,7 +250,7 @@ export function KorunanBelge({
             İş akışı ve sürümler
           </button>
         )}
-        {onKapat && (
+        {onKapat && !dosyadayiz && (
           <button className="btn ghost" onClick={onKapat}>
             Kapat
           </button>
@@ -267,6 +315,7 @@ export function KorunanBelge({
               <label>
                 Alan
                 <select className="select" value={alan} onChange={(e) => setAlan(Number(e.target.value))}>
+                  {kalan > 1 && <option value={-1}>Boş alanların hepsi ({kalan})</option>}
                   {asil.alanlar.map((a, i) => (
                     <option value={i} key={a}>
                       {a}
@@ -287,26 +336,35 @@ export function KorunanBelge({
                 </button>
               </div>
               {oneri && (
-                <div>
-                  <strong>
-                    {asil.alanlar[oneri.i]} · {oneri.model}
-                  </strong>
-                  <p>Mevcut metin: {oneri.taslak.paragraflar[oneri.i]?.metin || "Boş"}</p>
-                  <p>{oneri.yeni}</p>
-                  <p>Gerekçe · {oneri.gerekce}</p>
-                  <button
-                    className="btn"
-                    disabled={oneri.taslak !== t || (!cokSatir(oneri.i) && /[\r\n]/.test(oneri.yeni.trim()))}
-                    onClick={() => {
-                      if (guncel() === oneri.taslak) yaz(oneri.i, oneri.yeni, oneri.model);
-                      setOneri(null);
-                    }}
-                  >
-                    Bu alana uygula
-                  </button>
-                  <button className="btn ghost" onClick={() => setOneri(null)}>
-                    Vazgeç
-                  </button>
+                <div className="kb-oneriler">
+                  {oneri.kalemler.map((k) => (
+                    <div key={k.i}>
+                      <strong>
+                        {asil.alanlar[k.i]} · {oneri.model}
+                      </strong>
+                      <p>Mevcut metin: {oneri.taslak.paragraflar[k.i]?.metin || "Boş"}</p>
+                      <p>{k.yeni}</p>
+                      <p>Gerekçe · {k.gerekce}</p>
+                      <button className="btn" disabled={oneri.taslak !== t || (!cokSatir(k.i) && /[\r\n]/.test(k.yeni.trim()))} onClick={() => uygula([k])}>
+                        Bu alana uygula
+                      </button>
+                    </div>
+                  ))}
+                  {oneri.eksik.map((k) => (
+                    <p key={k.i}>
+                      <strong>{asil.alanlar[k.i]}</strong>: öneri yok. {k.gerekce}
+                    </p>
+                  ))}
+                  <div className="btn-row">
+                    {oneri.kalemler.length > 1 && (
+                      <button className="btn" disabled={oneri.taslak !== t} onClick={() => uygula(oneri.kalemler)}>
+                        Hepsini uygula ({oneri.kalemler.length})
+                      </button>
+                    )}
+                    <button className="btn ghost" onClick={() => setOneri(null)}>
+                      Vazgeç
+                    </button>
+                  </div>
                 </div>
               )}
             </details>
@@ -314,13 +372,26 @@ export function KorunanBelge({
         </>
       )}
       <div className="btn-row">
-        <button className="btn primary" disabled={mesgul || kalan > 0} onClick={() => void calistir("kaydet")}>
+        <button className="btn primary" disabled={mesgul} onClick={() => void calistir("kaydet")}>
           Drive’a kaydet
         </button>
         <button className="btn" disabled={mesgul} onClick={() => void calistir("indir")}>
           {asil.tur.toUpperCase()} {kalan > 0 ? "taslak indir" : "indir"}
         </button>
       </div>
+      {kalan > 0 && <p className="hint">{kalan} alan boş. Drive’a da indirilen dosyaya da [DOLDURULACAK: alan adı] olarak yazılır.</p>}
+      {degisen && (
+        <div className="kb-degisti" role="group" aria-label="Şablon değişmiş">
+          <p><strong>{DEGISMIS}</strong> Yazdıklarınız bu belgede duruyor.</p>
+          <ul>
+            {degisen.alanlar.some((a) => asil.alanlar.includes(a)) && <li>Yazdığınız taşınır: {degisen.alanlar.filter((a) => asil.alanlar.includes(a)).join(", ")}</li>}
+            {degisen.alanlar.some((a) => !asil.alanlar.includes(a)) && <li>Yeni, boş alan: {degisen.alanlar.filter((a) => !asil.alanlar.includes(a)).join(", ")}</li>}
+            {asil.alanlar.some((a) => !degisen.alanlar.includes(a)) && <li>Yeni şablonda yok, yalnız bu belgede kalır: {asil.alanlar.flatMap((a, i) => (degisen.alanlar.includes(a) ? [] : [`${a}${degerler[i]?.trim() ? ` (“${degerler[i]!.trim()}”)` : ""}`])).join(", ")}</li>}
+          </ul>
+          <button className="btn" onClick={() => yeniSablonla(degisen)}>Yeni şablonla sürdür</button>
+          <p className="hint">Eski dosya elinizdeyse “Şablonun kaynağı” bölümünden seçip bu belgeyle devam edebilirsiniz.</p>
+        </div>
+      )}
       <details>
         <summary>Şablonun kaynağı</summary>
         <p>

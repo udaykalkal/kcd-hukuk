@@ -331,6 +331,17 @@ export function taslakSil(id: string): boolean {
 }
 
 /** Acknowledges the uploaded paper while retaining edits made during the upload. */
+/** The same paper on the template's new version (2.24): a new draft; the one it came from stays as it was. */
+export function taslakYeniAsilla(eski: Taslak, asil: NonNullable<Taslak["asil"]>, paragraflar: Taslak["paragraflar"], kim: string, zaman: string): Taslak {
+  sira += 1;
+  const { drive: _d, gonderim: _g, degisti: _z, oneri: _o, inceleme: _i, ...kalan } = eski;
+  void [_d, _g, _z, _o, _i];
+  const yeni: Taslak = { ...kalan, id: `b${sira}`, asil, paragraflar, surumler: [{ no: 1, kim, ne: "Şablonun yeni hâliyle açıldı", zaman }] };
+  acildi.set(yeni.id, Date.parse(zaman) || Date.now());
+  degistir([yeni, ...liste]);
+  return yeni;
+}
+
 export function driveKaydiTamamla(yuklenen: Taslak, simdiki: Taslak, drive: NonNullable<Taslak["drive"]>, kim: string, zaman: string): Taslak {
   const kayit = surumEkle({ ...yuklenen, surumler: simdiki.surumler }, kim, `Drive'a kaydedildi · v${drive.no} · ${drive.ad.split(".").pop()}`, zaman);
   const sonuc = { ...simdiki, surumler: kayit.surumler, drive };

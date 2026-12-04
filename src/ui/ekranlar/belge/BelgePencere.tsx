@@ -46,7 +46,7 @@ const sonSekmeOku = (): string | null => { try { return sessionStorage.getItem(S
 const sonSekmeYaz = (g: string): void => { try { sessionStorage.setItem(SON_SEKME, g); } catch { /* storage may be unavailable */ } };
 
 export function BelgePencere(p:Parameters<typeof SerbestBelge>[0]) {
-  return p.taslak.asil ? <KorunanBelge key={p.taslak.id} taslak={p.taslak} kim={p.kim} zaman={p.simdi} onKapat={p.onKapat}/> : <SerbestBelge key={p.taslak.id} {...p}/>;
+  return p.taslak.asil ? <KorunanBelge key={p.taslak.id} taslak={p.taslak} kim={p.kim} zaman={p.simdi} onKapat={p.onKapat} onTaslakAc={p.onTaslakAc} dosyadayiz={p.dosyadayiz}/> : <SerbestBelge key={p.taslak.id} {...p}/>;
 }
 
 function SerbestBelge({

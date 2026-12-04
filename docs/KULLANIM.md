@@ -95,7 +95,11 @@ Belge penceresinde sağ panel dört sekmedir: **Asistan**, **İçtihat**, **Kont
 Sol üstteki **‹ dosya adı** bağlantısı sizi dosyaya geri götürür.
 
 Metin şablonunda doldurulacak yerleri `{{…}}` ile işaretlerseniz program yalnız o yerleri doldurur; şablonun öbür sözleri
-olduğu gibi kalır. Word ya da UDF şablonunda boş alan kalmışsa **taslak indir** ile boşlukları işaretli indirirsiniz.
+olduğu gibi kalır. Word ya da UDF şablonunda **Alan için asistan önerisi** bölümünde **Boş alanların hepsi** seçiliyken **Öneri hazırla**,
+bütün boşluklar için tek seferde öneri getirir; her biri gösterilir, **Bu alana uygula** ya da **Hepsini uygula** demeden belge değişmez.
+Boş alan kalmışken de **taslak indir** ya da **Drive’a kaydet** diyebilirsiniz: boşluklar belgede **[DOLDURULACAK: alan adı]** olarak yazılır,
+Drive’daki adda **(boş alanlı)** geçer. Drive’daki şablon sonradan değiştirilmişse program neyin taşınacağını gösterir; **Yeni şablonla
+sürdür** yeni bir belge açar, eskisi olduğu gibi kalır.
 Word ya da UDF şablonunda işaretli yer yoksa ve kutuya ne istediğinizi yazdıysanız (ya da belge seçtiyseniz), Asistan metni
 şablonun dilini ve düzenini örnek alarak yazar; dosyanın sayfa biçimi aktarılmaz. Biçimin aynen korunması için şablonda
 doldurulacak yerleri `{{…}}` ile işaretleyin.
