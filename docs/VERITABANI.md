@@ -106,7 +106,7 @@ NOTLAR**; no column was added, no stored row is rewritten, an old backup restore
 Neither kind is a note of the lawyers' writing: neither is handed to the assistant as the file's notes (`docs/GIZLILIK.md`), and the plain notes list of a file must leave both out.
 
 **The confirmations store.** A lawyer's yes beside a row the program holds as data is kept in the office settings (AYARLAR), one row per kind, the value a JSON text that maps an id to
-`{ "kim": name, "zaman": ISO time }`: `hukukiSatirOnayi` (the legal rows A1…A5 of the paper checker and B1…B10 of the drafting notes) and `tarifeGunuOnayi` (the tariff-day rows, one per table,
+`{ "kim": name, "zaman": ISO time }`: `hukukiSatirOnayi` (the legal rows A1…A5 of the paper checker and B1…B22 of the drafting notes) and `tarifeGunuOnayi` (the tariff-day rows, one per table,
 `docs/MIMARI.md` §15.4). They are merged like `ofisOnay` (the office approval of a calculator): what two people wrote at about the same time is joined by id, and an id is taken out only on purpose (`cikar`). Written by the `avukatOnayiTopluYaz` command (one or many ids, each with the lawyer's name and the moment). With none stored the rows are exactly as the program ships
 them. A calculator's office approval (`ofisOnay`) of one of the 13 calculators changed in 2.20 does not count when it is older than 02.12.2026 (`docs/MIMARI.md` §15.7).
 

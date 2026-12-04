@@ -691,8 +691,8 @@ describe("işlemler", () => {
 });
 
 describe("Drive’a kaydet", () => {
-  async function bagliOturum(drive: Drive) {
-    const t = sahteOturum();
+  async function bagliOturum(drive: Drive, ek: Parameters<typeof sahteOturum>[0] = {}) {
+    const t = sahteOturum(ek);
     await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
@@ -730,6 +730,31 @@ describe("Drive’a kaydet", () => {
     duzenle("Birinci paragraf", "Değişti");
     expect(screen.queryByRole("link", { name: "Drive'da · v1" })).toBeNull();
     expect(govde()).toMatch(/Taslak · kaydedilmedi \d/);
+  });
+
+  it("2.26: saved as PDF, the file in Drive is the one the office server made; with no PDF nothing is uploaded", async () => {
+    const yuklenen: { ad: string; mime: string; metin: string }[] = [];
+    const d: Drive = { ...yukleyen([]), yukle: async (g) => (yuklenen.push({ ad: g.ad, mime: g.mime, metin: new TextDecoder().decode(g.bayt) }), { ok: true, deger: { id: "f1", ad: g.ad, mime: g.mime, url: "https://drive.example/f1" } }) };
+    let yapar = false;
+    const sunucu = { ...belgeAgaciSahte([], []), pdf: async () => (yapar ? tamam(new TextEncoder().encode("%PDF-ofis")) : { ok: false as const, kod: "pdf_yapilamadi" as const }) };
+    const id = ac("page", await bagliOturum(d, { belgeler: sunucu }), "D-0001");
+    const kaydet = async () => {
+      await waitFor(() => expect(screen.getByRole("button", { name: "Drive’a kaydet" }).hasAttribute("disabled")).toBe(false));
+      fireEvent.click(screen.getByRole("button", { name: "Drive’a kaydet" }));
+      const pencere = screen.getByRole("dialog", { name: "Drive’a kaydet" });
+      fireEvent.click(within(pencere).getByRole("button", { name: "PDF" }));
+      await act(async () => {
+        fireEvent.click(within(pencere).getByRole("button", { name: "Kaydet" }));
+      });
+    };
+    await kaydet();
+    expect((await screen.findByText(/^Kaydedilmedi\. PDF yapılamadı\./)).textContent).toContain("Belge bu cihazda duruyor.");
+    expect(yuklenen).toEqual([]);
+    expect(taslakBul(id)?.drive).toBeUndefined();
+    yapar = true;
+    await kaydet();
+    await screen.findByText(/Drive'a kaydedildi: .*\.pdf/);
+    expect(yuklenen).toEqual([{ ad: expect.stringMatching(/\.pdf$/), mime: "application/pdf", metin: "%PDF-ofis" }]);
   });
 
   it("names the folder for a draft without a dosya", async () => {

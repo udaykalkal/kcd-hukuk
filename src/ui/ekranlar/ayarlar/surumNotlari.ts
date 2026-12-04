@@ -9,6 +9,15 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.26",
+    tarih: "2026-12-05",
+    maddeler: [
+      "İndir › PDF artık gerçek bir PDF dosyası indirir; Drive’a kaydederken de PDF seçilir. Yazdır yerinde durur.",
+      "Asistan 12 dilekçe türünde daha yazım notu kullanır: mazeret, ıslah, ihtiyati tedbir ve haciz, icra talepleri, arabuluculuk, yetki belgesi ve diğerleri.",
+      "Bu notlar bir avukatın onayını bekler: Ayarlar › Ofis › Avukat onayları. Onaylanana kadar “doğrulanacak” diye kullanılır.",
+    ],
+  },
+  {
     surum: "2.25",
     tarih: "2026-12-05",
     maddeler: [

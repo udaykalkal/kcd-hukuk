@@ -429,7 +429,9 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - **Bul ve değiştir:** araç çubuğundaki büyüteç ya da yazının içinde Ctrl+H / Ctrl+F (⌘F). Yerler Türkçe harf kurallarıyla bulunur ("İ" ile "I" ayrıdır) ve tek tek gösterilir; **Değiştir** yalnız gösterileni, **Tümünü değiştir (N)** hepsini değiştirir; tek **Geri al** hepsini geri getirir.
 - **Önerilen değişiklik:** seçili metni değiştiren öneride çıkan ve giren sözcükler **Uygula**'dan önce işaretlidir; metin baştan yazıldıysa eskisi ve yenisi ayrı gösterilir.
 - **Word indirme:** listeler Word'ün kendi numaralandırmasıdır; her sayfanın altında "sayfa / toplam" yazar.
-- **Drive'a kaydet:** biçim Word ya da UDF seçilir; kayıt dosyanın klasörüne (dosyasız ise "Dosyasız çalışmalar" klasörüne) yeni bir dosya olarak yazılır.
+- **PDF:** **İndir › PDF** dosyayı ofis sunucusunda yaptırır (A4, sayfa numaralı, yazı tipi dosyanın içinde); yazılamayan harf varsa dosya yapılmaz, harf söylenir ve **Yazdır** önerilir.
+- **Dilekçe notları:** istenen yazının türüne göre Asistan büronun yazım notlarını alır (B1–B22). Bir avukatın onaylamadığı not “doğrulanacak” diye gider (Ayarlar › Ofis › **Avukat onayları**).
+- **Drive'a kaydet:** biçim Word, UDF ya da PDF seçilir; kayıt dosyanın klasörüne (dosyasız ise "Dosyasız çalışmalar" klasörüne) yeni bir dosya olarak yazılır.
 - **İndir / Yazdır:** dışarıya çıkarmadan önce program atıfları ve kırmızı bulguları denetler. Sorun varsa ("N atıf kontrolden geçmedi", "N kırmızı bulgu var") yazar ve **Yine de indir** / **Yine de yazdır** sunar. Hiçbir şey engellenmez.
 - **Sunuldu olarak işaretle:** kanal (UYAP, E-posta, Elden), tarih ve isteğe bağlı evrak no yazılır; **İşaretle**. "Bu yalnız bir işarettir; program UYAP'a başvuru yapmaz." Program e-posta da göndermez.
 - **Belge işlemleri:** bağlı yeni belge oluşturur, ekleri sıralayıp paketler, iki sürümü karşılaştırır, kaynaklı inceleme notu kaydeder.

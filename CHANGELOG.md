@@ -3,6 +3,13 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.26 (05.12.2026)
+
+- Yeni (belge penceresi): **PDF ofis sunucusunda yapılır**: İndir › PDF gerçek bir dosya indirir; **Drive’a kaydet**’te de PDF seçilebilir. Yazdır durur. Dosyadaki yazı Word’deki ile aynı satırlardan kurulur; yazı tipi PDF’in içindedir (Source Serif 4).
+- PDF’te yazılamayan bir harf (ör. Kiril, Çin harfi) varsa dosya yapılmaz ve harf söylenir.
+- Yeni (Asistan): **12 dilekçe türü için yazım notu** (mazeret, ıslah, cevaba cevap, ihtiyati tedbir, ihtiyati haciz, feragat/kabul/sulh, haciz talebi, satış talebi, kıymet takdirine itiraz, arabuluculuk başvurusu ve anlaşma belgesi, yetki belgesi). Her biri **avukat onayı bekler** ve onaylanana kadar “doğrulanacak” diye gider.
+- Teknik: aktarıcıda `pdfYap.mjs` ve `POST /aktarici/belge/pdf` (üye; satır ve harf sınırlı; dışarıya hiçbir şey gitmez, yeni ücretli hizmet yok); `servis/disaAktar.pdfSatirlari`; sayfa kendi PDF’ini metin olarak geri okur; `belgeNotlari` B11–B22, `haric`.
+
 ## 2.25 (05.12.2026)
 
 - Yeni (öneriler): seçili metni değiştiren öneride **çıkan ve giren sözcükler işaretlidir** (paragraf kartında ve Asistan konuşmasında); baştan yazılmış metin eskisi/yenisi olarak gösterilir.

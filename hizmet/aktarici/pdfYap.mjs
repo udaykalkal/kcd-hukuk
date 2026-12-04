@@ -146,7 +146,7 @@ function sozler(satir, eksik) {
   const bitir = () => { if (soz) cikti.push(soz); soz = null; };
   for (const p of satir.parcalar) {
     const bicim = (p.k || satir.kalin ? 2 : 0) + (p.i ? 1 : 0);
-    for (const x of String(p.metin).replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").split(/( +|\t|\n)/)) {
+    for (const x of String(p.metin).replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").split(/( +|\t|\n)/)) { // yil-izinli: the line and paragraph separator characters, not a year
       if (x === "") continue;
       if (x === "\t") { bitir(); cikti.push({ tur: "sekme" }); continue; }
       if (x === "\n") { bitir(); cikti.push({ tur: "kir" }); continue; }

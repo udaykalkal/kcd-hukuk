@@ -96,6 +96,10 @@ Bir sözcüğü bulmak ve değiştirmek için araç çubuğundaki büyüteç dü
 (“davacı” → “davalı”, DAVACI yerine DAVALI yazar); tek bir **Geri al** toplu değişikliği geri getirir. Word indirmelerinde numaralar
 Word’ün kendi numaralandırmasıdır ve her sayfanın altında sayfa numarası bulunur.
 
+**PDF.** **İndir › PDF** ofis sunucusunun yaptığı hazır bir PDF dosyası indirir; **Drive’a kaydet** penceresinde de **PDF** seçilebilir.
+Yazılar PDF’in içindedir (kopyalanır, aranır). PDF’te yazılamayan bir harf varsa dosya yapılmaz ve harf adıyla söylenir; o zaman Word
+olarak indirin ya da **Yazdır** ile PDF kaydedin. Bağlantı yoksa PDF yapılamaz, Yazdır yine çalışır.
+
 Belge penceresinde sağ panel dört sekmedir: **Asistan**, **İçtihat**, **Kontrol**, **Belge** (**Sürümler** ve **İş akışı** burada).
 ⋯ menüsünde **İndir ▸** (Word, UYAP, PDF), **Yazdır**, **Başka dosyaya taşı**, **Sunuldu olarak işaretle** ve kırmızı **Taslağı sil** vardır.
 Sol üstteki **‹ dosya adı** bağlantısı sizi dosyaya geri götürür.
