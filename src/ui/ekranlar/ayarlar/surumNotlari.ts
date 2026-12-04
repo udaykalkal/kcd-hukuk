@@ -9,6 +9,14 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.28.1",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Müvekkil raporunda dosya dosya “Belge seç”: Asistan yalnız işaretlediğiniz belgeleri okur ve yanıtın altında adlarını yazar.",
+      "Okunamayan bir belge seçiliyse soru gitmez, belgenin adı söylenir.",
+    ],
+  },
+  {
     surum: "2.28",
     tarih: "2026-12-05",
     maddeler: [

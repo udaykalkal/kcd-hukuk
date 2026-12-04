@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
+import { belgeKlasoru } from "../../../servis/belgeDrive";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { gunMetni } from "../../../cekirdek/tarih";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
@@ -10,6 +11,7 @@ import { raporAdi, raporExcel, raporPdfSatirlari, raporuDriveKaydet, RAPOR_MIME 
 import { Pencere } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 import { BekleyenYanit, YanitSatiri } from "../asistan/YanitKartlari";
+import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
 import { kurusMetni } from "../mali/maliDurum";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { goruntuAdi } from "./goruntuAdi";
@@ -21,7 +23,7 @@ import { topluDosyalar, type DosyaRaporu } from "./topluRapor";
 
 type Ileti = { hata: boolean; metin: string; adres?: string } | null;
 /** What the last "Asistanla yaz" of one file ended with. */
-type Sonuc = { kayit: string; onceki: RaporBolumu[] | null; not: string; hata?: { kod: HataKodu; p?: Record<string, string> }; rol?: string; yedek?: boolean; sn?: number };
+type Sonuc = { kayit: string; onceki: RaporBolumu[] | null; not: string; hata?: { kod: HataKodu; p?: Record<string, string> }; rol?: string; yedek?: boolean; sn?: number; okunan?: readonly string[] };
 
 /** The file the page hands to the computer; nothing is stored on a server. */
 function bilgisayaraKoy(ad: string, bayt: Uint8Array, mime: string): void {
@@ -70,6 +72,9 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
   const [yazan, setYazan] = useState<{ kayit: string; akan: string; basladi: number } | null>(null);
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
   const durdurucu = useRef<AbortController | null>(null);
+  // what "Asistanla yaz" reads besides the file's own parts: only what the lawyer ticked, per file
+  const [belgeler, setBelgeler] = useState<Record<string, SeciliBelge[]>>({});
+  const [secici, setSecici] = useState<string | null>(null);
 
   const secili = dosyalar.filter((d) => d.secili);
   const mesgul = calisiyor || yazan !== null;
@@ -91,7 +96,7 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
     setSonuc(null);
     setYazan({ kayit: d.kayit, akan: "", basladi });
     // one file per question: its own parts and heading go, nothing of the other files
-    const y = await raporYazdirt(o, gun)(raporSorusu(d.bolumler, d.kunye.filter(([k]) => k !== "Referansımız")), { parca: (p) => setYazan((s) => (s ? { ...s, akan: s.akan + p } : s)), sinyal: kes.signal });
+    const y = await raporYazdirt(o, gun)(raporSorusu(d.bolumler, d.kunye.filter(([k]) => k !== "Referansımız")), { parca: (p) => setYazan((s) => (s ? { ...s, akan: s.akan + p } : s)), sinyal: kes.signal, belgeler: belgeler[d.kayit] ?? [] });
     durdurucu.current = null;
     setYazan(null);
     const bitti = (x: Omit<Sonuc, "kayit">) => setSonuc({ kayit: d.kayit, ...x });
@@ -100,7 +105,7 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
     const yeni = raporYanitiCoz(y.metin);
     if (Object.keys(yeni).length === 0) return bitti({ onceki: null, not: "Yanıt bölümlere ayrılamadı. Yeniden deneyin." });
     degis(d.kayit, (x) => ({ ...x, bolumler: x.bolumler.map((b) => (yeni[b.id] ? { ...b, metin: yeni[b.id] as string } : b)) }));
-    bitti({ onceki: d.bolumler, not: "Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.", rol: y.rol ?? "", yedek: y.yedek === true, sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
+    bitti({ onceki: d.bolumler, not: "Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.", rol: y.rol ?? "", yedek: y.yedek === true, sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)), okunan: y.okunan ?? [] });
   }
 
   async function calistir(is: () => Promise<Ileti>) {
@@ -159,13 +164,17 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
                 {o.modelli ? (
                   <div className="mr-sira">
                     <button type="button" className="btn sm" disabled={mesgul} aria-label={`Asistanla yaz: ${d.kayit}`} onClick={() => void asistanlaYaz(d)}>Asistanla yaz</button>
+                    <button type="button" className="btn ghost sm" disabled={mesgul} aria-label={`Belge seç: ${d.kayit}`} onClick={() => setSecici(d.kayit)}>Belge seç</button>
+                    {(belgeler[d.kayit] ?? []).map((b) => (
+                      <button key={b.id} type="button" className="chip mr-belge" disabled={mesgul} aria-label={`Okunacaklardan çıkar: ${b.ad}`} onClick={() => setBelgeler((x) => ({ ...x, [d.kayit]: (x[d.kayit] ?? []).filter((y) => y.id !== b.id) }))}>{b.ad} <span aria-hidden="true">×</span></button>
+                    ))}
                     {sonuc?.kayit === d.kayit && sonuc.onceki ? <button type="button" className="btn ghost sm" onClick={() => { const eski = sonuc.onceki as RaporBolumu[]; degis(d.kayit, (x) => ({ ...x, bolumler: eski })); setSonuc(null); }}>Önceki metne dön</button> : null}
                   </div>
                 ) : null}
                 {yazan?.kayit === d.kayit ? <BekleyenYanit akan={yazan.akan} dusunuyor={false} gecen={Math.round((Date.now() - yazan.basladi) / 1000)} onDurdur={() => durdurucu.current?.abort()} /> : null}
                 {sonuc?.kayit === d.kayit && sonuc.hata ? <ModelHataKarti kod={sonuc.hata.kod} p={sonuc.hata.p} onYeniden={() => void asistanlaYaz(d)} /> : null}
                 {sonuc?.kayit === d.kayit && sonuc.not ? <p className="small" role="status">{sonuc.not}</p> : null}
-                {sonuc?.kayit === d.kayit && sonuc.rol !== undefined ? <YanitSatiri okunan={[]} rol={sonuc.rol} yedek={sonuc.yedek === true} sn={sonuc.sn ?? 0} bos="Yalnız raporun kendi bilgileri gitti" /> : null}
+                {sonuc?.kayit === d.kayit && sonuc.rol !== undefined ? <YanitSatiri okunan={[...(sonuc.okunan ?? [])]} rol={sonuc.rol} yedek={sonuc.yedek === true} sn={sonuc.sn ?? 0} bos="Yalnız raporun kendi bilgileri gitti" /> : null}
               </div>
             ) : null}
           </div>
@@ -195,6 +204,7 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
+      {secici ? <BelgeSecici baslik={`Asistanın okuyacağı belgeler: ${secici}`} secili={belgeler[secici] ?? []} onDegis={(y) => setBelgeler((x) => ({ ...x, [secici]: y }))} onKapat={() => setSecici(null)} {...(o.magaza && belgeKlasoru(o.magaza, secici) ? { baslangic: belgeKlasoru(o.magaza, secici) } : {})} /> : null}
     </Pencere>
   );
 }

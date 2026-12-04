@@ -74,7 +74,7 @@ dosyaları gösterir.
 - Duruşma satırının ⋯ menüsü: **Dosyaya bağla**, sonuç girildiyse **Sonucu düzelt**.
 - Yapıldı denen süre: ⋯ › **Yeniden aç**.
 - **Makbuz saklamak:** masraf eklerken **Makbuzdan oku** ile dosyayı seçin. **Makbuzu Drive klasörüne kaydet** işaretliyse makbuz “Makbuzlar” klasörüne konur (dosyanın klasörü, yoksa müvekkilinki) ve masraf satırından **Makbuzu aç** ile açılır.
-- **Bütün dosyalar için rapor:** müvekkil sayfasında ⋯ › **Müvekkil raporu**. Dosyaları işaretleyin, metni okuyup düzeltin, sonra **Drive’a kaydet**, **PDF indir** ya da **Excel indir**. Program raporu kimseye göndermez.
+- **Bütün dosyalar için rapor:** müvekkil sayfasında ⋯ › **Müvekkil raporu**. Dosyaları işaretleyin, isterseniz **Belge seç** ve **Asistanla yaz** ile yazdırın, metni okuyup düzeltin, sonra **Drive’a kaydet**, **PDF indir** ya da **Excel indir**. Program raporu kimseye göndermez.
 - Mali'de tahsilat ve masraf satırının ⋯ menüsü: **Düzenle**; silinen masrafta **Geri getir**; müvekkil sayfasında anlaşma için **İptal et**.
 
 ## 4. Şablondan belge yazmak

@@ -143,3 +143,5 @@
 .mpk-liste td .link { white-space: nowrap; }
 /* 2.27: the read-only detail of a tahsilat or a masraf keeps the window's margin */
 .pencere-g > .muv-ayrinti { padding: var(--s-3) var(--s-5) var(--s-4); overflow: auto; }
+/* 2.28.1: a ticked document in the report window; pressing it takes it out */
+.mr-belge { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }

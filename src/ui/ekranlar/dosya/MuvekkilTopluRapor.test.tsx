@@ -39,16 +39,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function ac() {
+async function ac(ek: { model?: NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>; kokler?: Parameters<typeof belgeAgaciSahte>[0]; dugumler?: Parameters<typeof belgeAgaciSahte>[1] } = {}) {
   const yuklenen: { ad: string; ust: string }[] = [];
   const istenen: string[] = [];
   const klasorler = belgeKlasorDeposuSahte();
-  const belgeler = { ...belgeAgaciSahte([], []), klasorAc: klasorler.klasorAc, pdf: async (s: readonly { parcalar: { metin: string }[] }[]) => (istenen.push(s.map((x) => x.parcalar.map((p) => p.metin).join("")).join("\n")), tamam(new TextEncoder().encode("%PDF-x"))) };
+  const belgeler = { ...belgeAgaciSahte(ek.kokler ?? [], ek.dugumler ?? []), klasorAc: klasorler.klasorAc, pdf: async (s: readonly { parcalar: { metin: string }[] }[]) => (istenen.push(s.map((x) => x.parcalar.map((p) => p.metin).join("")).join("\n")), tamam(new TextEncoder().encode("%PDF-x"))) };
   const drive: NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["drive"]> = {
     yukle: async (g) => (yuklenen.push({ ad: g.ad, ust: g.ust }), tamam({ id: "f1", ad: g.ad, mime: g.mime, url: "https://drive.example/f1" })),
     oku: async () => red("baglanti_yok"), listele: async () => red("baglanti_yok"), kopyala: async () => red("baglanti_yok"), copeAt: async () => red("silme_yasak"),
   };
-  const t = sahteOturum({ belgeler, drive });
+  const t = sahteOturum({ belgeler, drive, ...(ek.model ? { model: ek.model } : {}) });
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
@@ -92,5 +92,44 @@ describe("2.27: the client page's report of all files", () => {
     expect(klasorler.klasorler.map((k) => [k.ust, k.ad])).toEqual([["musteriKlasoru0001", "Raporlar"]]);
     expect(yuklenen.map((y) => y.ust)).toEqual([klasorler.klasorler[0]!.id, klasorler.klasorler[0]!.id]);
     expect(JSON.stringify(t.oturum.al().magaza)).toContain("Müvekkil durum raporu Drive’a kaydedildi (Raporlar): D-0001.");
+  });
+});
+
+describe("2.28.1: documents the lawyer ticks for 'Asistanla yaz'", () => {
+  const DUGUM = [
+    { id: "belge-bilirkisi-01", ad: "Bilirkişi raporu.pdf", ust: "kok-muvekkil-001", mime: "application/pdf", metin: "Bilirkişi alacağın varlığını saptadı." },
+    { id: "belge-tarama-0001", ad: "Tarama.pdf", ust: "kok-muvekkil-001", mime: "application/pdf" },
+  ];
+  async function sec(ad: RegExp) {
+    const istemler: string[] = [];
+    const model: NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]> = { sample: async (istem) => (istemler.push(istem), { text: "@@DURUM: Dosya bilirkişi aşamasındadır." }) };
+    const a = await ac({ model, kokler: [{ id: "kok-muvekkil-001", ad: "Müvekkil Kökü", rol: "müvekkil kökü", buro: "KCD", yazma: true }], dugumler: DUGUM });
+    fireEvent.click(within(a.pencere).getByRole("button", { name: "Belge seç: D-0001" }));
+    const secici = await screen.findByRole("dialog", { name: "Asistanın okuyacağı belgeler: D-0001" });
+    fireEvent.click(await within(secici).findByRole("button", { name: /Müvekkil Kökü/ }));
+    fireEvent.click(await within(secici).findByRole("checkbox", { name: ad }));
+    fireEvent.click(within(secici).getByRole("button", { name: "Tamam" }));
+    return { ...a, istemler };
+  }
+
+  it("sends the ticked document with the file's parts and names it under the answer; a removed one is not sent", async () => {
+    const { pencere, istemler } = await sec(/Bilirkişi raporu/);
+    expect(within(pencere).getByRole("button", { name: "Okunacaklardan çıkar: Bilirkişi raporu.pdf" })).toBeTruthy();
+    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
+    await waitFor(() => expect(istemler).toHaveLength(1));
+    expect(istemler[0]).toContain("Bilirkişi alacağın varlığını saptadı.");
+    await within(pencere).findByText("Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.");
+    expect(pencere.textContent).not.toContain("Yalnız raporun kendi bilgileri gitti");
+    fireEvent.click(within(pencere).getByRole("button", { name: "Okunacaklardan çıkar: Bilirkişi raporu.pdf" }));
+    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
+    await waitFor(() => expect(istemler).toHaveLength(2));
+    expect(istemler[1]).not.toContain("Bilirkişi alacağın varlığını saptadı.");
+  });
+
+  it("asks nothing when a ticked document cannot be read, and says which", async () => {
+    const { pencere, istemler } = await sec(/Tarama/);
+    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
+    await within(pencere).findByText(/Okunamayan belge: Tarama\.pdf\./);
+    expect(istemler).toHaveLength(0);
   });
 });

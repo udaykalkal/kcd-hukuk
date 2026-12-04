@@ -346,7 +346,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - MS4. Vergi numarası 10 haneli olmalıdır; vergi numarası olan müvekkil gerçek kişi yapılamaz.
 - MS5. Anlaşmada tahsilat varsa anlaşmanın müvekkili değiştirilemez.
 - MS6. Kutulardaki sayılar Dosyalar, Takvim ve Mali ekranlarındaki aynı sayılarla uyuşur.
-- MS7. Müvekkil raporuna büro notu, görev ve dosya özeti girmez; **Asistanla yaz** her seferinde yalnız bir dosyanın rapor bölümlerini gönderir. Raporu program kimseye göndermez; Drive’a yalnız yeni dosya koyar, hiçbir şeyin üzerine yazmaz.
+- MS7. Müvekkil raporuna büro notu, görev ve dosya özeti girmez; **Asistanla yaz** her seferinde yalnız bir dosyanın rapor bölümlerini ve o dosyada **Belge seç** ile işaretlenen belgeleri gönderir (okunamayan belge seçiliyse hiçbir şey gönderilmez). Raporu program kimseye göndermez; Drive’a yalnız yeni dosya koyar, hiçbir şeyin üzerine yazmaz.
 
 ### 2.4 Takvim
 
