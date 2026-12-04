@@ -4,7 +4,7 @@ import { sablonTuru } from "../../../alan/belge/sorgular";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
 import { yanitRolu } from "./yanitRolu";
-import { asistanIste, kesikBelgeler } from "../../../servis/asistanIste";
+import { asistanIste, kesikBelgeler, type OkumaBellegi } from "../../../servis/asistanIste";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { useYeni } from "../../app/yeniBaglam";
@@ -197,11 +197,12 @@ export function AsistanKonusma({
     sohbetDosyasi.current = null;
   }, [aktifAnahtar]);
 
+  const okumaBellegi = useRef<OkumaBellegi>(new Map());
   useEffect(() => {
     let iptal = false;
-    void kesikBelgeler(oturum.islem, belgeler).then((k) => { if (!iptal) setKesik(k); });
+    void kesikBelgeler(oturum.islem, belgeler, okumaBellegi.current, [...ek.ekler, ...kararlar]).then((k) => { if (!iptal) setKesik(k); });
     return () => { iptal = true; };
-  }, [belgeler, oturum.islem]);
+  }, [belgeler, ek.ekler, kararlar, oturum.modelSecimi, oturum.islem]);
 
   // "Asistan'a ver" from another screen: the document joins the ticked ones, once
   useEffect(() => {

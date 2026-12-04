@@ -81,16 +81,33 @@ export type AsistanSonucu =
   | { durum: "okunamadi"; okunamayan: { id: string; ad: string; kod: HataKodu }[]; kalanVar?: true }
   | { durum: "red"; kod: HataKodu; p?: Record<string, string> };
 
+/** Texts already read while ticking, by document id: one read each, shared by the ticks that follow. Never used for a send. */
+export type OkumaBellegi = Map<string, Promise<{ metin: string; kisaltildi: boolean } | null>>;
+
 /**
  * The names of the ticked documents that would be cut, found before anything is sent: lets a card tell the lawyer in advance.
  * Reads only; sends nothing. A cut document is still read and still goes (the notice says so); this is no longer a refusal.
+ * The room is the chosen model's own, shared with whatever else goes with the request (`ekler`).
  */
-export async function kesikBelgeler(oturum: Pick<Oturum, "belgeMetni">, belgeler: readonly { id: string; ad: string }[]): Promise<string[]> {
+export async function kesikBelgeler(oturum: Pick<Oturum, "al" | "belgeMetni">, belgeler: readonly { id: string; ad: string }[], bellek: OkumaBellegi = new Map(), ekler: readonly { ad: string; metin: string }[] = []): Promise<string[]> {
   if (belgeler.length === 0) return [];
-  const okumalar = await Promise.all(belgeler.map(async (b) => ({ b, s: await oturum.belgeMetni(b.id) })));
-  const tum = okumalar.map(({ b, s }) => ({ id: b.id, ad: b.ad, metin: s.ok ? s.deger.metin : "", kisaltildi: s.ok && s.deger.kisaltildi === true }));
-  const butce = belgeButcesiAdil(tum);
-  const giden = new Map(butce.alinan.map((b) => [b.id, b.kisaltildi || (tum.find((t) => t.id === b.id)?.kisaltildi ?? false)] as const));
+  const oku = (id: string) => {
+    let okuma = bellek.get(id);
+    if (!okuma) {
+      okuma = oturum.belgeMetni(id).then((s) => {
+        // a read that failed is not remembered: the next tick tries it again
+        if (!s.ok) bellek.delete(id);
+        return s.ok ? { metin: s.deger.metin, kisaltildi: s.deger.kisaltildi === true } : null;
+      });
+      bellek.set(id, okuma);
+    }
+    return okuma;
+  };
+  const tum = await Promise.all(belgeler.map(async (b) => { const s = await oku(b.id); return { id: b.id, ad: b.ad, metin: s?.metin ?? "", kisaltildi: s?.kisaltildi === true }; }));
+  const al = oturum.al();
+  const butce = modelButcesi(al.modelSecimi ? varsayilanModel(al.modelSecimi, al.magaza).model : "");
+  const pay = belgeButcesiAdil([...tum, ...ekler.map((e, i) => ({ id: `ek${i}`, ad: e.ad, metin: e.metin }))], butce.toplam, butce.her);
+  const giden = new Map(pay.alinan.map((b) => [b.id, b.kisaltildi || (tum.find((t) => t.id === b.id)?.kisaltildi ?? false)] as const));
   return tum.filter((b) => !giden.has(b.id) || giden.get(b.id)).map((b) => b.ad);
 }
 

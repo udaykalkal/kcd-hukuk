@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BelgeKaynagi } from "../google/aktarici";
 import { isaretciSec } from "../oturum/isaretci";
 import { sahteOturum } from "../oturum/sahteOturum";
-import { asistanIste, BELGE_AZAMI } from "./asistanIste";
+import { kesikBelgeler, type OkumaBellegi, asistanIste, BELGE_AZAMI } from "./asistanIste";
 
 const BUGUN = "2026-11-23";
 const METIN: Record<string, string> = {
@@ -427,5 +427,27 @@ describe("a marked text template is filled at its marks only", () => {
     expect(y).toMatchObject({ durum: "yanit", metin: "Keşideci: Kurgu Ltd.\n\nTarih: 23.11.2026", model: "", okunan: [] });
     expect(y.durum === "yanit" && y.kapsam).toContain("modele bir şey gönderilmedi");
     expect(s.istemler).toHaveLength(0);
+  });
+});
+
+describe("2.24: the 'will be cut' note beside the send button", () => {
+  it("reads each file once however often the ticks change, and asks again only after a failed read", async () => {
+    const k = kaynak(["b2"]);
+    const { oturum } = await kur(k);
+    const bellek: OkumaBellegi = new Map();
+    await kesikBelgeler(oturum, [{ id: "b1", ad: "A" }], bellek);
+    await Promise.all([kesikBelgeler(oturum, [{ id: "b1", ad: "A" }, { id: "b2", ad: "B" }], bellek), kesikBelgeler(oturum, [{ id: "b2", ad: "B" }, { id: "b1", ad: "A" }], bellek)]);
+    await kesikBelgeler(oturum, [{ id: "b1", ad: "A" }, { id: "b2", ad: "B" }], bellek);
+    expect(k.okunan.filter((x) => x === "b1")).toHaveLength(1);
+    // the unreadable one is not remembered as read: the second round of ticks shares one try, a later tick tries again
+    expect(k.okunan.filter((x) => x === "b2")).toHaveLength(2);
+  });
+
+  it("counts what else goes with the request: a long file from the computer leaves less room", async () => {
+    const uzun = "a".repeat(190_000);
+    const { oturum } = await kur({ ...kaynak(), metin: async (id) => ({ ok: true, deger: { id, ad: id, metin: uzun, kisaltildi: false } }) });
+    const tek = [{ id: "b1", ad: "A" }];
+    expect(await kesikBelgeler(oturum, tek, new Map())).toEqual([]);
+    expect(await kesikBelgeler(oturum, tek, new Map(), [{ ad: "bilgisayardan 1", metin: uzun }, { ad: "bilgisayardan 2", metin: uzun }])).toEqual(["A"]);
   });
 });
