@@ -43,6 +43,25 @@ function yerBul(blok: Element, o: number): [Node, number] {
   return son ? [son, son.data.length] : [blok, 0];
 }
 
+/** A rectangle over the page, measured from the box the page lies in. */
+export interface Kutu {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+/** Where a stretch of one paragraph's words lies, line by line; empty where the browser does not measure. */
+export function yerKutulari(kok: HTMLElement, cerceve: HTMLElement, yer: { p: number; bas: number; son: number }): Kutu[] {
+  const blok = kok.children[yer.p];
+  if (!blok) return [];
+  const aralik = document.createRange();
+  aralik.setStart(...yerBul(blok, yer.bas));
+  aralik.setEnd(...yerBul(blok, yer.son));
+  const c = cerceve.getBoundingClientRect();
+  return Array.from(aralik.getClientRects?.() ?? [], (r) => ({ top: r.top - c.top, left: r.left - c.left, width: r.width, height: r.height }));
+}
+
 /** Puts the document's selection at a {paragraph, offset} range of the editor surface. */
 export function secimYaz(kok: HTMLElement, s: Secim): void {
   const b1 = kok.children[s.bas.p];

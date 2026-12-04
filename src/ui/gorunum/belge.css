@@ -62,6 +62,14 @@
 .kf-giren { background: var(--good-wash); color: var(--ink); text-decoration: underline; text-decoration-color: var(--good); text-underline-offset: 2px; }
 .kf-cikan + .kf-giren { margin-inline-start: .25em; }
 
+/* "Bul ve değiştir": two short rows under the toolbar, and the shown place marked over the page */
+.bw-bul { display: flex; flex-direction: column; gap: var(--s-2); width: min(560px, calc(100% - 2 * var(--s-3))); box-sizing: border-box; margin: 0 auto var(--s-2); padding: var(--s-2); border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); }
+.bw-bul-sira { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.bw-bul-sira .input { flex: 1 1 140px; min-width: 0; }
+.bw-bul-sayi { min-width: 5ch; }
+.bw-bul-yer { position: absolute; z-index: 1; pointer-events: none; border-radius: var(--r-xs); background: var(--accent-wash); outline: 1.5px solid var(--accent); mix-blend-mode: multiply; }
+@media (prefers-color-scheme: dark) { .bw-bul-yer { mix-blend-mode: screen; } }
+
 .dw-panel { width: 320px; flex: none; border-left: var(--hair) solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
 
 .dw-tabs { padding: 0 var(--s-3); flex: none; }

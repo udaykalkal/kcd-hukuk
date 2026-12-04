@@ -14,6 +14,7 @@ import {
   secimMetni,
   yinele,
   type Anlik,
+  type Eslesme,
   type Gecmis,
   type Hiza,
   type Isaret,
@@ -25,9 +26,10 @@ import { KARAR_SURUKLE } from "./BelgeIctihat";
 import { SecimBalon, SecimKarti } from "./SecimAgent";
 import { balonYeri, type BalonYeri } from "./secimBalonYeri";
 import { KagitAraclari } from "./KagitAraclari";
+import { BulCubugu } from "./BulCubugu";
 import { beforeInputIsle, disaridanEkle as disaridanEkleIsle, kopyalaIsle, secilenMetin as secilenMetinIsle, secimiDegistir as secimiDegistirIsle, yapistirIsle, type KagitBaglami } from "./kagitGirdi";
-import { ayniParagraflar, domdanOku, numaralariYaz, secimOku, secimYaz } from "./kagitDom";
-import { ayniSecim, idUretici, imlec, type KagitIslemleri, type KagitOzellikleri, type Sonuc } from "./kagitYardim";
+import { ayniParagraflar, domdanOku, numaralariYaz, secimOku, secimYaz, yerKutulari, type Kutu } from "./kagitDom";
+import { ayniSecim, idUretici, imlec, yeniAdim, type KagitIslemleri, type KagitOzellikleri, type Sonuc } from "./kagitYardim";
 
 export type { KagitIslemleri } from "./kagitYardim";
 
@@ -61,6 +63,9 @@ export function KagitEditor({
   const sarmaRef = useRef<HTMLDivElement>(null);
   const [cubukAcik, setCubukAcik] = useState(false);
   const [cubukYeri, setCubukYeri] = useState<BalonYeri | null>(null);
+  const [bulAcik, setBulAcik] = useState(false);
+  const [bulunan, setBulunan] = useState<Eslesme | null>(null);
+  const [bulKutulari, setBulKutulari] = useState<Kutu[]>([]);
   const [, yenile] = useReducer((n: number) => n + 1, 0);
 
   // the latest props for the listeners that are attached once
@@ -172,6 +177,15 @@ export function KagitEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [odakIste?.n]);
 
+  // the place "Bul" shows is brought into view and marked over the page; the page's own selection stays where the lawyer types
+  useLayoutEffect(() => {
+    const kok = kokRef.current;
+    const sarma = sarmaRef.current;
+    if (!kok || !sarma || !bulunan) { setBulKutulari([]); return; }
+    (kok.children[bulunan.p] as HTMLElement | undefined)?.scrollIntoView?.({ block: "nearest" });
+    setBulKutulari(yerKutulari(kok, sarma, bulunan));
+  }, [bulunan, paragraflar]);
+
   /** The selection to work on: the live one when it is in the paper, else the last one that was. */
   function secimAl(): Secim | null {
     const kok = kokRef.current;
@@ -259,6 +273,12 @@ export function KagitEditor({
     return () => kok.removeEventListener("beforeinput", f);
   }, []);
 
+  function bulKapat() {
+    setBulAcik(false);
+    setBulunan(null);
+    kokRef.current?.focus({ preventScroll: true });
+  }
+
   function tus(e: ReactKeyboardEvent<HTMLElement>) {
     if (!duzenlenebilir || !(e.metaKey || e.ctrlKey) || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -272,6 +292,7 @@ export function KagitEditor({
     else if (k === "u" || kod === "KeyU") eylem(() => isaretDegistir("a"));
     else if (k === "z" || kod === "KeyZ") eylem(e.shiftKey ? ileri : geri);
     else if (k === "y" || kod === "KeyY") eylem(ileri);
+    else if (k === "h" || k === "f" || kod === "KeyH" || kod === "KeyF") eylem(() => setBulAcik(true));
     else if ((k === "j" || kod === "KeyJ") && modelli && secimAgent && !secimAgent.durum.akis) eylem(() => paragrafiDuzelt(yanId ?? parRef.current[0]?.id ?? null));
   }
 
@@ -289,7 +310,10 @@ export function KagitEditor({
   return (
     <div className="bw-kab" onKeyDown={(e) => { if (e.key === "Escape" && secimAgent) { setCubukAcik(false); if (secimAgent.durum.oneri || secimAgent.durum.hata || secimAgent.durum.red) secimAgent.islem.vazgec(); } }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); setCubukAcik(false); son.current.onOdak(null); } }}>
       {duzenlenebilir ? (
-        <KagitAraclari g={{ p0, isaret, hiza, gerilebilir: gecmis.current.geri.length > 0, yinelenebilir: gecmis.current.ileri.length > 0, uygula, isaretDegistir, hizala, geri, ileri }} />
+        <KagitAraclari g={{ p0, isaret, hiza, gerilebilir: gecmis.current.geri.length > 0, yinelenebilir: gecmis.current.ileri.length > 0, uygula, isaretDegistir, hizala, geri, ileri, bulAcik, bul: () => (bulAcik ? bulKapat() : setBulAcik(true)) }} />
+      ) : null}
+      {duzenlenebilir && bulAcik ? (
+        <BulCubugu paragraflar={paragraflar} onGoster={setBulunan} onKapat={bulKapat} onDegistir={(par, s) => degistir(par, s, `dis-${yeniAdim()}`)} />
       ) : null}
       <div className="bw-kaydir">
       <div className="bw-sarma" ref={sarmaRef}>
@@ -314,6 +338,7 @@ export function KagitEditor({
             if (veri && onKararBirak) onKararBirak(veri, { x: e.clientX, y: e.clientY });
           }}
         />
+        {bulKutulari.map((k, i) => <span key={i} className="bw-bul-yer" aria-hidden="true" style={k} />)}
         {duzenlenebilir && yanSira >= 0 ? (
           <div ref={yanRef} className="bw-yan" role="toolbar" aria-label="Paragraf işlemleri">
             <ParagrafYan

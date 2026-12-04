@@ -16,6 +16,8 @@ export interface KagitAracGirdisi {
   hizala(h: Hiza): void;
   geri(): void;
   ileri(): void;
+  bulAcik: boolean;
+  bul(): void;
 }
 
 /** The formatting toolbar above the paper. */
@@ -77,6 +79,9 @@ export function KagitAraclari({ g }: { g: KagitAracGirdisi }) {
             {dugme("Geri al", "undo", geri, undefined, !g.gerilebilir, "Ctrl+Z")}
             {dugme("Yinele", "redo", ileri, undefined, !g.yinelenebilir, "Ctrl+Shift+Z")}
             {dugme("Biçimi temizle", "clearFormat", () => uygula((par, s) => ({ par: bicimiTemizle(par, s), secim: s })))}
+          </span>
+          <span className="bw-grup" role="group" aria-label="Arama">
+            {dugme("Bul ve değiştir", "search", g.bul, g.bulAcik, false, "Ctrl+H")}
           </span>
         </div>
   );
