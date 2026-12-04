@@ -2,7 +2,7 @@ import { katla } from "../../cekirdek/katla";
 
 /**
  * Notes about one kind of paper (a suretyship, a release, a settlement offer…) given to the model only when the paper being asked
- * for is that kind (decision D5): they used to be long lines in the general drafting instructions. These are exactly the rows B1 to B10
+ * for is that kind (decision D5): they used to be long lines in the general drafting instructions. These are exactly the rows B1 to B22
  * of the list waiting for a lawyer's yes; a row nobody has confirmed is still passed, marked "(doğrulanacak)". Pure.
  */
 
@@ -12,6 +12,8 @@ export interface BelgeNotu {
   tur: string;
   /** Words in the lawyer's request that call the note (Turkish letters optional). */
   anahtarSozler: readonly string[];
+  /** Words that, when in the request, take the place of the note's own words ("ihtiyati haciz" is not a plain attachment request). */
+  haric?: readonly string[];
   /** Kinds of paper (`BelgeTuruNo`) for which the note is given whatever the request says. */
   turler?: readonly string[];
   /** The note needs both a kind (`turler`) and a word (`anahtarSozler`). */
@@ -116,6 +118,103 @@ export const BELGE_NOTLARI: readonly BelgeNotu[] = [
     kaynak: "HMK m.194; uygulama",
     avukatOnayi: null,
   },
+  {
+    id: "B11",
+    tur: "Mazeret dilekçesi",
+    anahtarSozler: ["mazeret"],
+    not: "Duruşma gününü ve saatini, özrün ne olduğunu ve dayanağı belgeyi açıkça yaz; yeni duruşma günü iste. Geçerli özrü olmadan gelmeyen tarafın yokluğunda devam edilebilir ya da dosya işlemden kaldırılır; işlemden kaldırılan dava üç ay içinde yenilenmezse açılmamış sayılır.",
+    kaynak: "HMK m.147 ve m.150",
+    avukatOnayi: null,
+  },
+  {
+    id: "B12",
+    tur: "Islah dilekçesi",
+    anahtarSozler: ["islah"],
+    not: "Islah aynı davada bir kez yapılır ve tahkikat sona erinceye kadar mümkündür. Davanın tamamen ıslahında bildirimden itibaren bir hafta içinde yeni dava dilekçesi verilmelidir; hâkimin belirleyeceği teminat bir hafta içinde yatırılmazsa ıslah yapılmamış sayılır. Davanın tamamını ıslah için vekâletnamede özel yetki gerekir; artırılan istemin harcını kontrol bölümünde avukata hatırlat.",
+    kaynak: "HMK m.74 ve m.176-180",
+    avukatOnayi: null,
+  },
+  {
+    id: "B13",
+    tur: "Cevaba cevap ve ikinci cevap dilekçesi",
+    anahtarSozler: ["cevaba cevap", "ikinci cevap", "replik", "duplik"],
+    not: "Yazılı yargılamada cevaba cevap, cevap dilekçesinin tebliğinden; ikinci cevap, cevaba cevabın tebliğinden itibaren iki hafta içinde verilir. İddia ve savunma bu dilekçelerle serbestçe genişletilebilir, sonrasında genişletilemez. Basit yargılama usulünde bu dilekçeler verilemez; dosyanın usulünü kontrol bölümünde avukata sor.",
+    kaynak: "HMK m.136, m.141, m.317 ve m.319",
+    avukatOnayi: null,
+  },
+  {
+    id: "B14",
+    tur: "İhtiyati tedbir talebi",
+    anahtarSozler: ["ihtiyati tedbir"],
+    not: "Tedbir sebebini ve türünü açıkça belirt, esas bakımından haklılığı yaklaşık olarak ispatla ve teminatı ya da teminat alınmaması isteminin gerekçesini yaz. Karar tefhim veya tebliğden itibaren bir hafta içinde uygulatılmalıdır; dava açılmadan alınmışsa uygulama talebinden itibaren iki hafta içinde esas dava açılmalıdır (dava şartı arabuluculukta büroya başvurudan son tutanağa kadar bu süre işlemez).",
+    kaynak: "HMK m.389-397; 6325 sayılı Kanun m.18/A",
+    avukatOnayi: null,
+  },
+  {
+    id: "B15",
+    tur: "İhtiyati haciz talebi",
+    anahtarSozler: ["ihtiyati haciz"],
+    not: "Alacağın rehinle temin edilmemiş ve vadesi gelmiş bir para borcu olduğunu (vadesi gelmemişse kanundaki hâli) ve alacağı delilleriyle göster; teminatı belirt (alacak ilama dayanıyorsa teminat aranmaz). Karar tarihinden itibaren on gün içinde infaz istenmelidir; takip ya da dava yoksa haczin uygulanmasından (yoklukta ise tutanağın tebliğinden) itibaren yedi gün içinde takip talebinde bulunulmalı ya da dava açılmalıdır.",
+    kaynak: "İİK m.257-264",
+    avukatOnayi: null,
+  },
+  {
+    id: "B16",
+    tur: "Feragat, kabul ve sulh",
+    anahtarSozler: ["feragat", "davayi kabul", "kabul beyani", "sulh dilekcesi", "sulh protokolu", "sulh sozlesmesi"],
+    not: "Feragat ve kabul kayıtsız şartsız olmalı, kısmi ise vazgeçilen ya da kabul edilen kısım açıkça gösterilmelidir; kabul ve sulh yalnız tarafların serbestçe tasarruf edebileceği davalarda mümkündür. Sulh şarta bağlanabilir ve hüküm kesinleşinceye kadar yapılabilir. Üçü de kesin hüküm gibi sonuç doğurur; metni buna göre açık kur.",
+    kaynak: "HMK m.307-315",
+    avukatOnayi: null,
+  },
+  {
+    id: "B17",
+    tur: "İcra: haciz talebi",
+    anahtarSozler: ["haciz talebi", "haciz talep", "haciz istemi"],
+    haric: ["ihtiyati haciz"],
+    not: "Haciz isteme hakkı ödeme emrinin tebliğinden itibaren bir yıl geçmekle düşer (itiraz, dava ve taksit sözleşmesinde geçen süre sayılmaz); tebliğ tarihini ve takibin kesinleşmesini yaz.",
+    kaynak: "İİK m.78",
+    avukatOnayi: null,
+  },
+  {
+    id: "B18",
+    tur: "İcra: satış talebi",
+    anahtarSozler: ["satis talebi", "satis istemi", "satisini talep"],
+    not: "Satış hacizden itibaren bir yıl içinde istenir; kıymet takdiri ve satış giderlerinin tamamı (sicile kayıtlı motorlu araçta muhafaza gideri ve talebi de) talep ile birlikte peşin yatırılmazsa satış istenmemiş sayılır.",
+    kaynak: "İİK m.106",
+    avukatOnayi: null,
+  },
+  {
+    id: "B19",
+    tur: "Kıymet takdirine itiraz",
+    anahtarSozler: ["kiymet takdir"],
+    not: "Raporun tebliğinden itibaren yedi gün içinde, raporu düzenleten icra dairesinin bulunduğu yer icra mahkemesine şikâyet edilir; şikâyet tarihinden itibaren yedi gün içinde gerekli masraf ve ücret yatırılmazsa şikâyet kesin olarak reddedilir. İki tarihi kontrol bölümünde avukata hatırlat.",
+    kaynak: "İİK m.128/a",
+    avukatOnayi: null,
+  },
+  {
+    id: "B20",
+    tur: "Arabuluculuk başvurusu",
+    anahtarSozler: ["arabuluculuk basvuru", "arabulucuya basvuru", "arabuluculuk talebi"],
+    not: "Dava şartı arabuluculukta başvuru, yetkili mahkemenin bulunduğu yer arabuluculuk bürosuna (büro yoksa görevli yazı işleri müdürlüğüne) yapılır; tarafların elde bulunan iletişim bilgilerini yaz. Büroya başvurudan son tutanağa kadar zamanaşımı durur ve hak düşürücü süre işlemez. Vekilin başvurabilmesi için vekâletnamede özel yetki gerekir.",
+    kaynak: "6325 sayılı Kanun m.18/A; HMK m.74",
+    avukatOnayi: null,
+  },
+  {
+    id: "B21",
+    tur: "Arabuluculuk anlaşma belgesi",
+    anahtarSozler: ["anlasma belgesi", "arabuluculuk anlasma"],
+    not: "Anlaşmanın kapsamını tek tek yaz. Belgeyi taraflar ve arabulucu imzalar; taraflar, avukatları ve arabulucunun (ticari uyuşmazlıkta avukatlar ve arabulucunun) birlikte imzaladığı belge, kanunun icra edilebilirlik şerhini zorunlu tuttuğu hâller dışında ilam niteliğindedir; kira, ortaklığın giderilmesi, kat mülkiyeti ve komşu hakkı uyuşmazlıklarında şerh zorunludur. Üzerinde anlaşılan hususlarda dava açılamaz.",
+    kaynak: "6325 sayılı Kanun m.18 ve m.18/B",
+    avukatOnayi: null,
+  },
+  {
+    id: "B22",
+    tur: "Yetki belgesi",
+    anahtarSozler: ["yetki belgesi"],
+    not: "Yetki belgesi yalnız başkasını tevkil yetkisi veren vekâletnameler için düzenlenebilir ve vekâletname hükmündedir; dayanak vekâletnameyi (noter, tarih, yevmiye numarası), yetki veren ve verilen avukatı ve kapsamı yaz.",
+    kaynak: "Avukatlık Kanunu m.56; HMK m.74",
+    avukatOnayi: null,
+  },
 ];
 
 /** True when the folded text holds the folded word as the start of a word. */
@@ -126,7 +225,8 @@ export function belgeNotlariSatirlari(soru: string, tur: string, baglam?: NotBag
   const k = katla(soru);
   return satirlar.filter((n) => {
     const turde = (n.turler ?? []).includes(tur);
-    const sozde = n.anahtarSozler.some((s) => sozVar(k, s));
+    const aranan = (n.haric ?? []).reduce((m, s) => m.split(katla(s)).join(" "), k);
+    const sozde = n.anahtarSozler.some((s) => sozVar(aranan, s));
     if (n.ikisiBirden) return turde && sozde;
     if (turde || sozde) return true;
     if (n.baglamda && baglam?.dosyaTuru && baglam.sifat) {

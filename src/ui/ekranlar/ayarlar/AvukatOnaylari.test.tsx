@@ -30,7 +30,7 @@ async function ac(t: SahteOturum) {
 }
 const TARIFE_BEKLEYEN = TARIFE_GUNU_KURALLARI.filter((k) => !k.avukatOnayi).length; // the tariff-day rows no lawyer has confirmed yet
 const TARIFE_ONAYLI = TARIFE_GUNU_KURALLARI.length - TARIFE_BEKLEYEN;
-const BEKLEYEN = 15 + TARIFE_BEKLEYEN; // the legal rows A1…A5 and B1…B10 (none confirmed in the file) and the tariff-day rows
+const BEKLEYEN = 27 + TARIFE_BEKLEYEN; // the legal rows A1…A5 and B1…B22 (none confirmed in the file) and the tariff-day rows
 const DENETIM = 5;
 
 describe("20-UB-10: the lawyer's confirmation list", () => {
@@ -68,7 +68,7 @@ describe("20-UB-10: the lawyer's confirmation list", () => {
     fireEvent.click(within(p).getByRole("button", { name: "Hepsini seç" }));
     fireEvent.click(within(p).getByRole("button", { name: `${BEKLEYEN} maddeyi onayla` }));
     await waitFor(() => expect(Object.keys(ayar(t, "tarifeGunuOnayi") ?? {})).toHaveLength(TARIFE_BEKLEYEN));
-    expect(Object.keys(ayar(t, "hukukiSatirOnayi") ?? {})).toHaveLength(15);
+    expect(Object.keys(ayar(t, "hukukiSatirOnayi") ?? {})).toHaveLength(27);
     expect(await screen.findByText("Onay bekleyen madde yok.")).toBeTruthy();
   });
 

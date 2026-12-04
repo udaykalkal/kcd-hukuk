@@ -5,8 +5,8 @@ import { BELGE_NOTLARI, belgeNotlariSatirlari, belgeNotlariSec, type BelgeNotu }
 const kimlikler = (...a: Parameters<typeof belgeNotlariSatirlari>) => belgeNotlariSatirlari(...a).map((n) => n.id);
 
 describe("belgeNotlari: the notes given to the model only for the paper they concern (D5)", () => {
-  it("holds exactly the rows B1 to B10, each once, with the words that call it, a source and no approval yet", () => {
-    expect(BELGE_NOTLARI.map((n) => n.id)).toEqual(["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10"]);
+  it("holds exactly the rows B1 to B22, each once, with the words that call it, a source and no approval yet", () => {
+    expect(BELGE_NOTLARI.map((n) => n.id)).toEqual(Array.from({ length: 22 }, (_, i) => `B${i + 1}`));
     for (const n of BELGE_NOTLARI) {
       expect(n.tur.length, n.id).toBeGreaterThan(2);
       expect(n.not.length, n.id).toBeGreaterThan(20);
@@ -83,5 +83,39 @@ describe("belgeNotlari: the notes given to the model only for the paper they con
   it("Turkish letters in the request are optional", () => {
     expect(kimlikler("ISCI IBRANAMESI hazirla", "")).toContain("B2");
     expect(kimlikler("müteselsil KEFALET", "")).toContain("B1");
+  });
+
+  it("2.26: each of the further petition kinds calls its own note, marked as waiting for a lawyer", () => {
+    for (const [soru, no] of [
+      ["Yarınki duruşma için mazeret dilekçesi yaz", "B11"],
+      ["Bedel artırımı için ıslah dilekçesi yaz", "B12"],
+      ["cevaba cevap dilekçesi hazırla", "B13"],
+      ["İkinci cevap dilekçemizi yaz", "B13"],
+      ["ihtiyati tedbir talebi yaz", "B14"],
+      ["borçlu için ihtiyati haciz talebi hazırla", "B15"],
+      ["davadan feragat dilekçesi", "B16"],
+      ["davayı kabul dilekçesi yaz", "B16"],
+      ["sulh protokolü hazırla", "B16"],
+      ["icra dosyasında haciz talebi yaz", "B17"],
+      ["taşınır için satış talebi yaz", "B18"],
+      ["kıymet takdirine itiraz dilekçesi", "B19"],
+      ["arabuluculuk başvurusu hazırla", "B20"],
+      ["arabuluculuk anlaşma belgesi yaz", "B21"],
+      ["meslektaşım için yetki belgesi hazırla", "B22"],
+    ] as const) {
+      expect(kimlikler(soru, ""), soru).toContain(no);
+      expect(belgeNotlariSec(soru, "").every((s) => s.endsWith("(doğrulanacak)")), soru).toBe(true);
+    }
+  });
+
+  it("2.26: an interim attachment request is not given the note of a plain attachment request, unless both are asked for", () => {
+    expect(kimlikler("ihtiyati haciz talebi yaz", "")).not.toContain("B17");
+    expect(kimlikler("ihtiyati haciz kararı var; şimdi kesin haciz talebi yaz", "")).toEqual(expect.arrayContaining(["B15", "B17"]));
+  });
+
+  it("2.26: an ordinary petition gets none of the further notes", () => {
+    const k = kimlikler("alacak için dava dilekçesi yaz", "dava-dilekcesi");
+    for (let i = 11; i <= 22; i++) expect(k).not.toContain(`B${i}`);
+    expect(kimlikler("yetki sözleşmesi maddesi ekle", "sozlesme")).not.toContain("B22");
   });
 });
