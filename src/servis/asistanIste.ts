@@ -61,6 +61,8 @@ export interface AsistanIstegi {
   zincir?: boolean;
   /** The documents the lawyer ticked. Only these are read. */
   belgeler: readonly { id: string; ad: string }[];
+  /** Ticked documents the lawyer agreed to go on without, after being told they cannot be read. One that reads after all is used. */
+  disarida?: readonly string[];
   /** Sources besides the office's documents: added decisions, and files from the lawyer's computer (`belge`). Named by `ad`, read as given. */
   ekKaynaklar?: readonly { ad: string; metin: string; belge?: true }[];
   /** A plain question of a free conversation asks for the provider's web search. Honoured only when nothing ties the request to a file or a paper. */
@@ -74,9 +76,9 @@ export interface AsistanIstegi {
 }
 
 export type AsistanSonucu =
-  | { durum: "yanit"; metin: string; model: string; iz: string; kapsam: string; okunan: { id: string; ad: string; kisaltildi: boolean }[]; sigmayan: string[]; /** What the relay said of the web search, when one was asked for. */ web?: WebSonucu; /** The program's own check of the answer (`belgeKontrolu`), with the lawyer's own question counted as a source. Absent for the structured jobs. */ kontrol?: KontrolSonucu }
-  /** A ticked document or the template could not be read: nothing was sent (a job never runs on half of what was chosen). */
-  | { durum: "okunamadi"; okunamayan: { id: string; ad: string; kod: HataKodu }[] }
+  | { durum: "yanit"; metin: string; model: string; iz: string; kapsam: string; okunan: { id: string; ad: string; kisaltildi: boolean }[]; sigmayan: string[]; /** Ticked documents that could not be read and that the lawyer left out. */ okunamayan?: string[]; /** What the relay said of the web search, when one was asked for. */ web?: WebSonucu; /** The program's own check of the answer (`belgeKontrolu`), with the lawyer's own question counted as a source. Absent for the structured jobs. */ kontrol?: KontrolSonucu }
+  /** A ticked document or the template could not be read: nothing was sent (a job never runs on half of what was chosen without a word). `kalanVar` = the job can go on without them, if the lawyer says so (`disarida`). */
+  | { durum: "okunamadi"; okunamayan: { id: string; ad: string; kod: HataKodu }[]; kalanVar?: true }
   | { durum: "red"; kod: HataKodu; p?: Record<string, string> };
 
 /**
@@ -155,9 +157,14 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   const istenen = [...g.belgeler, ...(g.sablon ? [g.sablon] : [])];
   const okumalar = await Promise.all(istenen.map(async (b) => ({ b, s: await oturum.belgeMetni(b.id) })));
   const okunamayan = okumalar.flatMap(({ b, s }) => (s.ok ? [] : [{ id: b.id, ad: b.ad, kod: s.kod }]));
-  if (okunamayan.length > 0) return { durum: "okunamadi", okunamayan };
+  const eksik = new Set(okunamayan.map((o) => o.id));
+  const okunabilen = g.belgeler.filter((b) => !eksik.has(b.id));
+  // never without the template, never a comparison with one side, never with nothing left of what was chosen
+  const surebilir = !(g.sablon && eksik.has(g.sablon.id)) && g.rapor !== "Karşılaştır" && okunabilen.length + ekler.length > 0;
+  const disarida = new Set(g.disarida ?? []);
+  if (okunamayan.length > 0 && !(surebilir && okunamayan.every((o) => disarida.has(o.id)))) return { durum: "okunamadi", okunamayan, ...(surebilir ? { kalanVar: true as const } : {}) };
   const metinler = new Map(okumalar.map(({ b, s }) => [b.id, s.ok ? s.deger : null] as const));
-  const belgeler = g.belgeler.map((b) => ({ id: b.id, ad: b.ad, metin: metinler.get(b.id)?.metin ?? "", isaretli: true, kisaltildi: metinler.get(b.id)?.kisaltildi === true }));
+  const belgeler = okunabilen.map((b) => ({ id: b.id, ad: b.ad, metin: metinler.get(b.id)?.metin ?? "", isaretli: true, kisaltildi: metinler.get(b.id)?.kisaltildi === true }));
   const ekBelgeler = ekler.map((e, i) => ({ id: `ek${i}`, ad: e.ad, metin: e.metin, isaretli: true, kisaltildi: false, belge: e.belge === true }));
   const sablonMetni = g.sablon ? (metinler.get(g.sablon.id)?.metin ?? "") : "";
   const gercek = [...belgeler, ...ekBelgeler.map(({ belge: _belge, ...b }) => b)];
@@ -181,14 +188,19 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   const pay = belgeButcesiAdil(tumBelgeler, butce.toplam, butce.her, g.soru, kesSecenegi(g.is));
   const giden = new Map(pay.alinan.map((b) => [b.id, b.kisaltildi || (tumBelgeler.find((t) => t.id === b.id)?.kisaltildi ?? false)] as const));
   const satir = (b: { id: string; ad: string }) => ({ ad: b.ad, ...(giden.get(b.id) ? { kisaltildi: true } : {}) });
-  const sigan = [...g.belgeler, ...ekBelgeler.filter((e) => e.belge)].filter((b) => giden.has(b.id));
+  const sigan = [...okunabilen, ...ekBelgeler.filter((e) => e.belge)].filter((b) => giden.has(b.id));
   const sigmayan = gercek.filter((b) => !giden.has(b.id)).map((b) => b.ad);
 
   if (g.sablon && metinler.get(g.sablon.id)?.kisaltildi) return { durum: "red", kod: "sablon_metin_kisa" };
 
   const sablonKilidi = g.sablonKilidi ?? (sablonMetni ? sablonUslubuCikar(sablonMetni) : "");
   const turNotlari = g.belgeNotlari ?? (g.is === "yaz" ? belgeNotlariSec(g.soru, g.sablon?.ad ?? "", { ...(dosya?.tur ? { dosyaTuru: dosya.tur } : {}), ...(dosya?.sifat ? { sifat: dosya.sifat } : {}) }) : []);
-  const belgeNotlari = g.buroAdi ? [...turNotlari, `Bu iş “${g.buroAdi}” bürosu adına yürütülüyor; büro adı gerekiyorsa bunu yaz.`] : turNotlari;
+  const belgeNotlari = [
+    ...turNotlari,
+    ...(g.buroAdi ? [`Bu iş “${g.buroAdi}” bürosu adına yürütülüyor; büro adı gerekiyorsa bunu yaz.`] : []),
+    // the model is never left to believe it saw everything that was chosen (no names here: the note is not masked)
+    ...(okunamayan.length > 0 ? [`Seçilen ${okunamayan.length} belge okunamadı ve bu isteğe konulmadı. İçeriğini bilmiyorsun: ona dayanan bir şey yazma, gerekiyorsa eksik olduğunu söyle.`] : []),
+  ];
 
   const istek = {
     soru: g.soru,
@@ -256,6 +268,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     kapsam: cagrisiz ? KAPSAM_ALANSIZ : kapsamSatiri({ okunan: sigan.map(satir), ...(ekBelgeler.some((e) => !e.belge) ? { karar: ekBelgeler.filter((e) => !e.belge && giden.has(e.id)).map(satir) } : {}), secilmeyen: 0, sigmayan, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
     okunan: cagrisiz ? [] : sigan.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: giden.get(b.id) ?? false })),
     sigmayan: cagrisiz ? [] : sigmayan,
+    ...(okunamayan.length > 0 && !cagrisiz ? { okunamayan: okunamayan.map((o) => o.ad) } : {}),
     ...(kontrol ? { kontrol } : {}),
     ...(y.deger.web ? { web: y.deger.web } : {}),
   };

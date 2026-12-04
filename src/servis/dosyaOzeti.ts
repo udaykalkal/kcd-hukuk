@@ -67,7 +67,7 @@ async function klasorDosyalari(oturum: Pick<Oturum, "belgeListesi">, klasor: str
  */
 export async function dosyaOzetiIste(
   oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni" | "belgeListesi">,
-  g: { dosyaNo: string; klasor: string; onceki?: string },
+  g: { dosyaNo: string; klasor: string; onceki?: string; /** Files of the folder the lawyer agreed to go on without (they cannot be read). */ disarida?: readonly string[] },
   bugun: string,
   akis?: ModelAkisi,
   karar?: OzetKarari,
@@ -87,7 +87,7 @@ export async function dosyaOzetiIste(
   const klasor = tum.map((o) => ({ ad: o.ad, ...(o.degisti ? { tarih: o.degisti.slice(0, 10) } : {}) }));
   return asistanIste(
     hedef,
-    { is: "ozet", soru: ozetSorusu(g.onceki), dosya: g.dosyaNo, belgeler, klasor, tekAtim: true, ...(karar?.kip ? { kip: karar.kip } : {}), ...(g.onceki?.trim() ? { acikBelge: { ad: "Önceki özet", metin: g.onceki.trim() } } : {}) },
+    { is: "ozet", soru: ozetSorusu(g.onceki), dosya: g.dosyaNo, belgeler, klasor, tekAtim: true, ...(g.disarida ? { disarida: g.disarida } : {}), ...(karar?.kip ? { kip: karar.kip } : {}), ...(g.onceki?.trim() ? { acikBelge: { ad: "Önceki özet", metin: g.onceki.trim() } } : {}) },
     bugun,
     akis,
   );

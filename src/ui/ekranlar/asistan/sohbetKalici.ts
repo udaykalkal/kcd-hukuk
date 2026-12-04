@@ -32,6 +32,7 @@ function ekGecerli(e: unknown): boolean {
   if (!nesneMi(e) || !metinler(e.okunan) || typeof e.acilabilir !== "boolean" || typeof e.baslik !== "string") return false;
   if (e.kesik !== undefined && !metinler(e.kesik)) return false;
   if (e.sigmayan !== undefined && !metinler(e.sigmayan)) return false;
+  if (e.okunamayan !== undefined && !metinler(e.okunamayan)) return false;
   if (e.kaynaklar !== undefined && !(Array.isArray(e.kaynaklar) && e.kaynaklar.every((k) => nesneMi(k) && typeof k.etiket === "string" && typeof k.ad === "string" && (k.takma === undefined || typeof k.takma === "string") && k.metin === undefined))) return false;
   if (e.kontrol !== undefined && !(nesneMi(e.kontrol) && typeof e.kontrol.temizMetin === "string" && Array.isArray(e.kontrol.bulgular) && metinler(e.kontrol.kontrolNotlari))) return false;
   return true;

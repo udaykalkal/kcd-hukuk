@@ -69,7 +69,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
       ) : null}
       {burada?.web ? <WebSatiri web={burada.web} /> : null}
       {burada ? (
-        <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.yedek ? { yedek: true } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
+        <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.okunamayan ? { okunamayan: burada.okunamayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.yedek ? { yedek: true } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
       ) : null}
     </div>
   );
@@ -124,8 +124,8 @@ function BelgeKarti({ metin, notlar }: { metin: string; notlar: readonly string[
 }
 
 /** The same card as the model errors, for a refusal that is no model cause (a document that could not be read): the reason in words. */
-export function HataKarti({ metin }: { metin: string }) {
-  return <div role="alert" className="model-hata small dy-hata"><span>{metin}</span></div>;
+export function HataKarti({ metin, eylem }: { metin: string; eylem?: { ad: string; calistir: () => void } }) {
+  return <div role="alert" className="model-hata small dy-hata"><span>{metin}</span>{eylem ? <button type="button" className="btn sm" onClick={eylem.calistir}>{eylem.ad}</button> : null}</div>;
 }
 
 /**
@@ -133,11 +133,11 @@ export function HataKarti({ metin }: { metin: string }) {
  * out are always in sight), the office role that answered, the seconds. `bos` is said when nothing was read ("Yalnız dosya
  * bilgilerine bakıldı"). Never a provider or a model id.
  */
-export function YanitSatiri({ okunan, kesik, sigmayan, rol, yedek, sn, bos }: { okunan: readonly string[]; kesik?: readonly string[]; sigmayan?: readonly string[]; rol?: string; /** A later model of the role answered: said in quiet words beside the role name (19-UA-14). */ yedek?: boolean; sn?: number; bos?: string }) {
+export function YanitSatiri({ okunan, kesik, sigmayan, okunamayan, rol, yedek, sn, bos }: { okunan: readonly string[]; kesik?: readonly string[]; sigmayan?: readonly string[]; /** Chosen documents that could not be read and were left out on the lawyer's word. */ okunamayan?: readonly string[]; rol?: string; /** A later model of the role answered: said in quiet words beside the role name (19-UA-14). */ yedek?: boolean; sn?: number; bos?: string }) {
   const metin = [...(okunan.length === 0 && bos ? [bos] : []), rol, yedek ? "yedek model" : "", sn !== undefined ? `${sn} sn` : ""].filter(Boolean).join(" · ");
   return (
     <div className="as2-alt as2-sessiz">
-      <OkunanSatiri adlar={okunan} {...(kesik ? { kesik } : {})} {...(sigmayan ? { sigmayan } : {})} />
+      <OkunanSatiri adlar={okunan} {...(kesik ? { kesik } : {})} {...(sigmayan ? { sigmayan } : {})} {...(okunamayan ? { okunamayan } : {})} />
       {metin ? <span className="as2-kapsam">{metin}</span> : null}
     </div>
   );

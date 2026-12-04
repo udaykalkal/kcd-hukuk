@@ -30,6 +30,8 @@ export interface MesajEk {
   /** Of those, the ones only partly sent; and the ones the size limit left out. */
   kesik?: string[];
   sigmayan?: string[];
+  /** Chosen documents that could not be read and were left out on the lawyer's word. */
+  okunamayan?: string[];
   /** The answer used the provider's web search (or the key's provider has none): the quiet line "Web'de arandı" with the sources. */
   web?: WebSonucu;
   acilabilir: boolean;

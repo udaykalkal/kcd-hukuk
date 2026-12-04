@@ -61,7 +61,8 @@ interface TurDurumu {
   bekleme: string;
   basladi: number;
 }
-type HataKartiDegeri = { kod: HataKodu; p?: Record<string, string> } | { metin: string };
+/** `devam`: some chosen documents cannot be read, the others can; the lawyer may send without them. */
+type HataKartiDegeri = { kod: HataKodu; p?: Record<string, string> } | { metin: string; devam?: { verilen?: { karar: Izinli; soru: string }; disarida: string[] } };
 
 /** The documents of one conversation: the ones the lawyer ticked, and the ones a task read from the file's folder. */
 type Kaynaklar = { secilen: readonly SeciliBelge[]; tasinan: readonly SeciliBelge[] };
@@ -276,7 +277,7 @@ export function AsistanKonusma({
       ? { metin: karar.eksik, ...(belgeli && (karar.eylem === "dosyaSec" || karar.eylem === "belgeSec" || karar.eylem === "ikiBelgeSec") ? { eylem: { ad: "Seç", calistir: belgeSecAc } } : {}) }
       : null;
 
-  async function gonder(verilen?: { karar: Izinli; soru: string }) {
+  async function gonder(verilen?: { karar: Izinli; soru: string }, disarida?: readonly string[]) {
     const tur = verilen ?? (karar.izinli ? { karar, soru: karar.korunanSablonAc && sablon && !yazi.trim() ? sablon.ad : karar.soru } : null);
     if (!tur || !modelli || gonderiliyor) return;
     soruldu.current = false;
@@ -359,7 +360,7 @@ export function AsistanKonusma({
       const basladi = Date.now();
       const okunanMetinler = new Map<string, string>();
       const okuyan = { al: () => oturum.islem.al(), modelSor: (...a: Parameters<typeof oturum.islem.modelSor>) => oturum.islem.modelSor(...a), belgeMetni: async (id: string) => { const r = await oturum.islem.belgeMetni(id); if (r.ok) okunanMetinler.set(id, r.deger.metin); return r; } };
-      const s = await asistanIste(okuyan, istek.sablon ? { ...istek, sablonKagidi: sablonKagidi(oturum.magaza, dosya?.kayitNo, bugun(simdi), taslakBuro?.kod ?? "") } : istek, bugun(simdi), { asama: (a) => turYaz(turKimligi, { bekleme: a }), parca: (p) => { if (!p) { turYaz(turKimligi, { dusunuyor: true }); return; } toplanan += p; turYaz(turKimligi, { akan: toplanan }); }, sinyal: kes.signal });
+      const s = await asistanIste(okuyan, { ...istek, ...(istek.sablon ? { sablonKagidi: sablonKagidi(oturum.magaza, dosya?.kayitNo, bugun(simdi), taslakBuro?.kod ?? "") } : {}), ...(disarida ? { disarida } : {}) }, bugun(simdi), { asama: (a) => turYaz(turKimligi, { bekleme: a }), parca: (p) => { if (!p) { turYaz(turKimligi, { dusunuyor: true }); return; } toplanan += p; turYaz(turKimligi, { akan: toplanan }); }, sinyal: kes.signal });
       if (s.durum === "red" && s.kod === "claude_durduruldu") {
         // what was written before Durdur is kept as it is, marked unfinished
         yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
@@ -368,13 +369,13 @@ export function AsistanKonusma({
         yanitEkle(`${toplanan}\n\n(Yanıt yarım kaldı: model bitiremedi. İsteği bölerek yeniden deneyin.)`);
       } else if (s.durum === "yanit") {
         // what the task read from the folder stays with this conversation for its follow-up questions
-        if (k.klasordenOner) kaynakYaz(turKimligi, (x) => ({ ...x, tasinan: okunacak.filter((b) => !x.secilen.some((y) => y.id === b.id)) }));
+        if (k.klasordenOner) kaynakYaz(turKimligi, (x) => ({ ...x, tasinan: okunacak.filter((b) => !disarida?.includes(b.id) && !x.secilen.some((y) => y.id === b.id)) }));
         const imlecte = k.imlec && belge !== undefined;
-        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kaynaklar: kaynaklariKur({ belgeler: okunacak, ekler: istek.ekKaynaklar ?? [], okunanIdler: s.okunan.map((o) => o.id), sigmayan: s.sigmayan, metinler: okunanMetinler }), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti", k.motorIs === "duzenle"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(s.web ? { web: s.web } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kaynaklar: kaynaklariKur({ belgeler: okunacak, ekler: istek.ekKaynaklar ?? [], okunanIdler: s.okunan.map((o) => o.id), sigmayan: s.sigmayan, metinler: okunanMetinler }), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(s.okunamayan ? { okunamayan: s.okunamayan } : {}), ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti", k.motorIs === "duzenle"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(s.web ? { web: s.web } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
         if (alansiz) yanitEkle("Bu şablonda doldurulacak işaretli yer yok. Metin, şablonun dili ve düzeni örnek alınarak yazıldı; asıl dosyanın sayfa biçimi aktarılmadı.");
       } else if (s.durum === "okunamadi") {
         geri();
-        setHataKarti({ metin: `Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}` }, turKimligi);
+        setHataKarti({ metin: `Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`, ...(s.kalanVar ? { devam: { ...(verilen ? { verilen } : {}), disarida: s.okunamayan.map((o) => o.id) } } : {}) }, turKimligi);
       } else {
         geri();
         setHataKarti({ kod: s.kod, ...(s.p ? { p: s.p } : {}) }, turKimligi);
@@ -523,7 +524,8 @@ export function AsistanKonusma({
 
   const secimler = <Secimler belgeSecici={secici === "belge"} belgeler={belgeler} onBelgeler={setBelgeler} onBelgeKapat={() => setSecici(null)} ictihat={ictihatAcik ? ictihatPlug : null} onIctihatKapat={() => setIctihatAcik(false)} onKarar={(k) => setKararlar((l) => (l.some((x) => x.ad === k.ad) ? l : [...l, k]))} />;
 
-  const hataKutusu = hataKarti === null ? null : "metin" in hataKarti ? <HataKarti metin={hataKarti.metin} /> : <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => void gonder()} onDuzelt={() => { setOdak((n) => n + 1); setHataKarti(null); }} />;
+  const devam = hataKarti && "metin" in hataKarti ? hataKarti.devam : undefined;
+  const hataKutusu = hataKarti === null ? null : "metin" in hataKarti ? <HataKarti metin={hataKarti.metin} {...(devam ? { eylem: { ad: "Okunanlarla devam et", calistir: () => void gonder(devam.verilen, devam.disarida) } } : {})} /> : <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => void gonder()} onDuzelt={() => { setOdak((n) => n + 1); setHataKarti(null); }} />;
 
   const konusma = (
     <>

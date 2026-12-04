@@ -22,7 +22,7 @@ const METIN: Record<string, string> = {
   s1: "SAYIN MAHKEMEYE şablon düzeni",
 };
 
-function kaynak(okunamayan: string[] = []): BelgeKaynagi & { okunan: string[] } {
+function kaynak(okunamayan: string[] = [], baska: [string, string][] = []): BelgeKaynagi & { okunan: string[] } {
   const okunan: string[] = [];
   return {
     okunan,
@@ -30,7 +30,7 @@ function kaynak(okunamayan: string[] = []): BelgeKaynagi & { okunan: string[] } 
     liste: async (id) =>
       id === "kok2"
         ? { ok: true, deger: { klasor: { id, ad: "Şablonlar", ust: null, kok: SABLON_KOK }, ogeler: [dosya("s1", "Cevap şablonu.txt")] } }
-        : { ok: true, deger: { klasor: { id, ad: "Büro Dosyaları", ust: null, kok: KOK }, ogeler: [dosya("b1", "Bilirkişi raporu.pdf")] } },
+        : { ok: true, deger: { klasor: { id, ad: "Büro Dosyaları", ust: null, kok: KOK }, ogeler: [dosya("b1", "Bilirkişi raporu.pdf"), ...baska.map(([id, ad]) => dosya(id, ad))] } },
     ara: async () => ({ ok: true, deger: [] }),
     metin: async (id) => {
       okunan.push(id);
@@ -177,7 +177,27 @@ describe("Asistan with documents", () => {
     await belgeSec();
     await gonder("Özetle.");
     expect(await screen.findByText(/okunamadı; istek gönderilmedi: Bilirkişi raporu\.pdf/)).toBeTruthy();
+    // nothing is left of what was chosen: there is nothing to go on with
+    expect(screen.queryByRole("button", { name: "Okunanlarla devam et" })).toBeNull();
     expect(istemler).toHaveLength(0);
+  });
+
+  it("2.24: one of two unreadable: it is named first; 'Okunanlarla devam et' sends the rest and the answer says what was left out", async () => {
+    const istemler: string[] = [];
+    await kur({ sample: async (i) => (istemler.push(i), { text: "Kısa özet.", model: "sahte" }) }, kaynak(["b2"], [["b2", "Taranmış.pdf"]]));
+    await belgeSec();
+    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Dosyadan seç" }));
+    fireEvent.click(await screen.findByText("Büro Dosyaları"));
+    fireEvent.click(await screen.findByLabelText("Taranmış.pdf"));
+    fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
+    await gonder("Özetle.");
+    expect(await screen.findByText(/okunamadı; istek gönderilmedi: Taranmış\.pdf/)).toBeTruthy();
+    expect(istemler).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Okunanlarla devam et" }));
+    expect(await screen.findByText("Kısa özet.")).toBeTruthy();
+    expect(screen.getByText("Okunamadı, yanıta girmedi: Taranmış.pdf")).toBeTruthy();
+    expect(istemler).toHaveLength(1);
   });
 
   it("while the model is pending 'Yanıt bekleniyor…' shows and the send button is disabled", async () => {

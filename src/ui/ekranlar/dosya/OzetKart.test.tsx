@@ -167,3 +167,30 @@ describe("19-UA-14 the summary draft's line says who answered", () => {
     expect(document.body.textContent).not.toMatch(/yedek model/);
   });
 });
+
+describe("2.24: one unreadable file in the folder", () => {
+  it("is named first; 'Okunanlarla devam et' writes the summary from the rest and says what was left out", async () => {
+    const oge = (id: string) => ({ id, ad: `${id}.pdf`, tur: "dosya" as const, mime: "application/pdf", boyut: 10, degisti: "2026-11-20T10:00:00Z" });
+    const istemler: string[] = [];
+    const t = sahteOturum({
+      model: { sample: async (i: string) => (istemler.push(i), { text: "Özet.", model: "sahte" }) },
+      belgeler: {
+        kokler: async () => ({ ok: true, deger: [] }),
+        liste: async (k: string) => ({ ok: true, deger: { klasor: { id: k, ad: "K", ust: null, kok: { id: k, ad: "Kök", rol: "dosya", buro: "", yazma: true } }, ogeler: [oge("a"), oge("b")] } }),
+        ara: async () => ({ ok: true, deger: [] }),
+        metin: async (id: string) => (id === "b" ? { ok: false, kod: "belge_metinsiz" } : { ok: true, deger: { id, ad: id, metin: `metin ${id}`, kisaltildi: false } }),
+      },
+    });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    render(<OturumSaglayici oturum={t.oturum}><OzetKart dosyaNo="D-0001" klasor="klasor1" okunan={null} simdi={AN} /></OturumSaglayici>);
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Özeti yaz" })); });
+    expect(await screen.findByText(/okunamadı; istek gönderilmedi: b\.pdf/)).toBeTruthy();
+    expect(istemler).toHaveLength(0);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Okunanlarla devam et" })); });
+    expect(((await screen.findByRole("textbox", { name: "Dava özeti" })) as HTMLTextAreaElement).value).toBe("Özet.");
+    expect(screen.getByText("Okunamadı, yanıta girmedi: b.pdf")).toBeTruthy();
+    expect(istemler).toHaveLength(1);
+  });
+});

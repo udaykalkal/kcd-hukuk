@@ -15,7 +15,7 @@ import { YanitSatiri } from "../asistan/YanitKartlari";
 import { BekleyenYanit } from "../asistan/YanitKartlari";
 
 /** The line under a draft: what was read, which office role answered, how long it took (the same line as under every answer). */
-interface YanitBilgisi { okunan: string[]; kesik: string[]; sigmayan: string[]; rol?: string; yedek?: true; sn: number }
+interface YanitBilgisi { okunan: string[]; kesik: string[]; sigmayan: string[]; okunamayan?: string[]; rol?: string; yedek?: true; sn: number }
 
 interface Red {
   kod: HataKodu;
@@ -43,6 +43,8 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
   const [metin, setMetin] = useState("");
   const [onceki, setOnceki] = useState<string | null>(null);
   const [notlar, setNotlar] = useState<string[]>([]);
+  // the files that cannot be read, while the others can: the lawyer may have the summary written without them
+  const [devam, setDevam] = useState<string[] | null>(null);
   const [red, setRed] = useState<Red | null>(null);
   const [bilgi, setBilgi] = useState<YanitBilgisi | null>(null);
   // the sentence of a save that is only waiting or in conflict: the text is then shown, but not as a saved summary
@@ -60,6 +62,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
   }, [yaziyor]);
 
   function ac() {
+    setDevam(null);
     setBekleyenCumle(null);
     setMetin(mevcut?.metin ?? "");
     setNotlar([]);
@@ -91,7 +94,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
     setBekleyenCumle(sonuc.durum === "yazildi" ? null : sonuc.cumle);
   }
 
-  async function agentYaz() {
+  async function agentYaz(disarida?: string[]) {
     if (yaziyor) return;
     const eski = mevcut?.metin ?? "";
     // the one function that decides every turn: this door is the summary card, answered into a form field, in one shot
@@ -101,6 +104,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
     if (!karar.izinli) { setNotlar([karar.eksik]); return; }
     setRed(null);
     setNotlar([]);
+    setDevam(null);
     setBilgi(null);
     const basladi = Date.now();
     setYaziyor(true);
@@ -110,16 +114,17 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
     durdurucu.current = kes;
     let toplanan = "";
     try {
-      const s = await dosyaOzetiIste(o.islem, { dosyaNo, klasor, ...(eski ? { onceki: eski } : {}) }, bugun(simdi), { parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal }, { efor: karar.efor, kip: karar.kip, klasorListesi });
+      const s = await dosyaOzetiIste(o.islem, { dosyaNo, klasor, ...(eski ? { onceki: eski } : {}), ...(disarida ? { disarida } : {}) }, bugun(simdi), { parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal }, { efor: karar.efor, kip: karar.kip, klasorListesi });
       if (s.durum === "yanit") {
         const k = ozetSinirla(s.metin);
         setMetin(k.metin);
         setOnceki(eski || null);
-        setBilgi({ okunan: s.okunan.map((b) => b.ad), kesik: s.okunan.filter((b) => b.kisaltildi).map((b) => b.ad), sigmayan: s.sigmayan, ...yanitRolu(o.islem, o.magaza, s), sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
+        setBilgi({ okunan: s.okunan.map((b) => b.ad), kesik: s.okunan.filter((b) => b.kisaltildi).map((b) => b.ad), sigmayan: s.sigmayan, ...(s.okunamayan ? { okunamayan: s.okunamayan } : {}), ...yanitRolu(o.islem, o.magaza, s), sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
         setNotlar(["Okuyup düzeltin, sonra Kaydet.", ...(k.kisaltildi ? ["Özet 2.000 karaktere kısaltıldı."] : [])]);
         setDuzen(true);
       } else if (s.durum === "okunamadi") {
         setNotlar([`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((b) => b.ad).join("; ")}`]);
+        if (s.kalanVar) setDevam(s.okunamayan.map((b) => b.id));
       } else if (s.kod === "claude_durduruldu") {
         setNotlar(["Durduruldu. Özet yazılmadı."]);
       } else {
@@ -158,7 +163,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
               </div>
             ) : null}
             {notlar.map((n) => <p key={n} className="small dy-not">{n}</p>)}
-            {bilgi ? <YanitSatiri okunan={bilgi.okunan} kesik={bilgi.kesik} sigmayan={bilgi.sigmayan} rol={bilgi.rol ?? ""} yedek={bilgi.yedek === true} sn={bilgi.sn} bos="Yalnız dosya bilgilerine bakıldı" /> : null}
+            {bilgi ? <YanitSatiri okunan={bilgi.okunan} kesik={bilgi.kesik} sigmayan={bilgi.sigmayan} okunamayan={bilgi.okunamayan ?? []} rol={bilgi.rol ?? ""} yedek={bilgi.yedek === true} sn={bilgi.sn} bos="Yalnız dosya bilgilerine bakıldı" /> : null}
             <label className="sr-only" htmlFor="dy-ozet-giris">{baslik}</label>
             <textarea autoFocus id="dy-ozet-giris" className="textarea" rows={10} maxLength={OZET_SINIRI} value={metin} onChange={(e) => setMetin(e.target.value)} />
             <div className="dy-duzen-alt">
@@ -177,6 +182,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
           <BolumBos>Bu dosya için özet yazılmadı.</BolumBos>
         )}
         {!duzen && !yaziyor ? notlar.map((n) => <p key={n} className="small dy-not">{n}</p>) : null}
+        {!duzen && !yaziyor && devam ? <button type="button" className="btn sm" onClick={() => void agentYaz(devam)}>Okunanlarla devam et</button> : null}
         {red ? <ModelHataKarti kod={red.kod} p={red.p} onYeniden={() => void agentYaz()} /> : null}
     </Bolum>
   );

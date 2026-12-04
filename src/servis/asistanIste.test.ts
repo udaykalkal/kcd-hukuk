@@ -55,11 +55,35 @@ describe("one Asistan request, from the lawyer's picks to the answer", () => {
   it("a ticked document or the template that cannot be read stops the job: nothing is sent", async () => {
     const { oturum, istemler } = await kur(kaynak(["b2"]));
     const s = await asistanIste(oturum, { is: "yaz", soru: "Yaz.", belgeler: [{ id: "b1", ad: "A" }, { id: "b2", ad: "Taranmış.pdf" }] }, BUGUN);
-    expect(s).toEqual({ durum: "okunamadi", okunamayan: [{ id: "b2", ad: "Taranmış.pdf", kod: "belge_metinsiz" }] });
+    expect(s).toEqual({ durum: "okunamadi", okunamayan: [{ id: "b2", ad: "Taranmış.pdf", kod: "belge_metinsiz" }], kalanVar: true });
     expect(istemler).toHaveLength(0);
     const t = await kur(kaynak(["s1"]));
     expect((await asistanIste(t.oturum, { is: "yaz", soru: "Yaz.", belgeler: [], sablon: { id: "s1", ad: "Şablon" } }, BUGUN)).durum).toBe("okunamadi");
     expect(t.istemler).toHaveLength(0);
+  });
+
+  it("2.24: the lawyer may go on without the unreadable one: the rest is read, and the model and the answer are told what was left out", async () => {
+    const { oturum, istemler } = await kur(kaynak(["b2"]));
+    const s = await asistanIste(oturum, { is: "cevap", soru: "Belgeleri özetle.", belgeler: [{ id: "b1", ad: "Bilirkişi raporu.pdf" }, { id: "b2", ad: "Taranmış.pdf" }], disarida: ["b2"] }, BUGUN);
+    expect(s).toMatchObject({ durum: "yanit", okunan: [{ id: "b1" }], okunamayan: ["Taranmış.pdf"] });
+    expect(istemler).toHaveLength(1);
+    expect(istemler[0]).toContain("Bilirkişi raporuna göre");
+    expect(istemler[0]).toContain("1 belge okunamadı");
+  });
+
+  it("2.24: nothing to go on with: every document unreadable, an unreadable template, or a comparison", async () => {
+    const secim = { is: "cevap" as const, soru: "Özetle.", belgeler: [{ id: "b1", ad: "A" }, { id: "b2", ad: "B" }] };
+    const hepsi = await kur(kaynak(["b1", "b2"]));
+    const h = await asistanIste(hepsi.oturum, { ...secim, disarida: ["b1", "b2"] }, BUGUN);
+    const sablonlu = await kur(kaynak(["s1"]));
+    const s = await asistanIste(sablonlu.oturum, { is: "yaz", soru: "Yaz.", belgeler: [{ id: "b1", ad: "A" }], sablon: { id: "s1", ad: "Şablon" }, disarida: ["s1"] }, BUGUN);
+    const iki = await kur(kaynak(["b2"]));
+    const k = await asistanIste(iki.oturum, { is: "rapor", rapor: "Karşılaştır", soru: "Karşılaştır.", belgeler: secim.belgeler, disarida: ["b2"] }, BUGUN);
+    for (const x of [h, s, k]) {
+      expect(x).toMatchObject({ durum: "okunamadi" });
+      expect(x).not.toHaveProperty("kalanVar");
+    }
+    expect([...hepsi.istemler, ...sablonlu.istemler, ...iki.istemler]).toHaveLength(0);
   });
 
   it("a plain question needs no document; an empty one or too many documents is refused before anything is read", async () => {
