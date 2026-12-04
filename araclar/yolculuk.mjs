@@ -913,6 +913,9 @@ YOLCULUKLAR.push({
 /** Where the assistant's box lives: the file's side panel, the Asistan page, the document window's Asistan tab. */
 const ASISTAN_YERLERI = [
   ["dosya paneli", async (sayfa) => {
+    // from another page, so a draft left open full page in the file is closed
+    await sayfa.evaluate(() => { location.hash = "#bugun"; });
+    await sayfa.waitForTimeout(200);
     await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0007"; });
     await sayfa.waitForTimeout(300);
     const kutu = sayfa.getByLabel("Asistana yazın");
@@ -926,12 +929,13 @@ const ASISTAN_YERLERI = [
   }],
   ["belge penceresi", async (sayfa) => {
     await asistanlaBelge(sayfa, "D-0007", "Kira sözleşmesi hazırla");
-    // the draft's own full window (the place measured here): the address the file's list of drafts links to
+    // the draft's own full window (the place measured here): opened from the file's list of drafts, the one way there is
+    await sayfa.evaluate(() => { location.hash = "#bugun"; });
+    await sayfa.waitForTimeout(200);
     await dosyayaGit(sayfa, "#dosyalar?k=D-0007");
     await sayfa.getByRole("tab", { name: /^Belgeler/ }).first().click();
-    const adres = await sayfa.locator('a[href*="&b="]').last().getAttribute("href");
-    await sayfa.evaluate((h) => { location.hash = h; }, adres);
-    await sayfa.locator(".docwin .paper, .docwin [contenteditable]").first().waitFor();
+    await sayfa.locator(".dy-yigin ul.lk-l button.kr-ana").last().click();
+    await sayfa.locator(".dosya-editor .docwin .paper, .dosya-editor .docwin [contenteditable]").first().waitFor();
     await sayfa.waitForTimeout(500);
     const kutu = sayfa.getByLabel("Asistana yazın");
     if (!(await kutu.isVisible().catch(() => false))) {
