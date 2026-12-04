@@ -49,7 +49,7 @@ Bu kurallar her ekranda geçerlidir. Her biri programın kendi denetimine ya da 
 
 18. Asistana gönderilen metinde IBAN, telefon, T.C. kimlik numarası, "vergi no" ya da "VKN" ile yazılmış vergi numarası, e-posta ve kart numarası etiketle değiştirilir. 11 haneli numaralar ve belgelerde geçen büro gelir tutarları gizlenir. Yanıtta gerçek değerler size geri gösterilir.
 19. Gizlenmemiş bir telefon, kimlik, vergi numarası ya da IBAN kalırsa istek hiç gönderilmez ("…yapay zekâya gönderilmedi.").
-20. Seçmediğiniz belge Asistana gönderilmez. Taranmış (okunamayan) belge gönderilmez.
+20. Seçmediğiniz belge Asistana gönderilmez. Taranmış (okunamayan) belge gönderilmez. Okunamayan bir belge varsa istek gitmez ve belge adıyla söylenir; **Okunanlarla devam et** ile gönderirsiniz, yanıtın altında neyin girmediği yazar.
 21. **/maskele** açıksa dosyadaki taraf adları da etiketle değişir. Kapalıyken adlar olduğu gibi gider.
 22. Müvekkile gidecek metinde (müvekkil yazısı, durum raporu) dosyanın özeti, notları, klasör listesi ve büro içi kayıt kodu gönderilmez.
 23. Model yanıtı yazılmaya başladıktan sonra başka modele geçilmez. Yedek model yalnız yanıt başlamadan önce ve yalnız büronun o rol için yazdığı listeden seçilir.
@@ -419,10 +419,10 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 *Sağ panel sekmeleri:* **Asistan**, **İçtihat** (yalnız tam sayfada ve İçtihat bağlıyken), **Kontrol**, **Sürümler**. Panel dar ekranda simgelere küçülür.
 - **Kontrol:** doldurulacak alanlar (örnek: vekil 2 yer, cevap 3 yer) ve **Alanları metne uygula**; programın kontrol uyarıları.
 - **Sürümler:** **Sürüm al** ve sürüm listesi (v1 · İlk taslak · tarih). Drive'a her kaydedişte yeni bir sürüm satırı düşer.
-- **Asistan:** bölüm 2.8'deki kutu; yanıtta **İmlece ekle** ya da seçili metni değiştiren yanıtlarda **Taslağa uygula**; öncesi gösterilir, **Geri al** vardır.
+- **Asistan:** bölüm 2.8'deki kutu; yanıtta **İmlece ekle** ya da seçili metni değiştiren yanıtlarda **Taslağa uygula**; öncesi gösterilir, **Geri al** vardır. Seçmeden “2. ve 3. paragrafı birleştir” ya da “sonuç ve isteme … ekle” de yazılabilir.
 - **İçtihat:** **Emsal bul** (dosyanın konusundan ya da yazdığınız sözcükten arar), kararı **Dilekçeye ekle** (pasajı aynen ekler), **Atıf kontrolü**, **Emsalle güçlendir**.
 *Kâğıtta bir metni seçince* altında bir balon çıkar: **Sadeleştir, Güçlendir, Kısalt, Resmî dile çevir**, **Ne yapılsın?** satırı, **3 seçenek** (üç sürüm ister) ve **Tüm belgeyle** (kapalıyken yalnız seçim ve çevresi gider).
-*⋯ menüsü:* **İndir ▸** (Word, UYAP (.udf), PDF), **Yazdır**, **İçtihat**, **Adı değiştir**, **Başka dosyaya taşı** (dosyasızsa **Dosyaya ekle**), **Belge işlemleri ▸** (Belge türü ve durumu; İnceleme olarak kaydet; Bağlı yeni belge oluştur; Ekleri sırala ve paketle; İki belgeyi karşılaştır; Kaynaklı inceleme notları), **Sunuldu olarak işaretle**, **Tam sayfa** (dosya içindeki küçük pencerede) ve kırmızı **Taslağı sil**.
+*⋯ menüsü:* **İndir ▸** (Word, UYAP (.udf), PDF), **Yazdır**, **İçtihat**, **Adı değiştir**, **Başka dosyaya taşı** (dosyasızsa **Dosyaya ekle**), **Belge işlemleri ▸** (Belge türü ve durumu; İnceleme olarak kaydet; Bağlı yeni belge oluştur; Ekleri sırala ve paketle; İki belgeyi karşılaştır; Kaynaklı inceleme notları), **Sunuldu olarak işaretle**, **Tam sayfa** (Asistan sayfasının yanındaki küçük pencerede) ve kırmızı **Taslağı sil**.
 
 **Ne yapabilirsiniz.**
 - **Yazmak ve düzenlemek.** Yazdıkça taslak bu bilgisayara şifreli saklanır (yaklaşık 1 saniye sonra). Drive'a kaydedilene kadar taslak bu bilgisayardan başka yerde yoktur.

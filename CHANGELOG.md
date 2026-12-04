@@ -3,6 +3,16 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.24 (04.12.2026)
+
+- Düzeltme (hukuk): ceza davasında da şüpheli ve sanık dilekçesinde **MÜDAFİİ** yazar (hukuk davasında davalı yine VEKİLİ); bu kuralın avukat onayı belge denetimine de işlenir; yıllık resmî tabloların hepsi yeni yılın rakamı eksikse söyler.
+- Düzeltme (Asistan): okunamayan tek bir belge artık isteği durdurmaz (adı söylenir, **Okunanlarla devam et**, yanıt neyin girmediğini yazar); dosya klasörünün bütün alt klasörleri listelenir; **Emsal ara** yazdığınız konudan başlar; seçili metni iyileştirirken işaretli belgeler de okunur ve kaç tane olduğu gönderilmeden görünür; belge işaretlemek belgeleri her seferinde yeniden indirmez.
+- Düzeltme (UYAP): sayfanın okuyamadığı PDF (tarama, Word’den yapılmış PDF) Drive’da okunur; okuma kopyası büronun Drive’ında kalır.
+- Değişiklik (dosyadaki belge): taslak listeden, karttan ve düğmeden aynı biçimde, tam sayfa açılır; **‹ Dosyaya dön** geri götürür; tek bir Asistan taslakla birlikte gelir, yazdığınız ve eklediğiniz kalır.
+- Yeni (Asistan): seçmeden birden çok paragraf ya da bir bölüm değiştirilebilir (“2. ve 3. paragrafı birleştir”, “sonuç ve isteme … ekle”).
+- Yeni (Word/UDF şablonu): bütün boş alanlar için tek seferde öneri; boş alanlar işaretli olarak Drive’a kaydedilebilir; Drive’da sonradan değişmiş şablon için neyin taşınacağı gösterilir ve yeni hâliyle sürdürülür.
+- Teknik: aktarıcıda `POST /aktarici/belge/oku` (üye; yalnız PDF, boyut sınırlı; silme yok); `adliYer`/`bolumBul`; `servis/klasorTara`; dosyanın konuşması tek örnek olarak belge penceresine taşınır.
+
 ## 2.23.2 (04.12.2026)
 
 - Mali › Özet: **Net** (tahsilat − masraf) rakamı kaldırıldı. Masraf ayrı ödenir; kendi rakamı olarak durur, tahsilattan düşülmez.

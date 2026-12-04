@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.24",
+    tarih: "2026-12-04",
+    maddeler: [
+      "Okunamayan bir belge isteği artık durdurmaz: adı söylenir, “Okunanlarla devam et” dersiniz. Dosya klasörünün bütün alt klasörleri görünür.",
+      "Dosyadaki taslak tek yoldan, tam sayfa açılır; Asistan yazdığınız ve eklediğiniz belgelerle birlikte gelir.",
+      "Seçmeden isteyin: “2. ve 3. paragrafı birleştir”, “sonuç ve isteme … ekle”. “Emsal ara” yazdığınız konudan başlar.",
+      "Word/UDF şablonu: boş alanların hepsine tek seferde öneri; boşluklar işaretli Drive’a kaydedilir; değişmiş şablonla sürdürülür.",
+      "Ceza davasında MÜDAFİİ; eksik yıllık tablolar uyarır; sayfanın okuyamadığı UYAP PDF’i Drive’da okunur.",
+    ],
+  },
+  {
     surum: "2.23.2",
     tarih: "2026-12-04",
     maddeler: [
