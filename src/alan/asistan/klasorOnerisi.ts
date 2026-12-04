@@ -40,19 +40,19 @@ const SINIR = (is: TurIs): number => (is === "ozetle" ? 12 : 8);
 /**
  * The folder's documents in the order they should be read: decisions and minutes, then petitions, then expert reports and
  * contracts, then service papers, then receipts and annexes; newest first inside a tier. Kinds the program cannot read are
- * skipped. Two levels deep: the folder's own files and those of its sub-folders. Pure; the tree is given in, nothing is fetched.
+ * skipped. The folder's own files and those of every sub-folder given. Pure; the tree is given in, nothing is fetched.
  */
 export function onerilenKlasorBelgeleri(agac: readonly KlasorOgesi[], is: TurIs): OnerilenBelge[] {
   const dosyalar: KlasorOgesi[] = [];
-  const topla = (liste: readonly KlasorOgesi[], seviye: number): void => {
+  const topla = (liste: readonly KlasorOgesi[]): void => {
     for (const o of liste) {
       // a template is not one of the case's papers: it is read only when the lawyer picks it
       if (SABLON_ADI.test(katla(o.ad))) continue;
       if (o.tur === "dosya") dosyalar.push(o);
-      else if (seviye < 2) topla(o.cocuklar ?? [], seviye + 1);
+      else topla(o.cocuklar ?? []);
     }
   };
-  topla(agac, 1);
+  topla(agac);
   return dosyalar
     .filter((o) => OKUNUR.test(o.ad) || o.mime === GOOGLE_BELGE)
     .map((o) => ({ id: o.id, ad: o.ad, tarih: o.tarih ?? "", katman: katmanBul(o.ad) }))

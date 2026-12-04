@@ -26,9 +26,9 @@ describe("onerilenKlasorBelgeleri: what to read first from a folder", () => {
     const l = onerilenKlasorBelgeleri([d("Karar.pdf", "2026-01-01"), d("Saha.jpg", "2026-01-02"), d("Ses.mp3", "2026-01-03"), d("Arşiv.zip", "2026-01-04"), d("Taslak.docx", "2026-01-05"), d("Not.udf", "2026-01-06"), d("Düz.txt", "2026-01-07"), d("Google belge", "2026-01-08", { mime: "application/vnd.google-apps.document" })], "ozetle");
     expect(l.map((x) => x.ad).sort()).toEqual(["Düz.txt", "Google belge", "Karar.pdf", "Not.udf", "Taslak.docx"].sort());
   });
-  it("two folder levels: the folder's files and those of its sub-folders, never a third level", () => {
+  it("2.24: every level that was listed counts, a template folder still does not", () => {
     const l = onerilenKlasorBelgeleri([d("Üst.pdf", "2026-01-01"), k("Alt", [d("Alt dosya.pdf", "2026-01-02"), k("Derin", [d("Üçüncü seviye.pdf", "2026-01-03")])])], "ozetle");
-    expect(l.map((x) => x.ad).sort()).toEqual(["Alt dosya.pdf", "Üst.pdf"]);
+    expect(l.map((x) => x.ad).sort()).toEqual(["Alt dosya.pdf", "Üst.pdf", "Üçüncü seviye.pdf"]);
   });
   it("a limit that suits the job, and an empty folder gives nothing", () => {
     const cok = Array.from({ length: 30 }, (_, i) => d(`Belge ${i}.pdf`, `2026-01-${String((i % 28) + 1).padStart(2, "0")}`));

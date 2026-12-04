@@ -4,6 +4,7 @@ import type { BelgeOgesi } from "../google/aktarici";
 import type { ModelAkisi, Oturum } from "../oturum/oturum";
 import type { TurKarari } from "../alan/asistan/turKur";
 import { asistanIste, type AsistanSonucu } from "./asistanIste";
+import { dalDosyalari, klasorTara } from "./klasorTara";
 
 /** How many of the newest files of the dosya's folder the summary reads. */
 export const OZET_BELGE_SAYISI = 12;
@@ -21,11 +22,6 @@ export function ozetSorusu(onceki?: string): string {
   return onceki && onceki.trim() ? `${SORU}\n\n${GUNCELLE}` : SORU;
 }
 
-/** How many sub-folders of the dosya's folder are looked into (the second level). */
-const ALT_KLASOR_AZAMI = 10;
-
-type Oge = BelgeOgesi;
-
 /** What a screen hands over from `turKur`'s decision (the exact types it returns), plus the folder read it already made. */
 export type OzetKarari = {
   efor?: Extract<TurKarari, { izinli: true }>["efor"];
@@ -34,33 +30,27 @@ export type OzetKarari = {
   klasorListesi?: KlasorListesi;
 };
 
-export type KlasorListesi = { ok: true; klasor: string; dosyalar: BelgeOgesi[] } | { ok: false; klasor: string; hata: { kod: HataKodu; p?: Record<string, string> } };
+export type KlasorListesi = { ok: true; klasor: string; dosyalar: BelgeOgesi[]; /** Sub-folders not looked into; absent when all were. */ listelenmeyen?: number } | { ok: false; klasor: string; hata: { kod: HataKodu; p?: Record<string, string> } };
 
 /**
- * The files of the dosya's folder (and sub-folders, two levels), read once. `dosyalar.length` is the document count for
+ * The files of the dosya's folder and its sub-folders, read once. `dosyalar.length` is the document count for
  * `turKur`'s `klasorBelgeSayisi`; hand the whole result to `dosyaOzetiIste` as `klasorListesi` to avoid a second Drive read.
  * No folder, or a host that cannot read Drive: an empty list, nothing is read.
  */
 export async function dosyaKlasoruBelgeleri(oturum: Pick<Oturum, "al" | "belgeListesi">, klasor: string): Promise<KlasorListesi> {
   if (!klasor.trim() || !oturum.al().belgeli) return { ok: true, klasor, dosyalar: [] };
   const l = await klasorDosyalari(oturum, klasor);
-  return l.ok ? { ok: true, klasor, dosyalar: l.dosyalar } : { ok: false, klasor, hata: l.hata };
+  return l.ok ? { ok: true, klasor, dosyalar: l.dosyalar, ...(l.listelenmeyen > 0 ? { listelenmeyen: l.listelenmeyen } : {}) } : { ok: false, klasor, hata: l.hata };
 }
 
-/** The files of the folder and of its sub-folders, two levels deep; a sub-folder that cannot be listed is skipped. */
-async function klasorDosyalari(oturum: Pick<Oturum, "belgeListesi">, klasor: string): Promise<{ ok: true; dosyalar: Oge[] } | { ok: false; hata: { kod: HataKodu; p?: Record<string, string> } }> {
-  const ust = await oturum.belgeListesi(klasor);
-  if (!ust.ok) return { ok: false, hata: ust.p ? { kod: ust.kod, p: ust.p } : { kod: ust.kod } };
-  const dosyalar = ust.deger.ogeler.filter((o) => o.tur === "dosya");
-  const altlar = ust.deger.ogeler.filter((o) => o.tur === "klasor").slice(0, ALT_KLASOR_AZAMI);
-  const icler = await Promise.all(altlar.map((a) => oturum.belgeListesi(a.id)));
-  for (const i of icler) if (i.ok) dosyalar.push(...i.deger.ogeler.filter((o) => o.tur === "dosya"));
-  const gorulen = new Set<string>();
-  return { ok: true, dosyalar: dosyalar.filter((o) => !gorulen.has(o.id) && !!gorulen.add(o.id)) };
+/** The files of the folder and of every sub-folder below it, upper levels first (`klasorTara`). */
+async function klasorDosyalari(oturum: Pick<Oturum, "belgeListesi">, klasor: string): Promise<{ ok: true; dosyalar: BelgeOgesi[]; listelenmeyen: number } | { ok: false; hata: { kod: HataKodu; p?: Record<string, string> } }> {
+  const t = await klasorTara(oturum, klasor);
+  return t.ok ? { ok: true, dosyalar: dalDosyalari(t.ogeler), listelenmeyen: t.listelenmeyen } : t;
 }
 
 /**
- * The Agent's draft of a dosya summary: the 12 files of the dosya's folder (and its sub-folders, two levels) that weigh most
+ * The Agent's draft of a dosya summary: the 12 files of the dosya's folder (and its sub-folders) that weigh most
  * legally (decisions and minutes first, then petitions and reports, then the rest), the newest first inside a weight, go through
  * the same request as any Asistan question. The earlier summary, when there is one, is the open document. Nothing is written:
  * the screen shows the draft for the lawyer.

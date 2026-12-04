@@ -120,7 +120,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
         setMetin(k.metin);
         setOnceki(eski || null);
         setBilgi({ okunan: s.okunan.map((b) => b.ad), kesik: s.okunan.filter((b) => b.kisaltildi).map((b) => b.ad), sigmayan: s.sigmayan, ...(s.okunamayan ? { okunamayan: s.okunamayan } : {}), ...yanitRolu(o.islem, o.magaza, s), sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
-        setNotlar(["Okuyup düzeltin, sonra Kaydet.", ...(k.kisaltildi ? ["Özet 2.000 karaktere kısaltıldı."] : [])]);
+        setNotlar(["Okuyup düzeltin, sonra Kaydet.", ...(k.kisaltildi ? ["Özet 2.000 karaktere kısaltıldı."] : []), ...(klasorListesi.ok && klasorListesi.listelenmeyen ? [`${klasorListesi.listelenmeyen} alt klasöre bakılamadı; oradaki belgeler özete girmedi.`] : [])]);
         setDuzen(true);
       } else if (s.durum === "okunamadi") {
         setNotlar([`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((b) => b.ad).join("; ")}`]);

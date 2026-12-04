@@ -69,7 +69,7 @@ describe("dosya özeti: the Agent's draft from the dosya's Drive folder", () => 
     expect(istemler[0]).toContain("b1.pdf · 01.11.2026");
   });
 
-  it("reads sub-folders two levels deep, never a third, and a sub-folder that cannot be listed does not stop the summary", async () => {
+  it("2.24: reads every sub-folder level, and a sub-folder that cannot be listed does not stop the summary", async () => {
     const agac: Record<string, BelgeOgesi[]> = {
       k: [dosya("ust1", "2026-11-05T10:00:00Z"), { id: "a1", ad: "Alt bir", tur: "klasor", mime: "", boyut: 0, degisti: "" }, { id: "a2", ad: "Alt iki", tur: "klasor", mime: "", boyut: 0, degisti: "" }],
       a1: [dosya("alt1", "2026-11-04T10:00:00Z"), { id: "u1", ad: "Üçüncü seviye", tur: "klasor", mime: "", boyut: 0, degisti: "" }],
@@ -86,8 +86,8 @@ describe("dosya özeti: the Agent's draft from the dosya's Drive folder", () => 
     const { oturum } = await kur(k);
     const s = await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN);
     expect(s.durum).toBe("yanit");
-    expect(listelenen.sort()).toEqual(["a1", "a2", "k"]);
-    expect(okunan.sort()).toEqual(["alt1", "ust1"]);
+    expect(listelenen.sort()).toEqual(["a1", "a2", "k", "u1"]);
+    expect(okunan.sort()).toEqual(["alt1", "derin", "ust1"]);
   });
 
   it("orders the documents by legal weight, newest first inside a weight, and keeps twelve", async () => {
