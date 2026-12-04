@@ -3,7 +3,7 @@ import { belgeKontrolu } from "../belge/belgeKontrolu";
 import { baglam } from "../dosya/sahteDepo";
 import { BELGE_NOTLARI, belgeNotlariSec } from "./belgeNotlari";
 import { KONTROL_KURALLARI } from "./kontrolKurallari";
-import { onayliBelgeNotlari, onayliBelgeNotlariSec, onayliKontrolKurallari } from "./sorguOnay";
+import { denetimKurallari, onayliBelgeNotlari, onayliBelgeNotlariSec, onayliKontrolKurallari } from "./sorguOnay";
 
 const onayli = (harita: Record<string, unknown>) => baglam({ ayar: [{ anahtar: "hukukiSatirOnayi", deger: JSON.stringify(harita) }] }).depo;
 const YES = { kim: "AY", zaman: "2026-12-03T10:00:00.000Z" };
@@ -45,5 +45,17 @@ describe("20-K-14: the legal rows with the lawyers' confirmations", () => {
   it("the frozen rows themselves are never changed", () => {
     onayliKontrolKurallari(onayli({ A1: YES }));
     expect(KONTROL_KURALLARI[0].avukatOnayi).toBeNull();
+  });
+});
+
+describe("2.24: a lawyer's yes on the counsel word (B9) reaches the paper check", () => {
+  const kagit = "SANIK: Kurgu Kişi\n\nVEKİLİ: Av. Deneme";
+  const seviye = (harita: Record<string, unknown> | null) =>
+    belgeKontrolu(kagit, { kaynaklar: [{ ad: "soru", metin: "Kurgu Kişi" }], dosya: { muvekkil: "Kurgu Kişi", sifat: "Sanık" }, kurallar: denetimKurallari(harita ? onayli(harita) : baglam({}).depo) })
+      .bulgular.filter((b) => b.tur === "sifat_ters" && b.metin === "VEKİLİ").map((b) => b.seviye);
+
+  it("without the yes it is a warning; with it, an error", () => {
+    expect(seviye(null)).toEqual(["uyari"]);
+    expect(seviye({ B9: YES })).toEqual(["hata"]);
   });
 });

@@ -67,7 +67,12 @@ export interface BelgeTuru {
 
 /** The words that put our client on the other side of the court (defendant, debtor, suspect, accused, "karşı taraf", "aleyhine", "ihbar olunan"). */
 export function karsiTarafta(sifat: string): boolean {
-  return /(?<![\p{L}])(?:daval[ıi]|karşı\s*taraf|borçlu|şüpheli|san[ıi]k|aleyhine|ihbar\s*olunan|müdafi)/u.test(sifat.toLocaleLowerCase("tr"));
+  return /(?<![\p{L}])(?:daval[ıi]|karşı\s*taraf|borçlu|şüpheli|san[ıi]k|suça\s*sürüklenen|hükümlü|aleyhine|ihbar\s*olunan|müdafi)/u.test(sifat.toLocaleLowerCase("tr"));
+}
+
+/** Our client is the suspect, the accused, a child drawn into crime or a convict: counsel is "müdafi", in every kind of file. */
+export function suclananSifat(sifat: string): boolean {
+  return /(?<![\p{L}])(?:şüpheli|san[ıi]k|suça\s*sürüklenen|hükümlü)/u.test(sifat.toLocaleLowerCase("tr"));
 }
 
 /** Headings only the three appeal-side kinds use. */
@@ -85,7 +90,7 @@ const p = (id: string, rol: Paragraf["rol"], metin: string): Paragraf => ({ id, 
  */
 export function tarafParagraflari(b: IskeletBaglam, ilk: "bir" | "iki" = "bir"): Paragraf[] {
   const biz: "bir" | "iki" = karsiTarafta(b.dosya.sifat) ? "iki" : "bir";
-  const mudafi = b.dosya.tur === "sorusturma" && biz === "iki";
+  const mudafi = suclananSifat(b.dosya.sifat) || (b.dosya.tur === "sorusturma" && biz === "iki");
   const etiket = mudafi ? "MÜDAFİİ" : "VEKİLİ"; // katman: baslik-degil
   const vekil = p("vekil", "taraf", `${etiket}: ${b.dolu(b.dosya.sorumlu, mudafi ? "müdafi" : "vekil")}`);
   const taraf = { bir: b.taraf.bir, iki: b.taraf.iki };

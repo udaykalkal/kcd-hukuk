@@ -72,10 +72,10 @@ const ACIK_DOLDURULACAK = /\[DOLDURULACAK(?:[^\]\n]*)$/gmu;
 const GIZLEME_ISARETI = /\[(?:Gelir tutarı|11 haneli no) gizlendi\]/u;
 
 const BIR = new Set(["davaci", "alacakli", "musteki", "basvuran", "katilan", "magdur"]);
-const IKI = new Set(["davali", "borclu", "supheli", "sanik", "karsi taraf"]);
-const ETIKET_SATIRI = /^(davaci|davali|alacakli|borclu|musteki|supheli|sanik|basvuran|karsi taraf|katilan|magdur)\s*:/;
+const IKI = new Set(["davali", "borclu", "supheli", "sanik", "suca suruklenen cocuk", "hukumlu", "karsi taraf"]);
+const ETIKET_SATIRI = /^(davaci|davali|alacakli|borclu|musteki|supheli|sanik|suca suruklenen cocuk|hukumlu|basvuran|karsi taraf|katilan|magdur)\s*:/;
 const VEKIL_SATIRI = /^(vekili|vekilleri|mudafii|mudafisi|mudafileri)\s*:/;
-const YEMIN_SANIK = new Set(["supheli", "sanik"]);
+const YEMIN_SANIK = new Set(["supheli", "sanik", "suca suruklenen cocuk", "hukumlu"]);
 
 const taraf = (etiket: string): "bir" | "iki" | null => (BIR.has(etiket) ? "bir" : IKI.has(etiket) ? "iki" : null);
 
@@ -171,11 +171,11 @@ export function belgeKontrolu(hamMetin: string, girdi: KontrolGirdisi): KontrolS
       const i = bulgular.findIndex((b) => b.tur === "sifat_ters" && b.seviye === "uyari");
       if (i >= 0) bulgular.splice(i, 1);
     }
-    // "müdafii" for a suspect or accused, "vekili" for the others (row B9 of the list of notes, not yet confirmed by a lawyer)
+    // "müdafii" for a suspect or accused, "vekili" for the others (row B9 of the list of notes; a lawyer's yes comes with the rows)
     if (altinda.biz) {
       const supheli = YEMIN_SANIK.has(biz.sifat);
       const yanlis = supheli ? altinda.bizVekilSozu.startsWith("vekil") : altinda.bizVekilSozu.startsWith("mudafi");
-      const b9 = BELGE_NOTLARI.find((n) => n.id === "B9");
+      const b9 = kural("B9") ?? BELGE_NOTLARI.find((n) => n.id === "B9");
       if (yanlis && b9) {
         const s = satirSeviyesi(b9);
         ekle({ paragraf: 0, seviye: s.seviye, tur: "sifat_ters", metin: supheli ? "VEKİLİ" : "MÜDAFİİ", aciklama: `${supheli ? "Şüpheli ya da sanık için avukat “müdafii” olarak yazılır" : "Şüpheli ya da sanık olmayan müvekkil için avukat “vekili” olarak yazılır"}.${s.ek}` }); // katman: baslik-degil

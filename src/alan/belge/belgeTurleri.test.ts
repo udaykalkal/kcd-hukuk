@@ -163,6 +163,12 @@ const YANLAR: readonly (readonly [KagitDosya["tur"], string, string, string, str
   ["sorusturma", "Müşteki", "MÜŞTEKİ", "ŞÜPHELİ", "VEKİLİ"],
   ["sorusturma", "Şüpheli", "ŞÜPHELİ", "MÜŞTEKİ", "MÜDAFİİ"],
   ["sorusturma", "Sanık", "SANIK", "MÜŞTEKİ", "MÜDAFİİ"],
+  // 2.24: a criminal trial is a "dava" file: the accused has a müdafi there too, and is never printed as "davalı"
+  ["dava", "Sanık", "SANIK", "MÜŞTEKİ", "MÜDAFİİ"],
+  ["dava", "Suça sürüklenen çocuk", "SUÇA SÜRÜKLENEN ÇOCUK", "MÜŞTEKİ", "MÜDAFİİ"],
+  ["dava", "Katılan", "KATILAN", "SANIK", "VEKİLİ"],
+  ["dava", "Müşteki", "MÜŞTEKİ", "SANIK", "VEKİLİ"],
+  ["sorusturma", "Suça sürüklenen çocuk", "SUÇA SÜRÜKLENEN ÇOCUK", "MÜŞTEKİ", "MÜDAFİİ"],
   ["arabuluculuk", "Başvuran", "BAŞVURAN", "KARŞI TARAF", "VEKİLİ"],
   ["arabuluculuk", "Karşı taraf", "KARŞI TARAF", "BAŞVURAN", "VEKİLİ"],
 ];
@@ -183,6 +189,9 @@ describe("counsel under our own client, every file kind and side", () => {
     expect(taraflar(DOSYA("sorusturma", { sifat: "Şüpheli" })).unvan).toBe("Şüpheli müdafii");
     expect(taraflar(DOSYA("sorusturma", { sifat: "Sanık" })).unvan).toBe("Sanık müdafii");
     expect(taraflar(DOSYA("sorusturma", { sifat: "Müşteki" })).unvan).toBe("Müşteki vekili");
+    expect(taraflar(DOSYA("dava", { sifat: "Sanık" })).unvan).toBe("Sanık müdafii");
+    expect(taraflar(DOSYA("dava", { sifat: "Katılan" })).unvan).toBe("Katılan vekili");
+    expect(taraflar(DOSYA("dava", { sifat: "Davalı" })).unvan).toBe("Davalı vekili");
     expect(taraflar(DOSYA("arabuluculuk", { sifat: "Karşı taraf" })).unvan).toBe("Karşı taraf vekili");
     expect(taraflar(DOSYA("icra", { sifat: "Borçlu" })).unvan).toBe("Borçlu vekili");
   });

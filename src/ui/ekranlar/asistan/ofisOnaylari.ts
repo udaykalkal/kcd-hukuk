@@ -1,6 +1,6 @@
 import type { DosyaDeposu } from "../../../alan/dosya/depo";
 import type { KontrolKurali } from "../../../alan/hukuk/kontrolKurallari";
-import { onayliBelgeNotlariSec, onayliKontrolKurallari } from "../../../alan/hukuk/sorguOnay";
+import { denetimKurallari, onayliBelgeNotlariSec } from "../../../alan/hukuk/sorguOnay";
 import { depoKur } from "../../../oturum/komutlar";
 import { asistanBaglami } from "../../../servis/asistan";
 
@@ -19,13 +19,13 @@ export function onayDeposu(m: OfisMagazasi | null | undefined): DosyaDeposu | nu
 
 /** The paper checker's rows with the stored confirmations; undefined without a store. */
 export function onayliKurallar(depo: DosyaDeposu | null): readonly KontrolKurali[] | undefined {
-  return depo ? onayliKontrolKurallari(depo) : undefined;
+  return depo ? denetimKurallari(depo) : undefined;
 }
 
 /** What the request of a turn gets from the stored confirmations: the checker's rows, and for "yaz" the drafting notes. */
 export function istekOnayi(depo: DosyaDeposu | null, p: { is: string; soru: string; sablonAd: string; dosyaNo: string | undefined; bugun: string }): { kurallar?: readonly KontrolKurali[]; belgeNotlari?: string[] } {
   if (!depo) return {};
-  const kurallar = onayliKontrolKurallari(depo);
+  const kurallar = denetimKurallari(depo);
   if (p.is !== "yaz") return { kurallar };
   // the same inputs the engine's own pick uses: the question, the template's name, the file's kind and the client's side
   const d = p.dosyaNo ? asistanBaglami(depo, undefined, p.bugun, p.dosyaNo, { disMetin: true }).dosya : undefined;

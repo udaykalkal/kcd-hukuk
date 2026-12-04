@@ -11,7 +11,7 @@ export interface TaslakBilgisi {
   ad?: string;
 }
 
-const TARAF = /^\s*(DAVACI|DAVALI|ALACAKLI|BORÇLU|MÜŞTEKİ|ŞÜPHELİ|KATILAN|SANIK|BAŞVURUCU|BAŞVURAN|KARŞI TARAF|İHTAR EDEN|MUHATAP)(?:LAR|LER)?\s*:\s*(.+)$/iu;
+const TARAF = /^\s*(DAVACI|DAVALI|ALACAKLI|BORÇLU|MÜŞTEKİ|ŞÜPHELİ|KATILAN|SANIK|HÜKÜMLÜ|SUÇA SÜRÜKLENEN ÇOCUK|BAŞVURUCU|BAŞVURAN|KARŞI TARAF|İHTAR EDEN|MUHATAP)(?:LAR|LER)?\s*:\s*(.+)$/iu;
 const MAHKEME = /(MAHKEMESİ|MÜDÜRLÜĞÜ|DAİRESİ|BAŞSAVCILIĞI|HÂKİMLİĞİ|HAKİMLİĞİ|BÜROSU)\s*(?:['’]?\s*(?:NE|NA|YE|YA))?\s*$/u;
 
 /** "DAVACI : Ayşe Örnek (T.C. …), adres" → the name alone. */

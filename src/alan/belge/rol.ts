@@ -11,7 +11,7 @@ export interface Paragraf extends BicimAlanlari {
   rolSecildi?: true;
 }
 
-const ETIKETLER = ["DOSYA NO", "ESAS NO", "KARAR NO", "TAKİP NO", "TAKIP NO", "DAVACI", "DAVALI", "VEKİLİ", "VEKILI", "KONU", "TALEP EDEN", "KARŞI TARAF", "İHTAR EDEN", "İHTAR OLUNAN", "MUHATAP", "ALACAKLI", "BORÇLU", "SANIK", "MÜŞTEKİ", "ŞİKAYETÇİ", "ŞÜPHELİ"]; // katman: baslik-degil
+const ETIKETLER = ["DOSYA NO", "ESAS NO", "KARAR NO", "TAKİP NO", "TAKIP NO", "DAVACI", "DAVALI", "VEKİLİ", "VEKILI", "KONU", "TALEP EDEN", "KARŞI TARAF", "İHTAR EDEN", "İHTAR OLUNAN", "MUHATAP", "ALACAKLI", "BORÇLU", "SANIK", "MÜŞTEKİ", "ŞİKAYETÇİ", "ŞÜPHELİ", "KATILAN", "HÜKÜMLÜ", "SUÇA SÜRÜKLENEN ÇOCUK"]; // katman: baslik-degil
 const MAKAM = /(MAHKEMESİ|HAKİMLİĞİ|BAŞKANLIĞI|MÜDÜRLÜĞÜ|NOTERLİĞİ|SAVCILIĞI|DAİRESİ|KURULU|KOMİSYONU)(?:['’](?:NE|NA|E|A))?$/;
 const TARIH = /^\d{1,2}[./]\d{1,2}[./]\d{4}$/;
 const IMZA = /^(Av\.\s|.*\sVekili$|Saygılarımla|İmza$)/;

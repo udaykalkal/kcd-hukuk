@@ -16,6 +16,15 @@ export function onayliBelgeNotlari(foto: DosyaDeposu): readonly BelgeNotu[] {
   return onayUygula<BelgeNotu>(BELGE_NOTLARI, onaylariOku(foto, "hukuki"));
 }
 
+/**
+ * What the paper checker is given: the legal rows with their confirmations, and the one drafting note the checker judges by
+ * itself (B9, "müdafii" or "vekili"), so that a lawyer's yes on it counts there too (2.24).
+ */
+export function denetimKurallari(foto: DosyaDeposu): readonly KontrolKurali[] {
+  const b9 = onayliBelgeNotlari(foto).filter((n) => n.id === "B9").map((n): KontrolKurali => ({ id: n.id, kural: n.not, kaynak: n.kaynak, avukatOnayi: n.avukatOnayi }));
+  return [...onayliKontrolKurallari(foto), ...b9];
+}
+
 /** The notes that fit a request, as lines for the model, a confirmed row without "(doğrulanacak)": the value of `belgeNotlari` of the request. */
 export function onayliBelgeNotlariSec(foto: DosyaDeposu, soru: string, tur: string, baglam?: NotBaglami): string[] {
   return belgeNotlariSec(soru, tur, baglam, onayliBelgeNotlari(foto));

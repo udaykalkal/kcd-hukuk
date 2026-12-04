@@ -1,11 +1,14 @@
-import { tarifeSatiriCoz } from "../../../alan/hukuk/sorgular";
+import { TARIFE_DONEMLI, TARIFE_YILLIK, tarifeSatiriCoz } from "../../../alan/hukuk/sorgular";
 import { ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { bilirkisiDonemi } from "../../../servis/hesapla";
 
-/** Tables the office enters once a year. */
-const YILLIK = new Set(["yasal-faiz", "ttk-1530", "gecikme-zammi", "gelir-vergisi", "gelir-vergisi-ucret-disi", "harclar", "icra-harclari"]); // katman: baslik-degil
-/** Tariffs renewed in the autumn (AAÜT, arabuluculuk, expert, witness, expenses): judged by their own end date, not by the calendar year. */
-const SONBAHAR = new Set(["aaut", "arabuluculuk", "bilirkisi", "gider-avansi", "aaut-dilim", "aaut-maktu", "arabuluculuk-dilim", "tanik-ucreti"]); // katman: baslik-degil
+/** Tables the office enters once a year: every yearly tariff table, plus the rates and the income tax brackets. */
+const YILLIK = new Set(["yasal-faiz", "ttk-1530", "gelir-vergisi", "gelir-vergisi-ucret-disi", ...TARIFE_YILLIK]); // katman: baslik-degil
+/**
+ * Tariffs kept as dated periods (AAÜT, arabuluculuk, witness, expenses, SGK parameters) and the expert tariff: judged by
+ * their own end date, not by the calendar year.
+ */
+const SONBAHAR = new Set(["bilirkisi", ...TARIFE_DONEMLI]); // katman: baslik-degil
 /** Tables that change in January and in July. */
 const YARIYILLIK = new Set(["asgari-ucret", "kidem-tavani"]);
 

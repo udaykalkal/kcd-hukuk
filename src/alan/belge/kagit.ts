@@ -5,7 +5,7 @@ import { gorunenEsas, gorunenTaraf } from "../yazim";
 import type { Atif } from "./emsal";
 import { metinDegistirDuz, metinDegistirKoru, type BicimAlanlari } from "./bicim";
 import { sablonKalibi } from "./sablonUyum";
-import { BELGE_TURLERI, belgeTuruBul, karsiTarafta, type Taraflar } from "./belgeTurleri";
+import { BELGE_TURLERI, belgeTuruBul, karsiTarafta, suclananSifat, type Taraflar } from "./belgeTurleri";
 
 /** The names of the kinds of paper (see belgeTurleri.ts). */
 export const SABLONLAR = BELGE_TURLERI.map((t) => t.ad);
@@ -103,7 +103,11 @@ function dolu(deger: string, etiket: string): string {
 /** The parties as the skeletons print them: `bir` is the party printed first by the court's own order, `iki` the second; our client is `iki` when we are on the other side of the court. */
 export function taraflar(d: KagitDosya): Taraflar {
   const ters = karsiTarafta(d.sifat);
-  const sanik = /san[ıi]k/iu.test(d.sifat);
+  const sifat = d.sifat.toLocaleLowerCase("tr");
+  const sanik = /san[ıi]k/u.test(sifat);
+  const suclanan = suclananSifat(d.sifat);
+  const suclananAdi = sanik ? TARAF.sanik : /suça\s*sürüklenen/u.test(sifat) ? TARAF.suruklenen : /hükümlü/u.test(sifat) ? TARAF.hukumlu : TARAF.supheli;
+  const katilan = /(?<![\p{L}])kat[ıi]lan/u.test(sifat);
   const biz = dolu(gorunenTaraf(d.muvekkil), "müvekkil");
   const karsi = dolu(gorunenTaraf(d.karsi), "karşı taraf");
   if (d.tur === "icra") {
@@ -111,11 +115,16 @@ export function taraflar(d: KagitDosya): Taraflar {
       ? { bir: TARAF.alacakli, iki: TARAF.borclu, unvan: "Borçlu vekili", adBir: karsi, adIki: biz }
       : { bir: TARAF.alacakli, iki: TARAF.borclu, unvan: "Alacaklı vekili", adBir: biz, adIki: karsi };
   }
+  const unvanSuclanan = sanik ? "Sanık müdafii" : suclananAdi === TARAF.suruklenen ? "Suça sürüklenen çocuk müdafii" : suclananAdi === TARAF.hukumlu ? "Hükümlü müdafii" : "Şüpheli müdafii";
   if (d.tur === "sorusturma") {
-    const supheli = sanik ? "SANIK" : TARAF.supheli; // katman: baslik-degil
     return ters
-      ? { bir: TARAF.musteki, iki: supheli, unvan: sanik ? "Sanık müdafii" : "Şüpheli müdafii", adBir: karsi, adIki: biz }
-      : { bir: TARAF.musteki, iki: supheli, unvan: "Müşteki vekili", adBir: biz, adIki: karsi };
+      ? { bir: TARAF.musteki, iki: suclananAdi, unvan: unvanSuclanan, adBir: karsi, adIki: biz }
+      : { bir: TARAF.musteki, iki: suclananAdi, unvan: "Müşteki vekili", adBir: biz, adIki: karsi };
+  }
+  // a criminal trial is a "dava" file: the side words say so, and the two sides are the complainant and the accused
+  if (d.tur === "dava" && suclanan) return { bir: TARAF.musteki, iki: suclananAdi, unvan: unvanSuclanan, adBir: karsi, adIki: biz };
+  if (d.tur === "dava" && (katilan || /(?<![\p{L}])(?:müşteki|mağdur|suçtan\s*zarar)/u.test(sifat))) {
+    return { bir: katilan ? TARAF.katilan : TARAF.musteki, iki: TARAF.sanik, unvan: katilan ? "Katılan vekili" : "Müşteki vekili", adBir: biz, adIki: karsi };
   }
   if (d.tur === "arabuluculuk") {
     return ters

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
+import { RESMI_TABLOLAR, TARIFE_DONEMLI, TARIFE_YILLIK } from "../../../alan/hukuk/sorgular";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { yenilemeNotu } from "./yenilemeNotu";
 
@@ -8,6 +8,16 @@ const oran = (ad: string, a: string) => tablo(ad, { satirlar: [{ a, goster: a, b
 const param = (ad: string, z: string) => tablo(ad, { satirlar: [{ a: "Brüt asgari ücret", goster: "x", b: "1" }], gecmis: [{ z, kim: "AY", ne: "x" }] });
 
 describe("yenilemeNotu", () => {
+  it("2.24: every yearly and dated tariff table says when the new year's figures are missing", () => {
+    const adlar = [...TARIFE_YILLIK, ...TARIFE_DONEMLI].filter((ad) => RESMI_TABLOLAR.some((x) => x.ad === ad));
+    expect(adlar.length).toBeGreaterThan(15);
+    const susan = adlar.filter((ad) => {
+      const dated = TARIFE_DONEMLI.includes(ad);
+      const a = dated ? "2026-01-01 – 2026-12-31 · Kurgu satır" : "2026 · Kurgu satır";
+      return yenilemeNotu(tablo(ad, { satirlar: [{ a, goster: "x", b: "1" }], gecmis: [{ z: "05.01.2026 10:00", kim: "AY", ne: "x" }] }), "2027-01-16") === "";
+    });
+    expect(susan).toEqual([]);
+  });
   it("a yearly table last entered before this year is flagged from 15 January", () => {
     expect(yenilemeNotu(oran("yasal-faiz", "2026-06-01"), "2027-01-15")).toBe("2027 tarifesi henüz girilmedi");
     expect(yenilemeNotu(oran("yasal-faiz", "2026-06-01"), "2027-01-14")).toBe("");

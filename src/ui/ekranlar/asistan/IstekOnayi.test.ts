@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onayliBelgeNotlariSec, onayliKontrolKurallari } from "../../../alan/hukuk/sorguOnay";
+import { onayliBelgeNotlariSec, onayliKontrolKurallari, denetimKurallari } from "../../../alan/hukuk/sorguOnay";
 import type { TurKarari } from "../../../alan/asistan/sorgular";
 import { istekKur } from "./istekKur";
 import { belgeKontrolu } from "../../../alan/belge/sorgular";
@@ -17,7 +17,9 @@ describe("20-UA-03 the confirmed legal rows reach the request", () => {
     expect(yok.kurallar).toBeUndefined();
     expect(yok.belgeNotlari).toBeUndefined();
     const bos = istekKur(temel("yaz", { depo: onayDeposu() }));
-    expect(bos.kurallar).toEqual(onayliKontrolKurallari(onayDeposu()));
+    // since 2.24 the drafting note the check obeys (B9, counsel's word) travels with the checker's rows
+    expect(bos.kurallar).toEqual(denetimKurallari(onayDeposu()));
+    expect(bos.kurallar?.map((k) => k.id)).toEqual([...onayliKontrolKurallari(onayDeposu()).map((k) => k.id), "B9"]);
     expect(bos.kurallar?.every((k) => k.avukatOnayi === null)).toBe(true);
     expect(bos.belgeNotlari).toEqual(onayliBelgeNotlariSec(onayDeposu(), "kefalet sözleşmesi hazırla", ""));
     expect(bos.belgeNotlari?.some((n) => n.includes("(doğrulanacak)"))).toBe(true);
