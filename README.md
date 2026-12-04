@@ -49,3 +49,4 @@ not part of the real program.
 | `docs/VERITABANI.md` | developers | how the data is stored |
 | `docs/KARARLAR.md` | developers | decisions in force |
 | `CHANGELOG.md` | everyone | what changed, release by release |
+Office program of KCD Hukuk
