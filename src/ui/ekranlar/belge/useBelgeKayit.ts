@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { gonderildiIsaretle, KANALLAR, type Kanal, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
+import { red } from "../../../cekirdek/yanit";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
-import { disaAktar, type Bicim } from "../../../servis/disaAktar";
+import { disaAktar, pdfSatirlari, type Bicim } from "../../../servis/disaAktar";
 import type { useOturumOpsiyonel } from "../../kancalar";
 import { MIME, tr, yazdir } from "./belgeYardim";
 import { DRIVE_IZI, type BelgeDosyaBilgisi, type Ileti, type Pencere } from "./belgeSekmeler";
@@ -31,17 +32,38 @@ export function useBelgeKayit(g: {
   const paragraflar = () => guncel().paragraflar;
 
   function indir(b: Bicim) {
-    if (b === "pdf") { yazdir(guncel()); return; }
+    if (b === "pdf") { void pdfIndir(); return; }
     const r = disaAktar(paragraflar(), b, guncel().antet);
     if (!r.ok) {
       setIleti({ hata: true, metin: hataMetni(r.kod, r.p ?? {}) });
       return;
     }
+    bilgisayaraKoy(r.deger, b);
+  }
+
+  function bilgisayaraKoy(bayt: Uint8Array, b: Bicim) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([new Uint8Array(r.deger)], { type: MIME[b] }));
+    a.href = URL.createObjectURL(new Blob([new Uint8Array(bayt)], { type: MIME[b] }));
     a.download = `${taslak.ad.replace(/[\\/:*?"<>|]/g, " ")}.${b}`;
     a.click();
     URL.revokeObjectURL(a.href);
+  }
+
+  /** The PDF is made by the office's own server from the paper as it stands; printing stays as the other way. */
+  async function pdfBayt() {
+    const t = guncel();
+    return oturum ? oturum.islem.belgePdf(pdfSatirlari(t.paragraflar, t.antet)) : red("giris_yok");
+  }
+
+  async function pdfIndir() {
+    setIleti({ hata: false, metin: "PDF hazırlanıyor…" });
+    const r = await pdfBayt();
+    if (!r.ok) {
+      setIleti({ hata: true, metin: `PDF yapılamadı. ${hataMetni(r.kod, r.p ?? {})}`, eylem: { ad: "Yazdır", yap: () => yazdir(guncel()) } });
+      return;
+    }
+    bilgisayaraKoy(r.deger, "pdf");
+    setIleti(null);
   }
 
   async function driveKaydet() {
@@ -55,13 +77,23 @@ export function useBelgeKayit(g: {
         return;
       }
       const t = guncel();
+      let pdf: Uint8Array | null = null;
+      if (bicim === "pdf") {
+        const p = await oturum.islem.belgePdf(pdfSatirlari(t.paragraflar, t.antet));
+        if (!p.ok) {
+          setIleti({ hata: true, metin: `Kaydedilmedi. PDF yapılamadı. ${hataMetni(p.kod, p.p ?? {})} Belge bu cihazda duruyor.` });
+          return;
+        }
+        pdf = p.deger;
+      }
       // the file's version counts the saves to Drive: the first file is v1, whatever happened to the draft before
       const no = t.drive ? t.drive.no + 1 : t.surumler.filter((x) => x.ne.startsWith(DRIVE_IZI)).length + 1;
       const r = await belgeyiDriveKaydet({
         drive,
         oturum: oturum.islem,
-        paragraflar: paragraflar(),
+        paragraflar: t.paragraflar,
         bicim,
+        ...(pdf ? { asilBayt: pdf } : {}),
         ...(t.antet ? {antet:t.antet} : {}),
         baslik: t.ad,
         surum: no,

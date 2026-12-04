@@ -48,6 +48,8 @@ COPY hizmet/aktarici/oranlar.mjs ./oranlar.mjs
 COPY hizmet/aktarici/modeller.mjs ./modeller.mjs
 COPY hizmet/aktarici/ictihatYolu.mjs ./ictihatYolu.mjs
 COPY hizmet/aktarici/belgeYolu.mjs ./belgeYolu.mjs
+COPY hizmet/aktarici/pdfYap.mjs ./pdfYap.mjs
+COPY hizmet/aktarici/yazi ./yazi
 COPY hizmet/aktarici/fotoYolu.mjs ./fotoYolu.mjs
 COPY hizmet/aktarici/roller.mjs ./roller.mjs
 COPY hizmet/aktarici/rolCalistir.mjs ./rolCalistir.mjs

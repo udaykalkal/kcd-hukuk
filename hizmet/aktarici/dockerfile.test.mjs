@@ -2,7 +2,7 @@
 // Found 25.11.2026: yedek.mjs was imported by tabloDeposu.mjs but not copied, so the deployed server crashed on start.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -20,4 +20,11 @@ function yerelModuller(dosya, gorulen = new Set()) {
 test("every module the relay imports is copied into the container", () => {
   const eksik = [...yerelModuller("aktarici.mjs")].filter((m) => !docker.includes(`hizmet/aktarici/${m}`));
   assert.deepEqual(eksik, []);
+});
+
+test("the letter shapes the PDF writer reads are copied into the container, with their licence", () => {
+  assert.match(docker, /COPY hizmet\/aktarici\/yazi \.\/yazi/);
+  const yazilar = readdirSync(join(burasi, "yazi"));
+  assert.ok(yazilar.includes("LICENSE"));
+  assert.equal(yazilar.filter((a) => a.endsWith(".woff")).length, 8);
 });

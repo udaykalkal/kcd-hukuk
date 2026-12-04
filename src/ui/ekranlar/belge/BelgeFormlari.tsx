@@ -10,7 +10,7 @@ export function DriveFormu({ taslak, bicim, onBicim, onKaydet, onKapat }: { tasl
     <Pencere baslik="Drive’a kaydet" ikon={KAYIT_IKONU.drive} boyut="S" onKapat={onKapat}>
       <div className="bw-form">
         <div className="seg" role="group" aria-label="Biçim">
-          {BICIMLER.filter(([b]) => b !== "pdf").map(([b, ad]) => (
+          {BICIMLER.map(([b, ad]) => (
             <button key={b} type="button" aria-pressed={bicim === b} onClick={() => onBicim(b)}>{ad}</button>
           ))}
         </div>

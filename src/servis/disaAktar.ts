@@ -1,6 +1,7 @@
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { listeIsaretleri, type Hiza, type Parca } from "../alan/belge/bicim";
 import { etkinRoller, ROL_HIZASI, type Paragraf, type Rol } from "../alan/belge/rol";
+import type { PdfSatiri } from "../google/aktarici";
 
 export type Bicim = "docx" | "udf" | "pdf";
 
@@ -243,7 +244,16 @@ function udf(paragraflar: readonly Paragraf[], antet?: Antet): Uint8Array {
   return zipYap([["content.xml", kodla(xml)]]);
 }
 
-/** The bytes of a document in the format chosen. PDF waits for the owner's choice about the bundle size (belge.md B-05). */
+/** The paper as the server's PDF writer takes it: the same paragraphs and the same looks as the Word file. */
+export function pdfSatirlari(paragraflar: readonly Paragraf[], antet?: Antet): PdfSatiri[] {
+  return satirlar(paragraflar, antet).map((s) => {
+    const b = duzen(s);
+    const parcalar = s.metin === "" ? [] : (s.parcalar ?? [{ metin: s.metin }]).map((x) => ({ metin: x.metin, ...(x.k ? { k: true } : {}), ...(x.i ? { i: true } : {}), ...(x.a ? { a: true } : {}) }));
+    return { parcalar, hiza: b.hiza, ...(b.kalin ? { kalin: true } : {}), sol: b.sol, asili: b.asili, once: b.once, sonra: b.sonra, ...(s.no ? { no: s.no } : {}), ...(s.rol === "baslik" || s.rol === "bolum" ? { birlikte: true } : {}) };
+  });
+}
+
+/** The bytes of a Word or UYAP file. A PDF is made by the office's server (`pdfSatirlari`), not here. */
 export function disaAktar(paragraflar: readonly Paragraf[], bicim: Bicim, antet?: Antet): Sonuc<Uint8Array> {
   if (bicim === "docx") return tamam(docx(paragraflar, antet));
   if (bicim === "udf") return tamam(udf(paragraflar, antet));

@@ -371,6 +371,21 @@ export interface BelgeKlasorIstegi {
   alt?: readonly string[];
 }
 /** What the session needs to browse, search and read documents. Reading only; saving goes through the Drive plug. */
+/** One paragraph of a paper as the server's PDF writer takes it: the runs with their marks and the look (indents in cm, spacing in points). */
+export interface PdfSatiri {
+  parcalar: { metin: string; k?: boolean; i?: boolean; a?: boolean }[];
+  hiza: "left" | "center" | "right" | "both";
+  kalin?: boolean;
+  sol: number;
+  asili: number;
+  once: number;
+  sonra: number;
+  /** The list prefix ("•" or "1."). */
+  no?: string;
+  /** A heading: not left alone at the foot of a page. */
+  birlikte?: boolean;
+}
+
 export interface BelgeKaynagi {
   kokler(): Promise<Sonuc<BelgeKoku[]>>;
   liste(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
@@ -380,6 +395,8 @@ export interface BelgeKaynagi {
   yuklemeMetni?(ad: string, bayt: Uint8Array): Promise<Sonuc<string>>;
   /** Opens a folder (with subfolders) under a folder the office may write; absent in sources that only read. */
   klasorAc?(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
+  /** The PDF of a paper, made by the office's own server; nothing is stored there. */
+  pdf?(satirlar: readonly PdfSatiri[]): Promise<Sonuc<Uint8Array>>;
 }
 
 const kokOku = (x: unknown): BelgeKoku => {
@@ -441,6 +458,18 @@ export function belgeAktarici(getir: Getir, kok = ""): BelgeKaynagi {
         if (y.status === 200) return tamam(yazi(((await y.json()) as Record<string, unknown>).metin));
         if (y.status === 401) return red("giris_yok");
         if (y.status === 422) return red((await kodu(y)) === "buyuk" ? "belge_buyuk" : "belge_metinsiz");
+        return red("baglanti_yok");
+      } catch {
+        return red("baglanti_yok");
+      }
+    },
+    async pdf(satirlar) {
+      try {
+        const y = await getir(`${kok}${AKTARICI_YOLU}/belge/pdf`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ satirlar }) });
+        if (y.status === 200) return y.arrayBuffer ? tamam(new Uint8Array(await y.arrayBuffer())) : red("baglanti_yok");
+        if (y.status === 401) return red("giris_yok");
+        if (y.status === 422) return red("pdf_harf", { harfler: yazi(((await y.json().catch(() => null)) as { harfler?: unknown } | null)?.harfler) });
+        if (y.status === 400 || y.status === 500) return red("pdf_yapilamadi");
         return red("baglanti_yok");
       } catch {
         return red("baglanti_yok");

@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { KagitDosya, Taslak } from "../../../alan/belge/sorgular";
+import { tamam } from "../../../cekirdek/yanit";
+import { belgeAgaciSahte } from "../../../oturum/sahteBelgeAgaci";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import type { Oturum } from "../../../oturum/oturum";
 import { sahteOturum } from "../../../oturum/sahteOturum";
@@ -572,7 +574,7 @@ describe("yan panel", () => {
 });
 
 describe("işlemler", () => {
-  it("İndir lists the three formats and PDF opens the print renderer", () => {
+  it("İndir lists the three formats; when no office server can make the PDF, it says so and offers Yazdır", async () => {
     ac();
     // 2.21: İndir is a button of the header with the three formats inside
     fireEvent.click(screen.getByRole("button", { name: "İndir" }));
@@ -580,8 +582,27 @@ describe("işlemler", () => {
     const yazdir = vi.spyOn(window,"print").mockImplementation(()=>{});
     fireEvent.click(screen.getByRole("menuitem", { name: "PDF" }));
     expect(screen.queryByRole("menu")).toBeNull();
+    expect(await screen.findByText(/^PDF yapılamadı\./)).toBeTruthy();
+    expect(yazdir).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Yazdır" }));
     expect(yazdir).toHaveBeenCalledOnce();
     yazdir.mockRestore();
+  });
+
+  it("2.26: PDF downloads the file the office server made of the paper as it stands", async () => {
+    const istenen: string[][] = [];
+    const sunucu = { ...belgeAgaciSahte([], []), pdf: async (s: readonly { parcalar: { metin: string }[] }[]) => (istenen.push(s.map((x) => x.parcalar.map((p) => p.metin).join(""))), tamam(new TextEncoder().encode("%PDF-x"))) };
+    const o = sahteOturum({ belgeler: sunucu });
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() });
+    const inen: string[] = [];
+    const tikla = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { inen.push(this.download); });
+    ac("page", o.oturum);
+    fireEvent.click(screen.getByRole("button", { name: "İndir" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "PDF" }));
+    await waitFor(() => expect(inen).toEqual(["Cevap dilekçesi.pdf"]));
+    expect(istenen).toEqual([["Birinci paragraf", "İkinci paragraf", "Üçüncü paragraf"]]);
+    expect(govde()).not.toContain("PDF yapılamadı");
+    tikla.mockRestore();
   });
 
   it("in the dock only Drive’a kaydet and ⋯ show; ⋯ holds İndir, Yazdır and the rest", () => {

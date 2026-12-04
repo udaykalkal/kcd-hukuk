@@ -221,9 +221,43 @@ function konumluMetin(icerik: string): string {
 /** The shown text of one page stream, put back into lines and words by where each piece sits. */
 const akisMetni = (icerik: string): string => konumluMetin(icerik) + "\n";
 
+/**
+ * A PDF this program made (`pdfYap` on the server): its letters are glyph numbers and each font carries its own letter
+ * table, so the text comes back exactly. The page number at the foot is not part of the paper.
+ */
+async function kcdPdfMetni(ham: string, b: Uint8Array): Promise<string> {
+  const akis = async (no: string): Promise<string> => {
+    const m = new RegExp(`\\n${no} 0 obj\\n<< /Length (\\d+) /Filter /FlateDecode[^>]*>>\\nstream\\n`).exec(ham);
+    if (!m) return "";
+    const bas = m.index + m[0].length;
+    const veri = await ac(b.subarray(bas, bas + Number(m[1])), "deflate");
+    return veri ? new TextDecoder("latin1").decode(veri) : "";
+  };
+  const nesne = (no: string) => new RegExp(`\\n${no} 0 obj\\n(<<.*>>)\\nendobj`).exec(ham)?.[1] ?? "";
+  const harfTablolari = new Map<string, Map<string, string>>();
+  const satirlar: string[] = [];
+  for (const sayfa of ham.matchAll(/<< \/Type \/Page \/Parent [^\n]*\/Font << ([^>]*) >> >> \/Contents (\d+) 0 R >>/g)) {
+    for (const f of (sayfa[1] ?? "").matchAll(/\/(F\d+) (\d+) 0 R/g)) {
+      if (harfTablolari.has(f[1]!)) continue;
+      const tablo = new Map<string, string>();
+      for (const h of (await akis(/\/ToUnicode (\d+) 0 R/.exec(nesne(f[2]!))?.[1] ?? "")).matchAll(/<([0-9A-F]{4})> <((?:[0-9A-F]{4})+)>/g)) {
+        tablo.set(h[1]!, String.fromCharCode(...(h[2]!.match(/.{4}/g) ?? []).map((x) => parseInt(x, 16))));
+      }
+      harfTablolari.set(f[1]!, tablo);
+    }
+    const parcalar = [...(await akis(sayfa[2]!)).matchAll(/BT \/(F\d+) [\d.]+ Tf ([\d.-]+) ([\d.-]+) Td <([0-9A-F]*)> Tj ET/g)]
+      .map((m) => ({ x: Number(m[2]), y: Number(m[3]), metin: (m[4]!.match(/.{4}/g) ?? []).map((g) => harfTablolari.get(m[1]!)?.get(g) ?? "").join("") }))
+      .filter((p) => p.y > 40);
+    const yukseklik = [...new Set(parcalar.map((p) => p.y))].sort((a, c) => c - a);
+    for (const y of yukseklik) satirlar.push(parcalar.filter((p) => p.y === y).sort((a, c) => a.x - c.x).map((p) => p.metin).join("").replace(/ +/g, " ").trim());
+  }
+  return satirlar.join("\n").trim();
+}
+
 /** The text a PDF carries, read from its page streams. A scan or a PDF whose fonts hide the letters gives little or nothing. */
 export async function pdfMetni(b: Uint8Array): Promise<string> {
   const ham = new TextDecoder("latin1").decode(b);
+  if (ham.includes("/Producer (KCD Hukuk)")) return kcdPdfMetni(ham, b);
   let metin = "";
   for (const m of ham.matchAll(/<<([^]*?)>>\s*stream\r?\n/g)) {
     const bas = (m.index ?? 0) + m[0].length;

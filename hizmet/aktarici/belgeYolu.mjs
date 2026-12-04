@@ -5,6 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { takvimIstegiHazirla } from "./koruma.mjs";
 import { DOSYA_SINIRI, KLASOR } from "./drive.mjs";
+import { pdfSatirlariOku, pdfYap } from "./pdfYap.mjs";
 import { kucuk } from "./oturum.mjs";
 import { DIS_CAGRI_SURESI, sureli } from "./sure.mjs";
 
@@ -19,6 +20,26 @@ export function belgeKur({ getir, sure = DIS_CAGRI_SURESI, yanit, govdeOku, eris
     if (yol.startsWith(`${KOK}/belge/`)) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       try {
+        // the PDF of a paper the page sends, made here and sent straight back: nothing is stored, no call leaves the server
+        if (yol === `${KOK}/belge/pdf`) {
+          if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+          let satirlar = null;
+          try {
+            satirlar = pdfSatirlariOku(JSON.parse((await govdeOku(req)).toString("utf8") || "{}")?.satirlar);
+          } catch {
+            satirlar = null;
+          }
+          if (!satirlar) return yanit(res, 400, { kod: "istek_bozuk" });
+          let pdf;
+          try {
+            pdf = pdfYap(satirlar);
+          } catch (e) {
+            if (e?.kod === "pdf_harf") return yanit(res, 422, { kod: "pdf_harf", harfler: e.harfler });
+            return yanit(res, 500, { kod: "pdf_yapilamadi" });
+          }
+          res.writeHead(200, { "content-type": "application/pdf", "content-length": pdf.length, "cache-control": "no-store" });
+          return void res.end(pdf);
+        }
         if ((req.method ?? "GET") !== "GET") {
           const red = await bakimRedi(res);
           if (red !== null) return red;

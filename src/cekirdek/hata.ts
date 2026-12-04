@@ -187,6 +187,8 @@ export const HATA_METNI = {
   model_bekleniyor: "Yanıt bekleniyor…",
   gizli_alan: "PIN, şifre veya anahtar bu alana yazılmaz.",
   bicim_yok: "Bu biçimde dışa aktarılamıyor: {bicim}.",
+  pdf_harf: "PDF’ye yazılamayan harf var: {harfler}. Word olarak indirin ya da Yazdır ile PDF kaydedin.",
+  pdf_yapilamadi: "Yazdır ile de PDF olarak kaydedebilirsiniz.",
   onay_kelimesi_yanlis: "Onay için “DEFTERE TAŞI” yazılmalı.",
   profil_yok: "Onayı bu cihazda seçili etkin profil vermeli.",
   sekme_tasinamaz: "Bu sekme taşınamaz: {neden}.",

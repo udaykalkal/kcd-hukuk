@@ -31,7 +31,7 @@ import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { SAHTE_YAPI } from "../cekirdek/yapi";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
-import type { AnahtarDurumu, AnahtarOzeti, AnahtarSaglik, AnahtarSaglikDurumu, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
+import type { AnahtarDurumu, AnahtarOzeti, AnahtarSaglik, AnahtarSaglikDurumu, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri, PdfSatiri } from "../google/aktarici";
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
 import { hazirla, type Istek } from "../gizlilik";
 import { gizlenecekTutarlar } from "./gizlenecek";
@@ -217,6 +217,7 @@ export interface Oturum {
   yuklemeMetni(ad: string, bayt: Uint8Array): Promise<Sonuc<string>>;
   /** Opens a folder with its subfolders under a folder the office may write (or finds the one of that name). */
   belgeKlasorAc(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
+  belgePdf(satirlar: readonly PdfSatiri[]): Promise<Sonuc<Uint8Array>>;
   /**
    * Maps the office's template folder in the connection file's KLASÖRLER tab (one row, replaced on a change), or forgets it
    * with `null`. Drive files are never touched. The mapping is then read back so the screens show it at once.
@@ -661,6 +662,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     belgeMetni: async (id) => (k.belgeler ? k.belgeler.metin(id) : red("giris_yok")),
     yuklemeMetni: async (ad, bayt) => (k.belgeler?.yuklemeMetni ? k.belgeler.yuklemeMetni(ad, bayt) : red("giris_yok")),
     belgeKlasorAc: async (g) => (k.belgeler?.klasorAc ? k.belgeler.klasorAc(g) : red("giris_yok")),
+    belgePdf: async (satirlar) => (k.belgeler?.pdf ? k.belgeler.pdf(satirlar) : red("giris_yok")),
     sablonKlasoruYaz: async (klasor) => {
       const m = d.magaza;
       const bag = m?.baglanti;

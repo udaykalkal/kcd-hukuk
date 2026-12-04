@@ -59,6 +59,8 @@ export function belgeAgaciSahte(kokler: readonly BelgeKoku[], dugumler: readonly
       return tamam({ klasor: { id, ad: d.ad, ust: id === k.id ? null : d.ust || null, kok: k }, ogeler });
     },
     ara: async () => tamam([]),
+    // no server in the made-up build: an empty file with the PDF mark stands in for the office's PDF
+    pdf: async () => (hata.kod ? red(hata.kod) : tamam(new TextEncoder().encode("%PDF-1.7\n%%EOF\n"))),
     async metin(id) {
       if (hata.kod) return red(hata.kod);
       const d = liste.find((x) => x.id === id);
