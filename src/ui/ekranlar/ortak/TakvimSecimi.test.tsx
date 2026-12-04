@@ -126,7 +126,7 @@ describe("Takvime ekle: the line in the forms", () => {
     const salt = await hazir((t) => t.sheets.elleYaz(SAHTE_DOSYA.dosya as string, "DAVALAR", 2, 8, "AYH"));
     goster(salt, <GorevFormu dosya="D-0001" onBitti={bitti} onKapat={bitti} />);
     fireEvent.change(screen.getByLabelText("Son gün"), { target: { value: "2026-11-25" } });
-    expect(screen.getByText("Büronun takvimini yönetici bağlayınca açılır")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("AYH bürosunun yazılabilir takvimi yok: kayıt saklanır, takvime yazılmaz (Ayarlar › Ofis › Büro).");
     // never ticked but impossible: the box is unticked and cannot be ticked
     const kutu = screen.getByLabelText("Takvime ekle (kapalı)") as HTMLInputElement;
     expect(kutu.checked).toBe(false);

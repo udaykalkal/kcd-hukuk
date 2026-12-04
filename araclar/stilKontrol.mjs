@@ -24,7 +24,7 @@ export const ISTISNA = {
   "src/ui/gorunum/dosya.ekran.css": { yukseklik: 1 },
   "src/ui/gorunum/dosyalar.css": { yaricap: 1 },
   "src/ui/gorunum/dosyalar.ekran.css": { yukseklik: 1 },
-  "src/ui/gorunum/hesapYazdir.css": { yazi: 17 },
+  "src/ui/gorunum/hesapYazdir.css": { yazi: 15 },
   "src/ui/gorunum/hukuk.ekran.css": { yukseklik: 1 },
   "src/ui/gorunum/mali.css": { yaricap: 5 },
   "src/ui/gorunum/muvekkil.css": { yazi: 1 },

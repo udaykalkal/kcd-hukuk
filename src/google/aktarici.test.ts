@@ -82,6 +82,9 @@ describe("model and keys through the relay", () => {
     // the lawyer's own key / an old key|model setting: byte for byte today's body
     await sor(temizYap("Soru"), { modelTier: "default", model: "meta/llama-x", effort: "low", anahtar: "kendi:a1" }, modelAktarici(getir));
     expect(govdeler[1]).toBe('{"istem":"Soru","model":"meta/llama-x","efor":"low","anahtar":"kendi:a1"}');
+    // the screen's own estimate of the question travels apart from a chosen effort
+    await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", effortHint: "high" }, modelAktarici(getir), undefined, "cevap");
+    expect(JSON.parse(govdeler[2] ?? "{}")).toEqual({ istem: "Soru", is: "cevap", rol: "hizli", eforOnerisi: "high" });
   });
 
   it("19-KS-01: the stream's last line hands the role's name and the spare flag on", async () => {

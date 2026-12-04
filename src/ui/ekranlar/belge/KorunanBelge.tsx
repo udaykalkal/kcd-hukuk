@@ -52,6 +52,8 @@ export function KorunanBelge({
   const degerler = t.paragraflar.map((p) => p.metin);
   const kalan = degerler.filter((v) => !v.trim()).length;
   const guncel = () => taslakBul(t.id);
+  /** Only a Word field takes several lines; an amount is one line anywhere. */
+  const cokSatir = (i: number) => asil.tur === "docx" && !asil.alanlar[i]?.endsWith(":tutar");
   function yaz(i: number, v: string, model?: string) {
     const g = guncel();
     if (!g) return;
@@ -129,13 +131,15 @@ export function KorunanBelge({
         setOneri({ i: alan, taslak: once, yeni: sonuc.metin, gerekce: sonuc.gerekce, model: s.model });
         return;
       }
+      // a copy with open fields may be taken out to look at; it is never saved to Drive that way
+      const yarim = is === "indir" && once.paragraflar.some((p) => !p.metin.trim());
       const veriler = once.paragraflar.map((p, i) => {
-        if (!asil.alanlar[i]?.endsWith(":tutar")) return p.metin;
+        if (!asil.alanlar[i]?.endsWith(":tutar") || (yarim && !p.metin.trim())) return p.metin;
         const tutar = kurusOku(p.metin);
         if (!tutar.ok || tutar.deger <= 0) throw new Error("Tutar alanına geçerli, pozitif bir tutar girin.");
         return tutarYazi(tutar.deger);
       });
-      const veri = await sablonuDoldur(bayt, asil, veriler);
+      const veri = await sablonuDoldur(bayt, asil, veriler, { taslak: yarim });
       if (is === "kaydet") {
         if (!drive) throw new Error("Drive bağlı değil.");
         const no = (once.drive?.no ?? 0) + 1;
@@ -166,10 +170,10 @@ export function KorunanBelge({
       } else {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([new Uint8Array(veri)]));
-        a.download = t.ad + "." + asil.tur;
+        a.download = t.ad + (yarim ? " (taslak)." : ".") + asil.tur;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        setMesaj("İndirildi. Sayfa sonlarını ve imza yerini asıl düzenleyicide kontrol edin.");
+        setMesaj(yarim ? "Taslak indirildi. Boş alanlar [DOLDURULACAK] olarak duruyor." : "İndirildi. Sayfa sonlarını ve imza yerini asıl düzenleyicide kontrol edin.");
       }
     } catch (e) {
       setMesaj(e instanceof Error ? e.message : "İşlem tamamlanamadı.");
@@ -180,10 +184,10 @@ export function KorunanBelge({
   return (
     <section className="card bw-form korunan-belge" aria-label="Korunan şablon">
       <header>
-        <a className="btn ghost sm bw-geri-yazili" href={t.dosyaNo ? `#dosyalar?k=${encodeURIComponent(t.dosyaNo)}` : "#dosyalar"}>‹ {t.dosyaNo || "Dosyalar"}</a>
+        <a className="btn ghost sm bw-geri-yazili" href={t.dosyaNo ? `#dosyalar?k=${encodeURIComponent(t.dosyaNo)}` : "#belgeler"}>‹ {t.dosyaNo || "Belgeler"}</a>
         <h2>{t.ad}</h2>
         <p>
-          {t.dosyaNo} · {asil.tur.toUpperCase()} · Korunan şablon ·{" "}
+          {t.dosyaNo ? `${t.dosyaNo} · ` : ""}{asil.tur.toUpperCase()} · Korunan şablon ·{" "}
           {!asil.alanlar.length ? "Sabit kopya" : kalan ? kalan + " açık alan" : "Alanlar dolu"}
         </p>
       </header>
@@ -239,12 +243,22 @@ export function KorunanBelge({
           {asil.alanlar.map((a, i) => (
             <label className="field" key={a}>
               {a}
-              <input
-                className="input"
-                value={degerler[i] ?? ""}
-                onFocus={() => setAlan(i)}
-                onChange={(e) => yaz(i, e.target.value)}
-              />
+              {cokSatir(i) ? (
+                <textarea
+                  className="textarea"
+                  rows={Math.min(8, Math.max(1, (degerler[i] ?? "").split("\n").length))}
+                  value={degerler[i] ?? ""}
+                  onFocus={() => setAlan(i)}
+                  onChange={(e) => yaz(i, e.target.value)}
+                />
+              ) : (
+                <input
+                  className="input"
+                  value={degerler[i] ?? ""}
+                  onFocus={() => setAlan(i)}
+                  onChange={(e) => yaz(i, e.target.value)}
+                />
+              )}
             </label>
           ))}
           {!!asil.alanlar.length && (
@@ -282,7 +296,7 @@ export function KorunanBelge({
                   <p>Gerekçe · {oneri.gerekce}</p>
                   <button
                     className="btn"
-                    disabled={oneri.taslak !== t || /[\r\n]/.test(oneri.yeni)}
+                    disabled={oneri.taslak !== t || (!cokSatir(oneri.i) && /[\r\n]/.test(oneri.yeni.trim()))}
                     onClick={() => {
                       if (guncel() === oneri.taslak) yaz(oneri.i, oneri.yeni, oneri.model);
                       setOneri(null);
@@ -303,8 +317,8 @@ export function KorunanBelge({
         <button className="btn primary" disabled={mesgul || kalan > 0} onClick={() => void calistir("kaydet")}>
           Drive’a kaydet
         </button>
-        <button className="btn" disabled={mesgul || kalan > 0} onClick={() => void calistir("indir")}>
-          {asil.tur.toUpperCase()} indir
+        <button className="btn" disabled={mesgul} onClick={() => void calistir("indir")}>
+          {asil.tur.toUpperCase()} {kalan > 0 ? "taslak indir" : "indir"}
         </button>
       </div>
       <details>

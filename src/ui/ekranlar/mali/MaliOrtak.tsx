@@ -7,7 +7,7 @@ import { csvMetni } from "../../../cekirdek/csv";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { gelirOkundu, maliGirdisi } from "../../../oturum/maliPano";
 import { Pencere, SayfaliListe, TarihAlani } from "../../ds";
-import { useOturum } from "../../kancalar";
+import { useBuro, useOturum } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
@@ -43,14 +43,25 @@ export function useMaliVeri(simdi: Date, durum: MaliDurum): { girdi: MaliGirdi |
   const m = o.magaza;
   const bugun = bugunIso(simdi);
   const girdi = useMemo(() => (m && o.profil ? maliGirdisi(m) : null), [m, o.profil]);
+  const { durum: buroDurumu, coklu, disi } = useBuro();
   const okundu = m !== null && gelirOkundu(m);
   const { donem, bas, bit, buro, sorumlu } = durum;
-  const secenek = useMemo<MaliSecenek>(() => ({ ...donemAraligi({ donem, bas, bit }, bugun), ...(buro.length ? { buro } : {}), ...(sorumlu.length ? { sorumlu } : {}), simdi: bugun }), [donem, bas, bit, buro, sorumlu, bugun]);
+  // with two or more büros the switch is the one büro filter: this page's own is not offered
+  const secenek = useMemo<MaliSecenek>(
+    () => ({
+      ...donemAraligi({ donem, bas, bit }, bugun),
+      ...(buro.length && !coklu ? { buro } : {}),
+      ...(sorumlu.length ? { sorumlu } : {}),
+      ...(buroDurumu.secili ? { disi: { ...disi, bagsiz: buroDurumu.secili === buroDurumu.ana } } : {}),
+      simdi: bugun,
+    }),
+    [donem, bas, bit, buro, sorumlu, bugun, coklu, buroDurumu, disi],
+  );
   return { girdi, okundu, secenek, bugun };
 }
 
 /** The filter groups of the "Filtreler" panel: the büros and sorumlus the office's müvekkiller carry, with how many. */
-export function filtreGruplari(girdi: MaliGirdi | null, durum: MaliDurum): FiltreGrubu[] {
+export function filtreGruplari(girdi: MaliGirdi | null, durum: MaliDurum, buroSecicisiVar = false): FiltreGrubu[] {
   const say = (l: readonly string[]): { deger: string; adet: number }[] => {
     const h = new Map<string, number>();
     for (const x of l) h.set(x, (h.get(x) ?? 0) + 1);
@@ -60,14 +71,15 @@ export function filtreGruplari(girdi: MaliGirdi | null, durum: MaliDurum): Filtr
   const sor = [...muv.map((m) => m.sorumlu.trim()), ...(girdi?.tahsilatlar ?? []).map((t) => t.sorumlu.trim()), ...(girdi?.masraflar ?? []).map((x) => x.sorumlu.trim())].filter(Boolean);
   const sorSay = say(sor);
   return [
-    { id: "buro", ad: "Büro", secili: durum.buro, secenekler: say(muv.flatMap((m) => m.buro)) },
+    ...(buroSecicisiVar ? [] : [{ id: "buro", ad: "Büro", secili: durum.buro, secenekler: say(muv.flatMap((m) => m.buro)) }]),
     { id: "sorumlu", ad: "Avukat", secili: durum.sorumlu, secenekler: [...sorSay, ...(sorSay.length ? [{ deger: SORUMLUSUZ, adet: muv.filter((m) => m.sorumlu.trim() === "").length }] : [])] },
   ];
 }
 
-export const MaliFiltre = ({ girdi, durum, guncelle, ek }: { girdi: MaliGirdi | null; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void; ek?: ReactNode }) => (
-  <FiltrePaneli gruplar={filtreGruplari(girdi, durum)} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} ek={ek} />
-);
+export function MaliFiltre({ girdi, durum, guncelle, ek }: { girdi: MaliGirdi | null; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void; ek?: ReactNode }) {
+  const { coklu } = useBuro();
+  return <FiltrePaneli gruplar={filtreGruplari(girdi, durum, coklu)} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} ek={ek} />;
+}
 
 /** The period switch: Bu ay · Bu yıl · Geçen yıl · Tümü · iki tarih arası (two day fields). */
 export function DonemSecici({ durum, guncelle }: { durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void }) {

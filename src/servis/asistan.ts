@@ -5,7 +5,7 @@ import type { IstekDosya } from "../gizlilik/hazirla";
 import { kapaliDurum } from "../alan/sure/is";
 import { durumKat } from "../alan/kayit/kural";
 import type { OkunanKayit } from "../veri/oku";
-import { dosyaBul, metin, type DosyaDeposu, type Tablo } from "../alan/dosya/depo";
+import { baglantilar, dosyaBul, metin, muvekkilBul, type DosyaDeposu, type Tablo } from "../alan/dosya/depo";
 import type { GmailPlug } from "../google/gmail";
 
 const SURE_AZAMI = 8;
@@ -74,6 +74,10 @@ export function asistanBaglami(depo: DosyaDeposu, sureler: Pick<Tablo, "kayitlar
     .sort((x, y) => y.tarih.localeCompare(x.tarih))
     .slice(0, dis ? DIS_GECMIS_DURUSMA_AZAMI : GECMIS_DURUSMA_AZAMI);
   const alan: IstekDosya = { muvekkil: ad("muvekkil"), tur: b.tur, sureler: s, durusmalar: d, ...(gecikmis.length ? { gecikmis } : {}), ...(gecmis.length ? { gecmisDurusmalar: gecmis } : {}) };
+  // the client's contact person: only so that "Adları gizle" knows the name (the gate never writes it into a request)
+  const muvekkilKaydi = muvekkilBul(depo, baglantilar(b.kayit, "muvekkilNo")[0] ?? "");
+  const yetkili = muvekkilKaydi ? metin(muvekkilKaydi, "yetkili") : "";
+  if (yetkili) alan.yetkili = yetkili;
   if (!dis) alan.kayitNo = no;
   // the case type and the subject text are two fields: a dava has both (DAVA TÜRÜ, DAVA KONUSU), a soruşturma only the subject, the others only a type
   const konu = ad("konu");
@@ -85,7 +89,8 @@ export function asistanBaglami(depo: DosyaDeposu, sureler: Pick<Tablo, "kayitlar
   const ozetSatiri = (depo.kayitTablolari.ozet?.kayitlar ?? []).find((k) => benim(metin(k, "dosyaNo")));
   const ozet = ozetSatiri ? metin(ozetSatiri, "ozet").trim().slice(0, OZET_AZAMI) : "";
   if (ozet) alan.ozet = ozet;
-  const notHam = secenek.notlar ?? ad("not").split(/\r?\n/);
+  // the record's own note field and the file's notes list, the newest last (2.22.4: the list used to be left out or to replace the field)
+  const notHam = [...new Set([...ad("not").split(/\r?\n/), ...(secenek.notlar ?? [])])];
   const notlar = notHam.map((n) => n.trim()).filter(Boolean).slice(-NOT_SAYISI).map((n) => n.slice(0, NOT_AZAMI));
   if (notlar.length) alan.notlar = notlar;
   const gorevler = (depo.kayitTablolari.gorev?.kayitlar ?? [])

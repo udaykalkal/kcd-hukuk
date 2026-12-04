@@ -72,6 +72,10 @@ export function ictihatKur({ getir, sure = DIS_CAGRI_SURESI, kota, yanit, govdeO
             /* refused below */
           }
           if (!g || typeof g !== "object" || Array.isArray(g)) return yanit(res, 400, { kod: "istek_bozuk" });
+          // "düzelt" sends the replaced decision's id: the machine archives that one, so it is the yönetici's, like withdrawing it
+          const yerine = g.yerine === undefined || g.yerine === "" ? "" : String(g.yerine);
+          if (yerine && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+          if (yerine && !/^ofis:\d{1,12}$/.test(yerine)) return yanit(res, 400, { kod: "istek_bozuk" });
           let metin = typeof g.metin === "string" ? g.metin : "";
           if (!metin.trim()) {
             if (typeof g.dosyaId === "string" && /^[A-Za-z0-9_-]{10,}$/.test(g.dosyaId)) {
@@ -85,7 +89,7 @@ export function ictihatKur({ getir, sure = DIS_CAGRI_SURESI, kota, yanit, govdeO
             }
           }
           const kunye = g.kunye && typeof g.kunye === "object" && !Array.isArray(g.kunye) ? g.kunye : {};
-          govde = Buffer.from(JSON.stringify({ metin, kunye, dosyaNo: String(g.dosyaNo ?? "").slice(0, 60), kim: kisi }));
+          govde = Buffer.from(JSON.stringify({ metin, kunye, dosyaNo: String(g.dosyaNo ?? "").slice(0, 60), ...(yerine ? { yerine } : {}), kim: kisi }));
         }
         // R-28: searching and reading a decision wait at most the deadline; the administrator's long jobs (download, update, import) keep the platform's own limits
         const uzunIs = yonetim;

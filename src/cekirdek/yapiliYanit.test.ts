@@ -74,4 +74,33 @@ describe("onTemizle: leaked reasoning and fences", () => {
     expect(esnekJsonNesnesi('<think>{"a":0}</think>{"a":1}')).toEqual({ a: 1 });
     expect(etiketliKayitlariOku("<think>@@KAYIT\n@@X: 1</think>@@KAYIT\n@@Y: 2")).toEqual([{ y: "2" }]);
   });
+
+  it("reads records whose @@ lines the model dressed up as bold, bullets, headings or code", () => {
+    const yanit = [
+      "**@@KAYIT**",
+      "**@@ALAN:** A1",
+      "**@@GEREKÇE**: Birinci",
+      "- @@KAYIT",
+      "- @@ALAN: A2",
+      "- **@@GEREKÇE: İkinci**",
+      "### @@KAYIT",
+      "1. @@ALAN: A3",
+      "`@@GEREKÇE:` **önemli** bir not",
+      "- madde olarak süren açıklama",
+    ].join("\n");
+    expect(etiketliKayitlariOku(yanit)).toEqual([
+      { alan: "A1", gerekce: "Birinci" },
+      { alan: "A2", gerekce: "İkinci" },
+      { alan: "A3", gerekce: "**önemli** bir not\n- madde olarak süren açıklama" },
+    ]);
+    expect(etiketliBloklariOku("**@@SECENEK 1**\nBir metin\n- @@SECENEK 2\n- madde")).toEqual(["Bir metin", "- madde"]);
+  });
+  it("reads a bare JSON list, with Turkish keys, and leaves an object answer to its own reader", () => {
+    expect(etiketliKayitlariOku('Sonuç:\n[{"ALAN":"A1","GEREKÇE":"Değer","PUAN":7,"SOZLER":["a","b"],"ic":{"x":1}},{"ALAN":"A2"}]')).toEqual([
+      { alan: "A1", gerekce: "Değer", puan: "7", sozler: "a, b" },
+      { alan: "A2" },
+    ]);
+    expect(etiketliKayitlariOku('{"sorular":[{"kararNo":"1"}]}')).toEqual([]);
+    expect(etiketliKayitlariOku("Süre [TARAF-1] için iki yıldır [1].")).toEqual([]);
+  });
 });

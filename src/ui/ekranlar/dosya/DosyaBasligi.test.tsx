@@ -93,6 +93,18 @@ describe("Dosya page: header and tabs", () => {
     expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Devam dosyası aç", "İlamlı icra takibi", "İstinaf / temyiz takibi"]);
   });
 
+  it("on a phone, where the header button is not drawn, İşlemler carries Müvekkil raporu", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("599"), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    try {
+      await kur();
+      fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+      fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Müvekkil raporu" }));
+      expect(screen.getByRole("dialog", { name: "Müvekkil raporu" })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("19-UA-01: the icon-only buttons are named for a screen reader and show their name on hover", async () => {
     await kur();
     for (const b of screen.getAllByRole("button").filter((x) => x.classList.contains("icon"))) {

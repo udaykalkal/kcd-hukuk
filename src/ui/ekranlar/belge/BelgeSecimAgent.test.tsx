@@ -8,7 +8,7 @@ import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
 import { secimBolumu, soruBolumu, acikBelgeBolumu } from "./istemTest";
 import { bloklar, odakla, sec } from "./kagitTest";
-import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
+import { taslakBul, taslakMetinden, taslakSil, taslakYaz, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 type Model = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>;
 
@@ -180,6 +180,23 @@ describe("the Agent over selected words", () => {
     expect(metinler(id)[0]).toBe("Birinci ikinci yol burada.");
     await bas("Vazgeç");
     expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull();
+  });
+
+  it("a paper with no template gets no template warning; a paper with fixed template text does", async () => {
+    const o = await modelli(async () => ({ text: "Yeni başlık", model: "m" }));
+    const id = ac(o);
+    sec(0, 0, 0, 24);
+    await bas("Kısalt");
+    await screen.findByText("Asistan önerisi · m");
+    expect(screen.queryByText(/Şablonun sabit bölümüne/)).toBeNull();
+    cleanup();
+    const t = taslakBul(id)!;
+    taslakYaz({ ...t, kalip: [{ id: "p1", rol: "baslik", metin: t.paragraflar[0]!.metin }] });
+    render(<OturumSaglayici oturum={o}><Bagli id={id} /></OturumSaglayici>);
+    sec(0, 0, 0, 24);
+    await bas("Kısalt");
+    await screen.findByText("Asistan önerisi · m");
+    expect(screen.getByText(/Şablonun sabit bölümüne/)).toBeTruthy();
   });
 
   it("several paragraphs can be selected and are replaced together", async () => {

@@ -23,6 +23,7 @@ COPY hizmet/aktarici/veritabani.mjs ./veritabani.mjs
 COPY hizmet/aktarici/tabloDeposu.mjs ./tabloDeposu.mjs
 COPY hizmet/aktarici/yedek.mjs ./yedek.mjs
 COPY hizmet/aktarici/klasorBagla.mjs ./klasorBagla.mjs
+COPY hizmet/aktarici/buroKur.mjs ./buroKur.mjs
 COPY hizmet/aktarici/zip.mjs ./zip.mjs
 COPY hizmet/aktarici/ictihatUyku.mjs ./ictihatUyku.mjs
 COPY hizmet/aktarici/oranDeposu.mjs ./oranDeposu.mjs

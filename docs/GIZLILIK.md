@@ -81,6 +81,8 @@ Tanıma kurala dayanır; alışılmadık yazılmış bir numara kaçabilir. Gön
 - **Emsal bul** dosyadan çıkardığı hukuki soruları ve bulunan kararları modele gönderir.
 - Taranmış (görüntü) belge okunamaz ve gönderilmez.
 
+**Telefon yazılışları (2.22.4).** “+90”, “0090”, “00” ile başlayan yabancı numaralar ve 0 ile ya da cep olarak alışılmadık aralıklarla yazılan numaralar da gizlenir (nokta ve eğik çizgiyle bölünenler tutar ve tarih sayılır).
+
 **Web araması (2.22.3).** Web'de yalnız soru kutusundaki **Web’de ara** düğmesi açıkken aranır; düğme kapalı başlar ve yalnız o konuşmada
 hatırlanır. Dosya konuşmasında, görev seçiliyken ya da belge veya karar ekliyken düğme görünmez. Büroda ya da sizde bir **Tavily** arama
 anahtarı varsa arama yalnız **Tavily**'ye (dış hizmet, `api.tavily.com`; sayfa değil, yalnız sunucu bağlanır) gider ve ona **yalnız sorunuzun

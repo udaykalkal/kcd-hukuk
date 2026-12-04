@@ -1,3 +1,4 @@
+import { ilkBuro } from "../../alan/buro/sorgular";
 import { bekleyenCip, type BekleyenOge } from "../../oturum/bekleyen";
 import type { OturumAsamasi } from "../../oturum/oturum";
 import type { IkonAd } from "./Ikon";
@@ -62,7 +63,8 @@ export function profilGorunumu(g: {
   if (!kisa) return { bas: "·", ad: "Bu bilgisayar", ofis: "" };
   const kisi = g.ekip.find((e) => e.kisa === kisa);
   const ad = kisi?.ad || kisa;
-  const ofis = g.burolar.find((b) => b.kod === kisi?.buro)?.ad ?? "";
+  // a person can work in two büros: the first one written is theirs
+  const ofis = g.burolar.find((b) => b.kod === ilkBuro(kisi?.buro))?.ad ?? "";
   return { bas: (kisi?.ad ? baslamaHarfleri(kisi.ad) : "") || kisa.slice(0, 2).toLocaleUpperCase("tr"), ad, ofis };
 }
 

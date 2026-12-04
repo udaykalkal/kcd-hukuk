@@ -8,12 +8,17 @@ import { useOturumOpsiyonel } from "../../kancalar";
 
 const kucuk = (s: string) => s.trim().toLocaleLowerCase("tr");
 
-/** The office's mapped template folder (one row of the Drive roots), or null while none is mapped. */
-export function sablonKoku(m: Magaza | null): Klasor | null {
+/**
+ * The template folder a büro works from (one row of the Drive roots): its own, else the main büro's, or null while none
+ * is mapped. Without a büro: the main one's. Another büro's folder is never borrowed.
+ */
+export function sablonKoku(m: Magaza | null, buro = ""): Klasor | null {
   const b = m?.baglanti;
   if (!b) return null;
   const hepsi = b.klasorler.filter((k) => kucuk(k.rol) === kucuk(SABLON_ROLU) && k.id);
-  return hepsi.find((k) => kucuk(k.buro) === kucuk(b.anaBuro)) ?? hepsi[0] ?? null;
+  const onun = (kod: string) => (kod ? hepsi.find((k) => kucuk(k.buro) === kucuk(kod)) : undefined);
+  // a row that names no büro the office has counts as the office's own
+  return onun(buro) ?? onun(b.anaBuro) ?? hepsi.find((k) => !b.burolar.some((x) => kucuk(x.kod) === kucuk(k.buro))) ?? null;
 }
 
 /** The files the office hid from the list for everyone (their Drive ids). */
@@ -34,30 +39,33 @@ export interface OfisSablonlari {
   yenile: () => void;
 }
 
-/** The mapped template folder and its files, read live through the relay when the folder changes or on `yenile`. */
-export function useOfisSablonlari(): OfisSablonlari {
+/** The büro's template folder and its files, read live through the relay when the folder changes or on `yenile`. */
+export function useOfisSablonlari(buro = ""): OfisSablonlari {
   const o = useOturumOpsiyonel();
   const islem = o?.islem ?? null;
-  const kok = sablonKoku(o?.magaza ?? null);
+  const kok = sablonKoku(o?.magaza ?? null, buro);
   const kokId = kok?.id ?? "";
   const gizli = gizliSablonlar(o?.magaza ?? null);
   const [sayac, setSayac] = useState(0);
-  const [s, setS] = useState<{ durum: OfisSablonlari["durum"]; hata: string; dosyalar: SablonDosyasi[] }>({ durum: "yok", hata: "", dosyalar: [] });
+  const [s, setS] = useState<{ icin: string; durum: OfisSablonlari["durum"]; hata: string; dosyalar: SablonDosyasi[] }>({ icin: "", durum: "yok", hata: "", dosyalar: [] });
   useEffect(() => {
     if (!islem || !kokId) {
-      setS({ durum: "yok", hata: "", dosyalar: [] });
+      setS({ icin: "", durum: "yok", hata: "", dosyalar: [] });
       return;
     }
     let iptal = false;
-    setS((x) => ({ ...x, durum: "yukleniyor", hata: "" }));
+    // the same folder read again keeps its list on screen; another folder starts empty
+    setS((x) => ({ icin: kokId, durum: "yukleniyor", hata: "", dosyalar: x.icin === kokId ? x.dosyalar : [] }));
     void sablonlariOku(islem, kokId).then((r) => {
       if (iptal) return;
-      setS(r.ok ? { durum: "hazir", hata: "", dosyalar: r.deger.dosyalar } : { durum: "hata", hata: hataMetni(r.kod, r.p), dosyalar: [] });
+      setS(r.ok ? { icin: kokId, durum: "hazir", hata: "", dosyalar: r.deger.dosyalar } : { icin: kokId, durum: "hata", hata: hataMetni(r.kod, r.p), dosyalar: [] });
     });
     return () => {
       iptal = true;
     };
   }, [islem, kokId, sayac]);
   const yenile = useCallback(() => setSayac((n) => n + 1), []);
-  return { kok, ...s, gizli, kullanilabilir: s.dosyalar.filter((d) => d.tur !== null && !gizli.includes(d.id)), yenile };
+  const { icin, ...okunan } = s;
+  const guncel = icin === kokId ? okunan : { durum: "yukleniyor" as const, hata: "", dosyalar: [] };
+  return { kok, ...guncel, gizli, kullanilabilir: guncel.dosyalar.filter((d) => d.tur !== null && !gizli.includes(d.id)), yenile };
 }

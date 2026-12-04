@@ -22,6 +22,8 @@ export interface YanitEylemleri {
   onSure?: (s: SureSatiri) => void;
   /** "Git" beside an observation of a review: the open paper scrolls to that paragraph (1 is the first). */
   onGit?: (sira: number) => void;
+  /** "Öner" beside the same observation: asks for an edit of that paragraph. */
+  onOner?: (sira: number, satir: string) => void;
   /** "Nota kaydet": the lawyer's press writes the answer as a note of the file. */
   nota?: { kaydedildi: boolean; onKaydet: () => void };
 }
@@ -45,7 +47,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
         </div>
       ) : m.ek?.kart ? <BelgeKarti metin={burada?.kontrol?.temizMetin ?? m.metin} notlar={burada?.kontrol?.kontrolNotlari ?? []} /> : <YanitMetni metin={m.metin} {...(isaret ? { isaret } : {})} />}
       {acikIsaret && isaret ? <KaynakAlintisi isaret={acikIsaret} metin={m.metin} kaynaklar={burada?.kaynaklar} onKapat={() => setAcikIsaret(null)} /> : null}
-      {m.ek?.gozden && eylem.onGit ? <GozlemListesi metin={m.metin} onGit={eylem.onGit} /> : null}
+      {m.ek?.gozden && eylem.onGit ? <GozlemListesi metin={m.metin} onGit={eylem.onGit} onOner={eylem.onOner} /> : null}
       {m.ek?.takvim && eylem.onSure ? <SureListesi metin={m.metin} onSure={eylem.onSure} /> : null}
       {burada?.acilabilir && burada.kontrol ? <KontrolBilgisi bulgular={burada.kontrol.bulgular} /> : null}
       {altVar ? (
@@ -155,13 +157,17 @@ function SureListesi({ metin, onSure }: { metin: string; onSure: (s: SureSatiri)
 }
 
 /** The observations of a review that name a paragraph, each with a quiet "Git" that takes the lawyer to it. */
-function GozlemListesi({ metin, onGit }: { metin: string; onGit: (sira: number) => void }) {
+function GozlemListesi({ metin, onGit, onOner }: { metin: string; onGit: (sira: number) => void; onOner?: ((sira: number, satir: string) => void) | undefined }) {
   const liste = gozlemler(metin);
   if (liste.length === 0) return null;
   return (
     <ul className="as-sureler" aria-label="Gözlemler">
       {liste.map((g, i) => (
-        <li key={i}><span>{g.satir}</span><button type="button" className="btn ghost sm" aria-label={`Git: paragraf ${g.sira}`} onClick={() => g.sira && onGit(g.sira)}>Git</button></li>
+        <li key={i}>
+          <span>{g.satir}</span>
+          <button type="button" className="btn ghost sm" aria-label={`Git: paragraf ${g.sira}`} onClick={() => g.sira && onGit(g.sira)}>Git</button>
+          {onOner ? <button type="button" className="btn ghost sm" aria-label={`Öner: paragraf ${g.sira}`} onClick={() => g.sira && onOner(g.sira, g.satir)}>Öner</button> : null}
+        </li>
       ))}
     </ul>
   );

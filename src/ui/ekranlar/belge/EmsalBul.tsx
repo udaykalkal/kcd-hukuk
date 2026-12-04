@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { adayBirlestir, aramaSozuTemizle, atifListeMetni, gorunurAdaylar, puanIstemi, puanlariOku, SORU_ISTEMI, sorulariOku, type HukukiSoru } from "../../../alan/belge/sorgular";
+import { adayBirlestir, aramaSozuTemizle, atifListeMetni, gorunurAdaylar, ilgiliParca, puanIstemi, puanlariOku, SORU_ISTEMI, sorulariOku, type HukukiSoru } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { basarisizNotu, type IctihatPlug, type KararOzeti } from "../../../servis/ictihat";
 import { FormKarti, FormSatiri, Kapsul, ListeKarti, ListeSatiri } from "../../ds";
@@ -25,9 +25,12 @@ export interface EmsalBaglami {
 
 const ADAY_SAYISI = 30;
 const ILK_GORUNEN = 10;
+/** This many candidates are opened, so that their scores are made from their own text. */
+const METNI_OKUNAN = 6;
+const GENIS_NOT = "Bütün sözcükleri birlikte taşıyan karar yok; sözcüklerden herhangi birini taşıyan kararlar gösteriliyor.";
 /** The one word of why a candidate is set aside. */
 export const ELEME_NEDENI = ["İlgisiz", "Eski", "Zayıf", "Aynısı"] as const;
-const YON_AD = { lehe: "Lehe", aleyhe: "Aleyhe", notr: "Nötr" } as const;
+export const YON_AD = { lehe: "Lehe", aleyhe: "Aleyhe", notr: "Nötr" } as const;
 const YON_TON = { lehe: "yaprak", aleyhe: "kiremit", notr: "tas" } as const;
 const DURUM_AD = { aday: "", incelendi: "Metin açıldı", eklendi: "Eklendi", elendi: "Elendi" } as const;
 
@@ -66,18 +69,32 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem, bilgi }: { /
     const q = aramaSozuTemizle(soru.sozler, baglam.adlar);
     const konu=(soru.soru+" "+q).toLocaleLowerCase("tr");
     const oncelik=/anayasa mahkemesi|bireysel başvuru/.test(konu) ? "aym" : /idari|vergi|danıştay|kamulaştırma/.test(konu) ? "danistay" : "yargitay";
-    const [yargitay, hepsi] = await Promise.all([plug.ara({ q, kaynak: [oncelik], limit: ADAY_SAYISI }), plug.ara({ q, limit: ADAY_SAYISI })]);
+    // the Anayasa Mahkemesi is two sources: norm review and individual applications
+    const oncelikKaynaklari = oncelik === "aym" ? ["aym_norm", "aym_bb"] : [oncelik];
+    const [yargitay, hepsi] = await Promise.all([plug.ara({ q, kaynak: oncelikKaynaklari, limit: ADAY_SAYISI }), plug.ara({ q, limit: ADAY_SAYISI })]);
     if (!hepsi.ok) {
       guncelle((s) => ({ ...s, asama: "hazir", hata: hepsi.kod === "ictihat_uyuyor" ? "Arama hazırlanıyor; birkaç saniye sonra yeniden deneyin." : hataMetni(hepsi.kod, hepsi.p ?? {}) }));
       return;
     }
-    const adaylar = adayBirlestir(yargitay.ok ? yargitay.deger : [], hepsi.deger, ADAY_SAYISI,oncelik);
+    let adaylar = adayBirlestir(yargitay.ok ? yargitay.deger : [], hepsi.deger, ADAY_SAYISI,oncelik);
+    let genis = "";
+    if (!adaylar.length && q.split(/\s+/).filter(Boolean).length > 1) {
+      const gevsek = await plug.ara({ q, limit: ADAY_SAYISI, herhangi: true });
+      if (gevsek.ok) adaylar = adayBirlestir([], gevsek.deger, ADAY_SAYISI, oncelik);
+      if (adaylar.length) genis = GENIS_NOT;
+    }
     // R-9: a source that did not answer is said beside the candidates (either of the two searches may have lost one)
-    const eksikNot = basarisizNotu(hepsi.deger) || (yargitay.ok ? basarisizNotu(yargitay.deger) : "");
+    const eksikNot = [genis, basarisizNotu(hepsi.deger) || (yargitay.ok ? basarisizNotu(yargitay.deger) : "")].filter(Boolean).join(" ");
     guncelle((s) => ({ ...s, asama: adaylar.length ? "puanlaniyor" : "hazir", adaylar: adaylar.map((k) => ({ k, durum: "aday" })), ...(eksikNot ? { hata: eksikNot } : {}) }));
     if (!adaylar.length) return;
     const etiket = (n: number) => `A${n + 1}`;
-    const istem = puanIstemi(soru, adaylar.map((k, n) => ({ etiket: etiket(n), kunye: atifListeMetni(k), parca: k.parca })));
+    // the first candidates are opened: their scores come from the part of their own text that touches the question
+    const pasajlar = new Map<string, string>();
+    await esZamanliKos(adaylar.slice(0, METNI_OKUNAN), 2, async (k) => {
+      const r = await plug.karar(k.kimlik);
+      if (r.ok && r.deger.metin) pasajlar.set(k.kimlik, ilgiliParca(r.deger.metin, q, soru.soru).metin);
+    }).catch(() => undefined);
+    const istem = puanIstemi(soru, adaylar.map((k, n) => ({ etiket: etiket(n), kunye: atifListeMetni(k), parca: pasajlar.get(k.kimlik) ?? k.parca })));
     const t = baglam.taslak();
     const y = await emsalSor(
       baglam.oturum,

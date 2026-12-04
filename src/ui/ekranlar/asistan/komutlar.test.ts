@@ -4,9 +4,9 @@ import { KOMUTLAR, komutAra, komutSuz, komutuCikar } from "./komutlar";
 const adlar = (q: string) => komutSuz(KOMUTLAR, q).map((k) => k.kimlik);
 
 describe("the command list", () => {
-  it("holds the ten jobs and /model, /maskele, /yeni", () => {
-    expect(KOMUTLAR).toHaveLength(13);
-    expect(KOMUTLAR.slice(10).map((k) => k.ad)).toEqual(["model", "maskele", "yeni"]);
+  it("holds the eleven jobs (one only for an open paper) and /model, /maskele, /yeni", () => {
+    expect(KOMUTLAR).toHaveLength(14);
+    expect(KOMUTLAR.slice(11).map((k) => k.ad)).toEqual(["model", "maskele", "yeni"]);
   });
 
   it("typing filters; Turkish letters are optional", () => {
@@ -14,8 +14,9 @@ describe("the command list", () => {
     expect(adlar("ozetle")).toEqual(adlar("özetle"));
     expect(adlar("dilekce")).toEqual(["dilekce"]);
     expect(adlar("sureler")[0]).toBe("takvim");
-    expect(adlar("")).toHaveLength(13);
+    expect(adlar("")).toHaveLength(14);
     expect(adlar("zzz")).toEqual([]);
+    expect(adlar("duzenle")).toEqual(["duzenle"]);
   });
 
   it("a word inside the name also finds the command", () => {

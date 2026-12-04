@@ -9,6 +9,29 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.23",
+    tarih: "2026-12-04",
+    maddeler: [
+      "Birden çok büro: yan menünün başındaki büro seçici (telefonda “Daha”) Bugün, Dosyalar, Müvekkiller, Takvim, Mali ve Belgeler’i o büroya indirir; her kayıtta büronun rengi ve kısa adı durur, yeni kayıt seçili büroda açılır.",
+      "Ayarlar › Ofis › “Büro ekle” (yönetici): büronun Google takvimini ve Drive klasörünü yapıştırıp “Dene” dersiniz. Büro kapatılabilir; hiçbir kayıt, takvim girişi ya da dosya silinmez. Büro profilindeki antet, vekil ve logo alanları kalktı; antet her büro için ofisindir.",
+      "Büronun kendi şablon klasörü varsa o kullanılır; yazılabilir takvimi olmayan büronun kaydında form uyarır; Asistan hangi büro için yazdığını bilir.",
+      "Belge: açık yazıyı “şunu düzelt” diye yazarak değiştirirsiniz; {{…}} işaretli metin şablonunda yalnız işaretler dolar; Word ve UDF şablonunda alanlara uzun metin yazılır; boş alan kaldıysa “taslak indir” vardır.",
+      "İçtihat: açık belge üzerinden Asistan sayfasında da emsal aranır; gerekçeden daha uzun parça okunur, en iyi adaylar puanıyla gösterilir (model kullanımı biraz artar). “Web’de ara” kilidi sayfa yenilenince de kalır.",
+      "Düzeltme: telefonda Asistan sayfasından açılan yazı ve şablon artık görünür; telefonda “Müvekkil raporu” İşlemler menüsündedir; konuşma yeni yanıta kayar.",
+    ],
+  },
+  {
+    surum: "2.22.4",
+    tarih: "2026-12-04",
+    maddeler: [
+      "Belge isterken tek soru: “Şablonsuz” ya da “Şablonla”. “… dilekçesi aç” düğmeleri ve “Yeni belge” penceresi kalktı; ne istediğinizi kutuya yazarsınız.",
+      "Kutu düz yazıyı kendisi anlar, her modelde aynı: belge, özet, süre, eksik, karşılaştırma, emsal, müvekkil yazısı ve rapor isteği komutsuz çalışır; “şablon nerde” şablonları listeler.",
+      "Gizlilik: “0044 …” biçimli ve alışılmadık aralıklı telefonlar da modele gitmez. Çok uzun belgenin sonu (hüküm, imza) artık okunur.",
+      "Dosyada görevin klasörden okuduğu belgeler konuşmanın sonraki sorularında da okunur; klasör okunmayacaksa kutuda yazar.",
+      "Asistan artık dosyanın notlarını da görür (kayıtlı hesaplar ve borçlu ödemeleri hariç).",
+    ],
+  },
+  {
     surum: "2.22.3",
     tarih: "2026-12-03",
     maddeler: [

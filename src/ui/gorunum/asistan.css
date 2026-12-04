@@ -281,7 +281,6 @@
 .bst-oneriler { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
 .bst-oneriler-dugme { height: auto; min-height: 32px; padding: var(--s-1) var(--s-3); color: var(--accent); text-align: left; white-space: normal; }
 .bst-bos > p { margin: 0; }
-.bst-niyet { align-self: flex-start; height: auto; min-height: 28px; padding: 0 var(--s-1); color: var(--accent); white-space: normal; text-align: left; }
 
 /* the one quiet line under an answer: what was read, which role answered, seconds */
 .as2-sessiz { margin: 0 0 var(--s-2); color: var(--ink-3); }
@@ -323,6 +322,7 @@
 .bst-katman { position: fixed; z-index: 80; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-1); margin: 0; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-overlay); }
 .bst-katman .bst-oge { flex: none; }
 .bst-katman .bst-oge.on { background: var(--hover); }
+.bst-katman .bst-sablon-ara { flex: none; margin: var(--s-1) 0; }
 .bst-katman .bst-oge-alt { color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); white-space: nowrap; }
 .bst-katman.bst-sayfa { border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: var(--s-4); }
 
@@ -352,6 +352,8 @@
 
 /* 2.20-UA-05: with the documents behind the count open, the box is as tall as it needs and never scrolls inside itself (its privacy line was cut); the list of documents is the part that scrolls */
 .ag-sade:has(.bst-kaynaklar) .ag-yazim.ag-yazim { max-height: none; overflow: visible; }
+/* and on an empty conversation the greeting gives its place to that list (a draft with a notice line left no room under the box) */
+.ag-sade:has(.bst-kaynaklar) .ag-msgs:has(> .ag-selam) { display: none; }
 
 /* a very short window (a phone with its keyboard up): the box gives up a little air while the documents list is open, so it still fits */
 @media (max-height: 560px) {

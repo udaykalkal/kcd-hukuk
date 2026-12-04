@@ -32,6 +32,13 @@ describe("bilinenAlanlar: the known fields follow the client's side", () => {
     const musteki = bilinenAlanlar({ ...DAVACI, tur: "sorusturma", sifat: "Müşteki" }, BUGUN);
     expect(musteki.musteki).toBe("Kurgu Ltd.");
   });
+  it("with no side on the record, no party is called davacı or davalı by guess; our client and the other side are still known", () => {
+    const s = bilinenAlanlar({ ...DAVACI, sifat: "" }, BUGUN);
+    for (const ad of ["davaci", "davaci adi", "davali", "davali adi", "alacakli", "borclu", "musteki", "katilan", "supheli", "sanik", "basvurucu", "basvuran", "muhatap"]) expect(s[ad], ad).toBeUndefined();
+    expect(s.muvekkil).toBe("Kurgu Ltd.");
+    expect(s["karsi taraf"]).toBe("Örnek A.Ş.");
+    expect(s.kesideci).toBe("Kurgu Ltd.");
+  });
   it("a fact that is empty is not in the dictionary (never invented)", () => {
     const s = bilinenAlanlar({ ...DAVACI, konu: "", esas: "" }, BUGUN);
     expect(s.konu).toBeUndefined();

@@ -74,6 +74,8 @@ async function gonder() {
 function komut(ad: string) {
   fireEvent.change(kutu(), { target: { value: `/${ad}` } });
   fireEvent.keyDown(kutu(), { key: "Enter" });
+  // the writing job asks "Şablonsuz" or "Şablonla" first
+  if (ad === "dilekçe") fireEvent.click(screen.getByRole("menuitem", { name: "Şablonsuz" }));
 }
 
 /** ＋ → the file's folder: the list of its documents opens above the box. */
@@ -135,7 +137,7 @@ describe("the Asistan panel of a dosya", () => {
     const liste = await screen.findByRole("menu", { name: "Kaynak ekle" });
     fireEvent.click(within(liste).getByRole("menuitem", { name: /^Diğer görevler/ }));
     const adlar = within(screen.getByRole("menu", { name: "Kaynak ekle" })).getAllByRole("menuitem").map((o) => o.querySelector("span")?.textContent).filter((t) => t && !/^(Dosya|Bilgisayar|İçtihat|Diğer)/.test(t));
-    expect([...adlar].sort()).toEqual([...["Özetle", "Karşılaştır", "Tarih ve süreleri çıkar", "Eksikleri bul", "Belgelerde ara", "Taslağı gözden geçir", "Emsal bul", "Dilekçe ya da belge yaz", "Müvekkile yazı", "Rapor", "Model ve ayrıntı", "Taraf adlarını maskele", "Yeni sohbet"]].sort());
+    expect([...adlar].sort()).toEqual([...["Özetle", "Karşılaştır", "Tarih ve süreleri çıkar", "Eksikleri bul", "Belgelerde ara", "Taslağı gözden geçir", "Emsal bul", "Belge yaz", "Müvekkile yazı", "Rapor", "Model ve ayrıntı", "Taraf adlarını maskele", "Yeni sohbet"]].sort());
     expect(within(panel).getByRole("heading", { name: "Asistan" })).toBeTruthy();
   });
 
@@ -148,7 +150,7 @@ describe("the Asistan panel of a dosya", () => {
     expect(kutu().value).toBe("");
     expect(screen.getByRole("button", { name: "Görevi kaldır: Tarih ve süreleri çıkar" })).toBeTruthy();
     komut("dilekçe");
-    expect(screen.getByRole("button", { name: "Görevi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Görevi kaldır: Belge yaz" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Görevi kaldır: Tarih ve süreleri çıkar" })).toBeNull();
     expect(kutu().value).toBe("");
     expect(istemler).toHaveLength(0);
@@ -157,19 +159,19 @@ describe("the Asistan panel of a dosya", () => {
   it("/yeni clears the conversation", async () => {
     await kur({ model: { sample: async () => ({ text: "İlk yanıt", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
-    fireEvent.change(kutu(), { target: { value: "Özetle." } });
+    fireEvent.change(kutu(), { target: { value: "Bir soru." } });
     await gonder();
     expect(await screen.findByText("İlk yanıt")).toBeTruthy();
     komut("yeni");
     expect(screen.queryByText("İlk yanıt")).toBeNull();
-    expect(screen.queryByText("Özetle.")).toBeNull();
+    expect(screen.queryByText("Bir soru.")).toBeNull();
   });
 
   it("Enter sends; Shift+Enter and an Enter while composing a letter do not", async () => {
     const istemler: string[] = [];
     await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yanıt geldi", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
-    fireEvent.change(kutu(), { target: { value: "Özetle." } });
+    fireEvent.change(kutu(), { target: { value: "Bir soru." } });
     fireEvent.keyDown(kutu(), { key: "Enter", shiftKey: true });
     fireEvent.keyDown(kutu(), { key: "Enter", isComposing: true });
     expect(istemler).toHaveLength(0);
@@ -220,7 +222,7 @@ describe("the Asistan panel of a dosya", () => {
       belgeler: kaynak(),
     });
     await agentAc();
-    fireEvent.change(kutu(), { target: { value: "Dilekçe yaz." } });
+    fireEvent.change(kutu(), { target: { value: "Uzun bir yanıt ver." } });
     await gonder();
     await screen.findByText("Yanıt bekleniyor…");
     await act(async () => {
@@ -491,7 +493,7 @@ describe("18-A-07 errors are cards; the question comes back", () => {
     expect(screen.getByText("İlk yanıt")).toBeTruthy();
     expect(screen.queryByText("Cevap dilekçesi yaz.", { selector: ".as2-ben p" })).toBeNull();
     expect(kutu().value).toBe("Cevap dilekçesi yaz.");
-    expect(screen.getByRole("button", { name: "Görevi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Görevi kaldır: Belge yaz" })).toBeTruthy();
   });
 });
 

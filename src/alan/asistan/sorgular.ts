@@ -1,5 +1,7 @@
 // The only door the screens use into the assistant's decisions (layer rule, araclar/katman.mjs).
-export { niyetOner, turKur } from "./turKur";
+export { klasorIsi, turKur } from "./turKur";
+export { istekAnla, adliParagraf } from "./istekAnla";
+export type { Anlasilan, IstekOrtami } from "./istekAnla";
 export type { MotorIs, TurEylem, TurGirdisi, TurIs, TurKarari, TurKipi, TurRapor, TurYeri, YanitHedefi } from "./turKur";
 export { oneriler } from "./oneriler";
 export type { Oneri, OneriBaglami } from "./oneriler";

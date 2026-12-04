@@ -17,7 +17,7 @@ describe("the client report window", () => {
       akis.parca("[DURUM]\nYazılan ilk cümle");
       return new Promise<{ metin: string }>(() => undefined);
     };
-    render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={B} muvekkil="Ada" yetkili="Can" avukatlar={["Av. A"]} avukat="" bugunMetni="29.11.2026" onKapat={() => undefined} yazdirt={yazdirt} /></OturumSaglayici>);
+    render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu konu={[]} bolumler={B} muvekkil="Ada" yetkili="Can" avukatlar={["Av. A"]} avukat="" bugunMetni="29.11.2026" onKapat={() => undefined} yazdirt={yazdirt} /></OturumSaglayici>);
     expect(document.querySelectorAll(".btn-row")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Asistanla yaz" }));
     expect(await screen.findByText(/Yazılan ilk cümle/)).toBeTruthy();
@@ -28,7 +28,7 @@ describe("the client report window", () => {
 
 type Yazdirt = NonNullable<Parameters<typeof MuvekkilRaporu>[0]["yazdirt"]>;
 function ac(yazdirt: Yazdirt, muvekkil = "Ada") {
-  render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={B} muvekkil={muvekkil} avukatlar={[]} avukat="" bugunMetni="29.11.2026" onKapat={() => undefined} yazdirt={yazdirt} /></OturumSaglayici>);
+  render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu konu={[]} bolumler={B} muvekkil={muvekkil} avukatlar={[]} avukat="" bugunMetni="29.11.2026" onKapat={() => undefined} yazdirt={yazdirt} /></OturumSaglayici>);
 }
 
 describe("the client report uses the assistant's shared cards (18-C-02)", () => {
@@ -107,7 +107,7 @@ describe("2.22: the printed report's 'Sıradaki önemli tarih' box and section 3
   ];
   function yazdir(bolumler: typeof S) {
     vi.spyOn(window, "print").mockImplementation(() => undefined);
-    render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={bolumler} muvekkil="Ada" avukatlar={[]} avukat="" bugunMetni="03.12.2026" onKapat={() => undefined} /></OturumSaglayici>);
+    render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu konu={[]} bolumler={bolumler} muvekkil="Ada" avukatlar={[]} avukat="" bugunMetni="03.12.2026" onKapat={() => undefined} /></OturumSaglayici>);
     fireEvent.click(screen.getByRole("button", { name: "Yazdır / PDF" }));
     return document.querySelector(".hk-rapor") as HTMLElement;
   }
@@ -147,5 +147,20 @@ describe("2.22: the printed report's 'Sıradaki önemli tarih' box and section 3
     // the note comes before the address line in the foot, and the foot is the last thing of the sheet
     expect(not.compareDocumentPosition(adres) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(ayak.parentElement?.lastElementChild).toBe(ayak);
+  });
+});
+
+describe("the client report has one letterhead, the firm's, for every büro (owner, 04.12.2026)", () => {
+  it("offers no letterhead choice and prints the firm's head, name under the signature and address foot", () => {
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
+    ac(async () => ({ metin: "" }));
+    expect(screen.queryByLabelText("Antet")).toBeNull();
+    expect(screen.queryByText("Büro profilindeki yazı")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Yazdır / PDF" }));
+    const kagit = document.querySelector(".hk-rapor") as HTMLElement;
+    expect(kagit.querySelector(".hk-antet-isim")?.textContent).toBe("KOLAN COŞKUNER DOĞAN");
+    expect(kagit.querySelector(".hk-imza")?.textContent).toContain("Kolan Coşkuner Doğan Hukuk");
+    expect(kagit.querySelector(".hk-antet-alt")?.textContent).toContain("Beşiktaş");
+    expect(kagit.querySelector(".hk-antet-buro")?.textContent).not.toContain("[");
   });
 });

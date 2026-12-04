@@ -734,3 +734,12 @@ describe("Drive’a kaydet", () => {
     expect(screen.getByRole("button", { name: "Drive’a kaydet" }).hasAttribute("disabled")).toBe(false);
   });
 });
+
+describe("Tam sayfa for a paper that is in no file", () => {
+  it("opens it under Belgeler, not under Dosyalar with an empty file number", () => {
+    const t = taslakMetinden("Dosyasız taslak", "Metin", "2026-12-04T10:00:00Z", "AY");
+    render(<OturumSaglayici oturum={sahteOturum({}).oturum}><BelgePencere taslak={t} mode="dock" simdi="2026-12-04" kim="AY" /></OturumSaglayici>);
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    expect(screen.getByRole("menuitem", { name: "Tam sayfa" }).getAttribute("href")).toBe(`#belgeler?b=${encodeURIComponent(t.id)}`);
+  });
+});

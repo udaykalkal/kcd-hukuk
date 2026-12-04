@@ -1,4 +1,3 @@
-import { katla } from "../../cekirdek/katla";
 import { zincirGerekliMi, type KullaniciIsi } from "./zincirKurali";
 
 /**
@@ -57,11 +56,15 @@ export type TurKarari =
       /** A protected template was chosen for a petition: the editor opens, no model is called. */
       korunanSablonAc?: true;
       uyari?: string;
+      /** In a file whose folder holds documents, nothing of it is read this turn: the model is told, the box says so (2.22.4). */
+      klasorOkunmadi?: true;
     }
   | { izinli: false; eksik: string; eylem?: TurEylem };
 
 const ORTA: ReadonlySet<TurIs> = new Set(["duzenle", "eposta", "takvim", "arastir", "emsal"]);
 const KLASORDEN: ReadonlySet<TurIs> = new Set(["ozetle", "eksik", "takvim", "arastir", "dilekce"]);
+/** A job that proposes the folder's documents itself; the others keep reading what an earlier task of the conversation read (2.22.4). */
+export const klasorIsi = (is: TurIs): boolean => KLASORDEN.has(is);
 const KIP: Record<TurIs, TurKipi> = { sor: "duz", ozetle: "duz", karsilastir: "duz", takvim: "yapili", eksik: "duz", arastir: "duz", gozden: "yapili", emsal: "yapili", dilekce: "belge", eposta: "belge", rapor: "duz", duzenle: "belge" };
 const MOTOR: Record<TurIs, MotorIs> = { sor: "cevap", ozetle: "ozet", karsilastir: "rapor", takvim: "takvim", eksik: "eksik", arastir: "arastir", gozden: "gozden", emsal: "emsal", dilekce: "yaz", eposta: "eposta", rapor: "rapor", duzenle: "duzenle" };
 
@@ -150,7 +153,12 @@ export function turKur(g: TurGirdisi): TurKarari {
   const hedef: YanitHedefi = korunanAc || g.is === "dilekce" || g.is === "eposta" || g.is === "rapor" ? "belgeKarti" : g.is === "duzenle" ? "secim" : "konusma";
   const kisa = g.is === "dilekce" && /(?:kısa|iki cümle|tek cümle)/iu.test(yazi);
   const otomatik: "medium" | "high" = korunanAc || ORTA.has(g.is) || kisa ? "medium" : g.is === "sor" ? (kaynak <= 1 && k.kaynakKarakter < 20_000 ? "medium" : "high") : "high";
-  const uyari = kesik ?? (g.is === "eksik" && dosyaVar && etkin === 0 && !g.belge ? "Yalnız kayıt bilgilerine bakılacak" : undefined);
+  // 2.22.4: a turn in a file that reads nothing at all says so; a status report goes to the client, so it says it in its own words
+  const okunmaz = dosyaVar && !g.belge && kaynak === 0 && etkin === 0 && !korunanAc && g.is !== "emsal";
+  const klasorOkunmadi = okunmaz && g.dosya?.klasor === "dolu";
+  const uyari = kesik ?? (g.is === "eksik" && dosyaVar && etkin === 0 && !g.belge ? "Yalnız kayıt bilgilerine bakılacak"
+    : okunmaz && g.is === "rapor" && (g.raporTuru ?? "Durum") === "Durum" ? "Belge okunmayacak: durum raporu yalnız kayıt bilgilerinden yazılır; göndermeden önce denetleyin"
+    : klasorOkunmadi ? "Klasör okunmayacak: yalnız kayıt bilgileri (belge eklemek için ＋)" : undefined);
   const rapor: TurRapor | undefined = g.is === "karsilastir" ? "Karşılaştır" : g.is === "rapor" ? (g.raporTuru ?? "Durum") : undefined;
   const birdenFazla = g.is === "duzenle" && (g.secenekSayisi ?? 1) > 1;
   const disMetin = g.is === "eposta" || (g.is === "rapor" && rapor === "Durum");
@@ -167,25 +175,12 @@ export function turKur(g: TurGirdisi): TurKarari {
     zincir: !korunanAc && zincirGerekliMi({ is: g.is, sablon: g.sablon !== null, belgeSayisi, kaynakKarakter: k.kaynakKarakter, soru: yazi }),
     tekAtim: g.yer === "secimBalonu",
     disMetin,
-    imlec: hedef === "belgeKarti" && imlecVar,
+    // an edit goes back over the words it was asked about: the answer keeps hold of them
+    imlec: (hedef === "belgeKarti" || g.is === "duzenle") && imlecVar,
     ...(korunanAc ? { korunanSablonAc: true as const } : {}),
     ...(uyari ? { uyari } : {}),
+    ...(klasorOkunmadi ? { klasorOkunmadi: true as const } : {}),
   };
 }
 
 const sabitOku = (s: string): "low" | "medium" | "high" | null => (s === "low" || s === "medium" || s === "high" ? s : null);
-
-const ISARETLER: { is: TurIs; etiket: string; re: RegExp }[] = [
-  { is: "dilekce", etiket: "Dilekçe yaz", re: /(?<![a-z])(?:dilekce|ihtarname|sozlesme|protokol|ibraname|sulh\s+teklif)\w*\s+(?:yaz|hazirla|olustur)/ },
-  { is: "eposta", etiket: "Müvekkile yazı", re: /(?<![a-z])muvekkil\w*.*(?<![a-z])(?:e-?posta|mail|bilgi\s+yazisi)\s+(?:yaz|hazirla)/ },
-  { is: "takvim", etiket: "Tarih ve süreleri çıkar", re: /(?<![a-z])(?:sureleri|tarihleri)\s+cikar/ },
-];
-
-/** A quiet suggestion when the sentence clearly asks for another job: a chip the lawyer may press. It never changes the job by itself. */
-export function niyetOner(yazi: string, seciliBelgeSayisi: number): { is: TurIs; etiket: string } | null {
-  const t = katla(yazi.trim());
-  if (t.length < 12) return null;
-  if (seciliBelgeSayisi === 2 && /(?<![a-z])(?:karsilastir|farklari\s+(?:bul|goster|cikar))/.test(t)) return { is: "karsilastir", etiket: "Karşılaştır" };
-  for (const i of ISARETLER) if (i.re.test(t)) return { is: i.is, etiket: i.etiket };
-  return null;
-}

@@ -270,3 +270,72 @@ describe("16-U-11: precedent scoring two at a time (E21)", () => {
     expect(screen.queryByText(/Puanlanamadı/)).toBeNull();
   });
 });
+
+/** The first question as the lawyer rewrites it, then Ara ve puanla. */
+async function soruylaAra(soru: string, sozler: string) {
+  fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+  fireEvent.change(await screen.findByLabelText("1. hukuki soru"), { target: { value: soru } });
+  fireEvent.change(screen.getByLabelText("1. sorunun arama sözcükleri"), { target: { value: sozler } });
+  fireEvent.click(screen.getByRole("button", { name: "Kaldır: 2. soru" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ara ve puanla" }));
+}
+
+describe("what the search asks for and what the scores are made from", () => {
+  it("an Anayasa Mahkemesi question searches both of its sources", async () => {
+    const { s } = await ac();
+    const kaynaklar: (readonly string[] | undefined)[] = [];
+    const ara = s.plug.ara;
+    s.plug.ara = async (i) => (kaynaklar.push(i.kaynak), ara(i));
+    await soruylaAra("Anayasa Mahkemesi bireysel başvurusunda süre nedir?", "bireysel başvuru süre");
+    await waitFor(() => expect(kaynaklar).toContainEqual(["aym_norm", "aym_bb"]));
+  });
+
+  it("when no decision holds every word, decisions with any of them are shown, and it says so", async () => {
+    const { s } = await ac();
+    const ara = s.plug.ara;
+    s.plug.ara = async (i) => (i.herhangi ? ara(i) : tamam([]));
+    await soruylaAra("Kira bedelinin tespitinde emsal araştırması zorunlu mu?", "kira tespit emsal");
+    expect(await screen.findByText(KUNYE1)).toBeTruthy();
+    expect(screen.getByText(/sözcüklerden herhangi birini taşıyan/)).toBeTruthy();
+  });
+
+  it("the scores are made from the decision's own relevant passage, not from the short line of the list", async () => {
+    const { m, s } = await ac();
+    const ara = s.plug.ara;
+    s.plug.ara = async (i) => {
+      const r = await ara(i);
+      return r.ok ? tamam(r.deger.map((k) => ({ ...k, parca: "Yalnız başlık satırı" }))) : r;
+    };
+    await puanla();
+    const puanlama = m.istemler.find((x) => x.includes("Aday kararlar")) ?? "";
+    expect(puanlama).toContain("Mahkemece emsal kira bedelleri araştırılmalıdır.");
+  });
+
+  it("the opened decision says its score, its five parts and why", async () => {
+    await ac();
+    const kart = await puanla();
+    fireEvent.click(within(kart).getByText(KUNYE1));
+    const pencere = await screen.findByRole("dialog", { name: KUNYE1 });
+    const satir = await within(pencere).findByLabelText("Puan");
+    expect(satir.textContent).toContain("93 / 100");
+    expect(satir.textContent).toContain("Lehe");
+    for (const parca of ["Soru 40/40", "Olay 20/25", "Mahkeme 15/15", "Güncellik 9/10", "Gerekçe 9/10"]) expect(satir.textContent).toContain(parca);
+    expect(satir.textContent).toContain("Aynı hukuki soruyu doğrudan çözüyor.");
+  });
+
+  it("a summary of a long decision reads its end, where the ruling is", async () => {
+    const { m, s } = await ac();
+    const uzun = `${GECITLI} ${"Dosyanın usul geçmişi anlatılmıştır.\n".repeat(900)}HÜKÜM: Davanın kesin olarak reddine karar verilmiştir.`;
+    const karar = s.plug.karar;
+    s.plug.karar = async (k) => {
+      const r = await karar(k);
+      return r.ok ? tamam({ ...r.deger, metin: uzun }) : r;
+    };
+    const kart = await puanla();
+    fireEvent.click(within(kart).getByText(KUNYE1));
+    const pencere = await screen.findByRole("dialog", { name: KUNYE1 });
+    fireEvent.click(await within(pencere).findByRole("button", { name: "Kendi cümlemle özetle" }));
+    await within(pencere).findByRole("button", { name: "Özeti ekle" });
+    expect(m.istemler.at(-1)).toContain("Davanın kesin olarak reddine karar verilmiştir.");
+  });
+});

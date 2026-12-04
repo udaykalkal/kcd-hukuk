@@ -123,28 +123,37 @@ export function aramaSozuTemizle(sozler: string, adlar: readonly string[]): stri
     .trim();
 }
 
-/** The text in Turkish lower case with every run of white space one space, and where each of its letters came from. */
-function normal(metin: string): { s: string; yer: number[] } {
+/**
+ * The text in Turkish lower case with every run of white space one space, and where each of its letters came from (`yer` to
+ * `bit` in the original). A letter stored with separate accent marks (NFD) counts as the one letter it shows.
+ */
+function normal(metin: string): { s: string; yer: number[]; bit: number[] } {
   let s = "";
   const yer: number[] = [];
+  const bit: number[] = [];
   let bosluk = false;
-  for (let i = 0; i < metin.length; i += 1) {
-    const c = metin[i] ?? "";
-    if (/\s/.test(c)) {
+  for (let i = 0; i < metin.length; ) {
+    let son = i + 1;
+    while (son < metin.length && /\p{M}/u.test(metin[son] ?? "")) son += 1;
+    const c = metin.slice(i, son);
+    if (/^\s/.test(c)) {
       if (!bosluk && s !== "") {
         s += " ";
         yer.push(i);
+        bit.push(son);
       }
       bosluk = true;
-      continue;
+    } else {
+      bosluk = false;
+      for (const k of c.normalize("NFC").toLocaleLowerCase("tr")) {
+        s += k;
+        yer.push(i);
+        bit.push(son);
+      }
     }
-    bosluk = false;
-    for (const k of c.toLocaleLowerCase("tr")) {
-      s += k;
-      yer.push(i);
-    }
+    i = son;
   }
-  return { s, yer };
+  return { s, yer, bit };
 }
 
 /**
@@ -158,8 +167,7 @@ export function birebirBul(metin: string, parca: string): { bas: number; son: nu
   const i = n.s.indexOf(p);
   if (i < 0) return null;
   const bas = n.yer[i] ?? 0;
-  const sonHarf = n.yer[i + p.length - 1] ?? bas;
-  return { bas, son: sonHarf + 1 };
+  return { bas, son: n.bit[i + p.length - 1] ?? bas + 1 };
 }
 
 /** The words of the stored text from `bas` to `son`, exactly as stored; only line breaks and runs of space become one space. */

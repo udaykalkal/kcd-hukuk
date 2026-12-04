@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { niyetOner, turKur, type TurGirdisi, type TurIs, type TurKarari } from "./turKur";
+import { turKur, type TurGirdisi, type TurIs, type TurKarari } from "./turKur";
 import { zincirGerekliMi } from "./zincirKurali";
 
 // The matrix of 02-ASISTAN.md section 5, written from the nine rules before the function. The oracle below is the specification
@@ -33,6 +33,7 @@ interface Beklenen {
   zincir?: boolean;
   klasordenOner?: boolean;
   uyari?: string | undefined;
+  klasorOkunmadi?: boolean;
   motorIs?: string;
   korunanSablonAc?: boolean;
 }
@@ -62,9 +63,14 @@ function oracle(g: TurGirdisi): Beklenen {
   const kisa = g.is === "dilekce" && /(?:kısa|iki cümle|tek cümle)/iu.test(yazi);
   const otomatik = korunanAc || ORTA.has(g.is) || kisa ? "medium" : g.is === "sor" ? (kaynak <= 1 && k.kaynakKarakter < 20_000 ? "medium" : "high") : "high";
   const efor = g.sabitEfor === "low" || g.sabitEfor === "medium" || g.sabitEfor === "high" ? g.sabitEfor : otomatik;
-  const uyari = k.kesikAdlar.length ? `Uzun belgenin orta bölümü kısaltılacak: ${k.kesikAdlar.join(", ")}` : g.is === "eksik" && dosyaVar && etkin === 0 && !g.belge ? "Yalnız kayıt bilgilerine bakılacak" : undefined;
+  // 2.22.4: in a file with nothing read, the line under the box says so; a status report (client-facing) says it in its own words
+  const okunmaz = dosyaVar && !g.belge && kaynak === 0 && etkin === 0 && !korunanAc && g.is !== "emsal";
+  const klasorOkunmadi = okunmaz && g.dosya?.klasor === "dolu";
+  const uyari = k.kesikAdlar.length ? `Uzun belgenin orta bölümü kısaltılacak: ${k.kesikAdlar.join(", ")}` : g.is === "eksik" && dosyaVar && etkin === 0 && !g.belge ? "Yalnız kayıt bilgilerine bakılacak"
+    : okunmaz && g.is === "rapor" ? "Belge okunmayacak: durum raporu yalnız kayıt bilgilerinden yazılır; göndermeden önce denetleyin"
+    : klasorOkunmadi ? "Klasör okunmayacak: yalnız kayıt bilgileri (belge eklemek için ＋)" : undefined;
   const zincir = !korunanAc && zincirGerekliMi({ is: g.is, sablon: Boolean(g.sablon), belgeSayisi, kaynakKarakter: k.kaynakKarakter, soru: yazi });
-  return { izinli: true, hedef, efor, kip: KIP[g.is], zincir, klasordenOner, uyari, motorIs: MOTOR[g.is], korunanSablonAc: korunanAc };
+  return { izinli: true, hedef, efor, kip: KIP[g.is], zincir, klasordenOner, uyari, klasorOkunmadi, motorIs: MOTOR[g.is], korunanSablonAc: korunanAc };
 }
 
 function girdi(parca: Partial<TurGirdisi> & Pick<TurGirdisi, "is">): TurGirdisi {
@@ -97,6 +103,7 @@ describe("the matrix: every cell is allowed or guided, with its destination, eff
       if (k.zincir !== b.zincir) hata("zincir", k.zincir, b.zincir);
       if (k.klasordenOner !== b.klasordenOner) hata("klasordenOner", k.klasordenOner, b.klasordenOner);
       if (k.uyari !== b.uyari) hata("uyari", k.uyari, b.uyari);
+      if ((k.klasorOkunmadi ?? false) !== b.klasorOkunmadi) hata("klasorOkunmadi", k.klasorOkunmadi, b.klasorOkunmadi);
       if (k.motorIs !== b.motorIs) hata("motorIs", k.motorIs, b.motorIs);
       if ((k.korunanSablonAc ?? false) !== b.korunanSablonAc) hata("korunanSablonAc", k.korunanSablonAc, b.korunanSablonAc);
       // the question is the typed text or the job's own sentence; a sentence never says "bu dosya" with no file (rule 9)
@@ -252,22 +259,5 @@ describe("the cards and the report: one shot, a form field", () => {
     expect(turKur(girdi({ is: "eposta", yazi: "Duruşma tarihini bildir" }))).toMatchObject({ disMetin: true });
     expect(turKur(girdi({ is: "ozetle" }))).toMatchObject({ soru: expect.stringContaining("özetle") });
     expect(turKur(girdi({ is: "ozetle", yazi: "  Kısaca  " }))).toMatchObject({ soru: "Kısaca" });
-  });
-});
-
-describe("niyetOner: a quiet suggestion, never a change", () => {
-  it("names the job the sentence clearly asks for", () => {
-    expect(niyetOner("Karşı tarafa gönderilecek ihtarname yaz", 0)).toEqual({ is: "dilekce", etiket: "Dilekçe yaz" });
-    expect(niyetOner("Cevap dilekçesi hazırla lütfen", 0)).toMatchObject({ is: "dilekce" });
-    expect(niyetOner("Bu iki sözleşmeyi karşılaştır", 2)).toEqual({ is: "karsilastir", etiket: "Karşılaştır" });
-    expect(niyetOner("Müvekkile duruşma hakkında e-posta yaz", 0)).toEqual({ is: "eposta", etiket: "Müvekkile yazı" });
-    expect(niyetOner("Belgedeki süreleri çıkar", 1)).toEqual({ is: "takvim", etiket: "Tarih ve süreleri çıkar" });
-  });
-  it("says nothing for a question, a short text, or a comparison without exactly two documents", () => {
-    expect(niyetOner("Zamanaşımı kaç yıldır?", 0)).toBeNull();
-    expect(niyetOner("Dilekçe yaz", 0)).toBeNull();
-    expect(niyetOner("Bu iki sözleşmeyi karşılaştır", 1)).toBeNull();
-    expect(niyetOner("Dilekçenin ne olduğunu açıklar mısın", 0)).toBeNull();
-    expect(niyetOner("", 0)).toBeNull();
   });
 });

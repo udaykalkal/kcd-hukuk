@@ -76,6 +76,8 @@ export interface Istek {
   /** Plate numbers are masked only when asked (default off). */
   maskePlaka?: boolean;
   adlariGizle?: boolean;
+  /** The file's folder holds documents and none is read in this request (2.22.4). */
+  klasorOkunmadi?: boolean;
   /** The last turns of the conversation, "Avukat: …" / "Asistan: …" one after the other. */
   konusma?: string;
   /** The selection with its neighbouring paragraphs (`secimBaglami`). */
@@ -280,6 +282,7 @@ export function hazirla(istek: Istek): Sonuc<Hazir> {
   const kapsam = [
     kisaltilan.length ? `Orta bölümü kısaltılan belgeler: ${kisaltilan.join(", ")}.` : "",
     okunamayan.length ? `Sığmadığı için hiç okunamayan belgeler: ${okunamayan.join(", ")}.` : "",
+    istek.klasorOkunmadi ? `Bu dosyanın klasöründeki belgelerin hiçbiri bu istekte okunmadı. Okumuş gibi yazma; belgelerdeki olguları varsayma.${kip === "duz" ? " Yanıtın başında yalnız kayıt bilgilerine dayandığını bir cümleyle söyle." : ""}` : "",
   ].filter(Boolean);
 
   const belgeBlok = belgeler.length

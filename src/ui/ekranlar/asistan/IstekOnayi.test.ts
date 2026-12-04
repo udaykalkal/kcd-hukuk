@@ -9,7 +9,7 @@ import { EVET as YES, onayDeposu } from "./onayTest";
 type Izinli = Extract<TurKarari, { izinli: true }>;
 const depoOnayli = (h: Record<string, unknown>) => onayDeposu(h);
 const karar = (motorIs: string) => ({ izinli: true, motorIs, kip: "belge", hedef: "belgeKarti", efor: "high", soru: "x", klasordenOner: false, zincir: false } as unknown as Izinli);
-const temel = (motorIs: string, ek: object = {}) => ({ karar: karar(motorIs), soru: "kefalet sözleşmesi hazırla", yazTuru: "", adlariGizle: false, mesajlar: [], baglam: undefined, belgeler: [], dosyaNo: undefined, sablon: null, kaynaklar: [], bugun: "2026-12-03", ...ek });
+const temel = (motorIs: string, ek: object = {}) => ({ karar: karar(motorIs), soru: "kefalet sözleşmesi hazırla", adlariGizle: false, mesajlar: [], baglam: undefined, belgeler: [], dosyaNo: undefined, sablon: null, kaynaklar: [], bugun: "2026-12-03", ...ek });
 
 describe("20-UA-03 the confirmed legal rows reach the request", () => {
   it("with no stored confirmation the request is today's: no store adds nothing, an empty store adds rows equal to the plain ones", () => {

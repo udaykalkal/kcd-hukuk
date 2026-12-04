@@ -106,7 +106,7 @@ function planOzeti(plan: BelgePlani | null, olgular: readonly DogrulanmisOlgu[],
 /**
  * The two-step draft. Step 1 (structured, one shot, never shown): a plan and the facts with their sources. The program then checks
  * every date, amount and rate against the file and the documents. Step 2 (the paper): written from the plan and the checked facts,
- * with the two documents of highest legal weight beside them. Called only when `turKur` says `zincir`.
+ * with every ticked document beside them, the heaviest first (the gate shares the room). Called only when `turKur` says `zincir`.
  *
  * - step 1 fails: its error is returned, nothing else runs;
  * - step 1 cannot be read (no plan, no fact): one ordinary call is made instead;
@@ -126,12 +126,8 @@ export async function ikiAdimliBelgeYaz(oturum: Pick<Oturum, "modelSor">, girdi:
     return oturum.modelSor({ ...girdi, is: "yaz" }, akis);
   }
   akis?.asama?.(ADIM_IKI);
-  const agir = [...girdi.belgeler].sort((a, b) => belgeAgirligi(b.ad) - belgeAgirligi(a.ad)).slice(0, 2);
-  // R-7: the documents that the surviving facts cite are always passed on, even when they are not the two heaviest by name
-  for (const o of olgular) {
-    const b = girdi.belgeler.find((x) => x.ad.trim().toLocaleLowerCase("tr") === o.kaynak.trim().toLocaleLowerCase("tr"));
-    if (b && !agir.includes(b)) agir.push(b);
-  }
+  // every ticked document goes with the paper, the heaviest first: one left out would be one the lawyer thinks was read
+  const sirali = [...girdi.belgeler].sort((a, b) => belgeAgirligi(b.ad) - belgeAgirligi(a.ad));
   const son = await oturum.modelSor(
     {
       ...girdi,
@@ -139,7 +135,7 @@ export async function ikiAdimliBelgeYaz(oturum: Pick<Oturum, "modelSor">, girdi:
       is: "yaz",
       kip: "belge",
       soru: `${girdi.soru}\n\nAçık belgedeki doğrulanmış hukuki planı ve olgu tablosunu esas alarak tam metni yaz.`,
-      belgeler: agir,
+      belgeler: sirali,
       acikBelge: { ad: "Doğrulanmış Hukuki Plan ve Olgular", metin: planOzeti(plan, olgular, avukatTaslagi?.metin) },
     },
     akis,

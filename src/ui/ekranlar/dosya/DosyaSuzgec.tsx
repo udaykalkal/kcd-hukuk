@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Suzgec } from "../../../alan/dosya/sorguListe";
 import { ESKI_KAYITLAR_ACIKLAMASI, FiltreCipleri, FiltrePaneli, type FiltreGrubu, type Secenek } from "../ortak/FiltrePaneli";
+import { useBuro } from "../../kancalar";
 
 export type { Secenek };
 
@@ -68,5 +69,7 @@ export function SuzgecCipleri({ f, onF, eski, gorunum }: { f: Suzgec; onF: (f: S
 
 /** "Filtreler" of a Dosyalar or Müvekkiller list: the shared panel with the groups this list has choices for. */
 export function SuzgecPaneli({ f, onF, secenekler, ek, eski, gorunum }: { f: Suzgec; onF: (f: Suzgec) => void; secenekler: SuzgecSecenekleri; ek?: ReactNode; eski?: EskiKayitlar; gorunum?: Gorunumler }) {
-  return <FiltrePaneli gruplar={gruplar(f, secenekler, eski, gorunum)} onDegis={degisim(f, onF, eski, gorunum)} onTemizle={() => { onF({ ...f, ...BOSALT, ...(gorunum ? { gorunum: "hepsi" as const } : {}) }); eski?.onDegis(false); }} ek={ek} />;
+  // with two or more büros the switch is the one büro filter
+  const { coklu } = useBuro();
+  return <FiltrePaneli gruplar={gruplar(f, secenekler, eski, gorunum).filter((g) => !(coklu && g.id === "burolar"))} onDegis={degisim(f, onF, eski, gorunum)} onTemizle={() => { onF({ ...f, ...BOSALT, ...(gorunum ? { gorunum: "hepsi" as const } : {}) }); eski?.onDegis(false); }} ek={ek} />;
 }

@@ -149,7 +149,7 @@ export function BelgeUst({
                 <MenuOgesi ikon={KAYIT_IKONU.klasor} onClick={() => { kapat(); setPencere("dosyala"); }}>{taslak.dosyaNo ? "Başka dosyaya taşı" : "Dosyaya ekle"}</MenuOgesi>
                 <MenuOgesi ikon="chevR" onClick={() => setIsAkisiAcik(true)}>Belge işlemleri</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</MenuOgesi>
-                {mode === "dock" ? <MenuOgesi ikon={EYLEM_IKONU.genislet} href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi> : null}
+                {mode === "dock" ? <MenuOgesi ikon={EYLEM_IKONU.genislet} href={taslak.dosyaNo ? `#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}` : `#belgeler?b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi> : null}
                 <MenuAyirac />
                 <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setSilSor(true); }}>Taslağı sil</MenuOgesi>
               </>

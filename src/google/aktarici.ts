@@ -86,7 +86,7 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
         method: "post",
         headers: { "content-type": "application/json" },
         // a role names itself and nothing else: the relay finds the key and the model (a stray model or key is never sent with it)
-        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.rol ? { rol: secenek.rol } : secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.rol ? {} : secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}), ...(secenek.web ? { web: true } : {}) }),
+        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.rol ? { rol: secenek.rol } : secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.effortHint ? { eforOnerisi: secenek.effortHint } : {}), ...(secenek.rol ? {} : secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}), ...(secenek.web ? { web: true } : {}) }),
         ...(sinyal ? { signal: sinyal } : {}),
       });
       if (y.status === 401 || y.status === 409) {

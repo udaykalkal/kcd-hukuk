@@ -2,7 +2,8 @@ import type { WebSonucu } from "../google/claude";
 import type { HataKodu } from "../cekirdek/hata";
 import { belgeKontrolu, type KontrolDosyasi, type KontrolSonucu } from "../alan/belge/belgeKontrolu";
 import { maddeFarklari } from "../alan/belge/maddeFarki";
-import { sablonUslubuCikar } from "../alan/belge/sablonKilidi";
+import type { KagitDosya } from "../alan/belge/kagit";
+import { isaretliSablonBirlestir, isaretliSablonHazirla, isaretliYanitOkunurMu, sablonUslubuCikar, type EkSablonBaglami } from "../alan/belge/sablonKilidi";
 import { belgeNotlariSec } from "../alan/hukuk/belgeNotlari";
 import type { KontrolKurali } from "../alan/hukuk/kontrolKurallari";
 import { kapsamSatiri, maskeSayilari } from "../gizlilik/denet";
@@ -26,18 +27,24 @@ export interface AsistanIstegi {
   soru: string;
   rapor?: RaporTuru;
   adlariGizle?: boolean;
+  /** Nothing of the file's folder is read although it holds documents: the model is told (2.22.4). */
+  klasorOkunmadi?: boolean;
   /** The last turns of the conversation, "Avukat: …" / "Asistan: …" lines. */
   konusma?: string;
   /** The selection with its neighbouring paragraphs (`secimBaglami`): document text, fenced by the gate, never part of the question. */
   secim?: string;
   /** The mode of the answer; absent = the job's own. */
   kip?: YonergeKipi;
+  /** How much this one question needs, as `turKur` judged it from its sources; a choice of the person or of the office's role stands above it. */
+  eforOnerisi?: "low" | "medium" | "high";
   /** No chat thread to answer a question in (summary card, slot fill, selection bar). */
   tekAtim?: boolean;
   /** The answer goes outside the office (client e-mail, client report): no summary, notes, tasks, folder list or internal code. Absent = decided by the job. */
   disMetin?: boolean;
   /** Notes of the kind of paper asked for; absent = chosen here from the question for `yaz` (`belgeNotlariSec`). */
   belgeNotlari?: string[];
+  /** The büro a paper is drafted for (an office with more than one): the model is told its name. */
+  buroAdi?: string;
   /** The legal rows of the check after drafting (`onayliKontrolKurallari`: the rows with the lawyers' confirmations); absent = the plain rows. Never sent to the model. */
   kurallar?: readonly KontrolKurali[];
   /** The style lock of the template; absent = made here from the template's text. */
@@ -60,6 +67,8 @@ export interface AsistanIstegi {
   web?: boolean;
   /** The template chosen for "write with a template". */
   sablon?: { id: string; ad: string };
+  /** The record's facts for the {{…}} marks of a text template (the client's side as stored); absent = only the date is known. */
+  sablonKagidi?: { dosya: KagitDosya; ek: EkSablonBaglami };
   /** The document open in the editor, for "edit". */
   acikBelge?: { ad: string; metin: string };
 }
@@ -85,6 +94,11 @@ export async function kesikBelgeler(oturum: Pick<Oturum, "belgeMetni">, belgeler
 
 /** At most this many documents in one request; the gate also limits the total text. */
 export const BELGE_AZAMI = 15;
+
+/** A text template that carries {{…}} marks: its wording is locked and only the marks are filled. */
+const ISARETLI = /\{\{[^{}\n]{1,80}\}\}/;
+const ASAMA_ALANLAR = "Şablon alanları dolduruluyor…";
+const KAPSAM_ALANSIZ = "Şablonun bütün alanları kayıt bilgilerinden dolduruldu; modele bir şey gönderilmedi.";
 
 /** Biggest the program's own clause comparison may be, in characters: the rest is named, not listed. */
 const FARK_AZAMI = 40_000;
@@ -173,11 +187,12 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   if (g.sablon && metinler.get(g.sablon.id)?.kisaltildi) return { durum: "red", kod: "sablon_metin_kisa" };
 
   const sablonKilidi = g.sablonKilidi ?? (sablonMetni ? sablonUslubuCikar(sablonMetni) : "");
-  const belgeNotlari = g.belgeNotlari ?? (g.is === "yaz" ? belgeNotlariSec(g.soru, g.sablon?.ad ?? "", { ...(dosya?.tur ? { dosyaTuru: dosya.tur } : {}), ...(dosya?.sifat ? { sifat: dosya.sifat } : {}) }) : []);
+  const turNotlari = g.belgeNotlari ?? (g.is === "yaz" ? belgeNotlariSec(g.soru, g.sablon?.ad ?? "", { ...(dosya?.tur ? { dosyaTuru: dosya.tur } : {}), ...(dosya?.sifat ? { sifat: dosya.sifat } : {}) }) : []);
+  const belgeNotlari = g.buroAdi ? [...turNotlari, `Bu iş “${g.buroAdi}” bürosu adına yürütülüyor; büro adı gerekiyorsa bunu yaz.`] : turNotlari;
 
   const istek = {
     soru: g.soru,
-    ...(al.modelSecimi?.efor ? { efor: al.modelSecimi.efor } : {}),
+    ...(al.modelSecimi?.efor ? { efor: al.modelSecimi.efor } : g.eforOnerisi ? { eforOnerisi: g.eforOnerisi } : {}),
     belgeler: tumBelgeler,
     butce,
     ...(g.konusma ? { konusma: g.konusma } : {}),
@@ -186,6 +201,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     ...(belgeNotlari.length ? { belgeNotlari } : {}),
     ...(sablonKilidi ? { sablonKilidi } : {}),
     ...(g.adlariGizle ? { adlariGizle: true } : {}),
+    ...(g.klasorOkunmadi ? { klasorOkunmadi: true } : {}),
     ...(g.rapor ? { rapor: g.rapor } : {}),
     ...(dosya ? { dosya } : {}),
     ...(g.sablon ? { sablon: { ad: g.sablon.ad, metin: sablonMetni } } : {}),
@@ -195,17 +211,30 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   // web search (2.22.1): only a plain question with nothing of the office attached; the relay checks the job again
   const webIzinli = g.web === true && g.is === "cevap" && g.belgeler.length === 0 && ekler.length === 0 && !g.dosya && !g.acikBelge && !g.sablon && !g.secim;
   const zincir = !g.sablon && g.is === "yaz" && (g.zincir ?? zincirGerekliMi({ is: "dilekce", sablon: false, belgeSayisi: gercek.length, kaynakKarakter: gercek.reduce((t, b) => t + b.metin.length, 0), soru: g.soru }));
-  const y = zincir
-    ? await ikiAdimliBelgeYaz(oturum, istek, bugun, akis)
-    : await oturum.modelSor({ ...istek, is: g.is, ...(webIzinli ? { web: true } : {}), ...(g.kip ? { kip: g.kip } : {}), ...(g.tekAtim ? { tekAtim: true } : {}) }, akis);
+  // a marked text template (and no answer form of the caller's own): the record fills what it knows, the model is asked for the other marks only, and the paper is the
+  // template's own words with those values put in. Its records never run into the conversation.
+  const isaretli = g.sablon && g.is === "yaz" && !g.kip && ISARETLI.test(sablonMetni)
+    ? isaretliSablonHazirla(sablonMetni, g.sablonKagidi?.dosya ?? { tur: "dava", kayitNo: g.dosya ?? "", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" }, bugun, g.soru, g.sablonKagidi?.ek)
+    : null;
+  const cagrisiz = isaretli !== null && isaretli.acikSlotlar.length === 0;
+  if (isaretli && !cagrisiz) akis?.asama?.(ASAMA_ALANLAR);
+  const y: Awaited<ReturnType<Oturum["modelSor"]>> = cagrisiz
+    ? { ok: true, deger: { metin: "", model: "", iz: "" } }
+    : isaretli
+      ? await oturum.modelSor({ ...istek, sablon: { ad: g.sablon!.ad, metin: isaretli.isaretliMetin }, soru: isaretli.istemSorusu, is: g.is, kip: "yapili", tekAtim: true }, akis?.sinyal ? { sinyal: akis.sinyal } : undefined)
+      : zincir
+        ? await ikiAdimliBelgeYaz(oturum, istek, bugun, akis)
+        : await oturum.modelSor({ ...istek, is: g.is, ...(webIzinli ? { web: true } : {}), ...(g.kip ? { kip: g.kip } : {}), ...(g.tekAtim ? { tekAtim: true } : {}) }, akis);
   if (!y.ok) return y.p ? { durum: "red", kod: y.kod, p: y.p } : { durum: "red", kod: y.kod };
+  if (isaretli && !cagrisiz && !isaretliYanitOkunurMu(isaretli, y.deger.metin)) return { durum: "red", kod: "sablon_yanit_okunamadi" };
+  const metin = isaretli ? isaretliSablonBirlestir(isaretli, y.deger.metin).map((p) => p.metin).join("\n\n") : y.deger.metin;
   const gizlenenTutar = Number(/Gelir tutarı gizlendi: (\d+)/.exec(y.deger.iz)?.[1] ?? 0);
 
   // the program's own check; the lawyer's own question is a source too, so a date or amount he typed is never "unseen"
   const kd = kontrolDosyasi(dosya);
   const kontrol = g.kip === "yapili" || g.is === "takvim" || g.is === "emsal"
     ? undefined
-    : belgeKontrolu(y.deger.metin, {
+    : belgeKontrolu(metin, {
         kaynaklar: [
           { ad: "Avukatın sorusu", metin: g.soru },
           ...gercek.map((b) => ({ ad: b.ad, metin: b.metin })),
@@ -221,12 +250,12 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
       });
   return {
     durum: "yanit",
-    metin: y.deger.metin,
+    metin,
     model: y.deger.model,
     iz: y.deger.iz,
-    kapsam: kapsamSatiri({ okunan: sigan.map(satir), ...(ekBelgeler.some((e) => !e.belge) ? { karar: ekBelgeler.filter((e) => !e.belge && giden.has(e.id)).map(satir) } : {}), secilmeyen: 0, sigmayan, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
-    okunan: sigan.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: giden.get(b.id) ?? false })),
-    sigmayan,
+    kapsam: cagrisiz ? KAPSAM_ALANSIZ : kapsamSatiri({ okunan: sigan.map(satir), ...(ekBelgeler.some((e) => !e.belge) ? { karar: ekBelgeler.filter((e) => !e.belge && giden.has(e.id)).map(satir) } : {}), secilmeyen: 0, sigmayan, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
+    okunan: cagrisiz ? [] : sigan.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: giden.get(b.id) ?? false })),
+    sigmayan: cagrisiz ? [] : sigmayan,
     ...(kontrol ? { kontrol } : {}),
     ...(y.deger.web ? { web: y.deger.web } : {}),
   };

@@ -91,6 +91,46 @@ export function udfMetni(tampon) {
   return (c ? c[1].replaceAll("]]><![CDATA[", "") : x.replace(/<[^>]+>/g, " ")).replace(/\u0000/g, "").trim();
 }
 
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const wordMu = (ad, mime) => /\.docx$/i.test(ad) || mime === DOCX_MIME;
+const xmlHarf = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|quot|apos|amp);/gi, (h, a) => {
+  if (a[0] !== "#") return { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" }[a.toLowerCase()] ?? h;
+  const n = Number.parseInt(a.slice(a[1] === "x" || a[1] === "X" ? 2 : 1), a[1] === "x" || a[1] === "X" ? 16 : 10);
+  return n <= 0x10ffff ? String.fromCodePoint(n) : h;
+});
+
+/** The text of the paragraphs of one Word part, one line each: runs, tabs and line breaks in the order they stand. */
+function wordSatirlari(xml) {
+  const x = xml
+    .replace(/<w:tabs\b[^>]*>[\s\S]*?<\/w:tabs>/g, "") // tab stops of the ruler, not tabs of the text
+    .replace(/<mc:Fallback\b[^>]*>[\s\S]*?<\/mc:Fallback>/g, "") // the same text box a second time, for old readers
+    .replace(/<w:moveFrom\b[^>]*(?<!\/)>[\s\S]*?<\/w:moveFrom>/g, ""); // a moved passage is read where it went
+  return x
+    .split("</w:p>")
+    .map((p) => [...p.matchAll(/<w:t(?:\s[^>]*)?(?<!\/)>([^<]*)<\/w:t>|<w:(tab|br|cr|noBreakHyphen)(?:\s[^>]*)?\/>/g)].map((m) => (m[2] === undefined ? xmlHarf(m[1]) : m[2] === "tab" ? "\t" : m[2] === "noBreakHyphen" ? "-" : "\n")).join("").trim())
+    .filter(Boolean);
+}
+
+/** True when Word draws numbers or bullets itself (on a paragraph or through its style): they are not in the text. */
+function wordNumarali(belge, stiller) {
+  if (belge.includes("<w:numPr")) return true;
+  const numarali = new Set([...stiller.matchAll(/<w:style\b[^>]*w:styleId="([^"]+)"[^>]*(?<!\/)>([\s\S]*?)<\/w:style>/g)].filter((m) => m[2].includes("<w:numPr")).map((m) => m[1]));
+  return numarali.size > 0 && [...belge.matchAll(/<w:pStyle\s+w:val="([^"]+)"/g)].some((m) => numarali.has(m[1]));
+}
+
+/**
+ * The readable text of a Word file (.docx), read here without making a copy in Drive. "" when it cannot be read faithfully
+ * (broken, no text, or numbering Word draws itself): Drive then converts it as before.
+ */
+export function docxMetni(tampon) {
+  const parca = (ad) => zipOku(tampon, ad)?.toString("utf8") ?? "";
+  const belge = parca("word/document.xml");
+  if (!belge || wordNumarali(belge, parca("word/styles.xml"))) return "";
+  const govde = wordSatirlari(belge).join("\n");
+  const dipnotlar = ["word/footnotes.xml", "word/endnotes.xml"].flatMap((ad) => wordSatirlari(parca(ad)));
+  return `${govde}${govde && dipnotlar.length ? `\n\nDipnotlar:\n${dipnotlar.join("\n")}` : ""}`.replace(/\u0000/g, "").trim();
+}
+
 /**
  * The bound folders a member may browse, read and save into. The office's private income folder, its backups and the
  * program's own folder are bound in KLASÖRLER too, but they are not places to pick a case document from.
@@ -100,6 +140,11 @@ export const BELGE_ROLLERI = ["müvekkil kökü", "arabuluculuk kökü", "uygula
 export const GDOC = "application/vnd.google-apps.document";
 export const KLASOR = "application/vnd.google-apps.folder";
 export const METIN_SINIRI = 300_000;
+/** How much of a longer document's END is kept: a ruling, signatures and the last petitions stand there. */
+const METIN_SONU = 80_000;
+const ORTA_YOK = "\n\n[… belge çok uzun: ortasındaki bölüm okunmadı …]\n\n";
+/** A longer document keeps its beginning and its end; what is missing is marked in the middle (2.22.4: the end used to be cut off). */
+export const metinSinirla = (metin) => (metin.length <= METIN_SINIRI ? metin : metin.slice(0, METIN_SINIRI - METIN_SONU - ORTA_YOK.length) + ORTA_YOK + metin.slice(-METIN_SONU));
 export const DOSYA_SINIRI = 25_000_000;
 
 /** What the Drive part needs from the relay: the way out (`getir`), the settings, the table store and the office access token. */
@@ -209,8 +254,15 @@ export function driveKur({ getir, ayar, tabloDepo, erisimAl }) {
 
   /** The folder where converted reading copies are kept: "okuma önbelleği" in the office's application folder, made once. */
   let onbellekId = null;
-  async function okumaOnbellegi() {
-    if (onbellekId) return onbellekId;
+  // what is being made right now, by name: the program deletes nothing, so a second copy or folder made by a read that
+  // overlapped the first would stay in the office's Drive for good
+  const yapimda = new Map();
+  function birKez(ad, yap) {
+    if (!yapimda.has(ad)) yapimda.set(ad, yap().finally(() => yapimda.delete(ad)));
+    return yapimda.get(ad);
+  }
+  const okumaOnbellegi = () => (onbellekId ? Promise.resolve(onbellekId) : birKez("", onbellekBul));
+  async function onbellekBul() {
     await koklerAl();
     // no application folder bound: nothing is created, least of all in the personal Drive root (the program never deletes, so it would stay there)
     const ebeveyn = kokler?.uygulama;
@@ -225,14 +277,22 @@ export function driveKur({ getir, ayar, tabloDepo, erisimAl }) {
     return (onbellekId = (await y.json()).id);
   }
 
+  /** The kept copy of this name, made by `yap` only when there is none. Reads that overlap share the one being made. */
+  const okumaKopyasi = (onbellek, adi, yap) =>
+    birKez(adi, async () => {
+      const q = `'${onbellek}' in parents and name = '${tirnak(adi)}' and trashed = false`;
+      const v = await driveIste(`${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id)")}&pageSize=1&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+      return (v.status === 200 ? ((await v.json()).files ?? [])[0]?.id : null) ?? (await yap());
+    });
+
   async function gdocMetni(gid) {
     const y = await driveIste(`${DRIVE}/${encodeURIComponent(gid)}/export?mimeType=${encodeURIComponent("text/plain")}`);
     return y.status === 200 ? await y.text() : "";
   }
 
   /**
-   * The text of a file sent from the lawyer's computer (not yet in Drive): a UYAP .udf and plain text are read here; a PDF, a
-   * Word file or a scan is converted by Drive once and the converted copy is KEPT in the reading cache under the file's own
+   * The text of a file sent from the lawyer's computer (not yet in Drive): a UYAP .udf, a Word file and plain text are read
+   * here; a PDF, a scan or a Word file that cannot be read faithfully (`docxMetni`) is converted by Drive once and the converted copy is KEPT in the reading cache under the file's own
    * fingerprint (nothing is ever deleted; the same file is read at once the next time).
    */
   async function yuklemedenMetin(bayt, ad, mime) {
@@ -240,13 +300,11 @@ export function driveKur({ getir, ayar, tabloDepo, erisimAl }) {
     let metin = "";
     if (/\.udf$/i.test(ad)) metin = udfMetni(bayt);
     else if (/^text\//.test(mime) || /\.txt$/i.test(ad)) metin = bayt.toString("utf8");
-    else {
+    else if (wordMu(ad, mime)) metin = docxMetni(bayt);
+    if (!metin && !/\.(udf|txt)$/i.test(ad) && !/^text\//.test(mime)) {
       const onbellek = await okumaOnbellegi();
       const adi = `okuma yukleme ${createHash("sha256").update(bayt).digest("hex")}`;
-      const q = `'${onbellek}' in parents and name = '${tirnak(adi)}' and trashed = false`;
-      const v = await driveIste(`${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id)")}&pageSize=1&supportsAllDrives=true&includeItemsFromAllDrives=true`);
-      let kopya = v.status === 200 ? (((await v.json()).files ?? [])[0]?.id ?? null) : null;
-      if (!kopya) {
+      const kopya = await okumaKopyasi(onbellek, adi, async () => {
         const sinir = `kcd${randomBytes(12).toString("hex")}`;
         const govde = Buffer.concat([
           Buffer.from(`--${sinir}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: adi, mimeType: GDOC, parents: [onbellek] })}\r\n--${sinir}\r\nContent-Type: ${/^[\w.+-]+\/[\w.+-]+$/.test(mime) ? mime : "application/octet-stream"}\r\n\r\n`, "utf8"),
@@ -254,8 +312,8 @@ export function driveKur({ getir, ayar, tabloDepo, erisimAl }) {
           Buffer.from(`\r\n--${sinir}--`, "utf8"),
         ]);
         const y = await driveIste("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=tr&fields=id&supportsAllDrives=true", { method: "POST", headers: { "content-type": `multipart/related; boundary=${sinir}` }, body: govde });
-        kopya = y.status === 200 ? (await y.json()).id : null;
-      }
+        return y.status === 200 ? (await y.json()).id : null;
+      });
       if (kopya) metin = await gdocMetni(kopya);
     }
     metin = metin.replace(/^﻿/, "").replace(/\u0000/g, "").trim();
@@ -263,7 +321,7 @@ export function driveKur({ getir, ayar, tabloDepo, erisimAl }) {
     return metin;
   }
 
-  /** The text of one file. PDFs, Word files and scans are read from a converted copy kept in the reading cache. */
+  /** The text of one file. PDFs, scans and Word files that cannot be read here are read from a converted copy kept in the reading cache. */
   async function metinOku(id) {
     const b = await bilgiAl(id);
     if (!b || !(await kokuBul(id))) throw { kod: "izin_yok" };
@@ -278,23 +336,24 @@ export function driveKur({ getir, ayar, tabloDepo, erisimAl }) {
     } else if (b.mime.startsWith("text/")) {
       const y = await driveIste(`${DRIVE}/${encodeURIComponent(id)}?alt=media`);
       if (y.status === 200) metin = await y.text();
-    } else {
+    } else if (wordMu(b.ad, b.mime)) {
+      const y = await driveIste(`${DRIVE}/${encodeURIComponent(id)}?alt=media`);
+      if (y.status === 200) metin = docxMetni(Buffer.from(await y.arrayBuffer()));
+    }
+    if (!metin && b.mime !== GDOC && !/\.udf$/i.test(b.ad) && !b.mime.startsWith("text/")) {
       // Drive reads a PDF, a Word file or a scan by converting a copy. That copy is KEPT in the office's own reading
       // cache (nothing is ever deleted): the same file is then read at once the next time.
       const onbellek = await okumaOnbellegi();
       const adi = `okuma ${id} ${b.degisti || "0"}`;
-      const q = `'${onbellek}' in parents and name = '${tirnak(adi)}' and trashed = false`;
-      const v = await driveIste(`${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id)")}&pageSize=1&supportsAllDrives=true&includeItemsFromAllDrives=true`);
-      let kopya = v.status === 200 ? (((await v.json()).files ?? [])[0]?.id ?? null) : null;
-      if (!kopya) {
+      const kopya = await okumaKopyasi(onbellek, adi, async () => {
         const k = await driveIste(`${DRIVE}/${encodeURIComponent(id)}/copy?ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: adi, mimeType: GDOC, parents: [onbellek] }) });
-        kopya = k.status === 200 ? (await k.json()).id : null;
-      }
+        return k.status === 200 ? (await k.json()).id : null;
+      });
       if (kopya) metin = await disa(kopya);
     }
     metin = metin.replace(/^\uFEFF/, "").trim();
     if (!metin) throw { kod: "okunamadi" };
-    return { id, ad: b.ad, metin: metin.slice(0, METIN_SINIRI), kisaltildi: metin.length > METIN_SINIRI };
+    return { id, ad: b.ad, metin: metinSinirla(metin), kisaltildi: metin.length > METIN_SINIRI };
   }
   return { DRIVE, ust, driveIste, koklerAl, koklerUnut: () => { kokler = null; }, takvimlerAl, takvimleriUnut, yedekKlasorleri, bilgiAl, kokuBul, ogeYap, tirnak, yuklemedenMetin, metinOku };
 }

@@ -77,7 +77,7 @@ export function useSecimAgent({
       const karar = turKur({
         yer: "secimBalonu",
         dosya: t.dosyaNo ? { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 } : null,
-        belge: { gorunur: true, sunuldu: Boolean(t.gonderim), korunan: false, sablonlu: t.sablon !== "Şablonsuz" },
+        belge: { gorunur: true, sunuldu: Boolean(t.gonderim), korunan: false, sablonlu: Boolean(t.kalip) },
         secimVar: true,
         is: "duzenle",
         kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] },
@@ -110,7 +110,7 @@ export function useSecimAgent({
         if (s.metin.trim().startsWith("YETERSIZ_KAYNAK")) { setHata(s.metin.trim().replace("YETERSIZ_KAYNAK","Gerekli kaynak")); return; }
         const secenekler = secenekleriOku(s.metin, adet, eski);
         if (!secenekler.length) setHata("Asistan bu metin için yeni bir şey öneremedi. Talimatı değiştirip yeniden deneyin.");
-        else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model, kayip: secenekler.map((x) => kaybolanBilgi(eski, x)), sabit: sabitBolumler(guncel().paragraflar, secim), sablonlu: t.sablon !== "Şablonsuz" });
+        else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model, kayip: secenekler.map((x) => kaybolanBilgi(eski, x)), sabit: sabitBolumler(guncel().paragraflar, secim), sablonlu: Boolean(t.kalip) });
       } else if (s.durum === "okunamadi") setHata("Belge okunamadı; istek gönderilmedi.");
       else if (s.kod === "claude_durduruldu") setHata("Durduruldu.");
       else setRed({ kod: s.kod, p: s.p });

@@ -1,4 +1,5 @@
 import { acikMi } from "../../../alan/dosya/sorguSecim";
+import { BuroIsareti } from "../ortak/Buro";
 import { derdestMi, dosyaAltSatiri, dosyaBasligi, siradakiOge, type Satir } from "../../../alan/dosya/sorguListe";
 import { adlandirilanAsama } from "../../../alan/dosya/sorguAsama";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
@@ -83,7 +84,7 @@ export function DosyaTablosu({ kayitlar, zaman, sorumluAd, ad = "dosyalar", grup
             const tur = satirSekme(r);
             const a = adres(r);
             const baslik = dosyaBasligi(r);
-            return <IkiSatir ikon={KUTU[tur].ikon} ton={KUTU[tur].ton} baslik={a ? <a className="tablo-baglanti" href={a}>{baslik}</a> : baslik} alt={ayrik(dosyaAltSatiri(r))} />;
+            return <IkiSatir ikon={KUTU[tur].ikon} ton={KUTU[tur].ton} baslik={<>{a ? <a className="tablo-baglanti" href={a}>{baslik}</a> : baslik} <BuroIsareti kod={r.buro} /></>} alt={ayrik(dosyaAltSatiri(r))} />;
           },
         },
         { id: "tur", baslik: "Tür", alta: true, hucre: (r) => TUR_AD[satirSekme(r)] },

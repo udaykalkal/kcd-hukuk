@@ -36,6 +36,21 @@ class Temel(unittest.TestCase):
 
 
 class Arama(Temel):
+    def test_parca_gerekce_penceresini_secer_ve_eslesme_basta_durur(self):
+        """Uzun kararda parça, kelimenin ilk geçtiği olay özetinden değil, aranan kelimelerin toplandığı gerekçeden alınır;
+        liste iki satır gösterdiği için eşleşme parçanın başında durur."""
+        ozet = "Davacı kıdem alacağı istemiştir. " + "Dosyanın usul özeti uzun uzun anlatılmıştır. " * 60
+        gerekce = "DEĞERLENDİRME VE GEREKÇE: Kıdem tazminatında işverenin haklı feshi ispatlanamamıştır. "
+        metin = ozet + gerekce + "Bu nedenle davanın kabulüne karar verilmiştir. " * 5
+        s = ic._parca(metin, "kıdem tazminatı haklı fesih")
+        self.assertIn("haklı feshi ispatlanamamıştır", s)
+        self.assertIn("Kıdem tazminatında", s[:200])
+        self.assertLessEqual(len(s), 902)
+        self.assertGreater(len(s), 320)
+        # boş sorgu ve kısa metin eskisi gibi: baştan
+        self.assertTrue(ic._parca(metin, "", 300).startswith("Davacı kıdem"))
+        self.assertEqual(ic._parca("Kısa karar metni.", "karar"), "Kısa karar metni.")
+
     def test_katla_uzunlugu_korur(self):
         s = "İŞÇİNİN KIDEM ığüşöç"
         self.assertEqual(len(ic.katla(s)), len(s))

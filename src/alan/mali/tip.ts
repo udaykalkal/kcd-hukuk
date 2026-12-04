@@ -121,6 +121,8 @@ export interface MaliSecenek {
   buro?: readonly string[];
   /** A row's sorumlu (its own column, else its müvekkil's) is one of these. */
   sorumlu?: readonly string[];
+  /** The büro switch: rows of these dosyalar (by the row's dosya, else its müvekkil) are left out; keys are `kayitAnahtari`. A row tied to neither shows only when `bagsiz`. */
+  disi?: { dosya: ReadonlySet<string>; muvekkil: ReadonlySet<string>; bagsiz: boolean };
   /** Today, `YYYY-AA-GG`: the day "vadesi geçen" and "bu ay" are measured from. */
   simdi: string;
 }

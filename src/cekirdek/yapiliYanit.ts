@@ -18,6 +18,17 @@ export function onTemizle(ham: string): string {
     .trim();
 }
 
+/**
+ * A `@@` line as written, without the dressing some models put round it (`**@@ALAN:** x`, `- @@ALAN: x`, `### @@KAYIT`).
+ * Every other line comes back untouched, bold and bullets of the answer's own text included.
+ */
+function etiketSatiri(satir: string): string {
+  const m = /^\s*(?:(?:[-*•>]|\d{1,2}[.)]|#{1,6})\s+)*(\*\*|__|\x60)?\s*(@@.*)$/u.exec(satir);
+  if (!m) return satir;
+  const [, sus, govde = ""] = m;
+  return sus ? govde.replace(sus, "").trimEnd() : govde;
+}
+
 /** Extracts numbered or named multi-line blocks: `@@SECENEK 1` or legacy `### 1`. */
 export function etiketliBloklariOku(ham: string, etiket = "secenek"): string[] {
   const temiz = onTemizle(ham);
@@ -26,7 +37,7 @@ export function etiketliBloklariOku(ham: string, etiket = "secenek"): string[] {
   const bloklar: string[] = [];
   let suAnki: string[] | null = null;
   for (const satir of satirlar) {
-    const m = /^\s*@@\s*([\p{L}\d_]+)(?:\s+\d+)?\s*:?\s*$/u.exec(satir);
+    const m = /^\s*@@\s*([\p{L}\d_]+)(?:\s+\d+)?\s*:?\s*$/u.exec(etiketSatiri(satir));
     if (m && anahtarKatla(m[1] ?? "") === hedef) {
       if (suAnki && suAnki.join("\n").trim()) bloklar.push(suAnki.join("\n").trim());
       suAnki = [];
@@ -51,7 +62,7 @@ export function etiketliKayitlariOku(
   kayitBasliklari: readonly string[] = ["kayit", "olgu", "tarih", "gozlem", "soru", "puan"],
 ): Record<string, string>[] {
   const temiz = onTemizle(ham);
-  if (!temiz.includes("@@")) return [];
+  if (!temiz.includes("@@")) return jsonListesi(temiz);
   const ayiricilar = new Set(kayitBasliklari.map(anahtarKatla));
   const kayitlar: Record<string, string>[] = [];
   let aktif: Record<string, string> = {};
@@ -65,7 +76,8 @@ export function etiketliKayitlariOku(
     }
   };
 
-  for (const satir of temiz.split(/\r?\n/)) {
+  for (const yazilan of temiz.split(/\r?\n/)) {
+    const satir = etiketSatiri(yazilan);
     const baslik = /^\s*@@\s*([\p{L}\d_]+)\s*$/u.exec(satir);
     if (baslik) {
       const ad = anahtarKatla(baslik[1] ?? "");
@@ -89,6 +101,27 @@ export function etiketliKayitlariOku(
   }
   kapat();
   return kayitlar;
+}
+
+/** The records of an answer that came as a bare JSON list of objects instead of `@@` lines; an answer that is one object is left to its own reader. */
+function jsonListesi(temiz: string): Record<string, string>[] {
+  const bas = temiz.search(/\[\s*\{/);
+  if (bas < 0 || temiz.indexOf("{") < bas) return [];
+  const aday = temiz.slice(bas, temiz.lastIndexOf("]") + 1);
+  const yazi = (v: unknown): string | null =>
+    typeof v === "string" ? v.trim() : typeof v === "number" || typeof v === "boolean" ? String(v) : Array.isArray(v) && v.every((x) => typeof x === "string" || typeof x === "number") ? v.join(", ") : null;
+  for (const m of [aday, satirSonuOnar(aday)]) {
+    try {
+      const o: unknown = JSON.parse(m);
+      if (!Array.isArray(o)) continue;
+      return o
+        .map((x) => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).flatMap(([k, v]) => { const ad = anahtarKatla(k); const d = yazi(v); return ad && d !== null ? [[ad, d] as const] : []; })))
+        .filter((r) => Object.keys(r).length > 0);
+    } catch {
+      /* try the repaired form next */
+    }
+  }
+  return [];
 }
 
 function satirSonuOnar(jsonMetni: string): string {

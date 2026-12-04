@@ -22,6 +22,8 @@ export interface OnerilenBelge {
 
 const OKUNUR = /\.(?:pdf|docx?|udf|txt|rtf|odt)$/i;
 const GOOGLE_BELGE = "application/vnd.google-apps.document";
+/** "şablon", "şablonu", "Şablonlar": in a file or sub-folder name. */
+const SABLON_ADI = /(?<![a-z])sablon/;
 
 const KATMANLAR: { katman: 1 | 2 | 3 | 4; re: RegExp }[] = [
   { katman: 1, re: /(?<![a-z])(?:karar|ilam|hukum|tutana[kg]|zabit|celse|gerekceli)/ },
@@ -44,6 +46,8 @@ export function onerilenKlasorBelgeleri(agac: readonly KlasorOgesi[], is: TurIs)
   const dosyalar: KlasorOgesi[] = [];
   const topla = (liste: readonly KlasorOgesi[], seviye: number): void => {
     for (const o of liste) {
+      // a template is not one of the case's papers: it is read only when the lawyer picks it
+      if (SABLON_ADI.test(katla(o.ad))) continue;
       if (o.tur === "dosya") dosyalar.push(o);
       else if (seviye < 2) topla(o.cocuklar ?? [], seviye + 1);
     }

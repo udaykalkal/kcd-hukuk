@@ -5,7 +5,7 @@ import { asistanNotlari, duzNotMu } from "./notFiltre";
 
 type Izinli = Extract<TurKarari, { izinli: true }>;
 const karar = { izinli: true, motorIs: "cevap", kip: "duz", hedef: "konusma", efor: "medium", soru: "x", klasordenOner: false, zincir: false } as unknown as Izinli;
-const temel = { karar, soru: "Özetle", yazTuru: "", adlariGizle: false, mesajlar: [], baglam: undefined, belgeler: [], dosyaNo: "D-0007", sablon: null, kaynaklar: [] };
+const temel = { karar, soru: "Özetle", adlariGizle: false, mesajlar: [], baglam: undefined, belgeler: [], dosyaNo: "D-0007", sablon: null, kaynaklar: [] };
 
 const NOTLAR = [
   { metin: "Müvekkille görüşüldü; belgeler yarın gelecek.", tur: "" },

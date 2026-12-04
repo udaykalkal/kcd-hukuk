@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import { anahtarDeposuKoy, bellekAnahtarDeposu } from "../../../cekirdek/sifreli";
+import { dogrulanacakKur, dogrulanacakOku } from "./dogrulanacak";
 import { SAKLAMA_ENFAZLA, taslakAnahtar, taslakDepodanSil, taslakOku, taslakSakla, type TaslakKaydi } from "./taslakKalici";
 import { OTOMATIK_SAKLAMA_MS, agentTaslagiMi, bosTaslakAc, taslakBul, taslaklarDosya, taslakAc, taslakDeposu, taslakKisiKoy, taslakNotu, taslakSaklamayiSil, taslakYazmaBekle, taslakYuklemeBekle, taslaklarOku, taslaklariTemizle, taslakSil, taslakYaz } from "./taslakDurum";
 
@@ -170,6 +171,19 @@ describe("drafts follow the person (store + Çıkış)", () => {
   afterEach(async () => {
     taslaklariTemizle();
     await kisi("");
+  });
+
+  it("the checker's findings and notes come back with their draft", async () => {
+    await kisi("a@k.com");
+    const t = taslakAc(KAGIT, "Şablonsuz", "", "", "A");
+    const p = t.paragraflar[0]!;
+    dogrulanacakKur(t, { kontrolNotlari: ["Süreyi doğrulayın."], bulgular: [{ paragraf: 0, seviye: "hata", tur: "tarih", metin: "", aciklama: "Kurgu uyarı" }] } as never, p.metin);
+    await cikis();
+    expect(dogrulanacakOku(t.id)).toBeUndefined();
+    await kisi("");
+    await kisi("a@k.com");
+    const geri = taslaklarOku()[0]!;
+    expect(dogrulanacakOku(geri.id)).toEqual({ bulgular: [{ paragraf: 0, seviye: "hata", tur: "tarih", metin: "", aciklama: "Kurgu uyarı", paragrafId: null }], notlar: ["Süreyi doğrulayın."] });
   });
 
   it("A signs out, B signs in and sees none of A's, A signs back and sees them", async () => {

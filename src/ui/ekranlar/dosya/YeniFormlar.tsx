@@ -7,7 +7,9 @@ import type { Sonuc } from "../../../cekirdek/yanit";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, type KlasorSonucu } from "../../../servis/kayitKlasoru";
-import { useBildirim, useKomut, useOturum, useSorgu } from "../../kancalar";
+import { ilkBuro } from "../../../alan/buro/sorgular";
+import { useBildirim, useBuro, useKomut, useOturum, useSorgu } from "../../kancalar";
+import { BuroAlani, useYeniKayitBurosu } from "../ortak/Buro";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { YazimNotu } from "../ortak/YazimNotu";
 import { KisiSecimi } from "../ortak/KisiSecimi";
@@ -37,9 +39,6 @@ function onayIste(y: KomutYaniti): Onay {
 
 /** The number a command put in its activity line: "Dosya açıldı · D-0123" gives "D-0123". */
 const yeniNo = (etkinlik: string | null): string => etkinlik?.split(" · ")[1]?.trim() ?? "";
-
-/** The first büro of a cell that may list several. */
-const ilkBuro = (v: string | undefined): string => (v ?? "").split(/[;,]/)[0]?.trim() ?? "";
 
 /** Says what became of the Drive folder under the command's answer; a refusal never takes the saved record back. */
 function klasorBildir(bildirim: ReturnType<typeof useBildirim>, s: Sonuc<KlasorSonucu>, nerede: string): void {
@@ -71,12 +70,15 @@ export function YeniDosyaFormu({ onKapat, onBitti, on }: { onKapat: () => void; 
   const [klasorde, setKlasorde] = useState(false);
   const o = useOturum();
   const bildirim = useBildirim();
+  // the new file opens in the büro the lawyer works in; a follow-on file stays with the earlier one's, otherwise the client's
+  const burosu = useBuro().burosu;
+  const dosyaBuro = useYeniKayitBurosu((on?.devam ? burosu("dosya", on.devam) : undefined) ?? muvekkiller.find((x) => x.kayit === m)?.buro);
   const merci = TURLER.find((t) => t[0] === tur)?.[2] ?? "Mahkeme";
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (secimEksik("muvekkil", m)) return;
-    const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m, mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(on?.konu ? { konu: on.konu } : {}), ...(sifatSecili ? { sifat: sifatSecili } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
+    const girdi = { ...(dosyaBuro.deger ? { buro: dosyaBuro.deger } : {}), ...(sorumlu ? { sorumlu } : {}), ...(adayMi && aktifYap ? { aktifYap: true } : {}), tur, m, mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(on?.konu ? { konu: on.konu } : {}), ...(sifatSecili ? { sifat: sifatSecili } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
     let y = await komut.calistir("dosyaAc", girdi);
     // an office sheet without the subject column must not stop a follow-on file: it starts without the subject (the linking note still names it)
     if (y && girdi.konu !== undefined && redKodu(y)?.kod === "sutun_yok" && redKodu(y)?.p?.sutun === "konu") {
@@ -127,6 +129,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, on }: { onKapat: () => void; 
         {TURLER.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
       </select>
       <SecimAlani id="yd-m" etiket="Müvekkil" bos="Müvekkil seçin" secenekler={muvekkiller.map((x) => ({ deger: x.kayit ?? "", ad: `${x.ad} · ${x.kayit}` }))} deger={m} onDegis={setM} />
+      <BuroAlani id="yd-buro" deger={dosyaBuro.deger} onDegis={dosyaBuro.sec} />
       <label className="small" htmlFor="yd-merci">{merci}</label>
       <input id="yd-merci" className="input" value={mahkeme} onChange={(e) => setMahkeme(e.target.value)} />
       <YazimNotu tur="dosya" alan="merci" deger={mahkeme} dosyaTuru={tur} />
@@ -171,10 +174,11 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, adOn = "" }: { onKapat: ()
   const [klasorde, setKlasorde] = useState(false);
   const o = useOturum();
   const bildirim = useBildirim();
+  const muvBuro = useYeniKayitBurosu(undefined);
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    const girdi = { ...(sorumlu ? { sorumlu } : {}), ...(aday ? { aday: true } : {}), ad, tur, ...(secili(tel) ? { tel: tel.trim() } : {}), ...(secili(eposta) ? { eposta: eposta.trim() } : {}), ...(tur === "Tüzel kişi" && secili(vkn) ? { vkn: vkn.trim() } : {}), ...(onayli ? { kuskuOnay: true } : {}) };
+    const girdi = { ...(muvBuro.deger ? { buro: muvBuro.deger } : {}), ...(sorumlu ? { sorumlu } : {}), ...(aday ? { aday: true } : {}), ad, tur, ...(secili(tel) ? { tel: tel.trim() } : {}), ...(secili(eposta) ? { eposta: eposta.trim() } : {}), ...(tur === "Tüzel kişi" && secili(vkn) ? { vkn: vkn.trim() } : {}), ...(onayli ? { kuskuOnay: true } : {}) };
     const y = await komut.calistir("muvekkilEkle", girdi);
     if (!y) return;
     setOnay(onayIste(y));
@@ -205,6 +209,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, adOn = "" }: { onKapat: ()
         <option>Gerçek kişi</option>
         <option>Tüzel kişi</option>
       </select>
+      <BuroAlani id="ym-buro" deger={muvBuro.deger} onDegis={muvBuro.sec} />
       <label className="small" htmlFor="ym-tel">Telefon</label>
       <input id="ym-tel" className="input" value={tel} onChange={(e) => setTel(e.target.value)} />
       <YazimNotu tur="muvekkil" alan="telefon" deger={tel} />

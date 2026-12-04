@@ -35,7 +35,7 @@ export function isaretliSablonHazirla(sablonMetni: string, dosya: KagitDosya, bu
 
   const liste = acikSlotlar.map((s) => `- ${s.kod}: ${s.etiket}`).join("\n");
   const istemSorusu = [
-    "Açık belgedeki şablonun sabit metnine hiç dokunmadan yalnız aşağıdaki işaretli alanlar için şablonun üslubuna, cümle yapısına ve tanımlı taraf adlarına birebir uyan değerler üret.",
+    "ŞABLON metninin sabit sözlerine hiç dokunmadan yalnız aşağıdaki işaretli alanlar için şablonun üslubuna, cümle yapısına ve tanımlı taraf adlarına birebir uyan değerler üret.",
     "Kaynaklarda karşılığı bulunmayan alan için DURUM satırına eksik yaz; uydurma.",
     `Avukatın notu: ${avukatIstegi}`,
     `Doldurulacak alanlar:\n${liste}`,
@@ -45,27 +45,32 @@ export function isaretliSablonHazirla(sablonMetni: string, dosya: KagitDosya, bu
   return { icerik, acikSlotlar, istemSorusu, isaretliMetin };
 }
 
-/** The values the model returned, by gap code: `@@` records first, the JSON form as the fallback. Empty or "eksik" ones are left out. */
-function degerleriOku(modelYaniti: string): Map<string, string> {
-  const harita = new Map<string, string>();
-  const temiz = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
-  const uygun = (metin: string) => metin !== "" && !metin.includes("[DOLDURULACAK");
-  for (const k of etiketliKayitlariOku(modelYaniti, ["kayit", "alan"])) {
-    const kod = (k.alan ?? "").trim().toLocaleUpperCase("en");
-    const durum = (k.durum ?? "oner").trim().toLocaleLowerCase("tr");
-    const metin = temiz(k.metin ?? "");
-    if (kod && durum === "oner" && uygun(metin)) harita.set(kod, metin);
-  }
-  if (harita.size > 0) return harita;
+/** The gap records of a model's answer: `@@` records first, the JSON form when there is none. */
+function kayitlar(modelYaniti: string): { kod: string; durum: string; metin: string }[] {
+  const kod = (s: string) => s.trim().toLocaleUpperCase("en");
+  const metin = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
+  const etiketli = etiketliKayitlariOku(modelYaniti, ["kayit", "alan"])
+    .map((k) => ({ kod: kod(k.alan ?? ""), durum: (k.durum ?? "oner").trim().toLocaleLowerCase("tr"), metin: metin(k.metin ?? "") }))
+    .filter((k) => k.kod !== "");
+  if (etiketli.length > 0) return etiketli;
   const j = esnekJsonNesnesi(modelYaniti);
-  for (const o of Array.isArray(j?.alanlar) ? j.alanlar : []) {
-    if (!o || typeof o !== "object") continue;
+  return (Array.isArray(j?.alanlar) ? j.alanlar : []).flatMap((o) => {
+    if (!o || typeof o !== "object") return [];
     const r = o as Record<string, unknown>;
-    const kod = typeof r.alan === "string" ? r.alan.trim().toLocaleUpperCase("en") : "";
-    const metin = typeof r.metin === "string" ? temiz(r.metin) : "";
-    if (kod && (r.durum === undefined || r.durum === "oner") && uygun(metin)) harita.set(kod, metin);
-  }
-  return harita;
+    if (typeof r.alan !== "string") return [];
+    return [{ kod: kod(r.alan), durum: r.durum === undefined ? "oner" : String(r.durum).trim().toLocaleLowerCase("tr"), metin: typeof r.metin === "string" ? metin(r.metin) : "" }];
+  });
+}
+
+/** Whether the answer speaks of the plan's gaps at all: prose without records must never pass for a filled template. */
+export function isaretliYanitOkunurMu(plan: SablonSlotPlani, modelYaniti: string): boolean {
+  const kodlar = new Set(plan.acikSlotlar.map((s) => s.kod));
+  return kayitlar(modelYaniti).some((k) => kodlar.has(k.kod));
+}
+
+/** The values the model returned, by gap code. Empty or "eksik" ones are left out. */
+function degerleriOku(modelYaniti: string): Map<string, string> {
+  return new Map(kayitlar(modelYaniti).filter((k) => k.durum === "oner" && k.metin !== "" && !k.metin.includes("[DOLDURULACAK")).map((k) => [k.kod, k.metin] as const));
 }
 
 /** Splices the model's gap values into the exact offsets; everything outside the gaps stays character for character the template's. */

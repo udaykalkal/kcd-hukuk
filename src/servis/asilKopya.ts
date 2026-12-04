@@ -95,14 +95,17 @@ function paragrafDegistir(p: string, degisiklikler: readonly Degisiklik[], sayil
         const j = i + x.length;
         yer = j;
         if (j <= bas || i >= son) return hepsi;
-        const yazi = x.slice(0, Math.max(0, bas - i)) + (ilk ? yeni : "") + (son < j ? x.slice(son - i) : "");
+        const eklenen = ilk ? yeni : "";
         ilk = false;
         const ozellik = (oz ?? "").includes("xml:space") ? oz : `${oz ?? ""} xml:space="preserve"`;
-        return `<w:t${ozellik} ${koru ? "" : DOLU}>${xkapat(yazi)}</w:t>`;
+        // the lines of the new words become line breaks inside the same run, so they keep its look
+        const orta = eklenen.split("\n").map(xkapat).join(`</w:t><w:br/><w:t${ozellik}>`);
+        return `<w:t${ozellik} ${koru ? "" : DOLU}>${xkapat(x.slice(0, Math.max(0, bas - i)))}${orta}${xkapat(son < j ? x.slice(son - i) : "")}</w:t>`;
       });
       cikti = cikti.replace(KOSU, (r) => (r.includes(DOLU) ? r.replace(/<w:highlight\b[^>]*\/>/g, "").replaceAll(` ${DOLU}`, "") : r));
       sayilar[n] = (sayilar[n] ?? 0) + 1;
-      ara = bas + yeni.length;
+      // a line break is not one of the paragraph's characters
+      ara = bas + yeni.replace(/\n/g, "").length;
     }
   });
   return cikti;
@@ -125,7 +128,7 @@ export async function wordMetni(dosya: Uint8Array): Promise<string> {
   for (const ad of ["word/document.xml", ...adlar.filter(a => a !== "word/document.xml" && METIN_PARCASI.test(a))]) {
     const veri = await zipGirdisi(dosya, ad);
     if (!veri) return "";
-    const yazi = wordTemizle(coz(veri)).split("</w:p>").map(paragrafMetni).filter(p => p.trim()).join("\n");
+    const yazi = wordTemizle(coz(veri)).replace(/<w:br(?:\s+w:type="textWrapping")?\s*\/>/g, "<w:t>\n</w:t>").split("</w:p>").map(paragrafMetni).filter(p => p.trim()).join("\n");
     if (yazi) bolumler.push(ad === "word/document.xml" ? yazi : "[" + ad + "]\n" + yazi);
   }
   return bolumler.join("\n");

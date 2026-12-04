@@ -65,7 +65,7 @@ describe("18-A-10 results you can act on", () => {
 
   it("an answer in a file has Nota kaydet; nothing is saved until it is pressed, then it says so", async () => {
     const { kutu } = await kur("Dosya kısa özetidir.");
-    await sor(kutu, null, "Özet ver");
+    await sor(kutu, null, "Bir soru");
     const dugme = await screen.findByRole("button", { name: "Nota kaydet" });
     fireEvent.click(dugme);
     await waitFor(() => expect(screen.getByRole("button", { name: "Nota kaydedildi" })).toBeTruthy());

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { gunMetni, ogeDurumMetni, ogeIpucu, ogeSatirlari, TUR_ADI, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { Kapsul, ListeSatiri, type ListeTon } from "../../ds";
+import { SatirBuroIsareti } from "../ortak/Buro";
 
 /** "3 Aralık" for a day of a view: the year is in the heading, not in every entry. */
 const gunKisa = (iso: string): string => gunMetni(iso).replace(/\s\d{4}$/, "");
@@ -79,7 +80,7 @@ export function OgeSatiri({ oge, uyarilar = [], onAc }: { oge: TakvimOgesi; uyar
       ton={oge.tur}
       baslik={ogeBasligi(oge)}
       alt={alt}
-      sag={ton ? <Kapsul ton={ton}>{ogeDurumMetni(oge)}</Kapsul> : uyarilar.length > 0 ? <Kapsul ton="kiremit">Çakışma</Kapsul> : undefined}
+      sag={<><SatirBuroIsareti dosya={oge.dosyaNo} />{ton ? <Kapsul ton={ton}>{ogeDurumMetni(oge)}</Kapsul> : uyarilar.length > 0 ? <Kapsul ton="kiremit">Çakışma</Kapsul> : null}</>}
       onClick={() => onAc(oge)}
       etiket={ogeEtiketi(oge, uyarilar)}
     />

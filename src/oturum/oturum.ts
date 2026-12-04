@@ -19,6 +19,7 @@ import { kirliKayitlar, takipKur, type TakvimDurumu } from "./takip";
 import { takvimBaglaKur, type TakvimBaglamaDurumu, type TakvimOnizlemesi, type TakvimUygulama } from "./takvimBagla";
 import type { BaglamaSecimi } from "../alan/takvim/sorguBaglama";
 import type { DrivePlug } from "../google/drive";
+import type { BuroKapisi } from "../google/buro";
 import type { YedekKapisi } from "../google/yedek";
 import type { TakvimPlug } from "../google/takvim";
 import { bilgiOnbellekli, type BilgiDeposu } from "../google/bilgiOnbellek";
@@ -48,6 +49,8 @@ export interface ModelAkisi {
 export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Omit<Istek, "is" | "soru" | "belgeler" | "gizlenecekTutarlar" | "simdi" | "kim" | "talimat" | "kapi">> & {
   /** The effort this call asks for when the person fixed none (a two-step draft: medium, then high). The person's own choice always wins. */
   efor?: string;
+  /** The screen's own estimate of how much this question needs (`turKur`). Weaker than any choice: the relay takes it only when neither the person nor the office's role fixed an effort. Never read by the gate. */
+  eforOnerisi?: "low" | "medium" | "high";
   /** A plain question of a free conversation: the provider's own web search may be used (2.22.1). Never read by the gate. */
   web?: boolean;
 };
@@ -116,6 +119,8 @@ export interface OturumKaynagi {
   belgeler?: BelgeKaynagi;
   /** Backup, restore and maintenance, when the host can do them (the relay, for the yönetici). */
   yedek?: YedekKapisi;
+  /** "Büro ekle": only behind the relay. */
+  buro?: BuroKapisi;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -217,6 +222,7 @@ export interface Oturum {
   sablonKlasoruYaz(klasor: { id: string; ad: string } | null): Promise<Sonuc<void>>;
   /** Backup, restore and maintenance, or null where the host has none. */
   yedekKapisi(): YedekKapisi | null;
+  buroKapisi(): BuroKapisi | null;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string; model?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
@@ -630,14 +636,14 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const s = d.modelSecimi;
       const vm = varsayilanModel(s, d.magaza ?? null);
       // the budget of document text is the chosen model's own unless the caller already worked it out (the line under the answer uses the same one)
-      const { web: webIstendi, ...gateIstegi } = istek;
+      const { web: webIstendi, eforOnerisi, ...gateIstegi } = istek;
       const h = hazirla({ ...gateIstegi, butce: istek.butce ?? modelButcesi(vm.model), ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
       if (!h.ok) return h;
       // what the gate masked comes back into the answer before any screen sees it (audit M-04), whole or piece by piece
       const parcaGeri = akis?.parca ? h.deger.geriAkis(akis.parca) : null;
       // a role is named alone: never a key or a model with it, and a "rol:..." value is never taken for a model name
       const rol = istekRolu(s, d.magaza ?? null);
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(rol ? { rol } : vm.model && rolKimligi(vm.model) === null ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : {}), ...(rol || rolKimligi(vm.model) !== null ? {} : vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}), ...(webIstendi ? { web: true } : {}) }, host, akis?.sinyal, istek.is);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(rol ? { rol } : vm.model && rolKimligi(vm.model) === null ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : eforOnerisi ? { effortHint: eforOnerisi } : {}), ...(rol || rolKimligi(vm.model) !== null ? {} : vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}), ...(webIstendi ? { web: true } : {}) }, host, akis?.sinyal, istek.is);
       parcaGeri?.bitir();
       if (y.ok && y.deger.rolAdi) {
         rolKaydi.set(h.deger.iz, { model: y.deger.model, rolAdi: y.deger.rolAdi, yedek: y.deger.yedek === true });
@@ -665,6 +671,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       return tamam(undefined);
     },
     yedekKapisi: () => k.yedek ?? null,
+    buroKapisi: () => k.buro ?? null,
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),

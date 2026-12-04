@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
+import { buroDisinda } from "../../../alan/buro/sorgular";
 import { defteriSuz } from "../../../alan/mali/sorguDefter";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { maliGorunumu } from "../../../oturum/maliVeri";
-import { useKomut, useOturum } from "../../kancalar";
+import { useBuro, useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
 import { SayfaBasligi, Sekmeler } from "../../ds";
 import { NedenFormu } from "../dosya/NedenFormu";
@@ -56,7 +57,8 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const muvekkiller = g?.muvekkiller ?? [];
   const kapat = () => setAcik(null);
 
-  const anlasmalar = g?.anlasmalar ?? [];
+  const { disi: buroDisi } = useBuro();
+  const anlasmalar = (g?.anlasmalar ?? []).filter((a) => !buroDisinda(buroDisi.muvekkil, a.muvekkilNo));
   // the Anlaşmalar tab: a search, four views and the totals of what is shown (2.16)
   const [anlasmaAra, setAnlasmaAra] = useState("");
   const [anlasmaSuzgec, setAnlasmaSuzgec] = useState<AnlasmaSuzgeci>("tumu");

@@ -207,3 +207,30 @@ describe("rolAnahtari", () => {
     expect(rolAnahtari("")).toBeNull();
   });
 });
+
+describe("baglantiCoz: a second büro's folders, and a büro that is switched off", () => {
+  const AYH_KLASOR = "klasorMuvekkilAyh0001";
+  const buroluDosya = (sutunlar: Record<string, Record<string, string>>, klasorYazma = "VAR") => {
+    const a = kopya();
+    const [baslik = [], ...satirlar] = a["BÜROLAR"] ?? [];
+    const adlar = Object.keys(sutunlar);
+    a["BÜROLAR"] = [[...baslik, ...adlar], ...satirlar.map((r) => [...r, ...adlar.map((ad) => sutunlar[ad]?.[r[0] ?? ""] ?? "")])];
+    a["KLASÖRLER"] = (a["KLASÖRLER"] ?? []).map((r) => (r[2] === AYH_KLASOR ? [...r.slice(0, 4), klasorYazma] : r));
+    return coz(a);
+  };
+  const yazilir = (r: ReturnType<typeof coz>) => (r.ok ? r.deger.klasorler.find((k) => k.id === AYH_KLASOR)?.yazma : "red");
+
+  it("stays read-only unless the büro itself allows writing AND the folder row says VAR", () => {
+    expect(yazilir(buroluDosya({}))).toBe(false);
+    expect(yazilir(buroluDosya({ "KLASÖR YAZMA": { AYH: "YOK" } }))).toBe(false);
+    expect(yazilir(buroluDosya({ "KLASÖR YAZMA": { AYH: "VAR" } }))).toBe(true);
+    expect(yazilir(buroluDosya({ "KLASÖR YAZMA": { AYH: "VAR" } }, "YOK"))).toBe(false);
+    expect(yazilir(buroluDosya({ "KLASÖR YAZMA": { AYH: "VAR" } }, ""))).toBe(false);
+  });
+  it("a büro is switched off by its KAPALI cell; the main büro never is", () => {
+    const r = buroluDosya({ KAPALI: { KCD: "Evet", AYH: "Evet" } });
+    expect(r.ok && r.deger.burolar.map((b) => [b.kod, b.kapali])).toEqual([["KCD", false], ["AYH", true]]);
+    const eski = coz(kopya());
+    expect(eski.ok && eski.deger.burolar.every((b) => !b.kapali)).toBe(true);
+  });
+});

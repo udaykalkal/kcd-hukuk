@@ -5,10 +5,11 @@ import type { AyaSatiri, GrupSatiri, MaliGirdi, MaliSecenek, Para, Secim } from 
 import { csvMetni } from "../../../cekirdek/csv";
 import { FiltreCipleri, etkinFiltreler } from "../ortak/FiltrePaneli";
 import { Kapsul, ListeKarti, ListeSatiri, Tablo, type ListeTon, type TabloSutun } from "../../ds";
-import { useDar } from "../../kancalar";
+import { useBuro, useDar } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { DonemSecici, MaliFiltre, SatirlarPenceresi, Tutar, csvIndir, filtreGruplari, muvAdresi } from "./MaliOrtak";
 import { ayAdi, kurusMetni, lira, paraMetni, sonMetni, type ChipId, type GorunumId, type MaliDurum } from "./maliDurum";
+import { SatirBuroIsareti } from "../ortak/Buro";
 
 type Ozel = "toplam" | "bos" | undefined;
 interface Kolon<R> {
@@ -26,6 +27,9 @@ interface KartSatiri {
   sag: string;
   ton: ListeTon;
   href?: string;
+  /** The record the card is about: its büro is marked. */
+  dosya?: string;
+  muvekkil?: string;
 }
 interface Gorunum<R> {
   kolonlar: Kolon<R>[];
@@ -88,7 +92,7 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
       hucre: (x, ozel) => {
         if (ozel === "toplam") return <strong>Toplam</strong>;
         if (ozel === "bos") return tur === "muvekkil" ? <a className="mali-es-baglanti" href="#mali?s=eslesmemis">Eşleşmemiş — eşleştir</a> : <span>{x.ad}</span>;
-        return tur === "muvekkil" ? <a href={muvAdresi(x.muvekkilNo || x.anahtar)}>{x.ad}</a> : <a href={`#dosyalar?k=${encodeURIComponent(x.ad)}`}>{x.ad}</a>;
+        return tur === "muvekkil" ? <><a href={muvAdresi(x.muvekkilNo || x.anahtar)}>{x.ad}</a> <SatirBuroIsareti muvekkil={x.muvekkilNo || x.anahtar} /></> : <><a href={`#dosyalar?k=${encodeURIComponent(x.ad)}`}>{x.ad}</a> <SatirBuroIsareti dosya={x.ad} /></>;
       },
       csv: (x) => x.ad,
     };
@@ -112,6 +116,7 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
       alt: [tur === "dosya" && ozel === undefined ? x.altAd : "", `Tahsilat ${paraMetni(x.tahsilat)}`, `Masraf ${kurusMetni(x.masraf)}`].filter((m) => m !== "" && !m.endsWith("—")).join(" · "),
       sag: x.bakiye < 0 ? `${kurusMetni(x.bakiye)} borçlu` : kurusMetni(x.bakiye),
       ton: x.bakiye < 0 ? "kiremit" : "tas",
+      ...(ozel === undefined ? (tur === "muvekkil" ? { muvekkil: x.muvekkilNo || x.anahtar } : { dosya: x.ad }) : {}),
       ...(ozel === "bos" ? (tur === "muvekkil" ? { href: "#mali?s=eslesmemis" } : {}) : ozel === undefined ? { href: tur === "muvekkil" ? muvAdresi(x.muvekkilNo || x.anahtar) : `#dosyalar?k=${encodeURIComponent(x.ad)}` } : {}),
     });
     return { kolonlar, kart, satirlar: r.satirlar, bos: r.bos, toplam: r.toplam, anahtar: (x) => x.anahtar, ad: (x) => `${x.ad} ${x.altAd}`, bosAdi: tur === "muvekkil" ? "Eşleşmemiş" : "Dosyasız" };
@@ -151,6 +156,7 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
 }
 
 function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }: { gorunum: Gorunum<unknown>; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void; girdi: MaliGirdi; secenek: MaliSecenek; bugun: string; acik: Acik | null; kapat: () => void }) {
+  const { coklu: buroSecicisiVar } = useBuro();
   const g = durum.gorunum;
   const dar = useDar();
   const { kolonlar } = gorunum;
@@ -177,7 +183,7 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
   }, [gorunum, durum.ara, durum.chip, durum.azalan, g, kolon, bir]);
 
   const daraldi = gorunenler.length !== gorunum.satirlar.length;
-  const gruplar = filtreGruplari(girdi, durum);
+  const gruplar = filtreGruplari(girdi, durum, buroSecicisiVar);
   const csv = () => {
     const satir = (r: unknown, ozel?: Ozel) => kolonlar.map((k, i) => (i === 0 && ozel === "toplam" ? "Toplam" : k.csv(r)));
     const hepsi = [...gorunenler.map((r) => satir(r)), ...(gorunum.bos ? [satir(gorunum.bos)] : []), satir(gorunum.toplam, "toplam")];
@@ -219,7 +225,7 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
         <ListeKarti etiket={SIRA_ADI[g]}>
           {[...gorunenler.map((r) => ({ r, ozel: undefined as Ozel, k: gorunum.anahtar(r) })), ...(gorunum.bos ? [{ r: gorunum.bos, ozel: "bos" as Ozel, k: "bos" }] : []), { r: gorunum.toplam, ozel: "toplam" as Ozel, k: "toplam" }].map(({ r, ozel, k }) => {
             const s = gorunum.kart(r, ozel);
-            return <ListeSatiri key={k} ton={ozel === "toplam" ? "accent" : s.ton} baslik={s.baslik} alt={s.alt} sag={s.sag === "—" ? undefined : <Kapsul ton={ozel === "toplam" ? "accent" : s.ton}>{s.sag}</Kapsul>} {...(s.href ? { href: s.href } : {})} />;
+            return <ListeSatiri key={k} ton={ozel === "toplam" ? "accent" : s.ton} baslik={<>{s.baslik} <SatirBuroIsareti dosya={s.dosya} muvekkil={s.muvekkil} /></>} alt={s.alt} sag={s.sag === "—" ? undefined : <Kapsul ton={ozel === "toplam" ? "accent" : s.ton}>{s.sag}</Kapsul>} {...(s.href ? { href: s.href } : {})} />;
           })}
         </ListeKarti>
       ) : (

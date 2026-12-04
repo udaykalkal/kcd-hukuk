@@ -86,7 +86,7 @@ export function DosyaDuzenleSayfasi({ tur, no, simdiki, okuma, kapali, onKapat }
           <label className="small" htmlFor="dd-buro">Büro</label>
           <select id="dd-buro" className="select" value={d.buro} onChange={(e) => setD({ ...d, buro: e.target.value })}>
             {burolar.some((b) => b.kod === simdiki.buro) ? null : <option value={simdiki.buro}>{simdiki.buro || "—"}</option>}
-            {burolar.map((b) => <option key={b.kod} value={b.kod}>{b.ad || b.kod}</option>)}
+            {burolar.filter((b) => !b.kapali || b.kod === simdiki.buro).map((b) => <option key={b.kod} value={b.kod}>{b.ad || b.kod}</option>)}
           </select>
           {kapali ? null : (
             <>

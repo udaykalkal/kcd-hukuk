@@ -104,7 +104,7 @@ describe("18-A-01 the composer", () => {
     yaz("/özetle");
     expect((await screen.findAllByRole("menuitem")).map((o) => o.textContent)).toEqual(a);
     yaz("/dil");
-    expect((await screen.findAllByRole("menuitem")).map((o) => o.textContent)[0]).toContain("Dilekçe ya da belge yaz");
+    expect((await screen.findAllByRole("menuitem")).map((o) => o.textContent)[0]).toContain("Belge yaz");
     yaz("/");
     const hepsi = await screen.findAllByRole("menuitem");
     expect(hepsi.length).toBeGreaterThan(5);
@@ -158,20 +158,6 @@ describe("18-A-05 suggestions that fit, and the quiet hint", () => {
     expect(kutu().placeholder).toBe("Sorun ya da / ile görev seçin");
   });
 
-  it("'…dilekçe yaz' shows the hint; pressing it sets the chip and keeps the text; ignoring it sends as cevap", async () => {
-    const istemler = await kur();
-    yaz("Kira alacağı için dilekçe yaz");
-    const ipucu = screen.getByRole("button", { name: "Öneri: Dilekçe yaz olarak çalıştır" });
-    fireEvent.click(ipucu);
-    expect(screen.getByRole("button", { name: "Görevi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
-    expect(kutu().value).toBe("Kira alacağı için dilekçe yaz");
-    expect(screen.queryByRole("button", { name: /^Öneri:/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Görevi kaldır: Dilekçe ya da belge yaz" }));
-    expect(screen.getByRole("button", { name: /^Öneri:/ })).toBeTruthy();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Gönder" })); });
-    await screen.findByText("Yanıt metni");
-    expect(istemler[0]).toContain("GÖREV\nSoruyu yanıtla");
-  });
 
   it("a plain question shows no hint", async () => {
     await kur();

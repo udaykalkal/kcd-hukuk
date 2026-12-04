@@ -151,3 +151,16 @@ describe("asistanBaglami: the picture of the file (16-K1-11, G7)", () => {
     expect(dosya?.kayitNo).toBe("D-0118");
   });
 });
+
+describe("the client's contact person is a name to hide", () => {
+  it("reaches the gate from the client record, and is masked with 'Adları gizle'", () => {
+    const depo = sahteDepo({ muvekkil: [{ kayit: "M-0007", ad: "Kurgu Ltd", tur: "Tüzel kişi", durum: "Aktif", buro: "KCD", yetkili: "Selin Kaya" }] });
+    const { dosya } = asistanBaglami(depo, undefined, "2026-11-23", "D-0118");
+    expect(dosya?.yetkili).toBe("Selin Kaya");
+    const r = hazirla({ is: "cevap", simdi: "2026-11-23", soru: "özetle", kim: "AY", adlariGizle: true, gizlenecekTutarlar: [], dosya: dosya!, belgeler: [{ id: "a", ad: "a", metin: "Görüşmeye Selin Kaya katıldı.", isaretli: true }] });
+    expect(r.ok && r.deger.govde.istem).not.toContain("Selin Kaya");
+  });
+  it("a client without one adds nothing", () => {
+    expect(asistanBaglami(sahteDepo(), undefined, "2026-11-23", "D-0118").dosya?.yetkili).toBeUndefined();
+  });
+});

@@ -394,6 +394,29 @@ describe("Dosya page: the draft open in the side panel and the Asistan", () => {
   });
 });
 
+describe("the file's side panel while the paper is open in it", () => {
+  it("offers no chat buttons over the paper, and what the lawyer applies there is signed with their initials", async () => {
+    taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
+    fireEvent.click(screen.getByRole("tab", { name: "Belgeler" }));
+    fireEvent.click(await screen.findByText("Cevap dilekçesi"));
+    await screen.findByRole("button", { name: /Sohbete dön/ });
+    expect(screen.queryByRole("button", { name: "Yeni konuşma" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Konuşmalar|Geçmiş/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Belge düzenleyicisini aç" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Sohbete dön/ }));
+    expect(screen.getByRole("button", { name: "Yeni konuşma" })).toBeTruthy();
+    const kutu = screen.getByLabelText("Asistana yazın");
+    fireEvent.change(kutu, { target: { value: "/dilekçe" } });
+    fireEvent.keyDown(kutu, { key: "Enter" });
+    fireEvent.change(screen.getByLabelText("Asistana yazın"), { target: { value: "Cevap paragrafı yaz." } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Gönder" })); });
+    const ekle = await screen.findByRole("button", { name: "İmlece ekle" });
+    await act(async () => { fireEvent.click(ekle); });
+    expect(taslaklarOku()[0]?.surumler[0]).toMatchObject({ ne: "Asistan yanıtı taslağa uygulandı", kim: "AY" });
+  });
+});
+
 describe("18-A-11 the client report goes through the same engine", () => {
   it("a refused key in the client report shows the shared error card and the report's sections stay as they were", async () => {
     let istek = "";

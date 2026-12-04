@@ -8,8 +8,7 @@ import { ofisFotografi } from "../../oturum/ortak";
 import { izgaraGorunumu } from "../kancalar/izgaraGorunumu";
 import { Pencere, type TintAilesi } from "../ds";
 import { useOturum, useSorgu } from "../kancalar";
-import { YeniBelgeFormu } from "../ekranlar/belge/YeniBelge";
-import { kagitDosyasi } from "../ekranlar/belge/kagitDosya";
+import { belgeIste } from "../ekranlar/asistan/belgeIstegi";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../ekranlar/dosya/IsFormlari";
 import { SureFormu, TebligatFormu } from "../ekranlar/dosya/SureFormlari";
 import { YeniDosyaFormu, YeniMuvekkilFormu } from "../ekranlar/dosya/YeniFormlar";
@@ -168,9 +167,18 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   // a new dosya starts on the müvekkil of the open record (the open müvekkil, or the one of the open dosya), else on none
   const yeniDosyaMuvekkili = baglamMuvekkil ?? (baglamDosya ? dosyaninMuvekkili(dosyaBul(okuma, baglamDosya)?.satir) : "");
 
+  /** "Belge" has no form: the Asistan of the file (or the Asistan page) asks "Şablonsuz" or "Şablonla". */
+  function belgeyeGec(no: string) {
+    belgeIste({ dosyaNo: no, ...(baglam?.sablon ? { sablonId: baglam.sablon } : {}) });
+    const hedef = no ? `dosyalar?k=${encodeURIComponent(no)}` : "asistan";
+    if (window.location.hash.replace(/^#/, "") !== hedef) window.location.hash = hedef;
+    onKapat();
+  }
+
   function kalemSec(ad: string) {
-    setKalem(ad);
     if (kisi && ad) sonKalemYaz(kisi, ad);
+    if (ad === "Belge" && yazabilir) { belgeyeGec(dosyaNo || (baglamDosya ?? "")); return; }
+    setKalem(ad);
     if (!uyumlu(secim, secici(ad))) {
       const c = baglamSecimi({ ...(baglamDosya ? { dosya: baglamDosya } : {}), ...(baglamMuvekkil ? { muvekkil: baglamMuvekkil } : {}) }, secici(ad));
       setSecim(c);
@@ -191,6 +199,15 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
     onKapat();
   }
 
+  // "Belge" asked for from outside (Ekle, "Bununla yaz") goes straight over; read from what was asked, never from the last opening
+  const belgeIstendi = acik && baslangic === "Belge" && yazabilir;
+  useEffect(() => {
+    if (belgeIstendi) belgeyeGec(baglamDosya ?? "");
+    // one hand-over per opening; the rest is read at that moment
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [belgeIstendi, baglamDosya, baglam?.sablon]);
+  if (belgeIstendi) return null;
+
   if (!acik) {
     if (!sonuc) return null;
     return (
@@ -204,10 +221,6 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   }
 
   const ortak = { onBitti: bitti, onKapat };
-  const belgeAc = (id: string, no: string) => {
-    // a draft without a dosya (İhtarname, Sözleşme, Boş sayfa) opens from the Belgeler list
-    location.hash = no ? `dosyalar?k=${encodeURIComponent(no)}&b=${encodeURIComponent(id)}` : `belgeler?b=${encodeURIComponent(id)}`;
-  };
 
   return (
     <Pencere baslik={baslangic === "Belge" ? "Yeni belge" : "Yeni"} onKapat={onKapat} disKapatir={false} boyut="M" sinif="yn-pencere">
@@ -253,9 +266,6 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       {yazabilir && kalem === "Anlaşma" ? <AnlasmaFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...ortak} /> : null}
       {yazabilir && kalem === "Vekâletname" && muvekkilNo ? <VekaletFormu key={muvekkilNo} no={muvekkilNo} {...ortak} /> : null}
       {yazabilir && kalem === "Tebligat" ? <TebligatFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
-      {yazabilir && kalem === "Belge" ? (
-        <YeniBelgeFormu {...(baglam?.sablon ? { sablon: baglam.sablon } : {})} {...(baglam?.belgeTuru ? { tur: baglam.belgeTuru } : {})} dosya={dosyaSatiri ? kagitDosyasi(dosyaSatiri.tur, dosyaSatiri.satir) : null} zaman={bugun(gun)} kim={o.profil?.kisa ?? "oturum"} onAc={belgeAc} onBitti={() => onKapat()} onKapat={onKapat} />
-      ) : null}
       {dosyaSatiri?.satir.durum === "Kapandı" && ["Görev", "Toplantı", "Süre", "Not", "Duruşma", "Tebligat"].includes(kalem) ? <p className="small bad" role="note">Bu dosya kapalı. Yine de eklemek istediğinizden emin olun.</p> : null}
     </Pencere>
   );

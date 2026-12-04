@@ -91,10 +91,13 @@ function bitisHatasi(neden, ret) {
   return null;
 }
 
+/** How providers say in words that the question does not fit the model (many give no code of their own). */
+const SIGMADI = /prompt is too long|maximum context length|context[_ ]length[_ ]exceeded|input token count.{0,40}exceeds|too many (?:input )?tokens|request_too_large/i;
+
 export async function baglamSiniriniKontrolEt(yanit) {
   if (yanit.status !== 400 && yanit.status !== 413 && yanit.status !== 422) return;
   const sorun = await yanit.clone().json().catch(() => null);
-  if (yanit.status === 413 || ["context_length_exceeded","prompt_too_long","input_too_long","request_too_large"].includes(sorun?.error?.code)) throw {kod:"istem_buyuk"};
+  if (yanit.status === 413 || ["context_length_exceeded","prompt_too_long","input_too_long","request_too_large"].includes(sorun?.error?.code) || SIGMADI.test(String(sorun?.error?.message ?? ""))) throw {kod:"istem_buyuk"};
 }
 
 export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil = {}, getir = fetch, sure = MODEL_SURESI_MS }) {
@@ -184,10 +187,16 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
   let terminal = null;
   let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0, sonYanit = null;
   try {
-    let ek = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
+    const eforlu = profil.eforDestegi === false ? {} : { reasoning_effort: eforu };
+    // a stream reports its token counts only when asked to
+    let ek = { ...eforlu, stream_options: { include_usage: true } };
     let y = await gonder(ek);
     await baglamSiniriniKontrolEt(y);
-    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder((ek = {}));
+    const reddedildi = () => y.status === 400 || y.status === 422;
+    // a service that refuses a field it does not know: first without the count request (the effort is kept), then without both
+    if (reddedildi()) y = await gonder((ek = eforlu));
+    if (reddedildi() && ek.reasoning_effort) y = await gonder((ek = {}));
+    await baglamSiniriniKontrolEt(y);
     if (y.status >= 500) y = await gonder(ek);
     durum = y.status;
     sonYanit = y;
@@ -368,6 +377,7 @@ export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VA
     }
   } catch (e) {
     if (sinyal?.aborted) throw { kod: "durduruldu" };
+    if (e instanceof Anthropic.APIError && (e.status === 413 || (e.status === 400 && SIGMADI.test(String(e.message))))) throw { kod: "istem_buyuk" };
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw { kod: "anahtar_red" };
     if (e instanceof Anthropic.RateLimitError) throw { kod: "limit" };
     if (e instanceof Anthropic.APIError && e.status === 529) throw { kod: "limit" };

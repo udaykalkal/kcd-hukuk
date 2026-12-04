@@ -195,3 +195,31 @@ button.nav-sayi { cursor: pointer; }
   .topbar { padding: 8px var(--page-x) 0; }
   .view:not(.fill) .sayfa-basligi { min-height: 0; }
 }
+
+/* the büro switch and its marks: drawn only in an office with two or more büros */
+.buro-nokta { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.buro-isareti { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-12); font-weight: var(--w-500); color: var(--ink-2); white-space: nowrap; }
+.buro-isareti > span { display: inline-flex; align-items: center; gap: var(--s-1); }
+.buro-sec { display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding-inline: var(--s-1); }
+.buro-sec .select { flex: 1; min-width: 0; }
+.buro-kisa { display: none; }
+/* on the side menu the switch wears the menu's own colours; its open list stays ink on paper */
+.rail .buro-sec .select { color: var(--rail-ink-strong); background-color: var(--rail-search); border-color: transparent; background-image: linear-gradient(45deg, transparent 50%, var(--rail-ink) 50%), linear-gradient(135deg, var(--rail-ink) 50%, transparent 50%); }
+.rail .buro-sec option { color: var(--ink); background: var(--surface); }
+.rail .buro-sec .buro-nokta { box-shadow: 0 0 0 1px var(--rail-ink-strong); }
+.rail .buro-sec:focus-within { outline: 2px solid var(--rail-ink-strong); outline-offset: 1px; border-radius: var(--r-ctl); }
+/* a narrow side menu: the colour and the short code, with the list lying unseen over them */
+.app.rail-min .rail .buro-sec { position: relative; flex-direction: column; justify-content: center; gap: 2px; width: 40px; min-height: var(--h-ctl); padding: 2px 0; background: var(--rail-search); border-radius: var(--r-ctl); color: var(--rail-ink-strong); }
+.app.rail-min .rail .buro-kisa { display: block; max-width: 38px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-12); font-weight: var(--w-600); line-height: 1.2; }
+.app.rail-min .rail .buro-sec .select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; }
+@media (max-width: 899px) {
+  .rail .buro-sec { position: relative; flex-direction: column; justify-content: center; gap: 2px; width: 40px; min-height: var(--h-ctl); padding: 2px 0; background: var(--rail-search); border-radius: var(--r-ctl); color: var(--rail-ink-strong); }
+  .rail .buro-kisa { display: block; max-width: 38px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-12); font-weight: var(--w-600); line-height: 1.2; }
+  .rail .buro-sec .select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; }
+}
+.daha-sayfa .buro-sec { min-height: var(--h-touch); padding: 0 12px; }
+.buro-ust { display: none; }
+@media (max-width: 599px) {
+  .buro-ust { display: inline-flex; align-items: center; gap: var(--s-2); }
+  .topbar:has(.buro-ust) { display: flex; }
+}

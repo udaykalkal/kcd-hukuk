@@ -175,6 +175,16 @@ test("19-S-02: the role's default effort is used when the request names none; 'i
   assert.deepEqual(m.cagrilar.map((c) => c.efor), ["low", "medium", "high"]);
 });
 
+test("the screen's effort hint counts only when neither the person nor the role chose one, and never asks for more than high", async () => {
+  const m = await kur();
+  await m.sor("a@example.test", { rol: "tek", istem: "x", eforOnerisi: "high" }); // the role's own default stays
+  await m.sor("b@example.test", { rol: "hizli", istem: "x", is: "cevap", eforOnerisi: "high" }); // "işe göre": the hint is the finer estimate
+  await m.sor("c@example.test", { rol: "hizli", istem: "x", is: "yaz", eforOnerisi: "medium" });
+  await m.sor("d@example.test", { rol: "hizli", istem: "x", is: "cevap", eforOnerisi: "max" }); // not a hint a screen may give: the job's own
+  await m.sor("e@example.test", { rol: "hizli", istem: "x", efor: "low", eforOnerisi: "high" }); // a chosen effort always wins
+  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["low", "high", "medium", "medium", "low"]);
+});
+
 // ---------- 19-S-03 ----------
 
 /** Providers' free list call for the health tests; answers by the key; records every address that is called. */

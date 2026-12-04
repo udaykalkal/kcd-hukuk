@@ -103,6 +103,9 @@
 @media screen and (max-width: 599px) {
   .sheet-f, .pencere-a { padding-bottom: max(var(--s-3), env(safe-area-inset-bottom)); }
   .sheet-h > .btn, .pencere-h > .btn, .ag-kisayollar > .btn { min-height: var(--h-touch); }
+  /* the Assistant's panel has too many buttons to share a line with its name on a phone */
+  .sheet-h:has(> .yeni-konusma-dugme) { flex-wrap: wrap; justify-content: flex-end; }
+  .sheet-h:has(> .yeni-konusma-dugme) > h2 { flex: 1 0 100%; }
   .pencere-a .btn, .sheet-f .btn { white-space: normal; height: auto; min-height: var(--h-touch); }
 }
 

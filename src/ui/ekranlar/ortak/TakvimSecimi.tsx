@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { ilkBuro } from "../../../alan/buro/sorgular";
 import { dosyaBul } from "../../../alan/dosya/sorgular";
 import { takvimHedefi, type TakvimTuru } from "../../../alan/kayit/sorguTakvim";
 import { takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
@@ -46,7 +47,7 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis, yeni = 
   const kimlik = useId();
   const [acik, setAcik] = useState(false);
   const b = o.magaza?.baglanti ?? null;
-  const buro = (dosyaBul(okuma, dosya)?.satir.buro ?? "").split(/[+;,]/)[0]?.trim() ?? "";
+  const buro = ilkBuro(dosyaBul(okuma, dosya)?.satir.buro);
   const hedef = takvimHedefi(b, buro, tur);
   const gunYok = tur === "gorev" && !gun;
   const ekip = (b?.ekip ?? []).filter((e) => e.aktif);
@@ -54,7 +55,9 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis, yeni = 
   const yazilamaz = !hedef.yazilir;
   // a box that is ticked but cannot be done is never shown: with no writable calendar it is unticked and disabled
   const etkin = deger.ac && !gunYok && !yazilamaz;
-  const not = gunYok ? "Önce gün seçin" : yazilamaz ? "Büronun takvimini yönetici bağlayınca açılır" : `${hedef.ad.replace(/takvimi$/, "takvimine")} yazılır`;
+  // with more than one büro a record that reaches no calendar is a warning that names the büro, not a quiet line
+  const uyari = !gunYok && yazilamaz && dosya !== "" && (b?.burolar.filter((x) => !x.kapali).length ?? 0) > 1;
+  const not = gunYok ? "Önce gün seçin" : uyari ? `${buro || b?.anaBuro} bürosunun yazılabilir takvimi yok: kayıt saklanır, takvime yazılmaz (Ayarlar › Ofis › Büro).` : yazilamaz ? "Büronun takvimini yönetici bağlayınca açılır" : `${hedef.ad.replace(/takvimi$/, "takvimine")} yazılır`;
 
   // a new record must not carry "ekle" for a calendar it cannot write to; an existing record keeps what its cell says
   useEffect(() => {
@@ -97,7 +100,7 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis, yeni = 
           ) : null}
         </>
       ) : null}
-      <p className="small muted ts-not">{not}</p>
+      <p className={uyari ? "small ts-not ts-uyari" : "small muted ts-not"} {...(uyari ? { role: "status" } : {})}>{not}</p>
     </div>
   );
 }

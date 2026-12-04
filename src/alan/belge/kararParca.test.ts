@@ -96,4 +96,11 @@ describe("ilgiliParca", () => {
     expect(pasajSiniri(3)).toBe(1600);
     expect(pasajSiniri(5) * 5).toBeLessThanOrEqual(5000);
   });
+
+  it("a decision stored with separate accent marks (NFD) is searched like any other", () => {
+    const nfd = ("Başlık ve usul özeti. ".repeat(120) + "GEREKÇE: Çalışanın ücreti ödenmediğinden fesih haklıdır. " + "Dosya sonu anlatımı. ".repeat(40)).normalize("NFD");
+    const r = ilgiliParca(nfd, "çalışan ücreti ödenmediği", "", 400);
+    expect(r.guven).toBe("yuksek");
+    expect(r.metin).toContain("Çalışanın ücreti ödenmediğinden");
+  });
 });

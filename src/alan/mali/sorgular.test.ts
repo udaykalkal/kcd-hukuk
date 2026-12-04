@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ayinSonGunu } from "../../cekirdek/donem";
-import { ayHareketleri, ayaGore, dosyayaGore, esmmKesildiMi, muvekkileGore, maliOzet, kategoriyeGore, neviMetni, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
+import { ayHareketleri, ayaGore, dosyayaGore, esmmKesildiMi, muvekkileGore, maliOzet, masrafKayitNolari, kategoriyeGore, neviMetni, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
 import type { AnlasmaGirdi, MaliGirdi, MaliSecenek, MasrafGirdi, Para, TahsilatGirdi, TaksitGirdi } from "./tip";
 
 const th = (o: Partial<TahsilatGirdi>): TahsilatGirdi => ({ kayitNo: "T-0001", tarih: "2026-03-10", ay: "", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "", net: 100000, brut: null, kdv: null, stopaj: null, paraBirimi: "TRY", doviz: null, dovizBrut: null, esmm: "", durum: "Geçerli", sorumlu: "", aciklama: "", ...o });
@@ -522,5 +522,19 @@ describe("ayHareketleri (the chart's month filter)", () => {
   });
   it("a month with nothing is an empty list", () => {
     expect(ayHareketleri(ofis(), S, "2031-05")).toEqual([]);
+  });
+});
+
+describe("the büro switch on the money book", () => {
+  // the chosen büro leaves out D-0003 and its client M-0002
+  const disi = (bagsiz: boolean) => ({ dosya: new Set(["D-0003"]), muvekkil: new Set(["M-0002"]), bagsiz });
+  it("leaves out the other büro's clients; a line tied to nobody belongs to the main büro only", () => {
+    expect([...masrafKayitNolari(ofis(), { ...S, disi: disi(false) })].sort()).toEqual(["X-1", "X-2", "X-5", "X-6", "X-7"]);
+    expect([...masrafKayitNolari(ofis(), { ...S, disi: disi(true) })].sort()).toEqual(["X-1", "X-2", "X-4", "X-5", "X-6", "X-7"]);
+  });
+  it("a line's dosya decides before its client, however the cell spells the number", () => {
+    const g = ofis();
+    g.masraflar = [ms({ kayitNo: "X-8", muvekkilNo: "M-0001", dosyaNo: "d-0003" }), ms({ kayitNo: "X-9", muvekkilNo: "M-0002", dosyaNo: "D-0001" })];
+    expect([...masrafKayitNolari(g, { ...S, disi: disi(false) })]).toEqual(["X-9"]);
   });
 });

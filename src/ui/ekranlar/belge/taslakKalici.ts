@@ -1,6 +1,7 @@
 import type { Taslak } from "../../../alan/belge/sorgular";
 import { anahtarDeposu, coz, sifrele, sifreliMi } from "../../../cekirdek/sifreli";
 import { yasliMi } from "../../../oturum/cihazMetni";
+import type { DogrulanacakKaydi } from "./dogrulanacak";
 
 /**
  * Unsaved drafts belong to the PERSON, not to the page (owner, 26.11.2026). On Çıkış or when another person takes the
@@ -23,6 +24,8 @@ export interface TaslakKaydi {
   taslak: Taslak;
   /** When the draft was opened on this device (milliseconds). */
   acildi: number;
+  /** What the program's checker said about this draft; it stays beside the paper, never inside it. */
+  kontrol?: DogrulanacakKaydi;
 }
 
 export const taslakAnahtar = (kisi: string) => `kcd2:taslaklar:${kisi.trim().toLowerCase()}`;
@@ -47,17 +50,26 @@ function gecerliMi(x: unknown): x is TaslakKaydi {
   return typeof t.id === "string" && typeof t.ad === "string" && typeof t.dosyaNo === "string" && Array.isArray(t.paragraflar) && t.paragraflar.every(paragrafGecerli) && Array.isArray(t.surumler);
 }
 
+const SEVIYELER = ["hata", "uyari", "bilgi"];
+/** The checker's record as it was written; anything else is left out (the draft itself is kept). */
+const kontrolGecerli = (k: unknown): k is DogrulanacakKaydi =>
+  nesneMi(k) &&
+  Array.isArray(k.notlar) &&
+  k.notlar.every((n) => typeof n === "string") &&
+  Array.isArray(k.bulgular) &&
+  k.bulgular.every((b) => nesneMi(b) && typeof b.paragraf === "number" && SEVIYELER.includes(b.seviye as string) && typeof b.tur === "string" && typeof b.metin === "string" && typeof b.aciklama === "string" && (b.paragrafId === null || typeof b.paragrafId === "string"));
+
 /** The name of the person's key in the key store. */
 const anahtarAdi = (kisi: string) => `taslak:${kisi.trim().toLowerCase()}`;
 
 function paketle(kayitlar: readonly TaslakKaydi[]): string {
-  return JSON.stringify({ v: 1, kayitlar: kayitlar.map((k) => ({ acildi: k.acildi, taslak: { ...k.taslak, surumler: k.taslak.surumler.slice(0, SAKLAMA_SURUM) } })) });
+  return JSON.stringify({ v: 1, kayitlar: kayitlar.map((k) => ({ acildi: k.acildi, ...(k.kontrol ? { kontrol: k.kontrol } : {}), taslak: { ...k.taslak, surumler: k.taslak.surumler.slice(0, SAKLAMA_SURUM) } })) });
 }
 
 function ayikla(ham: unknown, simdi: Date): { kayitlar: TaslakKaydi[]; atilan: number } {
   if (!nesneMi(ham) || !Array.isArray(ham.kayitlar)) return { kayitlar: [], atilan: 0 };
   const iyi = ham.kayitlar.filter(gecerliMi);
-  const taze = iyi.filter((k) => !yasliMi(k.acildi, simdi)).slice(0, SAKLAMA_ENFAZLA);
+  const taze = iyi.filter((k) => !yasliMi(k.acildi, simdi)).slice(0, SAKLAMA_ENFAZLA).map(({ kontrol, ...k }) => (kontrolGecerli(kontrol) ? { ...k, kontrol } : k));
   return { kayitlar: taze, atilan: ham.kayitlar.length - taze.length };
 }
 

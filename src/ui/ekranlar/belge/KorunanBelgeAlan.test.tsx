@@ -60,3 +60,23 @@ describe("a protected template: suggestions are shown and accepted one field at 
     expect(screen.queryByRole("button", { name: "Bu alana uygula" })).toBeNull();
   });
 });
+
+describe("a protected template with open fields", () => {
+  for (const [tur, etiket, satirli] of [["docx", "DOCX", true], ["udf", "UDF", false]] as const) {
+    it(`${etiket}: offers a marked draft to download while saving waits; the field ${satirli ? "takes several lines" : "is one line"}`, async () => {
+      const asilBayt = tur === "docx"
+        ? zipYap([["word/document.xml", new TextEncoder().encode("<w:p><w:r><w:t>{{davaci}}</w:t></w:r></w:p>")]])
+        : zipYap([["content.xml", new TextEncoder().encode('<template><content><![CDATA[{{davaci}}]]></content><elements><content startOffset="0" length="10"/></elements></template>')]]);
+      const asil = await sablonuTani(asilBayt, tur, "sablonDosyasi01");
+      const t = sahteOturum({ drive: driveSahte() });
+      const ilk = taslakMetinden("Kira şablonu", "x", "2026-11-26T08:00:00Z", "oturum", "");
+      taslakYaz({ ...ilk, asil, paragraflar: [{ id: "p1", rol: "govde" as const, metin: "" }] });
+      render(<OturumSaglayici oturum={t.oturum}><Bagli id={ilk.id} /></OturumSaglayici>);
+      expect(screen.getByLabelText("davaci").tagName).toBe(satirli ? "TEXTAREA" : "INPUT");
+      expect((screen.getByRole("button", { name: `${etiket} taslak indir` }) as HTMLButtonElement).disabled).toBe(false);
+      expect((screen.getByRole("button", { name: "Drive’a kaydet" }) as HTMLButtonElement).disabled).toBe(true);
+      // a paper of no file goes back to Belgeler
+      expect(screen.getByRole("link", { name: "‹ Belgeler" }).getAttribute("href")).toBe("#belgeler");
+    });
+  }
+});

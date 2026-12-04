@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BasHarfler, IkiSatir, Para, Rozet, SayfaliListe, Tablo, tintOf, type TabloSutun } from "../../ds";
 import { muvAdresi } from "./MaliOrtak";
+import { SatirBuroIsareti } from "../ortak/Buro";
 
 /** One line of the movements table of Gelir and Masraf (`mali-C.png`): everything is already written as the page writes it. */
 export interface Hareket {
@@ -48,7 +49,7 @@ const SUTUNLAR: readonly TabloSutun<Hareket>[] = [
         {h.ad ? (
           <span className="mali-hr-ad">
             <BasHarfler ad={h.ad} ton={tintOf(h.muvekkilNo || h.ad)} boyut="sm" />
-            <span className="mali-hr-metin">{h.muvekkilNo ? <a href={muvAdresi(h.muvekkilNo)}>{h.ad}</a> : h.ad}{h.dosyaNo ? <> · <a href={`#dosyalar?k=${encodeURIComponent(h.dosyaNo)}`}>{h.dosyaNo}</a></> : null}</span>
+            <span className="mali-hr-metin">{h.muvekkilNo ? <a href={muvAdresi(h.muvekkilNo)}>{h.ad}</a> : h.ad}{h.dosyaNo ? <> · <a href={`#dosyalar?k=${encodeURIComponent(h.dosyaNo)}`}>{h.dosyaNo}</a></> : null} <SatirBuroIsareti dosya={h.dosyaNo} muvekkil={h.muvekkilNo} /></span>
           </span>
         ) : null}
         {h.dosyaNo === "" ? <Rozet ton="orange">Dosyaya bağlı değil</Rozet> : null}

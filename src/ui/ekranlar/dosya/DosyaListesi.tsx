@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { buroIcinde, ikiBurolu } from "../../../alan/buro/sorgular";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, listeDurumu, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { BOS_SUZGEC, DIGER, satirlariHazirla, secenekSayimi, sirala, suz, type Gorunum, type Satir, type Sira } from "../../../alan/dosya/sorguListe";
 import { acikMi } from "../../../alan/dosya/sorguSecim";
@@ -6,7 +7,8 @@ import { zamanIso } from "../../../alan/takvim/sorgular";
 import { Ikon } from "../../app/Ikon";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { ListeCubugu } from "../ortak/ListeCubugu";
-import { useOturum } from "../../kancalar";
+import { BuroBos } from "../ortak/Buro";
+import { useBuro, useOturum } from "../../kancalar";
 import { SayfaBasligi, Sekmeler } from "../../ds";
 import { SorumluMenusu } from "./SorumluMenusu";
 import { KartGorunum } from "./DosyaSatiri";
@@ -83,7 +85,9 @@ const kayitAdresi = (hash: string): boolean => {
 export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const oturum = useOturum();
   const [d, setD] = useState<ListeDurumu>(() => adresOku(location.hash));
-  const { sekme, f, sira } = d;
+  const { sekme, sira } = d;
+  const buroSayisi = useBuro().coklu;
+  const f = useMemo(() => (buroSayisi && d.f.burolar.length ? { ...d.f, burolar: [] } : d.f), [d.f, buroSayisi]);
   const [bicim, setBicim] = useState<Bicim>(bicimOku);
   const [esAcik, setEsAcik] = useState(false);
   const [topluAcik, setTopluAcik] = useState(false);
@@ -92,11 +96,17 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   // rows know the hour too: a hearing that has passed reads "Sonuç bekleniyor", not "Bugün" in red
   const zaman = zamanIso(simdi);
-  const sayilar = useMemo(() => SEKMELER.map((ad) => satirlar(ad, okuma).filter((r) => acikMi(r.durum ?? "")).length), [okuma]);
+  // the büro switch narrows the list and its counts; with it, this page's own büro filter is not offered
+  const buro = useBuro();
+  const [ikiAcik, setIkiAcik] = useState(false);
+  const sayilar = useMemo(() => SEKMELER.map((ad) => satirlar(ad, okuma).filter((r) => acikMi(r.durum ?? "") && buroIcinde(r.buro, buro.durum)).length), [okuma, buro.durum]);
   const takim = oturum.magaza?.baglanti?.ekip;
   const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad, eposta: e.eposta, gelir: e.gelir, aktif: e.aktif })), [takim]);
   // one person whatever the spelling in the sheet: the person directory places every value it can
-  const ham = useMemo(() => satirlariHazirla(satirlar(sekme, okuma), ekip), [sekme, okuma, ekip]);
+  // a dosya belongs to one büro: the ones that still name two are listed for a choice, nothing is changed by itself
+  const ikiSayi = useMemo(() => (buro.coklu ? satirlar(sekme, okuma).filter((r) => acikMi(r.durum ?? "") && ikiBurolu(r.buro)).length : 0), [sekme, okuma, buro.coklu]);
+  const yalnizIki = ikiAcik && ikiSayi > 0;
+  const ham = useMemo(() => satirlariHazirla(satirlar(sekme, okuma).filter((r) => (yalnizIki ? ikiBurolu(r.buro) : buroIcinde(r.buro, buro.durum))), ekip), [sekme, okuma, ekip, buro.durum, yalnizIki]);
   const kisa = oturum.profil?.kisa;
   const ben = kisa && ekip.some((e) => e.kisa === kisa) ? kisa : "";
   const planli = useMemo(() => isiPlanliDosyalar({ gorevler: okuma?.gorevler, sureler: okuma?.sureler, durusmalar: durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), bugun: zaman.slice(0, 10) }), [okuma, zaman]);
@@ -190,6 +200,12 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         say={`${kayitlar.length} dosya`}
       />
       <SuzgecCipleri f={f} onF={suzguc} eski={eski} gorunum={gorunumler} />
+      {ikiSayi > 0 ? (
+        <p className="ust-serit buro-iki" role="status">
+          <span>{ikiSayi} dosyada iki büro yazılı. Dosyayı açıp birini seçin.</span>
+          <button type="button" className="btn sm" aria-pressed={yalnizIki} onClick={() => setIkiAcik(!yalnizIki)}>{yalnizIki ? "Tümünü göster" : "Bunları göster"}</button>
+        </p>
+      ) : null}
       {topluAcik ? <TopluPenceresi kayitlar={kayitlar} sekme={sekme} onKapat={() => setTopluAcik(false)} /> : null}
       <div className="dl2-liste">
         {kayitlar.length === 0 ? (
@@ -200,8 +216,12 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
                 <h3>Bu süzgeçlerle dosya yok.</h3>
                 <button type="button" className="btn" disabled={hicbiri} onClick={hepsiniTemizle}>Süzgeçleri temizle</button>
               </>
+            ) : buro.secili && satirlar(sekme, okuma).length > 0 ? (
+              <BuroBos ne="dosya" />
             ) : durum.durum === "salt_okunur" ? (
               <h3>{YINELENEN}</h3>
+            ) : durum.durum === "okundu" ? (
+              <h3>Bu sekmede dosya yok.</h3>
             ) : (
               <>
                 <h3>Önce büro kayıtlarına bağlanın</h3>

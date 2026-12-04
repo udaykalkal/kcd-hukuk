@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { atifListeMetni, aynenAl, birebirBul, ilgiliBolumler, ozetIstemi, ozetiOku, type HukukiSoru, type Puan } from "../../../alan/belge/sorgular";
+import { atifListeMetni, aynenAl, birebirBul, ilgiliBolumler, ozetIstemi, ozetiOku, RUBRIK, type HukukiSoru, type Puan } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
+import { kararOzetiMetni } from "../../../servis/kararKes";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
 import { Pencere } from "../../ds";
-import { kunyeGirdisi } from "./EmsalBul";
+import { kunyeGirdisi, YON_AD } from "./EmsalBul";
 import { emsalSor, type EmsalOturumu } from "./emsalIstek";
 
 const kacir = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** The decision text cut for a summary request: the gate takes a document of about this size. */
-const OZET_SINIRI = 20_000;
 
 /**
  * A decision opened beside the draft (§4i A 4–5): the künye on top, the whole text, the relevant passage highlighted and
@@ -16,6 +15,8 @@ const OZET_SINIRI = 20_000;
  * find box. "Dilekçeye ekle" puts in the selected words (or the highlighted passage) copied from the stored text by the
  * program; "Kendi cümlemle özetle" asks the Agent for one sentence that is never put in quotation marks.
  */
+const PUAN_PARCALARI = [["soru", "Soru"], ["olay", "Olay"], ["mahkeme", "Mahkeme"], ["guncel", "Güncellik"], ["gerekce", "Gerekçe"]] as const;
+
 export function EmsalKarar({
   plug,
   karar,
@@ -102,7 +103,7 @@ export function EmsalKarar({
   async function ozetle() {
     if (!ozet || !metin) return;
     setOzetDurum({ yukleniyor: true, cumle: "", hata: "" });
-    const y = await emsalSor(ozet.oturum, { soru: ozetIstemi(soru?.soru ?? ""), acikBelge: { ad: kunye, metin: metin.slice(0, OZET_SINIRI) } }, ozet.bugun);
+    const y = await emsalSor(ozet.oturum, { soru: ozetIstemi(soru?.soru ?? ""), acikBelge: { ad: kunye, metin: kararOzetiMetni(metin, `${soru?.soru ?? ""} ${soru?.sozler ?? ""}`) } }, ozet.bugun);
     const cumle = y.ok ? ozetiOku(y.metin) : "";
     setOzetDurum({ yukleniyor: false, cumle, hata: y.ok ? (cumle ? "" : "Asistan bir özet yazmadı. Yeniden deneyin.") : y.metin });
   }
@@ -141,6 +142,11 @@ export function EmsalKarar({
       {!hazir && !hata ? <p className="small muted" role="status">Karar açılıyor…</p> : null}
       {hazir ? (
         <>
+          {puan ? (
+            <p className="small muted" role="note" aria-label="Puan">
+              <strong>{`Puan ${puan.toplam} / 100 · ${YON_AD[puan.yon]}`}</strong>{` · ${PUAN_PARCALARI.map(([k, ad]) => `${ad} ${puan.parcalar[k]}/${RUBRIK[k]}`).join(" · ")}`}{puan.neden ? ` — ${puan.neden}` : ""} (Asistan’ın tahmini)
+            </p>
+          ) : null}
           <div className="ic-arac">
             <input className="input" aria-label="Metinde ara" placeholder="Metinde ara" value={bul} onChange={(e) => { setBul(e.target.value); setBulSira(0); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setBulSira((n) => n + (e.shiftKey ? -1 + (bulunan?.length ?? 1) : 1)); } }} />
             {bulunan ? (

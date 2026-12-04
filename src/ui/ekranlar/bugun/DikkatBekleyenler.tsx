@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { Dugme, Kutucuk, MetaSatiri, Rozet, type TintAilesi } from "../../ds";
+import { SatirBuroIsareti } from "../ortak/Buro";
 
 /** One thing that waits for the lawyer: its tile, two lines, ONE state pill (or a chevron when it only opens something). */
 export interface DikkatOgesi {
@@ -9,6 +10,8 @@ export interface DikkatOgesi {
   ton: TintAilesi;
   baslik: string;
   alt?: string;
+  /** The dosya the item is about: its büro is marked. */
+  dosya?: string | undefined;
   /** The state pill ("Gecikti", "Sonuç bekliyor"); an item with none shows a chevron. */
   durum?: { metin: string; ton: TintAilesi };
   href?: string;
@@ -56,7 +59,7 @@ export function DikkatBekleyenler({ ogeler, sayi, kapali, onKapali }: { ogeler: 
             <>
               <Kutucuk ikon={o.ikon} ton={o.ton} />
               <span className="dk-metin">
-                <span className="dk-baslik">{o.baslik}</span>
+                <span className="dk-baslik">{o.baslik} <SatirBuroIsareti dosya={o.dosya} /></span>
                 {o.alt ? <span className="dk-alt"><MetaSatiri metin={o.alt} /></span> : null}
               </span>
               {o.durum ? <Rozet ton={o.durum.ton}>{o.durum.metin}</Rozet> : <span className={`dk-ok${o.acik ? " acik" : ""}`} aria-hidden="true"><Ikon ad={o.acik ? "chevD" : "chevR"} /></span>}

@@ -143,8 +143,14 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
     return k !== "" ? k : dosya.trim() === "" ? "" : (dosyaMuv.get(kayitAnahtari(dosya)) ?? "");
   };
   const sorumluDe = (own: string, muv: string): string => own.trim() || muvler.get(muv)?.sorumlu.trim() || "";
-  const filtreOk = (muv: string, sorumlu: string): boolean =>
-    (buroSec.length === 0 || (muv !== "" && (muvler.get(muv)?.buro ?? []).some((b) => buroSec.includes(b)))) && (sorSec.length === 0 || sorSec.includes(sorumlu === "" ? SORUMLUSUZ : sorumlu));
+  const buroOk = (muv: string, dosya: string): boolean => {
+    if (!s.disi) return true;
+    // a dosya belongs to one büro, so it decides before the müvekkil does
+    if (dosya.trim() !== "") return !s.disi.dosya.has(kayitAnahtari(dosya));
+    return muv !== "" ? !s.disi.muvekkil.has(muv) : s.disi.bagsiz;
+  };
+  const filtreOk = (muv: string, sorumlu: string, dosya: string): boolean =>
+    buroOk(muv, dosya) && (buroSec.length === 0 || (muv !== "" && (muvler.get(muv)?.buro ?? []).some((b) => buroSec.includes(b)))) && (sorSec.length === 0 || sorSec.includes(sorumlu === "" ? SORUMLUSUZ : sorumlu));
   /** A client's name as it is shown (display only: capitals typed in the sheet read as a name); a bare number stays as it is. */
   const adDe = (muv: string, yazilan: string, ham: string): string => {
     const ad = muvler.get(muv)?.ad.trim() || yazilan.trim();
@@ -155,7 +161,7 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
   for (const t of g.tahsilatlar) {
     const muv = muvDe(t.muvekkilNo, t.dosyaNo);
     const sorumlu = sorumluDe(t.sorumlu, muv);
-    if (!filtreOk(muv, sorumlu)) continue;
+    if (!filtreOk(muv, sorumlu, t.dosyaNo)) continue;
     const kod0 = kodu(t.paraBirimi);
     const yabanci = kod0 !== TRY && t.doviz !== null;
     const k: TK = {
@@ -183,7 +189,7 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
   for (const m of g.masraflar) {
     const muv = muvDe(m.muvekkilNo, m.dosyaNo);
     const sorumlu = sorumluDe(m.sorumlu, muv);
-    if (!filtreOk(muv, sorumlu)) continue;
+    if (!filtreOk(muv, sorumlu, m.dosyaNo)) continue;
     const gider = sayi(m.gider);
     const k: MK = { g: m, muv, ad: adDe(muv, m.muvekkil, m.muvekkilNo), dosya: m.dosyaNo.trim(), sorumlu, tarih: tarihi(m.tarih), ay: tarihi(m.tarih).slice(0, 7), gider, gelir: sayi(m.gelir), yansitilan: YANSITILMAZ.test(kucuk(m.tahsil)) ? 0 : gider };
     if (durumGecersiz(m.durum)) {
@@ -199,7 +205,7 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
     if (ODENDI.test(kucuk(t.durum)) || t.tahsilat.trim() !== "" || durumGecersiz(t.durum)) continue;
     const muv = a ? muvDe(a.muvekkilNo, a.dosyaNo) : "";
     const sorumlu = sorumluDe(a?.sorumlu ?? "", muv);
-    if (!filtreOk(muv, sorumlu)) continue;
+    if (!filtreOk(muv, sorumlu, a?.dosyaNo ?? "")) continue;
     e.tk.push({ muv, ad: adDe(muv, a?.muvekkil ?? "", a?.muvekkilNo ?? ""), dosya: a?.dosyaNo.trim() ?? "", sorumlu, tarih: tarihi(t.vade), ay: tarihi(t.vade).slice(0, 7), vade: tarihi(t.vade), anlasma: t.anlasma, no: t.no, kod: a ? kodu(a.paraBirimi) : TRY, tutar: sayi(t.tutar) });
   }
   return e;

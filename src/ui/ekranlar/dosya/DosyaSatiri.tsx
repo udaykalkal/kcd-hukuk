@@ -1,9 +1,11 @@
 import { derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, type Satir } from "../../../alan/dosya/sorguListe";
+import { BuroIsareti } from "../ortak/Buro";
 import { adlandirilanAsama } from "../../../alan/dosya/sorguAsama";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeSatiri, MetaSatiri } from "../../ds";
 import type { Sekme as TumSekme } from "./listeAdres";
+import { useBuro } from "../../kancalar";
 
 type Sekme = Exclude<TumSekme, "Tümü">;
 
@@ -94,7 +96,7 @@ export function SatirGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; b
 export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
   const ic = (
     <>
-      <span className="ls-t">{dosyaBasligi(r)}</span>
+      <span className="ls-t">{dosyaBasligi(r)} <BuroIsareti kod={r.buro} /></span>
       <span className="ls-a"><MetaSatiri metin={alt(r, sekme, bugunIso)} /></span>
       <span className="dd-kart-sag"><Sag r={r} sekme={sekme} zaman={bugunIso} /></span>
     </>
@@ -108,12 +110,13 @@ export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bu
 export function MuvekkilSatiri({ r, zaman }: { r: Satir; zaman: string }) {
   const durum = (r.durum ?? "").trim();
   const durumGoster = durum !== "" && durum.toLocaleLowerCase("tr") !== "aktif";
+  const { coklu } = useBuro();
   return (
     <ListeSatiri
       ton="tas" sinif="ls-serit-yok"
       baslik={muvekkilAdi(r)}
       alt={muvekkilAltMetni(r, zaman)}
-      sag={r.sorumlu || durumGoster ? <>{r.sorumlu ? <KisiAvatar kisi={r.sorumlu} boyut="sm" /> : null}{durumGoster ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}</> : null}
+      sag={r.sorumlu || durumGoster || coklu ? <><BuroIsareti kod={r.buro} />{r.sorumlu ? <KisiAvatar kisi={r.sorumlu} boyut="sm" /> : null}{durumGoster ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}</> : null}
       href={adres(r, true)}
     />
   );

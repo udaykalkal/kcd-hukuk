@@ -38,3 +38,8 @@ test("the AI route refuses an open number before any key or model is touched", a
   assert.deepEqual([y.status, await y.json()], [400, { kod: "gizlenmemis_numara" }]);
   await new Promise((r) => sunucu.close(r));
 });
+
+test("2.22.4: the 00 form of a foreign number and unusual grouping are refused too; ordinary numbers are not", () => {
+  for (const s of ["0044 20 7946 0958", "00442079460958", "0532 00 000 01", "532-0000-001", "5 3 2 0 0 0 0 0 0 1", "05 32 000 00 01"]) assert.equal(acikNumara(`Bak ${s} son`), "telefon", s);
+  for (const s of ["5.320.000.001,00 TL", "05.12.2026 - 07.12.2026", "2026-12-04 05 Aralık", "5 100 200 300", "00123456789012345", "MERSİS 0123456789012345", "2024 2025 2026"]) assert.equal(acikNumara(`Bak ${s} son`), null, s);
+});

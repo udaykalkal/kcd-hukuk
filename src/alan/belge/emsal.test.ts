@@ -216,3 +216,15 @@ describe("the readers speak the one format (16-K1-10)", () => {
     expect(ozetIstemi("Kira")).toContain("@@OZET");
   });
 });
+
+describe("a text stored with separate accent marks (NFD)", () => {
+  it("still holds the same words: a quote is found and cut with its marks", () => {
+    const tam = "Usul özeti. İşverenin haklı feshi ispatlanamamıştır. Sonuç.".normalize("NFD");
+    const yer = birebirBul(tam, "İşverenin haklı feshi ispatlanamamıştır.");
+    expect(yer).not.toBeNull();
+    expect(tam.slice(yer!.bas, yer!.son).normalize("NFC")).toBe("İşverenin haklı feshi ispatlanamamıştır.");
+    expect(birebirBul(tam, "ispatlanamamış")).not.toBeNull();
+    const son = birebirBul(tam, "Usul öz")!;
+    expect(tam.slice(son.bas, son.son).normalize("NFC")).toBe("Usul öz");
+  });
+});

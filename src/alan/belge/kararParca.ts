@@ -37,9 +37,7 @@ const IPUCLARI: readonly RegExp[] = [
   /\boysa\b/,
   /bu nedenle|bu sebeple|bu itibarla/,
   /emsal/,
-  /tbk\s*(m\.?\s*)?344|\b344\b/,
   /hakkaniyet/,
-  /rayic/,
   /bilirkisi/,
   /ispat/,
   /yerinde\s+(degil|gorul)|isabetli/,
@@ -88,7 +86,7 @@ function degerlendir(f: string, bas: number, son: number, gov: Map<string, numbe
  * in text order, joined with " […] ". A text no longer than `azami` is returned whole.
  */
 export function ilgiliParca(tam: string, sorgu: string, secim = "", azami = PASAJ_AZAMI): PasajSonucu {
-  const metin = tam.replace(/\s+/g, " ").trim();
+  const metin = tam.normalize("NFC").replace(/\s+/g, " ").trim();
   const gov = govdeler(sorgu, secim);
   const desenler = new Map<string, RegExp>();
   for (const g of gov.keys()) desenler.set(g, new RegExp(`(?<![a-z0-9])${g}`));

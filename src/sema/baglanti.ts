@@ -12,6 +12,9 @@ export const BURO_SUTUN: readonly Sutun[] = [
   s("ad", "AD", "metin", "ofis", "ad"),
   s("renk", "RENK", "metin", "ofis", "-"),
   s("ana", "ANA BÜRO", "evetHayir", "ofis", "-", ["ANA BURO"]),
+  // written by "Büro ekle": a büro is switched off, never removed; KLASÖR YAZMA lets a non-main büro's folders be written
+  s("kapali", "KAPALI", "evetHayir", "program", "-"),
+  s("klasorYazma", "KLASÖR YAZMA", "secim", "program", "-", ["KLASOR YAZMA"]),
 ];
 
 export const KLASOR_SUTUN: readonly Sutun[] = [

@@ -41,3 +41,17 @@ describe("onerilenKlasorBelgeleri: what to read first from a folder", () => {
     expect(a).toMatchObject({ id: "X1", ad: "Gerekçeli karar.pdf", katman: 1 });
   });
 });
+
+describe("a template is never proposed as one of the case's papers", () => {
+  it("leaves out files and sub-folders named as templates, however they are written", () => {
+    const agac: KlasorOgesi[] = [
+      { id: "1", ad: "Dava dilekçesi.docx", tur: "dosya" },
+      { id: "2", ad: "Cevap ŞABLONU.docx", tur: "dosya" },
+      { id: "3", ad: "ihtar_sablonu.udf", tur: "dosya" },
+      { id: "4", ad: "Şablonlar", tur: "klasor", cocuklar: [{ id: "5", ad: "Vekaletname.docx", tur: "dosya" }] },
+      { id: "6", ad: "Evrak", tur: "klasor", cocuklar: [{ id: "7", ad: "Bilirkişi raporu.pdf", tur: "dosya" }] },
+    ];
+    expect(onerilenKlasorBelgeleri(agac, "dilekce").map((b) => b.id).sort()).toEqual(["1", "7"]);
+  });
+});
+

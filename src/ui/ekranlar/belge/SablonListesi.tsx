@@ -5,7 +5,8 @@ import type { SablonDosyasi } from "../../../servis/sablonKlasoru";
 import { Ikon } from "../../app/Ikon";
 import { useYeni } from "../../app/yeniBaglam";
 import { Segment, Tablo, type TabloSutun } from "../../ds";
-import { useKomut, useOturum } from "../../kancalar";
+import { useBuro, useKomut, useOturum } from "../../kancalar";
+import { AcilirMenu } from "../ortak/AcilirMenu";
 import { boyutMetni, tarihMetni } from "./BelgeSecici";
 import { SablonBos } from "./SablonBos";
 import { sablonAdi } from "./sablonAdi";
@@ -15,11 +16,18 @@ const kucuk = (s: string) => s.toLocaleLowerCase("tr");
 const KULLANILAMAZ = "Bu tür şablon olarak kullanılamaz";
 const EKLENEBILIR = ".docx,.udf,.txt";
 
-/** The Şablonlar tab: the files of the office's template folder, live. */
+/** The Şablonlar tab: the files of the template folder, live. With a büro chosen it is that büro's own folder, else the main one's. */
 export function SablonSayfasi() {
-  const s = useOfisSablonlari();
+  const { secili } = useBuro();
+  const buro = secili && !secili.ana ? secili.kod : "";
+  const s = useOfisSablonlari(buro);
   if (!s.kok) return <SablonBos />;
-  return <SablonListesi s={s} />;
+  return (
+    <>
+      {buro && kucuk(s.kok.buro) !== kucuk(buro) ? <p className="small muted">{buro} bürosunun ayrı şablon klasörü yok; ana büronun şablonları gösteriliyor.</p> : null}
+      <SablonListesi key={s.kok.id} s={s} />
+    </>
+  );
 }
 
 function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
@@ -85,9 +93,9 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
         </span>
       ),
     },
-    { id: "tur", baslik: "Tür", hucre: (d) => (d.tur ? <span className="kapsul t-kum">{SABLON_TURLERI[d.tur]}</span> : <span className="small muted">{KULLANILAMAZ}</span>) },
-    { id: "degisti", baslik: "Değişti", hucre: (d) => tarihMetni(d.degisti) },
-    { id: "boyut", baslik: "Boyut", sag: true, hucre: (d) => boyutMetni(d.boyut) },
+    { id: "tur", baslik: "Tür", alta: true, hucre: (d) => (d.tur ? <span className="kapsul t-kum">{SABLON_TURLERI[d.tur]}</span> : <span className="small muted">{KULLANILAMAZ}</span>) },
+    { id: "degisti", baslik: "Değişti", alta: true, hucre: (d) => tarihMetni(d.degisti) },
+    { id: "boyut", baslik: "Boyut", alta: true, sag: true, hucre: (d) => boyutMetni(d.boyut) },
     {
       id: "islem",
       baslik: "",
@@ -97,7 +105,14 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
         ) : (
           <span className="sk-sablon-yan">
             <button type="button" className="btn link" aria-label={`Bununla yaz: ${sablonAdi(d.dosyaAdi)}`} disabled={d.tur === null} onClick={() => yeni.ac("Belge", { sablon: d.id })}>Bununla yaz</button>
-            <button type="button" className="btn sm ghost" aria-label={`Listeden kaldır: ${sablonAdi(d.dosyaAdi)}`} onClick={() => void kaldir(d)}>Listeden kaldır</button>
+            <AcilirMenu etiket="⋯" ad={`Diğer işlemler: ${sablonAdi(d.dosyaAdi)}`} sinif="btn icon">
+              {(kapat) => (
+                <>
+                  <a role="menuitem" className="mi" href={`https://drive.google.com/file/d/${encodeURIComponent(d.id)}/view`} target="_blank" rel="noreferrer" onClick={() => kapat()}>Önizle</a>
+                  <button type="button" role="menuitem" className="mi" title="Dosya Drive’da kalır" onClick={() => { kapat(); void kaldir(d); }}>Listeden kaldır</button>
+                </>
+              )}
+            </AcilirMenu>
           </span>
         ),
     },

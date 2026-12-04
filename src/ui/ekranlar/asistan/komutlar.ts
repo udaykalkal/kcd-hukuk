@@ -2,7 +2,7 @@ import { katla } from "../../../cekirdek/katla";
 import type { TurIs } from "../../../alan/asistan/sorgular";
 
 /** The jobs a lawyer can choose with a command (02-ASISTAN.md section 3). "sor" is no command: plain writing is "Sor". */
-export type IsKomutu = Exclude<TurIs, "sor" | "duzenle">;
+export type IsKomutu = Exclude<TurIs, "sor">;
 export type AyarKomutu = "model" | "maskele" | "yeni";
 export type KomutKimligi = IsKomutu | AyarKomutu;
 
@@ -22,8 +22,9 @@ export const KOMUTLAR: readonly Komut[] = [
   { kimlik: "eksik", ad: "eksik", baslik: "Eksikleri bul", aciklama: "Eksik görünen belge ve bilgileri bulur" },
   { kimlik: "arastir", ad: "ara", baslik: "Belgelerde ara", aciklama: "Belgelerde bir konuyu arar" },
   { kimlik: "gozden", ad: "gözden", baslik: "Taslağı gözden geçir", aciklama: "Açık taslağı gözden geçirir" },
+  { kimlik: "duzenle", ad: "düzenle", baslik: "Taslağı düzenle", aciklama: "Açık taslakta değişiklik önerir" },
   { kimlik: "emsal", ad: "emsal", baslik: "Emsal bul", aciklama: "Emsal karar araştırır" },
-  { kimlik: "dilekce", ad: "dilekçe", baslik: "Dilekçe ya da belge yaz", aciklama: "Taslak yazar; uygulamak size kalır" },
+  { kimlik: "dilekce", ad: "dilekçe", baslik: "Belge yaz", aciklama: "Taslak yazar; uygulamak size kalır" },
   { kimlik: "eposta", ad: "müvekkil", baslik: "Müvekkile yazı", aciklama: "Müvekkile gidecek yazıyı hazırlar" },
   { kimlik: "rapor", ad: "rapor", baslik: "Rapor", aciklama: "Durum, inceleme ya da kronoloji raporu" },
   { kimlik: "model", ad: "model", baslik: "Model ve ayrıntı", aciklama: "Hangi modelin yanıtlayacağını seçer" },
@@ -43,6 +44,7 @@ const YER_TUTUCU: Partial<Record<TurIs, string>> = {
   eksik: "İsterseniz neye bakılacağını yazın",
   arastir: "Ne aranacağını yazın",
   gozden: "İsterseniz neye bakılacağını yazın",
+  duzenle: "Ne değişsin? (örn. 3. paragrafı kısalt)",
   emsal: "Konuyu yazın",
   dilekce: "Ne yazılacağını yazın",
   eposta: "Müvekkile ne söylenecek?",
@@ -57,6 +59,12 @@ export function komutSuz(liste: readonly Komut[], sorgu: string): Komut[] {
   const basta = liste.filter((k) => katla(k.ad).startsWith(q));
   const icinde = liste.filter((k) => !basta.includes(k) && katla(k.baslik).includes(q));
   return [...basta, ...icinde];
+}
+
+/** True when the whole box only asks for the office templates ("şablon", "şablon nerde", "/şab"): the box lists them, nothing is sent. */
+export function sablonIstegi(yazi: string): boolean {
+  const q = katla(yazi.trim()).replace(/\?+$/, "").trim();
+  return /^\/?sablon(?:lar)?[iu]?(?:\s+(?:nerde|nerede|goster|sec|ac|var mi|neler|listesi))?$/.test(q) || /^\/sab(?:lo?)?$/.test(q);
 }
 
 export interface KomutAnahtari {

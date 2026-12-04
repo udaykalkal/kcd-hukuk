@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { OFIS_ORTAMI, ORTAMLAR, veritabaniKapisi } from "./veritabani.mjs";
 import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
+import { buroKur } from "./buroKur.mjs";
 import { klasorBagla } from "./klasorBagla.mjs";
 import { ikinciKopyaKur } from "./ikinciKopya.mjs";
 
@@ -451,6 +452,47 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     {
       const r = await ictihatIstegi({ req, res, u, yol, kisi, a });
       if (r !== false) return r;
+    }
+
+    // ---- Büro ekle: a yönetici binds a büro's calendars and folders, each only after Google confirms the office reaches it ----
+    if (yol === `${KOK}/buro`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      if (!a.baglanti) return yanit(res, 503, { kod: "baglanti_yok" });
+      let govde;
+      try {
+        govde = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+      } catch {
+        return yanit(res, 400, { kod: "istek_bozuk" });
+      }
+      const takvimIste = async (adres) => {
+        const t = await erisimAl();
+        if (!t) throw { kod: "giris_yok" };
+        try {
+          return await getir(adres, { signal: AbortSignal.timeout(30_000), headers: { authorization: `Bearer ${t}` } });
+        } catch {
+          throw { kod: "baglanti_yok" };
+        }
+      };
+      const is = buroKur({ depo: tabloDepo, iste: driveIste, takvimIste, ortam: a.dbOrtam ?? OFIS_ORTAMI, baglanti: a.baglanti });
+      const yazar = govde?.is === "kaydet" || govde?.is === "anahtar";
+      if (yazar) {
+        const red = await bakimRedi(res);
+        if (red !== null) return red;
+      }
+      const s = govde?.is === "takvim-dene" ? await is.takvimDene(govde.takvim)
+        : govde?.is === "klasor-dene" ? await is.klasorDene(govde.adres, govde.tur, govde.kod)
+        : govde?.is === "kaydet" ? await is.kaydet(kisi, govde)
+        : govde?.is === "anahtar" ? await is.anahtar(kisi, govde)
+        : { ok: false, kod: "istek_bozuk" };
+      if (yazar) {
+        // whatever came of it: the next request reads the folders and calendars again
+        koklerUnut();
+        takvimleriUnut();
+        olay("buro_kur", kisi, { is: govde.is, sonuc: s.ok ? "tamam" : s.kod });
+      }
+      return yanit(res, s.ok ? 200 : 409, s);
     }
 
     // ---- Calendar: only the calendars the office bound in TAKVİMLER; a write only where YAZMA says VAR ----

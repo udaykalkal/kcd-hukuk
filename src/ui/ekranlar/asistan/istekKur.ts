@@ -1,5 +1,4 @@
 import type { TurKarari } from "../../../alan/asistan/sorgular";
-import { BELGE_TURLERI } from "../../../alan/belge/sorgular";
 import type { AsistanIstegi } from "../../../servis/asistanIste";
 import type { SeciliBelge } from "../belge/BelgeSecici";
 import type { Mesaj } from "../belge/sohbetDurum";
@@ -17,7 +16,6 @@ type Izinli = Extract<TurKarari, { izinli: true }>;
 export function istekKur(p: {
   karar: Izinli;
   soru: string;
-  yazTuru: string;
   adlariGizle: boolean;
   mesajlar: readonly Mesaj[];
   baglam: ReturnType<NonNullable<AcikTaslak["baglam"]>> | undefined;
@@ -34,11 +32,12 @@ export function istekKur(p: {
   dosyaBagli?: boolean;
   /** The “Web’de ara” switch of the box is on (2.22.3: off until the lawyer turns it on). */
   webde?: boolean;
+  /** The büro a paper is drafted for, when the office has more than one. */
+  buro?: string | undefined;
 }): AsistanIstegi {
   const { karar: k, baglam: belge } = p;
   const gecmis = p.mesajlar.slice(-6).map((m) => `${m.kim === "ben" ? "Avukat" : "Asistan"}: ${m.metin}`).join("\n");
-  const turAdi = k.motorIs === "yaz" ? BELGE_TURLERI.find((t) => t.id === p.yazTuru)?.ad : undefined;
-  const soru = turAdi ? `${turAdi} yaz: ${p.soru}` : p.soru;
+  const soru = p.soru;
   const onay = istekOnayi(p.depo ?? null, { is: k.motorIs, soru, sablonAd: k.motorIs === "yaz" && p.sablon ? p.sablon.ad : "", dosyaNo: p.dosyaNo, bugun: p.bugun ?? "" });
   // web search (2.22.1): only a plain question with nothing of the office in it: no file, no ticked or added source, no open paper, no template, no selection
   const webIzinli = p.webde === true && k.motorIs === "cevap" && !p.dosyaNo && !p.dosyaBagli && p.belgeler.length === 0 && p.kaynaklar.length === 0 && !belge && !p.sablon;
@@ -46,7 +45,9 @@ export function istekKur(p: {
     is: k.motorIs,
     soru,
     ...(webIzinli ? { web: true } : {}),
+    eforOnerisi: k.efor,
     adlariGizle: p.adlariGizle,
+    ...(k.klasorOkunmadi ? { klasorOkunmadi: true } : {}),
     ...(gecmis ? { konusma: gecmis } : {}),
     ...(belge?.secilen ? { secim: belge.secilen } : {}),
     ...(belge ? { acikBelge: { ad: belge.ad, metin: belge.metin } } : {}),
@@ -54,6 +55,7 @@ export function istekKur(p: {
     ...(p.dosyaNo ? { dosya: p.dosyaNo } : {}),
     ...(k.rapor ? { rapor: k.rapor } : {}),
     ...(k.motorIs === "yaz" && p.sablon ? { sablon: p.sablon } : {}),
+    ...(p.buro && (k.motorIs === "yaz" || k.motorIs === "eposta" || k.motorIs === "rapor") ? { buroAdi: p.buro } : {}),
     ...(p.kaynaklar.length ? { ekKaynaklar: p.kaynaklar } : {}),
     ...(p.notlar ? { notlar: asistanNotlari(p.notlar) } : {}),
     ...(onay.kurallar ? { kurallar: onay.kurallar } : {}),

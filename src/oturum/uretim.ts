@@ -4,6 +4,7 @@ import type { TarayiciDepo } from "../google/depo";
 import { uretimDeposu } from "./uretimDepo";
 import type { Getir } from "../google/oauth";
 import { sheetsDb } from "../google/sheetsDb";
+import { buroAktarici } from "../google/buro";
 import { yedekAktarici } from "../google/yedek";
 import { isaretciOku, isaretciSec } from "./isaretci";
 import type { OturumKaynagi } from "./oturum";
@@ -78,6 +79,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
           ...(aktarici.giris && veritabaniPlug ? { numaraAyir: veritabaniPlug.numaraAyir, masrafDefteriAc: veritabaniPlug.masrafDefteriAc } : {}),
           belgeler: belgeAktarici(getir),
           yedek: yedekAktarici(getir),
+          buro: buroAktarici(getir),
           // hearings reach the office's calendars through the relay; a calendar bound read-only refuses the write there
           takvim: async () => (aktarici.giris ? takvimAktarici(getir) : null),
         }

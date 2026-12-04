@@ -97,7 +97,7 @@ function cihazDeposu(): Storage | null {
 
 function paket(): SohbetKaydi[] {
   const son = (l: readonly Mesaj[]) => l[l.length - 1]?.at ?? 0;
-  return [...dosyalar].map(([anahtar, mesajlar]) => ({ anahtar, guncel: son(mesajlar), mesajlar, ...(adlar.has(anahtar) ? { ad: adlar.get(anahtar) as string } : {}) })).filter((k) => k.mesajlar.length > 0);
+  return [...dosyalar].map(([anahtar, mesajlar]) => ({ anahtar, guncel: son(mesajlar), mesajlar, ...(adlar.has(anahtar) ? { ad: adlar.get(anahtar) as string } : {}), ...(burolu.has(anahtar) ? { dosyaBagli: true } : {}) })).filter((k) => k.mesajlar.length > 0);
 }
 
 function simdiSakla(): void {
@@ -145,6 +145,7 @@ export function sohbetKisiKoy(eposta: string, simdi: Date = new Date(), depo?: S
       if ((d.get(k.anahtar)?.length ?? 0) > 0) continue;
       d.set(k.anahtar, k.mesajlar);
       if (k.ad) adlar.set(k.anahtar, k.ad);
+      if (k.dosyaBagli) burolu.add(k.anahtar);
       if (k.anahtar === dosyaEtkinAnahtar("")) etkin.set("", `#${Date.now()}`);
     }
     yayin(d, false);
@@ -158,6 +159,14 @@ const taze = new Set<string>();
 const calisan = new Set<string>();
 /** The names people gave to conversations, by key (kept with the conversation on this device). */
 const adlar = new Map<string, string>();
+/** Conversations in which office material was ever sent: web search stays off in them, also after a reload. */
+const burolu = new Set<string>();
+export const sohbetBurolu = (anahtar: string): boolean => burolu.has(anahtar);
+export function sohbetBuroluIsaretle(anahtar: string): void {
+  if (burolu.has(anahtar)) return;
+  burolu.add(anahtar);
+  yayin(dosyalar);
+}
 /** The file a stored conversation belongs to ("D-0001#1700000000000" → "D-0001"). */
 export const sohbetDosyaNo = (anahtar: string): string => anahtar.split("#")[0] ?? anahtar;
 /** The key under which the file's current conversation is stored. */
@@ -229,6 +238,7 @@ export function sohbetKaldir(anahtar: string): void {
   const k = new Map(dosyalar);
   k.delete(anahtar);
   adlar.delete(anahtar);
+  burolu.delete(anahtar);
   for (const [no, a] of etkin) if (a === anahtar) etkin.delete(no);
   yayin(k);
 }
@@ -239,6 +249,7 @@ export function tumSohbetleriKaldir(): number {
   const n = dosyalar.size - kalan.size;
   if (n === 0) return 0;
   for (const a of [...adlar.keys()]) if (!kalan.has(a)) adlar.delete(a);
+  for (const a of [...burolu]) if (!kalan.has(a)) burolu.delete(a);
   for (const [no, a] of etkin) if (!kalan.has(a)) etkin.delete(no);
   yayin(kalan);
   return n;
@@ -259,6 +270,7 @@ export function sohbetiSil(kayitNo = ""): void {
   if (!dosyalar.has(anahtar)) return;
   const k = new Map(dosyalar);
   k.delete(anahtar);
+  burolu.delete(anahtar);
   yayin(k);
 }
 
@@ -302,10 +314,12 @@ export const sohbetDeposu: CihazMetniDeposu = {
   temizle() {
     const n = [...dosyalar.values()].reduce((t, l) => t + l.length, 0);
     etkin.clear();
-    adlar.clear();
     taze.clear();
     calisan.clear();
+    // written first: the names and the marks go to the device with the conversations they belong to
     if (n) simdiSakla();
+    adlar.clear();
+    burolu.clear();
     saklamaPlaniniBirak();
     if (n) yayin(new Map(), false);
     return n;

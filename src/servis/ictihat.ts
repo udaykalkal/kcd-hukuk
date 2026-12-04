@@ -57,6 +57,8 @@ export interface AramaIstegi {
   yilSon?: number;
   limit?: number;
   atla?: number;
+  /** Decisions holding any of the words, not all of them. */
+  herhangi?: true;
   /** Aborts the request (the lawyer pressed Vazgeç): the answer is then an "unreachable" failure the screen ignores. */
   sinyal?: AbortSignal;
 }
@@ -195,7 +197,7 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string
       return r.ok ? tamam(((r.deger as { kaynaklar?: KaynakDurumu[] } | null)?.kaynaklar ?? []) as KaynakDurumu[]) : r;
     },
     async ara(i) {
-      const r = await cagir("GET", `/ara${sorgu({ q: i.q, kaynak: i.kaynak?.join(","), mahkeme: i.mahkeme, yil_bas: i.yilBas, yil_son: i.yilSon, limit: i.limit, atla: i.atla })}`, undefined, i.sinyal);
+      const r = await cagir("GET", `/ara${sorgu({ q: i.q, kaynak: i.kaynak?.join(","), mahkeme: i.mahkeme, yil_bas: i.yilBas, yil_son: i.yilSon, limit: i.limit, atla: i.atla, herhangi: i.herhangi ? 1 : undefined })}`, undefined, i.sinyal);
       if (!r.ok) return r;
       const d = r.deger as { sonuclar?: KararOzeti[]; basarisiz?: unknown } | null;
       const liste: AramaSonucu = (d?.sonuclar ?? []).map(ozetiTemizle);
@@ -305,7 +307,7 @@ export function ictihatSahte(): SahteIctihat {
     },
     async ara(i) {
       const w = i.q.toLocaleLowerCase("tr").split(/\s+/).filter(Boolean);
-      return tamam(kararlar.filter((k) => hazir.has(k.kaynak) && !k.arsivde && (!i.kaynak || i.kaynak.includes(k.kaynak)) && w.every((x) => k.metin.toLocaleLowerCase("tr").includes(x.slice(0, 4)))).map((k, sira) => ({ kimlik: k.kimlik, kaynak: k.kaynak, mahkeme: k.mahkeme, esas: k.esas, karar: k.karar, tarih: k.tarih, parca: k.metin, uzunluk: k.metin.length, puan: Math.max(1, 100 - 7 * sira) })));
+      return tamam(kararlar.filter((k) => hazir.has(k.kaynak) && !k.arsivde && (!i.kaynak || i.kaynak.includes(k.kaynak)) && w[i.herhangi ? "some" : "every"]((x) => k.metin.toLocaleLowerCase("tr").includes(x.slice(0, 4)))).map((k, sira) => ({ kimlik: k.kimlik, kaynak: k.kaynak, mahkeme: k.mahkeme, esas: k.esas, karar: k.karar, tarih: k.tarih, parca: k.metin, uzunluk: k.metin.length, puan: Math.max(1, 100 - 7 * sira) })));
     },
     async karar(kimlik) {
       const k = kararlar.find((x) => x.kimlik === kimlik);

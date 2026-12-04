@@ -69,11 +69,10 @@ describe("17-U-03: the file header's one filled button", () => {
     expect(await screen.findByRole("dialog", { name: "Duruşma sonucu" })).toBeTruthy();
   });
 
-  it("rule 2: an open deadline within seven days: 'Cevap dilekçesi aç' opens the new-paper window on that kind for this file", async () => {
+  it("an open deadline puts no paper button in the header: a paper is asked of the Asistan, from Ekle", async () => {
     await sayfa({ sureler: [["S-0001", "D-0001", "Cevap süresi", "27.11.2026", "27.11.2026", "Onaylandı"]] });
-    expect(ana()?.textContent).toBe("Cevap dilekçesi aç");
-    fireEvent.click(screen.getByRole("button", { name: "Cevap dilekçesi aç" }));
-    expect(acilanlar).toEqual([["Belge", { dosya: "D-0001", belgeTuru: "Cevap dilekçesi" }]]);
+    expect(ana()).toBeNull();
+    expect(screen.queryByRole("button", { name: / aç$/ })).toBeNull();
   });
 
   it("rule 3: a hearing within three days: 'Duruşma hazırlığı' opens the Hazırlık tab", async () => {
@@ -95,17 +94,15 @@ describe("17-U-03: the file header's one filled button", () => {
   });
 
   it("2.21: the smart action and the add menu are in the header, so the İş tab (and every other tab) reaches them in the same clicks", async () => {
-    await sayfa({ sureler: [["S-0001", "D-0001", "Cevap süresi", "27.11.2026", "27.11.2026", "Onaylandı"]] });
+    await sayfa({ durusmalar: [["E-0002", "D-0001", "25.11.2026", "10:00", "İstanbul 23. İş Mahkemesi", "2025/385"]] });
     for (const sekme of ["İş", "Belgeler", "Mali", "Geçmiş", "Bilgiler"]) {
       fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${sekme}`) }));
-      expect(ana()?.textContent).toBe("Cevap dilekçesi aç");
+      expect(ana()?.textContent).toBe("Duruşma hazırlığı");
     }
     fireEvent.click(screen.getByRole("tab", { name: /^İş/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Cevap dilekçesi aç" }));
-    expect(acilanlar[0]).toEqual(["Belge", { dosya: "D-0001", belgeTuru: "Cevap dilekçesi" }]);
     fireEvent.click(screen.getByRole("button", { name: "Ekle" }));
     expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf", "Belge"]);
     fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Görev" }));
-    expect(acilanlar[1]).toEqual(["Görev", { dosya: "D-0001" }]);
+    expect(acilanlar[0]).toEqual(["Görev", { dosya: "D-0001" }]);
   });
 });

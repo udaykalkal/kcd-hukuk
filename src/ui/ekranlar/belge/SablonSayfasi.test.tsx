@@ -37,6 +37,8 @@ async function kur(o: { yonetici?: boolean; esle?: string | null; drive?: Return
   return { t, agac, ac, ciz };
 }
 const satir = (ad: string) => screen.getByText(ad).closest("tr") as HTMLElement;
+const digerAc = async (ad: string) => fireEvent.click(await screen.findByRole("button", { name: `Diğer işlemler: ${ad}` }));
+const listedenKaldir = async (ad: string) => { await digerAc(ad); fireEvent.click(screen.getByRole("menuitem", { name: "Listeden kaldır" })); };
 
 describe("Şablonlar tab", () => {
   it("with no folder mapped everyone but the yönetici is told who chooses it", async () => {
@@ -64,13 +66,13 @@ describe("Şablonlar tab", () => {
     ciz(<SablonSayfasi />);
     await screen.findByText("Cevap dilekçesi");
     const cevap = within(satir("Cevap dilekçesi"));
-    expect(cevap.getByText("Word")).toBeTruthy();
-    expect(cevap.getByText("02.11.2026")).toBeTruthy();
-    expect(cevap.getByText("20 KB")).toBeTruthy();
-    expect(within(satir("İhtarname")).getByText("Google Docs")).toBeTruthy();
-    expect(within(satir("Vekalet")).getByText("UDF")).toBeTruthy();
+    expect(cevap.getAllByText("Word")[0]).toBeTruthy();
+    expect(cevap.getAllByText("02.11.2026")[0]).toBeTruthy();
+    expect(cevap.getAllByText("20 KB")[0]).toBeTruthy();
+    expect(within(satir("İhtarname")).getAllByText("Google Docs")[0]).toBeTruthy();
+    expect(within(satir("Vekalet")).getAllByText("UDF")[0]).toBeTruthy();
     const pdf = within(satir("Tarama"));
-    expect(pdf.getByText("Bu tür şablon olarak kullanılamaz")).toBeTruthy();
+    expect(pdf.getAllByText("Bu tür şablon olarak kullanılamaz")[0]).toBeTruthy();
     expect((pdf.getByRole("button", { name: "Bununla yaz: Tarama" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/4 şablon/)).toBeTruthy();
   });
@@ -116,7 +118,7 @@ describe("Şablonlar tab", () => {
     const { ciz, agac, t } = await kur({ esle: "sablonKlasoru01" });
     const dugumSayisi = agac.dugumler.length;
     ciz(<SablonSayfasi />);
-    fireEvent.click(await screen.findByRole("button", { name: "Listeden kaldır: Not" }));
+    await listedenKaldir("Not");
     await waitFor(() => expect(screen.queryByText("Not")).toBeNull());
     expect(t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR").some((r) => r[0] === "sablonGizli" && String(r[1]).includes("dosyaTxt0000001"))).toBe(true);
     expect(agac.dugumler).toHaveLength(dugumSayisi);
@@ -205,12 +207,27 @@ describe("19-SON-03: the Şablonlar list in a lawyer's words", () => {
     expect(document.body.textContent).not.toMatch(/\.(docx|udf|txt|pdf)\b/i);
     expect(satir("Cevap dilekçesi").querySelector(".kapsul")?.textContent).toBe("Word");
     // a kind none of the shown files has (the only text file is taken off the list)
-    fireEvent.click(screen.getByRole("button", { name: "Listeden kaldır: Not" }));
+    await listedenKaldir("Not");
     await screen.findByRole("button", { name: /^Gizlenenler/ });
     fireEvent.click(screen.getByRole("radio", { name: "Metin" }));
     expect(await screen.findByText(/Bu türde şablon yok/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Şablon klasörü" }).getAttribute("href")).toContain("drive.google.com/drive/folders/");
     fireEvent.click(screen.getByRole("radio", { name: "Hepsi" }));
     expect(await screen.findByText("Cevap dilekçesi")).toBeTruthy();
+  });
+});
+
+describe("the template list on a narrow screen: one action in the row, the rest behind ⋯", () => {
+  it("kind, date and size move under the name; ⋯ holds Önizle (the file in Drive) and Listeden kaldır", async () => {
+    const { ciz } = await kur({ esle: "sablonKlasoru01" });
+    ciz(<SablonSayfasi />);
+    await screen.findByText("Cevap dilekçesi");
+    const hucre = satir("Cevap dilekçesi").querySelector(".tablo-altta") as HTMLElement;
+    expect(hucre.textContent).toContain("Word");
+    expect(hucre.textContent).toContain("20 KB");
+    expect(screen.queryByRole("button", { name: /Listeden kaldır/ })).toBeNull();
+    await digerAc("Cevap dilekçesi");
+    expect(screen.getByRole("menuitem", { name: "Önizle" }).getAttribute("href")).toContain("drive.google.com/file/d/");
+    expect(screen.getByRole("menuitem", { name: "Listeden kaldır" })).toBeTruthy();
   });
 });

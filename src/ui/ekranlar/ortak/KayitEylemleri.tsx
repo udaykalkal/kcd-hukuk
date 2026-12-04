@@ -10,7 +10,6 @@ import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { NedenSatiri, Pencere } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
-import { useYeni } from "../../app/yeniBaglam";
 import { satirEylemi } from "../dosya/akilliEylem";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
 import { SureFormu } from "../dosya/SureFormlari";
@@ -55,7 +54,6 @@ const kapaliMi = (d: string | undefined): boolean => /^(tamam|yapıld|iptal)/i.t
 export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = "", yapildi = false, simdi, onDegisti, akilliEylemiGizle = false, sade = false }: { /** The quiet row (Bugün, Takvim list): only the completion circle of a task or deadline and ⋯ stay on the row; the smart action, "Yapıldı" of a meeting, "Sonucu gir" and the calendar mark are lines of ⋯. Default false. */ sade?: boolean; /** True on a page whose header already offers the row's smart action (a file page): the row then shows no copy of it. Default false (Bugün, Takvim keep it). */ akilliEylemiGizle?: boolean; tur: EylemTuru; kayitNo: string; baslik?: string; dosya?: string; durum?: string; yapildi?: boolean; simdi?: Date | undefined; onDegisti?: (s: EylemSonucu) => void }) {
   const o = useOturum();
   const komut = useKomut();
-  const yeni = useYeni();
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const yazabilir = o.magaza !== null && o.profil !== null;
   const [pen, setPen] = useState<Pen>(null);
@@ -182,9 +180,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
   const satirIsi = !akilliEylemiGizle && (tur === "sure" || tur === "durusma") ? satirEylemi({
     tur,
     dosyaTur: satirDosyasi ? dosyaBul(okuma, satirDosyasi)?.tur : undefined,
-    baslik: sure?.tur ?? "",
     kalanGun: tur === "sure" ? (sure && (sure.guvenli || sure.son) ? gunFarki(gun, sure.guvenli || sure.son || gun) : 9999) : durusmaGunu ? gunFarki(gun, durusmaGunu) : 9999,
-    karsi: sure?.karsi === "Evet",
     kapali: tamam,
     bekliyor: sonucIstenir,
     sonuclu: sonucluMu,
@@ -194,9 +190,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
     <span className="ke-eylem">
       <BeklemeIsareti kayitNo={kayitNo} />
       {tamamla}
-      {!sade && satirIsi?.tur === "belge" ? (
-        <button type="button" className="btn sm ke-akilli" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={() => yeni.ac("Belge", { dosya: satirDosyasi, belgeTuru: satirIsi.belgeTuru })}>{satirIsi.etiket}</button>
-      ) : !sade && satirIsi?.tur === "hazirlik" && satirDosyasi ? (
+      {!sade && satirIsi?.tur === "hazirlik" && satirDosyasi ? (
         <a className="btn sm ke-akilli" href={`#dosyalar?k=${encodeURIComponent(satirDosyasi)}&s=hazirlik`}>{satirIsi.etiket}</a>
       ) : null}
       {sade ? null : takvimIsareti === "hata" ? (
@@ -207,7 +201,6 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} baslik={yazabilir ? "Diğer işlemler" : YAZMA_YOK_NEDENI} sinif="btn ghost sm ke-menu" devre={!yazabilir}>
         {(menuKapat) => (
           <>
-            {sade && satirIsi?.tur === "belge" ? <MenuOgesi ikon={KAYIT_IKONU.belge} devre={!yazabilir} onClick={() => { menuKapat(); yeni.ac("Belge", { dosya: satirDosyasi, belgeTuru: satirIsi.belgeTuru }); }}>{satirIsi.etiket}</MenuOgesi> : null}
             {sade && satirIsi?.tur === "hazirlik" && satirDosyasi ? <MenuOgesi ikon={KAYIT_IKONU.durusma} href={`#dosyalar?k=${encodeURIComponent(satirDosyasi)}&s=hazirlik`} onClick={() => menuKapat()}>{satirIsi.etiket}</MenuOgesi> : null}
             {sade && sonucIstenir ? <MenuOgesi ikon={KAYIT_IKONU.durusma} devre={!yazabilir} onClick={() => { menuKapat(); ac("sonuc")(); }}>Sonucu gir</MenuOgesi> : null}
             {sade && tur === "toplanti" ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir || komut.calisiyor} onClick={() => { menuKapat(); void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam")); }}>{tamam ? "Yapıldı; geri al" : "Yapıldı"}</MenuOgesi> : null}

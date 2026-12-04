@@ -17,12 +17,12 @@ function SozlePanel({ plug, ilkSoz }: { plug: IctihatPlug; ilkSoz: string }) {
 }
 
 /**
- * "Emsal bul" inside the Asistan panel of a dosya (§4i A 1): the same flow as the document window's (`EmsalBul`), with the
- * questions taken from the dosya itself (its fields, its saved Dava özeti, its latest notes) when no draft is open. A
- * candidate is kept in the dosya's Emsal list with the question as its note; with a draft of this dosya open it can also go
- * into the draft. With no model key it is the plain İçtihat search, the dosya's subject already written in.
+ * "Emsal bul" inside the Asistan panel (§4i A 1): the same flow as the document window's (`EmsalBul`). In a dosya with no
+ * draft open the questions come from the dosya itself (its fields, its saved Dava özeti, its latest notes) and a candidate is
+ * kept in its Emsal list; without a dosya they come from the open paper. With a draft open a candidate can also go into it.
+ * With no model key it is the plain İçtihat search, the dosya's subject already written in.
  */
-export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: IctihatPlug; dosya: KonusmaDosyasi; bugun: string; taslak?: AcikTaslak | undefined; onGeri: () => void }) {
+export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: IctihatPlug; dosya?: KonusmaDosyasi | undefined; bugun: string; taslak?: AcikTaslak | undefined; onGeri: () => void }) {
   const oturum = useOturum();
   // asked once per open flow: no model at all, or an empty key list, leaves the search alone
   const [anahtarVar, setAnahtarVar] = useState<boolean | null>(null);
@@ -43,19 +43,23 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
 
   // the words selected in the open paper start the search; with nothing selected the file's own text does. Said before anything runs.
   const [secili] = useState(() => (taslak?.baglam?.()?.secilen ?? "").trim());
-  const taslakId = `dosya:${dosya.kayitNo}`;
+  const [taslakId] = useState(() => (dosya ? `dosya:${dosya.kayitNo}` : `kagit:${taslak?.baglam?.()?.hedef.belge ?? ""}`));
   const baglam: EmsalBaglami = useMemo(
     () => ({
       taslakId,
-      taslak: () => ({ ad: secili ? "Seçili metin" : dosya.baslik || dosya.kayitNo, metin: secili || (dosya.emsal?.metin ?? "") }),
-      dosyaNo: dosya.kayitNo,
+      taslak: () => {
+        if (dosya) return { ad: secili ? "Seçili metin" : dosya.baslik || dosya.kayitNo, metin: secili || (dosya.emsal?.metin ?? "") };
+        const kagit = taslak?.baglam?.();
+        return { ad: secili ? "Seçili metin" : (kagit?.ad ?? ""), metin: secili || (kagit?.metin ?? "") };
+      },
+      dosyaNo: dosya?.kayitNo ?? "",
+      ...(dosya ? { soruIstemi: DOSYA_SORU_ISTEMI } : {}),
       ozet: "",
-      adlar: dosya.emsal?.adlar ?? [],
+      adlar: dosya?.emsal?.adlar ?? [],
       bugun,
       oturum: oturum.islem,
-      soruIstemi: DOSYA_SORU_ISTEMI,
     }),
-    [taslakId, secili, dosya.baslik, dosya.kayitNo, dosya.emsal, bugun, oturum.islem],
+    [taslakId, secili, dosya, taslak, bugun, oturum.islem],
   );
 
   function kararAc(a: EmsalAday, soru: HukukiSoru) {
@@ -63,6 +67,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
     setAcik({ a, soru });
   }
   async function dosyayaEkle(a: EmsalAday, soru: HukukiSoru) {
+    if (!dosya) return;
     const s = await emsalDosyayaKaydet(oturum.islem, dosya.kayitNo, kunyeGirdisi(a.k), soru, a.puan?.yon);
     if (!s || !s.hata) adayDurumu(taslakId, a.k.kimlik, "eklendi");
     setIleti(s ?? { hata: false, metin: "Bu karar dosyanın Emsal listesinde zaten var." });
@@ -92,7 +97,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
             onAnahtarYok={() => setAnahtarVar(false)}
             eylem={(a, soru) => (
               <>
-                {a.durum !== "eklendi" ? <button type="button" className="btn sm" onClick={() => void dosyayaEkle(a, soru)}>Dosyanın emsallerine ekle</button> : null}
+                {dosya && a.durum !== "eklendi" ? <button type="button" className="btn sm" onClick={() => void dosyayaEkle(a, soru)}>Dosyanın emsallerine ekle</button> : null}
                 {taslak?.atifEkle ? <button type="button" className="btn sm ghost" onClick={() => taslagaEkle(a)}>Taslağa ekle</button> : null}
               </>
             )}
@@ -102,7 +107,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
       ) : (
         <>
           <p className="small muted">Emsal bul için bir model anahtarı gerekir (Ayarlar › Asistan). Sözcükle arama çalışır.</p>
-          <SozlePanel plug={plug} ilkSoz={dosya.baslik} />
+          <SozlePanel plug={plug} ilkSoz={dosya?.baslik ?? ""} />
         </>
       )}
       {acik ? (

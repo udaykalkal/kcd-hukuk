@@ -1,3 +1,4 @@
+import { buroSahte } from "./sahteBuro";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import { sheetsSahte } from "../google/sheets.sahte";
 import { takvimSahte } from "../google/takvim.sahte";
@@ -98,6 +99,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     ...(secenek.includes("kimlikli") ? { kimlik: async () => DENEME_KISISI.eposta } : {}),
     ...(secenek.includes("vitrin") ? { belgeler: sahteBelgeler(), drive: async () => sahteDriveNesnesi } : {}),
     ...(secenek.includes("model") ? { model: () => (secenek.includes("modelred") ? sahteModelRed : secenek.includes("uzunozet") ? sahteModelUzunOzet : sahteModel) } : {}),
+    ...(secenek.includes("yonetici") ? { buro: buroSahte(f) } : {}),
     ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true, azami: 8, ofis: OFIS_ANAHTARLARI }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok"), ikinciKopya: true, durum: { son: IKINCI_KOPYALI_YEDEK } }) } : {}),
   };
 }

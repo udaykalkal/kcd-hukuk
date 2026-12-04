@@ -78,11 +78,12 @@ dosyaları gösterir.
 ## 4. Şablondan belge yazmak
 
 1. Belgeler › **Şablonlar**. Büronun şablon klasöründeki dosyalar görünür.
-2. Şablonun yanında **Bununla yaz**'a basın: **Yeni belge** penceresi açılır.
-3. İsterseniz bir **Dosya** seçin: taraflar ve konu oradan gelir. **Şablon kullanımı** olarak **Asıl biçimi ve sabit dili koru** ya da
-   **Metinden serbest taslak oluştur**'u seçin; isterseniz **Kısa talimat** yazın. **Taslağı aç**'a basın.
-4. Taslak belge penceresinde açılır. Programın bildiği alanlar dolar; boş kalan yerler işaretlidir. Sağ panelde **Kontrol** sekmesinin
-   **Alanlar** bölümünden doldurun ve **Alanları metne uygula**'ya basın.
+2. Şablonun yanında **Bununla yaz**'a basın: **Asistan**, şablon seçili olarak açılır. Bir dosyadaysanız **Ekle › Belge › Şablonla**
+   da aynı yere gelir; şablon istemiyorsanız **Şablonsuz**'u seçin.
+3. Kutuya ne istediğinizi yazın (örnek: “kiracıya ödenmeyen kira için ihtarname hazırla”) ve **Gönder**'e basın.
+4. Word ya da UDF şablonu biçimiyle belge penceresinde açılır; programın bildiği alanlar dolar, boş kalan yerler işaretlidir. Sağ
+   panelde **Kontrol** sekmesinin **Alanlar** bölümünden doldurun ve **Alanları metne uygula**'ya basın. Diğer yazılarda yanıtın
+   altındaki **Belge olarak aç**'a basın.
 5. Sağdaki **Asistan** sekmesinden yardım isteyebilirsiniz. Yanıtın altındaki **İmlece ekle** düğmesi metni imlecin yerine koyar; seçili bir
    metni değiştiren yanıtlarda düğme **Taslağa uygula** der ve öncesini gösterir. İkisinde de **Geri al** ile geri alırsınız.
 6. Bitirmeden **Kontrol** sekmesindeki uyarılara, **İçtihat** sekmesindeki **Atıf kontrolü**'ne bakın.
@@ -93,6 +94,12 @@ Belge penceresinde sağ panel dört sekmedir: **Asistan**, **İçtihat**, **Kont
 ⋯ menüsünde **İndir ▸** (Word, UYAP, PDF), **Yazdır**, **Başka dosyaya taşı**, **Sunuldu olarak işaretle** ve kırmızı **Taslağı sil** vardır.
 Sol üstteki **‹ dosya adı** bağlantısı sizi dosyaya geri götürür.
 
+Metin şablonunda doldurulacak yerleri `{{…}}` ile işaretlerseniz program yalnız o yerleri doldurur; şablonun öbür sözleri
+olduğu gibi kalır. Word ya da UDF şablonunda boş alan kalmışsa **taslak indir** ile boşlukları işaretli indirirsiniz.
+
+Birden çok büro varsa şablonlar seçili (ya da dosyanın) büronun kendi şablon klasöründen gelir; o büronun ayrı klasörü yoksa ana
+büronunkinden gelir.
+
 Şablon klasörü görünmüyorsa yöneticiye söyleyin (Ayarlar › Ofis › Şablon klasörü).
 
 ## 5. Asistan
@@ -102,7 +109,9 @@ Her yerde aynı kutu vardır.
 
 **Kutu**
 1. Sorunuzu ya da isteğinizi olduğu gibi yazın ve **Gönder**'e basın (Enter gönderir; yeni satır için Shift+Enter).
-   Komut kullanmak şart değildir: düz yazı soru olarak gider.
+   Komut kullanmak şart değildir: program cümleyi kendisi okur (her modelde aynı). Belge isterseniz **Şablonsuz** / **Şablonla**
+   sorar; özet, süre, eksik, karşılaştırma, emsal, müvekkil yazısı ya da rapor isterseniz o görevi çalıştırır. Klasörden sizin
+   seçmediğiniz belge okunacaksa önce gösterir, ikinci **Gönder** yollar. Anlaşılmayan cümle düz soru olarak gider.
 2. **＋** okunacakları ekler: **Dosyadan seç** (dosyada: **Dosya klasöründen seç**), **Bilgisayardan ekle** (belgeyi kutuya
    sürükleyip bırakabilir ya da yapıştırabilirsiniz) ve **İçtihat ekle**. Eklenenler kutunun üstünde etiket olarak durur; **×** ile
    kaldırırsınız.
@@ -122,7 +131,7 @@ Her yerde aynı kutu vardır.
 | `/ara` | Belgelerde bir konuyu arar |
 | `/gözden` | Açık taslağı gözden geçirir |
 | `/emsal` | Emsal karar araştırır (yalnız dosyada, İçtihat açıksa) |
-| `/dilekçe` | Dilekçe ya da belge taslağı yazar; uygulamak size kalır |
+| `/dilekçe` | Dilekçe ya da belge yazar; önce Şablonsuz / Şablonla sorar |
 | `/müvekkil` | Müvekkile gidecek yazıyı hazırlar |
 | `/rapor` | Durum, inceleme ya da kronoloji raporu |
 | `/model` | Hangi modelin yanıtlayacağını seçer |
@@ -152,6 +161,8 @@ Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık 
 - Yanıt gelirken **Durdur** ile bırakabilirsiniz. O ana kadar yazılan kısım "Yanıt yarım" notuyla kalır.
 
 **Belge penceresinde**
+- Açık yazıda bir değişiklik isterseniz düz yazın (“sonuç bölümünü kısalt”) ya da `/düzenle` seçin; öneri kağıda **Uygula** ile girer.
+  `/gözden` incelemesinde bir gözlemin yanındaki **Öner**, o paragrafın düzeltme isteğini kutuya yazar; siz gönderirsiniz.
 - **Asistan** sekmesi aynı kutudur; yanıtta **İmlece ekle** ya da **Taslağa uygula** çıkabilir, **Geri al** ile geri alırsınız.
 - Kağıtta bir metni seçin: seçimin altında bir balon çıkar. Hazır işler: **Sadeleştir**, **Güçlendir**, **Kısalt**, **Resmî dile çevir**;
   ya da **Ne yapılsın?** satırına yazın. **3 seçenek** üç sürüm ister; **Tüm belgeyle** belgenin tamamını da modele gönderir
@@ -291,7 +302,26 @@ Ayarlar › Asistan ve İçtihat. Avukatlar Asistan'da yalnız **rol adlarını*
 **Ekip fotoğrafları** (Ayarlar › Ofis): eski fotoğraflar hâlâ ekip tablosunun içindeyse bir kart bunu söyler ve **Fotoğrafları taşı** düğmesi
 çıkar. Yalnız büro sahibinin onayıyla, bir yedek alıp doğruladıktan sonra basın (`docs/BAKIM.md` §3a).
 
-## 12. Yardım isterken
+## 12. Birden çok büro
+
+Büroda iki ya da daha çok açık büro varsa:
+- Yan menünün başında (telefonda **Daha**’da) **büro seçici** durur: **Hepsi** ya da tek büro. Bugün, Dosyalar, Müvekkiller,
+  Takvim, Mali ve Belgeler seçime uyar; her satırda büronun rengi ve kısa adı vardır. Telefonda tek büro seçiliyken üstte
+  **Yalnız …** yazar; basınca hepsi görünür.
+- Yeni dosya ve müvekkil seçili büroda açılır; formdaki **Büro** alanından değiştirirsiniz. Büro hücresi boş olan kayıt ana büronundur.
+- Eski bir kayıtta iki büro yazılıysa liste bunu söyler; **Bunları göster** deyip kaydı açın ve birini seçin.
+- Bir büronun yazılabilir takvimi yoksa takvim satırı uyarır: kayıt saklanır, takvime yazılmaz.
+- Antet her büro için ofisin antedidir; müşterek tek para defteri vardır.
+
+**Büro eklemek (yalnız yönetici):** Ayarlar › Ofis › **Büro ekle**.
+1. Google Takvim’de (programın kullandığı ofis hesabıyla, ya da takvimi o hesapla “etkinliklerde değişiklik yap” izniyle
+   paylaşarak) büronun takvimini açın; takvimin ayarlarındaki “Takvimi entegre et” bölümünden **Takvim kimliği**’ni kopyalayın.
+2. Drive’da büronun müvekkil klasörünü (isterseniz şablon klasörünü de) ofis hesabıyla düzenleyici olarak paylaşın ve adresini kopyalayın.
+3. Kısa adı (2–8 harf), adı ve rengi yazın; kimliği ve adresleri yapıştırıp **Dene**’ye basın; çalışanları işaretleyip **Kaydet**.
+4. Büronun satırında eksik kalan yazar. **Düzenle** ile boş bıraktığınız alanlar değişmez. **Büroyu kapat** yeni kayıtta
+   sunulmasını durdurur; kayıtları, takvimi ve klasörleri olduğu gibi kalır. Program deneme girişi açmaz, hiçbir şey silmez.
+
+## 13. Yardım isterken
 
 Büronun WhatsApp grubuna şunları yazın: **hangi ekran**, **saat kaç**, **ne yaptınız**, ve **müvekkil adı
 görünmeyen** bir ekran görüntüsü.

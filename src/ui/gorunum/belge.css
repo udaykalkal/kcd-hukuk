@@ -575,6 +575,7 @@ button.bw-surum-satir[aria-pressed="true"] { color: var(--accent); }
 
 /* the İçtihat tab's rows wrap their words (court and number are never cut) */
 .bic-liste .ls-t, .bic-liste .ls-a { white-space: normal; overflow-wrap: anywhere; }
+.bic-liste .ls-a { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* 20-UA-02: the paragraph's number in the paper's margin. Drawn, never text: it cannot be selected or copied, and it is not on the printed paper. */
 

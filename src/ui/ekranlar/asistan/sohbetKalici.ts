@@ -18,6 +18,8 @@ export interface SohbetKaydi {
   mesajlar: readonly Mesaj[];
   /** The name the person gave it (2.22.2). */
   ad?: string;
+  /** Office material was sent in it: web search stays off, also after a reload. */
+  dosyaBagli?: boolean;
 }
 
 export const sohbetAnahtar = (kisi: string) => `kcd2:sohbetler:${kisi.trim().toLowerCase()}`;
@@ -48,12 +50,12 @@ function saklanacak(m: Mesaj): Mesaj {
 }
 
 function paketle(kayitlar: readonly SohbetKaydi[]): string {
-  return JSON.stringify({ v: 1, kayitlar: kayitlar.map((k) => ({ anahtar: k.anahtar, guncel: k.guncel, ...(k.ad ? { ad: k.ad.slice(0, 80) } : {}), mesajlar: k.mesajlar.slice(-SOHBET_MESAJ).map(saklanacak) })) });
+  return JSON.stringify({ v: 1, kayitlar: kayitlar.map((k) => ({ anahtar: k.anahtar, guncel: k.guncel, ...(k.ad ? { ad: k.ad.slice(0, 80) } : {}), ...(k.dosyaBagli ? { dosyaBagli: true } : {}), mesajlar: k.mesajlar.slice(-SOHBET_MESAJ).map(saklanacak) })) });
 }
 
 function ayikla(ham: unknown, simdi: Date): SohbetKaydi[] {
   if (!nesneMi(ham) || !Array.isArray(ham.kayitlar)) return [];
-  const iyi = ham.kayitlar.filter((k): k is SohbetKaydi => nesneMi(k) && typeof k.anahtar === "string" && typeof k.guncel === "number" && Number.isFinite(k.guncel) && Array.isArray(k.mesajlar) && k.mesajlar.length > 0 && k.mesajlar.every(mesajGecerli) && (k.ad === undefined || typeof k.ad === "string"));
+  const iyi = ham.kayitlar.filter((k): k is SohbetKaydi => nesneMi(k) && typeof k.anahtar === "string" && typeof k.guncel === "number" && Number.isFinite(k.guncel) && Array.isArray(k.mesajlar) && k.mesajlar.length > 0 && k.mesajlar.every(mesajGecerli) && (k.ad === undefined || typeof k.ad === "string") && (k.dosyaBagli === undefined || typeof k.dosyaBagli === "boolean"));
   return iyi.filter((k) => !yasliMi(k.guncel, simdi)).sort((a, b) => b.guncel - a.guncel).slice(0, SOHBET_ENFAZLA);
 }
 

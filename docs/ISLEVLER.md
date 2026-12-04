@@ -35,7 +35,7 @@ Bu kurallar her ekranda geçerlidir. Her biri programın kendi denetimine ya da 
 
 **Yönetici işleri**
 
-12. Yalnız yönetici şunları yapar: ekibe kişi eklemek ve kişiyi pasif yapmak; büro profilini düzenlemek; Drive şablon klasörünü ve takvim eşleşmesini değiştirmek; ofis anahtarlarını ve rolleri yönetmek; İçtihat makinesini **kapatmak**; içtihat kaynaklarını indirmek, kaldırmak ve güncellemek, bir kararı aramadan çıkarmak; resmî tabloları düzenlemek ve resmî oran önerileri hakkında karar vermek; Ofis onayı ve Avukat onayı vermek; yedek almak, indirmek, geri yüklemek; bakım anahtarını çevirmek; dışa aktarmak, temiz başlangıç tarihini koymak, denetim kaydını okumak; müvekkil birleştirmek; toplu içe aktarma ve düzeltme araçlarını kullanmak. Yönetici olmayan kişi bu düğmeleri görmez ya da sunucu işlemi reddeder ("Bu işlemi yalnız yönetici yapabilir.").
+12. Yalnız yönetici şunları yapar: ekibe kişi eklemek ve kişiyi pasif yapmak; büro eklemek, kapatmak ve büro profilini düzenlemek; Drive şablon klasörünü ve takvim eşleşmesini değiştirmek; ofis anahtarlarını ve rolleri yönetmek; İçtihat makinesini **kapatmak**; içtihat kaynaklarını indirmek, kaldırmak ve güncellemek, bir kararı aramadan çıkarmak; resmî tabloları düzenlemek ve resmî oran önerileri hakkında karar vermek; Ofis onayı ve Avukat onayı vermek; yedek almak, indirmek, geri yüklemek; bakım anahtarını çevirmek; dışa aktarmak, temiz başlangıç tarihini koymak, denetim kaydını okumak; müvekkil birleştirmek; toplu içe aktarma ve düzeltme araçlarını kullanmak. Yönetici olmayan kişi bu düğmeleri görmez ya da sunucu işlemi reddeder ("Bu işlemi yalnız yönetici yapabilir.").
 13. Yönetici olmayan her üye, kendi görünümünü ve kendi yapay zekâ anahtarını yönetir ve kendi fotoğrafını değiştirir.
 
 **Para doğuran şeyler**
@@ -398,7 +398,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 **Ne görürsünüz.** Şablon sayısı ve klasör adı ("2 şablon · klasör: Şablonlar"); **Hepsi, Word, UDF, Metin** süzgeci; tablo: Şablon, Tür, Değişti, Boyut; her satırda **Bununla yaz** ve **Listeden kaldır**; **Şablon ekle** ve **Yenile**. Klasör seçilmemişse yönetici "Şablon klasörünü seç" yolunu, üye "yöneticiye söyleyin" notunu görür.
 
 **Ne yapabilirsiniz.**
-- **Bununla yaz:** Yeni belge penceresi şablon seçili açılır (bölüm 2.5.3).
+- **Bununla yaz:** Asistan, şablon seçili yazma göreviyle açılır; ne istediğinizi kutuya yazarsınız (bölüm 2.8).
 - **Şablon ekle:** bilgisayardan seçtiğiniz Word ya da UDF dosyasını şablon klasörüne ekler. Aynı adlı şablon varsa eklenmez.
 - **Listeden kaldır:** şablonu yalnız listeden gizler; Drive'daki dosya olduğu gibi durur. Gizlenen şablon geri getirilebilir.
 - **Asıl belgeden kopya:** büronun Word ya da UDF belgesini seçersiniz; program biçimi koruyarak `{{alan}}` yerlerini doldurur.
@@ -409,12 +409,12 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - SB3. Şablon çok uzunsa tam okunamaz ve "bu şablonla yazılamaz" der; kesik metinle yazılmaz.
 - SB4. Şablon klasörü yalnız yönetici tarafından değiştirilir (Ayarlar › Ofis).
 
-#### 2.5.3 Yeni belge penceresi ve belge penceresi (yazı alanı)
+#### 2.5.3 Yeni belge ve belge penceresi (yazı alanı)
 
 **Ne için.** Dosya bilgileriyle başlayan bir belge taslağı yazmak, düzenlemek, Drive'a kaydetmek ve sunuldu olarak işaretlemek.
 
 **Ne görürsünüz.**
-*Yeni belge penceresi:* isteğe bağlı **Dosya** seçimi (seçilirse taraflar ve konu oradan gelir); "Belge türü veya şablon ara" listesi: **Ofis şablonları**, dosya türüne göre belge türleri (dava için Dava dilekçesi, Beyan dilekçesi, İstinaf dilekçesi, Temyiz dilekçesi, Bilirkişi raporuna itiraz, Cevap dilekçesi…), **Her dosyada** türleri (İhtarname, Sözleşme, Rapor / görüş, Karşılaştırma, Delil incelemesi, Ek dosyası, Yazışma, Boş sayfa); **Kısa talimat** (isteğe bağlı); şablonda **Şablon kullanımı** (Asıl biçimi ve sabit dili koru / Metinden serbest taslak oluştur). Tür seçilmeden **Taslağı aç** kapalıdır ("Önce belge türünü seçin.").
+*Yeni belge:* ayrı bir pencere ya da tür listesi yoktur. Dosyada **Ekle › Belge**, **Yeni › Belge**, **Bununla yaz** ve kutuya yazılan istek (“cevap dilekçesi yaz”) Asistan’a gider; Asistan yalnız **Şablonsuz** ya da **Şablonla** diye sorar. Türü, tarafı ve konuyu kutuya yazarsınız. Word ve UDF şablonu biçimi korunarak açılır; Google Dokümanlar ve düz metin şablonunun yalnız yazısı örnek alınır. Model yoksa dosyada **Belge** boş sayfa açar.
 *Belge penceresi:* üstte dosya bağlantısı (‹ D-0003), belge adı, "Taslak · kaydedilmedi" ya da Drive durumu; **Drive'a kaydet**, **İndir**, **⋯**; biçim çubuğu (paragraf türü: Başlık, Bölüm başlığı, Gövde, Madde, Ek, İmza; Kalın, İtalik, Altı çizili; listeler; girinti; hizalama; Geri al, Yinele, Biçimi temizle); kâğıt. Programın bilmediği yerler **[DOLDURULACAK: …]** diye işaretlidir. Kâğıdın kenarında paragrafların numaraları (§1, §2…) sessizce durur; numaralar seçilmez, kopyalanmaz, yazdırılmaz, dışa aktarılmaz; kâğıt yaklaşık 640 pikselden darsa görünmez.
 *Sağ panel sekmeleri:* **Asistan**, **İçtihat** (yalnız tam sayfada ve İçtihat bağlıyken), **Kontrol**, **Sürümler**. Panel dar ekranda simgelere küçülür.
 - **Kontrol:** doldurulacak alanlar (örnek: vekil 2 yer, cevap 3 yer) ve **Alanları metne uygula**; programın kontrol uyarıları.
@@ -439,7 +439,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - BP3. **Sunuldu** yalnızca işarettir; program UYAP'a, e-postaya ya da başka bir yere belge göndermez. Zaten sunuldu olarak işaretli belge yeniden işaretlenmez, sunuldu belge silinmez ("Gönderilmiş belge silinmez").
 - BP4. **Taslağı sil** Drive'daki hiçbir dosyayı silmez.
 - BP5. Drive'a kaydedilmiş belge aynı Drive dosyası olarak ikinci kez kayda alınmaz ("Bu Drive dosyası zaten kayıtlı").
-- BP6. Yeni belge penceresi tür seçilmeden taslak açmaz. Dosya seçilmemişse taslak dosyasızdır ve Belgeler listesinden açılır.
+- BP6. Belge istendiğinde program yalnız **Şablonsuz** / **Şablonla** sorar; cevap verilmeden modele bir şey gitmez.
 - BP7. Asistana yalnız seçilen belgeler ve açık taslak gider; taslak içindeki kişisel numaralar bölüm 1'deki gibi etiketlenir.
 - BP8. Taslak 30 günden eski ya da 25. taslaktan sonra ise bilgisayardan silinir (bölüm 1, madde 30).
 
@@ -638,7 +638,7 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 **Ne görürsünüz.** Saate göre selam ve adınız (örnek: "Günaydın, Ayşe"), "Bir şey sorun, bir belge verin ya da / ile bir görev seçin.", gizlilik notu ("Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez"), kutu ve **Son konuşmalar** (son on konuşma; ondan fazlaysa **Tümü**; başlığın sağında **Tümünü sil**; her konuşmada ⋯ menüsü). Ortak bilgisayarda yalnız selam ve kutu görünür. Konuşma başlayınca kutu altta durur. Aynı kutu üç yerde vardır: Asistan sayfası, dosyanın sağ paneli ve belge penceresinin Asistan sekmesi.
 
 **Kutu.**
-1. Yazın ve **Gönder** (Enter gönderir; Shift+Enter yeni satır). Komut şart değildir; düz yazı soru olarak gider.
+1. Yazın ve **Gönder** (Enter gönderir; Shift+Enter yeni satır). Komut şart değildir: cümleyi program kendisi okur (her modelde aynı). Belge isteğinde **Şablonsuz** / **Şablonla** sorar; müvekkil yazısı, rapor, özet, süre, eksik, karşılaştırma, belgelerde arama, gözden geçirme ve emsal isteğinde o görevi çalıştırır. Klasörden sizin seçmediğiniz belge okunacaksa önce gösterir, ikinci **Gönder** yollar. Görevi × ile kaldırırsanız aynı cümle düz soru olarak gider. Anlaşılmayan cümle de düz sorudur.
 2. **＋** okunacakları ekler: **Dosyadan seç** (dosyada: **Dosya klasöründen seç**), **Bilgisayardan ekle** (belgeyi kutuya sürükleyebilir ya da yapıştırabilirsiniz; yalnız yazısı okunur, dosya yüklenmez) ve **İçtihat ekle**. Eklenenler kutunun üstünde etiket olarak durur; **×** kaldırır. Bir istekte en çok 15 belge okunur.
 3. **/** görev listesini açar (ya da `/` yazıp birkaç harf; Türkçe harf şart değil). Görev seçilince üstte bir etiket çıkar; etiketin ×'i kaldırır.
 4. Görevin eksiği varsa (örnek: iki belge gerekir) gönder düğmesinin yanında ne eksik olduğu yazar ve çoğu zaman bir **Seç** düğmesi çıkar. Eksik giderilene kadar **Gönder** kapalıdır.
@@ -655,7 +655,7 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 | /ara | Belgelerde bir konuyu arar |
 | /gözden | Açık taslağı gözden geçirir |
 | /emsal | Emsal karar araştırır (yalnız dosyada, İçtihat açıksa) |
-| /dilekçe | Dilekçe ya da belge taslağı yazar; uygulamak size kalır |
+| /dilekçe | Dilekçe ya da belge yazar; önce Şablonsuz / Şablonla sorar |
 | /müvekkil | Müvekkile gidecek yazıyı hazırlar |
 | /rapor | Durum, inceleme ya da kronoloji raporu |
 | /model | Hangi modelin yanıtlayacağını seçer (ücretli rol "ücretli" yazar) |
@@ -711,7 +711,7 @@ Ayarlar dört sayfadır: **Ben, Ofis, Asistan ve İçtihat, Veri ve bakım**. Ba
 
 **Ne görürsünüz.**
 - **Ekip:** kişi listesi (rozet, ad, kısa ad, rol ve büro; örnek: "Av. Deniz Aydın · DA, Avukat · KCD"); yönetici için **Kişi ekle**, her satırda **Düzenle** ve **Pasif yap**; üyede "Ekibi yönetici düzenler." "Programa, bu listede e-posta adresi olan etkin kişiler girer."
-- **Büro:** her büro için **Büro profili** (örnek: KCD (ana büro)); yönetici **Düzenle** der (antet satırları, vekil, logo).
+- **Büro:** her büro için **Büro profili** (örnek: KCD (ana büro)); yönetici **Düzenle** der (ana büroda belgelerde yazan ad; öbür büroda ad, renk, takvimler, klasörler, çalışanlar, **Büroyu kapat**). Öbür büronun satırında eksikler yazar. Yönetici **Büro ekle** ile yeni büro açar; takvim ve klasör **Dene** ile Google’da denetlenir.
 - **Duruşma takvimi:** "Okunur ve yazılır · Örnek Hukuk Bürosu" ve **Bağlı** rozeti; yönetici **Takvimleri değiştir** düğmesini görür.
 - **Drive klasörleri:** "KCD yazılır · AYH salt okunur · Şablonlar · şablonlar: N şablon", **Şablon klasörünü değiştir** ve **Klasör bağlantısını kaldır** (yalnız yönetici).
 - **Onaylar:** **Ofis onayları** (N bekliyor), **Avukat onayları** (N bekliyor), **Resmî tablolar** (Hukuk sayfasına bağlantı).

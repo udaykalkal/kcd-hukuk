@@ -73,7 +73,7 @@ describe("planVeOlgulariDogrula: the program's own check between the two steps (
 describe("ikiAdimliBelgeYaz: two calls, and the four ways it can go wrong (X8)", () => {
   const taban = { soru: "Gecikme cezası alacağı için dava dilekçesi yaz", belgeler: [SOZLESME, IRSALIYE, IHTAR] };
 
-  it("works: step 1 is structured and one shot, step 2 is the paper from the checked plan and the two heaviest documents (E24)", async () => {
+  it("works: step 1 is structured and one shot, step 2 is the paper from the checked plan and every ticked document, the heaviest first (E24)", async () => {
     const s = sahte([{ metin: `${PLAN}\n${OLGU("01.06.2026", "Sözleşmeye göre teslim 01.06.2026", "Sözleşme.pdf")}\n${OLGU("19.06.2026", "İrsaliyeye göre mal 19.06.2026 teslim", "İrsaliye.pdf")}\n${OLGU("01.06.2026", "Teslim süresinde yapıldı", "Karşı_İhtar.pdf", "evet")}` }, { metin: "DAVA DİLEKÇESİ\nTeslim 19.06.2026'da yapılmıştır." }]);
     const asamalar: string[] = [];
     const y = await ikiAdimliBelgeYaz(s.oturum, { ...taban, belgeler: [belge("n1", "Makbuz.pdf", "x"), belge("n2", "Gerekçeli karar.pdf", "y"), belge("n3", "Dava dilekçesi.udf", "z"), belge("n4", "Fatura.pdf", "w")] }, BUGUN, { asama: (a) => asamalar.push(a) });
@@ -86,8 +86,8 @@ describe("ikiAdimliBelgeYaz: two calls, and the four ways it can go wrong (X8)",
     expect(bir.soru).toContain("TBK m. 583");
     expect(iki).toMatchObject({ is: "yaz", kip: "belge" });
     expect(iki.soru).toContain(taban.soru);
-    // D7: the two documents of highest legal weight, not the first two
-    expect(iki.belgeler.map((b) => b.ad)).toEqual(["Gerekçeli karar.pdf", "Dava dilekçesi.udf"]);
+    // D7: highest legal weight first; nothing the lawyer ticked is left out of the paper's own call
+    expect(iki.belgeler.map((b) => b.ad)).toEqual(["Gerekçeli karar.pdf", "Dava dilekçesi.udf", "Makbuz.pdf", "Fatura.pdf"]);
     expect(iki.acikBelge?.metin).toContain("Belge türü: Alacak dilekçesi");
     expect(asamalar).toEqual(["1/2 Olgular çıkarılıyor…", "2/2 Taslak yazılıyor…"]);
   });

@@ -8,7 +8,7 @@ import { useOfisSablonlari } from "../belge/ofisSablonlari";
 /**
  * "Drive klasörleri" (Ayarlar › Ofis › Büro): ONE line for the folders the program works in, with the office's template folder in it:
  * which büro is written to, which is only read, how many templates. Everyone sees it; only the yönetici chooses, changes or forgets the
- * template folder (one folder for the whole office). Forgetting only drops the mapping: nothing in Drive is touched.
+ * main büro's template folder (another büro's own folder is bound in its büro window). Forgetting only drops the mapping: nothing in Drive is touched.
  */
 export function DriveSatiri() {
   const o = useOturum();

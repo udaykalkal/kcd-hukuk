@@ -11,7 +11,9 @@ export function kagitBasligiVar(metin: string): boolean {
 }
 
 /** "Belge olarak aç" on a long answer or one with a paper's headings, and on every answer the job meant as a paper. */
-export function belgeOlarakAcilabilir(metin: string, kagitIsi: boolean): boolean {
+export function belgeOlarakAcilabilir(metin: string, kagitIsi: boolean, duzenleme = false): boolean {
+  // an edit belongs in the paper it was asked about, not in a new one
+  if (duzenleme) return false;
   return kagitIsi || metin.trim().length >= UZUN_YANIT || kagitBasligiVar(metin);
 }
 

@@ -3,7 +3,7 @@ import { yasliMi } from "../../../oturum/cihazMetni";
 import { kagitKur, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
 import type { SablonIcerigi } from "../../../alan/belge/sablonBelge";
 import { ortakMi } from "../../../oturum/ortakBilgisayar";
-import { dogrulanacakSil, dogrulanacakTemizle } from "./dogrulanacak";
+import { dogrulanacakGeriKoy, dogrulanacakOku, dogrulanacakSil, dogrulanacakTemizle } from "./dogrulanacak";
 import { belgeAdiOner, istekGibiMi, surumEkle } from "./taslakIslemleri";
 import { taslakDepodanSil, taslakOku, taslakSakla } from "./taslakKalici";
 
@@ -221,7 +221,10 @@ if (typeof window !== "undefined") {
 
 /** The drafts kept on the device: every open one, also one saved to Drive and unchanged (the store does not track "unchanged"; skipping a draft could lose text). */
 function saklanacaklar() {
-  return liste.map((t) => ({ taslak: t, acildi: acildi.get(t.id) ?? Date.now() }));
+  return liste.map((t) => {
+    const kontrol = dogrulanacakOku(t.id);
+    return { taslak: t, acildi: acildi.get(t.id) ?? Date.now(), ...(kontrol ? { kontrol } : {}) };
+  });
 }
 
 /** The write that is running (or the last one): Çıkış waits for it before it reads the note or leaves the page. */
@@ -284,6 +287,7 @@ export function taslakKisiKoy(eposta: string, simdi: Date = new Date(), depo?: S
         const t = kullanilan.has(k.taslak.id) ? { ...k.taslak, id: "b"+(++sira) } : k.taslak;
         kullanilan.add(t.id);
         acildi.set(t.id, k.acildi);
+        if (k.kontrol) dogrulanacakGeriKoy(t.id, k.kontrol);
         return t;
       });
       yayin([...geri, ...liste]);

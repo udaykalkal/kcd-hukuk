@@ -16,6 +16,7 @@ function EkipEkleFormu({ burolar, onKapat }: { burolar: BuroProfili[]; onKapat: 
   const [ad, setAd] = useState("");
   const [rol, setRol] = useState("Avukat");
   const [buro, setBuro] = useState(burolar.find((b) => b.ana)?.kod ?? burolar[0]?.kod ?? "");
+  const acik = burolar.filter((b) => !b.kapali);
   const [eposta, setEposta] = useState("");
   return (
     <Cerceve baslik="Kişi ekle" onKapat={onKapat} mesgul={komut.calisiyor} dugme="Ekle" onGonder={async () => {
@@ -25,7 +26,7 @@ function EkipEkleFormu({ burolar, onKapat }: { burolar: BuroProfili[]; onKapat: 
       <Alan id="ee-kisa" ad="Kısa ad" deger={kisa} onDegis={setKisa} />
       <Alan id="ee-ad" ad="Ad soyad" deger={ad} onDegis={setAd} />
       <FormAlani etiket="Rol" htmlFor="ee-rol"><select id="ee-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{ROLLER.map((r) => <option key={r} value={r}>{r}</option>)}</select></FormAlani>
-      <FormAlani etiket="Büro" htmlFor="ee-buro"><select id="ee-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{burolar.map((b) => <option key={b.kod} value={b.kod}>{b.kod}</option>)}</select></FormAlani>
+      <FormAlani etiket="Büro" htmlFor="ee-buro"><select id="ee-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{acik.map((b) => <option key={b.kod} value={b.kod}>{b.kod}</option>)}</select></FormAlani>
       <Alan id="ee-eposta" ad="E-posta" deger={eposta} onDegis={setEposta} />
     </Cerceve>
   );
@@ -41,7 +42,9 @@ function EkipDuzenleFormu({ satir, burolar, onKapat }: { satir: EkipSatiri; buro
   // the sheet's own column is not carried to the page: blank means "leave it as it is"
   const [gelir, setGelir] = useState("");
   const roller = ROLLER.includes(satir.rol) || !satir.rol ? ROLLER : [...ROLLER, satir.rol];
-  const kodlar = burolar.some((b) => b.kod === satir.buro) || !satir.buro ? burolar.map((b) => b.kod) : [...burolar.map((b) => b.kod), satir.buro];
+  // a closed büro is offered to nobody new; a person's own value (a closed one, or two büros) stays in the list
+  const acik = burolar.filter((b) => !b.kapali).map((b) => b.kod);
+  const kodlar = acik.includes(satir.buro) || !satir.buro ? acik : [...acik, satir.buro];
   return (
     <Cerceve baslik={`${satir.kisa} · düzenle`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
       const degisen: [string, string][] = [["ad", ad], ["rol", rol], ["buro", buro], ["eposta", eposta]].filter(([k, v]) => v !== (satir[k as "ad" | "rol" | "buro" | "eposta"] ?? "")) as [string, string][];

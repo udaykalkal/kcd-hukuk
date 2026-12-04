@@ -53,6 +53,12 @@ export function dogrulanacakKur(t: TaslakOzeti, kontrol: Pick<KontrolSonucu, "ko
 
 export const dogrulanacakOku = (id: string): DogrulanacakKaydi | undefined => kayitlar.get(id);
 
+/** The record kept with a draft comes back with it. */
+export function dogrulanacakGeriKoy(id: string, kayit: DogrulanacakKaydi): void {
+  kayitlar.set(id, kayit);
+  duyur();
+}
+
 export function dogrulanacakSil(id: string): void {
   if (kayitlar.delete(id)) duyur();
 }

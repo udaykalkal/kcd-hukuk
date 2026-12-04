@@ -9,3 +9,4 @@ export { useYonetici } from "./useYonetici";
 export { useIctihatNabzi } from "./useIctihatNabzi";
 export { useDar } from "./useDar";
 export { RehberVer, useRehber } from "./RehberBaglami";
+export { useBuro, buroSec, type BuroGorunumu } from "./buroSecimi";

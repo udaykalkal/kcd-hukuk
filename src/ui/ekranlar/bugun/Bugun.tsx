@@ -6,6 +6,7 @@ import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso, gunMetni } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
+import { buroluVeri } from "../../../alan/buro/sorgular";
 import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon, type IkonAd } from "../../app/Ikon";
@@ -14,7 +15,7 @@ import { BUGUN_FILTRE_OLAYI, dikkatToplami } from "../../app/dikkatSayisi";
 import { oranOnerisiDinle, oranOnerisiOku, oranTamiDinle, oranTamiOku } from "../../app/oranKontrol";
 import { Dugme, MetaSatiri, Rozet, SayfaBasligi, Segment } from "../../ds";
 import type { TintAilesi } from "../../ds/tint";
-import { useOturum, useSorgu, useYonetici } from "../../kancalar";
+import { buroSec, useBuro, useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { grupAdresi } from "../ayarlar/gruplar";
 import { useGundem14 } from "../hukuk/gundem14";
@@ -29,6 +30,7 @@ import { bosGunGrupla, gunBasHarfi } from "./bosGunler";
 import { HukukiGundem } from "./HukukiGundem";
 import { MakineKarti } from "./MakineKarti";
 import { useVekaletUyarilari } from "./VekaletUyarisi";
+import { SatirBuroIsareti } from "../ortak/Buro";
 
 const GUNDEM_SINIR = 12;
 
@@ -135,7 +137,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const gazete = useGundem14(simdi);
   // what was finished on this page stays on it, struck through, until the page is left; then it leaves the open lists
   const [yapilan, setYapilan] = useState<Readonly<Record<string, { satir: Satir; bolum: string; gun: string; sira: number }>>>({});
-  const veri = useMemo(() => {
+  const tumVeri = useMemo(() => {
     if (!o.magaza || !o.profil) return null;
     const v = bugunVeriKur(o.magaza, { kim: o.profil.kisa, bekleyen: o.bekleyen, pasifler: o.pasifler });
     // a record moved to the archive stays in its tab: it no longer counts as a live row of the agenda
@@ -143,6 +145,9 @@ export function Bugun({ simdi }: { simdi: Date }) {
     const canli = (no: string): boolean => !emekli.has(kayitAnahtari(no));
     return { ...v, gorevler: v.gorevler.filter((g) => canli(g.kayitNo)), sureler: v.sureler.filter((x) => canli(x.kayitNo)), durusmalar: v.durusmalar.filter((d) => canli(d.kayitNo)) };
   }, [o.magaza, o.profil, o.bekleyen, o.pasifler, okuma]);
+  const buro = useBuro();
+  const ayrim = useMemo(() => (tumVeri ? buroluVeri(tumVeri, buro.disi) : null), [tumVeri, buro.disi]);
+  const veri = ayrim?.icinde ?? null;
   const rehber = useMemo(() => rehberKur(o.magaza?.baglanti?.ekip ?? []), [o.magaza]);
   const gunIso = bugunIso(simdi);
   // the notices that used to stack above the day: each one is a line of the attention list now
@@ -189,6 +194,9 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const p = { simdi, filtre, gorulen, rehber, baslangic };
   const h = ikiHafta(veri, p);
   const eskiler = gelenKutusu(veri, p).filter((x) => x.tur === "sonuc");
+  // with one büro chosen, work due elsewhere is never silent
+  const oteki = buro.secili && ayrim ? ikiHafta(ayrim.disinda, { ...p, filtre: "herkes" }).sayilar : null;
+  const otekiSayisi = oteki ? oteki.bugun + oteki.geciken : 0;
   const gundeSecili = secilen ?? gunIso;
   const veriGunleri = h.gunler.map((g) => g.gun);
   const ilkGun = veriGunleri[0] ?? gunIso;
@@ -245,6 +253,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
           <span className="ak-alt"><MetaSatiri metin={alt} /></span>
         </span>
         <span className="ak-sag">
+          <SatirBuroIsareti dosya={x.dosya} />
           {kim ? <span className="ak-k ak-k-kisi"><KisiAvatar kisi={kim} boyut="sm" /></span> : null}
           {bekliyor ? <span className="ak-k ak-k-uc"><Rozet ton="orange">Sonuç bekliyor</Rozet></span> : null}
           {sirada && adres ? <span className="ak-k ak-k-uc"><a className="btn sm ak-ac" href={adres}>Dosyayı aç</a></span> : null}
@@ -279,12 +288,12 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const ogeler: DikkatOgesi[] = [];
   const sonuclar = eskiler.filter((x) => !gorulen.has(x.id));
   for (const x of sonucAcik ? sonuclar : sonuclar.slice(0, ILK))
-    ogeler.push({ id: x.id, ikon: "durusma", ton: "orange", baslik: "Duruşma sonucunu gir", alt: x.alt, durum: { metin: "Sonuç bekliyor", ton: "orange" }, href: x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : "#takvim", eylem: <button type="button" className="btn ghost icon" aria-label="Tamam" title="Tamam" onClick={() => setGorulen((g) => new Set([...g, x.id]))}><Ikon ad="kapat" /></button> });
+    ogeler.push({ id: x.id, ikon: "durusma", ton: "orange", baslik: "Duruşma sonucunu gir", alt: x.alt, dosya: x.dosya, durum: { metin: "Sonuç bekliyor", ton: "orange" }, href: x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : "#takvim", eylem: <button type="button" className="btn ghost icon" aria-label="Tamam" title="Tamam" onClick={() => setGorulen((g) => new Set([...g, x.id]))}><Ikon ad="kapat" /></button> });
   if (sonuclar.length > ILK) ogeler.push({ id: "sonuc-daha", ikon: "durusma", ton: "grey", baslik: sonucAcik ? "Daha az göster" : `${sonuclar.length - ILK} sonuç daha`, acik: sonucAcik, onClick: () => setSonucAcik((a) => !a) });
   const gecikenListe = yapilanlarla("geciken", gecikenAcik ? h.geciken : h.geciken.slice(0, ILK));
   gecikenListe.forEach((y, i) => {
     const x = y.satir;
-    ogeler.push({ id: `geciken-${x.kayitNo}`, ikon: "saat", ton: "red", baslik: x.baslik, alt: y.yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt, ...(y.yapildi ? {} : { durum: { metin: "Gecikti", ton: "red" as const } }), ...(x.dosya ? { href: `#dosyalar?k=${encodeURIComponent(x.dosya)}` } : {}), eylem: <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={y.yapildi} simdi={simdi} onDegisti={hatirla(x, "geciken", i)} /> });
+    ogeler.push({ dosya: x.dosya, id: `geciken-${x.kayitNo}`, ikon: "saat", ton: "red", baslik: x.baslik, alt: y.yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt, ...(y.yapildi ? {} : { durum: { metin: "Gecikti", ton: "red" as const } }), ...(x.dosya ? { href: `#dosyalar?k=${encodeURIComponent(x.dosya)}` } : {}), eylem: <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={y.yapildi} simdi={simdi} onDegisti={hatirla(x, "geciken", i)} /> });
   });
   if (h.geciken.length > ILK) ogeler.push({ id: "geciken-daha", ikon: "saat", ton: "grey", baslik: gecikenAcik ? "Daha az göster" : `${h.geciken.length - ILK} geciken iş daha`, acik: gecikenAcik, onClick: () => setGecikenAcik((a) => !a) });
   const gozdenVar = h.gozdenGecir.length > 0 || Object.values(yapilan).some((y) => y.bolum === "gozden");
@@ -293,7 +302,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     if (gozdenAcik)
       yapilanlarla("gozden", h.gozdenGecir).forEach((y, i) => {
         const x = y.satir;
-        ogeler.push({ id: `gozden-${x.kayitNo}`, girinti: true, ikon: "gorev", ton: "grey", baslik: x.baslik, alt: y.yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt, ...(x.dosya ? { href: `#dosyalar?k=${encodeURIComponent(x.dosya)}` } : {}), eylem: <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={y.yapildi} simdi={simdi} onDegisti={hatirla(x, "gozden", i)} /> });
+        ogeler.push({ dosya: x.dosya, id: `gozden-${x.kayitNo}`, girinti: true, ikon: "gorev", ton: "grey", baslik: x.baslik, alt: y.yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt, ...(x.dosya ? { href: `#dosyalar?k=${encodeURIComponent(x.dosya)}` } : {}), eylem: <KayitEylemleri sade tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={y.yapildi} simdi={simdi} onDegisti={hatirla(x, "gozden", i)} /> });
       });
   }
   // what waits, by name: the first two tables and a count of the rest, from the same data the Resmî tablolar band uses
@@ -363,6 +372,12 @@ export function Bugun({ simdi }: { simdi: Date }) {
           </>
         }
       />
+      {buro.secili && otekiSayisi > 0 ? (
+        <p className="ust-serit" role="status">
+          <span>Yalnız {buro.secili.ad} gösteriliyor. Öteki bürolarda bugünkü ve gecikmiş {otekiSayisi} iş var.</span>
+          <button type="button" className="btn sm" onClick={() => buroSec("")}>Hepsini göster</button>
+        </p>
+      ) : null}
       <MakineKarti />
       <div className={`bg-cols${dikkatKapali ? " dikkat-kapali" : ""}`}>
         <div className="bg-sol" id="bg-ajanda">

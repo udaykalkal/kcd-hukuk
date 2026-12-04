@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { anahtarDeposuKoy, bellekAnahtarDeposu } from "../../../cekirdek/sifreli";
 import { ORTAK_ANAHTAR } from "../../../oturum/ortakBilgisayar";
 import { SOHBET_ENFAZLA, SOHBET_MESAJ, sohbetAnahtar, sohbetOku as kayitliOku, sohbetSakla } from "../asistan/sohbetKalici";
-import { dosyaSohbetiniSec, sohbetOzetleri, dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sohbetKisiKoy, sohbetiSil, sohbetOku, sohbetYazmaBekle, sohbetYuklemeBekle, type Mesaj } from "./sohbetDurum";
+import { dosyaSohbetiniSec, sohbetOzetleri, sohbetAdlandir, sohbetBurolu, sohbetBuroluIsaretle, dosyaMesajiEkle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sohbetKisiKoy, sohbetiSil, sohbetOku, sohbetYazmaBekle, sohbetYuklemeBekle, type Mesaj } from "./sohbetDurum";
 
 const GUN = 86_400_000;
 const SIMDI = new Date("2026-12-01T10:00:00Z");
@@ -58,6 +58,19 @@ describe("18-A-08 conversations kept on the device", () => {
     const ham = d.getItem(sohbetAnahtar(KISI));
     expect(ham).toBeTruthy();
     expect(ham).not.toContain("Gizli");
+  });
+
+  it("Çıkış keeps the name a conversation was given and the mark that office material was sent", async () => {
+    const d = depo();
+    sohbetKisiKoy(KISI, SIMDI, d);
+    await sohbetYuklemeBekle();
+    mesajEkle("ben", "Soru", SIMDI.getTime());
+    const anahtar = sohbetOzetleri()[0]!.anahtar;
+    sohbetAdlandir(anahtar, "Kira işi");
+    sohbetBuroluIsaretle(anahtar);
+    await cikisVeDonus(d);
+    expect(sohbetOzetleri()[0]).toMatchObject({ anahtar, ad: "Kira işi" });
+    expect(sohbetBurolu(anahtar)).toBe(true);
   });
 
   it("another person never gets it", async () => {
@@ -146,5 +159,11 @@ describe("18-A-08 conversations kept on the device", () => {
     d.setItem(sohbetAnahtar(KISI), JSON.stringify({ v: 1, kayitlar: [{ anahtar: "D-1", guncel: SIMDI.getTime(), mesajlar: [m("ben", "düz yazı")] }] }));
     expect(await kayitliOku(d, KISI, SIMDI)).toEqual([]);
     expect(d.getItem(sohbetAnahtar(KISI))).toBeNull();
+  });
+
+  it("keeps the mark that office material was sent", async () => {
+    const d = depo();
+    await sohbetSakla(d, KISI, [{ anahtar: "#1", guncel: SIMDI.getTime(), dosyaBagli: true, mesajlar: [m("ben", "soru")] }]);
+    expect((await kayitliOku(d, KISI, SIMDI))[0]?.dosyaBagli).toBe(true);
   });
 });

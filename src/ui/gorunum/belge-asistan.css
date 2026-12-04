@@ -32,6 +32,13 @@
 /* the header button that shows and hides the right panel */
 .yan-dugme[aria-pressed="true"] { color: var(--accent); background: var(--accent-wash); }
 .dw-agent { min-height: 0; }
+/* the selection suggestion shares the Asistan tab with the conversation: it takes at most half and scrolls inside, so the box and Gönder stay on the screen */
+.dw-oneri-yeri { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: 50%; }
+.dw-oneri-yeri:empty { display: none; }
+.dw-oneri-yeri .bw-sk { position: static; display: flex; flex-direction: column; min-height: 0; }
+.dw-oneri-yeri .bw-sk .diff { min-height: 0; max-height: none; margin-block: 0; overflow-y: auto; }
+.dw-oneri-yeri .bw-sk .diff > * { flex: none; }
+.dw-oneri-yeri .bw-sk .diff-h { position: sticky; top: calc(-1 * 12px); z-index: 1; background: var(--surface); }
 .belge-akisi, .korunan-belge { display: grid; align-content: start; gap: var(--s-3); min-width: 0; }
 .korunan-belge { max-width: 54rem; margin-inline: auto; padding: var(--s-4); }
 .belge-akisi details, .korunan-belge details { border-block-start: 1px solid var(--line); padding-block: var(--s-2); }

@@ -144,3 +144,4 @@
 
 .pencere-a { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: var(--s-2); padding: var(--s-3) var(--s-5); border-top: var(--hair) solid var(--line); background: var(--surface); flex: none; }
 
+.ts-uyari { color: var(--t-orange-ink); }

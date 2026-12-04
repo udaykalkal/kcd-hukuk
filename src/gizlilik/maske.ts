@@ -8,9 +8,9 @@ export const MASKE_TURLERI = ["IBAN", "EPOSTA", "KART", "TELEFON", "TCKN", "VKN"
 export type MaskeTuru = (typeof MASKE_TURLERI)[number];
 export type MaskeSayilari = Partial<Record<MaskeTuru, number>>;
 
-// a placeholder as a model may write it back: any case, spaces, "-", "_" or nothing before the number, and a Turkish suffix inside the
-// brackets ("[TARAF-1'in]"); the suffix is put after the restored value
-const ESNEK_SAYAC = new RegExp(`\\[\\s*(${MASKE_TURLERI.join("|")})[\\s_-]*(\\d{1,4})((?:\\s*['’]\\s*\\p{L}{1,8})?)\\s*\\]`, "giu");
+// a placeholder as a model may write it back: any case, spaces, "-", "_" or nothing before the number, the variant of a second spelling
+// ("[TARAF-1.2]") and a Turkish suffix inside the brackets ("[TARAF-1'in]"); the suffix is put after the restored value
+const ESNEK_SAYAC = new RegExp(`\\[\\s*(${MASKE_TURLERI.join("|")})[\\s_-]*(\\d{1,4})(?:\\s*\\.\\s*(\\d{1,3}))?((?:\\s*['’]\\s*\\p{L}{1,8})?)\\s*\\]`, "giu");
 
 /** The checksum of a T.C. identity number (11 digits, first not 0). */
 export function tcknGecerli(s: string): boolean {
@@ -86,6 +86,11 @@ const TELEFON_ONEKLI = /(?<![\d])(?:\+\s?90|0090|90|\(?0)[\s.\-–/]*\(?[2-5]\d{
 const TELEFON_ONEKSIZ = /(?<!\d)(?<!\d[.,])\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–/]*\d{2}[\s.\-–/]*\d{2}(?!\d)(?![.,]\d)/g;
 // a phone with a foreign country code: "+" straight before the digits (not +90), six to twelve digits after the code; no "." so "+1.250.000" stays an amount
 const TELEFON_YABANCI = /(?<![\p{L}\d_])\+(?!\s?90)[1-9]\d{0,2}(?:[\s\-()]*\d){6,12}(?!\d)(?![.,]\d)/gu;
+// unusual grouping (audit 04.12.2026). With the 0 or +90 in front, the ten digits may be split anywhere by a space, "-" or brackets (never
+// "." or "/", so a date or an amount is not taken); without it only a mobile number (50, 53, 54, 55 …); and a foreign number written "00 …"
+const TELEFON_ARALIKLI = /(?<![\d.,/\-–])(?<!\d )(?:\+\s?90|0090|\(?0)[ \-–()]{0,2}[2-5](?:[ \-–()]{0,2}\d){9}(?!\d)(?![.,]\d)(?!(?:[\s\-–/]?\d){5})/g;
+const TELEFON_CEP_ARALIKLI = /(?<![\p{L}\d.,/\-–])(?<!\d )5[ \-–]?[0345](?:[ \-–]?\d){8}(?![ \-–]?\d)(?![.,]\d)/gu;
+const TELEFON_SIFIRSIFIR = /(?<![\p{L}\d.,/\-–])(?<!\d )00[ \-]?(?!90)[1-9](?:[ \-()]{0,2}\d){7,12}(?!\d)(?![.,]\d)/gu;
 // ten digits that pass the tax-number check digit, on their own (a labelled one is taken by VKN above)
 const VKN_ACIK = /(?<![\p{L}\d_])(?<!\d[.,/])\d{10}(?![\p{L}\d_])(?![.,/]\d)/gu;
 const TCKN_ETIKETLI = /((?:T\.?\s?C\.?(?:\s+Kimlik)?(?:\s+(?:No|Numaras[ıi]))?|TCKN)\s*[:.]?\s*)(\d(?:[\s.-]?\d){10})(?!\d)/giu;
@@ -94,7 +99,7 @@ const TCKN_SERBEST = /(?<!\d)(?<!\d[.,])[1-9](?:[\s.\-–]?\d){10}(?!\d)(?![.,]\
 const VKN = /((?:vergi(?:\s+(?:kimlik|sicil))?(?:\s+(?:no|numaras[ıi]))?|VKN|V\.K\.N\.?)\s*[:.,-]?\s*(?:no\s*[:.]?\s*)?)(\d{10}|\d{3} \d{3} \d{4})(?!\d)/giu;
 const PLAKA = /(?<![\p{L}\d])(?:0[1-9]|[1-7]\d|8[01])\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}(?![\p{L}\d])/gu;
 
-const YER_TUTUCU = new RegExp(`(\\[(?:${MASKE_TURLERI.join("|")})-\\d{1,4}\\])`);
+const YER_TUTUCU = new RegExp(`(\\[(?:${MASKE_TURLERI.join("|")})-\\d{1,4}(?:\\.\\d{1,3})?\\])`);
 
 /** The Turkish letter pairs: i and İ, ı and I are one letter each, the others fold as usual. */
 function trHarf(c: string): string {
@@ -150,9 +155,33 @@ export class MaskeTablosu {
   private readonly degerler = new Map<string, string>();
   private readonly ters = new Map<string, string>();
   private readonly adet: Record<string, number> = {};
+  /** A name in any case → its number and how many spellings of it have been seen. */
+  private readonly adlar = new Map<string, { no: number; yazim: number }>();
+
+  /**
+   * A name written another way ("AHMET YILMAZ", "Ahmet Yılmaz") keeps its number, with a variant after a point, so the model
+   * reads one person and every place still gets its own spelling back.
+   */
+  private adYeri(deger: string): string {
+    const var_ = this.ters.get(`TARAF|${deger}`);
+    if (var_) return var_;
+    const ortak = deger.toLocaleLowerCase("tr");
+    let k = this.adlar.get(ortak);
+    if (!k) {
+      k = { no: (this.adet.TARAF ?? 0) + 1, yazim: 0 };
+      this.adet.TARAF = k.no;
+      this.adlar.set(ortak, k);
+    }
+    k.yazim += 1;
+    const yer = k.yazim === 1 ? `[TARAF-${k.no}]` : `[TARAF-${k.no}.${k.yazim}]`;
+    this.ters.set(`TARAF|${deger}`, yer);
+    this.degerler.set(yer, deger);
+    return yer;
+  }
 
   private yer(tur: MaskeTuru, deger: string): string {
-    const anahtar = `${tur}|${tur === "TARAF" ? deger : deger.replace(/[\s.-]+/g, "").toLocaleLowerCase("tr")}`; // katman: baslik-degil
+    if (tur === "TARAF") return this.adYeri(deger); // katman: baslik-degil
+    const anahtar = `${tur}|${deger.replace(/[\s.-]+/g, "").toLocaleLowerCase("tr")}`; // katman: baslik-degil
     const var_ = this.ters.get(anahtar);
     if (var_) return var_;
     const n = (this.adet[tur] ?? 0) + 1;
@@ -179,6 +208,7 @@ export class MaskeTablosu {
     m = m.replace(TCKN_SERBEST, (d) => (tcknGecerli(d.replace(/\D/g, "")) ? this.yer("TCKN", d) : d)); // katman: baslik-degil
     m = m.replace(TELEFON_ONEKSIZ, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
     m = m.replace(TELEFON_YABANCI, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
+    for (const k of [TELEFON_ARALIKLI, TELEFON_CEP_ARALIKLI, TELEFON_SIFIRSIFIR]) m = m.replace(k, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
     m = m.replace(VKN_ACIK, (d) => (vknGecerli(d) ? this.yer("VKN", d) : d)); // katman: baslik-degil
     if (secenek.plaka) m = m.replace(PLAKA, (d) => this.yer("PLAKA", d)); // katman: baslik-degil
     for (const ad of [...new Set(secenek.adlar ?? [])].filter((a) => a.trim()).sort((a, b) => b.length - a.length)) {
@@ -206,8 +236,8 @@ export class MaskeTablosu {
    * Tolerant: case, spaces and a suffix inside the brackets ("[TARAF-1'in]" gives the name and "'in") are read.
    */
   geri = (metin: string): string =>
-    metin.replace(ESNEK_SAYAC, (hepsi, tur: string, no: string, ek: string) => {
-      const gercek = this.degerler.get(`[${tur.toLocaleUpperCase("en")}-${Number(no)}]`);
+    metin.replace(ESNEK_SAYAC, (hepsi, tur: string, no: string, yazim: string | undefined, ek: string) => {
+      const gercek = this.degerler.get(`[${tur.toLocaleUpperCase("en")}-${Number(no)}${yazim ? `.${Number(yazim)}` : ""}]`);
       return gercek === undefined ? hepsi : `${gercek}${(ek ?? "").replace(/\s+/g, "")}`;
     });
 

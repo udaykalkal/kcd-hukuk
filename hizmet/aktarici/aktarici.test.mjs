@@ -613,6 +613,22 @@ test("belgeler: yalnız bağlı klasörlerin altı görünür, listelenir, aran�
   await a.kapat();
 });
 
+test("okuma kopyası: aynı belgenin aynı anda iki okunuşu tek önbellek klasörü ve tek kopya bırakır (program silmediği için fazlası kalıcıdır)", async () => {
+  const d = sahteDrive();
+  // Drive answers after a moment, so the three reads really overlap
+  const gec = async (adres, init) => (await new Promise((r) => setTimeout(r, 25)), d.getir(adres, init));
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, (await driveOfisi(gec)).getir);
+  const al = async () => (await fetch(`${a.taban}/aktarici/belge/metin?id=belgePdf000000001`, { headers: cerez("uye@example.test") })).json();
+  const [bir, iki, uc] = await Promise.all([al(), al(), al()]);
+  assert.deepEqual([bir.metin, iki.metin, uc.metin], ["Taranmış rapor metni", "Taranmış rapor metni", "Taranmış rapor metni"]);
+  assert.equal(d.kayit.kopya.length, 1, "one converted copy");
+  assert.equal((d.kayit.acilan ?? []).filter((k) => /okuma önbelleği/.test(k.ad)).length, 1, "one reading-cache folder");
+  // a later read, after all of those ended, finds the kept copy
+  assert.equal((await al()).metin, "Taranmış rapor metni");
+  assert.equal(d.kayit.kopya.length, 1);
+  await a.kapat();
+});
+
 test("okuma kopyası: uygulama klasörü bağlı değilse dönüştürme 400 klasor_yok verir ve hiçbir şey oluşturmaz (kişisel kök kullanılmaz)", async () => {
   const d = sahteDrive();
   const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, (await driveOfisi(d.getir, { uygulama: false })).getir);
@@ -669,6 +685,19 @@ test("içtihat karar ekleme: üye ekler (yapıştırılan metin, Drive'daki ya d
   await gonder("/aktarici/ictihat/karar", { dosya: pdf, kunye: { esas: "2022/5678" } });
   assert.equal(d.kayit.yuklenen.length, 1);
   assert.deepEqual(giden.at(-1).govde.kunye, { esas: "2022/5678" });
+  // a Word file from the computer is read here: no copy of it is made in Drive
+  const word = zipYap("word/document.xml", "<w:document><w:body><w:p><w:r><w:t>Word karar metni</w:t></w:r></w:p></w:body></w:document>", true);
+  await gonder("/aktarici/ictihat/karar?onizle=1", { dosya: { ad: "karar.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", icerik: word.toString("base64") } });
+  assert.equal(giden.at(-1).govde.metin, "Word karar metni");
+  assert.equal(d.kayit.yuklenen.length, 1);
+  // "düzelt" (the yönetici's): the id of the replaced decision reaches the machine; it archives the old one, so a member may not send it
+  const duzeltme = { metin: "Düzeltilmiş karar metni", kunye: { esas: "2022/5678" }, yerine: "ofis:7" };
+  const once = giden.length;
+  assert.deepEqual(await gonder("/aktarici/ictihat/karar", duzeltme), { durum: 403, g: { kod: "yonetici_degil" } });
+  assert.deepEqual(await gonder("/aktarici/ictihat/karar", { ...duzeltme, yerine: "ofis:7/../x" }, "sahip@example.test"), { durum: 400, g: { kod: "istek_bozuk" } });
+  assert.equal(giden.length, once);
+  assert.equal((await gonder("/aktarici/ictihat/karar", duzeltme, "sahip@example.test")).durum, 200);
+  assert.equal(giden.at(-1).govde.yerine, "ofis:7");
   // withdrawing a decision and updating a source are the yönetici's
   assert.equal((await gonder("/aktarici/ictihat/karar/ofis:1/arsivle", { kim: "x" })).durum, 403);
   assert.equal((await gonder("/aktarici/ictihat/guncelle?kaynak=yargitay", {})).durum, 403);
@@ -921,7 +950,8 @@ test("Resmî Gazete: günün sayfası bir kez alınır; hafta sonu bir önceki s
     istenen.push(adres);
     return adres.endsWith("/2026/11/20261120.htm") ? new Response("<html>cuma</html>") : new Response("yok", { status: 404 });
   };
-  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir });
+  // the clock is the test's own: the Gündem looks two weeks back, so fixed days would fall out of it as real time passes
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, simdi: () => Date.parse("2026-11-24T09:00:00Z") });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
   const al = (gun, kim = "uye@example.test") => fetch(`${taban}/aktarici/gazete?gun=${gun}`, { headers: kim ? cerez(kim) : {} });

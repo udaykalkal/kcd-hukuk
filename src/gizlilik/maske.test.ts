@@ -267,3 +267,35 @@ describe("phone pattern and long numbers", () => {
     expect(t.maskele("Tel 0532 123 45 67, 2026 yılında")).toContain("[TELEFON-1]");
   });
 });
+
+// 04.12.2026: "DAVACI: AHMET YILMAZ" and "Ahmet Yılmaz" are one person; the model must be able to see that, and each place keeps its own spelling
+describe("two spellings of one name share a number", () => {
+  const kur = () => {
+    const t = new MaskeTablosu();
+    const m = t.maskele("DAVACI: AHMET YILMAZ. Davacı Ahmet Yılmaz geldi; AHMET YILMAZ imzaladı. Tanık Ayşe Demir.", { adlar: ["Ahmet Yılmaz", "Ayşe Demir"] });
+    return { t, m };
+  };
+  it("gives the second spelling a variant of the same number, and counts one person", () => {
+    const { t, m } = kur();
+    expect(m).toBe("DAVACI: [TARAF-1]. Davacı [TARAF-1.2] geldi; [TARAF-1] imzaladı. Tanık [TARAF-2].");
+    expect(t.sayilar().TARAF).toBe(2);
+  });
+  it("restores every place as it was written, also with a suffix inside or outside the brackets", () => {
+    const { t, m } = kur();
+    expect(t.geri(m)).toBe("DAVACI: AHMET YILMAZ. Davacı Ahmet Yılmaz geldi; AHMET YILMAZ imzaladı. Tanık Ayşe Demir.");
+    expect(t.geri("[TARAF-1.2]'ın ve [taraf 1.2’in] ve [TARAF-1]")).toBe("Ahmet Yılmaz'ın ve Ahmet Yılmaz’in ve AHMET YILMAZ");
+    expect(t.geri("[TARAF-1.9]")).toBe("[TARAF-1.9]");
+  });
+  it("a later call of the same request keeps the numbers, and a variant is not masked again", () => {
+    const { t } = kur();
+    expect(t.maskele("Ahmet Yılmaz ve [TARAF-1.2] için ahmet yılmaz", { adlar: ["Ahmet Yılmaz"] })).toBe("[TARAF-1.2] ve [TARAF-1.2] için [TARAF-1.3]");
+  });
+  it("is held back whole while an answer streams in", () => {
+    const { t } = kur();
+    const gelen: string[] = [];
+    const a = t.geriAkis((p) => gelen.push(p));
+    for (const p of ["Sayın [TARAF-1", ".2]", " bey"]) a.ver(p);
+    a.bitir();
+    expect(gelen.join("")).toBe("Sayın Ahmet Yılmaz bey");
+  });
+});

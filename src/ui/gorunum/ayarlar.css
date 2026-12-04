@@ -263,7 +263,7 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 
 /* ---------- 2.21-C: settings cards of lines with tinted tiles and one state pill (ayarlar-ofis / -asistan / -veri) ---------- */
 .ayar-karti { padding: var(--s-4) var(--s-5); min-width: 0; }
-.ayar-karti-ust { display: flex; align-items: center; gap: var(--s-2); min-height: var(--h-ctl); margin-bottom: var(--s-2); }
+.ayar-karti-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-height: var(--h-ctl); margin-bottom: var(--s-2); }
 .ayar-karti-ust .card-t { margin: 0; font-size: var(--fs-16); }
 .ayar-karti-govde { display: grid; }
 .ayar-sat { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; border-top: var(--hair) solid var(--line); min-width: 0; }
@@ -278,3 +278,14 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .ayar-karti-not { margin: 0 0 var(--s-2); }
 .palet-noktalar .palet-ekle { background: var(--nokta-renk, transparent); color: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--line-strong); font-size: var(--fs-16); line-height: 1; }
 .palet-noktalar .palet-ekle[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--nokta-renk); }
+
+/* "Büro ekle" window: an address box with its "Dene", the colour box, the people */
+.buro-yer { display: flex; gap: var(--s-2); }
+.buro-yer .input { flex: 1; min-width: 0; }
+.buro-yer .btn { flex: none; }
+.buro-cevap-iyi { color: var(--t-green-ink); }
+.buro-cevap-sorun { color: var(--t-red-ink); overflow-wrap: anywhere; }
+.buro-renk { width: 56px; height: var(--h-field); padding: 2px; border: 1px solid var(--line); border-radius: var(--r-field); background: var(--surface); }
+.buro-kisiler { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; padding: 0; border: 0; }
+.buro-kisiler legend { margin-bottom: var(--s-2); padding: 0; }
+.buro-kapat { margin: var(--s-3) 0 0; }

@@ -26,17 +26,11 @@ function sonrakiTarih(satir: string): { tarih: string; adim: string } | null {
   return { tarih: `${m[3]}${m[4] ? ` saat ${m[4]}` : ""}`, adim: `${m[1]}${m[2] ? " · son gün" : ""}` };
 }
 
-export interface Antet {
-  /** The office's name, then its representative and contact lines, as the office profile holds them. */
-  satirlar: readonly string[];
-  logo: string;
-}
-
 /**
- * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
+ * "Müvekkil raporu": the case report a client receives, on the firm's letterhead, the same for every büro. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** A later model of the role answered. */ yedek?: boolean; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** A later model of the role answered. */ yedek?: boolean; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [ayrinti, setAyrinti] = useState(false);
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
@@ -46,7 +40,6 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   const ad = goruntuAdi(muvekkil);
   const secenekler = [...(yetkili?.trim() ? [`Sayın ${yetkili.trim()},`] : []), `Sayın ${ad},`, "Sayın Yetkili,"];
   const [hitap, setHitap] = useState(secenekler[0] as string);
-  const [antetTuru, setAntetTuru] = useState<"buro" | "profil">("buro");
   const [yaziyor, setYaziyor] = useState(false);
   const [onceki, setOnceki] = useState<RaporBolumu[] | null>(null);
   const [not, setNot] = useState("");
@@ -113,12 +106,6 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
           {/* the greeting is chosen once: one quiet link offers the other form (point 9) */}
           {secenekler.filter((x) => x !== hitap).slice(0, 1).map((x) => <button key={x} type="button" className="btn link" onClick={() => setHitap(x)}>{x.replace(/,$/, "")}</button>)}
         </div>
-        <label className="small" htmlFor="mr-antet">Antet</label>
-        <select id="mr-antet" className="select" value={antetTuru} onChange={(e) => setAntetTuru(e.target.value as "buro" | "profil")}>
-          <option value="buro">{BURO_ADI}</option>
-          <option value="profil">Büro profilindeki yazı</option>
-        </select>
-        {antetTuru === "profil" && antet.satirlar.length === 0 ? <p className="small bad">Antet boş: Ayarlar › Ofis’te büro profiline ad ve adres yazın.</p> : null}
         <p className="small muted">Göndermeden önce her bölümü okuyun. <button type="button" className="btn link" aria-expanded={ayrinti} onClick={() => setAyrinti(!ayrinti)}>Ayrıntı</button>{ayrinti ? " Kapalı ya da boş bölüm kâğıda yazılmaz. İç notlar, görevler ve dava özeti rapora girmez." : null}</p>
         {yazdirt ? (
           <div className="mr-sira">
@@ -152,19 +139,10 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
       </form>
       {yazdir ? (
         <KagitYazdir onBitti={bitti} sinif="hk-rapor">
-          {antetTuru === "buro" ? (
-            <header className="hk-antet-buro" aria-label={BURO_ADI}>
-              <p className="hk-antet-isim">KOLAN COŞKUNER DOĞAN</p>
-              <p className="hk-antet-alani"><span>HUKUK</span><span>LAW</span></p>
-            </header>
-          ) : (
-            <header className="hk-antet">
-              {/^data:image\//.test(antet.logo) ? <img src={antet.logo} alt="" /> : null}
-              <div>
-                {antet.satirlar.map((s, i) => <p key={`${i}-${s}`} className={i === 0 ? "hk-antet-ad" : ""}>{s}</p>)}
-              </div>
-            </header>
-          )}
+          <header className="hk-antet-buro" aria-label={BURO_ADI}>
+            <p className="hk-antet-isim">KOLAN COŞKUNER DOĞAN</p>
+            <p className="hk-antet-alani"><span>HUKUK</span><span>LAW</span></p>
+          </header>
           <div className="hk-r-icerik">
           <div className="hk-r-ust">
             <p className="hk-r-gizli">Gizli · Avukat–Müvekkil Gizliliğine Tabidir</p>
@@ -198,7 +176,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
               <div className="hk-imza">
                 <p>Saygılarımızla,</p>
                 {imza.trim() ? <p className="hk-yazdir-metin"><strong>{imza.trim()}</strong></p> : null}
-                {antetTuru === "buro" ? <p>{BURO_ADI}</p> : null}
+                <p>{BURO_ADI}</p>
               </div>
             </div>
           </div>
@@ -206,7 +184,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
           {/* the page foot: the note about the report (small, grey, centred) above the address line; at the bottom of a one-page report */}
           <div className="hk-r-ayak">
             <p className="hk-gizlilik">Bu rapor yalnız muhatabının bilgisi içindir; yazılı onayımız olmaksızın üçüncü kişilerle paylaşılamaz. Rapor, düzenlendiği tarihteki bilgi ve belgelere dayanır; yargılamanın sonucuna ilişkin bir taahhüt içermez.</p>
-            {antetTuru === "buro" ? <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer> : null}
+            <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer>
           </div>
         </KagitYazdir>
       ) : null}

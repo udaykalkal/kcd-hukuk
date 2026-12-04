@@ -19,15 +19,18 @@ export async function sablonuTani(b: Uint8Array, tur: Asil["tur"], id: string): 
   return { id, tur, oz: await belgeOzu(b), alanlar };
 }
 
-export async function sablonuDoldur(b: Uint8Array, asil: Asil, degerler: readonly string[]): Promise<Uint8Array> {
+/**
+ * The native master with its fields filled. A Word field may hold several lines (line breaks inside its paragraph); a UYAP field
+ * is one paragraph. `taslak`: a copy to look at, open fields allowed and each marked in the text.
+ */
+export async function sablonuDoldur(b: Uint8Array, asil: Asil, degerler: readonly string[], secenek: { taslak?: boolean } = {}): Promise<Uint8Array> {
   if ((await belgeOzu(b)) !== asil.oz)
     throw new Error("Şablonun aslı değişti. Taslağı başlatırken kullanılan dosyayı seçin.");
-  if (
-    degerler.length !== asil.alanlar.length ||
-    degerler.some((v) => !v.trim() || /[\r\n\x00-\x08\x0b-\x1f]|\{\{|\}\}/.test(v))
-  )
-    throw new Error("Her alanı tek paragraf olarak doldurun. Alan işaretlerini kaldırın.");
-  const degisiklik = asil.alanlar.map((a, i) => ({ eski: "{{" + a + "}}", yeni: degerler[i]! }));
+  const temiz = degerler.map((v) => v.replace(/\r\n?/g, "\n"));
+  if (temiz.length !== asil.alanlar.length || (!secenek.taslak && temiz.some((v) => !v.trim()))) throw new Error("Her alanı doldurun.");
+  if (temiz.some((v) => /[\x00-\x08\x0b\x0c\x0e-\x1f]|\{\{|\}\}/.test(v))) throw new Error("Alan değerlerinden {{ }} işaretlerini ve görünmeyen karakterleri kaldırın.");
+  if (asil.tur === "udf" && temiz.some((v) => v.trim().includes("\n"))) throw new Error("UYAP şablonunda her alan tek paragraf olmalı.");
+  const degisiklik = asil.alanlar.map((a, i) => ({ eski: "{{" + a + "}}", yeni: temiz[i]!.trim() ? (asil.tur === "udf" ? temiz[i]!.trim() : temiz[i]!) : `[DOLDURULACAK: ${a}]` }));
   const { sonuc } = await alanlariDegistir(b, asil.tur, degisiklik);
   if ((await asilAlanlar(sonuc, asil.tur)).length) throw new Error("Şablonda doldurulmamış alan kaldı.");
   return sonuc;

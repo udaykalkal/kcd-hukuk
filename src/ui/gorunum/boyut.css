@@ -51,6 +51,8 @@ html.yog-genis { --h-row: 48px; }
   .pencere-h { padding-top: 18px; }
 }
 .as3-belge { max-width: calc(100% - 380px); }
+/* a phone has no room beside the conversation: the paper lies over the whole screen (it was left 10 px wide) */
+@media (max-width: 599px) { .as3-belge { max-width: none; } }
 
 /* Tablo (19-DS-09): the whole row is the target; columns marked `alta` move under the name when the table is narrow */
 .ayar-tablo tbody tr.tablo-satir-hedef { cursor: pointer; }

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../oturum/sahteOturum";
 import { OturumSaglayici } from "../kancalar";
+import { belgeIstegiAl } from "../ekranlar/asistan/belgeIstegi";
 import { YeniMenu } from "./YeniMenu";
 import type { YeniBaglami } from "./yeniBaglam";
 
@@ -190,28 +191,28 @@ describe("Yeni: every kind saves through its own command", () => {
     expect(satir).toContain("D-0001");
   });
 
-  it("Belge: the kind and a short instruction open a draft on the dosya page and the window closes", async () => {
+  it("Belge has no form: asked for a file it hands over to that file's Asistan and closes", async () => {
     const t = await hazir();
-    const kapanis = ac(t, "Belge");
-    sec("D-0001");
-    const f = screen.getByRole("form", { name: "Yeni belge" });
-    // 16-U-09b: the record has no side for a dava, so the lawyer says it first
-    fireEvent.click(within(f).getByRole("button", { name: "Davalı" }));
-    fireEvent.click(within(f).getByRole("button", { name: /^Cevap dilekçesi/ }));
-    fireEvent.change(within(f).getByLabelText("Kısa talimat"), { target: { value: "Cevap dilekçesi taslağı" } });
-    await gonder(f, "Taslağı başlat");
+    const kapanis = ac(t, "Belge", { dosya: "D-0001" });
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(kapanis.sayi).toBe(1);
-    expect(location.hash).toMatch(/^#dosyalar\?k=D-0001&b=/);
+    expect(location.hash).toBe("#dosyalar?k=D-0001");
+    expect(belgeIstegiAl("D-0001")).toEqual({ dosyaNo: "D-0001" });
   });
 
-  it("Belge: an İhtarname can start with no dosya chosen, and opens from the Belgeler list", async () => {
+  it("Belge with no file goes to the Asistan page; a template pressed with 'Bununla yaz' goes with it", async () => {
     const t = await hazir();
-    const kapanis = ac(t, "Belge");
-    const f = screen.getByRole("form", { name: "Yeni belge" });
-    fireEvent.click(within(f).getByRole("button", { name: /^İhtarname/ }));
-    await gonder(f, "Taslağı başlat");
-    expect(kapanis.sayi).toBe(1);
-    expect(location.hash).toMatch(/^#belgeler\?b=/);
+    ac(t, "Belge", { sablon: "s1" });
+    expect(location.hash).toBe("#asistan");
+    expect(belgeIstegiAl("")).toEqual({ dosyaNo: "", sablonId: "s1" });
+  });
+
+  it("Belge chosen in the grid hands over too", async () => {
+    const t = await hazir();
+    ac(t, "");
+    fireEvent.click(screen.getByRole("button", { name: /^Belge/ }));
+    expect(location.hash).toBe("#asistan");
+    expect(belgeIstegiAl("")).toEqual({ dosyaNo: "" });
   });
 });
 
@@ -313,20 +314,6 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
     expect(within(bildirim).getByRole("link", { name: "Dosyayı aç" }).getAttribute("href")).toBe("#dosyalar?k=D-0001");
     expect(within(bildirim).getByRole("button", { name: "Bir tane daha" })).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Yeni görev" })).toBeNull();
-  });
-
-  it("Belge: each kind shows its own one line, none is chosen, and the hint says the instruction is optional", async () => {
-    const t = await hazir();
-    ac(t, "Belge", { dosya: "D-0001" });
-    expect(screen.queryByText("Ofis şablonu")).toBeNull();
-    // 19-F1-05 (point 9): a kind's description shows only on the chosen card, not under every card
-    expect(screen.queryByText(/Hiçbir iskelet yok/)).toBeNull();
-    expect(screen.getByText("İsteğe bağlı. Boş bırakırsanız taslak dosyanın bilgileriyle başlar.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Taslağı başlat" }) as HTMLButtonElement).disabled).toBe(true);
-    // 16-U-09b: the side of the client comes first on a dava file, nothing chosen for the lawyer
-    expect(screen.getByText("Önce müvekkilin bu dosyadaki tarafını seçin.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Davacı" }));
-    expect(screen.getByText("Önce belge türünü seçin.")).toBeTruthy();
   });
 
   it("every form of the window uses the text date field: no browser date input", async () => {

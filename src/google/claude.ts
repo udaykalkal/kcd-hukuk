@@ -10,6 +10,8 @@ export interface ModelSecenek {
   model?: string;
   modelTier: string;
   effort?: string;
+  /** The screen's estimate of this question, sent only when no effort is fixed: the office role's default stays above it. */
+  effortHint?: "low" | "medium" | "high";
   /** The key to use: "kendi:<id>" or "ofis:<id>". Absent = the person's first key, else the office's. */
   anahtar?: string;
   /** An office role (`rol:<id>` of the picker, as its id): the relay then picks the key and the model; `model` and `anahtar` are never sent with it. */

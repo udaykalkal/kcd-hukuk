@@ -16,6 +16,10 @@ export interface Buro {
   ad: string;
   renk: string;
   ana: boolean;
+  /** Switched off: its records stay, it is not offered any more. */
+  kapali: boolean;
+  /** A büro other than the main one whose own folders the program may write. */
+  klasorYazma: boolean;
 }
 export interface TabloBaglama {
   id: string;
@@ -165,11 +169,13 @@ export function baglantiCoz(sekmeler: Sekmeler, kurulumNo = ""): BaglantiSonuc {
       hatalar.push(red("baglanti_cift_anahtar", { ad: kod }));
       continue;
     }
-    burolar.push({ kod, ad: r.ad || kod, renk: r.renk ?? "", ana: evet(r.ana ?? "") });
+    burolar.push({ kod, ad: r.ad || kod, renk: r.renk ?? "", ana: evet(r.ana ?? ""), kapali: evet(r.kapali ?? ""), klasorYazma: baslikNorm(r.klasorYazma ?? "") === "VAR" });
   }
   if (burolar.length === 0) hatalar.push(red("baglanti_buro_yok"));
   const ana = burolar.find((b) => b.ana) ?? burolar[0];
   if (ana) for (const b of burolar) b.ana = b === ana;
+  // the main büro is never switched off
+  if (ana) ana.kapali = false;
 
   const tablolar: Record<string, TabloBaglama> = {};
   for (const r of oku(sekmeler, AD.tablo, BAGLANTI_SEKME.tablo, sorunlar)) {
@@ -220,13 +226,15 @@ export function baglantiCoz(sekmeler: Sekmeler, kurulumNo = ""): BaglantiSonuc {
   const anaKod = ana?.kod ?? "";
   const buroVar = (b: string) => burolar.some((x) => baslikNorm(x.kod) === baslikNorm(b));
   const anaMi = (b: string) => baslikNorm(b) === baslikNorm(anaKod);
+  const klasorYazanBuro = (b: string) => anaMi(b) || burolar.some((x) => x.klasorYazma && baslikNorm(x.kod) === baslikNorm(b));
   const saltOkunur = new Set<string>();
 
   const klasorler: Klasor[] = [];
   for (const r of oku(sekmeler, AD.klasor, BAGLANTI_SEKME.klasor, sorunlar)) {
     if (!r.klasor) continue;
     if (!buroVar(r.buro ?? "")) sorunlar.push({ tur: "buro_bilinmiyor", sekme: AD.klasor });
-    const yazma = !baslikNorm(r.yazma ?? "").startsWith("Y") && anaMi(r.buro ?? "");
+    // the main büro's folders unless the row says no; another büro's only when its büro row allows it and the folder row says VAR
+    const yazma = anaMi(r.buro ?? "") ? !baslikNorm(r.yazma ?? "").startsWith("Y") : klasorYazanBuro(r.buro ?? "") && baslikNorm(r.yazma ?? "") === "VAR";
     if (!yazma) saltOkunur.add(r.klasor);
     klasorler.push({ rol: r.rol ?? "", buro: r.buro ?? "", id: r.klasor, ad: r.ad ?? "", yazma });
   }

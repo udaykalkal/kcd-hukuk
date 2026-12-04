@@ -1,12 +1,11 @@
 import { useState } from "react";
+import { ilkBuro } from "../../../alan/buro/sorgular";
 import { dosyaBul, muvekkilBul } from "../../../alan/dosya/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc } from "../../../servis/kayitKlasoru";
 import { useOturum, useSorgu } from "../../kancalar";
-
-const ilkBuro = (v: string | undefined): string => (v ?? "").split(/[;,]/)[0]?.trim() ?? "";
 
 /**
  * Opens the Drive folder of a dosya (or a müvekkil) that has none yet, the same way the "new" forms do, and writes the link

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { buroDisinda } from "../../../alan/buro/sorgular";
 import { BELGE_ALANLARI, belgeSecenekleri, belgeSirala, belgeSuz, BOS_BELGE_SUZGEC, type BelgeAlani, type BelgeGorunum, type BelgeSira } from "../../../alan/belge/sorguListe";
 import { belgeGorunumu, taslakSatirlari } from "../../../oturum/belgeVeri";
 import { Ikon } from "../../app/Ikon";
-import { useOturum } from "../../kancalar";
+import { useBuro, useOturum } from "../../kancalar";
 import { FiltreCipleri, FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { ListeCubugu } from "../ortak/ListeCubugu";
+import { BuroBos } from "../ortak/Buro";
 import { belgeAcikAdresi, belgeAdresiOku, belgeAdresiYaz, type BelgeListeDurumu } from "./belgeAdres";
 import { BelgeKayitPenceresi } from "./BelgeKayitFormlari";
 import { BelgeOnizleme } from "./BelgeOnizleme";
@@ -46,7 +48,10 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
   const bellek = useMemo(() => taslaklar.filter(kayitsizMi).map((t) => ({ id: t.id, ad: t.ad, dosyaNo: t.dosyaNo, tur: t.sablon })), [taslaklar]);
   const baglandi = o.magaza !== null && o.profil !== null;
   const g = useMemo(() => (o.magaza && o.profil ? belgeGorunumu(o.magaza, bellek, o.profil.kisa) : null), [o.magaza, o.profil, bellek]);
-  const tum = useMemo(() => g?.satirlar ?? taslakSatirlari(bellek, kim || "oturum"), [g, bellek, kim]);
+  // a paper belongs to its dosya's büro; one with no dosya shows under every choice
+  const buro = useBuro();
+  const hepsiBurolar = useMemo(() => g?.satirlar ?? taslakSatirlari(bellek, kim || "oturum"), [g, bellek, kim]);
+  const tum = useMemo(() => hepsiBurolar.filter((s) => !buroDisinda(buro.disi.dosya, s.dosya)), [hepsiBurolar, buro.disi]);
 
   const gorunen = useMemo(() => belgeSirala(belgeSuz(tum, f, bugun, kim), sira), [tum, f, bugun, kim, sira]);
   const kayitsiz = gorunen.filter((s) => s.durum === "Kaydedilmedi");
@@ -104,6 +109,8 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
                 <h3>Bu süzgeçlerle belge yok.</h3>
                 <button type="button" className="btn" disabled={hicbiri} onClick={() => setD({ ...d, f: { ...BOS_BELGE_SUZGEC } })}>Süzgeçleri temizle</button>
               </>
+            ) : hepsiBurolar.length > 0 ? (
+              <BuroBos ne="belge" />
             ) : !baglandi ? (
               <>
                 <h3>Kayıtlı belge yok</h3>

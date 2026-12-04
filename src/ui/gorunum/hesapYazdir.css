@@ -20,10 +20,6 @@
   .hk-yazdir-liste li { display: grid; grid-template-columns: 40pt 1fr auto; gap: 8pt; border-bottom: 0.5pt solid; padding: 3pt 0; break-inside: avoid; }
   .hk-yazdir-saat { white-space: nowrap; }
   .hk-yazdir-metin { white-space: pre-wrap; }
-  .hk-antet { display: flex; gap: 12pt; align-items: center; border-bottom: 1.5pt solid; padding-bottom: 8pt; margin-bottom: 12pt; }
-  .hk-antet img { max-height: 48pt; max-width: 110pt; }
-  .hk-antet p { margin: 0; font-size: 9.5pt; white-space: pre-line; }
-  .hk-antet p.hk-antet-ad { font-size: 16pt; font-weight: 700; letter-spacing: 0.02em; }
   /* the letterhead's footer stands at the foot of a one-page report */
   /* a little less than a sheet (A4 is 297 mm): a fraction of a millimetre over would print a blank second page */
   .hk-rapor { display: flex; flex-direction: column; min-height: 284mm; }

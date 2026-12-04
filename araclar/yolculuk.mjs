@@ -83,6 +83,27 @@ async function ayarlarBaglanti(sayfa) {
   }
 }
 
+/** A fresh visit of a file's page, with the narrow window's side sheet put away. */
+async function dosyayaGit(sayfa, adres) {
+  await sayfa.evaluate(() => { location.hash = "#bugun"; });
+  await sayfa.waitForTimeout(200);
+  await sayfa.evaluate((h) => { location.hash = h; }, adres);
+  await sayfa.waitForTimeout(400);
+  if (await sayfa.getByRole("dialog", { name: "Dosya paneli" }).isVisible().catch(() => false)) await sayfa.keyboard.press("Escape");
+}
+
+/** A new paper the way a lawyer asks for it: "Ekle › Belge" on the file, "Şablonsuz", the words, then "Belge olarak aç". */
+async function asistanlaBelge(sayfa, dosyaNo, soz) {
+  await dosyayaGit(sayfa, `#dosyalar?k=${dosyaNo}`);
+  await sayfa.locator(".dyh-araclar").getByRole("button", { name: "Ekle", exact: true }).click();
+  await sayfa.getByRole("menuitem", { name: "Belge", exact: true }).click();
+  await sayfa.getByRole("menuitem", { name: "Şablonsuz", exact: true }).click();
+  await sayfa.getByLabel("Asistana yazın").fill(soz);
+  await sayfa.getByRole("button", { name: "Gönder", exact: true }).click();
+  await sayfa.getByRole("button", { name: "Belge olarak aç" }).last().click();
+  await sayfa.locator(".docwin .paper, .docwin [contenteditable]").first().waitFor();
+}
+
 /** A device that is connected and has a person at the keyboard (the made-up office, person AY). */
 async function baglanVeKisi(sayfa) {
   await ayarlarBaglanti(sayfa);
@@ -404,17 +425,7 @@ const YOLCULUKLAR = [
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=model");
       try {
         await baglanVeKisi(sayfa);
-        const u = new URL(sayfa.url());
-        u.hash = "#belgeler";
-        await sayfa.goto(u.toString());
-        await sayfa.getByRole("button",{name:"Yeni",exact:true}).first().click();
-        await sayfa.getByRole("menuitem",{name:"Belge",exact:true}).click();
-        const form = sayfa.getByRole("form",{name:"Yeni belge",exact:true});
-        const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
-        await dosya.fill("D-0001"); await dosya.press("Enter");
-        await form.getByRole("button",{name:"Davacı",exact:true}).click(); // 16-U-09b: a dava record does not say our side
-        await form.getByRole("button",{name:/^Sözleşme/}).click();
-        await form.getByRole("button",{name:"Taslağı başlat"}).click();
+        await asistanlaBelge(sayfa, "D-0001", "Kira sözleşmesi hazırla");
         await sayfa.setViewportSize({width:390,height:844});
         const panel = sayfa.getByRole("dialog",{name:"Belge paneli"});
         // 19-F1: the comparison is a sheet of the ⋯ menu's "Belge işlemleri", not a folded part of a tab
@@ -454,19 +465,7 @@ const YOLCULUKLAR = [
     async calis(tarayici, adres) {
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=model");
       await baglanVeKisi(sayfa);
-      const u = new URL(sayfa.url());
-      u.hash = "#belgeler";
-      await sayfa.goto(u.toString());
-      await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
-      await sayfa.getByRole("menuitem", { name: "Belge", exact: true }).click();
-      const yeni = sayfa.getByRole("dialog", { name: "Yeni belge" });
-      await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
-      await sayfa.keyboard.press("ArrowDown");
-      await sayfa.keyboard.press("Enter");
-      await yeni.getByRole("button", { name: "Davalı", exact: true }).click(); // 16-U-09b: a dava record does not say our side
-      await yeni.getByRole("button", { name: /^Cevap dilekçesi/ }).click();
-      await yeni.getByLabel("Kısa talimat").fill("Kira bedelinin tespiti davasında kiracının itirazına cevap");
-      await yeni.getByRole("button", { name: "Taslağı başlat" }).click();
+      await asistanlaBelge(sayfa, "D-0001", "Kira bedelinin tespiti davasında kiracının itirazına cevap dilekçesi yaz");
       await sayfa.getByRole("tab", { name: "İçtihat" }).click();
       await sayfa.getByRole("button", { name: "Emsal bul" }).click();
       await sayfa.getByLabel("1. hukuki soru").waitFor();
@@ -665,36 +664,6 @@ YOLCULUKLAR.push({
           })
           .map((el) => el.textContent));
       bekle(tasan.length === 0, `${genislik} genişlikte kutudan taşan tutar: ${tasan.join(" | ")}`);
-    }
-    await baglam.close();
-    return sorunlar;
-  },
-});
-
-// 17-U-06: the client's side is read from the file (D-0003 says Davacı) and asked only where it is empty (D-0004); the box "Dosyaya kaydet" is not ticked
-YOLCULUKLAR.push({
-  ad: "Müvekkilin sıfatı: kayıtlıysa sorulmaz, boşsa sorulur ve kutu işaretsiz gelir",
-  async calis(tarayici, adres) {
-    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin");
-    await baglanVeKisi(sayfa);
-    await sayfa.evaluate(() => { location.hash = "#belgeler"; });
-    for (const [no, sorulur] of [["D-0003", false], ["D-0004", true]]) {
-      await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
-      await sayfa.getByRole("menuitem", { name: "Belge", exact: true }).click();
-      const form = sayfa.getByRole("form", { name: "Yeni belge", exact: true });
-      const dosya = sayfa.getByRole("combobox", { name: "Neyle ilgili?" });
-      await dosya.fill(no);
-      await dosya.press("Enter");
-      await form.getByText("Belge türü veya şablon ara").waitFor();
-      const soru = form.getByRole("group", { name: "Müvekkil bu dosyada" });
-      bekle((await soru.count()) === (sorulur ? 1 : 0), `${no}: taraf sorusu ${sorulur ? "olmalı" : "olmamalı"}`);
-      if (sorulur) {
-        await soru.getByRole("button", { name: "Davalı", exact: true }).click();
-        const kutu = form.getByRole("checkbox", { name: "Dosyaya kaydet" });
-        bekle(!(await kutu.isChecked()), "Dosyaya kaydet kutusu işaretsiz olmalı");
-      }
-      await sayfa.keyboard.press("Escape");
-      await sayfa.getByRole("button", { name: "Vazgeç" }).first().click().catch(() => undefined);
     }
     await baglam.close();
     return sorunlar;
@@ -956,15 +925,12 @@ const ASISTAN_YERLERI = [
     await sayfa.getByLabel("Asistana yazın").waitFor();
   }],
   ["belge penceresi", async (sayfa) => {
-    await sayfa.evaluate(() => { location.hash = "#belgeler"; });
-    await sayfa.getByRole("button", { name: "Yeni", exact: true }).first().click();
-    await sayfa.getByRole("menuitem", { name: "Belge", exact: true }).click();
-    const form = sayfa.getByRole("form", { name: "Yeni belge", exact: true });
-    const dosya = sayfa.getByRole("combobox", { name: "Neyle ilgili?" });
-    await dosya.fill("D-0007");
-    await dosya.press("Enter");
-    await form.getByRole("button", { name: /^Sözleşme/ }).click();
-    await form.getByRole("button", { name: "Taslağı başlat" }).click();
+    await asistanlaBelge(sayfa, "D-0007", "Kira sözleşmesi hazırla");
+    // the draft's own full window (the place measured here): the address the file's list of drafts links to
+    await dosyayaGit(sayfa, "#dosyalar?k=D-0007");
+    await sayfa.getByRole("tab", { name: /^Belgeler/ }).first().click();
+    const adres = await sayfa.locator('a[href*="&b="]').last().getAttribute("href");
+    await sayfa.evaluate((h) => { location.hash = h; }, adres);
     await sayfa.locator(".docwin .paper, .docwin [contenteditable]").first().waitFor();
     await sayfa.waitForTimeout(500);
     const kutu = sayfa.getByLabel("Asistana yazın");
@@ -1076,6 +1042,9 @@ YOLCULUKLAR.push({
           adim = `${yer} ${en}×${boy} açılış`;
           await ac(sayfa);
           const kutu = sayfa.getByLabel("Asistana yazın");
+          // the panel's own name stays one readable line, however many buttons stand beside it
+          const baslik = await sayfa.evaluate(() => { const h = [...document.querySelectorAll(".sheet-h h2")].find((e) => e.getClientRects().length); return h ? { yazi: h.textContent, en: Math.round(h.getBoundingClientRect().width), boy: Math.round(h.getBoundingClientRect().height), tasma: h.scrollWidth - h.clientWidth } : null; });
+          bekle(yer !== "dosya paneli" || (en >= 600 ? !baslik || baslik.en >= 56 : Boolean(baslik) && baslik.en >= 56 && baslik.boy <= 48 && baslik.tasma <= 0), `${yer} ${en}×${boy}: panel başlığı tek satırda okunmuyor ${JSON.stringify(baslik)}`);
           const ad = (n) => { adim = `${yer} ${en}×${boy} ${n}`; return adim; };
           // ＋ and a typed "/": the one list
           await sayfa.getByRole("button", { name: "Kaynak ekle" }).click();
@@ -1087,15 +1056,18 @@ YOLCULUKLAR.push({
           await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
           await olc(ad("/"), "menu", true);
           await sifirla();
-          // a chosen task: "Değiştir", and for the task with levels each level in turn
+          // the writing job asks its one thing at once: "Şablonsuz" or "Şablonla", then the templates; "Değiştir" asks it again
           await gorevSec("/dilekçe");
+          await sayfa.getByRole("menuitem", { name: "Şablonla", exact: true }).waitFor();
+          await olc(ad("dilekçe: başlangıç"), "menu");
+          await sayfa.getByRole("menuitem", { name: "Şablonla", exact: true }).click();
+          await olc(ad("dilekçe: şablon"), "menu");
+          await sifirla();
+          await gorevSec("/dilekçe");
+          await sayfa.getByRole("menuitem", { name: "Şablonsuz", exact: true }).click();
           await sayfa.getByRole("button", { name: "Değiştir" }).click();
           await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
-          await olc(ad("Değiştir: tür"), "menu");
-          await sayfa.getByRole("menuitem", { name: "Tür belirtmeyin" }).click();
           await olc(ad("Değiştir: başlangıç"), "menu");
-          await sayfa.getByRole("menuitem", { name: "Şablondan başla" }).click();
-          await olc(ad("Değiştir: şablon"), "menu");
           await sifirla();
           await gorevSec("/rapor");
           await sayfa.getByRole("button", { name: "Değiştir" }).click();
@@ -2410,6 +2382,182 @@ YOLCULUKLAR.push({
     }
     await baglam.close();
     return sorunlar.filter((x) => !x.startsWith("konsol: Failed to load resource"));
+  },
+});
+
+// 04.12: the selection suggestion card shares the Asistan tab with the conversation; the box and Gönder stay on the screen
+YOLCULUKLAR.push({
+  ad: "Seçim önerisi açıkken asistan kutusu ve Gönder ekranda kalır (390×844, 390×667, 1280×720)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=model");
+    try {
+      await baglanVeKisi(sayfa);
+      await asistanlaBelge(sayfa, "D-0001", "Kira sözleşmesi hazırla");
+      await sayfa.setViewportSize({ width: 390, height: 844 });
+      await sayfa.locator(".docwin .bw-kagit p").first().click({ clickCount: 3 });
+      await sayfa.getByRole("toolbar", { name: "Seçili metin için Asistan" }).getByRole("button", { name: "Kısalt" }).click();
+      await sayfa.getByText(/Asistan önerisi/).first().waitFor();
+      for (const [en, boy] of [[390, 844], [390, 667], [1280, 720]]) {
+        await sayfa.setViewportSize({ width: en, height: boy });
+        await sayfa.waitForTimeout(400);
+        const o = await sayfa.evaluate(() => {
+          const sar = [...document.querySelectorAll(".dw-agent")].find((e) => e.getBoundingClientRect().height > 0);
+          if (!sar) return null;
+          const dik = (e) => { const r = e?.getBoundingClientRect(); return r ? { t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height) } : null; };
+          const gonder = [...sar.querySelectorAll("button")].find((e) => (e.getAttribute("aria-label") ?? e.textContent.trim()) === "Gönder" && e.getBoundingClientRect().height > 0);
+          const uygula = [...sar.querySelectorAll(".bw-sk button")].find((e) => e.textContent.trim() === "Uygula");
+          return { vh: window.innerHeight, kutu: dik(sar.querySelector("textarea")), gonder: dik(gonder), uygula: dik(uygula), kart: dik(sar.querySelector(".bw-sk")) };
+        });
+        const ad = `öneri kartı ${en}×${boy}`;
+        bekle(o, `${ad}: asistan sekmesi görünmüyor`);
+        for (const [parca, r] of [["yazı kutusu", o.kutu], ["Gönder", o.gonder], ["Uygula", o.uygula]]) {
+          bekle(r && r.t >= 0 && r.b <= o.vh + 1, `${ad}: ${parca} ekranda değil ${JSON.stringify(o)}`);
+        }
+      }
+      return sorunlar;
+    } finally { await baglam.close(); }
+  },
+});
+
+YOLCULUKLAR.push({
+  ad: "Büro: Ofis'ten eklenir ve takvimi denenir, seçici Dosyalar'ı daraltır, telefonda Daha ve üst etiket (1280×720, 390×844)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,yonetici,kimlikli");
+    await sayfa.route("**/aktarici/ictihat/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: r.request().url().endsWith("/makine") ? '{"durum":"kapali"}' : '{"kaynaklar":[]}' }));
+    const sigar = async (ne) => {
+      const o = await sayfa.evaluate(() => {
+        const p = document.querySelector(".cmd.pencere");
+        const r = p?.getBoundingClientRect();
+        return { tasma: document.documentElement.scrollWidth - window.innerWidth, pencere: p ? { dolu: p.querySelectorAll(".btn.primary, .btn.danger.dolu").length, sigdi: r.left >= -1 && r.top >= -1 && r.right <= window.innerWidth + 1 && r.bottom <= window.innerHeight + 1, ic: [...p.querySelectorAll("input, select, button, fieldset, .form-yardim")].filter((e) => { const k = e.getBoundingClientRect(); return k.width > 0 && (k.left < r.left - 1 || k.right > r.right + 1); }).length } : null };
+      });
+      bekle(o.tasma <= 1, `${ne}: sayfa yana kaydı (${o.tasma} px)`);
+      if (o.pencere) bekle(o.pencere.sigdi && o.pencere.dolu <= 1 && o.pencere.ic === 0, `${ne}: pencere ${JSON.stringify(o.pencere)}`);
+    };
+    try {
+      await baglanVeKisi(sayfa);
+      await sayfa.setViewportSize({ width: 1280, height: 720 });
+      await sayfa.evaluate(() => { location.hash = "#ayarlar?g=ofis"; });
+      await sayfa.getByRole("button", { name: "Büro ekle", exact: true }).click();
+      const f = sayfa.getByRole("dialog", { name: "Büro ekle" });
+      await f.getByLabel("Kısa ad").fill("ydn");
+      await f.getByLabel("Büro adı").fill("Yeni Deneme Bürosu");
+      await f.getByLabel("Duruşma takvimi", { exact: true }).fill("okunur@group.calendar.google.com");
+      await f.getByRole("button", { name: "Duruşma takvimi: dene" }).click();
+      await f.getByText(/bulundu ama yalnız okunur/).waitFor();
+      await sigar("Büro ekle 1280");
+      await sayfa.setViewportSize({ width: 390, height: 844 });
+      await sayfa.waitForTimeout(300);
+      await sigar("Büro ekle 390");
+      await sayfa.setViewportSize({ width: 1280, height: 720 });
+      await f.getByRole("button", { name: "Kaydet", exact: true }).click();
+      await f.waitFor({ state: "detached" });
+      await sayfa.getByRole("region", { name: "Büro profili · YDN" }).getByText(/Duruşma takvimi yalnız okunur/).waitFor();
+      await sigar("Ofis 1280");
+      const secici = sayfa.getByRole("combobox", { name: "Büro", exact: true });
+      // the switch stands on the side menu: it reads like the menu's own words, wide and narrow, and a narrow menu still says which büro
+      const menu = () => sayfa.evaluate(() => {
+        const s = document.querySelector('.rail select[aria-label="Büro"]');
+        const r = s.getBoundingClientRect(), ray = s.closest(".rail").getBoundingClientRect();
+        const kisa = [...s.parentElement.querySelectorAll("span")].find((e) => e.getBoundingClientRect().width > 0);
+        return { yazi: getComputedStyle(kisa ?? s).color, menu: getComputedStyle(document.querySelector(".rail .profile")).color, gorunur: Number(getComputedStyle(s).opacity) > 0, kisa: kisa?.textContent ?? "", sigdi: r.left >= ray.left && r.right <= ray.right };
+      });
+      const genis = await menu();
+      bekle(genis.yazi === genis.menu && genis.gorunur && genis.sigdi, `büro seçici geniş menü: ${JSON.stringify(genis)}`);
+      await secici.selectOption("YDN");
+      await sayfa.setViewportSize({ width: 760, height: 700 });
+      await sayfa.waitForTimeout(300);
+      const dar = await menu();
+      bekle(dar.kisa === "YDN" && dar.yazi === dar.menu && dar.sigdi, `büro seçici dar menü: ${JSON.stringify(dar)}`);
+      await sayfa.setViewportSize({ width: 1280, height: 720 });
+      await sayfa.evaluate(() => { location.hash = "#dosyalar"; });
+      await sayfa.getByText("YDN bürosunda dosya yok.").waitFor();
+      await sigar("Dosyalar, boş büro 1280");
+      await secici.selectOption("KCD");
+      await sayfa.locator(".buro-isareti").first().waitFor();
+      await sigar("Dosyalar, KCD 1280");
+      await sayfa.setViewportSize({ width: 390, height: 844 });
+      await sayfa.waitForTimeout(300);
+      const etiket = sayfa.getByRole("button", { name: "Yalnız KCD gösteriliyor. Hepsini göster" });
+      await etiket.waitFor();
+      await sigar("Dosyalar 390");
+      await sayfa.getByRole("button", { name: /^Daha/ }).click();
+      await sayfa.locator(".daha-sayfa").getByRole("combobox", { name: "Büro" }).selectOption("YDN");
+      await sayfa.keyboard.press("Escape");
+      await sayfa.getByRole("button", { name: "Yalnız YDN gösteriliyor. Hepsini göster" }).click();
+      bekle((await sayfa.getByText("YDN bürosunda dosya yok.").count()) === 0, "Hepsi'ye dönünce boş büro yazısı kalmamalı");
+      for (const h of ["#bugun", "#takvim", "#mali", "#belgeler", "#muvekkiller"]) {
+        await sayfa.evaluate((x) => { location.hash = x; }, h);
+        await sayfa.waitForTimeout(400);
+        await sigar(`${h} 390`);
+      }
+      // a card's own buttons stay inside the card on a phone (the backup card's second button was cut off)
+      await sayfa.evaluate(() => { location.hash = "#ayarlar?g=veri"; });
+      await sayfa.getByRole("button", { name: "Şimdi yedekle", exact: true }).waitFor();
+      const tasan = await sayfa.evaluate(() => [...document.querySelectorAll(".ayar-karti .btn")].filter((e) => { const k = e.getBoundingClientRect(), kart = e.closest(".ayar-karti").getBoundingClientRect(); return k.width > 0 && (k.right > kart.right + 1 || k.left < kart.left - 1); }).map((e) => e.textContent.trim()));
+      bekle(tasan.length === 0, `Veri ve bakım 390: kart dışına taşan düğme: ${tasan.join(", ")}`);
+      return sorunlar;
+    } finally {
+      await baglam.close();
+    }
+  },
+});
+
+YOLCULUKLAR.push({
+  ad: "Asistan: açık yazının yanında yazılan düzeltme isteği ve önerisi görünür yere gelir (1280×720)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli");
+    try {
+      await sayfa.route("**/aktarici/ictihat/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: r.request().url().endsWith("/makine") ? '{"durum":"kapali"}' : '{"kaynaklar":[]}' }));
+      await baglanVeKisi(sayfa);
+      await sayfa.setViewportSize({ width: 1280, height: 720 });
+      await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+      await sayfa.getByRole("textbox").last().fill("cevap dilekçesi yaz");
+      await sayfa.getByRole("button", { name: "Gönder" }).last().click();
+      await sayfa.getByRole("button", { name: /Şablonsuz/ }).or(sayfa.getByRole("option", { name: /Şablonsuz/ })).or(sayfa.getByRole("menuitem", { name: /Şablonsuz/ })).first().click();
+      await sayfa.getByRole("button", { name: "Belge olarak aç" }).last().click();
+      const kutu = sayfa.locator("textarea:visible").last();
+      await kutu.fill("1. paragrafı daha resmi yaz");
+      await sayfa.getByRole("button", { name: "Gönder" }).last().click();
+      await sayfa.getByText("Önerilen metin").filter({ visible: true }).first().waitFor();
+      await sayfa.waitForTimeout(300);
+      const o = await sayfa.evaluate(() => {
+        const soru = [...document.querySelectorAll(".as2-ben")].filter((e) => e.getBoundingClientRect().width > 0).at(-1);
+        const k = soru.closest(".as-msgs").getBoundingClientRect(), r = soru.getBoundingClientRect();
+        const oneri = [...soru.closest(".as-msgs").querySelectorAll("*")].find((e) => e.childElementCount === 0 && e.textContent.trim() === "Önerilen metin").getBoundingClientRect();
+        return { soruUst: Math.round(r.top - k.top), oneriUst: Math.round(oneri.top - k.top), boy: Math.round(k.height) };
+      });
+      bekle(o.soruUst >= -2 && o.soruUst < o.boy / 2 && o.oneriUst < o.boy, `soru üstte, öneri görünür olmalı: ${JSON.stringify(o)}`);
+      return sorunlar;
+    } finally {
+      await baglam.close();
+    }
+  },
+});
+
+YOLCULUKLAR.push({
+  ad: "Asistan: telefonda açılan şablon yazısı bütün ekranı kaplar, alanları görünür (390×844)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli");
+    try {
+      await sayfa.route("**/aktarici/ictihat/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: r.request().url().endsWith("/makine") ? '{"durum":"kapali"}' : '{"kaynaklar":[]}' }));
+      await baglanVeKisi(sayfa);
+      await sayfa.setViewportSize({ width: 390, height: 844 });
+      await sayfa.evaluate(() => { location.hash = "#belgeler"; });
+      await sayfa.getByRole("tab", { name: /Şablonlar/ }).click();
+      await sayfa.getByRole("button", { name: /Bununla yaz/ }).last().click();
+      await sayfa.getByRole("button", { name: "Gönder" }).last().click();
+      const alan = sayfa.getByRole("textbox", { name: /Mahkeme/ });
+      await alan.waitFor();
+      await sayfa.waitForTimeout(300);
+      const o = await alan.evaluate((e) => {
+        const r = e.getBoundingClientRect(), pane = e.closest(".as3-belge").getBoundingClientRect();
+        return { pane: Math.round(pane.width), alan: Math.round(r.width), ustte: e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) };
+      });
+      bekle(o.pane >= 389 && o.alan >= 250 && o.ustte, `telefonda yazı bölmesi: ${JSON.stringify(o)}`);
+      return sorunlar;
+    } finally {
+      await baglam.close();
+    }
   },
 });
 

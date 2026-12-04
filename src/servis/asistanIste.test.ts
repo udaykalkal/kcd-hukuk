@@ -340,4 +340,68 @@ describe("the effort of a call (16-K1-13b)", () => {
     await asistanIste(oturum, { is: "cevap", soru: "Özetle", belgeler: [] }, BUGUN);
     expect(secenekler.map((s) => s.effort)).toEqual([undefined]);
   });
+  it("the turn's own effort travels as a hint, never as the call's effort: the office role's default stays above it", async () => {
+    const { oturum, secenekler } = await kurEfor();
+    await asistanIste(oturum, { is: "cevap", soru: "Özetle", belgeler: [], eforOnerisi: "high" }, BUGUN);
+    expect(secenekler.map((s) => [s.effort, s.effortHint])).toEqual([[undefined, "high"]]);
+  });
+  it("a fixed choice of the person leaves no hint, and neither do the two steps of a draft", async () => {
+    const a = await kurEfor();
+    await a.oturum.modelSecimiYaz({ model: "", efor: "low" });
+    await asistanIste(a.oturum, { is: "cevap", soru: "Özetle", belgeler: [], eforOnerisi: "high" }, BUGUN);
+    expect(a.secenekler.map((s) => [s.effort, s.effortHint])).toEqual([["low", undefined]]);
+    const b = await kurEfor();
+    await asistanIste(b.oturum, { ...g, eforOnerisi: "medium" }, BUGUN);
+    expect(b.secenekler.map((s) => [s.effort, s.effortHint])).toEqual([["medium", undefined], ["high", undefined]]);
+  });
+});
+
+// a text template with {{…}} marks: only the marks are filled, every other word stays the template's
+describe("a marked text template is filled at its marks only", () => {
+  const SABLON = "İHTARNAME\nKeşideci: {{muvekkil}}\nOlay: {{olay anlatımı}}\nBu paragraf aynen kalır.";
+  const KAGIT = { dosya: { tur: "dava" as const, kayitNo: "D-0001", merci: "", esas: "", konu: "", muvekkil: "Kurgu Ltd", sifat: "", karsi: "Örnek A.Ş.", sorumlu: "" }, ek: {} };
+
+  async function kurSablon(sablonMetni: string, cevap: string) {
+    const istemler: string[] = [];
+    const k = kaynak();
+    const belgeler: BelgeKaynagi = { ...k, metin: async (id) => (id === "m1" ? { ok: true, deger: { id, ad: id, metin: sablonMetni, kisaltildi: false } } : k.metin(id)) };
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (istem: string, s?: { akis?: (p: string) => void }) => (istemler.push(istem), s?.akis?.(cevap), { text: cevap, model: "sahte" }) }, belgeler });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+    await t.oturum.ac();
+    const parcalar: string[] = [];
+    const asamalar: string[] = [];
+    const sor = () => asistanIste(t.oturum, { is: "yaz", soru: "İhtarname yaz.", belgeler: [], sablon: { id: "m1", ad: "İhtar.txt" }, sablonKagidi: KAGIT }, BUGUN, { parca: (p) => void parcalar.push(p), asama: (a) => void asamalar.push(a) });
+    return { sor, istemler, parcalar, asamalar };
+  }
+
+  it("the model is asked for the open marks only and its values are put into the template's own words", async () => {
+    const s = await kurSablon(SABLON, "@@KAYIT\n@@ALAN: ALAN_1\n@@DURUM: oner\n@@METIN: Kira bedeli ödenmemiştir.");
+    const y = await s.sor();
+    expect(y).toMatchObject({ durum: "yanit", metin: "İHTARNAME\n\nKeşideci: Kurgu Ltd.\n\nOlay: Kira bedeli ödenmemiştir.\n\nBu paragraf aynen kalır." });
+    expect(s.istemler).toHaveLength(1);
+    expect(s.istemler[0]).toContain("[ALAN_1: olay anlatımı]");
+    expect(s.istemler[0]).toContain("- ALAN_1: olay anlatımı");
+    // the raw records never run into the conversation
+    expect(s.parcalar.join("")).not.toContain("@@");
+    expect(s.asamalar).toContain("Şablon alanları dolduruluyor…");
+  });
+
+  it("an answer without readable records makes no paper", async () => {
+    const s = await kurSablon(SABLON, "Elbette, işte ihtarnameniz: SAYIN MUHATAP…");
+    expect(await s.sor()).toEqual({ durum: "red", kod: "sablon_yanit_okunamadi" });
+  });
+
+  it("when the model says a mark has no source, it stays open", async () => {
+    const s = await kurSablon(SABLON, "@@KAYIT\n@@ALAN: ALAN_1\n@@DURUM: eksik\n@@METIN:");
+    const y = await s.sor();
+    expect(y.durum === "yanit" && y.metin).toContain("Olay: [DOLDURULACAK: olay anlatımı]");
+  });
+
+  it("when the record fills every mark, nothing is sent to the model", async () => {
+    const s = await kurSablon("Keşideci: {{muvekkil}}\nTarih: {{tarih}}", "kullanılmaz");
+    const y = await s.sor();
+    expect(y).toMatchObject({ durum: "yanit", metin: "Keşideci: Kurgu Ltd.\n\nTarih: 23.11.2026", model: "", okunan: [] });
+    expect(y.durum === "yanit" && y.kapsam).toContain("modele bir şey gönderilmedi");
+    expect(s.istemler).toHaveLength(0);
+  });
 });

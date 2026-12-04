@@ -76,6 +76,8 @@ function komut(ad: string) {
   const kutu = screen.getByLabelText("Asistana yazın");
   fireEvent.change(kutu, { target: { value: `/${ad}` } });
   fireEvent.keyDown(kutu, { key: "Enter" });
+  // the writing job asks "Şablonsuz" or "Şablonla" first
+  if (ad === "dilekçe") fireEvent.click(screen.getByRole("menuitem", { name: "Şablonsuz" }));
 }
 
 async function gonder(soru: string) {
@@ -94,10 +96,9 @@ describe("Asistan with documents", () => {
     fireEvent.click(screen.getByRole("button", { name: /^\d+ belge/ }));
     expect(screen.getByText("Bilirkişi raporu.pdf")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Değiştir" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /^Tür belirtmeyin/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Şablondan başla" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Şablonla" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Cevap şablonu" }));
-    expect((await screen.findByText(/Cevap şablonu/, { selector: ".bst-satir-ad" })).textContent).toContain("Dilekçe ya da belge yaz · Cevap şablonu");
+    expect((await screen.findByText(/Cevap şablonu/, { selector: ".bst-satir-ad" })).textContent).toContain("Belge yaz · Cevap şablonu");
     await gonder("Cevap dilekçesi yaz.");
     expect(await screen.findByText("Cevap dilekçesi metni")).toBeTruthy();
     expect(istemler).toHaveLength(1);
@@ -120,6 +121,43 @@ describe("Asistan with documents", () => {
     const bolme = screen.getByRole("complementary", { name: "Belge penceresi" });
     await waitFor(() => expect(bolme.textContent).toContain("İkinci paragraf metni."));
     expect(bolme.textContent).toContain("Birinci paragraf metni.");
+  });
+
+  it("the paper beside the conversation can be edited from the box: a named paragraph is replaced, the rest stays", async () => {
+    const istemler: string[] = [];
+    await kur({ sample: async (i) => (istemler.push(i), { text: istemler.length === 1 ? "Birinci kurgu paragraf metni.\n\nİkinci kurgu paragraf metni." : "Kısalmış ilk paragraf.", model: "sahte" }) }, kaynak());
+    komut("dilekçe");
+    await gonder("Bir belge yaz.");
+    fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
+    const bolme = screen.getByRole("complementary", { name: "Belge penceresi" });
+    await waitFor(() => expect(bolme.textContent).toContain("İkinci kurgu paragraf metni."));
+    await gonder("ilk paragrafı kısalt");
+    await waitFor(() => expect(istemler).toHaveLength(2));
+    expect(istemler[1]).toContain("DÜZENLENECEK SEÇİM");
+    const uygula = await screen.findByRole("button", { name: "Taslağa uygula" });
+    await act(async () => { fireEvent.click(uygula); });
+    const metinler = taslaklarOku()[0]!.paragraflar.map((p) => p.metin).filter(Boolean);
+    expect(metinler).toEqual(["Kısalmış ilk paragraf.", "İkinci kurgu paragraf metni."]);
+  });
+
+  it("a template used for one paper does not stay chosen for the next; a failed send gives it back", async () => {
+    let hata = true;
+    await kur({ sample: async () => { if (hata) throw new Error("kurgu"); return { text: "Cevap dilekçesi metni", model: "sahte" }; } }, kaynak());
+    komut("dilekçe");
+    fireEvent.click(screen.getByRole("button", { name: "Değiştir" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Şablonla" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Cevap şablonu" }));
+    const satir = () => document.querySelector(".bst-satir-ad")?.textContent ?? "";
+    await waitFor(() => expect(satir()).toContain("Cevap şablonu"));
+    await gonder("Cevap dilekçesi yaz.");
+    await waitFor(() => expect(satir()).toContain("Cevap şablonu"));
+    hata = false;
+    await gonder("Cevap dilekçesi yaz.");
+    expect(await screen.findByText("Cevap dilekçesi metni")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Belge yaz/ }));
+    fireEvent.keyDown(screen.getByLabelText("Asistana yazın"), { key: "Escape" });
+    expect(satir()).toBe("Belge yaz");
   });
 
   it("2.21 a document opened beside the Asistan is signed with the lawyer's short name and the injected clock", async () => {
@@ -164,7 +202,7 @@ describe("Asistan with documents", () => {
           sinyal?.addEventListener("abort", () => reddet(new Error("durduruldu")));
         }),
     }, kaynak());
-    await gonder("Uzun bir dilekçe yaz.");
+    await gonder("Uzun bir yanıt ver.");
     await screen.findByText("Yanıt bekleniyor…");
     await act(async () => {
       parca("Sayın ");
@@ -226,7 +264,7 @@ describe("Asistan page layout", () => {
     komut("eksik");
     expect(document.querySelectorAll(".bst-satir")).toHaveLength(1);
     expect(document.querySelector(".bst-satir-ad")?.textContent).toBe("Eksikleri bul");
-    expect(document.querySelector(".bst-cipler, .chip, .bst-yaz, .seg, select")).toBeNull();
+    expect(document.querySelector('.bst-cipler, .chip, .bst-yaz, .seg, select:not([aria-label="Büro"])')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Görevi kaldır: Eksikleri bul" }));
     expect(document.querySelector(".bst-satir")).toBeNull();
     // chosen from the + list instead of typed: the same line

@@ -186,14 +186,29 @@ def sorgu_kur(q, herhangi=False):
     return (" OR " if herhangi else " ").join(parcalar)
 
 
-def _parca(metin, q, uzun=320):
-    k = katla(metin)
-    en = -1
-    for w in re.findall(r"\w{3,}", katla(re.sub(r'"', " ", q))):
-        i = k.find(w)
-        if i >= 0 and (en < 0 or i < en):
-            en = i
-    en = max(0, en - uzun // 3) if en >= 0 else 0
+# gerekçenin başladığı yerler: "DEĞERLENDİRME:", "GEREKÇE" başlığı, "sonuç olarak"
+_GEREKCE = re.compile(r"(?:degerlendirme|gerekce(?:ler)?)[ \t]*(?::|\r?\n)|sonuc olarak")
+
+
+def _parca(metin, q, uzun=900):
+    """Sonuçla birlikte gösterilen parça: aranan kelimelerin en çok toplandığı bölüm (gerekçeye yakınlık öne geçirir).
+    Liste ilk iki satırı gösterdiği için parça, o bölümdeki ilk eşleşmenin az öncesinden başlar."""
+    en = 0
+    if len(metin) > uzun:
+        k = katla(metin)
+        kelimeler = list(dict.fromkeys(kok(w) for w in re.findall(r"\w{3,}", katla(re.sub(r'"', " ", q)))))
+        if kelimeler:
+            gerekceler = [m.start() for m in _GEREKCE.finditer(k)]
+            en_puan, secilen = 0, None
+            for bas in range(0, len(k) - uzun + uzun // 3, uzun // 3):
+                bulunan = [i for i in (k.find(w, bas, bas + uzun) for w in kelimeler) if i >= 0]
+                if not bulunan:
+                    continue
+                puan = 3 * len(bulunan) + (2 if any(bas - 400 <= g < bas + uzun for g in gerekceler) else 0)
+                if puan > en_puan:
+                    en_puan, secilen = puan, min(bulunan)
+            if secilen is not None:
+                en = max(0, secilen - 100)
     s = metin[en : en + uzun].replace("\n", " ").strip()
     return ("…" if en > 0 else "") + s + ("…" if en + uzun < len(metin) else "")
 

@@ -7,7 +7,11 @@ const KUYRUK = `\\(?[2-5]\\d{2}\\)?${ARA}\\d{3}${ARA}\\d{2}${ARA}\\d{2}(?![\\p{L
 // in front): that is a longer number such as a 16-digit company registry number, and the page leaves it alone too (TELEFON_ONEKLI in maske.ts).
 const TELEFON_ONEKLI = new RegExp(`(?<![\\p{L}\\d_])(?<!\\d[.,])(?:\\+\\s?90|0090|90|\\(?0)${ARA}${KUYRUK}(?!(?:[\\s\\-–/]?\\d){5})`, "u");
 const TELEFON_ONEKSIZ = new RegExp(`(?<![\\p{L}\\d_])(?<!\\d[.,])${KUYRUK}`, "u");
-const TELEFON = { test: (t) => TELEFON_ONEKLI.test(t) || TELEFON_ONEKSIZ.test(t) };
+// unusual grouping and the "00 …" form of a foreign number (04.12.2026): exactly the page's patterns, so nothing the page passes is refused
+const TELEFON_ARALIKLI = /(?<![\d.,/\-–])(?<!\d )(?:\+\s?90|0090|\(?0)[ \-–()]{0,2}[2-5](?:[ \-–()]{0,2}\d){9}(?!\d)(?![.,]\d)(?!(?:[\s\-–/]?\d){5})/u;
+const TELEFON_CEP_ARALIKLI = /(?<![\p{L}\d.,/\-–])(?<!\d )5[ \-–]?[0345](?:[ \-–]?\d){8}(?![ \-–]?\d)(?![.,]\d)/u;
+const TELEFON_SIFIRSIFIR = /(?<![\p{L}\d.,/\-–])(?<!\d )00[ \-]?(?!90)[1-9](?:[ \-()]{0,2}\d){7,12}(?!\d)(?![.,]\d)/u;
+const TELEFON = { test: (t) => [TELEFON_ONEKLI, TELEFON_ONEKSIZ, TELEFON_ARALIKLI, TELEFON_CEP_ARALIKLI, TELEFON_SIFIRSIFIR].some((k) => k.test(t)) };
 const TCKN = /(?<![\p{L}\d_])(?<!\d[.,])[1-9](?:[ \t .\-–]?\d){10}(?![\p{L}\d_])(?![.,]\d)/gu;
 
 function tcknGecerli(s) {

@@ -9,11 +9,12 @@ import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
+import { buroluVeri } from "../../../alan/buro/sorgular";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { bosMetin } from "../../app/bosMetin";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
-import { useOturum, useSorgu, useYonetici } from "../../kancalar";
+import { useBuro, useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { FiltreCipleri, FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
@@ -28,6 +29,9 @@ import { OgePenceresi } from "./OgePenceresi";
 import { adresOku, adresYaz, type TakvimDurumu, type TakvimGorunumu } from "./takvimAdres";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 import { trKarsilastir } from "../../../cekirdek/sirala";
+import { SatirBuroIsareti } from "../ortak/Buro";
+
+const BOS_BURO: readonly string[] = [];
 
 const GORUNUMLER: readonly { id: TakvimGorunumu; ad: string }[] = [
   { id: "hafta", ad: "Hafta" },
@@ -107,7 +111,8 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
     return () => document.removeEventListener("keydown", tus);
   }, [bugunIso]);
 
-  const veri = useMemo(() => {
+  const buro = useBuro();
+  const tumVeri = useMemo(() => {
     if (!o.magaza) return null;
     const v = bugunVeriKur(o.magaza, { kim, bekleyen: o.bekleyen, pasifler: o.pasifler });
     // a record moved to the archive stays in its tab: it is no longer a live entry
@@ -115,6 +120,9 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
     const canli = (no: string): boolean => !emekli.has(kayitAnahtari(no));
     return { ...v, gorevler: v.gorevler.filter((g) => canli(g.kayitNo)), sureler: v.sureler.filter((x) => canli(x.kayitNo)), durusmalar: v.durusmalar.filter((x) => canli(x.kayitNo)) };
   }, [o.magaza, kim, o.bekleyen, o.pasifler, okuma]);
+  const veri = useMemo(() => (tumVeri ? buroluVeri(tumVeri, buro.disi).icinde : null), [tumVeri, buro.disi]);
+  // with two or more büros the switch is the one büro filter: this page's own is not offered, and an old choice of it counts as none
+  const buroSuzgeci = buro.coklu ? BOS_BURO : d.burolar;
 
   const gunler = useMemo(() => (d.g === "ay" ? ayIzgarasi(d.t).map((x) => x.gun) : haftaIzgarasi(d.t)), [d.g, d.t]);
   const bas = gunler[0] ?? d.t;
@@ -125,12 +133,12 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   const ogeler = useMemo(() => {
     if (!veri || d.g === "liste") return [];
     const kisiler: (string | undefined)[] = kisiListesi.length > 0 ? kisiListesi : [undefined];
-    const burolar: (string | undefined)[] = d.burolar.length > 0 ? d.burolar : [undefined];
+    const burolar: readonly (string | undefined)[] = buroSuzgeci.length > 0 ? buroSuzgeci : [undefined];
     const gorulen = new Map<string, TakvimOgesi>();
     for (const k of kisiler) for (const b of burolar) for (const x of sorgu(k, b)) gorulen.set(x.id, x);
     return ogeSirala([...gorulen.values()]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [veri, bas, son, simdi, d.g, d.turler, d.burolar, kisiListesi.join("|"), rehber]);
+  }, [veri, bas, son, simdi, d.g, d.turler, buroSuzgeci, kisiListesi.join("|"), rehber]);
   // the filter panel counts what each value would show, so it looks at the range with every kind and nobody filtered out
   const tum = useMemo(() => (veri && d.g !== "liste" ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler, rehber }) : []), [veri, bas, son, simdi, d.g, d.turler, rehber]);
 
@@ -152,7 +160,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   const sayim = (f: (x: TakvimOgesi) => boolean) => tum.filter(f).length;
   const burolar = [...new Set((veri?.dosyalar ?? []).map((x) => (x.buro ?? "").trim()).filter((x) => x !== ""))].sort((a, b) => trKarsilastir(a, b));
   const gruplar: FiltreGrubu[] = [
-    { id: "buro", ad: "Büro", secili: d.burolar, secenekler: burolar.map((b) => ({ deger: b, adet: sayim((x) => x.buro === b) })) },
+    ...(buro.coklu ? [] : [{ id: "buro", ad: "Büro", secili: d.burolar, secenekler: burolar.map((b) => ({ deger: b, adet: sayim((x) => x.buro === b) })) }]),
     { id: "sorumlu", ad: "Sorumlu", secili: d.sorumlular, secenekler: [...ekipAd].map(([kisa, ad]) => ({ deger: kisa, adet: sayim((x) => x.kisiler.includes(kisa)), etiket: ad && ad !== kisa ? `${ad} (${kisa})` : kisa })) },
   ];
   const suzguDegis = (id: string, secili: string[]) => degistir(id === "buro" ? { burolar: secili } : { sorumlular: secili });
@@ -320,7 +328,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
                     sinif="ls-serit-yok"
                     baslik={baslik}
                     alt={alt}
-                    sag={<>{d.k === "herkes" || d.sorumlular.length > 0 ? x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />) : null}<Kapsul ton={x.tur}>{TUR_ADI[x.tur]}</Kapsul></>}
+                    sag={<><SatirBuroIsareti dosya={x.dosyaNo} />{d.k === "herkes" || d.sorumlular.length > 0 ? x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />) : null}<Kapsul ton={x.tur}>{TUR_ADI[x.tur]}</Kapsul></>}
                     href={x.dosyaNo ? `#dosyalar?k=${encodeURIComponent(x.dosyaNo)}` : undefined}
                     eylemler={<KayitEylemleri sade tur={x.kayitTur} kayitNo={x.kayitNo} baslik={baslik} dosya={x.dosyaNo} simdi={simdi} />}
                   />

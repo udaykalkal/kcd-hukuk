@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useDar } from "../../kancalar";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { derdestMi } from "../../../alan/dosya/sorguListe";
 import { gorunenEsas, gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
@@ -84,7 +85,9 @@ export interface DosyaBasligiGirdi {
  * under it, the chips, the stepper, the next date and the actions. The tabs sit directly under it (the page draws them).
  */
 export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
-  const [altListe, setAltListe] = useState<null | "yazdir" | "hesap" | "devam">(null);
+  const [altListe, setAltListe] = useState<null | "hesap" | "devam">(null);
+  // the header's own "Müvekkil raporu" button is not drawn on a phone: the menu carries it there, and only there
+  const dar = useDar();
   // after the list opens, the first line has the focus (the menu only focuses its first line when it opens)
   useEffect(() => {
     if (altListe) document.querySelector<HTMLElement>(".bw-pop [role=\"menuitem\"]")?.focus();
@@ -152,21 +155,16 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
             {(kapat) => altListe ? (
               // a second small list (Yazdır, Hesapla, Devam dosyası aç); the first line goes back
               <>
-                <MenuOgesi ikon="chevL" onClick={() => setAltListe(null)}>{{ yazdir: "Yazdır", hesap: "Hesapla", devam: "Devam dosyası aç" }[altListe]}</MenuOgesi>
+                <MenuOgesi ikon="chevL" onClick={() => setAltListe(null)}>{{ hesap: "Hesapla", devam: "Devam dosyası aç" }[altListe]}</MenuOgesi>
                 <MenuAyirac />
                 {altListe === "hesap" ? g.hesaplar?.map((h) => <MenuOgesi key={h.id} ikon="hesap" href={h.adres} onClick={() => kapat()}>{h.ad}</MenuOgesi>) : null}
-                {altListe === "yazdir" ? (
-                  <>
-                    {g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}
-                    {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
-                  </>
-                ) : null}
                 {altListe === "devam" ? g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" onClick={() => { kapat(); g.onDevam?.(i); }}>{etiket}</MenuOgesi>) : null}
               </>
             ) : (
               <>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDuzenle(); }}>Dosyayı düzenle…</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBilgiDuzenle(); }}>Bilgileri düzenle…</MenuOgesi>
+                {dar && g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}
                 {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
                 {g.hesaplar?.length ? <MenuOgesi ikon="hesap" onClick={() => setAltListe("hesap")}>Hesapla</MenuOgesi> : null}
                 {g.onDevam ? ((g.devamYollari?.length ?? 0) > 1 ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => setAltListe("devam")}>Devam dosyası aç</MenuOgesi> : <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(0); }}>Devam dosyası aç</MenuOgesi>) : null}

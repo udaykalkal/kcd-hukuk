@@ -37,6 +37,7 @@ import { YENI_ISARETI, YeniDugmesi } from "./YeniDugmesi";
 import { OranKarari } from "../ekranlar/hukuk/OranKarari";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
 import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
+import { BuroCipi, BuroSecici } from "../ekranlar/ortak/Buro";
 
 const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = (["bugun", "dosyalar", "muvekkiller", "takvim", "belgeler", "mali", "hukuk", "asistan"] as const).map((id) => ({ id, ikon: YER_IKONU[id] }));
 
@@ -280,6 +281,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
               <Ikon ad={dar ? "railExpand" : "railCollapse"} sm />
             </button>
           </div>
+          <BuroSecici />
           <button type="button" className="rail-search" title="Ara veya komut (⌘K)" onClick={() => setAra(true)}>
             <Ikon ad="search" />
             <span className="lbl">Ara veya komut</span>
@@ -327,6 +329,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
         <div className="shell-main">
           <header className="topbar">
             <div className="tb-r">
+              <BuroCipi />
               {cipler.map((c) => (
                 <button key={c.metin} type="button" className={c.uyari ? "chip warn lg sync" : "chip lg sync"} onClick={() => git("ayarlar")}>
                   <Ikon ad={c.ikon} />
@@ -371,6 +374,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
       {daha ? (
         <div className="scrim daha-ortu" onClick={() => setDaha(false)}>
           <div className="daha-sayfa" ref={dahaPanel} onKeyDown={e => odagiSinirla(e.nativeEvent, e.currentTarget)} role="dialog" aria-modal="true" aria-label="Daha" onClick={(e) => e.stopPropagation()}>
+            <BuroSecici />
             {DAHA.map((m) => (
               <a key={m.id} href={`#${m.id}`} className="mi" aria-current={yer === m.id ? "page" : undefined} onClick={() => { setYer(m.id); setDaha(false); }}>
                 <Ikon ad={m.ikon} />

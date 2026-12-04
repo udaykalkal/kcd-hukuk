@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
+import { buroIcinde } from "../../../alan/buro/sorgular";
 import { listeDurumu, muvekkilinDosyalari, muvekkilListesi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { BOS_SUZGEC, DIGER, satirlariHazirla, secenekSayimi, sirala, suz, type Sira } from "../../../alan/dosya/sorguListe";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilBakiyeHaritasi } from "../../../oturum/maliVeri";
 import { Ikon } from "../../app/Ikon";
-import { useOturum, useSorgu } from "../../kancalar";
+import { useBuro, useOturum, useSorgu } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
+import { BuroBos } from "../ortak/Buro";
 import { MuvekkilTablosu } from "./MuvekkilTablosu";
 import { SorumluMenusu } from "./SorumluMenusu";
 import { enYakinSiradaki } from "./DosyaTablosu";
@@ -34,13 +36,16 @@ const kayitAdresi = (hash: string): boolean => new URLSearchParams(hash.split("?
 export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const oturum = useOturum();
   const [d, setD] = useState<MuvekkilDurumu>(() => muvekkilAdresOku(location.hash));
-  const { f, sira } = d;
+  const { sira } = d;
+  const buro = useBuro();
+  const f = useMemo(() => (buro.coklu && d.f.burolar.length ? { ...d.f, burolar: [] } : d.f), [d.f, buro.coklu]);
   const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   const zaman = zamanIso(simdi);
   const bakiyeler = useSorgu(muvekkilBakiyeHaritasi);
   const takim = oturum.magaza?.baglanti?.ekip;
   const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad, eposta: e.eposta, gelir: e.gelir, aktif: e.aktif })), [takim]);
-  const ham = useMemo(() => satirlariHazirla(muvekkilListesi(okuma, zaman, bakiyeler), ekip), [okuma, zaman, bakiyeler, ekip]);
+  const tumu = useMemo(() => muvekkilListesi(okuma, zaman, bakiyeler), [okuma, zaman, bakiyeler]);
+  const ham = useMemo(() => satirlariHazirla(tumu.filter((r) => buroIcinde(r.buro, buro.durum)), ekip), [tumu, ekip, buro.durum]);
   // another order keeps the alphabetical one among equals
   const kayitlar0 = useMemo(() => {
     const abc = sirala(suz(ham, f, zaman, ""), "muvekkil", zaman);
@@ -122,8 +127,12 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
                 <h3>Bu süzgeçlerle müvekkil yok.</h3>
                 <button type="button" className="btn" disabled={hicbiri} onClick={() => setD({ ...d, f: BOS_SUZGEC })}>Süzgeçleri temizle</button>
               </>
+            ) : buro.secili && tumu.length > 0 ? (
+              <BuroBos ne="müvekkil" />
             ) : durum.durum === "salt_okunur" ? (
               <h3>{YINELENEN}</h3>
+            ) : durum.durum === "okundu" ? (
+              <h3>Bu sekmede müvekkil yok.</h3>
             ) : (
               <>
                 <h3>Önce büro kayıtlarına bağlanın</h3>

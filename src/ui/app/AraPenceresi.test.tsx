@@ -31,7 +31,9 @@ async function ac(baglan: boolean) {
     await waitFor(() => expect(screen.getAllByRole("img", { name: /^Kayıtlar okundu/ }).length).toBeGreaterThan(0));
   }
 }
-const kutu = () => screen.getByRole("combobox");
+// the side menu's büro switch is a combobox too
+const kutu = () => screen.getByRole("combobox", { name: /komut ara$/ });
+const secenekAl = () => within(screen.getByRole("listbox", { name: "Sonuçlar" })).queryAllByRole("option");
 const ackomut = () => fireEvent.keyDown(window, { key: "k", metaKey: true });
 
 describe("⌘K window", () => {
@@ -61,7 +63,7 @@ describe("⌘K window", () => {
   it("lists the commands with an empty query, and the arrows move through them", async () => {
     await ac(false);
     ackomut();
-    const secenekler = screen.getAllByRole("option");
+    const secenekler = secenekAl();
     expect(secenekler.map((s) => s.textContent)).toEqual(expect.arrayContaining(["Yeni dosya", "Yeni müvekkil", "Yeni tahsilat", "Yeni masraf", "Yeni duruşma", "Bugün", "Ayarlar"]));
     expect(kutu().getAttribute("aria-activedescendant")).toBe(secenekler[0]?.id);
     fireEvent.keyDown(kutu(), { key: "ArrowDown" });
@@ -86,7 +88,7 @@ describe("⌘K window", () => {
     await ac(true);
     ackomut();
     fireEvent.change(kutu(), { target: { value: "d-0001" } });
-    const grup = screen.getAllByRole("option").find((s) => within(s).queryByText("D-0001"));
+    const grup = secenekAl().find((s) => within(s).queryByText("D-0001"));
     expect(grup).toBeTruthy();
     expect(grup?.textContent).toMatch(/Dava|İcra|Soruşturma|Arabuluculuk/);
     fireEvent.keyDown(kutu(), { key: "Enter" });
@@ -94,7 +96,7 @@ describe("⌘K window", () => {
     expect(JSON.parse(localStorage.getItem(ARA_SON_ANAHTAR) ?? "[]")).toEqual(["dosya:D-0001"]);
     // the next time the box is empty it offers that record first
     ackomut();
-    expect(screen.getAllByRole("option")[0]?.textContent).toContain("D-0001");
+    expect(secenekAl()[0]?.textContent).toContain("D-0001");
   });
 
   it("says so when nothing is found, and still offers matching commands", async () => {
@@ -102,6 +104,6 @@ describe("⌘K window", () => {
     ackomut();
     fireEvent.change(kutu(), { target: { value: "yeni tah" } });
     expect(screen.getByRole("status").textContent).toContain("bulunamadı");
-    expect(screen.getAllByRole("option").map((s) => s.textContent)).toEqual(["Yeni tahsilat"]);
+    expect(secenekAl().map((s) => s.textContent)).toEqual(["Yeni tahsilat"]);
   });
 });

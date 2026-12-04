@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
 import { ayrik } from "../dosya/DosyaSatiri";
+import { SatirBuroIsareti } from "../ortak/Buro";
 import { BasHarfler, IkiSatir, ListeKarti, ListeSatiri, Tablo, tintOf, type TabloSutun } from "../../ds";
 import { dosyaAdresi } from "../dosya/DriveListesi";
 import { belgeIkonu, EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
@@ -78,7 +79,7 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, 
               sinif="ls-serit-yok"
               baslik={kayitli ? belgeBasligi(s.ad, s.muvekkil) : s.ad}
               alt={ayrik([...(kayitli ? belgeMeta(s) : [s.dosyaEtiketi, s.muvekkil, s.tur]), s.neZaman ? gun(s.neZaman) : ""])}
-              sag={<>{s.kim ? <KisiAvatar kisi={s.kim} boyut="sm" /> : null}{s.durum === "Taslak" ? null : <BelgeDurum d={satirDurumu(s, t)} />}</>}
+              sag={<><SatirBuroIsareti dosya={s.dosya} />{s.kim ? <KisiAvatar kisi={s.kim} boyut="sm" /> : null}{s.durum === "Taslak" ? null : <BelgeDurum d={satirDurumu(s, t)} />}</>}
               href={pencere || (onizleme ? undefined : drive) || undefined}
               yeniSekme={!pencere && !onizleme && Boolean(drive)}
               onClick={pencere ? undefined : onizleme}
@@ -129,7 +130,7 @@ export function BelgeTablosu({ satirlar, bugun, taslaklar, onSec }: { satirlar: 
         return <IkiSatir baslik={ad} {...(alt ? { alt } : {})} ikon={belgeIkonu(s.tur)} ton={tintOf(s.tur || s.ad)} />;
       },
     },
-    { id: "dosya", baslik: "Dosya", alta: true, hucre: (s) => (s.muvekkil || s.dosyaEtiketi ? <span className="bl-tablo-dosya"><BasHarfler ad={s.muvekkil || s.dosyaEtiketi} ton={tintOf(s.muvekkil || s.dosyaEtiketi)} boyut="sm" />{ayrik([s.muvekkil, s.dosyaEtiketi])}</span> : null) },
+    { id: "dosya", baslik: "Dosya", alta: true, hucre: (s) => (s.muvekkil || s.dosyaEtiketi ? <span className="bl-tablo-dosya"><BasHarfler ad={s.muvekkil || s.dosyaEtiketi} ton={tintOf(s.muvekkil || s.dosyaEtiketi)} boyut="sm" />{ayrik([s.muvekkil, s.dosyaEtiketi])} <SatirBuroIsareti dosya={s.dosya} /></span> : null) },
     { id: "durum", baslik: "Durum", alta: true, hucre: (s) => (s.durum === "Taslak" ? null : <BelgeDurumRozeti d={satirDurumu(s, bilgi(s).t)} />) },
     { id: "degisti", baslik: "Değişti", alta: true, hucre: (s) => <span className="num">{s.neZaman ? gun(s.neZaman) : ""}</span> },
     { id: "sorumlu", baslik: "Sorumlu", alta: true, hucre: (s) => (s.kim ? <KisiEtiketi kisi={s.kim} /> : null) },

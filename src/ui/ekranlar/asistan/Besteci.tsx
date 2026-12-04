@@ -56,12 +56,18 @@ export interface BesteciProps {
   baglam: ReactNode;
   /** What the job proposes to read from the file's folder, drawn under the context line. */
   oneri?: ReactNode;
-  /** The quiet suggestion of another job for what is typed; pressing sets the chip. */
-  niyet?: { etiket: string; sec: () => void } | undefined;
   /** The ONE line of a chosen task (19-AS-02): its parts, the count of what will be read, and what the lawyer may untick. */
   satir: { parcalar: readonly string[]; belgeSayisi: number; /** The words of the count button, when something is read or can be unticked. */ sayiMetni: string | null; belgePaneli: ReactNode };
-  /** The levels of "Dilekçe ya da belge yaz" inside the ＋ list: kind, then blank or template, then the template. */
-  yaz: { turler: readonly { id: string; ad: string }[]; tur: string; onTur: (t: string) => void; sablondanAc: (b: boolean) => void; sablon: { durum: "yukleniyor" | "hazir" | "yok"; liste: readonly { id: string; ad: string }[] }; onSablon: (id: string | null) => void; sablonAdi: (ad: string) => string };
+  /** The levels of "Belge yaz" inside the ＋ list: without or with a template, then the template. */
+  yaz: { /** The choices were opened again by hand: nothing is sent on its own any more. */ onElle: () => void; sablondanAc: (b: boolean) => void; sablon: { durum: "yukleniyor" | "hazir" | "yok"; liste: readonly { id: string; ad: string }[] }; onSablon: (id: string | null) => void; sablonAdi: (ad: string) => string };
+  /** Raised when the page needs the answer "Şablonsuz" or "Şablonla" before going on. */
+  baslangicSor: number;
+  /** Raised when the page wants the list of what will be read shown before it sends. */
+  kaynakIste?: number;
+  /** The question is on screen: the page forgets it, so a box drawn anew (first screen → conversation) does not ask again. */
+  onBaslangicSoruldu: () => void;
+  /** The box holds only a request for the templates (`sablonIstegi`): they are listed above it and nothing is sent. */
+  sablonIstendi: boolean;
   /** The “Web’de ara” switch; absent where the web may never be searched (a file, an attached source, a chosen task). */
   web?: { acik: boolean; degistir: (acik: boolean) => void } | undefined;
   /** The privacy line under the box; empty once a conversation exists. */
@@ -92,16 +98,32 @@ export function Besteci(p: BesteciProps) {
   const [kaynakAcik, setKaynakAcik] = useState(false);
   const [dahaFazla, setDahaFazla] = useState(false);
   // the level of the ＋ list: the main list, or one step of a task's own choices (kind → start → template; report kind)
-  const [seviye, setSeviye] = useState<"ana" | "tur" | "baslangic" | "sablon" | "rapor">("ana");
+  const [seviye, setSeviye] = useState<"ana" | "baslangic" | "sablon" | "rapor">("ana");
   const [kaynakGoster, setKaynakGoster] = useState(false);
   const [ayrintiAcik, setAyrintiAcik] = useState(false);
+  const [sablonSorgu, setSablonSorgu] = useState("");
 
   const anahtar = !sustu ? komutAra(p.yazi, Math.min(imlec, p.yazi.length)) : null;
   const sorgu = anahtar?.sorgu ?? "";
   const kullanilabilir = KOMUTLAR.filter((k) => p.komutlar.includes(k.kimlik));
   // ONE list for both ways of opening: ＋, or a typed "/" at the start of a word (more letters filter its tasks)
   const slashAcik = anahtar !== null && !p.kapali && (sorgu === "" || komutSuz(kullanilabilir, sorgu).length > 0);
-  const menuAcik = kaynakAcik || slashAcik;
+  const sablonAcik = p.sablonIstendi && !sustu && !p.kapali && !kaynakAcik;
+  const menuAcik = kaynakAcik || slashAcik || sablonAcik;
+  const secimBekliyor = kaynakAcik && (seviye === "baslangic" || seviye === "sablon");
+  useEffect(() => {
+    if (p.baslangicSor === 0) return;
+    setSustu(true);
+    setKaynakAcik(true);
+    setSeviye("baslangic");
+    p.onBaslangicSoruldu();
+    // only when the page asks
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.baslangicSor]);
+  useEffect(() => {
+    if (p.kaynakIste) setKaynakGoster(true);
+  }, [p.kaynakIste]);
+  const sablonListesi = p.yaz.sablon.durum === "hazir" ? p.yaz.sablon.liste : [];
   const filtre = slashAcik && !kaynakAcik ? sorgu : "";
 
   useEffect(() => {
@@ -155,7 +177,35 @@ export function Besteci(p: BesteciProps) {
     requestAnimationFrame(() => { kutu.current?.focus(); kutu.current?.setSelectionRange(konum, konum); });
   }
 
-  function tus(e: KeyboardEvent<HTMLTextAreaElement>) {
+  /** Arrows and Enter in a level below the main list; true when the key is dealt with. Nothing is marked until an arrow is used. */
+  function altTus(e: KeyboardEvent<HTMLElement>): boolean {
+    if (!kaynakAcik || seviye === "ana") return false;
+    const n = altSecenekler.length;
+    if (n > 0 && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const yon = e.key === "ArrowDown" ? 1 : -1;
+      setOdakIndeks((i) => (i < 0 ? (yon > 0 ? 0 : n - 1) : (i + yon + n) % n));
+      return true;
+    }
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return false;
+    const secilen = altSecenekler[odakIndeks];
+    // the choice is still open and nothing is marked: Enter sends nothing
+    if (!secilen && !secimBekliyor) return false;
+    e.preventDefault();
+    secilen?.calistir();
+    return true;
+  }
+
+  function tus(e: KeyboardEvent<HTMLElement>) {
+    if (altTus(e)) return;
+    if (sablonAcik) {
+      const n = sablonListesi.length;
+      if (n > 0 && e.key === "ArrowDown") { e.preventDefault(); setOdakIndeks((i) => (i + 1) % n); return; }
+      if (n > 0 && e.key === "ArrowUp") { e.preventDefault(); setOdakIndeks((i) => (i - 1 + n) % n); return; }
+      if (n > 0 && (e.key === "Enter" || e.key === "Tab") && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); sablonSec(sablonListesi[Math.min(odakIndeks, n - 1)]?.id ?? null); return; }
+      // while the templates are being read, or there are none, Enter sends nothing
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); return; }
+    }
     if (slashAcik && seviye === "ana" && anaOgeler.length > 0) {
       if (e.key === "ArrowDown") { e.preventDefault(); setOdakIndeks((i) => (i + 1) % anaOgeler.length); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); setOdakIndeks((i) => (i - 1 + anaOgeler.length) % anaOgeler.length); return; }
@@ -178,38 +228,43 @@ export function Besteci(p: BesteciProps) {
   /** The ONE list of the ＋ button: sources first, then the tasks, the most relevant first (at most five, then "Diğer görevler"). */
   const isKomutlari = kullanilabilir.filter((k) => k.kimlik !== "model" && k.kimlik !== "maskele" && k.kimlik !== "yeni");
   const onde = oncelikSirasi(p.siralama ?? []).flatMap((o) => { const k = isKomutlari.find((x) => x.kimlik === o.is); return k ? [{ k, neden: o.neden }] : []; });
-  const gorevler = [...onde, ...isKomutlari.filter((k) => !onde.some((o) => o.k.kimlik === k.kimlik)).map((k) => ({ k, neden: "" })), ...kullanilabilir.filter((k) => !isKomutlari.includes(k)).map((k) => ({ k, neden: "" }))];
+  // writing a paper is always among the first lines
+  const kalan = isKomutlari.filter((k) => !onde.some((o) => o.k.kimlik === k.kimlik)).sort((a, b) => Number(b.kimlik === "dilekce") - Number(a.kimlik === "dilekce"));
+  const gorevler = [...onde, ...kalan.map((k) => ({ k, neden: "" })), ...kullanilabilir.filter((k) => !isKomutlari.includes(k)).map((k) => ({ k, neden: "" }))];
   const gorunenGorev = dahaFazla ? gorevler : gorevler.slice(0, 5);
   function menuKapat() {
     setKaynakAcik(false);
     setDahaFazla(false);
     setSeviye("ana");
+    setSablonSorgu("");
     setSustu(true);
     requestAnimationFrame(() => kutu.current?.focus());
   }
   function gorevSec(k: Komut) {
-    // a typed command only sets the job (its kind / template are chosen later with "Değiştir"); the ＋ list goes one level down
     const yazilanKomut = !kaynakAcik;
     slashiTemizle();
     setSustu(false);
     if (k.kimlik === "model" || k.kimlik === "maskele" || k.kimlik === "yeni") { p.onAyarKomutu(k.kimlik); menuKapat(); return; }
     p.onIs(k.kimlik);
     // a task with choices of its own goes on one level down; the list closes after the last choice
-    if (!yazilanKomut && k.kimlik === "dilekce") { setSeviye("tur"); return; }
+    // a paper is always asked the one thing, however the job was chosen
+    if (k.kimlik === "dilekce") { setKaynakAcik(true); setSeviye("baslangic"); return; }
     if (!yazilanKomut && k.kimlik === "rapor") { setSeviye("rapor"); return; }
     menuKapat();
   }
   function degistir() {
+    p.yaz.onElle();
     setKaynakAcik(true);
-    setSeviye(p.is === "dilekce" ? "tur" : p.is === "rapor" ? "rapor" : "ana");
+    setSeviye(p.is === "dilekce" ? "baslangic" : p.is === "rapor" ? "rapor" : "ana");
   }
-  const geri = (hedef: "ana" | "tur" | "baslangic") => (
+  const geri = (hedef: "ana" | "baslangic") => (
     <button type="button" role="menuitem" className="btn ghost bst-oge bst-geri" onClick={() => setSeviye(hedef)}><span>‹ Geri</span></button>
   );
-  const seviyeSatiri = (ad: string, calistir: () => void, secili = false) => (
-    <button key={ad} type="button" role="menuitem" className="btn ghost bst-oge" aria-current={secili ? "true" : undefined} onClick={calistir}><span>{ad}</span>{secili ? <span className="bst-oge-alt">seçili</span> : null}</button>
-  );
-
+  const altSatirlar = () => altSecenekler.map((o, i) => (
+    <button key={o.anahtar} type="button" role="menuitem" data-secili={i === odakIndeks ? "true" : "false"} className={`btn ghost bst-oge${i === odakIndeks ? " on" : ""}`} aria-current={o.secili ? "true" : undefined} onClick={o.calistir} onMouseEnter={() => setOdakIndeks(i)}>
+      <span>{o.ad}</span>{o.secili ? <span className="bst-oge-alt">seçili</span> : null}
+    </button>
+  ));
   const m = p.kaynakMenusu;
   type Oge = { anahtar: string; ad: string; sag: string; tur: "kaynak" | "gorev" | "daha"; calistir: () => void };
   const kaynakGit = (f: () => void) => () => { slashiTemizle(); setKaynakAcik(false); setSeviye("ana"); f(); };
@@ -222,13 +277,31 @@ export function Besteci(p: BesteciProps) {
   const dahaOgesi: Oge[] = filtre === "" && !dahaFazla && gorevler.length > 5 ? [{ anahtar: "daha", ad: "Diğer görevler ›", sag: "", tur: "daha", calistir: () => setDahaFazla(true) }] : [];
   const anaOgeler: Oge[] = [...kaynakOgeleri, ...gorevOgeleri, ...dahaOgesi];
   const ilkGorev = Math.max(0, anaOgeler.findIndex((o) => o.tur === "gorev"));
-  useEffect(() => { setOdakIndeks(ilkGorev); }, [filtre, menuAcik, seviye, dahaFazla, ilkGorev]);
+  // below the main list nothing is marked until an arrow is used; a search marks its first match
+  const altSeviyede = kaynakAcik && seviye !== "ana";
+  useEffect(() => { setOdakIndeks(sablonAcik ? 0 : altSeviyede ? (sablonSorgu.trim() ? 0 : -1) : ilkGorev); }, [filtre, menuAcik, seviye, dahaFazla, ilkGorev, sablonAcik, altSeviyede, sablonSorgu]);
+  useEffect(() => { if (seviye !== "sablon") setSablonSorgu(""); }, [seviye]);
+  function sablonSec(id: string | null) {
+    p.yaz.onSablon(id);
+    menuKapat();
+  }
+  const aranan = sablonSorgu.trim().toLocaleLowerCase("tr");
+  const suzulenSablonlar = aranan ? sablonListesi.filter((s) => p.yaz.sablonAdi(s.ad).toLocaleLowerCase("tr").includes(aranan)) : sablonListesi;
+  type Alt = { anahtar: string; ad: string; secili?: boolean; calistir: () => void };
+  const altSecenekler: Alt[] = seviye === "baslangic" ? [
+    { anahtar: "sablonsuz", ad: "Şablonsuz", calistir: () => { p.yaz.sablondanAc(false); p.yaz.onSablon(null); menuKapat(); } },
+    { anahtar: "sablonla", ad: "Şablonla", calistir: () => { p.yaz.sablondanAc(true); setSeviye("sablon"); } },
+  ] : seviye === "sablon" ? suzulenSablonlar.map((s) => ({ anahtar: s.id, ad: p.yaz.sablonAdi(s.ad), calistir: () => sablonSec(s.id) }))
+    : seviye === "rapor" ? p.raporlar.map((r) => ({ anahtar: r, ad: r, secili: p.rapor === r, calistir: () => { p.onRapor(r); menuKapat(); } }))
+    : [];
+  const sablonYok = p.yaz.sablon.durum === "yukleniyor" ? <p className="small muted bst-not-satir">Şablonlar okunuyor…</p>
+    : p.yaz.sablon.durum === "yok" || p.yaz.sablon.liste.length === 0 ? <p className="small muted bst-not-satir" role="status">Ofis şablonu bulunamadı. Ayarlar › Ofis’ten şablon klasörünü bağlayın.</p>
+    : null;
 
   return (
     <div className="bst-kok" ref={kok}>
       {p.baglam ? <div className="bst-baglam">{p.baglam}</div> : null}
       {p.oneri}
-      {p.niyet ? <button type="button" className="btn ghost sm bst-niyet" onClick={p.niyet.sec}>Öneri: {p.niyet.etiket} olarak çalıştır</button> : null}
       <div className={`bst-kutu${p.gonderiliyor ? " bst-bekle" : ""}`} ref={setKutuKok}>
         {p.panel ? (
           <div className="bst-panel">
@@ -277,34 +350,35 @@ export function Besteci(p: BesteciProps) {
           onPaste={yapistir}
         />
         {menuAcik ? (
-          <GorevKatmani ankraj={kutuKok} adi="Kaynak ekle" odakSira={odakIndeks} yazarak={slashAcik && !kaynakAcik}>
-            {seviye === "tur" ? (
+          <GorevKatmani ankraj={kutuKok} adi={sablonAcik ? "Ofis şablonları" : "Kaynak ekle"} odakSira={odakIndeks} yazarak={sablonAcik || secimBekliyor || (slashAcik && !kaynakAcik)}>
+            {sablonAcik ? (
               <>
-                {geri("ana")}
-                <hr className="bst-ayrac" />
-                {seviyeSatiri("Tür belirtmeyin", () => { p.yaz.onTur(""); setSeviye("baslangic"); }, p.yaz.tur === "")}
-                {p.yaz.turler.map((t) => seviyeSatiri(t.ad, () => { p.yaz.onTur(t.id); setSeviye("baslangic"); }, p.yaz.tur === t.id))}
+                <p className="small muted bst-not-satir">Ofis şablonları</p>
+                {sablonYok ?? sablonListesi.map((s, i) => (
+                  <button key={s.id} type="button" role="menuitem" data-secili={i === odakIndeks ? "true" : "false"} className={`btn ghost bst-oge${i === odakIndeks ? " on" : ""}`} onClick={() => sablonSec(s.id)} onMouseEnter={() => setOdakIndeks(i)}><span>{p.yaz.sablonAdi(s.ad)}</span></button>
+                ))}
               </>
             ) : seviye === "baslangic" ? (
               <>
-                {geri("tur")}
+                {geri("ana")}
                 <hr className="bst-ayrac" />
-                {seviyeSatiri("Boş başla", () => { p.yaz.sablondanAc(false); p.yaz.onSablon(null); menuKapat(); })}
-                {seviyeSatiri("Şablondan başla", () => { p.yaz.sablondanAc(true); setSeviye("sablon"); })}
+                {altSatirlar()}
               </>
             ) : seviye === "sablon" ? (
               <>
                 {geri("baslangic")}
+                {/* the list swallows presses so the box keeps its caret; the search box takes its own */}
+                {sablonYok === null && sablonListesi.length > 5 ? (
+                  <input type="search" className="input bst-sablon-ara" aria-label="Şablon ara" placeholder="Şablon ara" value={sablonSorgu} onChange={(e) => setSablonSorgu(e.target.value)} onKeyDown={(e) => { altTus(e); }} onMouseDown={(e) => e.stopPropagation()} />
+                ) : null}
                 <hr className="bst-ayrac" />
-                {p.yaz.sablon.durum === "yukleniyor" ? <p className="small muted bst-not-satir">Şablonlar okunuyor…</p>
-                  : p.yaz.sablon.durum === "yok" || p.yaz.sablon.liste.length === 0 ? <p className="small muted bst-not-satir" role="status">Ofis şablonu bulunamadı. Ayarlar › Ofis’ten şablon klasörünü bağlayın.</p>
-                  : p.yaz.sablon.liste.map((s) => seviyeSatiri(p.yaz.sablonAdi(s.ad), () => { p.yaz.onSablon(s.id); menuKapat(); }))}
+                {sablonYok ?? (suzulenSablonlar.length === 0 ? <p className="small muted bst-not-satir" role="status">Bu aramada şablon yok.</p> : altSatirlar())}
               </>
             ) : seviye === "rapor" ? (
               <>
                 {geri("ana")}
                 <hr className="bst-ayrac" />
-                {p.raporlar.map((r) => seviyeSatiri(r, () => { p.onRapor(r); menuKapat(); }, p.rapor === r))}
+                {altSatirlar()}
               </>
             ) : (
               anaOgeler.map((o, i) => {
@@ -333,9 +407,9 @@ export function Besteci(p: BesteciProps) {
                 <span>{p.eksik.metin}</span>
                 {p.eksik.eylem ? <button type="button" className="btn ghost sm bst-eylem" onClick={p.eksik.eylem.calistir}>{p.eksik.eylem.ad}</button> : null}
               </>
-            ) : p.not ? <span className="bst-not">{p.not}</span> : null}
+            ) : p.not && !sablonAcik && !secimBekliyor ? <span className="bst-not">{p.not}</span> : null}
           </span>
-          <button type="button" className="btn icon send" aria-label="Gönder" disabled={!p.gonderilebilir} onClick={p.gonder}><Ikon ad="send" /></button>
+          <button type="button" className="btn icon send" aria-label="Gönder" disabled={!p.gonderilebilir || sablonAcik || secimBekliyor} onClick={p.gonder}><Ikon ad="send" /></button>
         </div>
       </div>
       {p.gizlilik ? (

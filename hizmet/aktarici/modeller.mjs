@@ -409,8 +409,10 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         olay("kota_red", kisi, { kod: izin.kod });
         return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
       }
-      // the role's own default effort stands in for the job's when the person chose none ("ise_gore" leaves it to the job)
-      g.efor = kota.eforSinirla(g.efor ?? (rol && rol.varsayilanEfor !== "ise_gore" ? rol.varsayilanEfor : undefined), yoneticiMi(kisi), g.is);
+      // the role's own default effort stands in for the job's when the person chose none ("ise_gore" leaves it to the job);
+      // below both, the screen's estimate of this one question (never above "high": only a chosen effort asks for more)
+      const oneri = ["low", "medium", "high"].includes(g.eforOnerisi) ? g.eforOnerisi : undefined;
+      g.efor = kota.eforSinirla(g.efor ?? (rol && rol.varsayilanEfor !== "ise_gore" ? rol.varsayilanEfor : undefined) ?? oneri, yoneticiMi(kisi), g.is);
       /** One question: with the named key and model, or through the role's list. `ek` goes onto the last line of the answer. */
       // a refused real request marks an office key "reddedildi" (a provider with no free call is judged only this way)
       const ofisAnahtari = rol !== null || /^ofis:/.test(String(g.anahtar ?? ""));

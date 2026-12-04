@@ -31,10 +31,14 @@ const gunTr = (iso: string): string => {
   return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
 };
 
+/** Names that say which side a person is on: without the client's side on the record they would be a guess. */
+const YANA_BAGLI: ReadonlySet<string> = new Set(["davaci", "davaci adi", "davali", "davali adi", "alacakli", "borclu", "musteki", "katilan", "supheli", "sanik", "basvurucu", "basvuran", "muhatap"]);
+
 /**
  * The known-field dictionary of a template: folded field name → the file's fact, with the client's procedural side respected
  * (a Davalı client is `davali`, the other side `davaci`; the same for alacaklı / borçlu, müşteki / şüpheli, başvuran / muhatap).
- * A fact the file does not have is left out: the program never invents a value.
+ * A fact the file does not have is left out: the program never invents a value. With no side on the record, neither party is
+ * called davacı, davalı or the like: those gaps stay open for whoever reads the papers.
  */
 export function bilinenAlanlar(dosya: KagitDosya, bugun: string, ek: EkSablonBaglami = {}): Record<string, string> {
   const biz = gorunenTaraf(dosya.muvekkil).trim();
@@ -91,5 +95,6 @@ export function bilinenAlanlar(dosya: KagitDosya, bugun: string, ek: EkSablonBag
     ...(ek.baroSicil ? { "baro sicil": ek.baroSicil, "sicil no": ek.baroSicil } : {}),
     ...(ek.buroAdres ? { "buro adresi": ek.buroAdres } : {}),
   };
-  return Object.fromEntries(Object.entries(ham).filter(([, v]) => v !== ""));
+  const yanBelli = dosya.sifat.trim() !== "";
+  return Object.fromEntries(Object.entries(ham).filter(([ad, v]) => v !== "" && (yanBelli || !YANA_BAGLI.has(ad))));
 }

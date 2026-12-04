@@ -36,6 +36,7 @@ browser ── one HTML page ──► relay (hizmet/aktarici, Cloud Run) ──
   | `ikinciKopya.mjs` | the optional second copy of a backup in a storage bucket, create-only (§8, "Second backup copy") |
   | `drive.mjs` | the Drive door (no delete: `silmeIstegiMi`; since 2.19.2 it also keeps the upload-session ledger, §8 "The backup's way to Drive"), folder roots, reading copies, the calendar list, zip and UDF readers |
   | `belgeYolu.mjs` | the document routes (`/aktarici/belge/…`) and the calendar routes |
+  | `buroKur.mjs` | `POST /aktarici/buro` (administrator): asks Google about a pasted calendar or folder and only then writes the büro, calendar and folder rows; a büro is switched off, never removed |
   | `oranlar.mjs` | official rates and the Resmî Gazete: the proposals, the review, `POST /aktarici/oran/metinden-adaylar`, the daily check, the office-wide reject (§15.7) |
   | `ictihatYolu.mjs` | the case-law proxy to the machine (`ictihatUyku.mjs` switches it) |
   | `fotoYolu.mjs` | `GET /aktarici/foto/<id>`; the writer that turns a picture into its own record; the administrator's move `POST /aktarici/foto/tasi` (§8, "Team photos") |
@@ -270,6 +271,11 @@ year or one before or after (else 400 `masraf_yili_gecersiz`). It makes one empt
 rows of the settings file, the record `tabloDurum/acilan`), under the environment's lock. A year that already has a ledger answers it
 (`acildi: false`). Nothing is deleted: a workbook left unregistered by a failure is registered by the next call. The page then reads the
 connection again and writes the expense (`komutKos`): one action for the lawyer.
+
+**Büros.** The rows of BÜROLAR, TAKVİMLER and KLASÖRLER gain new entries only through `POST /aktarici/buro`
+(`takvim-dene`, `klasor-dene`, `kaydet`, `anahtar`). It reads Google (never writes there), refuses a folder that is a drive
+root, already bound, inside a private bound folder or around one, and writes nothing unless every check passed. The büro
+switch on the page is a view filter, not an access rule: everyone who can sign in sees every büro's records.
 
 ## 9. Privacy
 

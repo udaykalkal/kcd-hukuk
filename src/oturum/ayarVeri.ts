@@ -1,3 +1,5 @@
+import { buroEksikleri, buroKodlari, buroYerleri, type BuroYerleri } from "../alan/buro/sorgular";
+import { baslikNorm } from "../cekirdek/metin";
 import type { Magaza } from "./baglan";
 
 export interface EkipSatiri {
@@ -19,6 +21,14 @@ export interface BuroProfili {
   vekil: string;
   antet: string;
   logo: string;
+  renk: string;
+  /** Switched off: its records stay, it is not offered for new ones. */
+  kapali: boolean;
+  /** The program may write this büro's own Drive folders (the main büro's are ruled by their own rows). */
+  klasorYazma: boolean;
+  yerler: BuroYerleri;
+  /** What still keeps it from working fully. */
+  eksikler: string[];
 }
 
 const metin = (x: unknown): string => (typeof x === "string" ? x : "");
@@ -32,7 +42,8 @@ export function buroEkipGorunumu(m: Magaza): { ekip: EkipSatiri[]; burolar: Buro
     burolar: b.burolar.map((x) => {
       const p = b.ayarlar[`buroProfili.${x.kod}`];
       const o = p && typeof p === "object" && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
-      return { kod: x.kod, ad: x.ad, ana: x.kod === b.anaBuro, tamAd: metin(o.tamAd), vekil: metin(o.vekil), antet: metin(o.antet), logo: metin(o.logo) };
+      const calisan = b.ekip.filter((e) => e.aktif && buroKodlari(e.buro).some((k) => baslikNorm(k) === baslikNorm(x.kod))).length;
+      return { kod: x.kod, ad: x.ad, ana: x.kod === b.anaBuro, tamAd: metin(o.tamAd), vekil: metin(o.vekil), antet: metin(o.antet), logo: metin(o.logo), renk: x.renk, kapali: x.kapali, klasorYazma: x.klasorYazma, yerler: buroYerleri(b, x.kod), eksikler: buroEksikleri(b, x.kod, calisan) };
     }),
   };
 }

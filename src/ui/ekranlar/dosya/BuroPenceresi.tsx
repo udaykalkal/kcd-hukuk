@@ -25,7 +25,7 @@ export function BuroPenceresi({ tur, no, simdiki, onKapat }: { tur: "dosya" | "m
         <label className="small" htmlFor="br-buro">Büro</label>
         <select id="br-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>
           {burolar.some((b) => b.kod === simdiki) ? null : <option value={simdiki}>{simdiki || "—"}</option>}
-          {burolar.map((b) => <option key={b.kod} value={b.kod}>{b.ad || b.kod}</option>)}
+          {burolar.filter((b) => !b.kapali || b.kod === simdiki).map((b) => <option key={b.kod} value={b.kod}>{b.ad || b.kod}</option>)}
         </select>
         {tur === "muvekkil" ? (
           <label className="small">
