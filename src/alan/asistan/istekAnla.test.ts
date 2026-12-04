@@ -80,3 +80,14 @@ describe("2.24: the topic inside a precedent request", () => {
     for (const y of ["", "/emsal", "emsal karar bul", "Emsal ara", "bu dosya için emsal kararlar bulur musun", "içtihat araştır", "lütfen Yargıtay kararı getirin"]) expect(emsalKonusu(y)).toBe("");
   });
 });
+
+describe("2.24: several paragraphs or a section asked of the open paper, with nothing selected", () => {
+  const KAGITTA: IstekOrtami = { ...DOSYA, taslak: true, isler: [...DOSYA.isler, "duzenle"] };
+  it("is an edit", () => {
+    hepsi(["2. ve 3. paragrafı birleştir", "2-4. paragrafları sadeleştir", "1., 2. ve 3. paragrafları kısalt", "son iki paragrafı sil", "sonuç ve isteme faiz talebimizi de ekle", "deliller bölümüne tanık listesi ekle", "netice ve talep kısmını düzelt", "3. paragrafı ikiye böl"], "duzenle", KAGITTA);
+  });
+  it("another job with the same words stays that job, and a question stays a question", () => {
+    expect(isi("delilleri çıkar", KAGITTA)).not.toBe("duzenle");
+    expect(isi("sonuç ve isteme ne eklenmeli?", KAGITTA)).not.toBe("duzenle");
+  });
+});

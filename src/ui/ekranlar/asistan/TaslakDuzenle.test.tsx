@@ -108,9 +108,10 @@ describe("which sentences ask for an edit", () => {
     expect(isi("dilekçeye faiz talebini yaz")).not.toBe("dilekce");
     expect(isi("yeni delil listesini dilekçeye ekle", { secim: true })).not.toBe("dilekce");
   });
-  it("two paragraphs at once are not guessed", () => {
+  it("two paragraphs side by side are one target (2.24); paragraphs apart or unnamed are not guessed", () => {
     const b = { secilen: "", paragraflar: PAR, hedef: { belge: "b1", surum: 0, secim: { bas: { p: 0, o: 0 }, son: { p: 0, o: 0 } } } };
-    expect(adliParagrafBaglami(b, "2. ve 3. paragrafı kısalt")).toBe(b);
+    expect(adliParagrafBaglami(b, "2. ve 3. paragrafı kısalt").secilen).toBe("İkinci kurgu paragraf, oldukça uzun.\nSon kurgu paragraf.");
+    expect(adliParagrafBaglami(b, "1. ve 3. paragrafı kısalt")).toBe(b);
     expect(adliParagrafBaglami(b, "paragrafları kısalt")).toBe(b);
     expect(adliParagrafBaglami(b, "9. paragrafı kısalt")).toBe(b);
     expect(adliParagrafBaglami(b, "son paragrafı kısalt").secilen).toBe("Son kurgu paragraf.");

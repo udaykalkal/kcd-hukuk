@@ -164,6 +164,9 @@ Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık 
 
 **Belge penceresinde**
 - Açık yazıda bir değişiklik isterseniz düz yazın (“sonuç bölümünü kısalt”) ya da `/düzenle` seçin; öneri kağıda **Uygula** ile girer.
+  Seçmeden yer de söyleyebilirsiniz: “3. paragrafı kısalt”, “2. ve 3. paragrafı birleştir”, “son iki paragrafı sil”, “sonuç ve isteme faiz
+  talebimizi ekle”, “açıklamalar bölümünü sadeleştir”. Yan yana olmayan paragraflar (“1. ve 4.”) ya da kağıtta bulunmayan bir bölüm
+  tahmin edilmez; o durumda metni kağıtta seçin.
   `/gözden` incelemesinde bir gözlemin yanındaki **Öner**, o paragrafın düzeltme isteğini kutuya yazar; siz gönderirsiniz.
 - **Asistan** sekmesi aynı kutudur; yanıtta **İmlece ekle** ya da **Taslağa uygula** çıkabilir, **Geri al** ile geri alırsınız.
 - Kağıtta bir metni seçin: seçimin altında bir balon çıkar. Hazır işler: **Sadeleştir**, **Güçlendir**, **Kısalt**, **Resmî dile çevir**;
