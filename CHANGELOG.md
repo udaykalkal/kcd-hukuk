@@ -3,6 +3,13 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.25 (05.12.2026)
+
+- Yeni (öneriler): seçili metni değiştiren öneride **çıkan ve giren sözcükler işaretlidir** (paragraf kartında ve Asistan konuşmasında); baştan yazılmış metin eskisi/yenisi olarak gösterilir.
+- Yeni (belge penceresi): **Bul ve değiştir** (araç çubuğunda büyüteç, Ctrl+H / Ctrl+F); Türkçe büyük/küçük harf; tek **Geri al** ile toplu değişiklik geri alınır.
+- Değişiklik (Word indirme): listeler **Word’ün kendi numaralandırması**; her sayfanın altında **sayfa numarası**. UDF değişmedi.
+- Teknik: `kelimeFarki`, `bulDegistir`; Word dosyasında `numbering.xml` (adı “KCD” olan listeler) ve `footer1.xml`; sayfa ve aktarıcı bu listeleri okurken sayar (Drive’da dönüştürme gerekmez).
+
 ## 2.24 (04.12.2026)
 
 - Düzeltme (hukuk): ceza davasında da şüpheli ve sanık dilekçesinde **MÜDAFİİ** yazar (hukuk davasında davalı yine VEKİLİ); bu kuralın avukat onayı belge denetimine de işlenir; yıllık resmî tabloların hepsi yeni yılın rakamı eksikse söyler.

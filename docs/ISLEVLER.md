@@ -426,6 +426,9 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne yapabilirsiniz.**
 - **Yazmak ve düzenlemek.** Yazdıkça taslak bu bilgisayara şifreli saklanır (yaklaşık 1 saniye sonra). Drive'a kaydedilene kadar taslak bu bilgisayardan başka yerde yoktur.
+- **Bul ve değiştir:** araç çubuğundaki büyüteç ya da yazının içinde Ctrl+H / Ctrl+F (⌘F). Yerler Türkçe harf kurallarıyla bulunur ("İ" ile "I" ayrıdır) ve tek tek gösterilir; **Değiştir** yalnız gösterileni, **Tümünü değiştir (N)** hepsini değiştirir; tek **Geri al** hepsini geri getirir.
+- **Önerilen değişiklik:** seçili metni değiştiren öneride çıkan ve giren sözcükler **Uygula**'dan önce işaretlidir; metin baştan yazıldıysa eskisi ve yenisi ayrı gösterilir.
+- **Word indirme:** listeler Word'ün kendi numaralandırmasıdır; her sayfanın altında "sayfa / toplam" yazar.
 - **Drive'a kaydet:** biçim Word ya da UDF seçilir; kayıt dosyanın klasörüne (dosyasız ise "Dosyasız çalışmalar" klasörüne) yeni bir dosya olarak yazılır.
 - **İndir / Yazdır:** dışarıya çıkarmadan önce program atıfları ve kırmızı bulguları denetler. Sorun varsa ("N atıf kontrolden geçmedi", "N kırmızı bulgu var") yazar ve **Yine de indir** / **Yine de yazdır** sunar. Hiçbir şey engellenmez.
 - **Sunuldu olarak işaretle:** kanal (UYAP, E-posta, Elden), tarih ve isteğe bağlı evrak no yazılır; **İşaretle**. "Bu yalnız bir işarettir; program UYAP'a başvuru yapmaz." Program e-posta da göndermez.

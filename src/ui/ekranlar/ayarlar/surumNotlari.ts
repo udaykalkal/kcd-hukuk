@@ -9,6 +9,15 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.25",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Seçili metni değiştiren öneride çıkan ve giren sözcükler işaretlidir; Uygula’dan önce neyin değiştiğini görürsünüz.",
+      "Belgede Bul ve değiştir: büyüteç düğmesi ya da Ctrl+H; Türkçe büyük harfler korunur, tek Geri al hepsini geri getirir.",
+      "Word indirmelerinde numaralar Word’ün kendi numaralandırmasıdır ve sayfaların altında sayfa numarası vardır.",
+    ],
+  },
+  {
     surum: "2.24",
     tarih: "2026-12-04",
     maddeler: [

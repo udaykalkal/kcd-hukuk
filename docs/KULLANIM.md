@@ -85,10 +85,16 @@ dosyaları gösterir.
    panelde **Kontrol** sekmesinin **Alanlar** bölümünden doldurun ve **Alanları metne uygula**'ya basın. Diğer yazılarda yanıtın
    altındaki **Belge olarak aç**'a basın.
 5. Sağdaki **Asistan** sekmesinden yardım isteyebilirsiniz. Yanıtın altındaki **İmlece ekle** düğmesi metni imlecin yerine koyar; seçili bir
-   metni değiştiren yanıtlarda düğme **Taslağa uygula** der ve öncesini gösterir. İkisinde de **Geri al** ile geri alırsınız.
+   metni değiştiren yanıtlarda düğme **Taslağa uygula** der ve neyin değiştiğini sözcük sözcük gösterir (çıkan sözcükler üstü çizili,
+   girenler altı çizili; metin baştan yazıldıysa eskisi ve yenisi ayrı ayrı). İkisinde de **Geri al** ile geri alırsınız.
 6. Bitirmeden **Kontrol** sekmesindeki uyarılara, **İçtihat** sekmesindeki **Atıf kontrolü**'ne bakın.
 7. **Drive’a kaydet**. Kaydetmediğiniz taslak yalnız bu bilgisayarda durur; ortak bilgisayarda hiç saklanmaz.
 8. UYAP, e-posta ya da elden verdikten sonra ⋯ › **Sunuldu olarak işaretle**. Program kendisi göndermez.
+
+Bir sözcüğü bulmak ve değiştirmek için araç çubuğundaki büyüteç düğmesine (ya da yazının içindeyken **Ctrl+H** / **Ctrl+F**, Mac’te
+**⌘F**) basın: **Bul**, **Yerine**, **Değiştir**, **Tümünü değiştir**. Küçük harfle yazdığınız sözcükler bulunduğu yerin büyük harfini korur
+(“davacı” → “davalı”, DAVACI yerine DAVALI yazar); tek bir **Geri al** toplu değişikliği geri getirir. Word indirmelerinde numaralar
+Word’ün kendi numaralandırmasıdır ve her sayfanın altında sayfa numarası bulunur.
 
 Belge penceresinde sağ panel dört sekmedir: **Asistan**, **İçtihat**, **Kontrol**, **Belge** (**Sürümler** ve **İş akışı** burada).
 ⋯ menüsünde **İndir ▸** (Word, UYAP, PDF), **Yazdır**, **Başka dosyaya taşı**, **Sunuldu olarak işaretle** ve kırmızı **Taslağı sil** vardır.
