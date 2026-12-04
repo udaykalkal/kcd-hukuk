@@ -968,7 +968,9 @@ function katmanOlcusu() {
   const belgePaneli = kok.querySelector(".bst-kaynaklar");
   const yr = dik(yazi);
   const nokta = document.elementsFromPoint((yr.l + yr.r) / 2, (yr.t + yr.b) / 2);
-  const cikti = { yazi: yr, yaziGorunur: nokta[0] === yazi, vw, vh, kok: dik(kok), kutular, gizlilik: gizlilik ? dik(gizlilik) : null };
+  // the privacy line's lowest words must be really on the screen, not only inside the window: a panel's own edge cut them
+  const gizlilikKesik = gizlilik ? (() => { const r = gizlilik.getClientRects(); const son = r[r.length - 1]; if (!son) return false; const x = (son.left + son.right) / 2; const y = son.bottom - 3; return y > vh || !document.elementsFromPoint(Math.min(Math.max(x, 1), vw - 1), y).some((n) => gizlilik.contains(n)); })() : false;
+  const cikti = { yazi: yr, yaziGorunur: nokta[0] === yazi, vw, vh, kok: dik(kok), kutular, gizlilik: gizlilik ? dik(gizlilik) : null, gizlilikKesik };
   if (katman) {
     const kr = dik(katman);
     const ogeler = [...katman.querySelectorAll('[role="menuitem"]')];
@@ -1008,6 +1010,7 @@ function katmanDenetle(ad, o, tur, yazarak = false) {
     bekle(o.kok.t >= -1 && o.kok.b <= o.vh + 1, `${ad}: kutu pencereden taşıyor ${JSON.stringify(o.kok)}`);
     for (const k of o.kutular) bekle(k.t >= -1 && k.b <= o.vh + 1, `${ad}: kutunun ${k.ad} parçası pencereden taşıyor`);
     if (o.gizlilik) bekle(o.gizlilik.b <= o.vh + 1, `${ad}: kutunun altındaki gizlilik satırı pencerenin altında kalıyor`);
+    bekle(!o.gizlilikKesik, `${ad}: kutunun altındaki gizlilik satırı panelin kenarında kesiliyor ${JSON.stringify(o.gizlilik)}`);
   }
 }
 

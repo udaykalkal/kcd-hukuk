@@ -357,6 +357,12 @@
 .ag-sade:has(.bst-kaynaklar) .ag-yazim.ag-yazim { max-height: none; overflow: visible; }
 /* and on an empty conversation the greeting gives its place to that list (a draft with a notice line left no room under the box) */
 .ag-sade:has(.bst-kaynaklar) .ag-msgs:has(> .ag-selam) { display: none; }
+/* beside a draft the window's own bars leave less room than the screen's height says (more where its title wraps), so there the list gives up height itself and the box with its privacy line stays whole */
+.docwin .ag-sade:has(.bst-kaynaklar) .ag-yazim.ag-yazim { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
+.docwin .ag-sade:has(.bst-kaynaklar) :is(.bst-kok, .bst-kutu, .bst-kaynaklar, .bst-oneri) { flex: 0 1 auto; min-height: 0; }
+.docwin .ag-sade:has(.bst-kaynaklar) :is(.bst-kok, .bst-kutu, .bst-kaynaklar, .bst-oneri) > * { flex-shrink: 0; }
+.docwin .ag-sade:has(.bst-kaynaklar) :is(.bst-kok > .bst-kutu, .bst-kutu > .bst-kaynaklar, .bst-kaynaklar > .bst-oneri) { flex-shrink: 1; }
+.docwin .ag-sade:has(.bst-kaynaklar) .bst-oneri > .bst-oneri-liste { flex: 0 1 auto; min-height: 56px; }
 
 /* a very short window (a phone with its keyboard up): the box gives up a little air while the documents list is open, so it still fits */
 @media (max-height: 560px) {
