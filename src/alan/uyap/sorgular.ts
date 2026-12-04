@@ -204,7 +204,16 @@ export function tani(metin: string): Tani {
 }
 
 /** True when the text has nothing to read (a scanned paper): the screen shows "Okunamadı" with the fields to fill by hand. */
-export const okunamadiMi = (metin: string): boolean => metin.replace(/\s+/g, "").length < 20;
+export function okunamadiMi(metin: string): boolean {
+  // leader dots and ruled lines of a form are no sign either way
+  const sade = metin.replace(/[.\-_=*…·]{3,}/g, " ");
+  const dolu = sade.replace(/\s+/g, "");
+  if (dolu.length < 20) return true;
+  // glyph codes read as if they were letters: mostly signs, or "words" without a vowel
+  if ((dolu.match(/[A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû0-9]/g)?.length ?? 0) < dolu.length * 0.6) return true;
+  const sozcukler = sade.match(/\p{L}{3,}/gu) ?? [];
+  return sozcukler.length >= 8 && sozcukler.filter((s) => /[aeıioöuüâîûAEIİOÖUÜÂÎÛ]/.test(s)).length < sozcukler.length * 0.6;
+}
 
 // ---------------------------------------------------------------- matching to a dosya
 

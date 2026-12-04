@@ -12,7 +12,7 @@ const KOK = "/aktarici";
 
 /** What these routes need from the relay: the way out, the answer helpers, the office token, the maintenance check, the team list and the Drive helpers. */
 export function belgeKur({ getir, sure = DIS_CAGRI_SURESI, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive }) {
-  const { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku, baytOku } = drive;
+  const { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku, baytOku, yuklemedenMetin } = drive;
   /** One call: answers the document and calendar routes, or `false` when the path is not theirs. */
   async function belgeIstegi({ req, res, u, yol, kisi, a }) {
     // ---- documents in the office's Drive folders: signed-in members, read only here ----
@@ -54,6 +54,22 @@ export function belgeKur({ getir, sure = DIS_CAGRI_SURESI, yanit, govdeOku, eris
           if (y.status !== 200) return yanit(res, 502, { kod: "baglanti_yok" });
           const f = await y.json();
           return yanit(res, 200, { id: f.id, name: f.name ?? ad, mimeType: f.mimeType ?? mime, webViewLink: f.webViewLink ?? `https://drive.google.com/file/d/${f.id}/view` });
+        }
+        // the words of a PDF the browser could not read (2.24, UYAP): Drive converts it and the converted copy stays in the
+        // office's own reading cache (`yuklemedenMetin`); no case folder is written and nothing is ever deleted
+        if (yol === `${KOK}/belge/oku`) {
+          if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+          let g = null;
+          try {
+            g = JSON.parse((await govdeOku(req)).toString("utf8"));
+          } catch {
+            /* refused below */
+          }
+          const ad = String(g?.ad ?? "").slice(0, 200);
+          if (!/\.pdf$/i.test(ad) || typeof g?.icerik !== "string" || !g.icerik) return yanit(res, 400, { kod: "belge_bos" });
+          // the size is judged before the text is decoded into memory
+          if (g.icerik.length > Math.ceil((DOSYA_SINIRI * 4) / 3) + 8) return yanit(res, 422, { kod: "buyuk" });
+          return yanit(res, 200, { metin: await yuklemedenMetin(Buffer.from(g.icerik, "base64"), ad, "application/pdf") });
         }
         // a NEW folder (and, if asked, its standard subfolders) under a folder the office may write. Asking twice for the
         // same name gives the folder that is already there: a müvekkil or dosya never gets two folders.

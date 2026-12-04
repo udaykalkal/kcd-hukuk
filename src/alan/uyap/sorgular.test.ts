@@ -122,6 +122,10 @@ describe("tani: what a paper is, from its text", () => {
     expect(t.esasNo).toEqual({ deger: "", emin: false });
     expect(okunamadiMi("  \n ")).toBe(true);
     expect(okunamadiMi(BILIRKISI)).toBe(false);
+    // 2.24: glyph codes read as if they were letters are not text
+    expect(okunamadiMi("\u0002\u0005\u0013\u0019 \u00a4\u00b6\u00a7\u00b1 {}[]<>|~^ \u0004\u0011\u001a".repeat(8))).toBe(true);
+    expect(okunamadiMi("Xkqz Brtp Wnd Lhg Fsv Mcx Tzq Prk Dgh Vbn Qwt Zxc Nmp Krs Tlg Hjk".repeat(4))).toBe(true);
+    expect(okunamadiMi("T.C. ANKARA 3. İŞ MAHKEMESİ ESAS NO: 2026/15 KARAR NO: 2026/40 DAVALI: A.Ş.")).toBe(false);
   });
 
   it("an impossible day is not a date", () => {

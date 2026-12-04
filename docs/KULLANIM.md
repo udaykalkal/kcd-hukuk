@@ -205,7 +205,7 @@ başlamıyorsa tür sorulmaz; alanda yazan günü girin). Son günü ve adımlar
 işaretleyin. Bu tebliğden süre başlıyorsa kuralı seçin, **Son günü hesapla**, sonra kaydedin.
 
 **UYAP evrakıyla:** Hukuk › **UYAP**. Evrakı bırakın, okunan bilgileri ve önerileri kontrol edin, **Onayla ve
-kaydet**.
+kaydet**. Bilgisayarda okunamayan PDF (tarama gibi) Drive’da okunur; okuma kopyası büronun Drive’ında kalır.
 
 Takvime yazılacaksa takvim seçimini işaretleyin. Hesabı her zaman kendiniz de kontrol edin; uyarıları okuyun.
 

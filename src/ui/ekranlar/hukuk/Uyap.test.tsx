@@ -63,6 +63,31 @@ describe("Hukuk › UYAP", () => {
     expect(screen.queryByRole("group", { name: "UYAP görünümü" })).toBeNull();
   });
 
+  it("2.24: a PDF this computer cannot read is read through Drive; a readable paper never goes there", async () => {
+    const yuklenen: string[] = [];
+    const t = sahteOturum({
+      belgeler: {
+        kokler: async () => ({ ok: true, deger: [] }),
+        liste: async () => ({ ok: false, kod: "klasor_bulunamadi" }),
+        ara: async () => ({ ok: true, deger: [] }),
+        metin: async () => ({ ok: false, kod: "belge_metinsiz" }),
+        yuklemeMetni: async (ad) => (yuklenen.push(ad), { ok: true, deger: RAPOR }),
+      },
+    });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    const alan = await screen.findByRole("region", { name: "Evrak bırakma alanı" });
+    expect(within(alan).getByText(/okunamayan PDF \(tarama gibi\) Drive’da okunur/)).toBeTruthy();
+    await birak([udf(RAPOR), new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], "tarama.pdf")]);
+    const liste = await screen.findByRole("region", { name: "Gelen evrak" });
+    expect(within(liste).getAllByRole("button")).toHaveLength(2);
+    expect(liste.textContent).not.toContain("Okunamadı");
+    expect(yuklenen).toEqual(["tarama.pdf"]);
+  });
+
   it("a dropped UDF is read and listed; a scan says Okunamadı; nothing is kept on this device", async () => {
     ac(await hazir());
     fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));

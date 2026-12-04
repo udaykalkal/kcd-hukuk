@@ -213,6 +213,8 @@ export interface Oturum {
   belgeListesi(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
   belgeAra(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
   belgeMetni(id: string): Promise<Sonuc<BelgeMetni>>;
+  /** The words of a PDF from this computer that the page cannot read (UYAP): read through Drive, which keeps the copy. */
+  yuklemeMetni(ad: string, bayt: Uint8Array): Promise<Sonuc<string>>;
   /** Opens a folder with its subfolders under a folder the office may write (or finds the one of that name). */
   belgeKlasorAc(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
   /**
@@ -657,6 +659,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     belgeListesi: async (klasor) => (k.belgeler ? k.belgeler.liste(klasor) : red("giris_yok")),
     belgeAra: async (sorgu) => (k.belgeler ? k.belgeler.ara(sorgu) : red("giris_yok")),
     belgeMetni: async (id) => (k.belgeler ? k.belgeler.metin(id) : red("giris_yok")),
+    yuklemeMetni: async (ad, bayt) => (k.belgeler?.yuklemeMetni ? k.belgeler.yuklemeMetni(ad, bayt) : red("giris_yok")),
     belgeKlasorAc: async (g) => (k.belgeler?.klasorAc ? k.belgeler.klasorAc(g) : red("giris_yok")),
     sablonKlasoruYaz: async (klasor) => {
       const m = d.magaza;

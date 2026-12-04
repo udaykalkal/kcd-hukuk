@@ -376,6 +376,8 @@ export interface BelgeKaynagi {
   liste(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
   ara(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
   metin(id: string): Promise<Sonuc<BelgeMetni>>;
+  /** The words of a PDF on this computer that the page cannot read: Drive converts it and keeps the copy in the office's reading cache. */
+  yuklemeMetni?(ad: string, bayt: Uint8Array): Promise<Sonuc<string>>;
   /** Opens a folder (with subfolders) under a folder the office may write; absent in sources that only read. */
   klasorAc?(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
 }
@@ -432,6 +434,17 @@ export function belgeAktarici(getir: Getir, kok = ""): BelgeKaynagi {
       if (!s.ok) return s;
       const g = s.deger as Record<string, unknown>;
       return tamam({ id: yazi(g.id) || id, ad: yazi(g.ad), metin: yazi(g.metin), kisaltildi: g.kisaltildi === true });
+    },
+    async yuklemeMetni(ad, bayt) {
+      try {
+        const y = await getir(`${kok}${AKTARICI_YOLU}/belge/oku`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ad, icerik: bayttanBase64(bayt) }) });
+        if (y.status === 200) return tamam(yazi(((await y.json()) as Record<string, unknown>).metin));
+        if (y.status === 401) return red("giris_yok");
+        if (y.status === 422) return red((await kodu(y)) === "buyuk" ? "belge_buyuk" : "belge_metinsiz");
+        return red("baglanti_yok");
+      } catch {
+        return red("baglanti_yok");
+      }
     },
     async klasorAc(g) {
       const ust = klasorKimligi(g.ust);

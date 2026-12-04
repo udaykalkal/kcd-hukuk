@@ -23,7 +23,7 @@ const altSatir = (e: UyapEvraki): string => [e.tani.esasNo.deger ? `${e.tani.esa
 
 /**
  * Hukuk › UYAP (level 1): the lawyer drops the papers downloaded from UYAP; each is read on
- * this device, matched to a dosya and shown with what it proposes. Nothing is written before "Onayla ve kaydet".
+ * this device (a PDF that cannot be, through Drive), matched to a dosya and shown with what it proposes. No record is written before "Onayla ve kaydet".
  */
 export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const o = useOturum();
@@ -45,7 +45,12 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
       for (const f of hepsi) {
         // a file over 25 MB is not read into memory at all: it is listed as unreadable (audit L-01)
         const bayt = f.size > EVRAK_AZAMI ? new Uint8Array(0) : new Uint8Array(await f.arrayBuffer());
-        const okunan = f.size > EVRAK_AZAMI ? { ad: f.name, bicim: "diger" as const, metin: "" } : await evrakOku(f.name, bayt);
+        let okunan = f.size > EVRAK_AZAMI ? { ad: f.name, bicim: "diger" as const, metin: "" } : await evrakOku(f.name, bayt);
+        // a PDF without readable words here (a scan, an unusual font) is read through Drive; every other paper stays on this computer
+        if (okunan.bicim === "pdf" && okunamadiMi(okunan.metin)) {
+          const s = await o.islem.yuklemeMetni(f.name, bayt);
+          if (s.ok) okunan = { ...okunan, metin: s.deger };
+        }
         const t = tani(okunan.metin);
         const e = eslestir(t, dosyalar);
         evrakEkle(o.islem, ben, { ad: f.name, bicim: okunan.bicim, bayt, okunamadi: okunamadiMi(okunan.metin), tani: t, dosya: e.tam?.kayit ?? "", onaylandi: false });
@@ -89,6 +94,7 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
             <span className="uy-buyuk-ikon" aria-hidden="true"><Ikon ad="tebligat" /></span>
             <p className="uy-buyuk-b">UYAP'tan indirdiğiniz evrakı buraya bırakın</p>
             <p className="small muted">{okunuyor ? "Okunuyor…" : "UDF veya PDF, birden çok dosya olabilir. Mahkeme, esas no, evrakın türü ve tarihleri okunur; siz onaylamadan hiçbir şey kaydedilmez."}</p>
+            <p className="small muted">Burada okunamayan PDF (tarama gibi) Drive’da okunur; okuma kopyası büronun Drive’ında kalır.</p>
             <button type="button" className="btn tint" disabled={okunuyor} onClick={() => girdi.current?.click()}>Dosya seç</button>
           </section>
         ) : (

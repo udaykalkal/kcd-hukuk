@@ -806,6 +806,29 @@ test("belge kaydet: yalnız büronun yazabildiği klasöre YENİ dosya; AYH'ye, 
   await a.kapat();
 });
 
+test("2.24: bilgisayardan gelen PDF okunur: okuma kopyası büronun uygulama klasöründe kalır, aynı dosya ikinci kez yüklenmez; PDF olmayan, girişsiz ve başka siteden gelen istek reddedilir", async () => {
+  const d = sahteDrive();
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, (await driveOfisi(d.getir)).getir);
+  const oku = (govde, kim = "uye@example.test", origin = "http://localhost:0") => fetch(`${a.taban}/aktarici/belge/oku`, { method: "POST", headers: { ...(kim ? cerez(kim) : {}), origin, "content-type": "application/json" }, body: JSON.stringify(govde) });
+  const icerik = Buffer.from("%PDF- taranmış sayfa").toString("base64");
+  const y = await oku({ ad: "tarama.pdf", icerik });
+  assert.equal(y.status, 200);
+  assert.deepEqual(await y.json(), { metin: "PDF'den okunan karar metni" });
+  assert.equal(d.kayit.yuklenen.length, 1);
+  assert.match(d.kayit.yuklenen[0].ad, /^okuma yukleme [0-9a-f]{64}$/);
+  assert.equal((await oku({ ad: "tarama.pdf", icerik })).status, 200);
+  assert.equal(d.kayit.yuklenen.length, 1);
+  for (const govde of [{ ad: "program.exe", icerik }, { ad: "bos.pdf", icerik: "" }, null]) {
+    const r = await oku(govde);
+    assert.deepEqual([r.status, (await r.json()).kod], [400, "belge_bos"]);
+  }
+  assert.equal((await oku({ ad: "tarama.pdf", icerik }, null)).status, 401);
+  assert.equal((await oku({ ad: "tarama.pdf", icerik }, "uye@example.test", "https://kotu.example")).status, 403);
+  assert.equal(d.kayit.yuklenen.length, 1);
+  assert.equal(d.kayit.silinen.length, 0);
+  await a.kapat();
+});
+
 test("yanıt vermeyen model süre dolunca kesilir ve bunu söyler", async () => {
   const asili = (_adres, init) => new Promise((_, reddet) => init.signal.addEventListener("abort", () => reddet(init.signal.reason)));
   await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: asili, sure: 30 }), (e) => e.kod === "zaman_asimi");

@@ -236,7 +236,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
   const { ictihatIstegi } = ictihatKur({ getir, sure: disCagriSuresi, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin });
 
-  const { belgeIstegi } = belgeKur({ getir, sure: disCagriSuresi, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku, baytOku } });
+  const { belgeIstegi } = belgeKur({ getir, sure: disCagriSuresi, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku, baytOku, yuklemedenMetin } });
 
   const { fotoIstegi, fotoDonustur } = fotoKur({ tabloDepo, yanit, govdeOku, yoneticiMi });
 
