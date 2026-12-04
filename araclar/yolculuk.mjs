@@ -2525,12 +2525,12 @@ YOLCULUKLAR.push({
       const kutu = sayfa.locator("textarea:visible").last();
       await kutu.fill("1. paragrafı daha resmi yaz");
       await sayfa.getByRole("button", { name: "Gönder" }).last().click();
-      await sayfa.getByText("Önerilen metin").filter({ visible: true }).first().waitFor();
+      await sayfa.getByText(/^(Önerilen metin|Değişiklikler)$/).filter({ visible: true }).first().waitFor();
       await sayfa.waitForTimeout(300);
       const o = await sayfa.evaluate(() => {
         const soru = [...document.querySelectorAll(".as2-ben")].filter((e) => e.getBoundingClientRect().width > 0).at(-1);
         const k = soru.closest(".as-msgs").getBoundingClientRect(), r = soru.getBoundingClientRect();
-        const oneri = [...soru.closest(".as-msgs").querySelectorAll("*")].find((e) => e.childElementCount === 0 && e.textContent.trim() === "Önerilen metin").getBoundingClientRect();
+        const oneri = [...soru.closest(".as-msgs").querySelectorAll("*")].find((e) => e.childElementCount === 0 && /^(Önerilen metin|Değişiklikler)$/.test(e.textContent.trim())).getBoundingClientRect();
         return { soruUst: Math.round(r.top - k.top), oneriUst: Math.round(oneri.top - k.top), boy: Math.round(k.height) };
       });
       bekle(o.soruUst >= -2 && o.soruUst < o.boy / 2 && o.oneriUst < o.boy, `soru üstte, öneri görünür olmalı: ${JSON.stringify(o)}`);

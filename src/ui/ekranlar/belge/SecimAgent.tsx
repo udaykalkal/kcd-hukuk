@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { SECIM_EYLEMLERI, type Secim } from "../../../alan/belge/sorgular";
+import { SECIM_EYLEMLERI, kelimeFarki, type Secim } from "../../../alan/belge/sorgular";
 import type { HataKodu } from "../../../cekirdek/hata";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
+import { DegisiklikMetni } from "./DegisiklikMetni";
 import type { BalonYeri } from "./secimBalonYeri";
 
 /** The Asistan's alternatives for the words the lawyer selected, and what was done with them. */
@@ -113,6 +114,7 @@ export function SecimBalon({ konum, gecmis, belgeSayisi = 0, onIste }: { konum: 
 /** Below the paper: the waiting, an error, or the alternatives as old / new, each with Uygula; Geri al once one is in. */
 export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIslemleri }) {
   const { akis, hata, oneri, red } = durum;
+  const farklar = oneri ? oneri.secenekler.map((s) => kelimeFarki(oneri.eski, s)) : [];
   return (
     <div className="bw-agent bw-sk" aria-label="Asistan önerileri">
       {akis ? (
@@ -145,7 +147,8 @@ export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIs
             {oneri.adimlar.length ? <button type="button" className="btn sm" aria-label="Öneriyi geri al" onClick={islem.geriAl}>Geri al</button> : null}
             <button type="button" className="btn ghost sm" onClick={islem.vazgec}>Vazgeç</button>
           </div>
-          <div className="diff-old">{oneri.eski}</div>
+          {/* where the changes are marked inside the proposal the old words are already there */}
+          {farklar.some((f) => f === null) ? <div className="diff-old">{oneri.eski}</div> : null}
           {oneri.sablonlu ? (
             <p className="small faint">
               {oneri.sabit.length ? `Şablonun sabit bölümüne değiyor (${oneri.sabit.join(", ")}): biçimi ve sabit metni kontrol edin. ` : ""}
@@ -155,7 +158,7 @@ export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIs
           {oneri.secenekler.map((s, i) => (
             <div key={i} className="bw-sk-sec">
               <div className="bw-sk-yan">
-                <div className="diff-new">{s}</div>
+                <div className={farklar[i] ? "diff-new kf-metin" : "diff-new"}>{farklar[i] ? <DegisiklikMetni parcalar={farklar[i]} /> : s}</div>
                 {oneri.kayip[i]?.length ? <p className="small err" role="alert">Kontrol edilecek değişiklik: {oneri.kayip[i]?.join(", ")}. Uygulamadan önce kontrol edin.</p> : null}
               </div>
               {oneri.uygulanan === i ? (

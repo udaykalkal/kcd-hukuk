@@ -90,3 +90,4 @@ export { acikParcalar, sablonTuru, sablondanTaslakIcerigi, SABLON_TURLERI } from
 export type { AcikParca, SablonIcerigi, SablonTuru } from "./sablonBelge";
 export { korunanlar, kaybolanBilgi, sabitBolumler, SECENEK_AZAMI, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimBaglami, secimDegistirilmis, secimIstemi, secimIstemiAyrik, secimMetni, talimatGecmisi } from "./secimAgent";
 export { bolumBul, type BolumAdi } from "./bolumBul";
+export { kelimeFarki, type FarkParcasi } from "./kelimeFarki";

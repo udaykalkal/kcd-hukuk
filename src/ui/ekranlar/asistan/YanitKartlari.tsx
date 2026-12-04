@@ -4,6 +4,8 @@ import { KontrolBilgisi } from "./KontrolBilgisi";
 import { OkunanSatiri } from "./OkunanSatiri";
 import { YanitMetni } from "./YanitMetni";
 import { WebSatiri } from "./WebSatiri";
+import { kelimeFarki } from "../../../alan/belge/sorgular";
+import { DegisiklikMetni } from "../belge/DegisiklikMetni";
 import { bilinenIsaretler, kaynagiBul, pasajBul } from "./kaynakIsareti";
 import { kartOzeti } from "./yanitYeri";
 import { gozlemler } from "./gozlemAyikla";
@@ -38,13 +40,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
   return (
     <div className={`as2-mesaj ${m.kim === "ben" ? "as2-ben" : "as2-model"}`}>
       {m.kim === "ben" ? <p>{m.metin}</p> : m.ek?.karsilastirma ? (
-        <div className="as-oneri">
-          <strong>{m.ek.karsilastirma.ad} · {m.ek.karsilastirma.surum ? "v" + m.ek.karsilastirma.surum : "Çalışma taslağı"}</strong>
-          <p className="small muted">Mevcut metin</p>
-          <p className="as-once">{m.ek.karsilastirma.once || "İmleç konumuna eklenecek."}</p>
-          <p className="small muted">Önerilen metin</p>
-          <YanitMetni metin={m.metin} />
-        </div>
+        <OneriMetni k={m.ek.karsilastirma} yeni={m.metin} />
       ) : m.ek?.kart ? <BelgeKarti metin={burada?.kontrol?.temizMetin ?? m.metin} notlar={burada?.kontrol?.kontrolNotlari ?? []} /> : <YanitMetni metin={m.metin} {...(isaret ? { isaret } : {})} />}
       {acikIsaret && isaret ? <KaynakAlintisi isaret={acikIsaret} metin={m.metin} kaynaklar={burada?.kaynaklar} onKapat={() => setAcikIsaret(null)} /> : null}
       {m.ek?.gozden && eylem.onGit ? <GozlemListesi metin={m.metin} onGit={eylem.onGit} onOner={eylem.onOner} /> : null}
@@ -71,6 +67,32 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
       {burada ? (
         <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.okunamayan ? { okunamayan: burada.okunamayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.yedek ? { yedek: true } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
       ) : null}
+    </div>
+  );
+}
+
+/** Marks of Markdown or of sources are drawn by `YanitMetni`; a text carrying them is shown that way, not compared. */
+const BICIMLI = /\*\*|^#{1,6}\s|^\|/m;
+
+/** A change proposed for the selected words: marked word by word where that reads well, else old and new one after the other. */
+function OneriMetni({ k, yeni }: { k: NonNullable<MesajEk["karsilastirma"]>; yeni: string }) {
+  const fark = k.once && !BICIMLI.test(yeni) && !/\[B\d+\]/.test(yeni) ? kelimeFarki(k.once, yeni) : null;
+  return (
+    <div className="as-oneri">
+      <strong>{k.ad} · {k.surum ? "v" + k.surum : "Çalışma taslağı"}</strong>
+      {fark ? (
+        <>
+          <p className="small muted">Değişiklikler</p>
+          <p className="kf-metin"><DegisiklikMetni parcalar={fark} /></p>
+        </>
+      ) : (
+        <>
+          <p className="small muted">Mevcut metin</p>
+          <p className="as-once">{k.once || "İmleç konumuna eklenecek."}</p>
+          <p className="small muted">Önerilen metin</p>
+          <YanitMetni metin={yeni} />
+        </>
+      )}
     </div>
   );
 }

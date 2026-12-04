@@ -55,6 +55,13 @@
 
 .diff-new { background: var(--good-wash); color: var(--ink); padding: 8px 10px; border-left: 3px solid var(--good); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; font-family: var(--font-paper); font-size: var(--fs-14); }
 
+/* what a proposal changes, marked in place */
+.kf-metin { white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff-new.kf-metin { background: var(--surface); border-left-color: var(--line-strong); }
+.kf-cikan { background: var(--bad-wash); color: var(--bad); text-decoration: line-through; }
+.kf-giren { background: var(--good-wash); color: var(--ink); text-decoration: underline; text-decoration-color: var(--good); text-underline-offset: 2px; }
+.kf-cikan + .kf-giren { margin-inline-start: .25em; }
+
 .dw-panel { width: 320px; flex: none; border-left: var(--hair) solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
 
 .dw-tabs { padding: 0 var(--s-3); flex: none; }

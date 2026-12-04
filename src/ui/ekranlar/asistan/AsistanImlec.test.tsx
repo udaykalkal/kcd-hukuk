@@ -21,8 +21,8 @@ function kol(b: { secilen: string; gorunur?: boolean; sunuldu?: boolean }): Acik
   };
 }
 
-async function ac(taslak: AcikTaslak, is?: string) {
-  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
+async function ac(taslak: AcikTaslak, is?: string, yanit = "Önerilen paragraf.") {
+  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: yanit, model: "sahte" }) } });
   await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", AN);
   render(<OturumSaglayici oturum={t.oturum}><AsistanKonusma simdi={AN} yer="belge" dosya={DOSYA} taslak={taslak} onBelgeAc={() => undefined} /></OturumSaglayici>);
   await act(async () => { await t.oturum.ac(); });
@@ -30,7 +30,7 @@ async function ac(taslak: AcikTaslak, is?: string) {
   if (is) { fireEvent.change(kutu, { target: { value: `/${is}` } }); fireEvent.keyDown(kutu, { key: "Enter" }); }
   fireEvent.change(kutu, { target: { value: "Bir paragraf yaz." } });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Gönder" })); });
-  await screen.findByText("Önerilen paragraf.");
+  await screen.findByRole("button", { name: "Kopyala" });
 }
 
 describe("18-A-03 insertion only where it belongs", () => {
@@ -57,6 +57,17 @@ describe("18-A-03 insertion only where it belongs", () => {
     expect(screen.queryByRole("button", { name: /İmlece ekle|Taslağa uygula/ })).toBeNull();
     expect(screen.queryByText("Mevcut metin")).toBeNull();
     expect(screen.getByRole("button", { name: "Kopyala" })).toBeTruthy();
+  });
+});
+
+describe("2.25 a change proposed in the conversation is marked word by word", () => {
+  it("words added and removed are marked in one text, before Taslağa uygula", async () => {
+    await ac(kol({ secilen: "Davalı kira bedelini ödememiştir." }), "dilekçe", "Davalı aylık kira borcunu ödememiştir.");
+    expect(screen.getByText("Değişiklikler")).toBeTruthy();
+    expect(Array.from(document.querySelectorAll("ins"), (e) => e.textContent!.trim())).toEqual(["aylık", "borcunu"]);
+    expect(Array.from(document.querySelectorAll("del"), (e) => e.textContent!.trim())).toEqual(["bedelini"]);
+    expect(screen.queryByText("Mevcut metin")).toBeNull();
+    expect(screen.getByRole("button", { name: "Taslağa uygula" })).toBeTruthy();
   });
 });
 

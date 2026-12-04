@@ -356,3 +356,24 @@ describe("18-B-02: one bubble on the selection or the current paragraph", () => 
   });
 
 });
+
+describe("2.25 what a proposal changes is marked before Uygula", () => {
+  const islem: SecimIslemleri = { iste: () => undefined, durdur: () => undefined, uygula: () => undefined, geriAl: () => undefined, vazgec: () => undefined };
+  const oneri = (secenekler: string[]) => ({ akis: null, hata: "", gecmis: [], oneri: { aralik: {} as never, eski: "Davalı kira bedelini ödememiştir.", mevcut: "", secenekler, uygulanan: null, adimlar: [], model: "m", kayip: secenekler.map(() => []), sabit: [], sablonlu: false } });
+  const yazilar = (sec: string) => Array.from(document.querySelectorAll(sec), (e) => e.textContent!.trim());
+
+  it("added and removed words are marked in the proposal, and the old text is not printed a second time", () => {
+    render(<SecimKarti durum={oneri(["Davalı aylık kira bedelini ödememiştir.", "Davalı kira borcunu ödememiştir."])} islem={islem} />);
+    expect(yazilar("ins")).toEqual(["aylık", "borcunu"]);
+    expect(yazilar("del")).toEqual(["bedelini"]);
+    expect(document.querySelector(".diff-old")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Uygula" })).toHaveLength(2);
+  });
+
+  it("a proposal written anew is read as old text and new text", () => {
+    render(<SecimKarti durum={oneri(["Fazlaya ilişkin haklarımız saklıdır."])} islem={islem} />);
+    expect(document.querySelector(".diff-old")!.textContent).toBe("Davalı kira bedelini ödememiştir.");
+    expect(document.querySelector(".diff-new")!.textContent).toBe("Fazlaya ilişkin haklarımız saklıdır.");
+    expect(document.querySelector("ins, del")).toBeNull();
+  });
+});
