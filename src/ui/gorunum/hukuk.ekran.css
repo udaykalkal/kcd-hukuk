@@ -40,6 +40,9 @@
 .ic-yardim { margin: 0; }
 
 .ic-adet { margin: 0 0 var(--s-2); }
+/* 2.28: the count of the results with the choice of their order beside it */
+.ic-sira { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-2); }
+.ic-sira .ic-adet { margin: 0; }
 
 .ic-bos { margin: 0; padding: var(--s-5) var(--s-4); text-align: center; color: var(--ink-3); border: 0; }
 

@@ -76,7 +76,7 @@ describe("İçtihat", () => {
     fireEvent.change(kutu, { target: { value: "kira bedelinin" } });
     fireEvent.submit(kutu.closest("form")!);
     expect(await screen.findByRole("list", { name: "Sonuçlar" })).toBeTruthy();
-    expect(screen.getByText(/^\d+ karar · uygunluk puanına göre sıralı$/)).toBeTruthy();
+    expect(screen.getByText(/^\d+ karar · uygunluk, mahkeme ve yeniliğe göre sıralı$/)).toBeTruthy();
   });
 
   it("each state has its own sentence: not searched yet, waiting, failed, no source", async () => {

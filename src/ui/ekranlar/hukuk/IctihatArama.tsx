@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { emsalSirala, kapaliDaire, KAPALI_DAIRE_NOTU, type EmsalSirasi } from "../../../alan/hukuk/sorguEmsalSira";
 import { hataMetni } from "../../../cekirdek/hata";
-import { Kapsul, ListeSatiri, Pencere } from "../../ds";
+import { bugun } from "../../../cekirdek/tarih";
+import { Kapsul, ListeSatiri, Pencere, Segment } from "../../ds";
 import { OFIS_KAYNAGI, basarisizNotu, type AramaIstegi, type IctihatPlug, type KararKunyesi, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
 import { kapaliMi, makineAc, uyaniyorMu, uykuDinle, uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
 import { kaynakAdi } from "../../../servis/kaynakAdi";
@@ -15,6 +17,9 @@ const regexKacir = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 /** The list of sources of a service and the sentence to show when it cannot be read; read again every few seconds while a download runs. */
 /** A search shows its best fifteen decisions, scored and sorted (owner, 24.11.2026). */
 const EN_IYI = 15;
+/** How many the machine is asked for, so that court and age can lift a decision into the fifteen (2.28). */
+const EN_ADAY = 30;
+const SIRALAR = [{ id: "ilgili", ad: "En ilgili" }, { id: "yeni", ad: "En yeni" }];
 /** A sleeping search machine takes about a minute to wake: ask again every ten seconds, for three minutes at most. */
 export const UYKU_YENIDEN_MS = 10_000;
 export const UYKU_EN_COK_DENEME = 18;
@@ -193,6 +198,7 @@ export function IctihatArama({
   const [acmaHata, setAcmaHata] = useState("");
   // the sources picked as chips; empty means every ready source
   const [secili, setSecili] = useState<string[]>([]);
+  const [sira, setSira] = useState<EmsalSirasi>("ilgili");
   const kes = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -215,7 +221,7 @@ export function IctihatArama({
     setAramaHata("");
     setDurduruldu(false);
     const sec = secili.filter((x) => hazirlar.some((h) => h.kaynak === x));
-    const istek: AramaIstegi = { q, limit: EN_IYI, sinyal: benim.signal, ...(sec.length ? { kaynak: sec } : {}), ...(mahkeme.trim() ? { mahkeme: mahkeme.trim() } : {}), ...(Number(yilBas) ? { yilBas: Number(yilBas) } : {}), ...(Number(yilSon) ? { yilSon: Number(yilSon) } : {}) };
+    const istek: AramaIstegi = { q, limit: EN_ADAY, sinyal: benim.signal, ...(sec.length ? { kaynak: sec } : {}), ...(mahkeme.trim() ? { mahkeme: mahkeme.trim() } : {}), ...(Number(yilBas) ? { yilBas: Number(yilBas) } : {}), ...(Number(yilSon) ? { yilSon: Number(yilSon) } : {}) };
     let r = await plug.ara(istek);
     // the search machine sleeps when nobody works: wait for it to wake and search again, quietly
     for (let n = 0; !r.ok && r.kod === "ictihat_uyuyor" && n < UYKU_EN_COK_DENEME && !kapaliMi(uykuOku()); n++) {
@@ -280,10 +286,13 @@ export function IctihatArama({
         sonuc.length === 0 ? <><p className="ic-bos">Bu aramayla karar bulunamadı.</p>{basarisizNotu(sonuc, adlar) ? <p className="small muted" role="status">{basarisizNotu(sonuc, adlar)}</p> : null}</> : (
           <>
             {basarisizNotu(sonuc, adlar) ? <p className="small muted" role="status">{basarisizNotu(sonuc, adlar)}</p> : null}
-            <p className="small muted ic-adet">{sonuc.length < EN_IYI ? `${sonuc.length} karar` : `En uygun ${EN_IYI} karar`} · uygunluk puanına göre sıralı</p>
+            <div className="ic-sira">
+              <p className="small muted ic-adet">{sonuc.length <= EN_IYI ? `${sonuc.length} karar` : `En uygun ${EN_IYI} karar`} · {sira === "ilgili" ? "uygunluk, mahkeme ve yeniliğe göre sıralı" : "en yeniden eskiye"}</p>
+              <Segment tur="secim" etiket="Sıralama" secenekler={SIRALAR} deger={sira} onDegis={(v) => setSira(v === "yeni" ? "yeni" : "ilgili")} />
+            </div>
             <section className="lk ic-liste">
               <ul className="lk-l" aria-label="Sonuçlar">
-              {sonuc.map((k) => (
+              {emsalSirala(sonuc, { sira, bugun: bugun(new Date()), adet: EN_IYI }).map((k) => (
                 <ListeSatiri
                   key={k.kimlik}
                   sinif="ic-satir"
@@ -293,6 +302,7 @@ export function IctihatArama({
                   alt={k.parca}
                   sag={
                     <>
+                      {kapaliDaire(k) ? <Kapsul ton="tas" baslik={KAPALI_DAIRE_NOTU}>Kapatılmış daire</Kapsul> : null}
                       {k.kaynak === OFIS_KAYNAGI ? <Kapsul ton="gok" baslik="Ofisin kendi eklediği karar">Ofis kararı</Kapsul> : null}
                       {k.puan !== undefined ? <Kapsul ton={k.puan >= 80 ? "yaprak" : "tas"} baslik="Bu aramaya uygunluk puanı (100 üzerinden)">{k.puan}</Kapsul> : null}
                     </>

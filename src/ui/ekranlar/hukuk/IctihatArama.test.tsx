@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IctihatPlug } from "../../../servis/ictihat";
 import { red } from "../../../cekirdek/yanit";
@@ -148,5 +148,27 @@ describe("İçtihat search: a source did not answer (R-9)", () => {
     fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
     fireEvent.click(screen.getByRole("button", { name: "Ara" }));
     expect((await screen.findByRole("alert")).textContent).toContain("hiçbiri yanıt vermedi");
+  });
+});
+
+describe("İçtihat search: the order of the results (2.28)", () => {
+  const karar = (kimlik: string, mahkeme: string, tarih: string, puan: number) => ({ kimlik, kaynak: "yargitay", mahkeme, esas: `E-${kimlik}`, karar: `K-${kimlik}`, tarih, puan, parca: `parça ${kimlik}`, uzunluk: 100 });
+  const KARARLAR = [karar("a", "13. Hukuk Dairesi", "2015-02-01", 80), karar("b", "Hukuk Genel Kurulu", "2024-06-01", 78), karar("c", "3. Hukuk Dairesi", "2026-10-01", 40)];
+
+  it("asks for more candidates, ranks court and age, offers 'En yeni' and marks a closed chamber", async () => {
+    const { f, kaynaklar } = await hazir();
+    let limit = 0;
+    const plug: IctihatPlug = { ...f, ara: async (i) => { limit = i.limit ?? 0; return { ok: true, deger: KARARLAR }; } };
+    render(<IctihatArama plug={plug} kaynaklar={kaynaklar} />);
+    fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Ara" })); });
+    const sira = () => within(screen.getByRole("list", { name: "Sonuçlar" })).getAllByText(/^parça [abc]$/).map((x) => x.textContent!.slice(-1)).join("");
+    expect(limit).toBe(30);
+    expect(sira()).toBe("bac");
+    expect(screen.getByText("3 karar · uygunluk, mahkeme ve yeniliğe göre sıralı")).toBeTruthy();
+    expect(screen.getAllByText("Kapatılmış daire")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("radio", { name: "En yeni" }));
+    expect(sira()).toBe("cba");
+    expect(screen.getByText("3 karar · en yeniden eskiye")).toBeTruthy();
   });
 });

@@ -570,7 +570,7 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 
 **Ne için.** Büronun karar arşivinde ve yüklü kaynaklarda emsal karar aramak.
 
-**Ne görürsünüz.** Üstte makinenin durumu (**Kapalı, Açılıyor…, Hazır, Kapanıyor…**) ve tek düğme (**Aç** ya da **Kapat**); **Kaynaklar** ve **Karar ekle**. Kaynak yoksa "Henüz aranabilir kaynak yok. Yönetici bir kaynak hazırladığında arama burada açılır." Arama kutusu, mahkeme, yıl ve kaynak süzgeçleri, en çok on beş kararlık puanlı ve sıralı sonuç listesi; her kararda **Kararı aç** (tam metin) ve **Künyeyi kopyala**. Altta "Veri seti kamuya açık kararlardan derlenmiştir; eksik ya da hatalı kayıt olabilir. Bir kararı kullanmadan önce kaynağından doğrulayın."
+**Ne görürsünüz.** Üstte makinenin durumu (**Kapalı, Açılıyor…, Hazır, Kapanıyor…**) ve tek düğme (**Aç** ya da **Kapat**); **Kaynaklar** ve **Karar ekle**. Kaynak yoksa "Henüz aranabilir kaynak yok. Yönetici bir kaynak hazırladığında arama burada açılır." Arama kutusu, mahkeme, yıl ve kaynak süzgeçleri, en çok on beş kararlık puanlı sonuç listesi ve sıra seçimi (**En ilgili**, **En yeni**); her kararda **Kararı aç** (tam metin) ve **Künyeyi kopyala**. Altta "Veri seti kamuya açık kararlardan derlenmiştir; eksik ya da hatalı kayıt olabilir. Bir kararı kullanmadan önce kaynağından doğrulayın."
 
 **Ne yapabilirsiniz.**
 - **Aç:** makineyi açar; hazır olması birkaç dakika sürer. Her üye açabilir. Uyuyan makine uyanırken ekran yaklaşık bir dakika bekler, on saniyede bir yeniden sorar, en çok üç dakika.
@@ -587,7 +587,7 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 - IC3. İçtihat servisine yalnız arama sözcükleri ve süzgeçler gider; eklenen karar bunun dışında, yalnız bir kişi **Karar ekle** dediğinde gider.
 - IC4. Kimse kararı silmez: düzeltme eski kaydı arşive taşır, "aramadan çıkar" kaydı saklar.
 - IC5. Makine 2 saatten uzun açıksa Bugün'de uyarı satırı çıkar.
-- IC6. Karar listesi en çok 15 sonuç gösterir ve puanla sıralar.
+- IC6. Karar listesi en çok 15 sonuç gösterir. Makineden en çok 30 aday istenir; **En ilgili** sırası uygunluk puanına mahkemenin düzeyini (Anayasa Mahkemesi ve İBK, genel kurullar, Yargıtay ve Danıştay daireleri, bölge mahkemeleri, diğerleri) ve kararın yeniliğini ekler; **En yeni** aynı on beşi tarihe göre dizer. Gösterilen puan değişmez. On ikiden büyük numaralı Yargıtay hukuk ve ceza daireleri **Kapatılmış daire** diye işaretlenir (Yargıtay Kanunu m.5).
 
 #### 2.7.5 Emsal
 

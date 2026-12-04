@@ -9,6 +9,15 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.28",
+    tarih: "2026-12-05",
+    maddeler: [
+      "İçtihat sonuçlarında yüksek mahkemeler ve yeni kararlar öne gelir; En ilgili ya da En yeni sırasını siz seçersiniz.",
+      "Bugün artık bulunmayan Yargıtay daireleri “Kapatılmış daire” diye işaretlidir.",
+      "Uygunluk puanı aynı kalır; yalnız sıra değişir. Her kararı kullanmadan önce kendiniz okuyun.",
+    ],
+  },
+  {
     surum: "2.27",
     tarih: "2026-12-05",
     maddeler: [

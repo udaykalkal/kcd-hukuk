@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { emsalSirala, kapaliDaire, KAPALI_DAIRE_NOTU } from "../../../alan/hukuk/sorguEmsalSira";
 import { hataMetni } from "../../../cekirdek/hata";
 import { basarisizNotu, type IctihatPlug, type KararOzeti } from "../../../servis/ictihat";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
@@ -26,10 +27,10 @@ export function EmsalEkle({ plug, bugun, onKapat }: { plug: IctihatPlug; bugun: 
     if (!q.trim()) return;
     setMesgul(true);
     setHata("");
-    const r = await plug.ara({ q, limit: 15 });
+    const r = await plug.ara({ q, limit: 30 });
     setMesgul(false);
     if (r.ok) {
-      setSonuc(r.deger);
+      setSonuc(Object.assign(emsalSirala(r.deger, { sira: "ilgili", bugun, adet: 15 }), r.deger.basarisiz ? { basarisiz: r.deger.basarisiz } : {}));
       setSecili(null);
     } else setHata(r.kod === "ictihat_uyuyor" ? "Arama hazırlanıyor; birkaç saniye sonra yeniden arayın." : hataMetni(r.kod, r.p ?? {}));
   }
@@ -71,7 +72,7 @@ export function EmsalEkle({ plug, bugun, onKapat }: { plug: IctihatPlug; bugun: 
               alt={`E. ${k.esas}, K. ${k.karar}`}
               onClick={() => setSecili(k)}
               secili={secili?.kimlik === k.kimlik}
-              sag={secili?.kimlik === k.kimlik ? <Kapsul ton="gok">Seçili</Kapsul> : undefined}
+              sag={secili?.kimlik === k.kimlik ? <Kapsul ton="gok">Seçili</Kapsul> : kapaliDaire(k) ? <Kapsul ton="tas" baslik={KAPALI_DAIRE_NOTU}>Kapatılmış daire</Kapsul> : undefined}
             />
           ))}
         </ListeKarti>

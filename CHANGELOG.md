@@ -3,6 +3,12 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.28 (05.12.2026)
+
+- Değişiklik (içtihat): sonuçların sırasına **mahkemenin düzeyi ve kararın yeniliği** katılır (Anayasa Mahkemesi ve İBK, genel kurullar, daireler, bölge mahkemeleri); **En ilgili / En yeni** seçimi. Çok daha uygun bir karar yine üstte kalır; puan değişmez.
+- Yeni: on ikiden büyük numaralı Yargıtay hukuk ve ceza daireleri **Kapatılmış daire** diye işaretlidir (Yargıtay Kanunu m.5).
+- Teknik: sıralama sayfada (`alan/hukuk/sorguEmsalSira`); makineden 15 yerine 30 aday istenir; makinedeki program değişmedi, kararlar yeniden okunmadı. Türkçe ek eşleştirmesini iyileştirmek ayrı bir adım ve sahibin onayını bekliyor.
+
 ## 2.27 (05.12.2026)
 
 - Yeni (müvekkil): **bütün dosyalar için tek durum raporu** (⋯ › Müvekkil raporu). Açık dosyalar işaretli gelir, kapalılar listede işaretsiz durur; her dosyanın bölümleri değiştirilebilir, **Asistanla yaz** her seferinde yalnız o dosyanın rapor bölümlerini modele gönderir. Büro notu, görev ve dosya özeti rapora girmez. Masraf durumu işaretlenmedikçe yazılmaz.

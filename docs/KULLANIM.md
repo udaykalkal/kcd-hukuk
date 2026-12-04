@@ -207,6 +207,8 @@ Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık 
 2. Üstte makinenin durumu yazar. **Kapalı** ise **Aç**'a basın; hazır olması birkaç dakika sürebilir.
 3. Konu kelimelerini yazın, **Ara**. Aynen geçmesini istediğiniz ifadeyi tırnak içine alın. Mahkeme, yıl ve kaynak
    süzebilirsiniz.
+   Sonuçlar **En ilgili** sırasıyla gelir (uygunluk, mahkeme ve yenilik birlikte); **En yeni** ile tarihe göre dizilir.
+   **Kapatılmış daire** yazan Yargıtay dairesi bugün yoktur: işi hangi daireye geçmişse oranın güncel görüşüne de bakın.
 4. **Kararı aç** ile tam metni okuyun. **Künyeyi kopyala** ile atfı alın.
 5. Belge yazarken sağdaki **İçtihat** bölümünde **Emsal bul** hukuki soruları çıkarır ve kararları puanlar.
    **Dilekçeye ekle** pasajı aynen ekler.
