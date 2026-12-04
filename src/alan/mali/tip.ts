@@ -89,6 +89,8 @@ export interface MasrafGirdi {
   /** KATEGORİ (the column beside the free NEVİ text) and BELGE DURUMU (VAR · YOK). Absent or empty until a row has a value. */
   kategori?: string | undefined;
   belgeDurumu?: string | undefined;
+  /** MAKBUZ: the address of the receipt kept in Drive, or what was typed by hand. */
+  makbuz?: string | undefined;
 }
 
 export interface MuvekkilGirdi {

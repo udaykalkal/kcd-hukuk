@@ -3,6 +3,7 @@ import { ayinSonGunu } from "../../../cekirdek/donem";
 import { kategoriyeGore, maliOzet, neviMetni } from "../../../alan/mali/sorgular";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { masrafKartlari } from "../../../alan/mali/sorguPano";
+import { makbuzAdresi } from "../../../alan/mali/sorguMakbuz";
 import type { DefterSatiri } from "../../../alan/masraf/defter";
 import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
 import { Cubuklar, DIGER_ID, Kart, SayfaliListe, Tablo, type TabloSutun } from "../../ds";
@@ -29,7 +30,7 @@ type Bakiye = ReturnType<typeof masrafKartlari>["yas"]["bakiyeler"][number];
 const BAKIYE_SUTUNLARI: readonly TabloSutun<Bakiye>[] = [
   { id: "muvekkil", baslik: "Müvekkil", hucre: (b) => <a href={muvAdresi(b.muv)}>{gorunenTaraf(b.ad)}</a> },
   { id: "bakiye", baslik: "Bakiye", sag: true, hucre: (b) => <span className={`num${b.bakiye < 0 ? " mali-eksi" : ""}`}>{bakiyeMetni(b.bakiye)} {b.bakiye < 0 ? "borçlu" : "avans"}</span> },
-  { id: "eski", baslik: "En eski", sag: true, hucre: (b) => (b.bakiye < 0 && b.enEskiGun !== null ? `${b.enEskiGun} gün` : "") },
+  { id: "eski", baslik: "En eski", sag: true, alta: true, hucre: (b) => (b.bakiye < 0 && b.enEskiGun !== null ? `${b.enEskiGun} gün` : "") },
   { id: "ekstre", baslik: "Ekstre", hucre: (b) => <a className="link" href={muvAdresi(b.muv)} aria-label={`Ekstre · ${b.ad}`}>Ekstre</a> },
 ];
 
@@ -121,7 +122,7 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil, onDuzenle, 
               tutar: kurusMetni(s.gider ?? s.gelir ?? 0),
               gelen: !s.gider,
               silindi: s.silindi,
-              menu: s.silindi ? (onGeriGetir ? <button type="button" className="btn ghost sm" onClick={() => onGeriGetir(s.kayitNo)}>Geri getir</button> : null) : <SatirMenusu ad={`${ad || neviMetni(s.nevi) || "Masraf"} masrafı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} ekler={[...(onOdendi && s.gider ? [{ ad: "Avukata ödendi (bugün)", calis: () => onOdendi(s.kayitNo) }] : []), ...(onOdendiTarih && s.gider ? [{ ad: "Avukata ödendi (tarih seç)", calis: () => onOdendiTarih(s.kayitNo) }] : []), ...(onIncelendi && s.durum.trim().toLocaleLowerCase("tr") === "incelenecek" ? [{ ad: "İncelendi", calis: () => onIncelendi(s.kayitNo) }] : [])]} />,
+              menu: s.silindi ? (onGeriGetir ? <button type="button" className="btn ghost sm" onClick={() => onGeriGetir(s.kayitNo)}>Geri getir</button> : null) : <SatirMenusu ad={`${ad || neviMetni(s.nevi) || "Masraf"} masrafı`} makbuz={makbuzAdresi(girdi, s.kayitNo)} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} ekler={[...(onOdendi && s.gider ? [{ ad: "Avukata ödendi (bugün)", calis: () => onOdendi(s.kayitNo) }] : []), ...(onOdendiTarih && s.gider ? [{ ad: "Avukata ödendi (tarih seç)", calis: () => onOdendiTarih(s.kayitNo) }] : []), ...(onIncelendi && s.durum.trim().toLocaleLowerCase("tr") === "incelenecek" ? [{ ad: "İncelendi", calis: () => onIncelendi(s.kayitNo) }] : [])]} />,
               aranan: `${s.muvekkil} ${s.aciklama} ${neviMetni(s.nevi)} ${gunMetni(s.tarih)}`,
             };
           })}

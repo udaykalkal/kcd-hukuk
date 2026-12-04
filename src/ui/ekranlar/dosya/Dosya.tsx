@@ -55,10 +55,7 @@ import { devamYollari } from "./devam";
 import { hesapAdresi, hesapSecenekleri } from "./hesapSecenekleri";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
-import { turKur } from "../../../alan/asistan/sorgular";
-import { yanitRolu } from "../asistan/yanitRolu";
-import { asistanIste } from "../../../servis/asistanIste";
-import { hataMetni } from "../../../cekirdek/hata";
+import { raporYazdirt } from "./raporModel";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
 import { AsamaGorevleri } from "./AsamaGorevleri";
 import { useYeni } from "../../app/yeniBaglam";
@@ -318,15 +315,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             avukatlar={ekip.filter((x) => x.aktif && x.ad && x.rol !== "Sekreter" && x.rol !== "Stajyer").map((x) => avukatAdi(x.ad))}
             bugunMetni={gunMetni(gun)}
             onKapat={() => setRapor(false)}
-            {...(o.modelli ? { yazdirt: async (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => {
-              // the question carries the report's own facts only: the file's fields (with the office's notes) are not sent.
-              // What the turn is comes from the one function that decides every turn; this only carries it out.
-              const k = turKur({ yer: "muvekkilRaporu", dosya: { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "sor", kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, sabitEfor: "", yazi: soru });
-              if (!k.izinli) return { hata: k.eksik };
-              const s = await asistanIste(o.islem, { is: k.motorIs, soru: k.soru, kip: k.kip, tekAtim: k.tekAtim, disMetin: k.disMetin, belgeler: [] }, gun, akis);
-              const kim = s.durum === "yanit" ? yanitRolu(o.islem, o.magaza, s) : {};
-              return s.durum === "yanit" ? { metin: s.metin, ...kim, okunan: [] } : s.durum === "red" ? { hata: hataMetni(s.kod, s.p), kod: s.kod, ...(s.p ? { p: s.p } : {}) } : { hata: "Belge okunamadı." };
-            } } : {})}
+            {...(o.modelli ? { yazdirt: raporYazdirt(o, gun) } : {})}
           />
         );
       })() : null}

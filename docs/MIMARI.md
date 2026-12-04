@@ -364,7 +364,7 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
 - **Places** (`TurYeri`) and who passes them. `sayfa`, `dosya`, `belge`: `AsistanKonusma` (`yer`; the Asistan page, the file's side panel
   `Dosya.tsx`, the document window's Asistan tab `BelgeYanIcerik.tsx`); the conversation's own type is `KonusmaYeri` (those three).
   `secimBalonu`: the selection bubble (`belge/secimAgentKanca.ts`, job `duzenle`). `ozetKart`: `dosya/OzetKart.tsx`.
-  `muvekkilRaporu`: `dosya/MuvekkilRaporu.tsx` (and the client-report line in `Dosya.tsx`). `korunanSablon`: `belge/KorunanBelge.tsx`.
+  `muvekkilRaporu`: `dosya/MuvekkilRaporu.tsx` and, one file per question, the all-files report `dosya/MuvekkilTopluRapor.tsx` (both through `dosya/raporModel.ts`; the client-report line in `Dosya.tsx`). `korunanSablon`: `belge/KorunanBelge.tsx`.
   The last three answer into a form field (`hedef: "formAlani"`, `tekAtim`), as does the bubble (`tekAtim`, no thread).
 - **What the function holds** (`turKur.test.ts` has the table): what each job lacks gives one sentence and, where a pick fixes it, an
   action (`dosyaSec`, `belgeSec`, `ikiBelgeSec`, `yaziYaz`): `karsilastir` needs exactly two documents; `ozetle`, `takvim`, `arastir` need at

@@ -3,6 +3,14 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.27 (05.12.2026)
+
+- Yeni (müvekkil): **bütün dosyalar için tek durum raporu** (⋯ › Müvekkil raporu). Açık dosyalar işaretli gelir, kapalılar listede işaretsiz durur; her dosyanın bölümleri değiştirilebilir, **Asistanla yaz** her seferinde yalnız o dosyanın rapor bölümlerini modele gönderir. Büro notu, görev ve dosya özeti rapora girmez. Masraf durumu işaretlenmedikçe yazılmaz.
+- Rapor **PDF**, **Excel** ya da **Drive’a kaydet** ile çıkar: Drive’da müvekkil klasörünün “Raporlar” alt klasörüne yeni dosyalar konur ve müvekkil kaydına not düşülür (pencerede “son rapor” tarihi).
+- Yeni (masraf): makbuz dosyası artık **saklanır** (“Makbuzlar” klasörü: dosyanın klasörü, yoksa müvekkilinki). Drive’a konamazsa masraf kaydedilmez; işaret kaldırılırsa makbuzsuz kaydedilir. Klasör yoksa makbuz yalnız okunur. Masraf defterinde, müvekkil ve dosya sayfasında makbuz açılır.
+- Düzeltme (telefon): müvekkil bakiyeleri tablosunda sayılar bölünmüyor; tahsilat ve masraf ayrıntı penceresinde yazılar kenara yapışmıyor.
+- Teknik: `servis/muvekkilRaporu`, `muvekkilRaporuKaydet`, `raporAnteti`, `makbuzSakla`; masraf kaydının var olan `makbuz` alanı kullanılır (kayıt biçimi değişmedi); müvekkil notu türü `rapor`. Drive’da hiçbir dosya silinmez ya da üzerine yazılmaz.
+
 ## 2.26 (05.12.2026)
 
 - Yeni (belge penceresi): **PDF ofis sunucusunda yapılır**: İndir › PDF gerçek bir dosya indirir; **Drive’a kaydet**’te de PDF seçilebilir. Yazdır durur. Dosyadaki yazı Word’deki ile aynı satırlardan kurulur; yazı tipi PDF’in içindedir (Source Serif 4).

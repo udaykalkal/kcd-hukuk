@@ -3,7 +3,7 @@ import { useVekaletler, VekaletSekmesi } from "./VekaletKarti";
 import { Ikon } from "../../app/Ikon";
 import { useEffect, useMemo, useState } from "react";
 import { birlesmisBul, muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
-import { bugun } from "../../../cekirdek/tarih";
+import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
@@ -27,6 +27,8 @@ import { Kapsul, ListeKarti, ListeSatiri } from "../../ds";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { SorumluPenceresi } from "./SorumluPenceresi";
 import { BuroPenceresi } from "./BuroPenceresi";
+import { MuvekkilTopluRapor } from "./MuvekkilTopluRapor";
+import { RAPOR_NOT_TURU } from "../../../servis/muvekkilRaporuKaydet";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -60,6 +62,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const [birlestir, setBirlestir] = useState(false);
   const [sorumluFormu, setSorumluFormu] = useState(false);
   const [buroFormu, setBuroFormu] = useState(false);
+  const [raporFormu, setRaporFormu] = useState(false);
   const [kaldirFormu, setKaldirFormu] = useState(false);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
@@ -136,6 +139,9 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
     history.replaceState(null, "", muvekkilAdresi(no, "mali", d));
   };
   const bekleyen = ozet.takvim.find((x) => x.bekliyor);
+  // the reports already put into the client's folder are the client's own notes of that kind
+  const raporlar = ozet.notlar.filter((x) => x.tur === RAPOR_NOT_TURU && x.bagli.toUpperCase() === kayit.toUpperCase()).map((x) => x.tarih.slice(0, 10)).sort();
+  const sonRapor = raporlar.length ? gunMetni(raporlar[raporlar.length - 1]!) : "";
 
   return (
     <div className="split dosya-split muv-page">
@@ -175,6 +181,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         />
       ) : null}
       {buroFormu ? <BuroPenceresi tur="muvekkil" no={kayit} simdiki={m.buro ?? ""} onKapat={() => setBuroFormu(false)} /> : null}
+      {raporFormu ? <MuvekkilTopluRapor no={kayit} ad={gorunenTaraf(m.ad ?? "")} yetkili={m.yetkili ?? ""} sorumlu={m.sorumlu ?? ""} drive={m.drive ?? ""} dosyalar={ozet.dosyalar} okuma={okuma} gun={gun} sonRapor={sonRapor} raporSayisi={raporlar.length} onKapat={() => setRaporFormu(false)} /> : null}
       <div className="pane grow dosya-main">
         <div className="dosya-in">
           <div className="dyh">
@@ -195,6 +202,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                             <AcilirMenu etiket="Diğer işlemler" ikon="more" sinif="btn icon dyh-daha" baslik="Diğer işlemler">
                 {(kapat) => (
                   <>
+                    {ozet.dosyalar.length > 0 ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); setRaporFormu(true); }}>Müvekkil raporu</MenuOgesi> : null}
                     {m.drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(m.drive)} yeniSekme onClick={() => kapat()}>Drive klasörü</MenuOgesi> : null}
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setSorumluFormu(true); }}>Sorumluyu değiştir</MenuOgesi>
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBuroFormu(true); }}>Büroyu değiştir</MenuOgesi>

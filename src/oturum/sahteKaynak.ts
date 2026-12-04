@@ -13,6 +13,7 @@ import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 import { yedekSahte } from "./sahteYedek";
 import type { YedekKaydi } from "../google/yedek";
 import { sahteBelgeler, sahteSablonDrive } from "./sahteBelgeler";
+import { belgeKlasorDeposuSahte } from "./sahteOturum";
 import { sahteTakvimKatmani } from "./sahteTakvimKatmani";
 
 function tarayici(): TarayiciDepo | null {
@@ -46,6 +47,19 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
 const sahteDriveNesnesi = sahteSablonDrive();
+
+/** A folder opened in the made-up office is also a folder of its made-up Drive, so something can be saved into it. */
+function klasorAcan(kaynak: ReturnType<typeof sahteBelgeler>): ReturnType<typeof sahteBelgeler> {
+  const depo = belgeKlasorDeposuSahte();
+  return {
+    ...kaynak,
+    async klasorAc(g) {
+      const y = await depo.klasorAc(g);
+      if (y.ok) sahteDriveNesnesi.klasorKur(y.deger.id);
+      return y;
+    },
+  };
+}
 
 export function sahteKaynak(arama: string): OturumKaynagi {
   const secenek = (new URLSearchParams(arama).get("sahte") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -97,7 +111,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),
     takvim: async () => (secenek.includes("kaynakYok") ? null : takvim),
     ...(secenek.includes("kimlikli") ? { kimlik: async () => DENEME_KISISI.eposta } : {}),
-    ...(secenek.includes("vitrin") ? { belgeler: sahteBelgeler(), drive: async () => sahteDriveNesnesi } : {}),
+    ...(secenek.includes("vitrin") ? { belgeler: klasorAcan(sahteBelgeler()), drive: async () => sahteDriveNesnesi } : {}),
     ...(secenek.includes("model") ? { model: () => (secenek.includes("modelred") ? sahteModelRed : secenek.includes("uzunozet") ? sahteModelUzunOzet : sahteModel) } : {}),
     ...(secenek.includes("yonetici") ? { buro: buroSahte(f) } : {}),
     ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true, azami: 8, ofis: OFIS_ANAHTARLARI }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok"), ikinciKopya: true, durum: { son: IKINCI_KOPYALI_YEDEK } }) } : {}),

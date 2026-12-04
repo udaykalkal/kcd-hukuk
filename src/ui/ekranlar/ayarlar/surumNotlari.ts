@@ -9,6 +9,16 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.27",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Müvekkil sayfasında ⋯ › Müvekkil raporu: bütün dosyalar tek raporda; PDF, Excel ya da Drive’da müvekkilin “Raporlar” klasörü.",
+      "Raporda her bölümü değiştirebilir, isterseniz dosya dosya Asistana yazdırabilirsiniz. Para durumu yalnız siz işaretlerseniz girer.",
+      "Masraf eklerken seçtiğiniz makbuz Drive’da “Makbuzlar” klasörüne kaydedilir; masrafın menüsünden ve ayrıntısından açılır.",
+      "Telefonda müvekkil bakiyeleri tablosu ve masraf ayrıntısı penceresi düzeltildi.",
+    ],
+  },
+  {
     surum: "2.26",
     tarih: "2026-12-05",
     maddeler: [

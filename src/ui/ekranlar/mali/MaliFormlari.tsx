@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { bol, kurusOku, liraMetni, type Kurus } from "../../../cekirdek/para";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
@@ -9,6 +9,7 @@ import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniBitti, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { reddedildi } from "../../../oturum/kayitSonucu";
 import { MakbuzOku } from "./MakbuzOku";
+import { makbuzuSakla, makbuzYeri } from "../../../servis/makbuzSakla";
 import { baslangicSecimi, secimEksik, SECIM_ISTEGI } from "../ortak/baglamSecimi";
 import { AramaliAlan } from "../ortak/AramaliAlan";
 
@@ -259,6 +260,31 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
   const [hata, setHata] = useState("");
   const o = useOturum();
   const odeyenler = o.magaza?.baglanti ? masrafOdeyenleri(o.magaza.baglanti) : [];
+  const [makbuzDosyasi, setMakbuzDosyasi] = useState<File | null>(null);
+  const [sakla, setSakla] = useState(true);
+  const [yukluyor, setYukluyor] = useState(false);
+  const [makbuzHata, setMakbuzHata] = useState("");
+  // a file already in Drive is not put there a second time when the expense is sent again
+  const yuklenen = useRef<{ dosya: File; yer: string; adres: string } | null>(null);
+  const yer = o.magaza && muvekkil ? makbuzYeri(o.magaza, muvekkil, dosya) : "";
+  /** The address the expense keeps: "" when nothing is to be kept, null when the save to Drive failed. */
+  async function makbuzuHazirla(): Promise<string | null> {
+    if (!makbuzDosyasi || !sakla || !yer) return "";
+    const once = yuklenen.current;
+    if (once && once.dosya === makbuzDosyasi && once.yer === yer) return once.adres;
+    setYukluyor(true);
+    try {
+      const y = await makbuzuSakla({ oturum: o.islem, ust: yer, gun: tarih || bugun, dosyaAdi: makbuzDosyasi.name, bayt: new Uint8Array(await makbuzDosyasi.arrayBuffer()) });
+      if (!y.ok) {
+        setMakbuzHata(`Masraf kaydedilmedi: makbuz Drive’a konamadı. ${hataMetni(y.kod, y.p ?? {})} “Makbuzu Drive klasörüne kaydet” işaretini kaldırırsanız masraf makbuzsuz kaydedilir.`);
+        return null;
+      }
+      yuklenen.current = { dosya: makbuzDosyasi, yer, adres: y.deger.adres };
+      return y.deger.adres;
+    } finally {
+      setYukluyor(false);
+    }
+  }
   async function gonder(): Promise<YeniBitti | null> {
     if (secimEksik("muvekkil", muvekkil)) return null;
     const t = tutarOku(tutar);
@@ -266,16 +292,21 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
       setHata(t.hata);
       return null;
     }
+    setMakbuzHata("");
+    const makbuz = await makbuzuHazirla();
+    if (makbuz === null) return null;
     const masrafMi = nevi === "Masraf";
-    const y = await komut.calistir("masrafEkle", { muvekkil, tarih, nevi, tutar: t.kurus, ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosya ? { dosya } : {}), ...(odeyen ? { odeyen } : {}), ...(masrafMi ? { tahsil: yansit ? "Müvekkil" : "Büro üstlenir" } : {}), ...(belge ? { belgeDurumu: belge } : {}) });
+    const y = await komut.calistir("masrafEkle", { muvekkil, tarih, nevi, tutar: t.kurus, ...(makbuz ? { makbuz } : {}), ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosya ? { dosya } : {}), ...(odeyen ? { odeyen } : {}), ...(masrafMi ? { tahsil: yansit ? "Müvekkil" : "Büro üstlenir" } : {}), ...(belge ? { belgeDurumu: belge } : {}) });
     setHata("");
     if (!y || reddedildi(y)) return null;
     return formSonucu(y);
   }
   return (
-    <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Masrafı kaydet" devre={!muvekkil} ipucu={eksikNeden} onKapat={onKapat}>
+    <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Masrafı kaydet" devre={!muvekkil || yukluyor} ipucu={eksikNeden} onKapat={onKapat}>
       {ust}
-      <MakbuzOku bugun={bugun} onTarih={setTarih} onTutar={(t) => { setTutar(t); setBelge("Var"); }} />
+      <MakbuzOku bugun={bugun} onTarih={setTarih} onTutar={(t) => { setTutar(t); setBelge("Var"); }} onDosya={(f) => { setMakbuzDosyasi(f); setMakbuzHata(""); if (f) setBelge("Var"); }} sakla={sakla} onSakla={(v) => { setSakla(v); setMakbuzHata(""); }} yerVar={yer !== ""} />
+      {yukluyor ? <p className="small" role="status">Makbuz Drive’a konuyor…</p> : null}
+      {makbuzHata ? <p className="small bad" role="alert">{makbuzHata}</p> : null}
       <label className="small" htmlFor="mh-nevi">Nevi</label>
       <select id="mh-nevi" className="select" value={nevi} onChange={(e) => setNevi(e.target.value)}>
         <option value="Masraf">Masraf</option>

@@ -11,7 +11,7 @@ import { useBuro, useOturum } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
-import { EYLEM_IKONU } from "../../ikonHaritasi";
+import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 
 /** The page's state, kept in the address (`#mali?s=…&d=…`): tab, period, filters, view, sort, search. */
 export function useMaliDurum(): [MaliDurum, (k: Partial<MaliDurum>) => void] {
@@ -104,11 +104,12 @@ export function Tutar({ p }: { p: Para | number }) {
 }
 
 /** The ⋯ of a ledger row: the one place a row can be removed; the answer carries "Geri al". */
-export function SatirMenusu({ ad, onSil, onDuzenle, ekler = [] }: { ad: string; onSil: () => void; onDuzenle?: () => void; ekler?: readonly { ad: string; calis: () => void }[] }) {
+export function SatirMenusu({ ad, onSil, onDuzenle, ekler = [], makbuz = "" }: { ad: string; onSil: () => void; onDuzenle?: () => void; ekler?: readonly { ad: string; calis: () => void }[]; /** The address of the expense's receipt in Drive, "" when none is kept. */ makbuz?: string }) {
   return (
     <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">
       {(kapat) => (
         <>
+          {makbuz ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={makbuz} yeniSekme onClick={() => kapat()}>Makbuzu aç</MenuOgesi> : null}
           {onDuzenle ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { kapat(); onDuzenle(); }}>Düzenle</MenuOgesi> : null}
           {ekler.map((e) => <MenuOgesi key={e.ad} ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); e.calis(); }}>{e.ad}</MenuOgesi>)}
           <MenuOgesi ikon="arsiv" tehlikeli onClick={() => { kapat(); onSil(); }}>Sil…</MenuOgesi>

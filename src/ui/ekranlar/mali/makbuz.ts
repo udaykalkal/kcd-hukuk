@@ -1,4 +1,4 @@
-/** What "Makbuzdan oku" offers for the expense form (publish 1.24). The person picks and checks; nothing is saved from it. */
+/** What "Makbuzdan oku" offers for the expense form (publish 1.24). The person picks and checks; keeping the file itself is the form's own tick (2.27). */
 export function makbuzAlanlari(metin: string, bugun: string): { tutarlar: number[]; tarih: string } {
   const tutarlar = new Set<number>();
   // an amount carries two decimals, or the lira mark after a whole number

@@ -44,6 +44,13 @@
 /* rows of small choices inside a window: unlike .btn-row they scroll with the page, they are not its pinned foot */
 
 .mr-sira { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0; }
+/* the all-files client report: one block per file, its tick and its text */
+.mr-dosya { border-top: 1px solid var(--line); padding: var(--s-2) 0; }
+.mr-dosya-ust { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.mr-dosya-ad { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0; overflow-wrap: anywhere; }
+.mr-dosya-ic { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+.mr-alan { display: grid; gap: var(--s-1); }
+.mr-ileti { flex-basis: 100%; margin: 0; }
 
 .mr-akan { white-space: pre-wrap; max-height: 30vh; overflow: auto; }
 
@@ -132,3 +139,7 @@
   .mali .mali-toplamlar .rk-kutu + .rk-kutu { border-left: 0; padding-left: 0; border-top: var(--hair) solid var(--line); }
   .mali .mali-toplamlar .rk-deger { font-size: var(--fs-figure); }
 }
+/* 2.27: on a phone the statement link of a balance stays one word */
+.mpk-liste td .link { white-space: nowrap; }
+/* 2.27: the read-only detail of a tahsilat or a masraf keeps the window's margin */
+.pencere-g > .muv-ayrinti { padding: var(--s-3) var(--s-5) var(--s-4); overflow: auto; }

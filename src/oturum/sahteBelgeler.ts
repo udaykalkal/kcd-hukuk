@@ -1,7 +1,6 @@
 import type { BelgeKaynagi, BelgeKoku } from "../google/aktarici";
 import { tamam } from "../cekirdek/yanit";
-import { driveSahte } from "../google/drive.sahte";
-import type { DrivePlug } from "../google/drive";
+import { driveSahte, type SahteDrive } from "../google/drive.sahte";
 import { belgeAgaciSahte, DOCX_MIME, type SahteDugum } from "./sahteBelgeAgaci";
 
 /** Show layer only (`?sahte=vitrin`): the Drive folder of D-0007 and the office's template folder. Every name and fact is made up. */
@@ -87,7 +86,7 @@ export function sahteBelgeler(): BelgeKaynagi {
  * Show layer only: the office's Vekalet template as a real UDF file with two marked places, so the protected-template window
  * (the editor on its fields, no model) can be looked at in the fake build. Any other file is not readable here.
  */
-export function sahteSablonDrive(): DrivePlug {
+export function sahteSablonDrive(): SahteDrive {
   const metin = "Sayın {{Mahkeme}}\nMüvekkil: {{Müvekkil adı}}\n";
   const xml = `<template><content><![CDATA[${metin}]]></content><elements><paragraph><content startOffset="0" length="${metin.length - 1}" /></paragraph></elements></template>`;
   const bayt = tekDosyaZip("content.xml", new TextEncoder().encode(xml));

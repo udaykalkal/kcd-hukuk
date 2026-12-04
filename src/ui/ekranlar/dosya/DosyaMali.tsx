@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { makbuzAdresi } from "../../../alan/mali/sorguMakbuz";
 import type { MaliSatir } from "../../../alan/mali/tip";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
@@ -60,7 +61,15 @@ export function DosyaMali({ dosya, muvekkilNo, gun }: { dosya: string; muvekkilN
         sutunlar={[
           { id: "tarih", baslik: "Tarih", hucre: (h) => <TarihHucresi metin={gunMetni(h.s.tarih, h.s.ay) || "Tarih yok"} /> },
           { id: "tur", baslik: "Tür", alta: true, hucre: (h) => <Rozet ton={h.tur === "Tahsilat" ? "green" : h.tur === "Avans" ? "blue" : "grey"}>{h.tur}</Rozet> },
-          { id: "aciklama", baslik: "Açıklama", satirBasi: true, hucre: (h) => h.s.aciklama },
+          {
+            id: "aciklama",
+            baslik: "Açıklama",
+            satirBasi: true,
+            hucre: (h) => {
+              const adres = mali && h.tur === "Masraf" ? makbuzAdresi(mali.girdi, h.s.kayitNo) : "";
+              return adres ? <>{h.s.aciklama} <a className="small" href={adres} target="_blank" rel="noreferrer" aria-label={`Makbuzu aç: ${h.s.aciklama || h.tutar}`}>Makbuz</a></> : h.s.aciklama;
+            },
+          },
           { id: "tutar", baslik: "Tutar", sag: true, hucre: (h) => <Para metin={h.tutar} {...(h.tur === "Tahsilat" ? { ton: "good" as const } : {})} /> },
         ]}
       />

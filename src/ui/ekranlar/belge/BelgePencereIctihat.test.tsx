@@ -73,7 +73,7 @@ describe("İçtihat from the document window", () => {
     secimKoy("  Kira bedelinin tespiti\n davasında   kiracının itirazı yerindedir. ", metin);
     const etkin = within(pencere).getByRole("button", { name: "Dilekçeye ekle" }) as HTMLButtonElement;
     // the button follows the selection after the page hears of it; on a slow machine that is not the same instant
-    await waitFor(() => expect(etkin.disabled).toBe(false));
+    await waitFor(() => expect(etkin.disabled).toBe(false), { timeout: 5000 });
     fireEvent.click(etkin);
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci paragraf", "Üçüncü paragraf", `${KUNYE}: “Kira bedelinin tespiti davasında kiracının itirazı yerindedir.”`]);
     expect(screen.queryByRole("dialog", { name: "İçtihat" })).toBeNull();

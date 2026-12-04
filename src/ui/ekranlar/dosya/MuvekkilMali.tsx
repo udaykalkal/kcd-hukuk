@@ -1,4 +1,5 @@
 import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { makbuzAdresi } from "../../../alan/mali/sorguMakbuz";
 import type { Para } from "../../../alan/mali/tip";
 import { csvMetni } from "../../../cekirdek/csv";
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
@@ -129,7 +130,7 @@ const tarihAnahtar = (t: { tarih: string; ay: string }): string => t.tarih || t.
 function TahsilatDetay({ t, onKapat }: { t: MuvTahsilat; onKapat: () => void }) {
   return (
     <Pencere baslik={`Tahsilat ${t.kayitNo}`} altBaslik={gunMetni(t.tarih, t.ay)} boyut="S" onKapat={onKapat} alt={<><a className="btn" href={`#mali?s=gelir&q=${encodeURIComponent(t.kayitNo)}`}>Mali sayfasında aç</a><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
-      <FormIzgara etiket="Ayrıntı">
+      <FormIzgara etiket="Ayrıntı" sinif="muv-ayrinti">
         <FormAlani etiket="Tutar"><ParaYazi metin={paraMetni({ [t.kod]: t.tutar })} /></FormAlani>
         <FormAlani etiket="Tarih">{gunMetni(t.tarih, t.ay) || "Tarih yok"}</FormAlani>
         {t.aciklama ? <><FormAlani etiket="Açıklama">{t.aciklama}</FormAlani></> : null}
@@ -140,10 +141,10 @@ function TahsilatDetay({ t, onKapat }: { t: MuvTahsilat; onKapat: () => void }) 
   );
 }
 
-function MasrafDetay({ m, onKapat }: { m: MuvMasraf; onKapat: () => void }) {
+function MasrafDetay({ m, makbuz, onKapat }: { m: MuvMasraf; /** The address of its receipt in Drive, "" when none. */ makbuz: string; onKapat: () => void }) {
   return (
     <Pencere baslik={`${m.avans ? "Avans" : "Masraf"} ${m.kayitNo}`} altBaslik={gunMetni(m.tarih, m.ay)} boyut="S" onKapat={onKapat} alt={<><a className="btn" href={`#mali?s=masraf&q=${encodeURIComponent(m.kayitNo)}`}>Mali sayfasında aç</a><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
-      <FormIzgara etiket="Ayrıntı">
+      <FormIzgara etiket="Ayrıntı" sinif="muv-ayrinti">
         <FormAlani etiket="Tutar"><ParaYazi metin={kurusMetni(m.tutar)} /></FormAlani>
         <FormAlani etiket="Tarih">{gunMetni(m.tarih, m.ay) || "Tarih yok"}</FormAlani>
         {m.nevi ? <><FormAlani etiket="Nevi">{m.nevi}</FormAlani></> : null}
@@ -152,6 +153,7 @@ function MasrafDetay({ m, onKapat }: { m: MuvMasraf; onKapat: () => void }) {
         <FormAlani etiket="Ödeyen">{m.odeyen}</FormAlani>
         {m.tahsil ? <><FormAlani etiket="Tahsil">{m.tahsil}</FormAlani></> : null}
         {m.otomatik ? <><FormAlani etiket="Bağlantı">Program bağladı: {m.otomatik}</FormAlani></> : null}
+        {makbuz ? <FormAlani etiket="Makbuz"><a href={makbuz} target="_blank" rel="noreferrer">Makbuzu aç</a></FormAlani> : null}
       </FormIzgara>
     </Pencere>
   );
@@ -359,7 +361,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
       )}
 
       {detay?.tahsilat ? <TahsilatDetay t={detay.tahsilat} onKapat={() => setDetay(null)} /> : null}
-      {detay?.masraf ? <MasrafDetay m={detay.masraf} onKapat={() => setDetay(null)} /> : null}
+      {detay?.masraf ? <MasrafDetay m={detay.masraf} makbuz={makbuzAdresi(mali.girdi, detay.masraf.kayitNo)} onKapat={() => setDetay(null)} /> : null}
       {form === "tahsilat" ? <TahsilatFormu muvekkiller={secenekler} bugun={bugun} on={{ muvekkil: no }} onKapat={() => setForm(null)} /> : null}
       {form === "masraf" ? <MasrafFormu muvekkiller={secenekler} bugun={bugun} on={{ muvekkil: no }} onKapat={() => setForm(null)} /> : null}
       {form === "anlasma" ? <AnlasmaFormu muvekkiller={secenekler} bugun={bugun} on={{ muvekkil: no }} onKapat={() => setForm(null)} /> : null}

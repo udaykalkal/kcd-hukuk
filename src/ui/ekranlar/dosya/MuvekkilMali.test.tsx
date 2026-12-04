@@ -151,6 +151,8 @@ describe("Müvekkil › Mali: the tahsilat table", () => {
     fireEvent.keyDown(satir, { key: "Enter" });
     const p = screen.getByRole("dialog", { name: /Tahsilat T-0013/ });
     expect(p.textContent).toContain("Adı tek müvekkile uyuyor");
+    // 2.27: the labels of the detail stand inside the window's own margin, not on its edge
+    expect(within(p).getByRole("group", { name: "Ayrıntı" }).className).toContain("muv-ayrinti");
     expect(within(p).queryByRole("button", { name: /Sil/ })).toBeNull();
     fireEvent.click(within(p).getByRole("button", { name: "Kapat" }));
     expect(screen.queryByRole("dialog")).toBeNull();

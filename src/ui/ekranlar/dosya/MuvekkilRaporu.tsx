@@ -5,14 +5,12 @@ import { Pencere } from "../../ds";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { KagitYazdir } from "../ortak/KagitYazdir";
 import type { RaporBolumu } from "./raporTaslagi";
+import type { RaporYazdirt } from "./raporModel";
 import { raporSorusu, raporYanitiCoz } from "./raporYazim";
 import { YanitSatiri } from "../asistan/YanitKartlari";
 import { BekleyenYanit } from "../asistan/YanitKartlari";
 import { goruntuAdi } from "./goruntuAdi";
-/** The office's name on the letterhead and under the signature. */
-const BURO_ADI = "Kolan Coşkuner Doğan Hukuk";
-/** The foot of the letterhead (owner, 28.11.2026). */
-const ALT_BILGI = ["Vişnezade Mah. Süleyman Seba Cad. Abacı Latif Sok. No: 20/4, 34357 Beşiktaş / İstanbul", "+90 212 269 24 71 · info@kolancoskuner.av.tr", "www.kolancoskuner.av.tr"];
+import { ALT_BILGI, BURO_ADI, RAPOR_NOTU } from "../../../servis/raporAnteti";
 
 /**
  * The next date of the report as the "Sıradaki önemli tarih" box says it: only the date (with the hour of a hearing) and the step it is for.
@@ -30,7 +28,7 @@ function sonrakiTarih(satir: string): { tarih: string; adim: string } | null {
  * "Müvekkil raporu": the case report a client receives, on the firm's letterhead, the same for every büro. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** A later model of the role answered. */ yedek?: boolean; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: RaporYazdirt; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [ayrinti, setAyrinti] = useState(false);
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
@@ -183,7 +181,7 @@ export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, o
           </div>
           {/* the page foot: the note about the report (small, grey, centred) above the address line; at the bottom of a one-page report */}
           <div className="hk-r-ayak">
-            <p className="hk-gizlilik">Bu rapor yalnız muhatabının bilgisi içindir; yazılı onayımız olmaksızın üçüncü kişilerle paylaşılamaz. Rapor, düzenlendiği tarihteki bilgi ve belgelere dayanır; yargılamanın sonucuna ilişkin bir taahhüt içermez.</p>
+            <p className="hk-gizlilik">{RAPOR_NOTU}</p>
             <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer>
           </div>
         </KagitYazdir>

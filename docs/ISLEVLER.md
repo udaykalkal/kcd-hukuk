@@ -322,7 +322,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne için.** Bir müvekkilin dosyalarını, işlerini, takvimini, belgelerini ve parasını bir yerde görmek.
 
-**Ne görürsünüz.** Başlıkta baş harfler, numara (M-0004), tür, ad; **Süren dosya, Yaklaşan duruşma, Açık iş, Tahsilat bu yıl, Masraf bakiyesi** kutuları; sekmeler: **Genel, Dosyalar, İş, Takvim, Belgeler, Mali, Bilgiler** (sayılarıyla). ⋯ menüsü: Drive klasörü, **Sorumluyu değiştir**, **Büroyu değiştir**, **Başka bir kayıtla birleştir…** (yalnız yönetici), **Aday yap / Aktif yap / Pasif yap**, **Yanlış açılan müvekkili kaldır**.
+**Ne görürsünüz.** Başlıkta baş harfler, numara (M-0004), tür, ad; **Süren dosya, Yaklaşan duruşma, Açık iş, Tahsilat bu yıl, Masraf bakiyesi** kutuları; sekmeler: **Genel, Dosyalar, İş, Takvim, Belgeler, Mali, Bilgiler** (sayılarıyla). ⋯ menüsü: Drive klasörü, **Müvekkil raporu**, **Sorumluyu değiştir**, **Büroyu değiştir**, **Başka bir kayıtla birleştir…** (yalnız yönetici), **Aday yap / Aktif yap / Pasif yap**, **Yanlış açılan müvekkili kaldır**.
 
 **Sekmeler.**
 - **Genel:** Yaklaşanlar, Son hareketler, Süren dosyalar, Mali özet (Masraf alınacak, Vadesi geçen taksit).
@@ -334,6 +334,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - **Bilgiler:** **Vekaletname** bölümü (**Vekaletname ekle**: tarih, noter, yevmiye, yetkiler ve son gün; birden çok kayıt tutulur) ve müvekkilin tür, Drive klasörü, not gibi alanları; **Düzenle**.
 
 **Ne yapabilirsiniz.**
+- **Müvekkil raporu (bütün dosyalar):** pencerede hitap, dosyaların listesi (açıklar işaretli, kapalılar işaretsiz), her dosyanın bölümleri (**Metni düzenle**), **Sizden Beklenenler**, **Masraf Durumu** (işaretlenmedikçe yazılmaz) ve imza vardır. Asistan açıksa her dosyada **Asistanla yaz** o dosyanın bölümlerini yazar (**Önceki metne dön** ile geri alınır). Çıktı: **Drive’a kaydet** (müvekkil klasörünün “Raporlar” alt klasörüne PDF ve Excel; müvekkil kaydına not), **PDF indir**, **Excel indir**.
 - **Pasif yap:** pencere neden ister ve "Müvekkil Pasif olur; dosyaları, belgeleri ve mali kayıtları silinmez." der. Pasif müvekkile kayıt eklenmez ("… pasif: önce etkin yapın"). **Aktif yap** ya da **Etkin yap** geri açar. **Aday yap** adayı, **Aktif yap** adayı aktif eder.
 - **Birleştir** (yönetici): iki müvekkili yan yana gösterir; hangisi kalacak ve hangi değer kazanacak seçilir; **Evet, birleştir**'e kadar hiçbir şey yazılmaz. Giden kayıt silinmez, "Birleştirildi" diye kalır.
 - **Yanlış açılan müvekkili kaldır:** yalnız hiç bağlı kaydı yoksa.
@@ -345,6 +346,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - MS4. Vergi numarası 10 haneli olmalıdır; vergi numarası olan müvekkil gerçek kişi yapılamaz.
 - MS5. Anlaşmada tahsilat varsa anlaşmanın müvekkili değiştirilemez.
 - MS6. Kutulardaki sayılar Dosyalar, Takvim ve Mali ekranlarındaki aynı sayılarla uyuşur.
+- MS7. Müvekkil raporuna büro notu, görev ve dosya özeti girmez; **Asistanla yaz** her seferinde yalnız bir dosyanın rapor bölümlerini gönderir. Raporu program kimseye göndermez; Drive’a yalnız yeni dosya koyar, hiçbir şeyin üzerine yazmaz.
 
 ### 2.4 Takvim
 
@@ -467,8 +469,8 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 **Eşleşmemişleri bağlama.** Bir müvekkile bağlı olmayan kayıtlar, içlerinde yazılı ada göre gruplanır (tahsilat, masraf ve anlaşma ayrı kartlarda). Öneri gösterilir; **Bağla**'ya basılana kadar hiçbir şey bağlanmaz; bağlanan satır listeden hemen çıkar. 20'den çok satırlık grup parçalar hâlinde, ilerleme ve **Durdur** ile bağlanır. Yazamayan kişi yalnız listeyi görür.
 
 **Yeni tahsilat / Masraf / Anlaşma formları** (Yeni menüsünden ya da Mali, dosya ve müvekkil sayfalarından):
-- *Tahsilat:* müvekkil ve dosya (açık kayıttan gelir, yoksa seçilir), tarih, tutar (TL), ödeme şekli, makbuz (isteğe bağlı, **Makbuzdan oku** ile makbuzun yazısı sayfada okunup tutar ve gün doldurulur; dosya yüklenmez), açıklama. Anlaşmaya bağlıysa "Hangi taksiti ödüyor?" seçilir; tutar taksitten azsa **Kalan borç olarak kalsın (taksit bölünür)** ya da **Stopaj kesintisi: taksit kapansın** seçilir.
-- *Masraf:* nevi (**Masraf** ya da **Avans**), tarih, tutar, kim ödedi, makbuz / fatura (Var, Bekleniyor, Yok, Belirtilmedi), açıklama; Masraf ise **Müvekkile yansıtılacak** anahtarı.
+- *Tahsilat:* müvekkil ve dosya (açık kayıttan gelir, yoksa seçilir), tarih, tutar (TL), ödeme şekli, makbuz numarası ya da bağlantısı (isteğe bağlı), açıklama. Anlaşmaya bağlıysa "Hangi taksiti ödüyor?" seçilir; tutar taksitten azsa **Kalan borç olarak kalsın (taksit bölünür)** ya da **Stopaj kesintisi: taksit kapansın** seçilir.
+- *Masraf:* **Makbuzdan oku** (isteğe bağlı: seçilen PDF, Word ya da UDF sayfada okunup tutar ve gün doldurulur; **Makbuzu Drive klasörüne kaydet** işaretliyse masraf kaydedilirken dosya “Makbuzlar” klasörüne konur), nevi (**Masraf** ya da **Avans**), tarih, tutar, kim ödedi, makbuz / fatura (Var, Bekleniyor, Yok, Belirtilmedi), açıklama; Masraf ise **Müvekkile yansıtılacak** anahtarı.
 - *Anlaşma:* tür, toplam tutar (TL), taksit sayısı (1 ile 120 arası), ilk vade. Taksitler aylık vadelerle eşit bölünür; taksit tutarlarının toplamı anlaşma tutarına eşit olmalıdır.
 
 **Denetçi için.**
@@ -480,7 +482,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - ML6. Kısmi tahsilat taksiti böler; farklı para biriminde ödenen tahsilat taksit için bölünemez.
 - ML7. Silme için neden yazılır; silinen satır arşive alınır, **Geri getir** ile geri gelir.
 - ML8. **Makbuz kesildi** yalnız e-SMM işaretini koyar; program makbuz kesmez.
-- ML9. **Makbuzdan oku** dosyayı sunucuya yüklemez; okunan metinde formdaki tutar yoksa "Makbuz metninde bu tutar yok" der.
+- ML9. **Makbuzdan oku** dosyayı sayfada okur. Kaydedilen makbuz yeni bir dosya olarak dosyanın (yoksa müvekkilin) Drive klasöründeki “Makbuzlar” klasörüne gider ve masraf satırından **Makbuzu aç** ile açılır. Drive’a konamazsa masraf da kaydedilmez; işaret kaldırılırsa makbuzsuz kaydedilir; klasör yoksa makbuz yalnız okunur.
 - ML10. Mali Özet'in rakamları, altındaki kartlarla aynı kayıtlardan hesaplanır; Özet'te yazan rakam rakama basılınca açılan kayıtların toplamıdır.
 - ML11. Dosyadaki **borçlu ödemesi** hiçbir Mali toplamına girmez (bölüm 2.2.7).
 - ML12. Canlı masraf defterine yazma, bakım sorumlusu açana kadar kapalıdır; kapalıyken masraf kaydedilmez ve "Canlı masraf defteri yazılmaz" yazılır.

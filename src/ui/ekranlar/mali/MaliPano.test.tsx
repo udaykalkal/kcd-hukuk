@@ -82,6 +82,14 @@ describe("Mali › Özet", () => {
     expect(toplamlar.textContent).not.toContain("tahsilat − masraf");
   });
 
+  it("2.27: on a narrow screen the age of a balance goes under the client's name instead of squeezing the table", async () => {
+    location.hash = "#mali?s=masraf";
+    ac(await hazir([], true));
+    const tablo = await screen.findByRole("table", { name: "Müvekkil bakiyeleri tablosu" });
+    expect(within(tablo).getByRole("columnheader", { name: /^En eski/ }).className).toContain("tablo-alta");
+    location.hash = "";
+  });
+
   it("a card opens the rows behind it, searchable, with the total and a CSV button", async () => {
     ac(await hazir());
     fireEvent.click(await kart(/Tahsilat · \d+ kayıt/));
