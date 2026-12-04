@@ -9,16 +9,14 @@ import { useOturumOpsiyonel } from "../../kancalar";
 const kucuk = (s: string) => s.trim().toLocaleLowerCase("tr");
 
 /**
- * The template folder a büro works from (one row of the Drive roots): its own, else the main büro's, or null while none
- * is mapped. Without a büro: the main one's. Another büro's folder is never borrowed.
+ * The office's template folder (one row of the Drive roots): the main büro's, or a row that names no büro the office has;
+ * null while none is mapped. The working Drive always stays the office's; another büro's folder is never used.
  */
-export function sablonKoku(m: Magaza | null, buro = ""): Klasor | null {
+export function sablonKoku(m: Magaza | null): Klasor | null {
   const b = m?.baglanti;
   if (!b) return null;
   const hepsi = b.klasorler.filter((k) => kucuk(k.rol) === kucuk(SABLON_ROLU) && k.id);
-  const onun = (kod: string) => (kod ? hepsi.find((k) => kucuk(k.buro) === kucuk(kod)) : undefined);
-  // a row that names no büro the office has counts as the office's own
-  return onun(buro) ?? onun(b.anaBuro) ?? hepsi.find((k) => !b.burolar.some((x) => kucuk(x.kod) === kucuk(k.buro))) ?? null;
+  return hepsi.find((k) => kucuk(k.buro) === kucuk(b.anaBuro)) ?? hepsi.find((k) => !b.burolar.some((x) => kucuk(x.kod) === kucuk(k.buro))) ?? null;
 }
 
 /** The files the office hid from the list for everyone (their Drive ids). */
@@ -39,11 +37,11 @@ export interface OfisSablonlari {
   yenile: () => void;
 }
 
-/** The büro's template folder and its files, read live through the relay when the folder changes or on `yenile`. */
-export function useOfisSablonlari(buro = ""): OfisSablonlari {
+/** The office's template folder and its files, read live through the relay when the folder changes or on `yenile`. */
+export function useOfisSablonlari(): OfisSablonlari {
   const o = useOturumOpsiyonel();
   const islem = o?.islem ?? null;
-  const kok = sablonKoku(o?.magaza ?? null, buro);
+  const kok = sablonKoku(o?.magaza ?? null);
   const kokId = kok?.id ?? "";
   const gizli = gizliSablonlar(o?.magaza ?? null);
   const [sayac, setSayac] = useState(0);

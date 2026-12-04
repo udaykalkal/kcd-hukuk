@@ -8,13 +8,17 @@
   background: linear-gradient(180deg, var(--rail-bg), var(--rail-bg-2)); color: var(--rail-ink-strong);
   --logo-bg: var(--rail-logo-bg); --logo-fg: var(--rail-logo-fg); --logo-rule: color-mix(in srgb, var(--rail-logo-fg) 70%, transparent);
 }
-.rail-top { display: flex; align-items: center; gap: var(--s-2); height: 36px; padding: 0 2px 0 6px; margin-bottom: 8px; }
-.brand { font-weight: var(--w-600); font-size: var(--fs-16); letter-spacing: var(--ls-title); flex: 1; white-space: nowrap; overflow: hidden; color: var(--rail-ink-strong); display: flex; align-items: center; gap: 10px; }
+.rail-top { display: flex; align-items: center; gap: var(--s-2); min-height: 40px; padding: 0 2px 0 6px; margin-bottom: var(--s-3); }
+.brand { font-weight: var(--w-600); font-size: var(--fs-16); letter-spacing: var(--ls-title); flex: 1; min-width: 0; white-space: nowrap; color: var(--rail-ink-strong); display: flex; align-items: center; gap: 10px; }
+.brand-yazi { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; flex: 1; line-height: 1.25; }
+.brand-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* one line under the head: the search, and beside it "Yeni" */
+.rail-arac { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
 .rail .btn.ghost.icon { color: var(--rail-ink); }
 @media (hover: hover) and (pointer: fine) {
   .rail .btn.ghost.icon:hover { background: var(--rail-hover); color: var(--rail-ink-strong); }
 }
-.rail-search { display: flex; align-items: center; gap: 8px; height: var(--h-ctl); padding: 0 8px 0 10px; font-size: var(--fs-13); border-radius: var(--r-ctl); border: 0; background: var(--rail-search); color: var(--rail-ink); width: 100%; text-align: left; margin-bottom: 10px; }
+.rail-search { display: flex; align-items: center; gap: 8px; height: var(--h-ctl); padding: 0 8px 0 10px; font-size: var(--fs-13); border-radius: var(--r-btn); border: 0; background: var(--rail-search); color: var(--rail-ink); flex: 1; min-width: 0; text-align: left; }
 @media (hover: hover) and (pointer: fine) {
   .rail-search:hover { background: var(--rail-hover); color: var(--rail-ink-strong); }
 }
@@ -48,8 +52,10 @@
 .app.rail-min .rail { width: var(--rail-w-min) !important; padding-left: 8px; padding-right: 8px; }
 .app.rail-min .rail .lbl, .app.rail-min .brand-name, .app.rail-min .rail .kbd, .app.rail-min .profile .who { display: none; }
 .app.rail-min .rail-top { flex-direction: column; height: auto; gap: 8px; padding: 0; }
-.app.rail-min .brand { flex: none; }
-.app.rail-min .rail-search, .app.rail-min .nav a { justify-content: center; padding: 0; width: 40px; }
+.app.rail-min .brand { flex: none; flex-direction: column; gap: var(--s-2); }
+.app.rail-min .brand-yazi { align-items: center; }
+.app.rail-min .rail-arac { flex-direction: column; }
+.app.rail-min .rail-search, .app.rail-min .nav a { justify-content: center; padding: 0; width: 40px; flex: none; }
 .app.rail-min .profile { justify-content: center; padding: 0; width: 40px; }
 
 /* ---------- main surface: the grey canvas, a frosted top bar with a large title ---------- */
@@ -83,8 +89,10 @@
   .rail { width: var(--rail-w-min) !important; padding-left: 8px; padding-right: 8px; }
   .rail .lbl, .rail .brand-name, .rail .kbd, .profile .who, .rail-collapse { display: none !important; }
   .rail-top { flex-direction: column; height: auto; gap: 8px; padding: 0; }
-  .brand { flex: none; }
-  .rail-search, .nav a { justify-content: center; padding: 0 !important; width: 40px; }
+  .brand { flex: none; flex-direction: column; gap: var(--s-2); }
+  .brand-yazi { align-items: center; }
+  .rail-arac { flex-direction: column; }
+  .rail-search, .nav a { justify-content: center; padding: 0 !important; width: 40px; flex: none; }
   .profile { justify-content: center; padding: 0; width: 40px; }
 }
 
@@ -105,6 +113,7 @@
   .tabbar a[aria-current="page"], .tabbar .tab-daha[aria-current="page"] { color: var(--accent); }
   .tabbar a .ic, .tabbar .tab-daha .ic { width: 24px; height: 24px; color: inherit; }
   .tabbar .fab-slot { display: flex; align-items: center; justify-content: center; }
+  .tabbar .pop { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .tabbar .fab { width: 44px; height: 44px; border-radius: 50%; background: var(--accent-solid); color: var(--on-accent); border: 0; padding: 0; display: grid; place-items: center; }
   .tabbar .fab .ic { width: 22px; height: 22px; }
   .sheet { top: 0; right: 0; bottom: 0; width: 100vw !important; border-radius: 0; border: 0; }
@@ -166,24 +175,28 @@ button.nav-sayi { cursor: pointer; }
 }
 
 /* the top line holds only the chips of what waits (sync, offline): a quiet row above the page, right-aligned, drawn only when there is a chip.
-   "Yeni" is not here any more (2.21.1): it is the one filled button of the side menu, under "Ara veya komut". */
+   "Yeni" is not here any more (2.21.1): it is the one filled button of the side menu, beside "Ara". */
 .topbar { position: static; padding: var(--s-2) var(--page-x) 0; min-height: 0; background: none; width: auto; justify-content: flex-end; }
 .topbar:not(:has(.chip)) { display: none; }
 .topbar .tb-r { gap: var(--s-2); }
 .view:not(.fill) .sayfa-basligi { min-height: 56px; }
-.rail-yeni { margin-bottom: 10px; }
-.rail-yeni > .yeni-dugme { width: 100%; justify-content: flex-start; gap: 8px; padding: 0 10px; height: var(--h-ctl); background: var(--rail-chosen); color: var(--rail-chosen-ink); border: 0; box-shadow: var(--lift); font-weight: var(--w-600); font-size: var(--fs-13); }
-.rail-yeni > .yeni-dugme .ic { width: 18px; height: 18px; }
-.rail-yeni > .yeni-dugme .menu-kisa-ad { display: inline; }
+.rail-yeni { flex: none; display: flex; justify-content: center; }
+.rail-yeni > .yeni-dugme { width: var(--h-ctl); min-width: var(--h-ctl); height: var(--h-ctl); justify-content: center; padding: 0; border: 0; }
+/* three classes: the design system's `.btn.primary`, read later, must not paint it the menu's own colour */
+.rail-yeni > .btn.yeni-dugme { background: var(--rail-yeni-bg); color: var(--rail-yeni-ink); box-shadow: var(--lift); }
+@media (hover: hover) and (pointer: fine) {
+  .rail-yeni > .btn.yeni-dugme:hover { background: color-mix(in srgb, var(--rail-yeni-bg) 90%, var(--rail-yeni-ink)); color: var(--rail-yeni-ink); }
+}
+.rail-yeni > .btn.yeni-dugme:active { background: color-mix(in srgb, var(--rail-yeni-bg) 80%, var(--rail-yeni-ink)); }
+.rail-yeni > .yeni-dugme .ic { width: 20px; height: 20px; }
+.rail-yeni > .yeni-dugme .menu-kisa-ad { display: none; }
 .rail .pop, .rail .pop .mi { color: var(--ink); }
-/* collapsed side menu: "Yeni" is a round plus */
-.app.rail-min .rail-yeni { display: flex; justify-content: center; }
-.app.rail-min .rail-yeni > .yeni-dugme { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
-.app.rail-min .rail-yeni > .yeni-dugme .menu-kisa-ad { display: none; }
+/* collapsed side menu: the same round plus, a little larger */
+.app.rail-min .rail-yeni > .yeni-dugme { width: 40px; min-width: 40px; height: 40px; }
+.app.rail-min .rail .rail-search { height: 40px; min-height: 40px; }
 @media (max-width: 899px) {
-  .rail-yeni { display: flex; justify-content: center; }
-  .rail-yeni > .yeni-dugme { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
-  .rail-yeni > .yeni-dugme .menu-kisa-ad { display: none; }
+  .rail-yeni > .yeni-dugme { width: 40px; min-width: 40px; height: 40px; }
+  .rail .rail-search { height: 40px; min-height: 40px; }
 }
 @media (max-width: 599px) {
   .rail-yeni { display: none; }
@@ -202,20 +215,31 @@ button.nav-sayi { cursor: pointer; }
 .buro-isareti > span { display: inline-flex; align-items: center; gap: var(--s-1); }
 .buro-sec { display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding-inline: var(--s-1); }
 .buro-sec .select { flex: 1; min-width: 0; }
-.buro-kisa { display: none; }
-/* on the side menu the switch wears the menu's own colours; its open list stays ink on paper */
-.rail .buro-sec .select { color: var(--rail-ink-strong); background-color: var(--rail-search); border-color: transparent; background-image: linear-gradient(45deg, transparent 50%, var(--rail-ink) 50%), linear-gradient(135deg, var(--rail-ink) 50%, transparent 50%); }
-.rail .buro-sec option { color: var(--ink); background: var(--surface); }
-.rail .buro-sec .buro-nokta { box-shadow: 0 0 0 1px var(--rail-ink-strong); }
-.rail .buro-sec:focus-within { outline: 2px solid var(--rail-ink-strong); outline-offset: 1px; border-radius: var(--r-ctl); }
+.buro-kisa, .buro-ad, .buro-ok { display: none; }
+/* on the side menu the switch is the quiet line under the office's name: the chosen büro's colour mark, its short code and a
+   chevron, with the list lying unseen over them; its open list stays ink on paper */
+.rail .buro-sec { position: relative; gap: var(--s-1); max-width: 100%; padding: 0; border-radius: var(--r-xs); color: var(--rail-ink); font-size: var(--fs-12); font-weight: var(--w-500); line-height: 1.35; letter-spacing: 0; }
+.rail .buro-sec .buro-nokta { margin-right: 1px; box-shadow: 0 0 0 1px var(--rail-ink-strong); }
+.rail .buro-sec:not(.secili) .buro-nokta { display: none; }
+.rail .buro-ad { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rail .buro-ok { display: inline-flex; flex: none; }
+.rail .buro-ok .ic { width: 13px; height: 13px; }
+.rail .buro-sec .select { position: absolute; left: calc(var(--s-1) * -1); top: 50%; transform: translateY(-50%); width: calc(100% + var(--s-2)); height: var(--h-sm); min-height: var(--h-sm); padding: 0; opacity: 0; cursor: pointer; }
+.rail .buro-sec option { color: var(--ink); background: var(--surface); font-size: var(--fs-14); }
+@media (hover: hover) and (pointer: fine) {
+  .rail .buro-sec:hover { color: var(--rail-ink-strong); }
+}
+.rail .buro-sec:focus-within { outline: 2px solid var(--rail-ink-strong); outline-offset: 2px; }
 /* a narrow side menu: the colour and the short code, with the list lying unseen over them */
-.app.rail-min .rail .buro-sec { position: relative; flex-direction: column; justify-content: center; gap: 2px; width: 40px; min-height: var(--h-ctl); padding: 2px 0; background: var(--rail-search); border-radius: var(--r-ctl); color: var(--rail-ink-strong); }
+.app.rail-min .rail .buro-sec { flex-direction: column; justify-content: center; gap: 2px; width: 40px; padding: 2px 0; }
+.app.rail-min .rail .buro-nokta { margin: 0; }
+.app.rail-min .rail .buro-ad, .app.rail-min .rail .buro-ok { display: none; }
 .app.rail-min .rail .buro-kisa { display: block; max-width: 38px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-12); font-weight: var(--w-600); line-height: 1.2; }
-.app.rail-min .rail .buro-sec .select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; }
 @media (max-width: 899px) {
-  .rail .buro-sec { position: relative; flex-direction: column; justify-content: center; gap: 2px; width: 40px; min-height: var(--h-ctl); padding: 2px 0; background: var(--rail-search); border-radius: var(--r-ctl); color: var(--rail-ink-strong); }
+  .rail .buro-sec { flex-direction: column; justify-content: center; gap: 2px; width: 40px; padding: 2px 0; }
+  .rail .buro-sec .buro-nokta { margin: 0; }
+  .rail .buro-ad, .rail .buro-ok { display: none; }
   .rail .buro-kisa { display: block; max-width: 38px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-12); font-weight: var(--w-600); line-height: 1.2; }
-  .rail .buro-sec .select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; }
 }
 .daha-sayfa .buro-sec { min-height: var(--h-touch); padding: 0 12px; }
 .buro-ust { display: none; }

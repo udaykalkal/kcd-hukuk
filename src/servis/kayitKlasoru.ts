@@ -8,7 +8,7 @@ export const DOSYA_ALT_KLASORLERI = ["1- Dilekçelerimiz", "2- Duruşma Tutanakl
 /** The longest dosya title that goes into a folder name. */
 export const KLASOR_BASLIK_SINIRI = 80;
 
-type KlasorOturumu = Pick<Oturum, "belgeKokleri" | "belgeKlasorAc" | "komut" | "komutNo">;
+type KlasorOturumu = Pick<Oturum, "al" | "belgeKokleri" | "belgeKlasorAc" | "komut" | "komutNo">;
 
 /** What the person gets back: the folder, its address, whether it was newly made, and whether the record now holds the link. */
 export interface KlasorSonucu {
@@ -62,18 +62,22 @@ async function baglaYaz(oturum: KlasorOturumu, ad: "dosyaAlanDuzenle" | "muvekki
   return { bagli: yazildiMi(y), bekliyor: y.durum === "bekliyor" };
 }
 
-/** The root a müvekkil's folder goes under: the büro's own "müvekkil kökü", else the first writable one. */
-async function muvekkilKoku(oturum: KlasorOturumu, buro: string): Promise<Sonuc<string>> {
+/**
+ * The root a müvekkil's folder goes under: the office's own "müvekkil kökü" (or a row that names no büro the office has).
+ * The working Drive always stays the office's; a büro only separates the work, so another büro's root is never borrowed.
+ */
+async function muvekkilKoku(oturum: KlasorOturumu): Promise<Sonuc<string>> {
   const k = await oturum.belgeKokleri();
   if (!k.ok) return k;
+  const b = oturum.al().magaza?.baglanti;
   const kokler = k.deger.filter((x) => x.yazma && trKucuk(x.rol) === "müvekkil kökü");
-  const kok = kokler.find((x) => trKucuk(x.buro) === trKucuk(buro)) ?? kokler[0];
+  const kok = kokler.find((x) => trKucuk(x.buro) === trKucuk(b?.anaBuro ?? "")) ?? kokler.find((x) => !(b?.burolar ?? []).some((y) => trKucuk(y.kod) === trKucuk(x.buro)));
   return kok ? tamam(kok.id) : red("klasor_koku_yok");
 }
 
-/** Opens "<M-no> <ad>" under the büro's müvekkil kökü (or finds it) and writes its link into the müvekkil row. */
-export async function muvekkilKlasoruAc(oturum: KlasorOturumu, g: { muvekkilNo: string; ad: string; buro: string }): Promise<Sonuc<KlasorSonucu>> {
-  const kok = await muvekkilKoku(oturum, g.buro);
+/** Opens "<M-no> <ad>" under the office's müvekkil kökü (or finds it) and writes its link into the müvekkil row. */
+export async function muvekkilKlasoruAc(oturum: KlasorOturumu, g: { muvekkilNo: string; ad: string }): Promise<Sonuc<KlasorSonucu>> {
+  const kok = await muvekkilKoku(oturum);
   if (!kok.ok) return kok;
   const ad = bosluk(`${g.muvekkilNo} ${g.ad}`);
   const s = await oturum.belgeKlasorAc({ ust: kok.deger, ad });
@@ -88,11 +92,11 @@ export async function muvekkilKlasoruAc(oturum: KlasorOturumu, g: { muvekkilNo: 
  */
 export async function dosyaKlasoruAc(
   oturum: KlasorOturumu,
-  g: { dosyaNo: string; baslik: string; muvekkilNo: string; muvekkilAd: string; buro: string; muvekkilKlasoru?: string },
+  g: { dosyaNo: string; baslik: string; muvekkilNo: string; muvekkilAd: string; muvekkilKlasoru?: string },
 ): Promise<Sonuc<KlasorSonucu>> {
   let ust = klasorKimligi(g.muvekkilKlasoru ?? "");
   if (!ust) {
-    const m = await muvekkilKlasoruAc(oturum, { muvekkilNo: g.muvekkilNo, ad: g.muvekkilAd, buro: g.buro });
+    const m = await muvekkilKlasoruAc(oturum, { muvekkilNo: g.muvekkilNo, ad: g.muvekkilAd });
     if (!m.ok) return m;
     ust = m.deger.id;
   }

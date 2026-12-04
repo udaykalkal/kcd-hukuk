@@ -56,9 +56,10 @@
   --r-ctl: 8px;
   --r-field: 10px;
   --r-tile: 10px;
-  --r-card: 14px;
-  --r-menu: 14px;
+  --r-card: 18px;
+  --r-menu: 16px;
   --r-pill: 999px;
+  --r-btn: var(--r-pill);   /* every button and the segment tracks are capsules */
   --h-sm: 28px;      /* a control inside a card or a row; the three control heights are 28 · 32 · 44 */
   --h-ctl: 32px;
   --h-btn: 32px;     /* a button: 32 (small 28) on a computer, 40 (small 36) on a phone */
@@ -107,7 +108,7 @@
   --switch-off: light-dark(rgba(120, 120, 128, .16), rgba(120, 120, 128, .32));
   --bar-glass: color-mix(in srgb, var(--surface) 82%, transparent);   /* the phone tab bar and the top bar: frosted */
   --card-shadow: light-dark(0 1px 2px rgba(0, 0, 0, .04), none);   /* the card: a hairline and this soft shadow (the kit's `--sh`); none in dark */
-  --card-shadow-lift: light-dark(0 1px 2px rgba(0, 0, 0, .04), 0 0 0 transparent), light-dark(0 6px 20px -12px rgba(0, 0, 0, .10), 0 0 0 transparent);
+  --card-shadow-lift: light-dark(0 1px 2px rgba(0, 0, 0, .03), 0 0 0 transparent), light-dark(0 12px 32px -22px rgba(0, 0, 0, .16), 0 0 0 transparent);
   --ink: light-dark(#000000, #FFFFFF);
   --ink-2: light-dark(#3C3C43, #EBEBF5);
   --ink-3: light-dark(#636366, #AEAEB2);
@@ -235,6 +236,8 @@
   --rail-ink: light-dark(#FFFFFF, var(--ink-3));
   --rail-ink-strong: light-dark(#FFFFFF, var(--ink-2));
   --rail-chosen-ink: light-dark(var(--accent-solid), #FFFFFF);
+  --rail-yeni-bg: light-dark(#FFFFFF, var(--accent-solid));   /* "Yeni": white on the coloured column */
+  --rail-yeni-ink: light-dark(var(--accent-solid), var(--on-accent));
   --rail-hover: light-dark(rgba(255, 255, 255, .12), rgba(255, 255, 255, .06));
   --rail-bg-2: light-dark(color-mix(in srgb, var(--accent-solid) 86%, #000000), #000000);   /* never lighter, so white stays at 4.5:1 */
   --rail-search: light-dark(rgba(255, 255, 255, .18), rgba(118, 118, 128, .24));
@@ -246,6 +249,7 @@
   --rail-bg-2: light-dark(#0A47B0, #000000);
   --rail-chosen: light-dark(rgba(255, 255, 255, .18), color-mix(in srgb, var(--accent-fill) 24%, #1C1C1E));
   --rail-chosen-ink: #FFFFFF;
+  --rail-yeni-ink: light-dark(#0B4FC4, var(--on-accent));
   --rail-logo-bg: #FFFFFF;
   --rail-logo-fg: light-dark(#0B4FC4, #000000);
 }
@@ -274,6 +278,7 @@
   --rail-search: light-dark(rgba(60, 60, 67, .12), rgba(118, 118, 128, .24));
   --rail-logo-bg: light-dark(#1C1C1E, #FFFFFF);
   --rail-logo-fg: light-dark(#FFFFFF, #000000);
+  --rail-yeni-bg: var(--accent-solid);  --rail-yeni-ink: var(--on-accent);
 }
 
 /* Lagün */
@@ -330,6 +335,7 @@
   --rail-hover: light-dark(rgba(143, 38, 80, .08), rgba(255, 255, 255, .06));
   --rail-search: light-dark(rgba(255, 255, 255, .7), rgba(118, 118, 128, .24));
   --rail-logo-bg: light-dark(#A63A63, #FF8FB5);  --rail-logo-fg: light-dark(#FFFFFF, #000000);
+  --rail-yeni-bg: var(--accent-solid);  --rail-yeni-ink: var(--on-accent);
 }
 
 /* ---------- base ---------- */

@@ -63,13 +63,9 @@
 .mali-b-sol { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .mali-b-ust { display: flex; align-items: center; gap: var(--s-3); }
 .mali-b-ad { font-size: var(--fs-14); color: var(--ink-3); }
-.mali-b-rakam { margin: 0; font-size: var(--fs-display); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
-.mali-b-alt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-height: var(--s-6); }
-.mali-b-not { font-size: var(--fs-13); color: var(--ink-3); }
 
 .mali-b-bas { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-2); }
 .mali-b-bas h3 { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); }
-.mali-b-toplam { font-size: var(--fs-16); font-weight: var(--w-600); color: var(--accent); }
 .mali-b-liste { list-style: none; margin: 0; padding: 0; }
 .mali-b-satir { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 .mali-b-satir:first-child { border-top: 0; }
@@ -92,9 +88,6 @@
 @media (max-width: 599px) { .page.mali .sayfa-basligi-eylem { flex-wrap: wrap; } .page.mali .sayfa-basligi-eylem > .btn { flex: 1 1 auto; } .page.mali .sayfa-basligi-eylem .select { min-width: 120px; } }
 .mali-hr { display: grid; gap: var(--s-3); min-width: 0; }
 .mali-hr .mpk-baslik { margin: 0; }
-.mali-b-rakam-d { all: unset; box-sizing: border-box; cursor: pointer; display: block; max-width: 100%; border-radius: var(--r-ctl); }
-.mali-b-rakam-d:hover .mali-b-rakam { color: var(--accent); }
-.mali-b-rakam-d:focus-visible { box-shadow: var(--focus); }
 .mali-b-uyari { list-style: none; margin: var(--s-2) 0 0; padding: var(--s-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--s-1); }
 .mali-b-uyari .btn.link { padding: 0; height: auto; min-height: 0; text-align: left; }
 .mali-b-uyari .btn.link:hover { opacity: 1; background: none; color: var(--accent); text-decoration: underline; }
@@ -126,6 +119,16 @@
 .mali-b-serit-ac { flex: none; color: var(--accent); font-weight: var(--w-600); white-space: nowrap; }
 .mali-b-serit-metin { min-width: 0; }
 @media (max-width: 899px) { .mali-b { grid-template-columns: minmax(0, 1fr); } .mali-b > .mali-b-sol, .mali-b > .mali-b-kart { grid-column: 1; grid-row: auto; } }
-@media (max-width: 599px) { .mali-b .card { padding: var(--s-4); } .mali-b-rakam { font-size: var(--fs-figure); } .mali-ay-liste { padding: var(--s-4); } .mali-b-serit { padding: var(--s-2) var(--s-4); } }
+@media (max-width: 599px) { .mali-b .card { padding: var(--s-4); } .mali-ay-liste { padding: var(--s-4); } .mali-b-serit { padding: var(--s-2) var(--s-4); } }
 .mali-b-pencere { padding: var(--s-2) var(--s-5) var(--s-4); }
 @media (max-width: 599px) { .mali-b-pencere { padding-inline: var(--s-4); } }
+/* Mali › Özet: the totals in a row, one card, the figures a size larger; the line under a figure wraps (other currencies, the change) */
+.mali-toplamlar .rk-deger { font-size: min(var(--fs-28), 13cqw); }
+.mali-toplamlar .mali-alt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); white-space: normal; }
+/* a phone: the totals stand one under another, so every amount is whole and in one size, however large */
+@media (max-width: 599px) {
+  .mali .mali-toplamlar .rk-kutular { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .mali .mali-toplamlar .rk-kutu { grid-column: auto; border-left: 0; padding: var(--s-2) 0; }
+  .mali .mali-toplamlar .rk-kutu + .rk-kutu { border-left: 0; padding-left: 0; border-top: var(--hair) solid var(--line); }
+  .mali .mali-toplamlar .rk-deger { font-size: var(--fs-figure); }
+}

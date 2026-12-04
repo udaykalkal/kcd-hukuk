@@ -42,31 +42,25 @@ async function ofis(ayhKlasoru = true, istemler: string[] = []): Promise<SahteOt
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
   return t;
 }
-const sablonlar = (t: SahteOturum, buro: string, aranan = "") => {
+const sablonlar = (t: SahteOturum, aranan = "") => {
   const sar = ({ children }: { children: ReactNode }) => <OturumSaglayici oturum={t.oturum}>{children}</OturumSaglayici>;
-  return renderHook(() => useSablonlar(true, buro, aranan), { wrapper: sar }).result;
+  return renderHook(() => useSablonlar(true, aranan), { wrapper: sar }).result;
 };
 const adlar = async (r: ReturnType<typeof sablonlar>) => {
   await waitFor(() => expect(r.current.durum).toBe("hazir"));
   return r.current.liste.map((x) => x.id);
 };
 
-describe("a büro's templates", () => {
-  it("come from its own folder, else the main büro's", async () => {
+// owner, 04.12: the working Drive always stays the office's own, for templates too; a büro only separates the work
+describe("the office's templates", () => {
+  it("come from the office's own folder, also when another büro has one", async () => {
     const t = await ofis();
-    const m = t.oturum.al().magaza;
-    expect(sablonKoku(m, "AYH")?.id).toBe(AYH);
-    expect(sablonKoku(m)?.id).toBe(KCD);
-    expect(sablonKoku(m, "YOK")?.id).toBe(KCD);
-    expect(await adlar(sablonlar(t, "AYH"))).toEqual(["ayhCevap"]);
-    cleanup();
-    expect(await adlar(sablonlar(t, ""))).toEqual(["kcdCevap"]);
-    cleanup();
-    expect(sablonKoku((await ofis(false)).oturum.al().magaza, "AYH")?.id).toBe(KCD);
+    expect(sablonKoku(t.oturum.al().magaza)?.id).toBe(KCD);
+    expect(await adlar(sablonlar(t))).toEqual(["kcdCevap"]);
   });
 
   it("a template already chosen from another folder is still found", async () => {
-    expect(await adlar(sablonlar(await ofis(), "AYH", "kcdCevap"))).toEqual(["ayhCevap", "kcdCevap"]);
+    expect(await adlar(sablonlar(await ofis(), "ayhCevap"))).toEqual(["kcdCevap", "ayhCevap"]);
   });
 });
 

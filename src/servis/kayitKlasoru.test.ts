@@ -40,35 +40,38 @@ describe("klasorBasligi", () => {
 describe("muvekkilKlasoruAc", () => {
   it("opens '<M-no> <ad>' under the büro's own root and writes the link into the müvekkil row", async () => {
     const { t, depo, muvHucre } = await kur();
-    const s = await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "Kurgu Ltd", buro: "KCD" });
+    const s = await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "Kurgu Ltd" });
     expect(s).toMatchObject({ ok: true, deger: { ad: "M-0001 Kurgu Ltd", yeni: true, bagli: true } });
     expect(depo.klasorler).toEqual([{ id: "sahte-klasor-0001", ust: "kok-istanbul-001", ad: "M-0001 Kurgu Ltd" }]);
     expect(muvHucre()).toBe("https://drive.google.com/drive/folders/sahte-klasor-0001");
   });
 
-  it("another büro gets its own root; an unknown büro falls back to the first writable one", async () => {
+  // owner, 04.12: the working Drive always stays the office's own; a büro only separates the work
+  it("every büro's client folders go under the office's own root; another büro's root is never borrowed", async () => {
     const { t, depo } = await kur();
-    await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "A", buro: "ank" });
-    await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "B", buro: "ZZZ" });
-    expect(depo.klasorler.map((k) => k.ust)).toEqual(["kok-ankara-0001", "kok-ankara-0001"]);
+    await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "A" });
+    expect(depo.klasorler.map((k) => k.ust)).toEqual(["kok-istanbul-001"]);
+    const yalnizBaska = await kur([kok("kok-ankara-0001", "müvekkil kökü", "AYH")]);
+    expect(await muvekkilKlasoruAc(yalnizBaska.t.oturum, { muvekkilNo: "M-0001", ad: "A" })).toEqual({ ok: false, kod: "klasor_koku_yok" });
+    expect(yalnizBaska.depo.klasorler).toEqual([]);
   });
 
   it("a root that cannot be written to does not count; with none left the answer is klasor_koku_yok", async () => {
     const { t } = await kur([kok("kok-ankara-0001", "müvekkil kökü", "KCD", false), kok("kok-sablonlar-01", "uygulama şablonları", "KCD")]);
-    expect(await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "A", buro: "KCD" })).toEqual({ ok: false, kod: "klasor_koku_yok" });
+    expect(await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "A" })).toEqual({ ok: false, kod: "klasor_koku_yok" });
   });
 
   it("a Drive refusal passes through unchanged", async () => {
     const { t, depo, muvHucre } = await kur();
     depo.reddet.kod = "klasor_salt_okunur";
-    expect(await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "A", buro: "KCD" })).toEqual({ ok: false, kod: "klasor_salt_okunur" });
+    expect(await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "A" })).toEqual({ ok: false, kod: "klasor_salt_okunur" });
     expect(muvHucre()).toBeUndefined();
   });
 
   it("asked twice it opens the folder once", async () => {
     const { t, depo } = await kur();
-    const a = await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "Kurgu Ltd", buro: "KCD" });
-    const b = await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "Kurgu Ltd", buro: "KCD" });
+    const a = await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "Kurgu Ltd" });
+    const b = await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "Kurgu Ltd" });
     expect(a.ok && a.deger.yeni).toBe(true);
     expect(b).toMatchObject({ ok: true, deger: { yeni: false, bagli: true } });
     expect(depo.klasorler).toHaveLength(1);
@@ -76,12 +79,12 @@ describe("muvekkilKlasoruAc", () => {
 
   it("a session without documents answers giris_yok", async () => {
     const t = sahteOturum();
-    expect(await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "A", buro: "KCD" })).toEqual({ ok: false, kod: "giris_yok" });
+    expect(await muvekkilKlasoruAc(t.oturum, { muvekkilNo: "M-0001", ad: "A" })).toEqual({ ok: false, kod: "giris_yok" });
   });
 });
 
 describe("dosyaKlasoruAc", () => {
-  const G = { dosyaNo: "D-0001", baslik: "Kira tespiti", muvekkilNo: "M-0001", muvekkilAd: "Kurgu Ltd", buro: "KCD" };
+  const G = { dosyaNo: "D-0001", baslik: "Kira tespiti", muvekkilNo: "M-0001", muvekkilAd: "Kurgu Ltd" };
 
   it("makes the müvekkil's folder first, then '<D-no> · <başlık>' with the four standard subfolders, and links the dosya", async () => {
     const { t, depo, dosyaHucre, muvHucre } = await kur();
@@ -138,6 +141,7 @@ describe("a link write the request budget refused", () => {
       const komutlar: unknown[] = [];
       let n = 0;
       const oturum = {
+        al: () => ({ magaza: null }),
         belgeKokleri: async () => ({ ok: true as const, deger: [{ id: "kok-1", ad: "Müvekkiller", rol: "müvekkil kökü", buro: "KCD", yazma: true }] }),
         belgeKlasorAc: async (g: { ad: string }) => ({ ok: true as const, deger: { id: "k-1", ad: g.ad, yeni: true, adres: "https://drive.google.com/drive/folders/k-1", alt: [] } }),
         komut: async (_ad: string, girdi: unknown) => {
@@ -146,7 +150,7 @@ describe("a link write the request budget refused", () => {
         },
         komutNo: () => `k${n}`,
       };
-      const s = await muvekkilKlasoruAc(oturum as never, { muvekkilNo: "M-0001", ad: "Kurgu Ltd", buro: "KCD" });
+      const s = await muvekkilKlasoruAc(oturum as never, { muvekkilNo: "M-0001", ad: "Kurgu Ltd" });
       expect(s.ok && s.deger.bekliyor).toBe(true);
       // the background tries run to the end without anybody waiting for them
       await new Promise((r) => setTimeout(r, 0));

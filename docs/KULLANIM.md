@@ -27,7 +27,7 @@ Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır. Sayfa 
 
 1. **Benim** ya da **Herkes** seçin.
 2. Üstteki özet sayılarına basınca ilgili listeye gidersiniz.
-3. Önce **Geciken** işlere bakın.
+3. Önce **Geciken** işlere bakın. Günün listesinin altında **Önümüzdeki günler** gelecek iki haftanın işlerini gösterir.
 4. Saati geçen duruşmada **Sonucu gir** ile sonucu ve varsa yeni günü yazın.
 5. Biten işi satırından işaretleyin. Yanlışsa **Geri al**.
 6. Altta **Hukuki gündem** satırları Resmî Gazete'yi açar.
@@ -96,9 +96,11 @@ Sol üstteki **‹ dosya adı** bağlantısı sizi dosyaya geri götürür.
 
 Metin şablonunda doldurulacak yerleri `{{…}}` ile işaretlerseniz program yalnız o yerleri doldurur; şablonun öbür sözleri
 olduğu gibi kalır. Word ya da UDF şablonunda boş alan kalmışsa **taslak indir** ile boşlukları işaretli indirirsiniz.
+Word ya da UDF şablonunda işaretli yer yoksa ve kutuya ne istediğinizi yazdıysanız (ya da belge seçtiyseniz), Asistan metni
+şablonun dilini ve düzenini örnek alarak yazar; dosyanın sayfa biçimi aktarılmaz. Biçimin aynen korunması için şablonda
+doldurulacak yerleri `{{…}}` ile işaretleyin.
 
-Birden çok büro varsa şablonlar seçili (ya da dosyanın) büronun kendi şablon klasöründen gelir; o büronun ayrı klasörü yoksa ana
-büronunkinden gelir.
+Birden çok büro olsa da şablonlar her zaman ofisin (KCD) şablon klasöründen gelir.
 
 Şablon klasörü görünmüyorsa yöneticiye söyleyin (Ayarlar › Ofis › Şablon klasörü).
 
@@ -305,7 +307,7 @@ Ayarlar › Asistan ve İçtihat. Avukatlar Asistan'da yalnız **rol adlarını*
 ## 12. Birden çok büro
 
 Büroda iki ya da daha çok açık büro varsa:
-- Yan menünün başında (telefonda **Daha**’da) **büro seçici** durur: **Hepsi** ya da tek büro. Bugün, Dosyalar, Müvekkiller,
+- Yan menünün başında, **KCD Hukuk** adının altında (telefonda **Daha**’da) **büro seçici** durur: **Tüm bürolar** ya da tek büro. Bugün, Dosyalar, Müvekkiller,
   Takvim, Mali ve Belgeler seçime uyar; her satırda büronun rengi ve kısa adı vardır. Telefonda tek büro seçiliyken üstte
   **Yalnız …** yazar; basınca hepsi görünür.
 - Yeni dosya ve müvekkil seçili büroda açılır; formdaki **Büro** alanından değiştirirsiniz. Büro hücresi boş olan kayıt ana büronundur.
@@ -316,10 +318,11 @@ Büroda iki ya da daha çok açık büro varsa:
 **Büro eklemek (yalnız yönetici):** Ayarlar › Ofis › **Büro ekle**.
 1. Google Takvim’de (programın kullandığı ofis hesabıyla, ya da takvimi o hesapla “etkinliklerde değişiklik yap” izniyle
    paylaşarak) büronun takvimini açın; takvimin ayarlarındaki “Takvimi entegre et” bölümünden **Takvim kimliği**’ni kopyalayın.
-2. Drive’da büronun müvekkil klasörünü (isterseniz şablon klasörünü de) ofis hesabıyla düzenleyici olarak paylaşın ve adresini kopyalayın.
-3. Kısa adı (2–8 harf), adı ve rengi yazın; kimliği ve adresleri yapıştırıp **Dene**’ye basın; çalışanları işaretleyip **Kaydet**.
-4. Büronun satırında eksik kalan yazar. **Düzenle** ile boş bıraktığınız alanlar değişmez. **Büroyu kapat** yeni kayıtta
-   sunulmasını durdurur; kayıtları, takvimi ve klasörleri olduğu gibi kalır. Program deneme girişi açmaz, hiçbir şey silmez.
+2. Kısa adı (2–8 harf), adı ve rengi yazın; kimliği yapıştırıp **Dene**’ye basın; çalışanları işaretleyip **Kaydet**.
+3. Büronun satırında eksik kalan yazar. **Düzenle** ile boş bıraktığınız alanlar değişmez. **Büroyu kapat** yeni kayıtta
+   sunulmasını durdurur; kayıtları ve takvimi olduğu gibi kalır. Program deneme girişi açmaz, hiçbir şey silmez.
+
+Büro yalnız işi ayırır: şablonlar, müvekkil klasörleri ve belgeler her büro için ofisin (KCD) Drive’ında durur.
 
 ## 13. Yardım isterken
 

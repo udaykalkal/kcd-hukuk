@@ -63,9 +63,9 @@ describe("Bugün", () => {
     expect(baslik.textContent).toBe("Günaydın, Ayşe");
     expect(baslik.previousElementSibling?.textContent).toBe("23 Kasım 2026 Pazartesi"); // the date line sits above the title
     expect(screen.queryByRole("heading", { level: 1, name: "Bugün" })).toBeNull();
-    // the head: Gün / Hafta / 14 gün, the day strip of the week (Pzt 23 chosen), Benim / Herkes
+    // the head: Gün / Hafta, the day strip of the week (Pzt 23 chosen), Benim / Herkes
     expect(screen.getByRole("radio", { name: "Gün" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "14 gün" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "14 gün" })).toBeNull();
     expect(screen.getByRole("button", { name: /Pazartesi 23 Kasım$/ }).getAttribute("aria-pressed")).toBe("true");
     // a card with no value is not drawn: an empty office has no card row
     for (const ad of ["Bugün", "Bu hafta", "Süre · 14 gün", "Gecikmiş iş"]) expect(screen.queryByRole("button", { name: new RegExp(`^${ad}\\d`) })).toBeNull();
@@ -239,16 +239,29 @@ describe("Bugün", () => {
     expect(within(ajanda).getByRole("button", { name: /^30 Kasım – 6 Aralık · boş$/ })).toBeTruthy();
   });
 
-  it("14 gün: fourteen day headings; the last choice is the one a new visit starts with", async () => {
+  it("no \"14 gün\" switch: under a day the coming days that have work are listed, and an old saved choice opens Gün", async () => {
     localStorage.setItem("kcd2:bugunGorunum", "14gun");
     const t = await hazir();
+    await t.oturum.komut("gorevEkle", { komutId: "g9", is: "Bilirkişi ücretini yatır", dosya: "D-0001", son: "2026-12-02" });
+    t.ileri(120_000);
     ac(t);
-    const ajanda = await screen.findByRole("region", { name: "Ajanda" });
-    // an empty office: today is one row, the thirteen empty days after it are one merged row
-    expect(within(ajanda).getByText("Bugün · Pazartesi 23 Kasım · iş yok")).toBeTruthy();
-    expect(within(ajanda).getAllByRole("button", { name: /boş$/ })).toHaveLength(1);
-    expect(screen.getByRole("radio", { name: "14 gün" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByRole("group", { name: "Gün seçimi" })).toBeNull();
+    const gelecek = await screen.findByRole("region", { name: "Önümüzdeki günler" });
+    expect(screen.queryByRole("radio", { name: "14 gün" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Gün" }).getAttribute("aria-checked")).toBe("true");
+    // nine days ahead, beyond the day strip's week: still on the page, with the day's name, and only the days that have work
+    expect(within(gelecek).getByRole("heading", { name: /2 Aralık/ })).toBeTruthy();
+    expect(within(gelecek).getByRole("link", { name: /Bilirkişi ücretini yatır/ }).getAttribute("href")).toBe("#dosyalar?k=D-0001");
+    expect(within(gelecek).queryByText(/iş yok|boş$/)).toBeNull();
+    // the week view shows its own days: no second list of them
+    fireEvent.click(screen.getByRole("radio", { name: "Hafta" }));
+    expect(screen.queryByRole("region", { name: "Önümüzdeki günler" })).toBeNull();
+  });
+
+  it("with nothing in the coming days there is no empty list", async () => {
+    const t = await hazir();
+    ac(t);
+    await screen.findByRole("region", { name: "Ajanda" });
+    expect(screen.queryByRole("region", { name: "Önümüzdeki günler" })).toBeNull();
   });
 
   it("a row with a dosya links to it", async () => {

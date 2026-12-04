@@ -98,12 +98,12 @@ describe("phone bar and profile (U16, U17)", () => {
     expect(screen.queryByRole("dialog", { name: "Daha" })).toBeNull();
   });
 
-  it("the desktop Yeni is the one primary button, in the side menu under the search, and not in the top line", () => {
+  it("the desktop Yeni is the one primary button, in the side menu beside the search, and not in the top line", () => {
     ac(oturum());
     const dugme = document.querySelector(".rail .rail-yeni > .yeni-dugme") as HTMLElement;
     expect(dugme.className).toContain("primary");
     expect(document.querySelector(".topbar .yeni-dugme")).toBeNull();
-    // directly under "Ara veya komut"
+    // directly beside "Ara", on one line
     expect(document.querySelector(".rail-search")?.nextElementSibling).toBe(dugme.parentElement);
   });
 

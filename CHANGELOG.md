@@ -3,6 +3,16 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.23.1 (04.12.2026)
+
+- Düzeltme (şablon): gerçek programda Word ve UDF şablonu hiç açılamıyordu (“Şablonun asıl dosyasına erişilemedi”), Drive bağlı olsa da; artık açılır. İşaretli yeri (`{{…}}`) olmayan Word/UDF şablonunda, ne istendiği yazıldıysa ya da belge seçildiyse Asistan şablonun dilini ve düzenini örnek alarak yazar (sayfa biçimi aktarılmaz ve bu söylenir).
+- Değişiklik (büro): büro yalnız işi ayırır. Şablonlar ve yeni müvekkil klasörleri her zaman ofisin (KCD) Drive’ındadır; **Büro ekle** penceresi artık klasör sormaz.
+- Düzeltme (ekranlar): renkli yan menüde **Yeni** düğmesi menüyle aynı renge boyanıp kayboluyordu; büro seçici arama kutusuyla aynı kutuda ve büro adı tam okunur; dosyanın Asistan panelinde selamlama işareti kenara yapışmaz, ortada durur; telefonda Müvekkiller satırları üst üste binmez; telefonda **Yeni** menüsü saydam değildir; Belgeler başlıkları kelime ortasından bölünmez.
+- Görünüm: yan menünün başında büro seçici ofis adının altında tek satır; **Ara** ve yuvarlak **+** (Yeni) aynı sırada; düğmeler yuvarlak, kartlar daha yumuşak köşeli; menü en dar hâlinde 212 px.
+- Değişiklik (Bugün): **14 gün** seçeneği kalktı; Gün görünümünde ajandanın altında **Önümüzdeki günler** listesi var.
+- Değişiklik (Mali › Özet): tahsilat, masraf, net ve kalan alacak tek sırada; grafik kartı **Aylara göre tahsilat**, borçlu listesi **Kimden alacak var**.
+- Teknik: aktarıcıya yalnız okuyan `GET /aktarici/belge/bayt` (üye; bağlı klasörlerin altındaki Word/UDF; kopya ve yazma yok); `driveAktarici.oku` bunu kullanır; `sablonKoku` ve `muvekkilKoku` yalnız ana büro.
+
 ## 2.23 (04.12.2026)
 
 - Yeni (birden çok büro): iki ya da daha çok açık büro olunca yan menünün başında (telefonda **Daha**’da) **büro seçici**; Bugün, Dosyalar, Müvekkiller, Takvim, Mali ve Belgeler seçilen büroyu gösterir, her satırda renk ve kısa ad durur. Yeni dosya ve müvekkil seçili büroda açılır (formda **Büro**). İki büro yazılı eski kayıtlar “Bunları göster” ile listelenir; hiçbiri kendiliğinden değiştirilmez. Boş hücre ana büronundur.

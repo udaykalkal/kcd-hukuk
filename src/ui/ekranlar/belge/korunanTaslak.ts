@@ -1,7 +1,17 @@
 import { sablondanTaslakIcerigi, type EkSablonBaglami, type KagitDosya, type Taslak } from "../../../alan/belge/sorgular";
 import { sablonuTani } from "../../../servis/korunanSablon";
+import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { taslakSablondan, taslakYaz } from "./taslakDurum";
+
+/** The template as it is in Drive, with its marked places. Throws the reason in words. */
+export async function korunanAsliOku(o: Pick<Oturum, "drive">, id: string, tur: "udf" | "docx") {
+  const drive = await o.drive();
+  const kaynak = await drive?.oku(id);
+  if (!kaynak) throw new Error("Drive bağlı değil; şablonun asıl dosyası okunamadı.");
+  if (!kaynak.ok) throw new Error("Şablonun asıl dosyası okunamadı. " + hataMetni(kaynak.kod, kaynak.p));
+  return sablonuTani(kaynak.deger, tur, id);
+}
 
 export async function korunanTaslakAc(
   o: Pick<Oturum, "drive">,
@@ -12,12 +22,9 @@ export async function korunanTaslakAc(
   kim: string,
   talimat: string,
   ek: EkSablonBaglami = {},
+  okunan?: Awaited<ReturnType<typeof sablonuTani>>,
 ) {
-  const drive = await o.drive();
-  const kaynak = await drive?.oku(sablon.id);
-  if (!kaynak?.ok)
-    throw new Error("Şablonun asıl dosyasına erişilemedi. Drive bağlantısını ve dosya iznini kontrol edin.");
-  const asil = await sablonuTani(kaynak.deger, tur, sablon.id);
+  const asil = okunan ?? (await korunanAsliOku(o, sablon.id, tur));
   const icerik = sablondanTaslakIcerigi(asil.alanlar.map((a) => "{{" + a + "}}").join("\n"), dosya, zaman, ek);
   const t = taslakSablondan(dosya, sablon.ad.replace(/_+/g, " "), icerik, zaman, kim);
   const sonuc: Taslak = {

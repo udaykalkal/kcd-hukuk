@@ -650,14 +650,14 @@ YOLCULUKLAR.push({
     const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin");
     await baglanVeKisi(sayfa);
     await sayfa.evaluate(() => { location.hash = "#mali"; });
-    await sayfa.locator(".mali-ozet .mali-b-rakam").first().waitFor();
+    await sayfa.locator(".mali-ozet .mali-toplamlar .rk-deger").first().waitFor();
     for (const genislik of [1280, 1024, 375]) {
       await sayfa.setViewportSize({ width: genislik, height: 800 });
       await sayfa.waitForTimeout(300);
       const tasan = await sayfa.evaluate(() =>
-        [...document.querySelectorAll(".mali-ozet .card .mali-b-rakam, .mali-ozet .card .mali-b-tutar .num")]
+        [...document.querySelectorAll(".mali-ozet .rk-kutu .rk-deger, .mali-ozet .card .mali-b-tutar .num")]
           .filter((el) => {
-            const kutu = el.closest(".card").getBoundingClientRect();
+            const kutu = el.closest(".rk-kutu, .card").getBoundingClientRect();
             const yazi = document.createRange();
             yazi.selectNodeContents(el);
             return yazi.getBoundingClientRect().right > kutu.right + 0.5;
@@ -1454,7 +1454,7 @@ YOLCULUKLAR.push({
         tek("Bugün: başlık, akış ve gündem satırı", [await sol(".bugun .sayfa-basligi h1"), await sol(".bugun .ak"), await sol(".bugun .gd")]);
         if (en >= 1200 && (await sayfa.locator(".bugun .dk").count()) > 0) bekle(Math.abs((await ust(".bugun .ak")) - (await ust(".bugun .dk"))) <= 1, `${e}: Bugün: akış ile Dikkat bekleyenler aynı üstte değil`);
         await tasma("Bugün");
-        for (const g of ["Hafta", "14 gün"]) {
+        for (const g of ["Hafta"]) {
           await sayfa.getByRole("radio", { name: g, exact: true }).click();
           await bitir();
           tek(`Bugün ${g}: başlık ve akış`, [await sol(".bugun .sayfa-basligi h1"), await sol(".bugun .ak")]);
@@ -2220,7 +2220,7 @@ async function ekranRaporSol(sayfa, hatalar) {
 /**
  * Lists: (1) the next hearing's tint sits inside the hairlines' left and right edges (same box as the row beside it); (2) on every row of
  * a day list the person, the tick, "Dosyayı aç" and "⋯" sit at the same x; (3) a meta line ("Görev · … · 2025/39 E.") never starts a wrapped
- * line with "·" and a court file number stays on one line. Measured on Bugün (Gün, Hafta, 14 gün), Takvim › Liste, Dosyalar, Müvekkiller
+ * line with "·" and a court file number stays on one line. Measured on Bugün (Gün, Hafta), Takvim › Liste, Dosyalar, Müvekkiller
  * and the file page's tabs.
  */
 async function ekranMetaOlc(sayfa, yer, en) {
@@ -2290,7 +2290,7 @@ async function ekranBugunHiza(sayfa, hatalar, en) {
   }, gorunum);
   await sayfa.evaluate(() => { location.hash = "#bugun"; });
   await sayfa.getByRole("region", { name: "Ajanda" }).waitFor();
-  for (const [ad, adi] of [["Gün", "Gün"], ["Hafta", "Hafta"], ["14 gün", "14 gün"]]) {
+  for (const [ad, adi] of [["Gün", "Gün"], ["Hafta", "Hafta"]]) {
     await sayfa.getByRole("radio", { name: ad, exact: true }).click();
     await sayfa.waitForTimeout(250);
     hatalar.push(...(await olc(`Bugün ${adi} ${en}px`)));
@@ -2459,7 +2459,7 @@ YOLCULUKLAR.push({
         const s = document.querySelector('.rail select[aria-label="Büro"]');
         const r = s.getBoundingClientRect(), ray = s.closest(".rail").getBoundingClientRect();
         const kisa = [...s.parentElement.querySelectorAll("span")].find((e) => e.getBoundingClientRect().width > 0);
-        return { yazi: getComputedStyle(kisa ?? s).color, menu: getComputedStyle(document.querySelector(".rail .profile")).color, gorunur: Number(getComputedStyle(s).opacity) > 0, kisa: kisa?.textContent ?? "", sigdi: r.left >= ray.left && r.right <= ray.right };
+        return { yazi: getComputedStyle(kisa ?? s).color, menu: getComputedStyle(document.querySelector(".rail .profile")).color, gorunur: Boolean(kisa), kisa: kisa?.textContent ?? "", sigdi: r.left >= ray.left && r.right <= ray.right };
       });
       const genis = await menu();
       bekle(genis.yazi === genis.menu && genis.gorunur && genis.sigdi, `büro seçici geniş menü: ${JSON.stringify(genis)}`);
@@ -2558,6 +2558,107 @@ YOLCULUKLAR.push({
     } finally {
       await baglam.close();
     }
+  },
+});
+
+YOLCULUKLAR.push({
+  ad: "2.23.1-gorunus: yan menünün başı, Bugün, Asistan karşılaması, Belgeler başlıkları, telefonda Müvekkiller, Mali ve Yeni menüsü (1280×800, 390×844)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin,model,yonetici,kimlikli");
+    const bulgular = [];
+    const bak = (iyi, ne) => { if (!iyi) bulgular.push(ne); };
+    const git = async (h) => { await sayfa.evaluate((x) => { location.hash = x; }, h); await sayfa.waitForTimeout(600); };
+    try {
+      await sayfa.route("**/aktarici/ictihat/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: r.request().url().endsWith("/makine") ? '{"durum":"kapali"}' : '{"kaynaklar":[]}' }));
+      await baglanVeKisi(sayfa);
+      await sayfa.setViewportSize({ width: 1280, height: 800 });
+      await git("#ayarlar?g=ofis");
+      await sayfa.getByRole("button", { name: "Büro ekle", exact: true }).click();
+      const f = sayfa.getByRole("dialog", { name: "Büro ekle" });
+      await f.getByLabel("Kısa ad").fill("ydn");
+      await f.getByLabel("Büro adı").fill("Deneme Uzunyaylalıoğlu Ortakları");
+      await f.getByRole("button", { name: "Kaydet", exact: true }).click();
+      await f.waitFor({ state: "detached" });
+      await sayfa.getByRole("combobox", { name: "Büro", exact: true }).selectOption("YDN");
+      // the side menu's top, in every look with a coloured menu, at its usual and narrowest width: the büro as a line under the
+      // office's name that never leaves the menu, then "Ara" and the round "Yeni" on one line
+      await git("#ayarlar?g=ben");
+      const olcRay = () => sayfa.evaluate(() => {
+        const ray = document.querySelector(".rail"), r = ray.getBoundingClientRect(), ad = ray.querySelector(".brand-name").getBoundingClientRect();
+        const sec = ray.querySelector(".buro-sec").getBoundingClientRect(), yazi = ray.querySelector(".buro-ad");
+        const a = ray.querySelector(".rail-search").getBoundingClientRect(), y = ray.querySelector(".rail-yeni .yeni-dugme").getBoundingClientRect();
+        const disari = [...ray.querySelectorAll(".rail-top *, .rail-arac *")].filter((e) => !e.closest("select")).filter((e) => { const x = e.getBoundingClientRect(); return x.width > 1 && (x.right > r.right - 4 || x.left < r.left); }).length;
+        const renk = (css) => { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = css; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
+        const sonda = document.createElement("i"); sonda.style.color = "var(--rail-bg)"; ray.append(sonda);
+        const zemin = renk(getComputedStyle(sonda).color); sonda.remove();
+        const yeni = renk(getComputedStyle(ray.querySelector(".rail-yeni .yeni-dugme")).backgroundColor);
+        const karis = yeni.slice(0, 3).map((x, i) => x * (yeni[3] / 255) + zemin[i] * (1 - yeni[3] / 255));
+        const L = (c) => c.slice(0, 3).map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+        const [u, al] = [L(karis), L(zemin)].sort((x, y) => y - x);
+        return { altta: sec.top >= ad.bottom - 1 && Math.abs(sec.left - ad.left) <= 2, tam: yazi.textContent === "YDN bürosu" && yazi.scrollWidth <= yazi.clientWidth + 1, disari, ayniSira: Math.abs(a.top + a.height / 2 - (y.top + y.height / 2)) <= 1 && y.left >= a.right + 4, yuvarlak: Math.abs(y.width - y.height) <= 1, yeniKarsitlik: Number(((u + 0.05) / (al + 0.05)).toFixed(2)) };
+      });
+      const bakRay = (ne, o) => bak(o.altta && o.tam && o.disari === 0 && o.ayniSira && o.yuvarlak && o.yeniKarsitlik >= 3, `${ne}: yan menünün başı ${JSON.stringify(o)}`);
+      for (const palet of ["zumrut", "lagun", "alacakaranlik", "klasik"]) {
+        await sayfa.locator(`button[data-palet="${palet}"]`).first().click();
+        await sayfa.mouse.move(700, 500);
+        await sayfa.waitForTimeout(500);
+        bakRay(palet, await olcRay());
+      }
+      await sayfa.getByRole("separator", { name: "Menü genişliği" }).focus();
+      await sayfa.keyboard.press("Home");
+      await sayfa.waitForTimeout(300);
+      bakRay("en dar menü", await olcRay());
+      // Bugün: the coming days sit right under the day, beside Dikkat bekleyenler, with no gap between them
+      await sayfa.getByRole("combobox", { name: "Büro", exact: true }).selectOption("");
+      await git("#bugun");
+      const g = await sayfa.evaluate(() => {
+        const k = (s) => document.querySelector(s)?.getBoundingClientRect();
+        const ak = k(".bugun .bg-sol"), ge = k(".bugun .bg-gelecek"), dk = k(".bugun .dk");
+        return ge ? { bosluk: Math.round(ge.top - ak.bottom), sol: Math.round(ge.left - ak.left), yanda: dk.left >= ge.right } : null;
+      });
+      bak(g && g.bosluk >= 0 && g.bosluk <= 24 && Math.abs(g.sol) <= 1 && g.yanda, `Bugün: önümüzdeki günler günün altında değil ${JSON.stringify(g)}`);
+      // the compact greeting of a file's assistant stands inside its panel, in the middle
+      await git("#dosyalar?k=D-0001");
+      await sayfa.locator(".as-karsilama-dar").waitFor();
+      const k = await sayfa.evaluate(() => {
+        const h = document.querySelector(".as-karsilama-dar"), p = h.closest(".ag-sade").getBoundingClientRect();
+        const r = [h.querySelector(".as-isaret"), h.querySelector("h1")].map((e) => e.getBoundingClientRect());
+        const sol = Math.min(...r.map((x) => x.left)), sag = Math.max(...r.map((x) => x.right));
+        return { bosluk: Math.round(sol - p.left), kayma: Math.round((sol + sag) / 2 - (p.left + p.width / 2)) };
+      });
+      bak(k.bosluk >= 12 && Math.abs(k.kayma) <= 4, `Asistan karşılaması panelin ortasında değil ${JSON.stringify(k)}`);
+      await git("#belgeler");
+      const b = await sayfa.evaluate(() => [...document.querySelectorAll(".view th")].filter((th) => /^(Durum|Sorumlu)$/.test(th.textContent.trim()) && th.getBoundingClientRect().width > 0).map((th) => {
+        const gezgin = document.createTreeWalker(th, NodeFilter.SHOW_TEXT);
+        const ustler = new Set();
+        for (let n = gezgin.nextNode(); n; n = gezgin.nextNode()) { if (!n.textContent.trim()) continue; const a = document.createRange(); a.selectNodeContents(n); for (const x of a.getClientRects()) ustler.add(Math.round(x.top)); }
+        return [th.textContent.trim(), ustler.size];
+      }));
+      bak(b.length > 0 && b.every(([, n]) => n === 1), `Belgeler başlıkları kelime ortasından bölünüyor ${JSON.stringify(b)}`);
+      // phone
+      await sayfa.setViewportSize({ width: 390, height: 844 });
+      await git("#muvekkiller");
+      const m = await sayfa.evaluate(() => {
+        const satirlar = [...document.querySelectorAll(".view tbody tr")].filter((e) => e.getBoundingClientRect().height > 0);
+        const tasan = satirlar.filter((tr) => { const r = tr.getBoundingClientRect(); return [...tr.querySelectorAll("*")].some((e) => { const x = e.getBoundingClientRect(); return x.width > 1 && x.height > 1 && getComputedStyle(e).position !== "absolute" && (x.bottom > r.bottom + 1 || x.top < r.top - 1); }); }).length;
+        return { satir: satirlar.length, tasan, yan: document.documentElement.scrollWidth - window.innerWidth };
+      });
+      bak(m.satir > 0 && m.tasan === 0 && m.yan <= 1, `telefonda Müvekkiller satırları üst üste ${JSON.stringify(m)}`);
+      await git("#mali");
+      const t = await sayfa.evaluate(() => [...document.querySelectorAll(".mali-toplamlar .rk-deger")].map((e) => [`${getComputedStyle(e).fontSize} ${Math.round(e.getBoundingClientRect().left)}`, e.scrollWidth <= e.closest(".rk-kutu").clientWidth + 1]));
+      bak(t.length > 0 && new Set(t.map(([b]) => b)).size === 1 && t.every(([, sigdi]) => sigdi), `telefonda Mali toplamları ${JSON.stringify(t)}`);
+      await git("#bugun");
+      await sayfa.locator('[data-yeni="fab"]').click();
+      await sayfa.waitForTimeout(500);
+      const y = await sayfa.evaluate(() => {
+        const p = document.querySelector(".yeni-menu").closest(".pop");
+        const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = getComputedStyle(p).backgroundColor; g.fillRect(0, 0, 1, 1);
+        return { ortuk: g.getImageData(0, 0, 1, 1).data[3] / 255, buzlu: Boolean(p.closest(".tabbar")) };
+      });
+      bak(y.ortuk >= 0.98, `telefonda Yeni menüsü saydam ${JSON.stringify(y)}`);
+      bekle(bulgular.length === 0, bulgular.join(" | "));
+      return sorunlar;
+    } finally { await baglam.close(); }
   },
 });
 

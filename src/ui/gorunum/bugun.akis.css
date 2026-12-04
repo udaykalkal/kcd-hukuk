@@ -14,7 +14,18 @@
 .bg-sg:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 .bugun .bg-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
-@media (min-width: 1200px) { .bugun .bg-cols { grid-template-columns: minmax(0, 1fr) 420px; } }
+/* wide: the day and under it the coming days on the left, Dikkat bekleyenler beside both (its extra height goes to the lower row) */
+@media (min-width: 1200px) {
+  .bugun .bg-cols { grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr; }
+  .bugun .bg-cols > .bg-sol { grid-column: 1; grid-row: 1; }
+  .bugun .bg-cols > .dk { grid-column: 2; grid-row: 1 / span 2; }
+  .bugun .bg-cols > .bg-gelecek { grid-column: 1; grid-row: 2; }
+}
+@media (min-width: 1600px) { .bugun .bg-cols { grid-template-columns: minmax(0, 1fr) 420px; } }
+.bg-gelecek { max-width: 1100px; min-width: 0; }
+.bg-gelecek-h { margin: 0; padding: var(--s-3) var(--s-3) 0; font-size: var(--fs-16); font-weight: var(--w-600); color: var(--ink); }
+.bg-gelecek .ak-gun-h { padding-top: var(--s-3); font-size: var(--fs-13); }
+.bg-gelecek .ak-gun + .ak-gun { border-top: var(--hair) solid var(--line); }
 
 /* the flow: one white card, a hairline between lines */
 .ak { background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-card); box-shadow: var(--card-shadow-lift); padding: var(--s-2) var(--s-4); }

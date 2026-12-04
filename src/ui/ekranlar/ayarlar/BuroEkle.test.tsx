@@ -41,7 +41,6 @@ async function yeniPencere(): Promise<HTMLElement> {
 }
 const buroSatiri = (kod: string) => screen.getByRole("region", { name: `Büro profili · ${kod}` });
 const TAKVIM = "yeni@group.calendar.google.com";
-const KLASOR = "https://drive.google.com/drive/folders/yeniBuroKlasoru123";
 
 describe("Ayarlar › Ofis: Büro ekle", () => {
   it("makes a büro with its calendar, folder and people, and the switch offers it", async () => {
@@ -56,14 +55,16 @@ describe("Ayarlar › Ofis: Büro ekle", () => {
     yaz(f, "Duruşma takvimi", `x${TAKVIM}`);
     expect(within(f).queryByText("“Deneme takvimi” bulundu.")).toBeNull();
     yaz(f, "Duruşma takvimi", TAKVIM);
-    yaz(f, "Müvekkil klasörü", KLASOR);
+    // owner, 04.12: the working Drive stays the office's own: the window asks for no folder
+    expect(within(f).queryByLabelText(/klasör/i)).toBeNull();
+    expect(within(f).queryByRole("checkbox", { name: /Drive/ })).toBeNull();
     fireEvent.click(within(f).getByRole("checkbox", { name: "Ayşe Örnek" }));
     fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Büro ekle" })).toBeNull());
     expect(satir(t, "BÜROLAR", (r) => r.KOD === "YDN")).toMatchObject({ AD: "Yeni Deneme Bürosu", "ANA BÜRO": "Hayır", "KLASÖR YAZMA": "VAR" });
     // "Görevler de bu takvime yazılsın" is on at first: both roles point at the one calendar
     for (const rol of ["duruşma", "görev"]) expect(satir(t, "TAKVİMLER", (r) => r["BÜRO"] === "YDN" && r.ROL === rol)).toMatchObject({ "TAKVİM ID": TAKVIM, YAZMA: "VAR" });
-    expect(satir(t, "KLASÖRLER", (r) => r["BÜRO"] === "YDN")).toMatchObject({ ROL: "müvekkil kökü", "KLASÖR ID": "yeniBuroKlasoru123", YAZMA: "VAR" });
+    expect(satir(t, "KLASÖRLER", (r) => r["BÜRO"] === "YDN")).toBeUndefined();
     expect(satir(t, "EKİP", (r) => r["AD"] === "Ayşe Örnek")?.["BÜRO"]).toContain("+YDN");
     // nothing is missing any more, and the büro is offered everywhere
     await waitFor(() => expect(buroSatiri("YDN").textContent).not.toMatch(/bağlı değil|yalnız okunur|Çalışan seçilmedi/));
@@ -92,7 +93,7 @@ describe("Ayarlar › Ofis: Büro ekle", () => {
     expect(await within(f).findByText(/bulundu ama yalnız okunur/)).toBeTruthy();
     fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Büro ekle" })).toBeNull());
-    await waitFor(() => expect(buroSatiri("YDN").textContent).toContain("Duruşma takvimi yalnız okunur · Görev takvimi yalnız okunur · Müvekkil klasörü bağlı değil · Çalışan seçilmedi"));
+    await waitFor(() => expect(buroSatiri("YDN").textContent).toContain("Duruşma takvimi yalnız okunur · Görev takvimi yalnız okunur · Çalışan seçilmedi"));
   });
 
   it("an existing büro is changed in the same window; empty boxes change nothing, and it can be closed and opened again", async () => {

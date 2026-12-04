@@ -138,6 +138,8 @@
 
 .ayar-tablo th, .ayar-tablo td { text-align: left; padding: 6px 10px; border-top: var(--hair) solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
 
+.ayar-tablo th { overflow-wrap: normal; }
+
 .ayar-tablo :is(th, td):first-child { padding-left: 0; }
 
 .ayar-tablo :is(th, td):last-child { padding-right: 0; }

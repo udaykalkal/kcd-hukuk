@@ -89,7 +89,7 @@ export function buroYerleri(b: BuroBaglantisi, kod: string): BuroYerleri {
   return { durusma: t.durusma ?? "", gorev: t.gorev ?? "", muvekkil: klasor(BURO_KLASOR_ROLU.muvekkil), sablon: klasor(BURO_KLASOR_ROLU.sablon) };
 }
 
-/** What still keeps a büro from working fully, in the words of its settings line. The template folder is optional. */
+/** What still keeps a büro from working fully, in the words of its settings line. Its Drive is the office's: no folder is missing. */
 export function buroEksikleri(b: BuroBaglantisi, kod: string, calisan: number): string[] {
   const salt = new Set(b.saltOkunur);
   const t = buTakvim(b, kod);
@@ -98,9 +98,6 @@ export function buroEksikleri(b: BuroBaglantisi, kod: string, calisan: number): 
     if (!id) out.push(`${ad} bağlı değil`);
     else if (salt.has(id)) out.push(`${ad} yalnız okunur`);
   }
-  const k = buKlasor(b, kod, BURO_KLASOR_ROLU.muvekkil);
-  if (!k) out.push("Müvekkil klasörü bağlı değil");
-  else if (!k.yazma) out.push("Müvekkil klasörü yalnız okunur");
   if (calisan === 0) out.push("Çalışan seçilmedi");
   return out;
 }

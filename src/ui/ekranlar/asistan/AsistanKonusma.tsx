@@ -301,7 +301,10 @@ export function AsistanKonusma({
       if (anlasilan.is !== "emsal" && !klasorGosterilecek) setGonderSirada("uyarisizsa");
       return;
     }
-    const { karar: k, soru } = tur;
+    const { soru } = tur;
+    let k = tur.karar;
+    // a Word or UYAP template with no marked place is written from, like a plain template; the lawyer is told after the answer
+    let alansiz = false;
     // a suggestion is sent as given: the box and the chip are not touched. What the lawyer typed comes back if the turn fails.
     const yazilan = verilen ? (k.motorIs === "cevap" ? soru : "") : yazi.trim();
     const isDegeri = verilen ? "sor" : is;
@@ -331,13 +334,20 @@ export function AsistanKonusma({
       const okunacak: readonly SeciliBelge[] = k.klasordenOner ? [...belgeler, ...oneriListesi.filter((b) => secili.has(b.id)).map((b) => ({ id: b.id, ad: b.ad }))] : belgeler;
       const sablonTur = sablon && sablonTuru(sablon.ad, sablon.mime ?? "");
       if (k.korunanSablonAc && sablon && (sablonTur === "docx" || sablonTur === "udf")) {
+        const eklenenler = [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar];
         try {
-          const id = await korunanSablonuAc({ islem: oturum.islem, magaza: oturum.magaza, sablon, tur: sablonTur, dosyaNo: dosya?.kayitNo, buro: taslakBuro?.kod ?? "", simdi: bugun(simdi), kim: oturum.profil?.kisa ?? "oturum", soru, okunacaklar: okunacak, ekler: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
-          yanitEkle(`${sablonAdi(sablon.ad)} şablonu açıldı.`);
-          if (onTaslakAc) onTaslakAc(id);
-          else location.hash = dosya ? "#dosyalar?k=" + encodeURIComponent(dosya.kayitNo) + "&b=" + encodeURIComponent(id) : "#belgeler?b=" + encodeURIComponent(id);
-        } catch (e) { geri(); setHataKarti({ metin: e instanceof Error ? e.message : "Şablon açılamadı." }, turKimligi); }
-        return;
+          const id = await korunanSablonuAc({ islem: oturum.islem, magaza: oturum.magaza, sablon, tur: sablonTur, dosyaNo: dosya?.kayitNo, buro: taslakBuro?.kod ?? "", simdi: bugun(simdi), kim: oturum.profil?.kisa ?? "oturum", soru, okunacaklar: okunacak, ekler: eklenenler, yazilacak: yazilan !== "" || okunacak.length + eklenenler.length > 0 });
+          if (id !== null) {
+            yanitEkle(`${sablonAdi(sablon.ad)} şablonu açıldı.`);
+            if (onTaslakAc) onTaslakAc(id);
+            else location.hash = dosya ? "#dosyalar?k=" + encodeURIComponent(dosya.kayitNo) + "&b=" + encodeURIComponent(id) : "#belgeler?b=" + encodeURIComponent(id);
+            return;
+          }
+          const yazim = turKur({ ...girdi(isDegeri, yazilan || "Seçilen şablonun dili ve düzeniyle belgeyi yaz."), sablon: "duz" });
+          if (!yazim.izinli) throw new Error(yazim.eksik);
+          k = yazim;
+          alansiz = true;
+        } catch (e) { geri(); setHataKarti({ metin: e instanceof Error ? e.message : "Şablon açılamadı." }, turKimligi); return; }
       }
       const acikKagit = taslak?.baglam?.();
       const belge = acikKagit && isDegeri === "duzenle" ? adliParagrafBaglami(acikKagit, soru) : acikKagit;
@@ -361,6 +371,7 @@ export function AsistanKonusma({
         if (k.klasordenOner) kaynakYaz(turKimligi, (x) => ({ ...x, tasinan: okunacak.filter((b) => !x.secilen.some((y) => y.id === b.id)) }));
         const imlecte = k.imlec && belge !== undefined;
         yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kaynaklar: kaynaklariKur({ belgeler: okunacak, ekler: istek.ekKaynaklar ?? [], okunanIdler: s.okunan.map((o) => o.id), sigmayan: s.sigmayan, metinler: okunanMetinler }), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti", k.motorIs === "duzenle"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(s.web ? { web: s.web } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        if (alansiz) yanitEkle("Bu şablonda doldurulacak işaretli yer yok. Metin, şablonun dili ve düzeni örnek alınarak yazıldı; asıl dosyanın sayfa biçimi aktarılmadı.");
       } else if (s.durum === "okunamadi") {
         geri();
         setHataKarti({ metin: `Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}` }, turKimligi);
@@ -452,7 +463,7 @@ export function AsistanKonusma({
   const [sablondanAc, setSablondanAc] = useState(sablon !== null);
   // "şablon", "şablon nerde": the box lists the templates itself, and choosing one starts the writing job with it
   const sablonIstendi = sablonIstegi(yazi);
-  const sablonlar = useSablonlar(sablonIstendi || istenenSablon !== "" || (is === "dilekce" && sablondanAc), taslakBuro?.kod ?? "", istenenSablon);
+  const sablonlar = useSablonlar(sablonIstendi || istenenSablon !== "" || (is === "dilekce" && sablondanAc), istenenSablon);
   useEffect(() => {
     if (!istenenSablon || sablonlar.durum === "yukleniyor") return;
     setSablon(sablonlar.liste.find((x) => x.id === istenenSablon) ?? null);

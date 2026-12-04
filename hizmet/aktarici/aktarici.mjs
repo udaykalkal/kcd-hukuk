@@ -79,7 +79,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
   const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true, saat: () => new Date(simdi()) });
-  const { DRIVE, ust, driveIste, koklerAl, koklerUnut, takvimlerAl, takvimleriUnut, yedekKlasorleri, bilgiAl, kokuBul, ogeYap, tirnak, yuklemedenMetin, metinOku } = driveKur({ getir, ayar: () => ayar(), tabloDepo, erisimAl: () => erisimAl() });
+  const { DRIVE, ust, driveIste, koklerAl, koklerUnut, takvimlerAl, takvimleriUnut, yedekKlasorleri, bilgiAl, kokuBul, ogeYap, tirnak, yuklemedenMetin, metinOku, baytOku } = driveKur({ getir, ayar: () => ayar(), tabloDepo, erisimAl: () => erisimAl() });
   const ikinciKopya = ikinciKopyaKur({ getir, kova: () => ayar().yedekKovasi, saat: () => new Date(simdi()) });
   const yedekler = yedekHizmeti({ ikinci: ikinciKopya, depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: (ortam) => tabloDepo.izinliListe(ortam, ayar().tablolar), surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
   /** While maintenance is on nothing is written for the office, Drive and Calendar included. An unreachable database does not block. */
@@ -236,7 +236,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
   const { ictihatIstegi } = ictihatKur({ getir, sure: disCagriSuresi, kota, yanit, govdeOku, yoneticiMi, metinOku, yuklemedenMetin });
 
-  const { belgeIstegi } = belgeKur({ getir, sure: disCagriSuresi, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku } });
+  const { belgeIstegi } = belgeKur({ getir, sure: disCagriSuresi, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku, baytOku } });
 
   const { fotoIstegi, fotoDonustur } = fotoKur({ tabloDepo, yanit, govdeOku, yoneticiMi });
 

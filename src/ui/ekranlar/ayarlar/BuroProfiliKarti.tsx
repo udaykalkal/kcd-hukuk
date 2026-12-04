@@ -55,7 +55,7 @@ export function BuroProfiliSatirlari() {
           sag={yonetici ? <button type="button" className="btn" onClick={() => setAcik(b.kod)}>Düzenle</button> : undefined}
         />
       ))}
-      {yonetici && kapi ? <AyarSatiri ikon="plus" ton="blue" baslik="Başka bir büro" alt="Kendi takvimi ve klasörleriyle, aynı programda." sag={<button type="button" className="btn" onClick={() => setAcik("")}>Büro ekle</button>} /> : null}
+      {yonetici && kapi ? <AyarSatiri ikon="plus" ton="blue" baslik="Başka bir büro" alt="Büyük bir müvekkilin işini ayırmak için, kendi takvimiyle." sag={<button type="button" className="btn" onClick={() => setAcik("")}>Büro ekle</button>} /> : null}
       {acik === "" && kapi ? <BuroEklePenceresi kapi={kapi} buro={null} burolar={g.burolar} ekip={g.ekip} onKapat={() => setAcik(null)} /> : null}
       {secili && (secili.ana || !kapi) ? <ProfilFormu profil={secili} onKapat={() => setAcik(null)} /> : null}
       {secili && !secili.ana && kapi ? <BuroEklePenceresi kapi={kapi} buro={secili} burolar={g.burolar} ekip={g.ekip} onKapat={() => setAcik(null)} /> : null}

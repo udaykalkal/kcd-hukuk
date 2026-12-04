@@ -71,8 +71,8 @@ function useDikkatKapali(): [boolean, (k: boolean) => void] {
   ];
 }
 
-type Gorunum = "gun" | "hafta" | "14gun";
-const GORUNUMLER: { id: Gorunum; ad: string }[] = [{ id: "gun", ad: "Gün" }, { id: "hafta", ad: "Hafta" }, { id: "14gun", ad: "14 gün" }];
+type Gorunum = "gun" | "hafta";
+const GORUNUMLER: { id: Gorunum; ad: string }[] = [{ id: "gun", ad: "Gün" }, { id: "hafta", ad: "Hafta" }];
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const gunEkle = (iso: string, n: number): string => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
@@ -87,8 +87,8 @@ function tercihOku(): "benim" | "herkes" {
 
 function gorunumOku(): Gorunum {
   try {
-    const g = localStorage.getItem(GORUNUM_ANAHTARI);
-    return g === "hafta" || g === "14gun" ? g : "gun";
+    // a device that remembers the old "14 gün" gets Gün, which lists the coming days under the day
+    return localStorage.getItem(GORUNUM_ANAHTARI) === "hafta" ? "hafta" : "gun";
   } catch {
     return "gun";
   }
@@ -116,8 +116,9 @@ const yerelSaat = (simdi: Date): string => new Date(simdi.getTime() + 3 * 3_600_
 /**
  * The morning page (design C, release 2.21; the greeting is the title again from 2.22): the day's flow is the screen. The head holds
  * the date above the greeting ("İyi akşamlar, Asena"), the switch
- * Gün / Hafta / 14 gün, the day strip (Gün) and Benim / Herkes; the flow shows time, title, a plain kind line and a tick,
- * with the next hearing tinted at its hour; on the right "Dikkat bekleyenler" is ONE list; "Hukuki gündem" is one closed line
+ * Gün / Hafta, the day strip (Gün) and Benim / Herkes; the flow shows time, title, a plain kind line and a tick,
+ * with the next hearing tinted at its hour; under a day, "Önümüzdeki günler" lists the days after it that have work (it
+ * replaced the "14 gün" switch in 2.23.1); on the right "Dikkat bekleyenler" is ONE list; "Hukuki gündem" is one closed line
  * at the foot. It owns no command; a görev is ticked with the görev slice's command.
  */
 export function Bugun({ simdi }: { simdi: Date }) {
@@ -169,7 +170,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     window.dispatchEvent(new Event(BUGUN_FILTRE_OLAYI));
   };
   const gorunumDegis = (g: string) => {
-    const yeni = g === "hafta" || g === "14gun" ? g : "gun";
+    const yeni: Gorunum = g === "hafta" ? "hafta" : "gun";
     setGorunumDurumu(yeni);
     setKayma(0);
     setSecilen(null);
@@ -201,9 +202,8 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const veriGunleri = h.gunler.map((g) => g.gun);
   const ilkGun = veriGunleri[0] ?? gunIso;
   const sonGun = veriGunleri[veriGunleri.length - 1] ?? gunIso;
-  // the days on screen: one (Gün), seven (Hafta) or fourteen; the data holds today and the next 14 days
-  const uzunluk = gorunum === "hafta" ? 7 : 14;
-  const gunler = gorunum === "gun" ? h.gunler.filter((g) => g.gun === gundeSecili) : h.gunler.slice(kayma, kayma + uzunluk);
+  // the days on screen: one (Gün) or seven (Hafta); the data holds today and the next 14 days
+  const gunler = gorunum === "gun" ? h.gunler.filter((g) => g.gun === gundeSecili) : h.gunler.slice(kayma, kayma + 7);
   const gunBos = gorunum === "gun" && gunler.length === 0;
   const haftaBasi = gunEkle(gundeSecili, -((haftaGunu(gundeSecili) + 6) % 7));
   const serit = Array.from({ length: 7 }, (_, i) => gunEkle(haftaBasi, i));
@@ -263,7 +263,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     );
   }
 
-  function gunBolumu(g: (typeof h.gunler)[number]) {
+  function gunBolumu(g: (typeof h.gunler)[number], basli = gorunum !== "gun") {
     const liste = yapilanlarla(g.gun, g.satirlar);
     const bekNo = g.gun === gunIso ? new Set(bugunuBol(liste.map((y) => y.satir), gunIso, simdi).bekleyen.map((r) => r.kayitNo)) : new Set<string>();
     // a hearing that waits for its result comes first today
@@ -273,11 +273,14 @@ export function Bugun({ simdi }: { simdi: Date }) {
     const bilgi = `${g.etiket ? `${gunAdi(g.gun)} ` : ""}${gunNo(g.gun)} ${ayAdi(g.gun)}`;
     return (
       <section key={g.gun} id={`bg-gun-${g.gun}`} className="ak-gun" aria-label={ad}>
-        {gorunum !== "gun" ? <h3 className="ak-gun-h">{baslikMetni}<span className="ak-gun-bilgi">{bilgi}</span></h3> : null}
+        {basli ? <h3 className="ak-gun-h">{baslikMetni}<span className="ak-gun-bilgi">{bilgi}</span></h3> : null}
         <ul className="ak-liste">{sirali.map((y, i) => akisSatiri(y.satir, g.gun, y.yapildi, i))}</ul>
       </section>
     );
   }
+
+  // under a day: the days after it that have work, so a short day does not leave the coming ones out of sight
+  const gelecek = gorunum === "gun" ? h.gunler.filter((g) => g.gun > gundeSecili && yapilanlarla(g.gun, g.satirlar).length > 0) : [];
 
   // empty days are not blocks of their own: runs of them are one quiet row, today always shows (2.22.1)
   const bloklar = gunBos
@@ -386,6 +389,12 @@ export function Bugun({ simdi }: { simdi: Date }) {
           </section>
         </div>
         <DikkatBekleyenler ogeler={ogeler} sayi={dikkatSayisi} kapali={dikkatKapali} onKapali={setDikkatKapali} />
+        {gelecek.length > 0 ? (
+          <section className="ak bg-gelecek" aria-label="Önümüzdeki günler">
+            <h2 className="bg-gelecek-h">Önümüzdeki günler</h2>
+            {gelecek.map((g) => gunBolumu(g, true))}
+          </section>
+        ) : null}
       </div>
       <HukukiGundem faz={gazete.faz} metin={gazete.faz === "hata" ? gazete.metin : ""} gunler={gundemGunleri} />
     </div>

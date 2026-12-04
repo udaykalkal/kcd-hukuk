@@ -465,8 +465,8 @@ export function belgeAktarici(getir: Getir, kok = ""): BelgeKaynagi {
 }
 
 /**
- * The Drive plug through the relay: it can add a NEW file to a folder the office may write, and list a folder. It cannot
- * replace, copy or remove anything; those answer `salt_okunur`.
+ * The Drive plug through the relay: it can add a NEW file to a folder the office may write, list a folder, and read a Word
+ * or UYAP file as it is (a protected template). It cannot replace, copy or remove anything; those answer `salt_okunur`.
  */
 export function driveAktarici(getir: Getir, kok = ""): DrivePlug {
   const kaynak = belgeAktarici(getir, kok);
@@ -493,7 +493,18 @@ export function driveAktarici(getir: Getir, kok = ""): DrivePlug {
       const s = await kaynak.liste(ust);
       return s.ok ? tamam(s.deger.ogeler.map((o) => ({ id: o.id, ad: o.ad, mime: o.mime, url: `https://drive.google.com/${o.tur === "klasor" ? "drive/folders" : "file/d"}/${o.id}` }))) : s;
     },
-    oku: async () => red("salt_okunur", { sekme: "Drive" }),
+    async oku(id) {
+      try {
+        const y = await getir(`${kok}${AKTARICI_YOLU}/belge/bayt?id=${encodeURIComponent(id)}`, { method: "get", headers: {} });
+        if (y.status === 200) return y.arrayBuffer ? tamam(new Uint8Array(await y.arrayBuffer())) : red("baglanti_yok");
+        if (y.status === 401) return red("giris_yok");
+        if (y.status === 403) return red("klasor_izin_yok");
+        if (y.status === 422) return red((await kodu(y)) === "buyuk" ? "belge_buyuk" : "belge_metinsiz");
+        return red("baglanti_yok");
+      } catch {
+        return red("baglanti_yok");
+      }
+    },
     kopyala: async () => red("salt_okunur", { sekme: "Drive" }),
     copeAt: async () => red("salt_okunur", { sekme: "Drive" }),
   };

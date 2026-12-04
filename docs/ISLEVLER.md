@@ -86,7 +86,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne görürsünüz.**
 1. Başlıkta bugünün tarihi (örnek: 3 Aralık 2026 Perşembe) ve **Bugün** yazısı.
-2. **Gün / Hafta / 14 gün** seçici. Gün görünümünde yedi günlük bir gün şeridi ve **Önceki / Sonraki** okları; Hafta ve 14 gün görünümünde günler alt alta başlıklıdır.
+2. **Gün / Hafta** seçici. Gün görünümünde yedi günlük bir gün şeridi ve **Önceki / Sonraki** okları; Hafta görünümünde günler alt alta başlıklıdır. Gün görünümünde ajandanın altında **Önümüzdeki günler** listesi durur: seçili günden sonraki, işi olan günler (14 gün ileriye kadar), aynı satır işlemleriyle; iş yoksa liste çizilmez.
 3. **Benim / Herkes** seçici.
 4. Ajanda: her satırda saat, başlık (dosyaya bağlantıdır), bir tür satırı (Duruşma, Süre, Toplantı, Görev, Arabuluculuk) ve dosya adı. Sıradaki duruşma kendi saatinde renklenir, "Sıradaki duruşma" yazar ve **Dosyayı aç** düğmesi taşır. Saati geçmiş ama sonucu girilmemiş duruşma **Sonuç bekliyor** rozetini taşır ve o günün başına alınır. **Herkes** seçiliyken satırda sorumlunun rozeti görünür.
 5. Sağda tek bir **Dikkat bekleyenler** listesi ve yanında bir sayı. Listede sırayla: sonucu girilmemiş duruşmalar; geciken işler ve "N iş gözden geçirilecek" (duruşması geçmiş gecikmiş görevler, tıklayınca açılır); resmî oran önerileri; vekaletnameler; veri bulguları; reddedilmiş anahtar uyarısı. Sonuç bekleyenlerin ve gecikenlerin ilk 3'ü görünür, kalanı "N daha" ile açılır.
@@ -100,7 +100,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - **Duruşma sonucunu girmek** (**Sonucu gir**): sonuç Ertelendi, Ara karar, Karar ya da Yapılamadı'dır; kısa özet zorunludur; karar ise Lehe, Kısmen ya da Aleyhe seçilir; yeni duruşma günü verilecekse duruşmadan sonra olmalıdır. Karar girilince "dosya durumu 'Karara çıktı' olsun mu?" diye sorulur.
 - **⋯ menüsü:** Düzenle; Tarihi değiştir (yalnız ileri tarihli ve sonucu girilmemiş duruşma); Takvime ekle / Yalnız takvimden çıkar; Sonucu düzelt; Dosyaya bağla; Kaldır ya da Duruşmayı iptal et. Süre ve duruşmayı kaldırırken neden (en az 3 harf) yazılır; süre "iptal edildi" diye işaretlenir.
 - **Dikkat bekleyenler** satırına basmak ilgili dosyayı, tabloyu ya da ayarı açar; oran önerisi satırı karar penceresini açar.
-- Gün/Hafta/14 gün ve Benim/Herkes seçimleri bu bilgisayarda hatırlanır. Bugün kendi başına hiçbir kayıt oluşturmaz; yazdığı her şey yukarıdaki işlemlerdir.
+- Gün/Hafta ve Benim/Herkes seçimleri bu bilgisayarda hatırlanır. Bugün kendi başına hiçbir kayıt oluşturmaz; yazdığı her şey yukarıdaki işlemlerdir.
 
 **Denetçi için.**
 - B1. Başlıktaki sayı ile menüde Bugün'ün yanındaki sayı aynı hesaptan gelir ve aynıdır.

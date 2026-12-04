@@ -9,7 +9,7 @@ import { alindi } from "../../../oturum/kayitSonucu";
 import { FormAlani, FormIzgara, Pencere, PencereAlt } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 
-const KUTU_ADI: Record<string, string> = { durusma: "Duruşma takvimi", gorev: "Görev takvimi", muvekkil: "Müvekkil klasörü", sablon: "Şablon klasörü" };
+const KUTU_ADI: Record<string, string> = { durusma: "Duruşma takvimi", gorev: "Görev takvimi" };
 
 const redMetni = (r: Red): string => {
   const kutu = KUTU_ADI[r.p?.neden ?? ""];
@@ -42,13 +42,12 @@ function YerAlani({ id, ad, deger, onDegis, yardim, dene, saltMetni }: { id: str
 }
 
 const TAKVIM_SALT = "Google Takvim’de ofis hesabına etkinlikleri değiştirme izni verin.";
-const KLASOR_SALT = "Drive’da ofis hesabını bu klasöre düzenleyici yapın.";
 const bagliNot = (bagli: string, bos: string) => (bagli ? "Bağlı. Değiştirmek için yenisini yapıştırın; boş kalırsa değişmez." : bos);
 
 /**
- * "Büro ekle", and the same window for an existing büro other than the main one. Nothing is made in Google: the calendars
- * and folders are the ones the office made there, and the relay asks Google about each before it binds it. A büro is
- * switched off, never removed.
+ * "Büro ekle", and the same window for an existing büro other than the main one. A büro only separates the work: the working
+ * Drive (templates, client folders) stays the office's, so no folder is asked. Nothing is made in Google: the calendars are
+ * the ones the office made there, and the relay asks Google about each before it binds it. A büro is switched off, never removed.
  */
 export function BuroEklePenceresi({ kapi, buro, burolar, ekip, onKapat }: { kapi: BuroKapisi; buro: BuroProfili | null; burolar: readonly BuroProfili[]; ekip: readonly EkipSatiri[]; onKapat: () => void }) {
   const o = useOturum();
@@ -62,9 +61,6 @@ export function BuroEklePenceresi({ kapi, buro, burolar, ekip, onKapat }: { kapi
   const [durusma, setDurusma] = useState("");
   const [gorev, setGorev] = useState("");
   const [ayni, setAyni] = useState(!buro || buro.yerler.durusma === buro.yerler.gorev);
-  const [muvekkil, setMuvekkil] = useState("");
-  const [sablon, setSablon] = useState("");
-  const [klasorYazma, setKlasorYazma] = useState(buro ? buro.klasorYazma : true);
   const calisiyor = (e: EkipSatiri) => Boolean(buro) && buroKodlari(e.buro).some((k) => baslikNorm(k) === baslikNorm(buro?.kod ?? ""));
   const [secilen, setSecilen] = useState<ReadonlySet<string>>(new Set());
   const [mesgul, setMesgul] = useState(false);
@@ -82,11 +78,9 @@ export function BuroEklePenceresi({ kapi, buro, burolar, ekip, onKapat }: { kapi
     setSorun("");
     const gorevDegeri = ayni ? durusma.trim() : gorev.trim();
     const s = await kapi.kaydet({
-      yeni, kod: kod.trim(), ad: ad.trim(), renk: renk.toLowerCase(), klasorYazma,
+      yeni, kod: kod.trim(), ad: ad.trim(), renk: renk.toLowerCase(), klasorYazma: buro ? buro.klasorYazma : true,
       ...(durusma.trim() ? { durusma: durusma.trim() } : {}),
       ...(gorevDegeri ? { gorev: gorevDegeri } : {}),
-      ...(muvekkil.trim() ? { muvekkil: muvekkil.trim() } : {}),
-      ...(sablon.trim() ? { sablon: sablon.trim() } : {}),
       ...(secilen.size ? { kisiler: [...secilen] } : {}),
     });
     if (!s.ok) {
@@ -137,11 +131,6 @@ export function BuroEklePenceresi({ kapi, buro, burolar, ekip, onKapat }: { kapi
             <label className="small"><input type="checkbox" checked={ayni} onChange={(e) => setAyni(e.target.checked)} /> Görevler de bu takvime yazılsın</label>
           </FormAlani>
           {ayni ? null : <YerAlani id="be-gorev" ad="Görev takvimi" deger={gorev} onDegis={setGorev} saltMetni={TAKVIM_SALT} dene={(v) => kapi.takvimDene(v)} yardim={bagliNot(buro?.yerler.gorev ?? "", "Görevler için ayrı takvimin kimliği.")} />}
-          <YerAlani id="be-muvekkil" ad="Müvekkil klasörü" deger={muvekkil} onDegis={setMuvekkil} saltMetni={KLASOR_SALT} dene={(v) => kapi.klasorDene(v, "muvekkil", kod.trim())} yardim={bagliNot(buro?.yerler.muvekkil ?? "", "Büronun müvekkil klasörlerinin durduğu Drive klasörünün adresi.")} />
-          <YerAlani id="be-sablon" ad="Şablon klasörü" deger={sablon} onDegis={setSablon} saltMetni={KLASOR_SALT} dene={(v) => kapi.klasorDene(v, "sablon", kod.trim())} yardim={bagliNot(buro?.yerler.sablon ?? "", "İsteğe bağlı. Boşsa ana büronun şablonları kullanılır.")} />
-          <FormAlani etiketsiz>
-            <label className="small"><input type="checkbox" checked={klasorYazma} onChange={(e) => setKlasorYazma(e.target.checked)} /> Program bu büronun Drive klasörlerine yazabilsin</label>
-          </FormAlani>
           <FormAlani etiketsiz yardim={yeni ? "Giriş yapanların listesi değişmez." : "Bürodan çıkarmak için Ekip’te kişiyi düzenleyin."}>
             <fieldset className="buro-kisiler">
               <legend className="small">Bu büroda da çalışanlar</legend>
@@ -155,7 +144,7 @@ export function BuroEklePenceresi({ kapi, buro, burolar, ekip, onKapat }: { kapi
         </FormIzgara>
         {buro ? (
           <p className="small muted buro-kapat">
-            {buro.kapali ? "Bu büro kapalı: yeni kayıtta sunulmaz." : "Kapatılan büro yeni kayıtta sunulmaz; kayıtları, takvimi ve klasörleri olduğu gibi kalır."}{" "}
+            {buro.kapali ? "Bu büro kapalı: yeni kayıtta sunulmaz." : "Kapatılan büro yeni kayıtta sunulmaz; kayıtları, takvimi olduğu gibi kalır."}{" "}
             <button type="button" className="btn ghost sm" disabled={mesgul} onClick={() => void anahtar(!buro.kapali)}>{buro.kapali ? "Büroyu yeniden aç" : "Büroyu kapat"}</button>
           </p>
         ) : null}

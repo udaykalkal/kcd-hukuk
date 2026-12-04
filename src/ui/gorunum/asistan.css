@@ -398,6 +398,7 @@
 /* 2.21.1: a fresh conversation in a file's panel: the greeting, small, in the middle of the empty space above the box */
 .ag-selam { display: grid; align-content: center; min-height: 100%; }
 .ag-selam .as-selam { font-size: var(--fs-20); }
+.ag-selam .as-karsilama-dar { flex-direction: column; justify-content: center; padding: var(--s-4); text-align: center; }
 
 /* 2.22.1: the quiet line under an answer that searched the web, and its sources */
 .as2-web { margin-top: var(--s-2); display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-13); color: var(--ink-3); }

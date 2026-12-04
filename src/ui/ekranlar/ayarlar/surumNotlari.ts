@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.23.1",
+    tarih: "2026-12-04",
+    maddeler: [
+      "Düzeltme: Word ve UDF şablonu artık açılır. İşaretli yeri olmayan şablonda ne istediğinizi yazarsanız Asistan şablonun dilini ve düzenini örnek alarak yazar; sayfa biçimi aktarılmaz.",
+      "Büro yalnız işi ayırır: şablonlar ve müvekkil klasörleri her zaman ofisin (KCD) Drive’ındadır; “Büro ekle” klasör sormaz.",
+      "Yeni görünüm: büro seçici ofis adının altında; “Ara” ve “Yeni” (+) aynı sırada; düğmeler yuvarlak, kartlar daha yumuşak.",
+      "Bugün: “14 gün” seçeneğinin yerine günün altında “Önümüzdeki günler” listesi. Mali › Özet: toplamlar tek sırada.",
+      "Düzeltme (ekranlar): Asistan selamlaması, telefonda Müvekkiller listesi ve “Yeni” menüsü, Belgeler başlıkları.",
+    ],
+  },
+  {
     surum: "2.23",
     tarih: "2026-12-04",
     maddeler: [

@@ -3,7 +3,7 @@ import { ayaGore, maliOzet, satirlar as maliSatirlari } from "../../../alan/mali
 import { gelirKartlari } from "../../../alan/mali/sorguPano";
 import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
-import { BasHarfler, Kutucuk, Rozet, tintOf } from "../../ds";
+import { BasHarfler, Kutucuk, RakamKarti, RakamKutusu, Rozet, tintOf } from "../../ds";
 import { YilCubuklari } from "./MaliKartlar";
 import { BagsizSerit } from "./MaliBagsiz";
 import { yilinAylari } from "./yilGrafik";
@@ -61,8 +61,9 @@ export function kalanAlacak(anlasmalar: readonly AnlasmaOzeti[]): Borclu[] {
 }
 
 /**
- * Mali › Özet, the top block (`mali-B.png`): the period's collected figure with the change against last year (only when that
- * year has a figure), the year so far in pairs, "Kalan alacak" per client and the records not tied to a file. Every number is from the
+ * Mali › Özet, the top block: the totals in a row (collected, with the change against last year only when that year has a
+ * figure; masraf and net only when there is a masraf; kalan alacak only when something is owed), the year's months,
+ * who still owes and the records not tied to a file. Every number is from the
  * same queries as the cards under it; amounts stay on this screen.
  */
 export interface OzetUyarilari {
@@ -93,20 +94,41 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu =
   const yuzde = kart.donem.yuzde;
   const net = ozet.tahsilat.net;
   const buyuk = paraVar(net) ? paraMetni(net) : kurusMetni(0);
+  // the first figure's tile: one amount large (lira when there is any), the other currencies on the line under it
+  const [anaTutar = buyuk, ...digerTutarlar] = buyuk.split(" · ");
   const yilAdi = donemAdi(donem);
+  const baslik = `${yilAdi.charAt(0).toLocaleUpperCase("tr")}${yilAdi.slice(1)} tahsil edilen`;
   const netKalan = lira(net) - ozet.masraf.gider;
   // option A (2.22): the records not tied to a file are one line above the chart; with none, nothing is drawn
   return (
     <div className="mali-b-kok">
     <BagsizSerit kayitlar={baglanmamis} uyarilar={uyarilar} />
+    <div className="mali-toplamlar">
+    <RakamKarti etiket="Toplamlar">
+      <button type="button" className="rk-kutu" title="Kayıtları aç" onClick={onNet}>
+        {/* the button's name is what it shows, after what it opens */}
+        <span className="sr-only">{`Net · ${ozet.tahsilat.adet} kayıt `}</span>
+        <span className="rk-ad">{baslik}</span>
+        <span className="rk-deger num">{anaTutar}</span>
+        {digerTutarlar.length > 0 || yuzde !== null ? (
+          <span className="rk-alt mali-alt">
+            {digerTutarlar.length > 0 ? <span className="num">ayrıca {digerTutarlar.join(" · ")}</span> : null}
+            {yuzde !== null ? <Rozet ton={yuzde >= 0 ? "green" : "orange"}>{yuzde < 0 ? "−" : ""}%{Math.abs(yuzde)} geçen yıla göre</Rozet> : null}
+          </span>
+        ) : null}
+      </button>
+      {ozet.masraf.gider > 0 ? (
+        <>
+          <RakamKutusu ad="Masraf" deger={kurusMetni(ozet.masraf.gider)} baslik="Kayıtları aç" onClick={uyarilar.ac("Masraf", { hedef: "gider" })} />
+          <RakamKutusu ad="Net" deger={kurusMetni(netKalan)} alt="tahsilat − masraf" ton={netKalan < 0 ? "bad" : undefined} />
+        </>
+      ) : null}
+      {anlasmaOkundu && borclular.length > 0 ? <RakamKutusu ad="Kalan alacak" deger={kurusMetni(toplamKalan)} alt={`${borclular.length} müvekkil`} /> : null}
+    </RakamKarti>
+    </div>
     <div className={`mali-b${borclular.length > 0 || !anlasmaOkundu ? "" : " sagsiz"}`}>
-      <section className="card mali-b-sol" aria-label="Tahsil edilen">
-        <div className="mali-b-ust"><Kutucuk ikon="coins" ton="green" /><span className="mali-b-ad">{yilAdi.charAt(0).toLocaleUpperCase("tr")}{yilAdi.slice(1)} tahsil edilen</span></div>
-        <button type="button" className="mali-b-rakam-d" title="Kayıtları aç" aria-label={`Net · ${ozet.tahsilat.adet} kayıt ${buyuk}`} onClick={onNet}><span className="mali-b-rakam num">{buyuk}</span></button>
-        <div className="mali-b-alt">
-          {yuzde !== null ? <Rozet ton={yuzde >= 0 ? "green" : "orange"}>{yuzde < 0 ? "−" : ""}%{Math.abs(yuzde)} geçen yıla göre</Rozet> : null}
-          {ozet.masraf.gider > 0 ? <span className="mali-b-not num">masraf {kurusMetni(ozet.masraf.gider)} · net {kurusMetni(netKalan)}</span> : null}
-        </div>
+      <section className="card mali-b-sol" aria-label="Aylara göre tahsilat">
+        <div className="mali-b-ust"><Kutucuk ikon="coins" ton="green" /><span className="mali-b-ad">Aylara göre tahsilat</span></div>
         <YilCubuklari aylar={aylar} secili={secili} onSec={onAy} yil={yil} />
       </section>
         {!anlasmaOkundu ? (
@@ -116,7 +138,7 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu =
           </section>
         ) : borclular.length > 0 ? (
           <section className="card mali-b-kart" aria-label="Kalan alacak">
-            <div className="mali-b-bas"><h3>Kalan alacak</h3><span className="mali-b-toplam num">{kurusMetni(toplamKalan)}</span></div>
+            <div className="mali-b-bas"><h3>Kimden alacak var</h3></div>
             <ul className="mali-b-liste">
               {borclular.slice(0, 5).map((b) => {
                 const yuzdeOdenen = b.toplam > 0 ? Math.round((b.odenen * 100) / b.toplam) : 0;

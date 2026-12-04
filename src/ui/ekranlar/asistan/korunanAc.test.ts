@@ -39,7 +39,7 @@ describe("a protected template opens with what the program already knows", () =>
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     await t.oturum.komut("ayarYaz", { komutId: "bp1", anahtar: "buroProfili.KCD", deger: JSON.stringify({ tamAd: "Kurgu Hukuk Bürosu" }) });
-    const id = await korunanSablonuAc({ islem: t.oturum, magaza: t.oturum.al().magaza, sablon: { id: "dosyaKira00001", ad: "Kira.udf" }, tur: "udf", dosyaNo: "D-0001", simdi: "2026-11-26", kim: "AY", soru: "", okunacaklar: [], ekler: [] });
-    expect(taslakBul(id)?.paragraflar.map((p) => p.metin)).toEqual(["Kurgu Hukuk Bürosu", "04.12.2026", "23.11.2026", ""]);
+    const id = await korunanSablonuAc({ islem: t.oturum, magaza: t.oturum.al().magaza, sablon: { id: "dosyaKira00001", ad: "Kira.udf" }, tur: "udf", dosyaNo: "D-0001", simdi: "2026-11-26", kim: "AY", soru: "", okunacaklar: [], ekler: [], yazilacak: false });
+    expect(taslakBul(id ?? "")?.paragraflar.map((p) => p.metin)).toEqual(["Kurgu Hukuk Bürosu", "04.12.2026", "23.11.2026", ""]);
   });
 });

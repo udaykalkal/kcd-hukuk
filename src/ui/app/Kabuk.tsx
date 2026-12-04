@@ -45,7 +45,7 @@ const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = (["bugun", "dosyal
 /** The phone's "Daha" sheet (U17): everything the bar has no room for. */
 const DAHA: { id: Yer; ikon: IkonAd }[] = (["muvekkiller", "mali", "belgeler", "hukuk", "asistan", "ayarlar"] as const).map((id) => ({ id, ikon: YER_IKONU[id] }));
 
-const RAY_AYARI = { varsayilan: 224, min: 160, max: 280, seritBoy: 56 } as const;
+const RAY_AYARI = { varsayilan: 224, min: 212, max: 280, seritBoy: 56 } as const;
 
 /**
  * 20-DS-01: a page for looking at the result component before a screen uses it: the FAKE build only, opened with `?cetvel`.
@@ -275,19 +275,24 @@ function KabukIc({ simdi }: { simdi: Date }) {
           <div className="rail-top">
             <span className="brand">
               <Logo boy={28} />
-              <span className="brand-name">KCD Hukuk</span>
+              <span className="brand-yazi">
+                <span className="brand-name">KCD Hukuk</span>
+                {/* with two or more büros: which one is shown, as the line under the office's name */}
+                <BuroSecici />
+              </span>
             </span>
             <button type="button" className="btn ghost icon sm rail-collapse" aria-label={dar ? "Menüyü genişlet" : "Menüyü daralt"} onClick={rayBolme.degistir}>
               <Ikon ad={dar ? "railExpand" : "railCollapse"} sm />
             </button>
           </div>
-          <BuroSecici />
-          <button type="button" className="rail-search" title="Ara veya komut (⌘K)" onClick={() => setAra(true)}>
-            <Ikon ad="search" />
-            <span className="lbl">Ara veya komut</span>
-            <span className="kbd" aria-hidden="true">⌘K</span>
-          </button>
-          <div className="rail-yeni"><YeniDugmesi yer={yer} muvekkilIcin={kay?.tur === "muvekkil"} onSec={(k, bu) => (bu && kay ? yeniAc(k, { on: { muvekkil: kay.no } }) : yeniAc(k))} /></div>
+          <div className="rail-arac">
+            <button type="button" className="rail-search" title="Ara veya komut (⌘K)" onClick={() => setAra(true)}>
+              <Ikon ad="search" />
+              <span className="lbl">Ara{" "}<span className="sr-only">veya komut</span></span>
+              <span className="kbd" aria-hidden="true">⌘K</span>
+            </button>
+            <div className="rail-yeni"><YeniDugmesi yer={yer} muvekkilIcin={kay?.tur === "muvekkil"} onSec={(k, bu) => (bu && kay ? yeniAc(k, { on: { muvekkil: kay.no } }) : yeniAc(k))} /></div>
+          </div>
           <div className="nav">
             {MENU.map((m) => {
               // a count only where something waits for this person: Bugün (Dikkat bekleyenler), Hukuk (rate proposals, administrator)

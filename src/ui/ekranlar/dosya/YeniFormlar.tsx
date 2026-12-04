@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from "react";
 import type { KomutYaniti } from "../../../oturum/komutKos";import type { YeniOn } from "../../app/yeniBaglam";
-import { muvekkilBul, muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
+import { muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
 import { SIFAT_SECENEKLERI } from "../../../alan/dosya/sorguSecim";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Sonuc } from "../../../cekirdek/yanit";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, type KlasorSonucu } from "../../../servis/kayitKlasoru";
-import { ilkBuro } from "../../../alan/buro/sorgular";
 import { useBildirim, useBuro, useKomut, useOturum, useSorgu } from "../../kancalar";
 import { BuroAlani, useYeniKayitBurosu } from "../ortak/Buro";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
@@ -111,7 +110,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, on }: { onKapat: () => void; 
     if (o.belgeli && no && kisi) {
       setKlasorde(true);
       try {
-        const s = await dosyaKlasoruAc(o.islem, { dosyaNo: no, baslik: klasorBasligi({ mahkeme, esas }), muvekkilNo: kisi.kayit ?? "", muvekkilAd: kisi.ad ?? "", buro: ilkBuro(kisi.buro), muvekkilKlasoru: kisi.drive ?? "" });
+        const s = await dosyaKlasoruAc(o.islem, { dosyaNo: no, baslik: klasorBasligi({ mahkeme, esas }), muvekkilNo: kisi.kayit ?? "", muvekkilAd: kisi.ad ?? "", muvekkilKlasoru: kisi.drive ?? "" });
         klasorBildir(bildirim, s, "Dosya sayfasından");
       } finally {
         setKlasorde(false);
@@ -188,8 +187,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, adOn = "" }: { onKapat: ()
     if (o.belgeli && no) {
       setKlasorde(true);
       try {
-        const satir = muvekkilBul(izgaraGorunumu(ofisFotografi(o.islem.al().magaza)), no);
-        const s = await muvekkilKlasoruAc(o.islem, { muvekkilNo: no, ad: ad.trim(), buro: ilkBuro(satir?.buro) });
+        const s = await muvekkilKlasoruAc(o.islem, { muvekkilNo: no, ad: ad.trim() });
         klasorBildir(bildirim, s, "Müvekkil sayfasından");
       } finally {
         setKlasorde(false);

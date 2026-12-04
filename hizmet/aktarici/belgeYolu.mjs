@@ -12,7 +12,7 @@ const KOK = "/aktarici";
 
 /** What these routes need from the relay: the way out, the answer helpers, the office token, the maintenance check, the team list and the Drive helpers. */
 export function belgeKur({ getir, sure = DIS_CAGRI_SURESI, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive }) {
-  const { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku } = drive;
+  const { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku, baytOku } = drive;
   /** One call: answers the document and calendar routes, or `false` when the path is not theirs. */
   async function belgeIstegi({ req, res, u, yol, kisi, a }) {
     // ---- documents in the office's Drive folders: signed-in members, read only here ----
@@ -129,6 +129,15 @@ export function belgeKur({ getir, sure = DIS_CAGRI_SURESI, yanit, govdeOku, eris
           const id = u.searchParams.get("id") ?? "";
           if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) return yanit(res, 400, { kod: "izin_yok" });
           return yanit(res, 200, await metinOku(id));
+        }
+        // the file itself, for a protected template (Word, UYAP): the page fills its marked places and keeps its layout
+        if (yol === `${KOK}/belge/bayt`) {
+          const id = u.searchParams.get("id") ?? "";
+          if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) return yanit(res, 400, { kod: "izin_yok" });
+          const bayt = await baytOku(id);
+          res.writeHead(200, { "content-type": "application/octet-stream", "content-disposition": "attachment", "x-content-type-options": "nosniff", "cache-control": "no-store", "content-length": String(bayt.length) });
+          res.end(bayt);
+          return;
         }
         return yanit(res, 404, { kod: "adres_yok" });
       } catch (e) {

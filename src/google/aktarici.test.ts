@@ -284,6 +284,26 @@ describe("documents through the relay", () => {
     expect(await driveAktarici(async () => yanit(403, { kod: "salt_okunur" })).yukle({ ad: "x", ust: "k1klasor00000001", bayt: new Uint8Array([1]), mime: "x/y" })).toEqual({ ok: false, kod: "klasor_disi" });
   });
 
+  it("the Drive plug reads the bytes of a Word or UYAP file through the relay (a protected template is opened from them)", async () => {
+    const istekler: string[] = [];
+    const d = driveAktarici(async (url, init) => {
+      istekler.push(`${init.method.toUpperCase()} ${url}`);
+      return { status: 200, json: async () => ({}), arrayBuffer: async () => new Uint8Array([80, 75, 3, 4]).buffer };
+    });
+    expect(await d.oku("sablonDosyasi01")).toEqual({ ok: true, deger: new Uint8Array([80, 75, 3, 4]) });
+    expect(istekler).toEqual(["GET /aktarici/belge/bayt?id=sablonDosyasi01"]);
+  });
+
+  it("each refusal of a read has its own answer", async () => {
+    const dene = (status: number, kod?: string) => driveAktarici(async () => yanit(status, kod ? { kod } : {})).oku("sablonDosyasi01");
+    expect(await dene(401, "giris_yok")).toEqual({ ok: false, kod: "giris_yok" });
+    expect(await dene(403, "izin_yok")).toEqual({ ok: false, kod: "klasor_izin_yok" });
+    expect(await dene(422, "buyuk")).toEqual({ ok: false, kod: "belge_buyuk" });
+    expect(await dene(422, "okunamadi")).toEqual({ ok: false, kod: "belge_metinsiz" });
+    expect(await dene(502, "baglanti_yok")).toEqual({ ok: false, kod: "baglanti_yok" });
+    expect(await driveAktarici(async () => { throw new Error("ag"); }).oku("sablonDosyasi01")).toEqual({ ok: false, kod: "baglanti_yok" });
+  });
+
   it("opens a folder with subfolders: the request, and the answer read as plain data", async () => {
     const govdeler: { url: string; govde: Record<string, unknown> }[] = [];
     const b = belgeAktarici(async (url, init) => {

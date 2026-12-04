@@ -36,7 +36,7 @@ function udfYap(metin: string): Uint8Array {
   return new Uint8Array(Buffer.concat([yerel, ad, xml, merkez, ad, son]));
 }
 
-async function kur(yer: "asistan" | "dosya" = "asistan", cevap = "Yanıt metni") {
+async function kur(yer: "asistan" | "dosya" = "asistan", cevap = "Yanıt metni", udf = "Sayın {{Mahkeme}}") {
   const istemler: string[] = [];
   const belgeler: Belgeler = {
     kokler: async () => ({ ok: true, deger: [KOK, SABLON] }),
@@ -44,7 +44,7 @@ async function kur(yer: "asistan" | "dosya" = "asistan", cevap = "Yanıt metni")
     ara: async () => ({ ok: true, deger: [] }),
     metin: async (id) => ({ ok: true, deger: { id, ad: id, metin: id === "s1" ? "SABLON METNI Sayın {{Mahkeme}}" : `metin ${id}`, kisaltildi: false } }),
   };
-  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (i: string) => (istemler.push(i), { text: cevap, model: "sahte" }) }, belgeler, drive: { oku: async () => ({ ok: true, deger: udfYap("Sayın {{Mahkeme}}") }) } as never });
+  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (i: string) => (istemler.push(i), { text: cevap, model: "sahte" }) }, belgeler, drive: { oku: async () => ({ ok: true, deger: udfYap(udf) }) } as never });
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   location.hash = yer === "asistan" ? "#asistan" : "#dosyalar?k=D-0001";
   render(<OturumSaglayici oturum={t.oturum}>{yer === "asistan" ? <Kabuk simdi={AN} /> : <DosyaSayfa no="D-0001" okuma={ofis} simdi={AN} />}</OturumSaglayici>);
@@ -240,5 +240,23 @@ describe("creating a document asks one thing: with a template or without", () =>
     await waitFor(() => expect(taslaklarDosya("D-0001")).toHaveLength(1));
     expect(taslaklarDosya("D-0001")[0]?.okunacaklar?.map((b) => b.id)).toEqual(["f1"]);
     expect(istemler).toEqual([]);
+  });
+
+  it("a UYAP template with no marked place is written from: its words and the papers go to the model, no fixed copy opens", async () => {
+    const istemler = await kur("dosya", "Yanıt metni", "Kurgu Asliye Hukuk Mahkemesine");
+    yaz("dilekçe yaz");
+    await gonder();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Şablonla" }));
+    const sablon = await screen.findByRole("menuitem", { name: "Vekalet sablonu" });
+    await act(async () => { fireEvent.click(sablon); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    await gonder();
+    await screen.findByText("Yanıt metni");
+    expect(istemler).toHaveLength(1);
+    expect(istemler[0]).toContain("metin s2");
+    expect(istemler[0]).toContain("metin f1");
+    expect(taslaklarDosya("D-0001").filter((t) => t.asil)).toEqual([]);
+    expect(screen.getByText(/işaretli yer yok/)).toBeTruthy();
+    expect(screen.queryByText(/şablonu açıldı/)).toBeNull();
   });
 });

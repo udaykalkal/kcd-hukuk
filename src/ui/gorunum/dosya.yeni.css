@@ -64,8 +64,8 @@
 
 /* the client's money tables carry the shared table look; on a phone their rows are still two lines (the shared cell padding must not return) */
 @media (max-width: 599px) {
-  .ayar-tablo.muv-tablo :is(th, td), .ayar-tablo.muv-tablo :is(th, td):first-child, .ayar-tablo.muv-tablo :is(th, td):last-child { padding: 0; border: 0; }
-  .ayar-tablo.muv-tablo tbody tr:first-child { border-top: 0; }
+  .muv-tablo-sar .ayar-tablo.muv-tablo :is(th, td), .muv-tablo-sar .ayar-tablo.muv-tablo :is(th, td):first-child, .muv-tablo-sar .ayar-tablo.muv-tablo :is(th, td):last-child { padding: 0; border: 0; }
+  .muv-tablo-sar .ayar-tablo.muv-tablo tbody tr:first-child { border-top: 0; }
 }
 
 /* a section card keeps the spacing scale: the waiting line of the assistant is one text-row high, with no margins of its own,

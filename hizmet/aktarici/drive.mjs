@@ -355,5 +355,17 @@ export function driveKur({ getir, ayar, tabloDepo, erisimAl }) {
     if (!metin) throw { kod: "okunamadi" };
     return { id, ad: b.ad, metin: metinSinirla(metin), kisaltildi: metin.length > METIN_SINIRI };
   }
-  return { DRIVE, ust, driveIste, koklerAl, koklerUnut: () => { kokler = null; }, takvimlerAl, takvimleriUnut, yedekKlasorleri, bilgiAl, kokuBul, ogeYap, tirnak, yuklemedenMetin, metinOku };
+  /** The file itself, as it is, for a protected template: only a Word or UYAP file under a bound folder. It is read; nothing is copied or changed. */
+  async function baytOku(id) {
+    const b = await bilgiAl(id);
+    if (!b || !(await kokuBul(id))) throw { kod: "izin_yok" };
+    if (b.mime === KLASOR || b.mime === GDOC || !(/\.udf$/i.test(b.ad) || wordMu(b.ad, b.mime))) throw { kod: "okunamadi" };
+    if (b.boyut > DOSYA_SINIRI) throw { kod: "buyuk" };
+    const y = await driveIste(`${DRIVE}/${encodeURIComponent(id)}?alt=media`);
+    if (y.status !== 200) throw { kod: "baglanti_yok" };
+    const bayt = Buffer.from(await y.arrayBuffer());
+    if (bayt.length > DOSYA_SINIRI) throw { kod: "buyuk" };
+    return bayt;
+  }
+  return { DRIVE, ust, driveIste, koklerAl, koklerUnut: () => { kokler = null; }, takvimlerAl, takvimleriUnut, yedekKlasorleri, bilgiAl, kokuBul, ogeYap, tirnak, yuklemedenMetin, metinOku, baytOku };
 }

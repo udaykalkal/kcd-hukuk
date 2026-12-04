@@ -495,7 +495,11 @@ function sahteDrive() {
     ayhKlasor00000001: { name: "AYH müvekkil", mimeType: "application/vnd.google-apps.folder", parents: ["kokAYH0000000001"] },
     uygulamaKlasor001: { name: "KCD Uygulama", mimeType: "application/vnd.google-apps.folder", parents: ["hesapKoku"] },
     ozelBelge00000001: { name: "Kişisel rapor.pdf", mimeType: "application/pdf", parents: ["ozelKlasor0000001"], ocr: "gizli" },
+    sablonDocx0000001: { name: "Örnek şablon.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", parents: ["ayhKlasor00000001"], size: "300", govde: zipYap("word/document.xml", "<w:p><w:r><w:t>Örnek</w:t></w:r></w:p>", true) },
+    sablonBuyuk000001: { name: "Büyük.udf", mimeType: "application/octet-stream", parents: ["ayhKlasor00000001"], size: "30000000", govde: "x" },
+    ozelUdf0000000001: { name: "Kişisel.udf", mimeType: "application/octet-stream", parents: ["ozelKlasor0000001"], govde: "gizli" },
   };
+
   const kayit = { kopya: [], silinen: [], istek: [] };
   let n = 0;
   const j = (g, status = 200) => new Response(JSON.stringify(g), { status });
@@ -610,6 +614,35 @@ test("belgeler: yalnız bağlı klasörlerin altı görünür, listelenir, aran�
   // only GET is accepted here, and no DELETE is ever sent to Drive: the program cannot delete a file
   assert.equal((await fetch(`${a.taban}/aktarici/belge/metin?id=belgeGdoc00000001`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0" } })).status, 405);
   assert.equal(d.kayit.istek.filter((x) => x.startsWith("DELETE")).length, 0);
+  await a.kapat();
+});
+
+test("belge baytları: bağlı klasördeki Word ya da UYAP dosyası aslıyla gelir; başka hiçbir şey gelmez, Drive'da hiçbir şey değişmez", async () => {
+  const d = sahteDrive();
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, (await driveOfisi(d.getir)).getir);
+  const al = (id, kim = "uye@example.test", ek = {}) => fetch(`${a.taban}/aktarici/belge/bayt?id=${id}`, { headers: kim ? cerez(kim) : {}, ...ek });
+  const red = async (id, kim) => { const y = await al(id, kim); return [y.status, await y.json()]; };
+
+  for (const id of ["belgeUdf000000001", "sablonDocx0000001"]) {
+    const y = await al(id);
+    assert.equal(y.status, 200, id);
+    assert.deepEqual([y.headers.get("content-type"), y.headers.get("cache-control"), y.headers.get("x-content-type-options"), y.headers.get("content-disposition")], ["application/octet-stream", "no-store", "nosniff", "attachment"]);
+    const bayt = Buffer.from(await y.arrayBuffer());
+    assert.equal(bayt.subarray(0, 2).toString("latin1"), "PK", "the file itself, not its text");
+  }
+  assert.equal((await al("belgeUdf000000001", null)).status, 401);
+  // outside the bound folders, also by its id
+  assert.deepEqual(await red("ozelUdf0000000001"), [403, { kod: "izin_yok" }]);
+  assert.deepEqual(await red("ozelBelge00000001"), [403, { kod: "izin_yok" }]);
+  // only a Word or UYAP file is handed over as it is: not a PDF, not a Google Doc, not a folder
+  for (const id of ["belgePdf000000001", "belgeGdoc00000001", "dosyaKlasor000001"]) assert.deepEqual(await red(id), [422, { kod: "okunamadi" }], id);
+  assert.deepEqual(await red("sablonBuyuk000001"), [422, { kod: "buyuk" }]);
+  assert.deepEqual(await red("kisa"), [400, { kod: "izin_yok" }]);
+  assert.equal((await al("belgeUdf000000001", "uye@example.test", { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0" } })).status, 405);
+  // reading only: no copy, no new file, no change, no removal
+  assert.equal(d.kayit.kopya.length, 0);
+  assert.deepEqual(d.kayit.silinen, []);
+  assert.equal(d.kayit.istek.some((x) => /^(POST|PATCH|PUT|DELETE)/.test(x) && x !== "POST /token"), false);
   await a.kapat();
 });
 

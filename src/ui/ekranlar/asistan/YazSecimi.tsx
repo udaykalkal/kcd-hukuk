@@ -9,20 +9,20 @@ import { gizliSablonlar, sablonKoku } from "../belge/ofisSablonlari";
 export const sablonAdi = (ad: string): string => ad.replace(/\.(docx|udf|txt|gdoc)$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
 
 /**
- * The usable templates (a supported kind, not hidden) of the büro's template folder, else the main one's, read only when
- * the lawyer asks for them. `aranan` is a template already chosen elsewhere: when it lies in another folder it is found
- * there and listed too, so the choice is never lost.
+ * The usable templates (a supported kind, not hidden) of the office's template folder, read only when the lawyer asks for
+ * them. `aranan` is a template already chosen elsewhere: when it lies in another folder it is found there and listed too,
+ * so the choice is never lost.
  */
-export function useSablonlar(acik: boolean, buro = "", aranan = ""): { durum: "yukleniyor" | "hazir" | "yok"; liste: SeciliBelge[] } {
+export function useSablonlar(acik: boolean, aranan = ""): { durum: "yukleniyor" | "hazir" | "yok"; liste: SeciliBelge[] } {
   const { islem, magaza } = useOturum();
-  const [okunan, setOkunan] = useState<{ icin: string; durum: "hazir" | "yok"; liste: SeciliBelge[] } | null>(null);
+  const [okunan, setOkunan] = useState<{ durum: "hazir" | "yok"; liste: SeciliBelge[] } | null>(null);
   useEffect(() => {
     if (!acik) return;
     let iptal = false;
     void (async () => {
       const kokler = await islem.belgeKokleri();
       const adaylar = kokler.ok ? kokler.deger.filter((k) => k.rol === "uygulama şablonları") : [];
-      const kok = adaylar.find((k) => k.id === sablonKoku(magaza, buro)?.id) ?? adaylar.find((k) => k.id === sablonKoku(magaza)?.id) ?? adaylar[0];
+      const kok = adaylar.find((k) => k.id === sablonKoku(magaza)?.id) ?? adaylar[0];
       const gizli = gizliSablonlar(magaza);
       const oku = async (id: string): Promise<SeciliBelge[] | null> => {
         const ls = await islem.belgeListesi(id);
@@ -30,7 +30,7 @@ export function useSablonlar(acik: boolean, buro = "", aranan = ""): { durum: "y
       };
       let liste = kok ? await oku(kok.id) : null;
       if (iptal) return;
-      if (!liste) { setOkunan({ icin: buro, durum: "yok", liste: [] }); return; }
+      if (!liste) { setOkunan({ durum: "yok", liste: [] }); return; }
       if (aranan && !liste.some((x) => x.id === aranan)) {
         for (const k of adaylar.filter((x) => x.id !== kok?.id)) {
           const bulunan = (await oku(k.id))?.find((x) => x.id === aranan);
@@ -38,12 +38,11 @@ export function useSablonlar(acik: boolean, buro = "", aranan = ""): { durum: "y
           if (bulunan) { liste = [...liste, bulunan]; break; }
         }
       }
-      setOkunan({ icin: buro, durum: "hazir", liste });
+      setOkunan({ durum: "hazir", liste });
     })();
     return () => { iptal = true; };
-  }, [acik, islem, magaza, buro, aranan]);
-  // another büro's list is never shown while this one is being read
-  return okunan && okunan.icin === buro ? { durum: okunan.durum, liste: okunan.liste } : { durum: "yukleniyor", liste: BOS_LISTE };
+  }, [acik, islem, magaza, aranan]);
+  return okunan ?? { durum: "yukleniyor", liste: BOS_LISTE };
 }
 const BOS_LISTE: SeciliBelge[] = [];
 

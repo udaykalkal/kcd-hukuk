@@ -1,6 +1,7 @@
 import { buroSec, useBuro } from "../../kancalar";
 import { useState } from "react";
 import { buroKodlari } from "../../../alan/buro/sorgular";
+import { Ikon } from "../../app/Ikon";
 
 const RENK = /^#[0-9a-f]{6}$/i;
 
@@ -10,15 +11,20 @@ const BuroNokta = ({ renk }: { renk: string }) => <i className="buro-nokta" aria
 export function BuroSecici() {
   const b = useBuro();
   if (!b.coklu) return null;
+  const adi = (x: { kod: string; ad: string }) => (x.ad && x.ad !== x.kod ? `${x.kod} · ${x.ad}` : x.kod);
   return (
-    <span className="buro-sec">
+    <span className={b.secili ? "buro-sec secili" : "buro-sec"}>
       <BuroNokta renk={b.secili?.renk ?? ""} />
-      <select className="select sm" aria-label="Büro" title="Hangi büronun işleri gösterilsin" value={b.durum.secili} onChange={(e) => buroSec(e.target.value)}>
-        <option value="">Hepsi</option>
-        {b.acik.map((x) => <option key={x.kod} value={x.kod}>{x.ad && x.ad !== x.kod ? `${x.kod} · ${x.ad}` : x.kod}</option>)}
+      <select className="select sm" aria-label="Büro" title={b.secili ? adi(b.secili) : "Hangi büronun işleri gösterilsin"} value={b.durum.secili} onChange={(e) => buroSec(e.target.value)}>
+        <option value="">Tüm bürolar</option>
+        {b.acik.map((x) => <option key={x.kod} value={x.kod}>{adi(x)}</option>)}
       </select>
+      {/* drawn only on the wide side menu, as the line under the office's name: the short code can never overflow it (the full
+          name is in the list); the list lies unseen over the line */}
+      <span className="buro-ad" aria-hidden="true">{b.secili ? `${b.secili.kod} bürosu` : "Tüm bürolar"}</span>
+      <span className="buro-ok" aria-hidden="true"><Ikon ad="chevD" sm /></span>
       {/* drawn only on a narrow side menu, where the list itself has no room: which büro is shown stays readable */}
-      <span className="buro-kisa" aria-hidden="true">{b.secili?.kod ?? "Hepsi"}</span>
+      <span className="buro-kisa" aria-hidden="true">{b.secili?.kod ?? "Tümü"}</span>
     </span>
   );
 }

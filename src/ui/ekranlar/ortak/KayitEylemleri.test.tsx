@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [] });
   localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
   // 2.21: Bugün opens on one day; these tests act on rows of the coming days, so they start on the 14-day view
-  localStorage.setItem("kcd2:bugunGorunum", "14gun");
+  localStorage.setItem("kcd2:bugunGorunum", "hafta");
 });
 afterEach(() => {
   cleanup();
@@ -60,13 +60,14 @@ describe("Bugün: görev", () => {
     const t = await hazir();
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Dilekçeyi yaz", dosya: "D-0001", son: "2026-11-25" });
     t.ileri(120_000);
+    localStorage.removeItem("kcd2:bugunGorunum"); // Gün: the görev of the 25th is in the coming days under it
     ac(t, "#bugun");
     const kutu = await screen.findByRole("checkbox", { name: "Dilekçeyi yaz tamamlandı" });
     await act(async () => {
       fireEvent.click(kutu);
     });
     expect(satirlar(t, UYG, "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı");
-    const ajanda = screen.getByRole("region", { name: "Ajanda" });
+    const ajanda = screen.getByRole("region", { name: "Önümüzdeki günler" });
     const satir = within(ajanda).getByText("Dilekçeyi yaz").closest("li");
     expect(satir?.className).toContain("bitti");
     expect(satir?.textContent).toContain("Tamamlandı 23.11");

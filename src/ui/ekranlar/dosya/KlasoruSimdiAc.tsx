@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { ilkBuro } from "../../../alan/buro/sorgular";
 import { dosyaBul, muvekkilBul } from "../../../alan/dosya/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { ofisFotografi } from "../../../oturum/ortak";
@@ -27,14 +26,14 @@ export function useKlasoruAc({ dosya, muvekkil }: { dosya?: string; muvekkil?: s
         if (!b) return;
         const mNo = (b.satir.muvekkilNo ?? "").split(/[\s;,]+/)[0] ?? "";
         const kisi = muvekkilBul(okuma, mNo);
-        const s = await dosyaKlasoruAc(o.islem, { dosyaNo: dosya, baslik: klasorBasligi({ konu: b.satir.konu, mahkeme: b.satir.merci, esas: b.satir.esas }), muvekkilNo: mNo, muvekkilAd: kisi?.ad ?? b.satir.muvekkil ?? "", buro: ilkBuro(kisi?.buro ?? b.satir.buro), muvekkilKlasoru: kisi?.drive ?? "" });
+        const s = await dosyaKlasoruAc(o.islem, { dosyaNo: dosya, baslik: klasorBasligi({ konu: b.satir.konu, mahkeme: b.satir.merci, esas: b.satir.esas }), muvekkilNo: mNo, muvekkilAd: kisi?.ad ?? b.satir.muvekkil ?? "", muvekkilKlasoru: kisi?.drive ?? "" });
         if (!s.ok) setHata(hataMetni(s.kod, s.p));
         else if (!s.deger.bagli) setHata("Klasör açıldı ama bağlantısı kayda yazılamadı; yeniden deneyin.");
         else if (s.deger.bekliyor) setHata("Klasör açıldı; bağlantı kayda birazdan yazılacak.");
       } else if (muvekkil) {
         const kisi = muvekkilBul(okuma, muvekkil);
         if (!kisi) return;
-        const s = await muvekkilKlasoruAc(o.islem, { muvekkilNo: muvekkil, ad: kisi.ad ?? "", buro: ilkBuro(kisi.buro) });
+        const s = await muvekkilKlasoruAc(o.islem, { muvekkilNo: muvekkil, ad: kisi.ad ?? "" });
         if (!s.ok) setHata(hataMetni(s.kod, s.p));
         else if (!s.deger.bagli) setHata("Klasör açıldı ama bağlantısı kayda yazılamadı; yeniden deneyin.");
         else if (s.deger.bekliyor) setHata("Klasör açıldı; bağlantı kayda birazdan yazılacak.");

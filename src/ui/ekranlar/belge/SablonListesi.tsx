@@ -5,7 +5,7 @@ import type { SablonDosyasi } from "../../../servis/sablonKlasoru";
 import { Ikon } from "../../app/Ikon";
 import { useYeni } from "../../app/yeniBaglam";
 import { Segment, Tablo, type TabloSutun } from "../../ds";
-import { useBuro, useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum } from "../../kancalar";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { boyutMetni, tarihMetni } from "./BelgeSecici";
 import { SablonBos } from "./SablonBos";
@@ -16,18 +16,11 @@ const kucuk = (s: string) => s.toLocaleLowerCase("tr");
 const KULLANILAMAZ = "Bu tür şablon olarak kullanılamaz";
 const EKLENEBILIR = ".docx,.udf,.txt";
 
-/** The Şablonlar tab: the files of the template folder, live. With a büro chosen it is that büro's own folder, else the main one's. */
+/** The Şablonlar tab: the files of the office's template folder, live; the same whichever büro is chosen. */
 export function SablonSayfasi() {
-  const { secili } = useBuro();
-  const buro = secili && !secili.ana ? secili.kod : "";
-  const s = useOfisSablonlari(buro);
+  const s = useOfisSablonlari();
   if (!s.kok) return <SablonBos />;
-  return (
-    <>
-      {buro && kucuk(s.kok.buro) !== kucuk(buro) ? <p className="small muted">{buro} bürosunun ayrı şablon klasörü yok; ana büronun şablonları gösteriliyor.</p> : null}
-      <SablonListesi key={s.kok.id} s={s} />
-    </>
-  );
+  return <SablonListesi key={s.kok.id} s={s} />;
 }
 
 function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
