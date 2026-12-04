@@ -3,6 +3,7 @@ import type { KontrolBulgusu, Secim } from "../../../alan/belge/sorgular";
 import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 import { ortakMi } from "../../../oturum/ortakBilgisayar";
 import { sohbetOku as kayitliOku, sohbetSakla, type SohbetKaydi } from "../asistan/sohbetKalici";
+import { kaynakUnut } from "./kaynakDurum";
 
 /** What sits under an answer: the documents that were read (names, none = nothing is shown) and whether it may become a draft. */
 export interface OneriHedefi {
@@ -182,7 +183,7 @@ export function dosyaSohbetiniTazele(kayitNo: string): void {
   if (taze.delete(kayitNo)) return;
   const simdiki = etkin.get(kayitNo);
   // a conversation of an earlier opening that is still empty is reused; the file's own key is never the current one again, so what the device gives back later lands in the list
-  if (simdiki !== undefined && (dosyalar.get(simdiki)?.length ?? 0) === 0) return;
+  if (simdiki !== undefined && (dosyalar.get(simdiki)?.length ?? 0) === 0) return kaynakUnut(simdiki);
   let yeni = `${kayitNo}#${Date.now()}`;
   while (dosyalar.has(yeni)) yeni += "x";
   etkin.set(kayitNo, yeni);
@@ -317,6 +318,7 @@ export const sohbetDeposu: CihazMetniDeposu = {
     const n = [...dosyalar.values()].reduce((t, l) => t + l.length, 0);
     etkin.clear();
     taze.clear();
+    kaynakUnut();
     calisan.clear();
     // written first: the names and the marks go to the device with the conversations they belong to
     if (n) simdiSakla();

@@ -9,6 +9,8 @@ import { BelgePencere } from "./BelgePencere";
 import { secimBolumu, soruBolumu, acikBelgeBolumu } from "./istemTest";
 import { bloklar, odakla, sec } from "./kagitTest";
 import { taslakBul, taslakMetinden, taslakSil, taslakYaz, taslaklariDinle, taslaklarOku } from "./taslakDurum";
+import { dosyaEtkinAnahtar } from "./sohbetDurum";
+import { kaynakUnut, kaynakYaz } from "./kaynakDurum";
 
 type Model = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>;
 
@@ -42,7 +44,10 @@ const bas = async (ad: string | RegExp) => {
   });
 };
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  kaynakUnut();
+});
 afterEach(() => {
   for (const t of [...taslaklarOku()]) taslakSil(t.id);
   cleanup();
@@ -69,6 +74,29 @@ describe("the Agent over selected words", () => {
     // point 9: the two switches are not on the bubble until the ⋯ is pressed
     expect(c.queryByRole("button", { name: "3 seçenek" })).toBeNull();
     expect(c.getByLabelText("Asistana söyle")).toBeTruthy();
+  });
+
+  it("2.24: the documents ticked in the case's Asistan go with the selected words, and their count is said before sending", async () => {
+    const istemler: string[] = [];
+    const t = sahteOturum({
+      model: { sample: async (i: string) => (istemler.push(i), { text: "bölüm", model: "sahte-model" }) },
+      belgeler: {
+        kokler: async () => ({ ok: true, deger: [] }),
+        liste: async () => ({ ok: false, kod: "klasor_bulunamadi" }),
+        ara: async () => ({ ok: true, deger: [] }),
+        metin: async (id) => ({ ok: true, deger: { id, ad: id, metin: "Bilirkişi raporuna göre alacak hesaplanmıştır.", kisaltildi: false } }),
+      },
+    });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    kaynakYaz(dosyaEtkinAnahtar("D-0118"), () => ({ secilen: [{ id: "b1", ad: "Bilirkişi raporu.pdf" }], tasinan: [] }));
+    ac(t.oturum);
+    sec(0, 8, 0, 16);
+    expect(within(cubuk() as HTMLElement).getByText("İşaretli 1 belge de okunur")).toBeTruthy();
+    await bas("Kısalt");
+    await screen.findByText("Asistan önerisi · sahte-model");
+    expect(istemler[0]).toContain("Bilirkişi raporuna göre alacak hesaplanmıştır.");
   });
 
   it("an action asks about the selected words only, shows old / new, Uygula changes only them and Geri al takes it back", async () => {

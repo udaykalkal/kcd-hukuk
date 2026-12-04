@@ -343,6 +343,7 @@ export function KagitEditor({
           <SecimBalon
             konum={cubukYeri}
             gecmis={secimAgent.durum.gecmis}
+            belgeSayisi={secimAgent.durum.belgeSayisi ?? 0}
             onIste={(talimat, adet, tumBelge) => {
               const s = secimAl();
               const eski = s ? secimMetni(parRef.current, s) : "";

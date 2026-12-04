@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
 import { secimDegistirilmis, sablonaUygunMu, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemiAyrik, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
 import { turKur } from "../../../alan/asistan/sorgular";
 import type { HataKodu } from "../../../cekirdek/hata";
@@ -7,6 +7,8 @@ import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
 import type { KagitIslemleri } from "./KagitEditor";
 import type { SecimDurum, SecimIslemleri, SecimOneri } from "./SecimAgent";
+import { birlesik, BOS_KAYNAK, kaynakDinle, kaynakOku } from "./kaynakDurum";
+import { dosyaEtkinAnahtar, sohbetDinle } from "./sohbetDurum";
 import { secimBaglamiKur } from "./secimBaglamiKur";
 import { surumEkle, taslakYaz } from "./taslakDurum";
 
@@ -46,6 +48,12 @@ export function useSecimAgent({
   const [gecmis, setGecmis] = useState<string[]>(() => GECMISLER.get(taslakId) ?? (typeof localStorage === "undefined" ? [] : talimatlariOku(localStorage, kisi)));
   const kes = useRef<AbortController | null>(null);
   const ic = useRef(false);
+  // the documents ticked in the case's Asistan are read for the selected words too; how many is said on the bubble first
+  const dosyaNo = guncel().dosyaNo ?? "";
+  const oAnahtar = () => dosyaEtkinAnahtar(dosyaNo);
+  const anahtar = useSyncExternalStore(sohbetDinle, oAnahtar, oAnahtar);
+  const oKaynak = () => (dosyaNo ? kaynakOku(anahtar) : BOS_KAYNAK);
+  const isaretli = birlesik(useSyncExternalStore(kaynakDinle, oKaynak, oKaynak));
   const oneriRef = useRef(oneri);
   oneriRef.current = oneri;
 
@@ -80,7 +88,7 @@ export function useSecimAgent({
         belge: { gorunur: true, sunuldu: Boolean(t.gonderim), korunan: false, sablonlu: Boolean(t.kalip) },
         secimVar: true,
         is: "duzenle",
-        kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] },
+        kaynak: { secilen: isaretli.length, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] },
         sablon: null,
         sabitEfor: "",
         yazi: soru,
@@ -92,7 +100,7 @@ export function useSecimAgent({
       }
       const s = await asistanIste(
         oturum,
-        { is: karar.motorIs, soru: karar.soru, secim: secimBaglamiKur(t.paragraflar, secim, eski, tumBelge), kip: karar.kip, tekAtim: karar.tekAtim, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}) },
+        { is: karar.motorIs, soru: karar.soru, secim: secimBaglamiKur(t.paragraflar, secim, eski, tumBelge), kip: karar.kip, tekAtim: karar.tekAtim, belgeler: isaretli.map((b) => ({ id: b.id, ad: b.ad })), ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}) },
         simdi,
         {
           parca: (x) => {
@@ -111,7 +119,7 @@ export function useSecimAgent({
         const secenekler = secenekleriOku(s.metin, adet, eski);
         if (!secenekler.length) setHata("Asistan bu metin için yeni bir şey öneremedi. Talimatı değiştirip yeniden deneyin.");
         else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model, kayip: secenekler.map((x) => kaybolanBilgi(eski, x)), sabit: sabitBolumler(guncel().paragraflar, secim), sablonlu: Boolean(t.kalip) });
-      } else if (s.durum === "okunamadi") setHata("Belge okunamadı; istek gönderilmedi.");
+      } else if (s.durum === "okunamadi") setHata(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((b) => b.ad).join("; ")}. Asistan sekmesinde işaretini kaldırıp yeniden deneyin.`);
       else if (s.kod === "claude_durduruldu") setHata("Durduruldu.");
       else setRed({ kod: s.kod, p: s.p });
     } finally {
@@ -166,7 +174,7 @@ export function useSecimAgent({
   }
 
   return {
-    durum: { akis: akis ? { ...akis, gecen } : null, hata, red, oneri, gecmis },
+    durum: { akis: akis ? { ...akis, gecen } : null, hata, red, oneri, gecmis, belgeSayisi: isaretli.length },
     islem: {
       iste: (s, e, t, a, w) => void iste(s, e, t, a, w),
       durdur: () => kes.current?.abort(),

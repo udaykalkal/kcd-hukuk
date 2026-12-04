@@ -34,6 +34,8 @@ export interface SecimDurum {
   oneri: SecimOneri | null;
   /** The lawyer's recent instructions for this draft, newest first. */
   gecmis: readonly string[];
+  /** Documents ticked in the case's Asistan: they are read with the selected words. */
+  belgeSayisi?: number;
 }
 
 export interface SecimIslemleri {
@@ -59,7 +61,7 @@ function hazirTalimat(ad: string): string {
  * The one bubble over the selected words or the current paragraph: four presets, a free line, and two quiet switches
  * ("3 seçenek", "Tüm belgeyle"). It hangs under the words and never leaves the paper (`balonYeri`).
  */
-export function SecimBalon({ konum, gecmis, onIste }: { konum: BalonYeri | null; gecmis: readonly string[]; onIste(talimat: string, adet: number, tumBelge: boolean): void }) {
+export function SecimBalon({ konum, gecmis, belgeSayisi = 0, onIste }: { konum: BalonYeri | null; gecmis: readonly string[]; belgeSayisi?: number; onIste(talimat: string, adet: number, tumBelge: boolean): void }) {
   const [yazi, setYazi] = useState("");
   const [tumBelge, setTumBelge] = useState(false);
   const [uc, setUc] = useState(false);
@@ -88,6 +90,7 @@ export function SecimBalon({ konum, gecmis, onIste }: { konum: BalonYeri | null;
         <button type="submit" className="btn sm" disabled={!yazi.trim()}>Gönder</button>
         <button type="button" className="btn ghost sm" aria-label="Seçenekler" aria-expanded={secenekAcik} onMouseDown={tut} onClick={() => setSecenekAcik(!secenekAcik)}>⋯</button>
       </form>
+      {belgeSayisi > 0 ? <div className="bw-sc-sira"><span className="small muted">{`İşaretli ${belgeSayisi} belge de okunur`}</span></div> : null}
       {secenekAcik ? (
       <div className="bw-sc-sira bw-sc-anahtar">
         <button type="button" className="btn ghost sm bw-sc-coklu" aria-pressed={uc} onMouseDown={tut} onClick={() => setUc(!uc)}>3 seçenek</button>

@@ -49,6 +49,7 @@ import { Ikon } from "../../app/Ikon";
 import { tamTarih } from "../ortak/tamTarih";
 import { ModelPaneli } from "./ModelPaneli";
 import { BekleyenYanit, HataKarti, MesajKarti } from "./YanitKartlari";
+import { birlesik, BOS_KAYNAK, kaynakDinle, kaynakOku, kaynakYaz } from "../belge/kaynakDurum";
 
 export type { AcikTaslak, KonusmaDosyasi, KonusmaYeri } from "./konusmaTipleri";
 
@@ -63,11 +64,6 @@ interface TurDurumu {
 }
 /** `devam`: some chosen documents cannot be read, the others can; the lawyer may send without them. */
 type HataKartiDegeri = { kod: HataKodu; p?: Record<string, string> } | { metin: string; devam?: { verilen?: { karar: Izinli; soru: string }; disarida: string[] } };
-
-/** The documents of one conversation: the ones the lawyer ticked, and the ones a task read from the file's folder. */
-type Kaynaklar = { secilen: readonly SeciliBelge[]; tasinan: readonly SeciliBelge[] };
-const BOS_KAYNAK: Kaynaklar = { secilen: [], tasinan: [] };
-const birlesik = (k: Kaynaklar): readonly SeciliBelge[] => (k.tasinan.length ? [...k.secilen, ...k.tasinan.filter((t) => !k.secilen.some((b) => b.id === t.id))] : k.secilen);
 
 /**
  * The Asistan: conversation and composer in one place, the same everywhere (`yer`). On the Asistan page (no `dosya`) the messages
@@ -104,8 +100,6 @@ export function AsistanKonusma({
   const [adlariGizle, setAdlariGizle] = useState(false);
   // “Web’de ara” (2.22.3): off until pressed, and only for the conversation it was pressed in
   const [webSohbeti, setWebSohbeti] = useState<string | null>(null);
-  // each conversation keeps its own documents: what was ticked, and what a task read from the folder (2.22.4: follow-ups keep it)
-  const [kaynakHaritasi, setKaynakHaritasi] = useState<Readonly<Record<string, Kaynaklar>>>({});
   const [sablon, setSablon] = useState<SeciliBelge | null>(null);
   const [secici, setSecici] = useState<"belge" | null>(null);
   // "Belge yaz": the question "Şablonsuz / Şablonla" asked of a typed request or a "Belge" press, and the send waiting for its answer
@@ -138,15 +132,16 @@ export function AsistanKonusma({
   const tasinir = !klasorIsi(is) && is !== "karsilastir";
   const tasinirRef = useRef(tasinir);
   tasinirRef.current = tasinir;
-  const buKaynak = kaynakHaritasi[aktifAnahtar] ?? BOS_KAYNAK;
+  // each conversation keeps its own documents (kaynakDurum), the same wherever that conversation or its draft is shown
+  const oKaynak = () => kaynakOku(aktifAnahtar);
+  const buKaynak = useSyncExternalStore(kaynakDinle, oKaynak, oKaynak);
   const belgeler = useMemo(() => (tasinir ? birlesik(buKaynak) : buKaynak.secilen), [buKaynak, tasinir]);
-  const kaynakYaz = useCallback((anahtar: string, f: (k: Kaynaklar) => Kaynaklar) => setKaynakHaritasi((h) => ({ ...h, [anahtar]: f(h[anahtar] ?? BOS_KAYNAK) })), []);
   const setBelgeler = useCallback((v: SetStateAction<readonly SeciliBelge[]>) => kaynakYaz(aktifRef.current, (k) => {
     const gorunen = tasinirRef.current ? birlesik(k) : k.secilen;
     const yeni = typeof v === "function" ? v(gorunen) : v;
     if (!tasinirRef.current) return { ...k, secilen: yeni };
     return { secilen: yeni.filter((b) => !k.tasinan.some((t) => t.id === b.id)), tasinan: k.tasinan.filter((t) => yeni.some((b) => b.id === t.id)) };
-  }), [kaynakYaz]);
+  }), []);
   // the page's empty conversation opened with "Yeni konuşma": the conversation view with a header, not the start screen
   const [bosAcik, setBosAcik] = useState(false);
   const [uygulanan, setUygulanan] = useState<number | null>(null);
