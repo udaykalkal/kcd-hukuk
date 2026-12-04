@@ -99,21 +99,60 @@ const xmlHarf = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|quot|apos|amp);/gi, (
   return n <= 0x10ffff ? String.fromCodePoint(n) : h;
 });
 
+/**
+ * The numbers of the lists the page writes into Word files (abstract lists named "KCD"), counted back for reading as the
+ * page does (`src/servis/wordNumara.ts`; a test of the page holds the two together). Gives each paragraph its prefix:
+ * "" without numbering, null for numbering of another kind.
+ */
+function kcdSayaci(numaralama) {
+  const soyut = new Map();
+  for (const m of numaralama.matchAll(/<w:abstractNum\b[^>]*w:abstractNumId="(\d+)"[^>]*>([\s\S]*?)<\/w:abstractNum>/g)) {
+    if (!m[2].includes('<w:name w:val="KCD"/>')) continue;
+    const l = { madde: [], bas: [], sonraki: [] };
+    for (const d of m[2].matchAll(/<w:lvl\b[^>]*w:ilvl="(\d)"[^>]*>([\s\S]*?)<\/w:lvl>/g)) {
+      const g = Number(d[1]);
+      l.madde[g] = /<w:numFmt w:val="bullet"\/>/.test(d[2]);
+      l.bas[g] = Number(/<w:start w:val="(\d+)"\/>/.exec(d[2])?.[1] ?? 1);
+    }
+    l.sonraki = [...l.bas];
+    soyut.set(m[1], l);
+  }
+  const liste = new Map(Array.from(numaralama.matchAll(/<w:num\b[^>]*w:numId="(\d+)"[^>]*>\s*<w:abstractNumId w:val="(\d+)"\/>/g), (m) => [m[1], soyut.get(m[2])]));
+  return (paragraf) => {
+    if (!paragraf.includes("<w:numPr")) return "";
+    const m = /<w:numPr>\s*<w:ilvl w:val="(\d)"\/>\s*<w:numId w:val="(\d+)"\/>/.exec(paragraf);
+    const l = m ? liste.get(m[2]) : undefined;
+    const g = Number(m?.[1]);
+    if (!l || l.bas[g] === undefined) return null;
+    const sayi = l.sonraki[g];
+    l.sonraki[g] = sayi + 1;
+    for (let k = g + 1; k < l.bas.length; k++) l.sonraki[k] = l.bas[k];
+    return l.madde[g] ? "•" : `${sayi}.`;
+  };
+}
+
 /** The text of the paragraphs of one Word part, one line each: runs, tabs and line breaks in the order they stand. */
-function wordSatirlari(xml) {
+function wordSatirlari(xml, onek = () => "") {
   const x = xml
     .replace(/<w:tabs\b[^>]*>[\s\S]*?<\/w:tabs>/g, "") // tab stops of the ruler, not tabs of the text
     .replace(/<mc:Fallback\b[^>]*>[\s\S]*?<\/mc:Fallback>/g, "") // the same text box a second time, for old readers
     .replace(/<w:moveFrom\b[^>]*(?<!\/)>[\s\S]*?<\/w:moveFrom>/g, ""); // a moved passage is read where it went
   return x
     .split("</w:p>")
-    .map((p) => [...p.matchAll(/<w:t(?:\s[^>]*)?(?<!\/)>([^<]*)<\/w:t>|<w:(tab|br|cr|noBreakHyphen)(?:\s[^>]*)?\/>/g)].map((m) => (m[2] === undefined ? xmlHarf(m[1]) : m[2] === "tab" ? "\t" : m[2] === "noBreakHyphen" ? "-" : "\n")).join("").trim())
+    .map((p) => {
+      const no = onek(p) ?? "";
+      const yazi = [...p.matchAll(/<w:t(?:\s[^>]*)?(?<!\/)>([^<]*)<\/w:t>|<w:(tab|br|cr|noBreakHyphen)(?:\s[^>]*)?\/>/g)].map((m) => (m[2] === undefined ? xmlHarf(m[1]) : m[2] === "tab" ? "\t" : m[2] === "noBreakHyphen" ? "-" : "\n")).join("").trim();
+      return no && yazi ? `${no}\t${yazi}` : yazi;
+    })
     .filter(Boolean);
 }
 
-/** True when Word draws numbers or bullets itself (on a paragraph or through its style): they are not in the text. */
-function wordNumarali(belge, stiller) {
-  if (belge.includes("<w:numPr")) return true;
+/** True when Word draws numbers or bullets that cannot be counted back (another program's lists, or lists through a style). */
+function wordNumarali(belge, stiller, numaralama) {
+  if (belge.includes("<w:numPr")) {
+    const say = kcdSayaci(numaralama);
+    if (belge.split("</w:p>").some((p) => say(p) === null)) return true;
+  }
   const numarali = new Set([...stiller.matchAll(/<w:style\b[^>]*w:styleId="([^"]+)"[^>]*(?<!\/)>([\s\S]*?)<\/w:style>/g)].filter((m) => m[2].includes("<w:numPr")).map((m) => m[1]));
   return numarali.size > 0 && [...belge.matchAll(/<w:pStyle\s+w:val="([^"]+)"/g)].some((m) => numarali.has(m[1]));
 }
@@ -125,8 +164,9 @@ function wordNumarali(belge, stiller) {
 export function docxMetni(tampon) {
   const parca = (ad) => zipOku(tampon, ad)?.toString("utf8") ?? "";
   const belge = parca("word/document.xml");
-  if (!belge || wordNumarali(belge, parca("word/styles.xml"))) return "";
-  const govde = wordSatirlari(belge).join("\n");
+  const numaralama = parca("word/numbering.xml");
+  if (!belge || wordNumarali(belge, parca("word/styles.xml"), numaralama)) return "";
+  const govde = wordSatirlari(belge, kcdSayaci(numaralama)).join("\n");
   const dipnotlar = ["word/footnotes.xml", "word/endnotes.xml"].flatMap((ad) => wordSatirlari(parca(ad)));
   return `${govde}${govde && dipnotlar.length ? `\n\nDipnotlar:\n${dipnotlar.join("\n")}` : ""}`.replace(/\u0000/g, "").trim();
 }

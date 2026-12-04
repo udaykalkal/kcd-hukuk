@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { crc32, disaAktar } from "./disaAktar";
 
 /**
- * Drafts written before the paper had formatting carry only text. Their files must stay byte for byte what they were: the size and
- * CRC-32 below were taken from the writer as it was before 5.4g changed it.
+ * Drafts written before the paper had formatting carry only text. Their files must stay byte for byte what they were: the UDF
+ * size and CRC-32 below were taken from the writer as it was before 5.4g changed it; the Word ones from 2.25, which added the
+ * page-number foot (the paper's own part and the styles were compared and are as before).
  */
 const sade = [
   "İSTANBUL 3. ASLİYE HUKUK MAHKEMESİ'NE", "23.11.2026", "DAVACI : Kurgu & Ltd", "KONU : Alacak", "AÇIKLAMALAR", "1- Dava <haksızdır>.\tsekme", "", "Sonuç olarak talep ederiz.", "EKLER :", "Vekâletname", "Av. Ayşe Örnek",
@@ -12,8 +13,8 @@ const ANTET = { tamAd: "KCD Hukuk", vekil: "Av. Ayşe Örnek", antet: "Adres sat
 
 describe("eski taslakların dosyası değişmez", () => {
   const durumlar = [
-    ["docx", undefined, 4597, 3338676782],
-    ["docx", ANTET, 5182, 2843412115],
+    ["docx", undefined, 5560, 780893757],
+    ["docx", ANTET, 6145, 2401499662],
     ["udf", undefined, 2887, 948054048],
     ["udf", ANTET, 3570, 3970886071],
   ] as const;

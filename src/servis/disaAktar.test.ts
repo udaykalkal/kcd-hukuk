@@ -43,7 +43,7 @@ describe("disaAktar", () => {
     const r = disaAktar(metin, "docx");
     expect(r.ok).toBe(true);
     const z = ac(r.ok ? r.deger : new Uint8Array());
-    expect([...z.keys()]).toEqual(["[Content_Types].xml", "_rels/.rels", "word/document.xml", "word/_rels/document.xml.rels", "word/styles.xml"]);
+    expect([...z.keys()]).toEqual(["[Content_Types].xml", "_rels/.rels", "word/document.xml", "word/_rels/document.xml.rels", "word/styles.xml", "word/footer1.xml"]);
     const d = z.get("word/document.xml") ?? "";
     expect(d).toContain("İSTANBUL 3. ASLİYE HUKUK MAHKEMESİ&apos;NE".replace("&apos;", "'"));
     expect(d).toContain("Kurgu &amp; Ltd");
@@ -91,13 +91,13 @@ describe("disaAktar", () => {
       expect(bicimli).toContain(`<w:ind w:left="${Math.round((2 / 2.54) * 1440)}"/>`);
     });
 
-    it("Word: lists are literal prefixes with a tab and a hanging indent (not Word's own numbering)", () => {
+    it("Word: lists are Word's own numbering, hung 0,6 cm left of the text; no number is typed into the words", () => {
       const [, , madde, sayi, alt] = paragraflar(belge("docx"));
-      expect(madde).toContain('<w:t xml:space="preserve">•</w:t><w:tab/>');
+      expect(madde).toContain('<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>');
       expect(madde).toContain(`w:hanging="${Math.round((0.6 / 2.54) * 1440)}"`);
-      expect(sayi).toContain('<w:t xml:space="preserve">1.</w:t><w:tab/>');
-      expect(alt).toContain('<w:t xml:space="preserve">1.</w:t><w:tab/>');
-      expect(belge("docx")).not.toContain("numPr");
+      expect(sayi).toContain('<w:ilvl w:val="0"/>');
+      expect(alt).toContain('<w:ilvl w:val="1"/>');
+      expect(belge("docx")).not.toContain('<w:t xml:space="preserve">1.</w:t>');
     });
 
     it("UDF: bold, italic and underline on their own content elements, alignment and the list prefix in the text", () => {

@@ -1,5 +1,6 @@
 import { zipYap } from "./disaAktar";
 import { zipAdlari, zipGirdisi } from "./uyapOku";
+import { kcdSayaci } from "./wordNumara";
 
 /**
  * A new document made as a copy of the original Word or UDF file (publish 1.3, 1.5): only the asked words change, every
@@ -120,7 +121,7 @@ function wordParcasi(ad: string, xml: string, degisiklikler: readonly Degisiklik
   return xml;
 }
 
-/** The words of a Word file as they stand after its tracked changes are accepted, a line per paragraph. */
+/** The words of a Word file as they stand after its tracked changes are accepted, a line per paragraph. Numbers of the program's own lists are counted back in. */
 export async function wordMetni(dosya: Uint8Array): Promise<string> {
   const adlar = zipAdlari(dosya);
   if (!adlar.includes("word/document.xml")) return "";
@@ -128,8 +129,11 @@ export async function wordMetni(dosya: Uint8Array): Promise<string> {
   for (const ad of ["word/document.xml", ...adlar.filter(a => a !== "word/document.xml" && METIN_PARCASI.test(a))]) {
     const veri = await zipGirdisi(dosya, ad);
     if (!veri) return "";
-    const yazi = wordTemizle(coz(veri)).replace(/<w:br(?:\s+w:type="textWrapping")?\s*\/>/g, "<w:t>\n</w:t>").split("</w:p>").map(paragrafMetni).filter(p => p.trim()).join("\n");
-    if (yazi) bolumler.push(ad === "word/document.xml" ? yazi : "[" + ad + "]\n" + yazi);
+    const numaralar = ad === "word/document.xml" && adlar.includes("word/numbering.xml") ? await zipGirdisi(dosya, "word/numbering.xml") : null;
+    const onek = kcdSayaci(numaralar ? coz(numaralar) : "");
+    // the page numbers at the foot are fields Word fills in, not words of the paper
+    const yazi = wordTemizle(coz(veri).replace(/<w:fldSimple\b[^>]*w:instr="\s*(?:PAGE|NUMPAGES)\b[^"]*"[^>]*>[\s\S]*?<\/w:fldSimple>/g, "")).replace(/<w:br(?:\s+w:type="textWrapping")?\s*\/>/g, "<w:t>\n</w:t>").split("</w:p>").map((p) => { const no = onek(p); const m = paragrafMetni(p); return no && m.trim() ? `${no}\t${m}` : m; }).filter(p => p.trim()).join("\n");
+    if (yazi && (ad === "word/document.xml" || /[\p{L}\p{N}]/u.test(yazi))) bolumler.push(ad === "word/document.xml" ? yazi : "[" + ad + "]\n" + yazi);
   }
   return bolumler.join("\n");
 }

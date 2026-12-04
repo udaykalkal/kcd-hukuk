@@ -129,33 +129,81 @@ function duzen(s: Satir): Biçim {
 
 const BASLIK = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
+/**
+ * Word's own lists. All bullets share one list. A numbered list is its own list while Word's counting gives the numbers the
+ * paper shows (`listeIsaretleri`); where it would not (a new block, a restart after a bullet) a new list starts at the right
+ * number. The lists are named "KCD": the program's two readers of Word files count them back into the text.
+ */
+function numaralama(sat: readonly Satir[]): { kimlik: (number | null)[]; seviye: number[]; xml: string } {
+  const MADDE = 1;
+  const listeler: number[][] = [];
+  let acik: { kimlik: number; bas: number[]; sonraki: number[] } | null = null;
+  const seviye = sat.map((s) => Math.min(Math.max(s.girinti, 0), 3));
+  const kimlik = sat.map((s, i): number | null => {
+    if (s.no === "") {
+      if (!s.antet) acik = null;
+      return null;
+    }
+    if (s.no === "•") return MADDE;
+    const g = seviye[i]!;
+    const sayi = Number.parseInt(s.no, 10);
+    if (!acik || acik.sonraki[g] !== sayi) {
+      const bas = [1, 1, 1, 1];
+      bas[g] = sayi;
+      listeler.push(bas);
+      acik = { kimlik: MADDE + listeler.length, bas, sonraki: [...bas] };
+    }
+    acik.sonraki[g] = sayi + 1;
+    for (let k = g + 1; k < 4; k++) acik.sonraki[k] = acik.bas[k]!;
+    return acik.kimlik;
+  });
+  const duzeyler = (f: (l: number) => string) => [0, 1, 2, 3].map((l) => `<w:lvl w:ilvl="${l}">${f(l)}<w:lvlJc w:val="left"/></w:lvl>`).join("");
+  const soyut = (no: number, ic: string) => `<w:abstractNum w:abstractNumId="${no}"><w:multiLevelType w:val="multilevel"/><w:name w:val="KCD"/>${ic}</w:abstractNum>`;
+  const hepsi = [
+    soyut(0, duzeyler(() => '<w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/>')),
+    ...listeler.map((bas, n) => soyut(n + 1, duzeyler((l) => `<w:start w:val="${bas[l]}"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%${l + 1}."/>`))),
+  ];
+  const numaralar = hepsi.map((_, n) => `<w:num w:numId="${n + 1}"><w:abstractNumId w:val="${n}"/></w:num>`);
+  return { kimlik, seviye, xml: kimlik.some((k) => k !== null) ? `${BASLIK}<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${hepsi.join("")}${numaralar.join("")}</w:numbering>` : "" };
+}
+
 function docx(paragraflar: readonly Paragraf[], antet?: Antet): Uint8Array {
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
-  const govde = satirlar(paragraflar, antet)
-    .map((s) => {
+  const R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const sat = satirlar(paragraflar, antet);
+  const liste = numaralama(sat);
+  const govde = sat
+    .map((s, sira) => {
       const { metin } = s;
       const b = duzen(s);
       const ind = b.sol || b.asili ? `<w:ind w:left="${tw(b.sol)}"${b.asili ? ` w:hanging="${tw(b.asili)}"` : ""}/>` : "";
       const bicimi = (k: boolean, i: boolean, a: boolean) => `<w:rPr>${k ? "<w:b/>" : ""}${i ? "<w:i/>" : ""}${a ? '<w:u w:val="single"/>' : ""}</w:rPr>`;
       const yazi = (m: string) => m.split("\t").map((x) => `<w:t xml:space="preserve">${xesc(x)}</w:t>`).join("<w:tab/>");
-      // a list prefix is literal text with a tab after it (the paragraph hangs it), not Word's own numbering
-      const onek = s.no === "" ? "" : `<w:r>${bicimi(b.kalin, false, false)}<w:t xml:space="preserve">${xesc(s.no)}</w:t><w:tab/></w:r>`;
+      const no = liste.kimlik[sira];
+      const numPr = no === null || no === undefined ? "" : `<w:numPr><w:ilvl w:val="${liste.seviye[sira]}"/><w:numId w:val="${no}"/></w:numPr>`;
+      // the paragraph's own mark carries the look of the number Word draws
+      const isaretBicimi = numPr && b.kalin ? "<w:rPr><w:b/></w:rPr>" : "";
       const parcalar = s.parcalar ?? [{ metin }];
       const icerik = metin === "" ? "" : parcalar.map((x) => `<w:r>${bicimi(b.kalin || x.k === true, x.i === true, x.a === true)}${yazi(x.metin)}</w:r>`).join("");
-      return `<w:p><w:pPr><w:spacing w:before="${b.once * 20}" w:after="${b.sonra * 20}" w:line="276" w:lineRule="auto"/>${ind}<w:jc w:val="${b.hiza}"/></w:pPr>${onek}${icerik}</w:p>`;
+      return `<w:p><w:pPr>${numPr}<w:spacing w:before="${b.once * 20}" w:after="${b.sonra * 20}" w:line="276" w:lineRule="auto"/>${ind}<w:jc w:val="${b.hiza}"/>${isaretBicimi}</w:pPr>${icerik}</w:p>`;
     })
     .join("");
-  const belge = `${BASLIK}<w:document ${W}><w:body>${govde}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${tw(2)}" w:right="${tw(2)}" w:bottom="${tw(2)}" w:left="${tw(2.5)}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const belge = `${BASLIK}<w:document ${W} ${R}><w:body>${govde}<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${tw(2)}" w:right="${tw(2)}" w:bottom="${tw(2)}" w:left="${tw(2.5)}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const stiller = `${BASLIK}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="tr-TR"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`;
-  const icerik = `${BASLIK}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+  const icerik = `${BASLIK}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>${liste.xml ? '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' : ""}</Types>`;
   const ana = `${BASLIK}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
-  const belgeIliski = `${BASLIK}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const belgeIliski = `${BASLIK}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${liste.xml ? '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>' : ""}</Relationships>`;
+  // "page / pages" at the foot of every page; Word fills the two fields in
+  const boy = '<w:rPr><w:sz w:val="20"/></w:rPr>';
+  const altBilgi = `${BASLIK}<w:ftr ${W}><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:fldSimple w:instr=" PAGE "><w:r>${boy}<w:t>1</w:t></w:r></w:fldSimple><w:r>${boy}<w:t xml:space="preserve"> / </w:t></w:r><w:fldSimple w:instr=" NUMPAGES "><w:r>${boy}<w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>`;
   return zipYap([
     ["[Content_Types].xml", kodla(icerik)],
     ["_rels/.rels", kodla(ana)],
     ["word/document.xml", kodla(belge)],
     ["word/_rels/document.xml.rels", kodla(belgeIliski)],
     ["word/styles.xml", kodla(stiller)],
+    ["word/footer1.xml", kodla(altBilgi)],
+    ...(liste.xml ? [["word/numbering.xml", kodla(liste.xml)] as const] : []),
   ]);
 }
 
