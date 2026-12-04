@@ -135,6 +135,19 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
     expect(await screen.findByLabelText("Asistana yazın")).toBeTruthy();
   });
 
+  it("2.24: a typed topic is what the search starts from, not the dosya's own text", async () => {
+    const { m } = await ac();
+    const kutu = await screen.findByLabelText("Asistana yazın");
+    fireEvent.change(kutu, { target: { value: "ihtiyaç nedeniyle tahliye için emsal karar bul" } });
+    await act(async () => { fireEvent.keyDown(kutu, { key: "Enter" }); });
+    expect(await screen.findByText(/Arama yazdığınız konudan başlayacak: “ihtiyaç nedeniyle tahliye/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Emsal bul" }));
+    await screen.findByLabelText("1. hukuki soru");
+    const istek = m.istemler.find((i) => i.includes("hukuki soruları belirle")) ?? "";
+    expect(istek).toContain("ihtiyaç nedeniyle tahliye");
+    expect(istek).not.toContain("Bilirkişi raporu bekleniyor");
+  });
+
   it("with a draft of this dosya open a candidate can go into it", async () => {
     const m = sahteModel();
     const t = sahteOturum({ model: m.host, kimlik: "ayse@example.test" });

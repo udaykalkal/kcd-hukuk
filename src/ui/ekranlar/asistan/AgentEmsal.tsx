@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { DOSYA_SORU_ISTEMI, type HukukiSoru } from "../../../alan/belge/sorgular";
+import { DOSYA_SORU_ISTEMI, KONU_SORU_ISTEMI, type HukukiSoru } from "../../../alan/belge/sorgular";
 import type { IctihatPlug } from "../../../servis/ictihat";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
@@ -22,7 +22,7 @@ function SozlePanel({ plug, ilkSoz }: { plug: IctihatPlug; ilkSoz: string }) {
  * kept in its Emsal list; without a dosya they come from the open paper. With a draft open a candidate can also go into it.
  * With no model key it is the plain İçtihat search, the dosya's subject already written in.
  */
-export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: IctihatPlug; dosya?: KonusmaDosyasi | undefined; bugun: string; taslak?: AcikTaslak | undefined; onGeri: () => void }) {
+export function AgentEmsal({ plug, dosya, bugun, taslak, konu = "", onGeri }: { /** The topic the lawyer typed with the command. */ konu?: string; plug: IctihatPlug; dosya?: KonusmaDosyasi | undefined; bugun: string; taslak?: AcikTaslak | undefined; onGeri: () => void }) {
   const oturum = useOturum();
   // asked once per open flow: no model at all, or an empty key list, leaves the search alone
   const [anahtarVar, setAnahtarVar] = useState<boolean | null>(null);
@@ -41,25 +41,28 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // the words selected in the open paper start the search; with nothing selected the file's own text does. Said before anything runs.
+  // the words selected in the open paper start the search, else the typed topic, else the file's own text. Said before anything runs.
   const [secili] = useState(() => (taslak?.baglam?.()?.secilen ?? "").trim());
-  const [taslakId] = useState(() => (dosya ? `dosya:${dosya.kayitNo}` : `kagit:${taslak?.baglam?.()?.hedef.belge ?? ""}`));
+  const [yazilan] = useState(() => (secili ? "" : konu.trim()));
+  // a new topic starts a search of its own: the earlier questions and candidates are not shown as if they were its answer
+  const [taslakId] = useState(() => (dosya ? `dosya:${dosya.kayitNo}` : `kagit:${taslak?.baglam?.()?.hedef.belge ?? ""}`) + (yazilan ? `|${yazilan}` : ""));
   const baglam: EmsalBaglami = useMemo(
     () => ({
       taslakId,
       taslak: () => {
+        if (yazilan) return { ad: "Yazdığınız konu", metin: yazilan };
         if (dosya) return { ad: secili ? "Seçili metin" : dosya.baslik || dosya.kayitNo, metin: secili || (dosya.emsal?.metin ?? "") };
         const kagit = taslak?.baglam?.();
         return { ad: secili ? "Seçili metin" : (kagit?.ad ?? ""), metin: secili || (kagit?.metin ?? "") };
       },
       dosyaNo: dosya?.kayitNo ?? "",
-      ...(dosya ? { soruIstemi: DOSYA_SORU_ISTEMI } : {}),
+      ...(yazilan ? { soruIstemi: KONU_SORU_ISTEMI } : dosya ? { soruIstemi: DOSYA_SORU_ISTEMI } : {}),
       ozet: "",
       adlar: dosya?.emsal?.adlar ?? [],
       bugun,
       oturum: oturum.islem,
     }),
-    [taslakId, secili, dosya, taslak, bugun, oturum.islem],
+    [taslakId, secili, yazilan, dosya, taslak, bugun, oturum.islem],
   );
 
   function kararAc(a: EmsalAday, soru: HukukiSoru) {
@@ -88,6 +91,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
         <button type="button" className="btn ghost sm" onClick={onGeri}><Ikon ad="chevL" sm />Konuşmaya dön</button>
       </div>
       {secili ? <p className="small muted" role="status">Arama seçtiğiniz sözlerden başlayacak: “{secili.length > 160 ? `${secili.slice(0, 157)}…` : secili}”</p> : null}
+      {yazilan ? <p className="small muted" role="status">Arama yazdığınız konudan başlayacak: “{yazilan.length > 160 ? `${yazilan.slice(0, 157)}…` : yazilan}”</p> : null}
       {anahtarVar === null ? null : anahtarVar ? (
         <>
           <EmsalBul
@@ -107,7 +111,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
       ) : (
         <>
           <p className="small muted">Emsal bul için bir model anahtarı gerekir (Ayarlar › Asistan). Sözcükle arama çalışır.</p>
-          <SozlePanel plug={plug} ilkSoz={dosya?.baslik ?? ""} />
+          <SozlePanel plug={plug} ilkSoz={yazilan || (dosya?.baslik ?? "")} />
         </>
       )}
       {acik ? (

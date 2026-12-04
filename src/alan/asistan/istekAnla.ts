@@ -147,3 +147,12 @@ export function istekAnla(yazi: string, o: IstekOrtami): Anlasilan | null {
   // where one sentence asks for reading and another for a paper, the paper is what is wanted
   return bulunan.find((a) => a.is === "dilekce") ?? bulunan[0] ?? null;
 }
+
+/** Words that only ask for a precedent search; whatever is left over is its topic. */
+const EMSAL_SOZU = /^(?:emsal(?:ler|leri|lerini)?|ictihat(?:lar|lari|larini|i|ini)?|karar(?:lar|lari|larini|i|ini)?|yargitay(?:in|dan)?|da|danistay|bam|bul(?:un|alim|ur|abilir)?|ara(?:yin|yalim|r|stir|stirin|stiralim|stirir)?|getir(?:in|elim|ir)?|tara(?:yin|r)?|musun(?:uz)?|misin(?:iz)?|icin|hakkinda|konusunda|ile|ilgili|dair|bu|bir|dosya(?:da|ya|mda)?|lutfen|bana)$/;
+
+/** The topic the lawyer typed with (or before) the precedent command, whole as typed; "" when the words only ask for the search. */
+export function emsalKonusu(yazi: string): string {
+  const kalan = katla(yazi).split(/[^a-z0-9]+/).filter((s) => s && !EMSAL_SOZU.test(s));
+  return kalan.length > 0 ? yazi.trim() : "";
+}

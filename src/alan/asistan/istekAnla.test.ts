@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { istekAnla, type IstekOrtami } from "./istekAnla";
+import { istekAnla, type IstekOrtami, emsalKonusu } from "./istekAnla";
 
 const ISLER = ["ozetle", "karsilastir", "takvim", "eksik", "arastir", "gozden", "dilekce", "eposta", "rapor"] as const;
 const SAYFA: IstekOrtami = { dosya: false, belgeSayisi: 0, taslak: false, konusma: false, isler: ISLER };
@@ -69,5 +69,14 @@ describe("the program itself reads what is asked, the same with every model", ()
     const yapistirilan = `Aşağıdaki yazıyı inceler misin.\n${"Taraflar sözleşme hazırlayalım demiştir. ".repeat(20)}\nSence haklılar mı`;
     expect(isi(yapistirilan)).toBeNull();
     expect(isi(`${"Kiracı üç aydır kira ödemiyor ve uyarılara cevap vermiyor. ".repeat(12)}\nBuna göre ihtarname hazırla`)).toBe("dilekce");
+  });
+});
+
+describe("2.24: the topic inside a precedent request", () => {
+  it("what is more than the command is the topic, whole as typed", () => {
+    for (const y of ["ihtiyaç nedeniyle tahliye için emsal karar bul", "araç değer kaybı", "Yargıtay'da fazla mesai ispatı emsal ara"]) expect(emsalKonusu(y)).toBe(y);
+  });
+  it("the command alone has no topic", () => {
+    for (const y of ["", "/emsal", "emsal karar bul", "Emsal ara", "bu dosya için emsal kararlar bulur musun", "içtihat araştır", "lütfen Yargıtay kararı getirin"]) expect(emsalKonusu(y)).toBe("");
   });
 });

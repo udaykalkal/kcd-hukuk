@@ -343,6 +343,12 @@ export const DOSYA_SORU_ISTEMI = SORU_ISTEMI.replace(
   "Açık belgedeki dosya bilgilerini, dava özetini ve son notları oku. Dosyanın dayandığı hukuki soruları belirle",
 );
 
+/** The same request when the lawyer typed the topic: the questions come from those words, the dosya's fields are only context. */
+export const KONU_SORU_ISTEMI = SORU_ISTEMI.replace(
+  "Açık belgedeki dilekçe taslağını ve dosya bilgilerini oku. Taslağın dayandığı hukuki soruları belirle: en az iki, en çok dört.",
+  "Açık belgede avukatın yazdığı arama konusu var; dosya bilgileri yalnız bağlamdır. Bu konuya ilişkin hukuki soruları belirle: en az bir, en çok dört.",
+);
+
 /** What the Agent reads of a dosya when no draft is open: its fields, its saved Dava özeti and its latest notes (at most five, newest last). */
 export function dosyaEmsalMetni(d: { alanlar: readonly (readonly [string, string])[]; ozet: string; notlar: readonly string[] }): string {
   const satirlar = d.alanlar.filter(([, v]) => v.trim()).map(([a, v]) => `${a}: ${v.trim()}`);

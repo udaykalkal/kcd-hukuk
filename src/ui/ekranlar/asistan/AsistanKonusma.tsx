@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
-import { istekAnla, klasorIsi, oneriler, turKur, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
+import { emsalKonusu, istekAnla, klasorIsi, oneriler, turKur, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
 import { sablonTuru } from "../../../alan/belge/sorgular";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
@@ -122,6 +122,7 @@ export function AsistanKonusma({
   const [panel, setPanel] = useState<"model" | "klasor" | null>(null);
   // "Emsal bul" of a dosya's Asistan takes the panel, with a way back to the conversation
   const [emsalAcik, setEmsalAcik] = useState(false);
+  const [emsalKonu, setEmsalKonu] = useState("");
   // ticked documents that will be cut: said beside the send button, never a refusal
   const [kesik, setKesik] = useState<string[]>([]);
   const [odak, setOdak] = useState(0);
@@ -427,7 +428,7 @@ export function AsistanKonusma({
 
   function isSec(yeni: TurIs) {
     soruldu.current = false;
-    if (yeni === "emsal") { setEmsalAcik(true); return; }
+    if (yeni === "emsal") { setEmsalKonu(emsalKonusu(yazi)); setEmsalAcik(true); return; }
     setIs(yeni);
     if (yeni !== "dilekce") setSablon(null);
     // a job that needs documents opens the picker first (in a file: the folder's list), never a message in the thread
@@ -592,7 +593,7 @@ export function AsistanKonusma({
       son={<SonKonusmalar simdi={simdi} />}
       konusma={konusma}
       secimler={secimler}
-      emsal={(dosya || emsalKagidi) && emsalAcik && ictihatPlug ? <AgentEmsal plug={ictihatPlug} {...(dosya ? { dosya } : {})} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} /> : null}
+      emsal={(dosya || emsalKagidi) && emsalAcik && ictihatPlug ? <AgentEmsal plug={ictihatPlug} {...(dosya ? { dosya } : {})} konu={emsalKonu} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} /> : null}
     />
   );
 }
