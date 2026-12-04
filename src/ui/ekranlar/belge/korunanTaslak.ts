@@ -3,6 +3,7 @@ import { sablonuTani } from "../../../servis/korunanSablon";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { taslakSablondan, taslakYaz } from "./taslakDurum";
+import { sablonAdi } from "./sablonAdi";
 
 /** The template as it is in Drive, with its marked places. Throws the reason in words. */
 export async function korunanAsliOku(o: Pick<Oturum, "drive">, id: string, tur: "udf" | "docx") {
@@ -26,7 +27,7 @@ export async function korunanTaslakAc(
 ) {
   const asil = okunan ?? (await korunanAsliOku(o, sablon.id, tur));
   const icerik = sablondanTaslakIcerigi(asil.alanlar.map((a) => "{{" + a + "}}").join("\n"), dosya, zaman, ek);
-  const t = taslakSablondan(dosya, sablon.ad.replace(/_+/g, " "), icerik, zaman, kim);
+  const t = taslakSablondan(dosya, sablonAdi(sablon.ad), icerik, zaman, kim);
   const sonuc: Taslak = {
     ...t,
     asil,

@@ -11,6 +11,7 @@ import { tamam } from "../../../cekirdek/yanit";
 import { zipYap } from "../../../servis/disaAktar";
 import { OturumSaglayici } from "../../kancalar";
 import { KorunanBelge } from "./KorunanBelge";
+import { korunanTaslakAc } from "./korunanTaslak";
 import { taslakBul, taslakMetinden, taslakSil, taslakYaz, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 afterEach(() => {
@@ -174,5 +175,17 @@ describe("2.24: Drive with blanks, and a template that was changed in Drive", ()
     expect(k.alanlar(acilan[0]!)).toEqual(["Ali Veli", ""]);
     expect(k.alanlar()).toEqual(["Ali Veli", "Mavi Gıda"]);
     expect(taslakBul(acilan[0]!)?.drive).toBeUndefined();
+  });
+});
+
+describe("2.24: the name of a paper opened from a template file", () => {
+  it("is the template's readable name, without the file ending", async () => {
+    const bayt = word("{{davaci}}");
+    const drive = driveSahte();
+    const oku = drive.oku;
+    drive.oku = async (id) => (id === "sablonDosyasi01" ? { ok: true, deger: bayt } : oku(id));
+    const dosya = { tur: "dava" as const, kayitNo: "", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" };
+    const t = await korunanTaslakAc({ drive: async () => drive }, { id: "sablonDosyasi01", ad: "Vekalet_sablonu.docx" }, "docx", dosya, "2026-11-26T08:00:00Z", "oturum", "");
+    expect(t.ad).toBe("Vekalet sablonu");
   });
 });

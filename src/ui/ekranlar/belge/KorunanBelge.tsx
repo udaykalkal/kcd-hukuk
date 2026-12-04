@@ -60,6 +60,8 @@ export function KorunanBelge({
   } | null>(null);
   const [degisen, setDegisen] = useState<NonNullable<Taslak["asil"]> | null>(null);
   const [isAkisi, setIsAkisi] = useState(false);
+  // an older draft may still carry the template file's ending in its name: a file made from it does not repeat it
+  const dosyaAdi = t.ad.replace(/\.(docx|udf)$/i, "");
   const degerler = t.paragraflar.map((p) => p.metin);
   const kalan = degerler.filter((v) => !v.trim()).length;
   const alan = secilenAlan >= 0 ? secilenAlan : kalan > 1 ? -1 : Math.max(0, degerler.findIndex((v) => !v.trim()));
@@ -197,7 +199,7 @@ export function KorunanBelge({
           paragraflar: [],
           asilBayt: veri,
           bicim: asil.tur,
-          baslik: yarim ? t.ad + " (boş alanlı)" : t.ad,
+          baslik: yarim ? dosyaAdi + " (boş alanlı)" : dosyaAdi,
           surum: no,
           tarih: zaman,
           dosya: t.dosyaNo,
@@ -218,7 +220,7 @@ export function KorunanBelge({
       } else {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([new Uint8Array(veri)]));
-        a.download = t.ad + (yarim ? " (taslak)." : ".") + asil.tur;
+        a.download = dosyaAdi + (yarim ? " (taslak)." : ".") + asil.tur;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         setMesaj(yarim ? "Taslak indirildi. Boş alanlar [DOLDURULACAK] olarak duruyor." : "İndirildi. Sayfa sonlarını ve imza yerini asıl düzenleyicide kontrol edin.");
@@ -379,7 +381,7 @@ export function KorunanBelge({
           {asil.tur.toUpperCase()} {kalan > 0 ? "taslak indir" : "indir"}
         </button>
       </div>
-      {kalan > 0 && <p className="hint">{kalan} alan boş. Drive’a da indirilen dosyaya da [DOLDURULACAK: alan adı] olarak yazılır.</p>}
+      {kalan > 0 && <p className="hint">{kalan} alan boş. Kaydederseniz ya da indirirseniz belgede [DOLDURULACAK: alan adı] olarak yazılır.</p>}
       {degisen && (
         <div className="kb-degisti" role="group" aria-label="Şablon değişmiş">
           <p><strong>{DEGISMIS}</strong> Yazdıklarınız bu belgede duruyor.</p>
