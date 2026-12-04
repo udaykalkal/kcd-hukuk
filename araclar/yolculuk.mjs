@@ -1072,12 +1072,12 @@ YOLCULUKLAR.push({
           await sifirla();
           await gorevSec("/dilekçe");
           await sayfa.getByRole("menuitem", { name: "Şablonsuz", exact: true }).click();
-          await sayfa.getByRole("button", { name: "Değiştir" }).click();
+          await sayfa.getByRole("button", { name: "Değiştir", exact: true }).click();
           await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
           await olc(ad("Değiştir: başlangıç"), "menu");
           await sifirla();
           await gorevSec("/rapor");
-          await sayfa.getByRole("button", { name: "Değiştir" }).click();
+          await sayfa.getByRole("button", { name: "Değiştir", exact: true }).click();
           await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
           await olc(ad("Değiştir: rapor"), "menu");
           await sifirla();
@@ -1088,7 +1088,7 @@ YOLCULUKLAR.push({
             await say.click();
             await sayfa.locator(".bst-kaynaklar label").first().waitFor();
             await olc(ad("belge sayısı"), "belge");
-            await sayfa.getByRole("button", { name: "Değiştir" }).click();
+            await sayfa.getByRole("button", { name: "Değiştir", exact: true }).click();
             await sayfa.getByRole("menu", { name: "Kaynak ekle" }).waitFor();
             await olc(ad("belge sayısı açıkken Değiştir"), "menu");
           }
