@@ -30,7 +30,8 @@ const ac = (t: SahteOturum) =>
   );
 const ayarlar = (t: SahteOturum) => (t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR") as string[][]).slice(1);
 
-describe("Resmî tablolar, saved", () => {
+// every test here draws the whole program; on the publish machine that has taken more than the usual five seconds
+describe("Resmî tablolar, saved", { timeout: 20_000 }, () => {
   it("19-F2-05 (point 9): with nothing entered the head line says so once; no row repeats it", async () => {
     const t = await hazir();
     ac(t);
@@ -79,7 +80,7 @@ describe("Resmî tablolar, saved", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Pencereyi kapat" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Gecikme zammı" })).toBeNull());
     expect(within((await screen.findByRole("button", { name: "Gecikme zammı" })).closest("tr") as HTMLElement).getByText("Güncel")).toBeTruthy();
-  }, 20_000);
+  });
 
   it("a rate that is not one stays in the form and nothing is written", async () => {
     const t = await hazir();
