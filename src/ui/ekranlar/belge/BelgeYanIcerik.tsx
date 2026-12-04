@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { alanlar, atifKontrolu, atifListeMetni, type AtifSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import type { IctihatPlug } from "../../../servis/ictihat";
 import { ListeKarti, ListeSatiri, Sekmeler } from "../../ds";
-import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
+import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
 import { BelgeSurumleri } from "./BelgeSurumleri";
 import type { EmsalBaglami } from "./EmsalBul";
-import { SEKME_AD, type PanelSekme, type Sekme } from "./belgeSekmeler";
+import { SEKME_AD, type PanelSekme, type Sekme, type BelgeAgent } from "./belgeSekmeler";
 import { bulguSatiri } from "./bulguMetni";
 import type { DogrulanacakBulgu } from "./dogrulanacak";
 import { bosluklarYeri, taslakMetinden, turkceDisiHarf } from "./taslakDurum";
@@ -23,7 +23,7 @@ export function BelgeYanIcerik(p: {
   panel: Sekme;
   sekmeler: readonly PanelSekme[];
   setGorunum: (s: PanelSekme) => void;
-  agentAyar: { simdi: Date; dosya: KonusmaDosyasi } | undefined;
+  agentAyar: BelgeAgent | undefined;
   setAsistanAlani: (e: HTMLDivElement | null) => void;
   /** "Emsalle güçlendir" for the selected claim, drawn at the top of the İçtihat tab. */
   guclendir: ReactNode;
@@ -82,7 +82,7 @@ export function BelgeYanIcerik(p: {
         {agentAyar ? (
           <div className="ag-sar dw-agent" hidden={panel !== "agent"}>
             <div ref={setAsistanAlani} className="dw-oneri-yeri" />
-            <AsistanKonusma yer="belge" {...(onTaslakAc ? {onTaslakAc} : {})} simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={(ad,metin)=>{const yeni=taslakMetinden(ad,metin,simdi,kim,taslak.dosyaNo);if(onTaslakAc)onTaslakAc(yeni.id);else location.hash=(yeni.dosyaNo ? "#dosyalar?k="+encodeURIComponent(yeni.dosyaNo)+"&b=" : "#belgeler?b=")+encodeURIComponent(yeni.id);return yeni.id;}} taslak={acikTaslak} {...(istem ? { istem } : {})} />
+            {agentAyar.sayfaninki ? <div className="ag-yuva" ref={agentAyar.sayfaninki.yer} /> : <AsistanKonusma yer="belge" {...(onTaslakAc ? {onTaslakAc} : {})} simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={(ad,metin)=>{const yeni=taslakMetinden(ad,metin,simdi,kim,taslak.dosyaNo);if(onTaslakAc)onTaslakAc(yeni.id);else location.hash=(yeni.dosyaNo ? "#dosyalar?k="+encodeURIComponent(yeni.dosyaNo)+"&b=" : "#belgeler?b=")+encodeURIComponent(yeni.id);return yeni.id;}} taslak={acikTaslak} {...(istem ? { istem } : {})} />}
           </div>
         ) : null}
         <div className="dw-panel-b" role="tabpanel" hidden={panel === "agent"}>

@@ -179,7 +179,7 @@ Taken from the screens (`src/ui/`). Use these; do not invent a second word.
 | **Ofis onayı bekliyor** | a figure the office has not approved yet | — |
 | **Gözden geçirilecek bilgi** | records in the database that the program thinks need a look (Ayarlar › Veri) | "düzeltme önerisi", "öneri" |
 | **Bu bilgisayarda saklanıyor** | a draft not yet saved to Drive is kept on this computer | "Kişisel cihazda şifreli kurtarma" |
-| **Asistana dön** | the way back from the document window opened inside a file | "Dosya sohbetine dön" |
+| **Dosyaya dön** | the way back from the document window opened inside a file | "Asistana dön", "Dosya sohbetine dön" |
 | **Şablon türü** | the file kind of a template as a chip: **Word**, **UDF**, **Metin**, **Google Docs** | ".udf", ".docx", file endings |
 | **Bu türde şablon yok** | said when the chosen kind has no template, with a link to **Şablon klasörü** | an empty table |
 | **Neden yazın**, **Tutarı yazın**, **Ne yapılacağını yazın** | a required field says what is missing, in words, under itself | "Bu alan boş bırakılamaz. Alan: neden" |

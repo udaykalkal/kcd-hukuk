@@ -1,6 +1,7 @@
 import { EYLEM_IKONU } from "../../ikonHaritasi";
 import { DurusmaHazirligi } from "./DurusmaHazirligi";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { birlesmisDosyaBul, dosyaBul, dosyaGecmisi, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
 import { SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
@@ -19,6 +20,7 @@ import { YeniKonusmaDugmesi } from "../asistan/YeniKonusmaDugmesi";
 import { dosyaSohbetiniTazele } from "../belge/sohbetDurum";
 import { sureAdiTemizle } from "../asistan/yanitYeri";
 import { BelgePencere } from "../belge/BelgePencere";
+import type { BelgeIstemi } from "../belge/belgeSekmeler";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { sahteIctihatKur } from "../belge/sahteIctihat";
 import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
@@ -85,8 +87,14 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     window.addEventListener("hashchange", dinle);
     return () => window.removeEventListener("hashchange", dinle);
   }, [no]);
-  // the right panel is the Asistan's; a draft opened from it takes the panel until it is closed
-  const [panel, setPanel] = useState<"agent" | "belge">("agent");
+  // One conversation (2.24): it lives in the right panel and moves into the draft's window while that is open full page,
+  // so what was typed, attached or is being answered goes with it and comes back.
+  const [konusmaKutusu] = useState(() => Object.assign(document.createElement("div"), { className: "ag-yuva" }));
+  const [panelYeri, setPanelYeri] = useState<HTMLDivElement | null>(null);
+  const [kagitYeri, setKagitYeri] = useState<HTMLDivElement | null>(null);
+  const [kagitIstemi, setKagitIstemi] = useState<BelgeIstemi | undefined>(undefined);
+  const konusmaYeri = kagitYeri ?? panelYeri;
+  useLayoutEffect(() => { if (konusmaYeri && konusmaKutusu.parentElement !== konusmaYeri) konusmaYeri.appendChild(konusmaKutusu); }, [konusmaYeri, konusmaKutusu]);
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [cikti, setCikti] = useState(false);
   const [borcluForm, setBorcluForm] = useState(false);
@@ -111,7 +119,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [taslakId, setTaslakId] = useState<string | null>(null);
   // "Belge" pressed for this file (here or anywhere else): its Asistan comes up and asks "Şablonsuz" or "Şablonla"
   useEffect(() => {
-    const ac = () => { if (bekleyenBelge(no)) { setPanel("agent"); setEditorAcik(false); yan.ac(); } };
+    const ac = () => { if (bekleyenBelge(no)) { setEditorAcik(false); yan.ac(); } };
     ac();
     return belgeIstegiDinle(ac);
     // `yan` is the same control for the life of the page
@@ -228,14 +236,15 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
 
   function editoruAc(id:string){
     setTaslakId(id);
+    setKagitIstemi(undefined);
     setEditorAcik(true);
   }
-  function sohbeteDon(){
+  function dosyayaDon(){
     setEditorAcik(false);
-    setPanel("agent");
-    yan.ac();
+    setKagitIstemi(undefined);
     requestAnimationFrame(()=>editorDugmesi.current?.focus());
   }
+  const editorde = editorAcik && taslak !== undefined;
 
   const editoreGit=(<button type="button" className="btn ghost" aria-label="Belge düzenleyicisini aç" title={taslak?.ad ?? "Bu dosyada yeni belge aç"} ref={editorDugmesi} onClick={()=>{
             if(taslak)editoruAc(taslak.id);
@@ -271,8 +280,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
               };
   return (<>
     {editorAcik && taslak && <div className="page belge-page dosya-editor">
-      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Asistana dön</button></nav>
-      <BelgePencere key={taslak.id} taslak={taslak} mode="page" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz agent={{simdi,dosya:{kayitNo:kayit,baslik:konu,klasor:drive,notlar:asistanNot}}} onKapat={sohbeteDon} onTaslakAc={editoruAc} {...(sahteIctihat?{ictihat:sahteIctihat}:{})}/>
+      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={dosyayaDon}>‹ Dosyaya dön</button></nav>
+      <BelgePencere key={taslak.id} taslak={taslak} mode="page" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz agent={{simdi,dosya:{kayitNo:kayit,baslik:konu,klasor:drive,notlar:asistanNot},sayfaninki:{yer:setKagitYeri,istem:setKagitIstemi}}} onKol={setTaslakKol} onKapat={dosyayaDon} onTaslakAc={editoruAc} {...(sahteIctihat?{ictihat:sahteIctihat}:{})}/>
     </div>}
     <div className="split dosya-split" hidden={editorAcik && !!taslak}>
       {form ? (
@@ -396,8 +405,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                           ikon="dilekce"
                           kutuTon="purple"
                           baslik={t.ad}
-                          onClick={() => { setTaslakId(t.id); setPanel("belge"); yan.ac(); }}
-                          eylemler={<a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(kayit)}&b=${encodeURIComponent(t.id)}`}>Tam sayfa</a>}
+                          onClick={() => editoruAc(t.id)}
                         />
                       ))}
                     </ul>
@@ -432,34 +440,32 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         </div>
       </div>
       {panelVar ? (
-      <YanPanel etiket="Dosya paneli" baslik={panel==="belge"?"Belge":"Asistan"} baslikEylemi={<>{editoreGit}{panel === "agent" ? <><YeniKonusmaDugmesi kayitNo={kayit} /><SohbetGecmisi kayitNo={kayit} /></> : null}</>} sinif="dock insp panel" kontrol={yan}>
-        {panel==="belge" && <div className="panel-h ag-panel-baslik">
-          <button type="button" className="btn ghost sm" onClick={()=>setPanel("agent")}>‹ Sohbete dön</button>
-        </div>}
-        <div className="ag-sar" hidden={panel !== "agent"}>
-          <AsistanKonusma
-            key={kayit}
-            yer="dosya"
-            {...(taslakKol ? { taslak: taslakKol } : {})}
-            {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
-            simdi={simdi}
-            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, notlar: asistanNot, emsal: emsalOkuma, oneri: { durusmaGunSonra: durusmaGun, acikSure: sureAdi, ...(durusmaZamani ? { durusmaZamani } : {}), ...(sureSonGun ? { sureSonGun } : {}) } }}
-            onTaslakAc={editoruAc}
-            onBelgeAc={(baslik, metin) => {
-              const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);
-              editoruAc(t.id);
-              return t.id;
-            }}
-          />
-        </div>
+      <YanPanel etiket="Dosya paneli" baslik="Asistan" baslikEylemi={<>{editoreGit}<YeniKonusmaDugmesi kayitNo={kayit} /><SohbetGecmisi kayitNo={kayit} /></>} sinif="dock insp panel" kontrol={yan}>
+        <div className="ag-sar" ref={setPanelYeri} />
         {taslak && !editorAcik ? (
-          // kept open behind the Asistan view, so "Taslağa ekle" of "Emsal bul" can still write into the paper
-          <div className="ag-sar" hidden={panel !== "belge"}>
-            <BelgePencere taslak={taslak} mode="dock" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} onKol={setTaslakKol} />
+          // out of sight: the draft that was open stays the Asistan's target, so "İmlece ekle" and "Emsal bul" can still write into it
+          <div className="ag-sar" hidden>
+            <BelgePencere taslak={taslak} mode="dock" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setTaslakId(null)} onKol={setTaslakKol} />
           </div>
         ) : null}
       </YanPanel>
       ) : null}
+      {panelVar && konusmaYeri ? createPortal(
+        <AsistanKonusma
+          key={kayit}
+          yer={editorde ? "belge" : "dosya"}
+          {...(taslakKol ? { taslak: taslakKol } : {})}
+          {...(editorde && kagitIstemi ? { istem: kagitIstemi } : {})}
+          {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
+          simdi={simdi}
+          dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, notlar: asistanNot, emsal: emsalOkuma, ...(editorde ? {} : { oneri: { durusmaGunSonra: durusmaGun, acikSure: sureAdi, ...(durusmaZamani ? { durusmaZamani } : {}), ...(sureSonGun ? { sureSonGun } : {}) } }) }}
+          onTaslakAc={editoruAc}
+          onBelgeAc={(baslik, metin) => {
+            const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);
+            editoruAc(t.id);
+            return t.id;
+          }}
+        />, konusmaKutusu) : null}
       {sonucKayit ? (
         <Pencere baslik="Duruşma sonucu" onKapat={() => setSonucKayit("")} disKapatir={false}>
           <SonucFormu kayitNo={sonucKayit} onKapat={() => setSonucKayit("")} />

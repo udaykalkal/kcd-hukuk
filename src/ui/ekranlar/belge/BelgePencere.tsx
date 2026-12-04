@@ -27,7 +27,7 @@ import { bulguSayilari, canliBulgular, useDogrulanacak } from "./dogrulanacak";
 import { BelgePencereleri } from "./BelgePencereleri";
 import { BelgeUst } from "./BelgeUst";
 import { BelgeYanIcerik } from "./BelgeYanIcerik";
-import { SEKME, SEKME_AD, SEKME_IKON, type BelgeAgent, type BelgeDosyaBilgisi, type Ileti, type PanelSekme, type Pencere, type Sekme } from "./belgeSekmeler";
+import { SEKME, SEKME_AD, SEKME_IKON, type BelgeAgent, type BelgeDosyaBilgisi, type BelgeIstemi, type Ileti, type PanelSekme, type Pencere, type Sekme } from "./belgeSekmeler";
 import { useAcikTaslak } from "./useAcikTaslak";
 import { useBelgeAtif } from "./useBelgeAtif";
 import { useBelgeKayit } from "./useBelgeKayit";
@@ -105,7 +105,9 @@ function SerbestBelge({
   const ictihatSekmesi = mode === "page" && ictihatPlug !== null;
   const sekmeler: readonly PanelSekme[] = [...(agentAyar ? (["agent"] as const) : []), ...(ictihatSekmesi ? (["ictihat"] as const) : []), ...SEKME];
   const panel: Sekme = mode === "page" ? (gorunum === "paper" || !sekmeler.includes(gorunum) ? (sekmeler[0] ?? "kontrol") : gorunum) : gorunum;
-  const [istem, setIstem] = useState<{ n: number; yazi: string; karar: { ad: string; metin: string } } | undefined>(undefined);
+  const [istem, setIstem] = useState<BelgeIstemi | undefined>(undefined);
+  const sayfayaVer = agentAyar?.sayfaninki?.istem;
+  useEffect(() => { if (istem) sayfayaVer?.(istem); }, [istem, sayfayaVer]);
   // "Emsal bul" needs a model key: none with no model at all, none when the office's key list is empty
   const [anahtarVar, setAnahtarVar] = useState(false);
   useEffect(() => {

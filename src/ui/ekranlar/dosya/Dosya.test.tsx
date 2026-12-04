@@ -375,12 +375,47 @@ describe("Dosya page: the draft open in the side panel and the Asistan", () => {
     expect(document.querySelector(".ag-sar[hidden] .docwin")).toBeNull();
   });
 
-  it("a draft the lawyer opened is the target (its handle is passed), with the paper kept open behind the conversation", async () => {
-    taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
-    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
+  /** The draft is opened the one way there is: from the file's list, as a full page. */
+  const taslagiAc = async () => {
     fireEvent.click(screen.getByRole("tab", { name: "Belgeler" }));
     fireEvent.click(await screen.findByText("Cevap dilekçesi"));
-    fireEvent.click(await screen.findByRole("button", { name: /Sohbete dön/ }));
+    await waitFor(() => expect(document.querySelector(".dosya-editor .docwin.is-page")).not.toBeNull());
+  };
+  const eskiTaslak = () => taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
+
+  it("2.24: a draft in the list opens full page, and there is no second way beside it", async () => {
+    eskiTaslak();
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "x", model: "sahte" }) } });
+    fireEvent.click(screen.getByRole("tab", { name: "Belgeler" }));
+    await screen.findByText("Cevap dilekçesi");
+    expect(screen.queryByRole("link", { name: "Tam sayfa" })).toBeNull();
+    await taslagiAc();
+    expect(screen.queryByRole("button", { name: /Sohbete dön/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Dosyaya dön/ }));
+    expect(document.querySelector(".dosya-editor")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Belgeler" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("2.24: with the draft full page there is one conversation box, and what was typed goes with it and comes back", async () => {
+    eskiTaslak();
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "x", model: "sahte" }) } });
+    fireEvent.change(screen.getByLabelText("Asistana yazın"), { target: { value: "yarım kalan soru" } });
+    await taslagiAc();
+    const kutular = () => screen.getAllByLabelText("Asistana yazın") as HTMLTextAreaElement[];
+    expect(kutular()).toHaveLength(1);
+    expect(kutular()[0]!.closest(".dosya-editor")).not.toBeNull();
+    expect(kutular()[0]!.value).toBe("yarım kalan soru");
+    fireEvent.click(screen.getByRole("button", { name: /Dosyaya dön/ }));
+    expect(kutular()).toHaveLength(1);
+    expect(kutular()[0]!.closest(".dosya-split")).not.toBeNull();
+    expect(kutular()[0]!.value).toBe("yarım kalan soru");
+  });
+
+  it("a draft the lawyer opened stays the target (its handle is passed) after going back to the file", async () => {
+    eskiTaslak();
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
+    await taslagiAc();
+    fireEvent.click(screen.getByRole("button", { name: /Dosyaya dön/ }));
     expect(document.querySelector(".ag-sar[hidden] .docwin")).not.toBeNull();
     // a plain question is still only an answer; a paper job's answer can go in at the caret
     await sor("Bir paragraf öner.");
@@ -392,20 +427,11 @@ describe("Dosya page: the draft open in the side panel and the Asistan", () => {
     await sor("Cevap paragrafı yaz.");
     expect(await screen.findByRole("button", { name: "İmlece ekle" })).toBeTruthy();
   });
-});
 
-describe("the file's side panel while the paper is open in it", () => {
-  it("offers no chat buttons over the paper, and what the lawyer applies there is signed with their initials", async () => {
-    taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
+  it("the one conversation writes into the open page, signed with the lawyer's initials", async () => {
+    eskiTaslak();
     await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
-    fireEvent.click(screen.getByRole("tab", { name: "Belgeler" }));
-    fireEvent.click(await screen.findByText("Cevap dilekçesi"));
-    await screen.findByRole("button", { name: /Sohbete dön/ });
-    expect(screen.queryByRole("button", { name: "Yeni konuşma" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Konuşmalar|Geçmiş/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Belge düzenleyicisini aç" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Sohbete dön/ }));
-    expect(screen.getByRole("button", { name: "Yeni konuşma" })).toBeTruthy();
+    await taslagiAc();
     const kutu = screen.getByLabelText("Asistana yazın");
     fireEvent.change(kutu, { target: { value: "/dilekçe" } });
     fireEvent.keyDown(kutu, { key: "Enter" });
@@ -439,7 +465,7 @@ describe("18-A-12 opening the editor creates nothing", () => {
     await waitFor(() => expect(document.querySelector(".docwin, [contenteditable]")).not.toBeNull());
     expect(taslaklarOku()).toHaveLength(0);
     // leave: back to the file, then the Belgeler tab
-    const geri = screen.queryAllByRole("button", { name: /Sohbete dön|Dosyaya dön|‹/ })[0];
+    const geri = screen.queryAllByRole("button", { name: /Dosyaya dön|‹/ })[0];
     if (geri) fireEvent.click(geri);
     cleanup();
     expect(taslaklarOku()).toHaveLength(0);

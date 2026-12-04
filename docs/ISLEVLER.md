@@ -218,7 +218,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne için.** Dosyanın Drive klasörünü ve dosyada yazılan taslakları görmek.
 
-**Ne görürsünüz.** **Dosya klasörü** bölümü (klasördeki dosyalar, adı, boyutu, tarihi) ve **Ekle** düğmesi. Klasör bağlı değilse "Bu dosyaya Drive klasörü bağlanmamış. Klasörü şimdi aç". **Bu dosyada yazılanlar** bölümü (taslaklar, **Tam sayfa**).
+**Ne görürsünüz.** **Dosya klasörü** bölümü (klasördeki dosyalar, adı, boyutu, tarihi) ve **Ekle** düğmesi. Klasör bağlı değilse "Bu dosyaya Drive klasörü bağlanmamış. Klasörü şimdi aç". **Bu dosyada yazılanlar** bölümü (taslaklar). Bir taslağa basınca belge tam sayfa açılır; Asistan taslakla birlikte gelir, yazdığınız ve eklediğiniz belgeler kalır. **‹ Dosyaya dön** dosyaya geri götürür.
 
 **Ne yapabilirsiniz.**
 - **Klasörü şimdi aç:** dosyanın Drive klasörünü büronun müvekkil klasörü altında yeni bir klasör olarak açar; hiçbir şey silmez.

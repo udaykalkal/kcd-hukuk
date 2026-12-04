@@ -243,7 +243,7 @@ describe("the Asistan panel of a dosya", () => {
     fireEvent.change(kutu(), { target: { value: "Kira alacağı için dilekçe yaz." } });
     await gonder();
     fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
-    const geri = await screen.findByRole("button", { name: /Asistana dön/ });
+    const geri = await screen.findByRole("button", { name: /Dosyaya dön/ });
     expect(taslaklarOku()[0]?.dosyaNo).toBe("D-0001");
     await waitFor(() => expect(screen.getAllByText("İkinci paragraf.").length).toBeGreaterThan(0));
     fireEvent.click(geri);
@@ -263,7 +263,7 @@ describe("the Asistan panel of a dosya", () => {
     expect(document.body.textContent).toMatch(/Doğrulanacak 1/);
     expect(document.body.textContent).not.toContain("25.03.2025 · Bu tarih");
     fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
-    await screen.findByRole("button", { name: /Asistana dön/ });
+    await screen.findByRole("button", { name: /Dosyaya dön/ });
     const taslak = taslaklarOku()[0];
     expect(taslak?.paragraflar.map((p) => p.metin).join("\n")).not.toContain("Kontrol edilecekler");
     expect(taslak?.paragraflar.map((p) => p.metin).join("\n")).not.toContain("Karar numarasını doğrulayın");

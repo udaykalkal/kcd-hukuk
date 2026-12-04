@@ -159,6 +159,28 @@ describe("the İçtihat tab of the document window", () => {
   });
 });
 
+describe("a window whose page runs the conversation (2.24)", () => {
+  it("starts none of its own, gives it a place, and hands it what Asistan’a ver sends", async () => {
+    const f = ictihatSahte();
+    await f.indir("yargitay");
+    f.ilerlet();
+    f.ilerlet();
+    const t = taslakMetinden("Cevap dilekçesi", "Kira bedeli itirazı", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    const gelen: { yazi: string; karar: { ad: string } }[] = [];
+    const yerler: (HTMLElement | null)[] = [];
+    const agent = { simdi: new Date("2026-11-22T10:00:00Z"), dosya: { kayitNo: "D-0118", baslik: "Kira", klasor: "" }, sayfaninki: { yer: (el: HTMLDivElement | null) => void yerler.push(el), istem: (i: { yazi: string; karar: { ad: string } }) => void gelen.push(i) } };
+    render(<BelgePencere taslak={t} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118", konu: "Kira" }} ictihat={f} agent={agent} />);
+    expect(screen.queryByLabelText("Asistana yazın")).toBeNull();
+    expect(yerler.some((el) => el !== null)).toBe(true);
+    sec(0, 0, 0, 11);
+    const liste = await sekmeAc();
+    ekle(liste, "Asistan’a ver", null);
+    await waitFor(() => expect(gelen).toHaveLength(1));
+    expect(gelen[0]!.yazi).toContain("Bu kararı");
+    expect(gelen[0]!.karar.ad).toBe(LISTE);
+  });
+});
+
 describe("the decision also goes to the dosya's Emsal list", () => {
   async function bagliAc() {
     const t = sahteOturum();

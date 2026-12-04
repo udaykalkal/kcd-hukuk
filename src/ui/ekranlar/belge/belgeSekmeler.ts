@@ -14,7 +14,12 @@ export const SEKME_IKON: Record<PanelSekme, IkonAd> = { agent: "spark", ictihat:
 export interface BelgeAgent {
   simdi: Date;
   dosya: KonusmaDosyasi;
+  /** The page already runs this dosya's conversation (2.24): the window starts none of its own, gives it a place in the Asistan tab and hands it what the İçtihat tab sends. */
+  sayfaninki?: { yer: (el: HTMLDivElement | null) => void; istem: (i: BelgeIstemi) => void };
 }
+
+/** A decision sent to the Asistan from the window: the sentence and the source join its box, once per `n`. */
+export interface BelgeIstemi { n: number; yazi: string; karar: { ad: string; metin: string } }
 
 /** The small line of news above the paper: an error or a confirmation, with at most one button. */
 export type Ileti = { hata: boolean; metin: string; eylem?: { ad: string; yap: () => void } } | null;
