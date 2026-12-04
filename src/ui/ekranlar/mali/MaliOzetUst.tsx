@@ -7,7 +7,7 @@ import { BasHarfler, Kutucuk, RakamKarti, RakamKutusu, Rozet, tintOf } from "../
 import { YilCubuklari } from "./MaliKartlar";
 import { BagsizSerit } from "./MaliBagsiz";
 import { yilinAylari } from "./yilGrafik";
-import { gunMetni, kurusMetni, lira, paraMetni, paraVar, type DonemId } from "./maliDurum";
+import { gunMetni, kurusMetni, paraMetni, paraVar, type DonemId } from "./maliDurum";
 import { donemAdi } from "./maliMetin";
 
 /** The agreements as the page reads them (`maliGorunumu`): what is left to collect per client comes from their unpaid instalments. */
@@ -62,7 +62,8 @@ export function kalanAlacak(anlasmalar: readonly AnlasmaOzeti[]): Borclu[] {
 
 /**
  * Mali › Özet, the top block: the totals in a row (collected, with the change against last year only when that year has a
- * figure; masraf and net only when there is a masraf; kalan alacak only when something is owed), the year's months,
+ * figure; masraf only when there is one, standing on its own because it is paid separately and is never taken off the
+ * tahsilat; kalan alacak only when something is owed), the year's months,
  * who still owes and the records not tied to a file. Every number is from the
  * same queries as the cards under it; amounts stay on this screen.
  */
@@ -98,7 +99,6 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu =
   const [anaTutar = buyuk, ...digerTutarlar] = buyuk.split(" · ");
   const yilAdi = donemAdi(donem);
   const baslik = `${yilAdi.charAt(0).toLocaleUpperCase("tr")}${yilAdi.slice(1)} tahsil edilen`;
-  const netKalan = lira(net) - ozet.masraf.gider;
   // option A (2.22): the records not tied to a file are one line above the chart; with none, nothing is drawn
   return (
     <div className="mali-b-kok">
@@ -107,7 +107,7 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu =
     <RakamKarti etiket="Toplamlar">
       <button type="button" className="rk-kutu" title="Kayıtları aç" onClick={onNet}>
         {/* the button's name is what it shows, after what it opens */}
-        <span className="sr-only">{`Net · ${ozet.tahsilat.adet} kayıt `}</span>
+        <span className="sr-only">{`Tahsilat · ${ozet.tahsilat.adet} kayıt `}</span>
         <span className="rk-ad">{baslik}</span>
         <span className="rk-deger num">{anaTutar}</span>
         {digerTutarlar.length > 0 || yuzde !== null ? (
@@ -117,12 +117,7 @@ export function MaliOzetUst({ girdi, secenek, donem, anlasmalar, anlasmaOkundu =
           </span>
         ) : null}
       </button>
-      {ozet.masraf.gider > 0 ? (
-        <>
-          <RakamKutusu ad="Masraf" deger={kurusMetni(ozet.masraf.gider)} baslik="Kayıtları aç" onClick={uyarilar.ac("Masraf", { hedef: "gider" })} />
-          <RakamKutusu ad="Net" deger={kurusMetni(netKalan)} alt="tahsilat − masraf" ton={netKalan < 0 ? "bad" : undefined} />
-        </>
-      ) : null}
+      {ozet.masraf.gider > 0 ? <RakamKutusu ad="Masraf" deger={kurusMetni(ozet.masraf.gider)} baslik="Kayıtları aç" onClick={uyarilar.ac("Masraf", { hedef: "gider" })} /> : null}
       {anlasmaOkundu && borclular.length > 0 ? <RakamKutusu ad="Kalan alacak" deger={kurusMetni(toplamKalan)} alt={`${borclular.length} müvekkil`} /> : null}
     </RakamKarti>
     </div>

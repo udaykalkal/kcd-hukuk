@@ -9,6 +9,13 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.23.2",
+    tarih: "2026-12-04",
+    maddeler: [
+      "Mali › Özet: “Net” rakamı kaldırıldı. Masraf ayrı ödenir; kendi rakamı olarak durur, tahsilattan düşülmez.",
+    ],
+  },
+  {
     surum: "2.23.1",
     tarih: "2026-12-04",
     maddeler: [

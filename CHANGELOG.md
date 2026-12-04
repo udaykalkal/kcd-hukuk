@@ -3,6 +3,10 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.23.2 (04.12.2026)
+
+- Mali › Özet: **Net** (tahsilat − masraf) rakamı kaldırıldı. Masraf ayrı ödenir; kendi rakamı olarak durur, tahsilattan düşülmez.
+
 ## 2.23.1 (04.12.2026)
 
 - Düzeltme (şablon): gerçek programda Word ve UDF şablonu hiç açılamıyordu (“Şablonun asıl dosyasına erişilemedi”), Drive bağlı olsa da; artık açılır. İşaretli yeri (`{{…}}`) olmayan Word/UDF şablonunda, ne istendiği yazıldıysa ya da belge seçildiyse Asistan şablonun dilini ve düzenini örnek alarak yazar (sayfa biçimi aktarılmaz ve bu söylenir).
