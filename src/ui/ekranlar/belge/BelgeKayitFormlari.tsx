@@ -8,7 +8,7 @@ import { taslakSil } from "./taslakDurum";
 /** What can be done to a document's row from a list. `taslak` deletes a draft that has no record yet. */
 export type BelgeEylem = "sunuldu" | "duzelt" | "kaldir" | "taslak";
 
-function Cerceve({ baslik, dugme, mesgul, onGonder, onKapat, children }: { baslik: string; dugme: string; mesgul: boolean; onGonder: () => Promise<boolean>; onKapat: () => void; children: ReactNode }) {
+function Cerceve({ baslik, dugme, mesgul, onGonder, onKapat, children, tehlike = false }: { baslik: string; dugme: string; mesgul: boolean; onGonder: () => Promise<boolean>; onKapat: () => void; children: ReactNode; /** The action removes something: the button is red. */ tehlike?: boolean }) {
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (await onGonder()) onKapat();
@@ -18,7 +18,7 @@ function Cerceve({ baslik, dugme, mesgul, onGonder, onKapat, children }: { basli
       <form aria-label={baslik} onSubmit={(e) => void gonder(e)}>
         {children}
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={mesgul}>{dugme}</button>
+          <button type="submit" className={`btn ${tehlike ? "danger dolu" : "primary"}`} disabled={mesgul}>{dugme}</button>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
@@ -79,7 +79,7 @@ function DuzenleFormu({ satir, onKapat }: { satir: BelgeSatiri; onKapat: () => v
 export function BelgeSilPenceresi({ satir, onKapat, onSilindi }: { satir: BelgeSatiri; onKapat: () => void; onSilindi?: () => void }) {
   const komut = useKomut();
   return (
-    <Cerceve baslik="Belgeyi sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
+    <Cerceve baslik="Belgeyi sil" dugme="Sil" tehlike mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
       const y = await komut.calistir("belgeSil", { kayitNolar: [satir.kayitNo ?? ""] });
       if (!alindi(y)) return false;
       onSilindi?.();
@@ -93,7 +93,7 @@ export function BelgeSilPenceresi({ satir, onKapat, onSilindi }: { satir: BelgeS
 /** A draft that has no record: deleting it throws the text away, so it is asked for. */
 function TaslakSilPenceresi({ satir, onKapat }: { satir: BelgeSatiri; onKapat: () => void }) {
   return (
-    <Cerceve baslik="Taslağı sil" dugme="Sil" mesgul={false} onKapat={onKapat} onGonder={async () => {
+    <Cerceve baslik="Taslağı sil" dugme="Sil" tehlike mesgul={false} onKapat={onKapat} onGonder={async () => {
       taslakSil(satir.taslakId ?? "");
       return true;
     }}>

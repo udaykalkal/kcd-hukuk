@@ -267,6 +267,7 @@ describe("Belgeler", () => {
     await menu("Yeni taslak", "Taslağı sil");
     const f = await screen.findByRole("dialog", { name: "Taslağı sil" });
     expect(f.textContent).toContain("geri alınamaz");
+    expect(within(f).getByRole("button", { name: "Sil" }).className).toBe("btn danger dolu");
     fireEvent.click(within(f).getByRole("button", { name: "Vazgeç" }));
     expect(screen.getByText("Yeni taslak")).toBeTruthy();
     await menu("Yeni taslak", "Taslağı sil");

@@ -60,6 +60,8 @@ describe("“Sil” for a saved document in the editor", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Sil" }));
     const f = await screen.findByRole("dialog", { name: "Belgeyi sil" });
     expect(f.textContent).toContain("Drive’daki dosyaya dokunulmaz");
+    // a window that removes something has the red button, as everywhere in the program
+    expect(within(f).getByRole("button", { name: "Sil" }).className).toBe("btn danger dolu");
     await act(async () => {
       fireEvent.click(within(f).getByRole("button", { name: "Sil" }));
     });
