@@ -1,3 +1,4 @@
+import { KaydetDugmesi } from "../../ds";
 import { useState, type FormEvent } from "react";
 import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
 import { ofisFotografi } from "../../../oturum/ortak";
@@ -26,7 +27,7 @@ export function DosyayaBaglaFormu({ kayitNo, simdiki, onKapat }: { kayitNo: stri
     <form onSubmit={(e) => void gonder(e)} aria-label="Dosyaya bağla">
       <AramaliAlan id="db-dosya" etiket="Dosya" bos="Müvekkil, mahkeme, esas ya da numara yazın" secenekler={secenekler} deger={dosya} onDegis={setDosya} kodluYaz />
       <div className="btn-row">
-        <button type="submit" className="btn primary" disabled={komut.calisiyor || !dosya || dosya === simdiki}>Bağla</button>
+        <KaydetDugmesi calisiyor={komut.calisiyor} disabled={!dosya || dosya === simdiki} sirasinda="Bağlanıyor…">Bağla</KaydetDugmesi>
         <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
       </div>
     </form>
@@ -61,7 +62,7 @@ export function SonucDuzeltFormu({ kayitNo, ilk, onKapat }: { kayitNo: string; i
       ) : null}
       <p className="small muted">Sonraki duruşma ve dosya durumu değişmez.</p>
       <div className="btn-row">
-        <button type="submit" className="btn primary" disabled={komut.calisiyor || !ozet.trim()}>Kaydet</button>
+        <KaydetDugmesi calisiyor={komut.calisiyor} disabled={!ozet.trim()}>Kaydet</KaydetDugmesi>
         <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
       </div>
     </form>

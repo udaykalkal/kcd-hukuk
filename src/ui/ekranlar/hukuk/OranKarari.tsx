@@ -176,7 +176,7 @@ function KararPenceresi({ kapat, tablo, getir }: { kapat: () => void; tablo: str
   // ------------------------------------------------------------------ bulk: the full list first, then ONE confirmation
   if (toplu) {
     return (
-      <Pencere baslik={baslik} ikon="hukuk" sinif="ok-pencere" altBaslik={`${toplu.satirlar.length} öneri kaydedilecek`} boyut="M" onKapat={kapat} disKapatir={false} alt={<PencereAlt onVazgec={() => setToplu(null)} eylem={`${toplu.satirlar.length} öneriyi kaydet`} devreDisi={mesgul} calisiyor={mesgul} onEylem={() => void topluKaydet()} />}>
+      <Pencere baslik={baslik} ikon="hukuk" sinif="ok-pencere" altBaslik={`${toplu.satirlar.length} öneri kaydedilecek`} boyut="M" onKapat={kapat} disKapatir={false} alt={<PencereAlt onVazgec={() => setToplu(null)} eylem={`${toplu.satirlar.length} öneriyi kaydet`} calisiyor={mesgul} onEylem={() => void topluKaydet()} />}>
         <TopluListe etiket="Kaydedilecek öneriler" satirlar={toplu.satirlar.map((s) => { const c = kararCumlesi(s); return { id: s.anahtar, ikon: "hukuk" as const, ton: "blue" as const, ad: `${c.bas}`, deger: <>{c.yeni}{c.son}</> }; })} />
       </Pencere>
     );

@@ -58,7 +58,7 @@ function BilgiDuzenle({ m, no, onKapat }: { m: Record<string, string>; no: strin
   );
 
   return (
-    <Pencere baslik="Müvekkil bilgilerini düzenle" onKapat={onKapat} disKapatir={false} boyut="M" alt={<PencereAlt onVazgec={onKapat} eylem="Kaydet" form="mb-form" devreDisi={komut.calisiyor || degisenler.length === 0 || (onay && !onayli)} />}>
+    <Pencere baslik="Müvekkil bilgilerini düzenle" onKapat={onKapat} disKapatir={false} boyut="M" alt={<PencereAlt onVazgec={onKapat} eylem="Kaydet" form="mb-form" calisiyor={komut.calisiyor} devreDisi={degisenler.length === 0 || (onay && !onayli)} />}>
       <form id="mb-form" className="pencere-form" onSubmit={(e) => void gonder(e)} aria-label="Müvekkil bilgilerini düzenle">
         <FormIzgara etiket="Müvekkil bilgileri">
           {alan(ALANLAR[0])}

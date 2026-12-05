@@ -3,7 +3,7 @@ import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { oranAnahtariKoy, yayinIncelendi, type OranGetir } from "../../../servis/resmiOran";
 import { sahteOranAcik, sahteOranGetir } from "../../../oturum/sahteOran";
 import { bugun } from "../../../cekirdek/tarih";
-import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { KaydetDugmesi, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { OranKarari } from "./OranKarari";
 import { YayinIncelemesi } from "./YayinIncelemesi";
 import { gunYazisi, ikiHaftaIcindeMi, oneriRedGeriAl, type OranTam } from "./oranIstemci";
@@ -40,7 +40,7 @@ function AnahtarPenceresi({ onKapat, onKaydet }: { onKapat: () => void; onKaydet
         <input id="oran-anahtar" className="input" autoComplete="off" spellCheck={false} value={anahtar} onChange={(e) => setAnahtar(e.target.value)} />
         {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={mesgul || anahtar.trim().length < 8}>Kaydet</button>
+          <KaydetDugmesi calisiyor={mesgul} disabled={anahtar.trim().length < 8}>Kaydet</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>

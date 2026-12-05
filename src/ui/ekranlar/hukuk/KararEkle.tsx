@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { IctihatPlug, KararGirdisi, KararKunyesi, KararOnizleme } from "../../../servis/ictihat";
-import { Kapsul, Pencere, TarihAlani, tarihMetni } from "../../ds";
+import { KaydetDugmesi, Kapsul, Pencere, TarihAlani, tarihMetni } from "../../ds";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { BelgeSecici, boyutMetni, type SeciliBelge } from "../belge/BelgeSecici";
 
@@ -150,7 +150,7 @@ export function KararEkle({ plug, onKapat, onEklendi, dosyaNo, baslangicDosya, e
     </div>
   ) : (
     <div className="btn-row">
-      <button type="button" className="btn primary" disabled={kunyeEksik || mesgul || zaten !== null} onClick={() => void ekle()}>Ekle</button>
+      <KaydetDugmesi type="button" calisiyor={mesgul} disabled={kunyeEksik || zaten !== null} sirasinda="Ekleniyor…" onClick={() => void ekle()}>Ekle</KaydetDugmesi>
       <button type="button" className="btn" disabled={mesgul} onClick={() => setAdim("giris")}>Geri</button>
       <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
     </div>

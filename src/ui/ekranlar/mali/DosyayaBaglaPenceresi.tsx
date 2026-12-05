@@ -57,7 +57,7 @@ export function DosyayaBaglaPenceresi({ satir, onKapat }: { satir: MaliSatir; on
 
   return (
     <Pencere baslik="Dosyaya bağla" altBaslik={[satir.aciklama || (satir.tur === "Masraf" ? "Masraf" : "Tahsilat"), gunMetni(satir.tarih, satir.ay), paraMetni({ [satir.kod]: satir.tutar })].filter(Boolean).join(" · ")} boyut="S" disKapatir={false} onKapat={onKapat}
-      alt={<PencereAlt onVazgec={onKapat} eylem="Bağla" onEylem={() => void bagla()} devreDisi={!secilen} calisiyor={komut.calisiyor} />}>
+      alt={<PencereAlt onVazgec={onKapat} eylem="Bağla" onEylem={() => void bagla()} devreDisi={!secilen} calisiyor={komut.calisiyor} sirasinda="Bağlanıyor…" />}>
       <div className="pencere-form">
         <AramaliAlan id="mb-dosya" etiket="Dosya" bos="Mahkeme, esas, müvekkil ya da numara yazın" secenekler={secenekler} deger={dosya} onDegis={(v) => { setDosya(v); setCevap(""); }} kodluYaz />
         {!secilen ? <p className="small muted">Bir dosya seçin.</p> : null}

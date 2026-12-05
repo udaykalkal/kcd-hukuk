@@ -81,7 +81,8 @@ describe("Pencere sizes, side sheet and footer (19-DS-03)", () => {
 
   it("a removing action is red and says the thing it does; it can send a form of the body; it is off while it works", () => {
     render(<Pencere baslik="F" onKapat={() => undefined} alt={<PencereAlt onVazgec={() => undefined} eylem="Dosyayı kapat" form="kapat-formu" tehlike calisiyor />}><form id="kapat-formu" /></Pencere>);
-    const b = screen.getByRole("button", { name: "Dosyayı kapat" }) as HTMLButtonElement;
+    // while it works it says so (2.33, the one save button)
+    const b = screen.getByRole("button", { name: "Kaydediliyor…" }) as HTMLButtonElement;
     expect(b.className).toContain("danger");
     expect(b.type).toBe("submit");
     expect(b.getAttribute("form")).toBe("kapat-formu");

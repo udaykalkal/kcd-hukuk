@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { Pencere } from "../../ds";
+import { KaydetDugmesi, Pencere } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 
 /** "Büroyu değiştir" on a file or a client (publish 1.16): pick the office; a client's open files can move with them. */
@@ -35,7 +35,7 @@ export function BuroPenceresi({ tur, no, simdiki, onKapat }: { tur: "dosya" | "m
         ) : null}
         <p className="small muted">Takvimdeki eski kayıtlar kendiliğinden taşınmaz.</p>
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={komut.calisiyor || buro === simdiki || buro === ""}>Kaydet</button>
+          <KaydetDugmesi calisiyor={komut.calisiyor} disabled={buro === simdiki || buro === ""}>Kaydet</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>

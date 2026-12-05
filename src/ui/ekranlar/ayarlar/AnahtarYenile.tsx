@@ -28,7 +28,7 @@ export function AnahtarYenile({ kapsam, anahtar, ad, onKapat, onYenilendi }: { k
   }
 
   return (
-    <Pencere baslik="Anahtarı yenile" altBaslik={`${ad} · …${anahtar.son4}`} onKapat={onKapat} disKapatir={false} boyut="S" alt={<PencereAlt onVazgec={onKapat} eylem="Yenile" form={`${kimlik}-f`} devreDisi={mesgul || !deger.trim()} calisiyor={mesgul} />}>
+    <Pencere baslik="Anahtarı yenile" altBaslik={`${ad} · …${anahtar.son4}`} onKapat={onKapat} disKapatir={false} boyut="S" alt={<PencereAlt onVazgec={onKapat} eylem="Yenile" form={`${kimlik}-f`} sirasinda="Yenileniyor…" devreDisi={!deger.trim()} calisiyor={mesgul} />}>
       <form id={`${kimlik}-f`} className="an-form" onSubmit={(e) => { e.preventDefault(); void yenile(); }}>
         <p className="small muted">Eski anahtarın yerine yenisi yazılır. Ad, sağlayıcı ve roller aynı kalır.</p>
         <FormIzgara>

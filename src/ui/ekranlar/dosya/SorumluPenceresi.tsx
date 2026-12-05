@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencere } from "../../ds";
+import { KaydetDugmesi, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { KisiSecimi } from "../ortak/KisiSecimi";
@@ -27,7 +27,7 @@ export function SorumluPenceresi({ tur, no, simdiki, onKapat }: { tur: "dosya" |
         </label>
         <p className="small muted">Yalnız {simdiki || "şimdiki sorumlu"} üzerindeki açık işler geçer. Takvimde yalnız programın açtığı kayıtlar güncellenir.</p>
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={komut.calisiyor || kisi === simdiki || kisi === ""}>Kaydet</button>
+          <KaydetDugmesi calisiyor={komut.calisiyor} disabled={kisi === simdiki || kisi === ""}>Kaydet</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>

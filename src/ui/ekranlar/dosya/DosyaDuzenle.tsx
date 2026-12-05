@@ -4,7 +4,7 @@ import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { kurusOku } from "../../../cekirdek/para";
 import { hataMetni } from "../../../cekirdek/hata";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { Pencere, paraBicimle } from "../../ds";
+import { KaydetDugmesi, Pencere, paraBicimle } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { YazimNotu } from "../ortak/YazimNotu";
 import { KARSI, MERCI } from "./dosyaTur";
@@ -94,7 +94,7 @@ export function DosyaDuzenle({ tur, no, satir, onKapat }: { tur: DosyaTur; no: s
         })}
         {hata ? <p role="alert" className="small bad">{hata}</p> : null}
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={komut.calisiyor || degisen.length === 0}>Kaydet</button>
+          <KaydetDugmesi calisiyor={komut.calisiyor} disabled={degisen.length === 0}>Kaydet</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>

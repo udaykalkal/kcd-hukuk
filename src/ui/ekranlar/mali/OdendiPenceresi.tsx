@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { Pencere, TarihAlani } from "../../ds";
+import { KaydetDugmesi, Pencere, TarihAlani } from "../../ds";
 import { useKomut } from "../../kancalar";
 
 /** "Avukata ödendi" on a chosen day (publish 1.24). */
@@ -21,7 +21,7 @@ export function OdendiPenceresi({ no, bugun, onKapat }: { no: string; bugun: str
         <label className="small" htmlFor="od-tarih">Ödendiği gün</label>
         <TarihAlani id="od-tarih" deger={tarih} onDegis={setTarih} />
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={komut.calisiyor || tarih === ""}>Kaydet</button>
+          <KaydetDugmesi calisiyor={komut.calisiyor} disabled={tarih === ""}>Kaydet</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>

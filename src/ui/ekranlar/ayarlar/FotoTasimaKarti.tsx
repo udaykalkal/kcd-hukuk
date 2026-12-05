@@ -59,7 +59,7 @@ export function FotoTasimaKarti({ getir = SAYFA_GETIR }: { getir?: Getir }) {
       </ListeKarti>
       {sonuc ? <p role="status" className="small muted ay-not">{sonuc}</p> : null}
       {onay ? (
-        <Pencere baslik="Fotoğrafları taşı" boyut="S" onKapat={() => setOnay(false)} disKapatir={false} alt={<PencereAlt onVazgec={() => setOnay(false)} eylem={`${n} fotoğrafı taşı`} onEylem={() => void tasi()} calisiyor={calisiyor} />}>
+        <Pencere baslik="Fotoğrafları taşı" boyut="S" onKapat={() => setOnay(false)} disKapatir={false} alt={<PencereAlt onVazgec={() => setOnay(false)} eylem={`${n} fotoğrafı taşı`} onEylem={() => void tasi()} calisiyor={calisiyor} sirasinda="Taşınıyor…" />}>
           <p>{n} fotoğraf ekip tablosundan kendi kayıtlarına taşınacak. Kimsenin fotoğrafı silinmez; taşıma tekrar edilirse ikinci kez bir şey yapılmaz.</p>
           <p className="small muted">Bir yedek aldıktan sonra başlatmanız önerilir.</p>
         </Pencere>

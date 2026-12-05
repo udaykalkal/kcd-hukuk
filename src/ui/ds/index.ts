@@ -10,6 +10,7 @@ export { useYanKontrol, useYanYana, YanDugme, YanPanel, type YanKontrol } from "
 export { Tablo, type TabloGrubu, type TabloSutun } from "./Tablo";
 export { Bolum, BolumBos } from "./Bolum";
 export { Bekle, BekleSatiri } from "./Bekle";
+export { KaydetDugmesi } from "./KaydetDugmesi";
 export { BekleSayfa, YerTutucu } from "./YerTutucu";
 export { FormKarti, FormSatiri } from "./Form";
 export { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "./Liste";

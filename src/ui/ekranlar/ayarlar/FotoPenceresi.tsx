@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Pencere } from "../../ds";
+import { KaydetDugmesi, Pencere } from "../../ds";
 import { useKomut, useYonetici } from "../../kancalar";
 import { resimAc, kareyiCiz, kareyiKodla, type AcilanResim } from "./fotoCanvas";
 import { alindi } from "../../../oturum/kayitSonucu";
@@ -80,7 +80,7 @@ export function FotoPenceresi({ kisa, onKapat }: { kisa: string; onKapat: () => 
       alt={
         <>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
-          <button type="button" className="btn primary" disabled={!resim || komut.calisiyor} onClick={() => void kaydet()}>Kaydet</button>
+          <KaydetDugmesi type="button" calisiyor={komut.calisiyor} disabled={!resim} onClick={() => void kaydet()}>Kaydet</KaydetDugmesi>
         </>
       }
     >

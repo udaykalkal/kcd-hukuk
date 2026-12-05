@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { emsalSirala, kapaliDaire, KAPALI_DAIRE_NOTU } from "../../../alan/hukuk/sorguEmsalSira";
 import { hataMetni } from "../../../cekirdek/hata";
 import { basarisizNotu, type IctihatPlug, type KararOzeti } from "../../../servis/ictihat";
-import { Bekle, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { KaydetDugmesi, Bekle, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { KayitSecici, type Secim } from "../ortak/KayitSecici";
 import { kaynakAdi } from "../../../servis/kaynakAdi";
@@ -49,7 +49,7 @@ export function EmsalEkle({ plug, bugun, onKapat }: { plug: IctihatPlug; bugun: 
       onKapat={onKapat}
       alt={
         <div className="btn-row">
-          <button type="button" className="btn primary" disabled={!secili || !dosya || komut.calisiyor} onClick={() => void ekle()}>Ekle</button>
+          <KaydetDugmesi type="button" calisiyor={komut.calisiyor} disabled={!secili || !dosya} sirasinda="Ekleniyor…" onClick={() => void ekle()}>Ekle</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       }

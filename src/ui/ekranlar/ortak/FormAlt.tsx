@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NedenSatiri } from "../../ds";
+import { KaydetDugmesi, NedenSatiri } from "../../ds";
 import { kaydedildi } from "../../../oturum/kayitSonucu";
 import type { KomutYaniti } from "../../../oturum/komutKos";
 
@@ -29,7 +29,7 @@ export interface YeniFormOz {
 export function FormAlt({ dugme, mesgul, devre = false, onKapat, ipucu }: { dugme: string; mesgul: boolean; devre?: boolean; onKapat: () => void; ardisik?: boolean | undefined; onArdisik?: ((v: boolean) => void) | undefined; ipucu?: string }) {
   return (
     <div className="btn-row">
-      <button type="submit" className="btn primary" disabled={mesgul || devre} title={devre ? ipucu : undefined}>{dugme}</button>
+      <KaydetDugmesi calisiyor={mesgul} disabled={devre} title={devre ? ipucu : undefined}>{dugme}</KaydetDugmesi>
       <button type="button" className="btn" onClick={onKapat}>Vazgeç</button>
       {devre ? <NedenSatiri neden={ipucu} /> : null}
     </div>

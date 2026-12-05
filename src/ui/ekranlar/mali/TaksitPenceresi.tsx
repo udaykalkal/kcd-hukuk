@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { kurusOku, liraMetni, type Kurus } from "../../../cekirdek/para";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { Pencere } from "../../ds";
+import { KaydetDugmesi, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { kurusMetni } from "./maliDurum";
 
@@ -43,7 +43,7 @@ export function TaksitPenceresi({ anlasma, onKapat }: { anlasma: { kayitNo: stri
         </div>
         <p className={toplam === anlasma.tutar ? "small muted" : "small bad"} role="status">Taksit toplamı {kurusMetni(toplam)} · anlaşma {kurusMetni(anlasma.tutar)}</p>
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={komut.calisiyor || eksik}>Kaydet</button>
+          <KaydetDugmesi calisiyor={komut.calisiyor} disabled={eksik}>Kaydet</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>

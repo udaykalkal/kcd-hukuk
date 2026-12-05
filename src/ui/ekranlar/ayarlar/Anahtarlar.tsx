@@ -219,7 +219,7 @@ export function Anahtarlar() {
       {yenilenen ? <AnahtarYenile kapsam={yenilenen.kapsam} anahtar={yenilenen.o} ad={yenilenen.o.ad || adi(yenilenen.o.saglayici)} onKapat={() => setYenilenen(null)} onYenilendi={async () => { setYenilenen(null); setIleti("Anahtar yenilendi. Ad, sağlayıcı ve roller aynı kaldı; anahtar bir daha gösterilmez."); await yukle(); setTazele((n) => n + 1); }} /> : null}
       {modeller ? <ModelEkleme anahtar={modeller} onKapat={() => { setModeller(null); setTazele((n) => n + 1); }} /> : null}
       {ekle ? (
-        <Pencere baslik="Anahtar ekle" onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S" alt={<PencereAlt onVazgec={() => { setEkle(null); setForm(BOS_FORM); }} eylem="Kaydet" form={`${kimlik}-f`} devreDisi={mesgul || !form.anahtar.trim()} />}>
+        <Pencere baslik="Anahtar ekle" onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S" alt={<PencereAlt onVazgec={() => { setEkle(null); setForm(BOS_FORM); }} eylem="Kaydet" form={`${kimlik}-f`} calisiyor={mesgul} devreDisi={!form.anahtar.trim()} />}>
           <form id={`${kimlik}-f`} className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
             <FormIzgara>
               {yonetici ? (

@@ -3,7 +3,7 @@ import type { MaliGirdi } from "../../../alan/mali/tip";
 import { hataMetni } from "../../../cekirdek/hata";
 import { kurusOku } from "../../../cekirdek/para";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { Pencere, ParaAlani, TarihAlani } from "../../ds";
+import { KaydetDugmesi, Pencere, ParaAlani, TarihAlani } from "../../ds";
 import { useKomut } from "../../kancalar";
 
 const tl = (kurus: number | null): string => (kurus === null ? "" : (kurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 }));
@@ -62,7 +62,7 @@ export function MaliDuzenle({ tur, kayitNo, girdi, onKapat }: { tur: "tahsilat" 
         <input id="md-aciklama" className="input" value={d.aciklama} onChange={(e) => setD({ ...d, aciklama: e.target.value })} />
         {hata ? <p role="alert" className="small bad">{hata}</p> : null}
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={komut.calisiyor || !degisti}>Kaydet</button>
+          <KaydetDugmesi calisiyor={komut.calisiyor} disabled={!degisti}>Kaydet</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>

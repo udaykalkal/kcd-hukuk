@@ -6,7 +6,7 @@ import { EVRAK_TURLERI, EVRAK_TURU_ADI, eslestir, type EslesenDosya, type EvrakT
 import { dosyaDurusmalari, evrakDosyaAdi, oneriler, tebligSayilir, varsayilanSecim, type Oneriler } from "../../../alan/uyap/sorguOneri";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { evrakiDriveKaydet } from "../../../servis/uyapOku";
-import { Anahtar, FormKarti, FormSatiri, ListeKarti, ListeSatiri, Pencere, TarihAlani } from "../../ds";
+import { KaydetDugmesi, Anahtar, FormKarti, FormSatiri, ListeKarti, ListeSatiri, Pencere, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { useYeni } from "../../app/yeniBaglam";
 import { KayitSecici } from "../ortak/KayitSecici";
@@ -243,7 +243,7 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
       <FormSatiri><Anahtar etiket="Dosya geçmişine not" aciklama={oneri.not.metin} acik={secim.not} devre={kapali} onDegis={koy("not")} /></FormSatiri>
       {hata ? <p className="err" role="alert">{hata}</p> : null}
       <div className="btn-row uy-alt">
-        {yazabilir ? <button type="button" className="btn primary" disabled={eksik !== "" || mesgul || komut.calisiyor} onClick={() => void onayla()}>Onayla ve kaydet</button> : null}
+        {yazabilir ? <KaydetDugmesi type="button" calisiyor={mesgul || komut.calisiyor} disabled={eksik !== ""} onClick={() => void onayla()}>Onayla ve kaydet</KaydetDugmesi> : null}
         <button type="button" className="btn ghost" onClick={onKapat}>Kapat</button>
         {eksik && yazabilir ? <span className="small muted">{eksik}</span> : null}
       </div>

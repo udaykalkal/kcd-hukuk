@@ -70,7 +70,7 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
   const hepsi = liste.length > 0 && secili.size === liste.length;
   const secildi = sorumlu !== "" || durum !== "";
   return (
-    <Pencere baslik="Toplu değiştir" altBaslik={`${liste.length} açık dosya`} onKapat={onKapat} boyut="M" disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem={kaydediliyor ? "Kaydediliyor…" : `Kaydet (${yazilacak.length} dosya)`} form="tp-form" devreDisi={kaydediliyor || yazilacak.length === 0 || (!sorumlu && !durum)} />}>
+    <Pencere baslik="Toplu değiştir" altBaslik={`${liste.length} açık dosya`} onKapat={onKapat} boyut="M" disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem={`Kaydet (${yazilacak.length} dosya)`} form="tp-form" calisiyor={kaydediliyor} devreDisi={yazilacak.length === 0 || (!sorumlu && !durum)} />}>
       <form id="tp-form" aria-label="Toplu değiştir" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
         <KisiSecimi id="tp-kisi" etiket="Sorumlu avukat" deger={sorumlu} onDegis={setSorumlu} bos="Değiştirme" />
         {sorumlu ? (

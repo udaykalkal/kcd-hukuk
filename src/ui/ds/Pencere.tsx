@@ -1,4 +1,5 @@
 import { odagiSinirla } from "./pencereOdagi";
+import { KaydetDugmesi } from "./KaydetDugmesi";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../app/Ikon";
 
@@ -68,19 +69,20 @@ export function Pencere({ baslik, altBaslik, ikon, onKapat, children, boyut = "M
  * "Kapat"). `form` is the id of the form the action sends, so a button in the footer can send a form in the body. A window with
  * no action of its own (a viewer) passes only `vazgec` and gets one quiet button.
  */
-export function PencereAlt({ onVazgec, vazgec = "Vazgeç", eylem, onEylem, form, tehlike = false, devreDisi = false, calisiyor = false }: { onVazgec: () => void; vazgec?: string; eylem?: string; onEylem?: () => void; form?: string; tehlike?: boolean; devreDisi?: boolean; calisiyor?: boolean }) {
+export function PencereAlt({ onVazgec, vazgec = "Vazgeç", eylem, onEylem, form, tehlike = false, devreDisi = false, calisiyor = false, sirasinda }: { onVazgec: () => void; vazgec?: string; eylem?: string; onEylem?: () => void; form?: string; tehlike?: boolean; devreDisi?: boolean; calisiyor?: boolean; sirasinda?: string }) {
   return (
     <>
       <button type="button" className="btn" onClick={onVazgec}>{vazgec}</button>
       {eylem ? (
-        <button
+        <KaydetDugmesi
           type={form ? "submit" : "button"}
           className={`btn ${tehlike ? "danger dolu" : "primary"}`}
           {...(form ? { form } : {})}
-          disabled={devreDisi || calisiyor}
-          aria-busy={calisiyor || undefined}
+          disabled={devreDisi}
+          calisiyor={calisiyor}
+          {...(sirasinda ? { sirasinda } : {})}
           {...(onEylem ? { onClick: onEylem } : {})}
-        >{eylem}</button>
+        >{eylem}</KaydetDugmesi>
       ) : null}
     </>
   );

@@ -3,7 +3,7 @@ import { dosyaBul } from "../../../alan/dosya/sorgular";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { useSorgu } from "../../kancalar";
-import { Pencere } from "../../ds";
+import { KaydetDugmesi, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { KayitSecici, type Secim } from "../ortak/KayitSecici";
 
@@ -41,7 +41,7 @@ export function DosyayaKaydet({ baslik, bugun, onKapat, kaydet, ek, dugme = "Kay
         <KayitSecici dosya muvekkil={false} deger={secim} onSec={setSecim} bugun={bugun} etiket="Hangi dosya?" />
         {secim && ek ? ek(secim.no) : null}
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={!secim || komut.calisiyor}>{dugme}</button>
+          <KaydetDugmesi calisiyor={komut.calisiyor} disabled={!secim}>{dugme}</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>

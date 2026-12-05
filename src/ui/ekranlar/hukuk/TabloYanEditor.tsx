@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { BILIRKISI_MERCILERI } from "../../../servis/hesapla";
 import { gunleriYaz, vergiSatirAdi, resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
-import { Pencere, PencereAlt, Segment, Tablo, useToast } from "../../ds";
+import { KaydetDugmesi, Pencere, PencereAlt, Segment, Tablo, useToast } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { sahteOranAcik, sahteOranGetir } from "../../../oturum/sahteOran";
@@ -32,6 +32,7 @@ function YeniSatir({ t, sekil, gunIso, onKaydedildi, yazildi }: { t: TabloGorunu
   const [f, setF] = useState({ ad: adlar[0] ?? "", yil: String(Number(gunIso.slice(0, 4)) + 1), bas: "", son: "", gun: "", kategori: BILIRKISI_MERCILERI[0]?.[1] ?? "", dayanak: "", b: "" });
   const [birim, setBirim] = useState<Birim>("yuzde");
   const [hata, setHata] = useState("");
+  const [kaydedildi, setKaydedildi] = useState(0);
   const anahtar = yeniAnahtar(sekil, f);
   const yuzde = yuzdeMi(t, sekil === "gun" ? "" : anahtar);
   const onizleme = yuzde && birim === "binde" && f.b.trim() ? bindeOnizleme(f.b) : null;
@@ -58,6 +59,7 @@ function YeniSatir({ t, sekil, gunIso, onKaydedildi, yazildi }: { t: TabloGorunu
     yazildi([sekil === "gun" ? gunIsoya(a) : a]);
     bildir({ metin: `${t.tanim.baslik}: değer eklendi.`, tur: "tamam" });
     setF((x) => ({ ...x, b: "", gun: "", dayanak: "" }));
+    setKaydedildi((n) => n + 1);
     onKaydedildi();
   }
   const donemAlani = sekil === "donemli" || sekil === "ucret" || sekil === "uzman";
@@ -87,7 +89,7 @@ function YeniSatir({ t, sekil, gunIso, onKaydedildi, yazildi }: { t: TabloGorunu
       {onizleme ? <p className="small ty-onizleme" role="status">{onizleme}</p> : yuzde && birim === "binde" && f.b.trim() ? <p className="small ty-onizleme" role="status">Binde değer en çok iki ondalıklı yazılır.</p> : null}
       <label className="field">{dayanakGerek ? "Dayanak" : "Dayanak (isteğe bağlı)"}<input className="input" value={f.dayanak} onChange={ad("dayanak")} required={dayanakGerek} /></label>
       {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}
-      <div className="btn-row"><button type="submit" className="btn primary" disabled={komut.calisiyor}>Kaydet</button></div>
+      <div className="btn-row"><KaydetDugmesi calisiyor={komut.calisiyor} kaydedildi={kaydedildi}>Kaydet</KaydetDugmesi></div>
     </form>
   );
 }
@@ -147,7 +149,7 @@ function TopluYapistir({ t, sekil, gunIso, onKaydedildi, yazildi }: { t: TabloGo
       ) : null}
       {hata ? <p className="small hk-uyari" role="alert">{hata}</p> : null}
       <div className="btn-row">
-        <button type="button" className="btn primary" disabled={komut.calisiyor || satirlar.length === 0} onClick={() => void kaydet()}>{satirlar.length > 0 ? `${satirlar.length} değeri kaydet` : "Kaydet"}</button>
+        <KaydetDugmesi type="button" calisiyor={komut.calisiyor} disabled={satirlar.length === 0} onClick={() => void kaydet()}>{satirlar.length > 0 ? `${satirlar.length} değeri kaydet` : "Kaydet"}</KaydetDugmesi>
         <button type="button" className="btn ghost" onClick={() => setAcik(false)}>Vazgeç</button>
       </div>
     </section>

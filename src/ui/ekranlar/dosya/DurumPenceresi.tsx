@@ -2,7 +2,7 @@ import { useState } from "react";
 import { kanunYoluAsamasi, secilirAsamalar, SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { Pencere } from "../../ds";
+import { KaydetDugmesi, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { useYeni } from "../../app/yeniBaglam";
 
@@ -51,7 +51,7 @@ export function DurumPenceresi({ tur, no, simdiki, asama, onKapat }: { tur: Dosy
             </>
           )}
           <div className="btn-row">
-            <button type="submit" className="btn primary" disabled={komut.calisiyor || (!adimMi && durum === simdiki)}>Kaydet</button>
+            <KaydetDugmesi calisiyor={komut.calisiyor} disabled={(!adimMi && durum === simdiki)}>Kaydet</KaydetDugmesi>
             <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
           </div>
         </form>

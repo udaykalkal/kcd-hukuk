@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { IctihatPlug, KararKunyesi } from "../../../servis/ictihat";
-import { Pencere, TarihAlani } from "../../ds";
+import { KaydetDugmesi, Pencere, TarihAlani } from "../../ds";
 import { kararKunyeMetni } from "./KararEkle";
 
 /**
@@ -47,7 +47,7 @@ export function KararDuzelt({ plug, kimlik, kunye: ilk, metin: ilkMetin, onKapat
       onKapat={onKapat}
       alt={
         <div className="btn-row">
-          <button type="button" className="btn primary" disabled={!degisti || eksik || mesgul} onClick={() => void duzelt()}>Düzelt</button>
+          <KaydetDugmesi type="button" calisiyor={mesgul} disabled={!degisti || eksik} onClick={() => void duzelt()}>Düzelt</KaydetDugmesi>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       }

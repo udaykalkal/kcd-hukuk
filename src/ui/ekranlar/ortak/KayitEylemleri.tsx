@@ -8,7 +8,7 @@ import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { ayrintidenTakvim, takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
-import { NedenSatiri, Pencere } from "../../ds";
+import { KaydetDugmesi, NedenSatiri, Pencere } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { satirEylemi } from "../dosya/akilliEylem";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
@@ -262,7 +262,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
           <form onSubmit={(e) => void sureYapildi(e)} aria-label="Süre yapıldı">
             <label className="small"><input type="checkbox" checked={uyap} onChange={(e) => setUyap(e.target.checked)} /> UYAP'a verildi</label>
             <div className="btn-row">
-              <button type="submit" className="btn primary" disabled={komut.calisiyor}>Yapıldı</button>
+              <KaydetDugmesi calisiyor={komut.calisiyor}>Yapıldı</KaydetDugmesi>
               <button type="button" className="btn ghost" onClick={kapat}>Vazgeç</button>
             </div>
           </form>

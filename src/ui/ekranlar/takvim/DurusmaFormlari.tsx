@@ -4,7 +4,7 @@ import { SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
-import { SaatAlani, TarihAlani } from "../../ds";
+import { KaydetDugmesi, SaatAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
@@ -243,7 +243,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
       </select>
       <p className="small muted" role="status">{sonraki ? `Yeni duruşma: ${trGunu(sonraki)} · ${saat || "saat belli değil"} · ${sekil}` : "Gün girilmezse yeni duruşma açılmaz."}</p>
       <div className="btn-row">
-        {sor ? <button type="button" className="btn primary" disabled={komut.calisiyor} onClick={() => void kaydet(true)}>Yine de kaydet</button> : <button type="submit" className="btn primary" disabled={komut.calisiyor}>Kaydet</button>}
+        {sor ? <KaydetDugmesi type="button" calisiyor={komut.calisiyor} onClick={() => void kaydet(true)}>Yine de kaydet</KaydetDugmesi> : <KaydetDugmesi calisiyor={komut.calisiyor}>Kaydet</KaydetDugmesi>}
         <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
       </div>
     </form>

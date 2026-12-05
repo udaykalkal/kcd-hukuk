@@ -13,7 +13,7 @@ export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat, uyari, ke
   const [hata, setHata] = useState<string | null>(null);
   const formId = useId();
   return (
-    <Pencere baslik={baslik} onKapat={onKapat} boyut="S" disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem={dugme} form={formId} tehlike={tehlike} devreDisi={mesgul || (kelime !== undefined && yazilan.trim() !== kelime)} />}>
+    <Pencere baslik={baslik} onKapat={onKapat} boyut="S" disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem={dugme} form={formId} tehlike={tehlike} calisiyor={mesgul} devreDisi={kelime !== undefined && yazilan.trim() !== kelime} />}>
       <form
         id={formId}
         aria-label={baslik}

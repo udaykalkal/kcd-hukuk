@@ -59,7 +59,7 @@ export function DriveSatiri() {
       {!yonetici ? <p className="small muted ayar-karti-not">{kok ? "Şablon klasörünü yönetici değiştirir." : "Şablon klasörünü yönetici seçer."}</p> : null}
       {secici ? <SablonKlasoruPenceresi {...(kok ? { baslangic: kok.id } : {})} onKapat={() => setSecici(false)} /> : null}
       {kaldirAcik ? (
-        <Pencere baslik="Klasör bağlantısını kaldır" onKapat={() => setKaldirAcik(false)} boyut="S" alt={<PencereAlt onVazgec={() => setKaldirAcik(false)} eylem="Klasör bağlantısını kaldır" tehlike calisiyor={mesgul} onEylem={() => void kaldir()} />}>
+        <Pencere baslik="Klasör bağlantısını kaldır" onKapat={() => setKaldirAcik(false)} boyut="S" alt={<PencereAlt onVazgec={() => setKaldirAcik(false)} eylem="Klasör bağlantısını kaldır" tehlike sirasinda="Kaldırılıyor…" calisiyor={mesgul} onEylem={() => void kaldir()} />}>
           <p>Şablon klasörü eşlemesi kaldırılsın mı? Şablonlar sekmesi boşalır; yönetici yeniden bir klasör seçebilir.</p>
           <p className="small muted">Drive’daki klasöre ve dosyalara dokunulmaz; hiçbir şey silinmez.</p>
           {hata ? <p role="alert" className="bs-hata">{hata}</p> : null}
