@@ -1,3 +1,4 @@
+import { useGeri } from "../../app/geri";
 import { useEffect, useState } from "react";
 import { useDar } from "../../kancalar";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
@@ -110,6 +111,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   const konuMetni = h("konuMetni").trim();
   const altKonu = taraflar.length ? [konu, konuMetni && konuMetni !== konu ? konuMetni : ""].filter(Boolean).join(" · ") : "";
   const sekmeAdi = LISTE_SEKME[g.tur];
+  // back to where the lawyer came from; a file opened on its own goes back to the list of its kind
+  const geri = useGeri({ href: sekmeAdi === "Davalar" ? "#dosyalar" : `#dosyalar?sekme=${encodeURIComponent(sekmeAdi)}`, ad: "Dosyalar" });
   const yaz = g.yazabilir ? undefined : YAZMA_KAPALI;
   // the full stage rail lives in the Özet tab (AsamaYeri); above the tabs one short phrase is enough
   const asamaSozu = ASAMA_ADIMLARI[g.tur].includes(g.asama.gecerli) ? `Aşama: ${g.asama.gecerli}` : g.kapali ? asamaNotu({ kapali: true, alanVar: true, neden: h("kapanisNedeni") }) : undefined;
@@ -118,9 +121,9 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
       <div className="dyh-kafa">
       <div className="dyh-ust">
         <div className="dyh-ad">
-          <a className="dyh-geri" href={sekmeAdi === "Davalar" ? "#dosyalar" : `#dosyalar?sekme=${encodeURIComponent(sekmeAdi)}`}>
+          <a className="dyh-geri" href={geri.href} onClick={geri.onClick}>
             <Ikon ad="chevL" sm />
-            Dosyalar
+            {geri.ad}
           </a>
           <p className="dyh-numara">
             <Kutucuk ikon={TUR_KUTU[g.tur].ikon} ton={TUR_KUTU[g.tur].ton} boyut="sm" />

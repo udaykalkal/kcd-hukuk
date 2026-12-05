@@ -1,3 +1,4 @@
+import { useGeri } from "../../app/geri";
 import { SablonAlanlari } from "./SablonAlanlari";
 import { BelgeSurumleri } from "./BelgeSurumleri";
 import { useState } from "react";
@@ -41,6 +42,7 @@ export function KorunanBelge({
 }) {
   const o = useOturumOpsiyonel();
   const asil = t.asil!;
+  const geri = useGeri(t.dosyaNo ? { href: `#dosyalar?k=${encodeURIComponent(t.dosyaNo)}`, ad: t.dosyaNo } : { href: "#belgeler", ad: "Belgeler" });
   // the field the suggestion is asked for; -1 = every blank one, in one request (2.24)
   const [secilenAlan, setAlan] = useState(-1);
   const [talimat, setTalimat] = useState(t.talimat);
@@ -233,7 +235,7 @@ export function KorunanBelge({
   return (
     <section className="card bw-form korunan-belge" aria-label="Korunan şablon">
       <header>
-        {!dosyadayiz && <a className="btn ghost sm bw-geri-yazili" href={t.dosyaNo ? `#dosyalar?k=${encodeURIComponent(t.dosyaNo)}` : "#belgeler"}>‹ {t.dosyaNo || "Belgeler"}</a>}
+        {!dosyadayiz && <a className="btn ghost sm bw-geri-yazili" href={geri.href} onClick={geri.onClick}>‹ {geri.ad}</a>}
         <h2>{t.ad}</h2>
         <p>
           {t.dosyaNo ? `${t.dosyaNo} · ` : ""}{asil.tur.toUpperCase()} · Korunan şablon ·{" "}

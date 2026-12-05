@@ -38,7 +38,7 @@ export function Ayarlar({
 
   // an address with no page, or an old one, is written out so a reload comes back here
   useEffect(() => {
-    if (location.hash !== grupAdresi(secili) && location.hash.startsWith("#ayarlar")) history.replaceState(null, "", grupAdresi(secili));
+    if (location.hash !== grupAdresi(secili) && location.hash.startsWith("#ayarlar")) history.replaceState(history.state, "", grupAdresi(secili));
   }, [secili]);
 
   function sec(g: AyarSayfa) {

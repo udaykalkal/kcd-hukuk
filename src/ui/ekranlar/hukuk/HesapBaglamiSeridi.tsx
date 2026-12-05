@@ -1,3 +1,4 @@
+import { sayfaKimligi, useGeri } from "../../app/geri";
 import { useState, type ReactNode } from "react";
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
 import { gunMetni } from "../../../cekirdek/tarih";
@@ -18,9 +19,11 @@ export interface BaglamListesi {
   sutunlar: readonly { ad: string }[];
 }
 
-/** "‹ D-0007" in the header of a calculator opened from a file; the plain way back to the list otherwise. Once, never both. */
+/** The way back in the header of a calculator opened from a file (to where the lawyer was, else the file); the plain way back to the list otherwise. Once, never both. */
 export function HesapGeriBaglantisi({ dosyaNo, onGeri }: { dosyaNo: string; onGeri: () => void }): ReactNode {
-  if (dosyaNo) return <a className="btn ghost sm" href={`#dosyalar?k=${encodeURIComponent(dosyaNo)}`} aria-label={`Dosyaya dön: ${dosyaNo}`}>‹ {dosyaNo}</a>;
+  const geri = useGeri({ href: `#dosyalar?k=${encodeURIComponent(dosyaNo)}`, ad: dosyaNo });
+  const kendiDosyasi = !geri.izli || sayfaKimligi(geri.href) === `dosya:${dosyaNo.toUpperCase()}`;
+  if (dosyaNo) return <a className="btn ghost sm" href={geri.href} onClick={geri.onClick} aria-label={`${kendiDosyasi ? "Dosyaya dön" : "Geri dön"}: ${geri.ad}`}>‹ {geri.ad}</a>;
   return <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>;
 }
 

@@ -1,3 +1,4 @@
+import { useSayfaHafizasi } from "../../app/geri";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { buroDisinda } from "../../../alan/buro/sorgular";
 import { BELGE_ALANLARI, belgeSecenekleri, belgeSirala, belgeSuz, BOS_BELGE_SUZGEC, type BelgeAlani, type BelgeGorunum, type BelgeSira } from "../../../alan/belge/sorguListe";
@@ -42,7 +43,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
   const [onizlenen, setOnizlenen] = useState<string | null>(null);
   const [sunuldu, setSunuldu] = useState(false);
   const [silinecek, setSilinecek] = useState(false);
-  const [kadar, setKadar] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
+  const [kadar, setKadar] = useSayfaHafizasi("belgeler", { imza: "", adet: SAYFA });
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const { f, sira } = d;
   const kim = o.profil?.kisa ?? "";
@@ -63,7 +64,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
 
   // the address follows the state without a history entry of its own: Back from a document lands on this same list
   useEffect(() => {
-    if (location.hash !== imza && !belgeAcikAdresi(location.hash)) history.replaceState(null, "", imza);
+    if (location.hash !== imza && !belgeAcikAdresi(location.hash)) history.replaceState(history.state, "", imza);
   }, [imza]);
   useEffect(() => {
     const dinle = () => {

@@ -1,3 +1,4 @@
+import { useGeri } from "../../app/geri";
 import { KisiEtiketi } from "../../app/KisiAvatar";
 import { useVekaletler, VekaletSekmesi } from "./VekaletKarti";
 import { Ikon } from "../../app/Ikon";
@@ -64,6 +65,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const [buroFormu, setBuroFormu] = useState(false);
   const [raporFormu, setRaporFormu] = useState(false);
   const [kaldirFormu, setKaldirFormu] = useState(false);
+  const geri = useGeri({ href: "#muvekkiller", ad: "Müvekkiller" });
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
   const vekaletSayisi = useVekaletler(kayit).length;
@@ -90,7 +92,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         <div className="pane grow dosya-main">
           <div className="dosya-in">
             <div className="dyh-ad">
-              <a className="dyh-geri" href="#muvekkiller"><Ikon ad="chevL" sm />Müvekkiller</a>
+              <a className="dyh-geri" href={geri.href} onClick={geri.onClick}><Ikon ad="chevL" sm />{geri.ad}</a>
               <h2 className="dyh-baslik muv-baslik" title={gorunenTaraf(birlesmis.ad)}>{gorunenTaraf(birlesmis.ad) || no}</h2>
               <p className="dyh-olgu"><Kapsul ton="tas">Birleştirildi</Kapsul><span className="num">{no}</span></p>
             </div>
@@ -132,11 +134,11 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const sec = (id: string, d: MuvDonem = donem) => {
     const s = id as Sekme;
     setSekme(s);
-    history.replaceState(null, "", muvekkilAdresi(no, s, d));
+    history.replaceState(history.state, "", muvekkilAdresi(no, s, d));
   };
   const donemSec = (d: MuvDonem) => {
     setDonem(d);
-    history.replaceState(null, "", muvekkilAdresi(no, "mali", d));
+    history.replaceState(history.state, "", muvekkilAdresi(no, "mali", d));
   };
   const bekleyen = ozet.takvim.find((x) => x.bekliyor);
   // the reports already put into the client's folder are the client's own notes of that kind
@@ -188,7 +190,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           <div className="dyh-kafa">
           <div className="dyh-ust">
             <div className="dyh-ad">
-              <a className="dyh-geri" href="#muvekkiller"><Ikon ad="chevL" sm />Müvekkiller</a>
+              <a className="dyh-geri" href={geri.href} onClick={geri.onClick}><Ikon ad="chevL" sm />{geri.ad}</a>
               <p className="dyh-numara">
                 <BasHarfler ad={gorunenTaraf(m.ad ?? "")} ton={tintOf(kayit)} boyut="sm" />
                 <span className="num">{[kayit, m.tur ? (TUR_ETIKETI[m.tur] ?? m.tur) : "", m.buro].filter(Boolean).join(" · ")}</span>

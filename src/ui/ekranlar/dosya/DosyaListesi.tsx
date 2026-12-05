@@ -1,3 +1,4 @@
+import { useSayfaHafizasi } from "../../app/geri";
 import { useEffect, useMemo, useState } from "react";
 import { buroIcinde, ikiBurolu } from "../../../alan/buro/sorgular";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, listeDurumu, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
@@ -93,7 +94,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const [topluAcik, setTopluAcik] = useState(false);
   // closed files wait under "Eski kayıtlar" until the person asks for them; a status filter that names them asks too
   const [eskiAcik, setEskiAcik] = useState(false);
-  const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
+  const [gosterilen, setGosterilen] = useSayfaHafizasi("dosyalar", { imza: "", adet: SAYFA });
   // rows know the hour too: a hearing that has passed reads "Sonuç bekleniyor", not "Bugün" in red
   const zaman = zamanIso(simdi);
   // the büro switch narrows the list and its counts; with it, this page's own büro filter is not offered
@@ -143,7 +144,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
 
   // the address follows the state without a history entry of its own: Back from a record lands on this same list
   useEffect(() => {
-    if (location.hash !== imza && !kayitAdresi(location.hash)) history.replaceState(null, "", imza);
+    if (location.hash !== imza && !kayitAdresi(location.hash)) history.replaceState(history.state, "", imza);
   }, [imza]);
 
   useEffect(() => {

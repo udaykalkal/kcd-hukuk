@@ -90,7 +90,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   // the address follows the state without a history entry of its own (as the Dosyalar list does); a new address read from outside is taken in
   const imza = adresYaz(d, bugunIso);
   useEffect(() => {
-    if (location.hash !== imza && location.hash.startsWith("#takvim")) history.replaceState(null, "", imza);
+    if (location.hash !== imza && location.hash.startsWith("#takvim")) history.replaceState(history.state, "", imza);
   }, [imza]);
   useEffect(() => {
     const dinle = () => {

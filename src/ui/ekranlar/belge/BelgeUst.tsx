@@ -9,6 +9,7 @@ import { BICIMLER } from "./belgeYardim";
 import { BelgeDurum } from "./BelgeDurum";
 import { ISAKISI_AD, SEKME, SEKME_AD, type Ileti, type Pencere, type Sekme } from "./belgeSekmeler";
 import { taslakSil } from "./taslakDurum";
+import { sayfaKimligi, useGeri } from "../../app/geri";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
 import { BelgeSilPenceresi } from "./BelgeKayitFormlari";
 
@@ -64,6 +65,11 @@ export function BelgeUst({
       <MenuOgesi key={b} ikon={EYLEM_IKONU.indir} onClick={() => { kapat(); void atifOnce("Yine de indir", () => onIndir(b)); }}>{ad}</MenuOgesi>
     ));
   const dosyaAdresi = `#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}`;
+  // back to where the lawyer was; a paper opened on its own goes back to its file, a loose one to Belgeler
+  const geri = useGeri(taslak.dosyaNo ? { href: dosyaAdresi, ad: dosyaAdi } : { href: "#belgeler", ad: "Belgeler" });
+  const kendiDosyasi = taslak.dosyaNo !== "" && (!geri.izli || sayfaKimligi(geri.href) === `dosya:${taslak.dosyaNo.toUpperCase()}`);
+  const geriAdi = kendiDosyasi ? dosyaAdi : geri.ad;
+  const geriSozu = kendiDosyasi ? `Dosyaya dön: ${dosyaAdi}` : `Geri dön: ${geriAdi}`;
 
   const durumChip = (
     <BelgeDurum
@@ -84,10 +90,10 @@ export function BelgeUst({
     <>
       <div className="dw-h bw-h">
         {mode === "page" && !dosyadayiz ? (
-          <a className="btn ghost icon bw-geri" href={taslak.dosyaNo ? dosyaAdresi : "#dosyalar"} aria-label={`Dosyaya dön: ${dosyaAdi}`} title={`Dosyaya dön: ${dosyaAdi}`}>‹<span className="bw-geri-ad"> {dosyaAdi}</span></a>
+          <a className="btn ghost icon bw-geri" href={geri.href} onClick={geri.onClick} aria-label={geriSozu} title={geriSozu}>‹<span className="bw-geri-ad"> {geriAdi}</span></a>
         ) : taslak.dosyaNo && !dosyadayiz ? (
           // the docked view has the same way back as the page (2.11)
-          <a className="btn ghost sm bw-geri-yazili" href={dosyaAdresi}>‹ {dosyaAdi}</a>
+          <a className="btn ghost sm bw-geri-yazili" href={geri.href} onClick={geri.onClick}>‹ {geriAdi}</a>
         ) : null}
         <div className="dw-name">
           {adDuzeni ? (
@@ -165,7 +171,7 @@ export function BelgeUst({
           </AcilirMenu>
         </div>
       </div>
-      {belgeSil ? <BelgeSilPenceresi satir={belgeSil} onKapat={() => setBelgeSil(null)} onSilindi={() => { setBelgeSil(null); if (tekBelge) { if (onKapat) onKapat(); else location.hash = "#belgeler"; } }} /> : null}
+      {belgeSil ? <BelgeSilPenceresi satir={belgeSil} onKapat={() => setBelgeSil(null)} onSilindi={() => { setBelgeSil(null); if (tekBelge) { if (onKapat) onKapat(); else geri.git(); } }} /> : null}
       {dogrulanacak ? (
         // its own row: the header's meta line has no room for it on a phone
         <div className="bw-bulgu"><button type="button" className="chip warn" title="Programın kontrolünün işaretlediği yerler" onClick={onBulgulara}>Doğrulanacak {dogrulanacak}</button></div>

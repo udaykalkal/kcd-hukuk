@@ -1,3 +1,4 @@
+import { useSayfaHafizasi } from "../../app/geri";
 import { useEffect, useMemo, useState } from "react";
 import { buroIcinde } from "../../../alan/buro/sorgular";
 import { listeDurumu, muvekkilinDosyalari, muvekkilListesi, type OfisIzgara } from "../../../alan/dosya/sorgular";
@@ -39,7 +40,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
   const { sira } = d;
   const buro = useBuro();
   const f = useMemo(() => (buro.coklu && d.f.burolar.length ? { ...d.f, burolar: [] } : d.f), [d.f, buro.coklu]);
-  const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
+  const [gosterilen, setGosterilen] = useSayfaHafizasi("muvekkiller", { imza: "", adet: SAYFA });
   const zaman = zamanIso(simdi);
   const bakiyeler = useSorgu(muvekkilBakiyeHaritasi);
   const takim = oturum.magaza?.baglanti?.ekip;
@@ -87,7 +88,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
 
   // the address follows the state without a history entry of its own: Back from a client lands on this same list
   useEffect(() => {
-    if (location.hash !== imza && !kayitAdresi(location.hash)) history.replaceState(null, "", imza);
+    if (location.hash !== imza && !kayitAdresi(location.hash)) history.replaceState(history.state, "", imza);
   }, [imza]);
   useEffect(() => {
     const dinle = () => {
