@@ -1,4 +1,5 @@
 import { katla } from "../../cekirdek/katla";
+import { BELGE_TURLERI_TUMU, belgeTuruBul } from "../belge/belgeTurleri";
 
 /**
  * Notes about one kind of paper (a suretyship, a release, a settlement offer…) given to the model only when the paper being asked
@@ -220,11 +221,28 @@ export const BELGE_NOTLARI: readonly BelgeNotu[] = [
 /** True when the folded text holds the folded word as the start of a word. */
 const sozVar = (katli: string, soz: string): boolean => new RegExp(`(?<![a-z0-9])${katla(soz).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}`).test(katli);
 
-/** The rows a request calls, in the order of the list. `soru` is what the lawyer wrote, `tur` the kind of paper (`BelgeTuruNo` or empty). */
+/** Resolves the paper kind (`BelgeTuruNo`) from an id/template name (extension stripped) or strictly from request words (2.35 Y2). */
+function belgeTuruCoz(soru: string, tur: string): string {
+  const taban = tur.trim().replace(/\.(?:docx?|udf|pdf|txt|rtf|odt)$/i, "").trim();
+  if (taban) {
+    const kTaban = katla(taban);
+    const bulunan = belgeTuruBul(taban) ?? BELGE_TURLERI_TUMU.find((t) => katla(t.ad) === kTaban);
+    if (bulunan) return bulunan.id;
+  }
+  const k = katla(soru);
+  if (/(?<![a-z])cevap\s+dilekcesi(?![a-z])/.test(k) || /(?<![a-z])dava\s+dilekcesine\s+(?:karsi\s+)?cevap(?![a-z])/.test(k)) return "cevap-dilekcesi";
+  if (/(?<![a-z])beyan\s+dilekcesi(?![a-z])/.test(k)) return "beyan-dilekcesi";
+  if (/(?<![a-z])itiraz\s+dilekcesi(?![a-z])/.test(k)) return "itiraz-dilekcesi";
+  if (/(?<![a-z])dava\s+dilekcesi(?![a-z])/.test(k)) return "dava-dilekcesi";
+  return "";
+}
+
+/** The rows a request calls, in the order of the list. `soru` is what the lawyer wrote, `tur` the kind of paper (`BelgeTuruNo`, template name, or empty). */
 export function belgeNotlariSatirlari(soru: string, tur: string, baglam?: NotBaglami, satirlar: readonly BelgeNotu[] = BELGE_NOTLARI): BelgeNotu[] {
   const k = katla(soru);
+  const cozulenTur = belgeTuruCoz(soru, tur);
   return satirlar.filter((n) => {
-    const turde = (n.turler ?? []).includes(tur);
+    const turde = cozulenTur !== "" && (n.turler ?? []).includes(cozulenTur);
     const aranan = (n.haric ?? []).reduce((m, s) => m.split(katla(s)).join(" "), k);
     const sozde = n.anahtarSozler.some((s) => sozVar(aranan, s));
     if (n.ikisiBirden) return turde && sozde;

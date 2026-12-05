@@ -118,4 +118,20 @@ describe("belgeNotlari: the notes given to the model only for the paper they con
     for (let i = 11; i <= 22; i++) expect(k).not.toContain(`B${i}`);
     expect(kimlikler("yetki sözleşmesi maddesi ekle", "sozlesme")).not.toContain("B22");
   });
+
+  it("2.35 Y2: resolves paper kind from request words and template names with extensions", () => {
+    const isci = belgeNotlariSec("işçilik alacağı için kıdem tazminatı dava dilekçesi yaz", "");
+    expect(isci.join(" ")).toContain("arabuluculuk son tutanağına yer ver");
+    const cevap = kimlikler("cevap dilekçesi yaz", "");
+    expect(cevap).toContain("B10");
+    expect(cevap).not.toContain("B8");
+    const karsiCevap = kimlikler("dava dilekçesine karşı kira cevap dilekçesi yaz", "");
+    expect(karsiCevap).toContain("B10");
+    expect(karsiCevap).not.toContain("B8");
+    expect(kimlikler("işçilik dava dilekçesine cevap yaz", "")).not.toContain("B8");
+    const ihtar = kimlikler("kira ihtarnamesi yaz", "");
+    expect(ihtar).not.toContain("B8");
+    expect(ihtar).not.toContain("B10");
+    expect(kimlikler("işçilik alacağı kıdem tazminatı için yaz", "Dava Dilekçesi.docx")).toContain("B8");
+  });
 });
