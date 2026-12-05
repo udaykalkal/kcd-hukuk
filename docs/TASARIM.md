@@ -115,7 +115,13 @@ shows every part below.
 - **Menus:** **`MenuSatiri`** `{ ad, ikon?, ton?, ipucu?, secili?, tehlike?, devreDisi?, onClick? }` (icon tile and label, tinted hover and selection, destructive last), **`MenuAyirici`**, **`MenuBasligi`**.
 - **One notice system.** `useToast()` (`ds/Bildirim.tsx`) and the command answer `KomutBildirimi` (`app/`) use one clock (`ds/bildirimSaati.ts`): a passing notice leaves after 6 s,
   one with "Geri al" after 20 s, a refusal or a waiting notice stays until closed; the clock waits while the pointer or focus is on it.
-- **`BosAlan`**, **`HesapCetveli`**, **`Cubuklar`**, **`YerTutucu`**, **`BekleSatiri`**, `HataKutu`, `NedenSatiri`, `Bolum`, `RakamKarti`, `YanPanel` (+ `Ayirici`): as before.
+- **Waiting** (one rule, `ds/Bekle.tsx`): nothing for 0.3 s, what was shown stays 0.4 s. **`Bekle`** `{ mesgul, metin, onVazgec?, sinif? }` (kept mounted),
+  **`BekleSatiri`** (mounted only while waiting), **`YerTutucu`** / **`BekleSayfa`** (the grey shape; the step in words after 2 s). “Vazgeç” (after 1 s) only where
+  something is being read. A new screen prints no waiting line of its own.
+- **`KaydetDugmesi`** `{ calisiyor?, kaydedildi?, sirasinda?, … }`: the save button. “Kaydediliyor…”, same width, no second press; `PencereAlt` and `FormAlt` use it.
+- **Motion** only explains a change: `--t-fast` 120 ms or `--t-mid` 220 ms with `--ease`, a still version under “reduce motion”; only a waiting loop has its own time
+  (`gorunum/hareket.test.ts`). A reached page fades in over 0.18 s (`app/sayfaBelirme.ts`). Amounts and dates never animate.
+- **`BosAlan`**, **`HesapCetveli`**, **`Cubuklar`**, `HataKutu`, `NedenSatiri`, `Bolum`, `RakamKarti`, `YanPanel` (+ `Ayirici`): as before.
 - **`tintOf(id)`**, `TINT_AILELERI`, `KISI_TINTLERI` (`ds/tint.ts`).
 
 The Yeni window (`src/ui/app/YeniMenu.tsx`) shows the eleven kinds at once under three headings, marks the last kind used and never chooses for the lawyer.

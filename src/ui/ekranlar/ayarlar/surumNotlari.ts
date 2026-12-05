@@ -9,6 +9,16 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.33",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Kısa beklemelerde “okunuyor” yazısı artık yanıp sönmez: 0,3 saniyenin altında hiçbir şey çıkmaz. Sayfa uzun bekletirse gri taslağın altında ne yapıldığı yazar.",
+      "Pencerelerde ve formlarda kaydet düğmesi beklerken “Kaydediliyor…” der, genişliği değişmez ve ikinci kez basılamaz. Resmî tablonun açık kalan satırında “Kaydedildi ✓” görünür.",
+      "Görevde “yapıldı” işareti çizilir ve satır kısacık bekleyip taşınır; “Geri al” aynı yerde.",
+      "Başka bir sayfaya geçerken sayfa hafifçe belirir. Bilgisayarda ya da telefonda “hareketi azalt” açıksa hiçbir şey hareket etmez.",
+    ],
+  },
+  {
     surum: "2.32",
     tarih: "2026-12-05",
     maddeler: [

@@ -54,6 +54,7 @@ each decision are in git.
 | Y-22 | A summary over 2,000 characters is refused, not cut. |
 | Y-29 | No OCR and no dictation. A scan is listed as unreadable. |
 | — | “Back” goes to where the lawyer was, with its tab, search, filters and scroll (owner, 05.12.2026). |
+| — | Quick things do not flicker and longer waits say what is happening: nothing for 0.3 s, what was shown stays 0.4 s, a slow page names its step; “Vazgeç” only where something is being read. A save button says it is saving and cannot be pressed twice. Movement only explains a change, at one of two speeds, and has a still version; amounts and dates never animate (owner's yes to the plan, 05.12.2026; 2.33). |
 
 ## The assistant
 

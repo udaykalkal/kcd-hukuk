@@ -43,7 +43,7 @@ write backups without checking that their folder is alive. Publish a fix instead
 ## Open items
 
 **Needs the owner's word**
-- Planned, not built: waiting and motion (`docs/PLAN-BEKLEME-HAREKET.md`, owner 05.12.2026): the assistant part with 2.32, the rest as 2.33.
+- **2.33 (waiting and motion) is built and not published** (`docs/PLAN-BEKLEME-HAREKET.md`, “As built”): publishing waits for the owner's yes.
 - 2.20 is published. Next: the look-and-alignment pass on every screen and pop-up (after the owner and the assistant have talked it through; drawings first, look-only changes).
 - The publish check since 02.12.2026: unit tests in twelve groups, 120 s each; short jobs may take 15 minutes; browser journeys take entry animations to their end before measuring a window (the build machine's WebKit can leave them at time 0). `.github/workflows/tani.yml` runs chosen journeys on the build machine by hand and publishes nothing. Start a fresh run, never "rerun failed"; switch the publish workflow off only after the run is seen completed.
 - Confirm the two things in 2.19 a careful owner may want to hear about: the database door now has **one** delete path, for old

@@ -1,6 +1,7 @@
 # Plan: waiting and motion (after 2.31)
 
-Asked by the owner on 05.12.2026 (“Yes, plan them”). Part A is built (2.32); the rest is not. The ideas come from reading six of the
+Asked by the owner on 05.12.2026 (“Yes, plan them”). Part A went out with 2.32; parts B to F are built as 2.33, not yet published
+(see “As built” at the end). The ideas come from reading six of the
 Kites Motion guides (kitesmotion.com/skills); none of their files, and no library, is added to the project.
 
 ## What a lawyer should notice
@@ -64,3 +65,22 @@ Rolling numbers, typewriter text, scroll effects, bouncing springs, animation li
 - The quick check (`npm run kontrol`) has reached 118 s of its 120 s limit on this computer. Part B starts by looking
   at that, before adding tests.
 - Done means: `npm run tam` exits 0, the screens were looked at, and nothing is published without the owner's word.
+
+## As built (2.33, 05.12.2026)
+
+The counts under “What is there today” are those of 2.31, before this work. Where the build differs from the plan above:
+
+- **B.** 33 waiting lines use `Bekle` / `BekleSatiri`; 12 files still print their own line and are listed in
+  `ds/bekleKurali.test.ts` (a moving count, a warning to be read at once, a line inside a sentence). **Vazgeç** is only
+  on the Drive document list, the one place that already had something to give up.
+- **C.** The reason for a failed save stays in the program's one notice (MIMARI §3, one renderer), not beside the button:
+  nothing twice. What was typed stays. “Kaydedildi ✓” is on the one form that stays open after saving (a row of an
+  official table). The small “Kaydet” buttons inside a row or card and the document forms were left as they were.
+- **D.** The write is sent 0.35 s after the press, so the drawn tick is seen before the row moves.
+- **E.** Not the browser's view transitions: those lay a picture of the old page over the new one, which would catch
+  clicks and race the scroll that “Back” restores. A plain fade of the opacity (0.18 s) does the same explaining.
+- **F.** Walked in the made-up build with Chromium: main pages at 1280 px and 390 px, the waiting states on a pretend
+  slow line also in dark. Found and fixed: the old turning ring widened the save button; six movements had their own
+  timing (now `--t-fast` / `--t-mid`, guarded by `gorunum/hareket.test.ts`).
+- The quick check's time was looked at: a threaded test pool was not faster (119 s), so nothing was changed.
+

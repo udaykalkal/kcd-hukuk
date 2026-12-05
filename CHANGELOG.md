@@ -3,6 +3,15 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.33 (05.12.2026) — hazır, henüz yayımlanmadı
+
+- Değişiklik (bekleme, tek kural): ilk 0,3 saniyede hiçbir şey çıkmaz; çıkan yazı ya da gri taslak en az 0,4 saniye kalır, yanıp sönmez. Sayfa iki saniyeden uzun beklerse taslağın altında “Büronun kayıtları okunuyor…” yazar. **Vazgeç** yalnız bir okuma beklenirken (Drive belge listesi) ve bir saniyeden sonra çıkar.
+- Değişiklik (kaydet düğmeleri): pencerelerin ve ana formların kaydet düğmesi beklerken “Kaydediliyor…” (işine göre “Bağlanıyor…”, “Ekleniyor…” gibi) der, genişliği değişmez, basılamaz. Kaydedildi sayılması için yine veritabanının yanıtı beklenir; hata nedeni bildirimde yazar, yazılanlar durur. Penceresi açık kalan resmî tablo satırında 1,5 saniye “Kaydedildi ✓”. Satır içindeki küçük “Kaydet” düğmeleri ve belge formları eskisi gibi.
+- Değişiklik (yapıldı): görevin işareti 0,22 saniyede çizilir; kayıt 0,35 saniye sonra gönderilir ve satır o zaman taşınır. İki kez basmak tek kayıttır; **Geri al** aynı.
+- Yeni (sayfa geçişi): başka bir sayfaya geçince içerik 0,18 saniyede belirir. Aynı sayfanın sekmesi ya da süzgeci ve belge sayfası belirmez. “Hareketi azalt” açıkken yoktur.
+- Düzeltme (hareket): Gündem okları, Takvim geçişleri ve UYAP bırakma alanı da programın iki hızından birini kullanır.
+- Teknik: `ds/Bekle.tsx`, `ds/YerTutucu.tsx` (`BekleSayfa`), `ds/KaydetDugmesi.tsx`, `ui/app/sayfaBelirme.ts`; `ds/bekleKurali.test.ts` kendi bekleme satırını yazan 12 ekranı sayar (liste yalnız kısalır), `gorunum/hareket.test.ts` kendi süresini yazan geçişi reddeder; deneme derlemesinde `?sahte=…,agir` yavaş bağlantıyı gösterir. Sunucu tarafında davranış değişikliği yok.
+
 ## 2.32 (05.12.2026)
 
 - Yeni (Asistan ve açık belge): seçim yapmadan **belgenin tamamı** için değişiklik istenebilir (“kısalt”, “daha resmi yaz”, “yazım hatalarını düzelt”, “faiz talebi ekle”). Kutuda “tamamı düzenlenecek” yazar. Yanıtta yalnız değişen paragraflar gösterilir; **Taslağa uygula** yalnız onları değiştirir, ötekilerin biçimi kalır; **Geri al**. Yanıt belgenin tamamı olamayacak kadar kısaysa belgenin üstüne yazılmaz. Yaklaşık 24.000 karakterden uzun belgede değişecek yer seçilir ya da adı yazılır.
