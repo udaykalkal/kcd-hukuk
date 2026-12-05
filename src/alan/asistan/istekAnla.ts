@@ -197,7 +197,12 @@ const SORUYA_DONUS = re(`^(?:(?:hayir|yok) )?(?:${GERI_AL}(?: ${GERI_AL})?(?: ${
 export function soruyaDonus(yazi: string): boolean {
   const c = katla(yazi).replace(/[^a-z0-9]+/g, " ").trim();
   if (!c || c.split(" ").length > 8) return false;
-  return SORUYA_DONUS.test(c);
+  if (SORUYA_DONUS.test(c)) return true;
+  const iki = yazi.indexOf(":");
+  if (iki < 0) return false;
+  const once = katla(yazi.slice(0, iki)).replace(/[^a-z0-9]+/g, " ").trim();
+  const sonra = katla(yazi.slice(iki + 1)).replace(/[^a-z0-9]+/g, " ").trim();
+  return SORUYA_DONUS.test(once) && !/(?<![a-z])(?:yaz|hazirla|olustur|sil|kaldir|ekle)/.test(sonra);
 }
 
 /** Is a change of the open paper asked? A named paragraph or section, the selected words, or the paper as a whole. */
