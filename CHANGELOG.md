@@ -3,15 +3,15 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.35 (05.12.2026) — hazır, henüz yayımlanmadı
+## 2.35 (05.12.2026)
 
-- Düzeltme (Asistan, dosya klasörü): klasörde sekizden çok belge varken tebligat, UETS alındı belgesi ve mazbatalar artık sessizce dışarıda kalmaz; en yeni ikisine yer ayrılır ve klasörde kalan okunabilir belge sayısı panelde açıkça söylenir (“Klasörde N belge daha var. Gerekirse ＋ ile ekleyin.”).
+- Düzeltme (Asistan, dosya klasörü): klasörde sekizden çok belge varken tebligat, UETS alındı belgesi ve mazbatalar artık sessizce dışarıda kalmaz; en yeni ikisine yer ayrılır ve klasörde kalan okunabilir belge sayısı kutunun üstünde (“8 belge · 5 daha var”) ve belge listesinde açıkça söylenir (“Klasörde N belge daha var. Gerekirse ＋ ile ekleyin.”).
 - Düzeltme (Asistan, dilekçe notları): şablonsuz yazılan ya da şablon adından gelen dava, cevap, beyan ve itiraz dilekçelerinde belge türüne bağlı yazım notları (zorunlu arabuluculuk son tutanağı, delil bölümü) artık modele ulaşır; “dava dilekçesine cevap” yanıt olarak tanınır.
 - Düzeltme (Asistan, cümleyle kayıt): “5000 TL tahsilat ekle” tutar ve tarihi forma taşır; masraf ve tahsilatta yılsız gün-ay bugüne en yakın yıla alınır ve “dün” anlaşılır; “bilirkişi itiraz süresini takvime ekle” gibi takvime yönelik süre istekleri süre formunu açar.
 - Düzeltme (Asistan, gizlilik): dosya dışındaki Asistan sayfasında `/maskele` artık “Taraf adları maskeli” işareti açmaz; taraf adlarının yalnız dosya içindeki sohbette gizlendiğini kutunun altında söyler. Kullanım ve gizlilik belgeleri `/yeni` komutunun eski konuşmayı sakladığını açıkça yazar.
-- Düzeltme (Asistan, süre formu): yanıttaki **Süre olarak ekle** ya da cümleyle açılan süre formu artık her tarihi kendiliğinden **Tebliğ günü** alanına yazmaz; yalnız açıkça tebliğ günü olarak belirtilmiş tek bir tarih varsa doldurur, yoksa alanı boş bırakıp belgeden girilmesini ister.
-- Düzeltme (Asistan): “onu demek istemedim”, “yanlış anladın, sadece soruyorum”, “dilekçe istemiyorum, sadece soruyorum” gibi kısa geri alma sözleri görevi soruya çevirir. Karşılaştırma isteminde “satır” yerine “paragraf” kullanılır; gönderilen iletiler sayfanın açıldığı anla değil gönderildiği anla damgalanır.
-- Teknik: `alan/asistan/klasorOnerisi.ts`, `alan/hukuk/belgeNotlari.ts`, `alan/asistan/kayitAnla.ts`, `alan/asistan/tebligGunu.ts`, `alan/asistan/istekAnla.ts`, `servis/asistanIste.ts`, `ui/ekranlar/asistan/AsistanKonusma.tsx`, `ui/ekranlar/asistan/KlasorOnerisi.tsx`, `ui/ekranlar/dosya/SureFormlari.tsx`, `ui/ekranlar/mali/MaliFormlari.tsx`, `ui/app/YeniMenu.tsx`. Sunucu tarafında davranış değişikliği yok.
+- Düzeltme (Asistan, süre formu): yanıttaki **Süre olarak ekle** ya da cümleyle açılan süre formu artık her tarihi kendiliğinden **Tebliğ günü** alanına yazmaz; yalnız satırdaki tek tarihin kendisi tebliğ günü olarak yazılmışsa (“04.12.2026 tarihinde ödeme emri tebliğ edildi”, “Tebliğ tarihi: 04.12.2026”) ve bugünden sonra değilse doldurur, yoksa alanı boş bırakıp belgeden girilmesini ister. Yılı yazılmamış bir tebliğ günü bugüne en yakın yıla okunur.
+- Düzeltme (Asistan): “onu demek istemedim”, “yanlış anladın, sadece soruyorum”, “dilekçe istemiyorum, sadece soruyorum” gibi kısa geri alma sözleri de görevi soruya çevirir (eskiden anlaşılanlar yine anlaşılır). Kutunun altındaki uzun notlar dar ekranda düğmelerin yanına sıkışmaz, kendi satırında durur. Karşılaştırma isteminde “satır” yerine “paragraf” kullanılır; gönderilen iletiler sayfanın açıldığı anla değil gönderildiği anla damgalanır.
+- Teknik: `alan/asistan/klasorOnerisi.ts`, `alan/hukuk/belgeNotlari.ts`, `alan/asistan/kayitAnla.ts`, `alan/asistan/tebligGunu.ts`, `alan/asistan/istekAnla.ts`, `servis/asistanIste.ts`, `ui/ekranlar/asistan/AsistanKonusma.tsx`, `ui/ekranlar/asistan/KlasorOnerisi.tsx`, `ui/ekranlar/dosya/SureFormlari.tsx`, `ui/gorunum/asistan.css`, `ui/ekranlar/mali/MaliFormlari.tsx`, `ui/app/YeniMenu.tsx`. Sunucu tarafında davranış değişikliği yok.
 
 ## 2.34 (05.12.2026)
 
