@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { tebligGunuMu } from "../../../alan/asistan/sorgular";
 import type { TebligTuru } from "../../../cekirdek/sure";
 import { TarihAlani } from "../../ds";
 import { tarihCoz } from "../../ds/TarihAlani";
@@ -22,7 +23,7 @@ export interface SureIlk {
 /** "Yeni süre", or with `duzenle` the correction of an existing one (its last day and safe day, by hand, with the reason). */
 export function SureFormu({ ilk, duzenle, ...yeni }: { dosya: string; simdi: Date; ilk?: SureIlk; duzenle?: string; sure?: { tarih: string; baslik: string } } & YeniFormOz) {
   if (duzenle) return <SureDuzenleFormu kayitNo={duzenle} dosya={yeni.dosya} ilk={ilk} onBitti={yeni.onBitti} onKapat={yeni.onKapat} />;
-  return <SureYeniFormu key={yeni.sure?.tarih ?? ""} {...yeni} />;
+  return <SureYeniFormu key={`${yeni.sure?.tarih ?? ""}|${yeni.sure?.baslik ?? ""}`} {...yeni} />;
 }
 
 /** The days of a süre are corrected by hand; the program says so by asking for the reason, which `sureBelirle` keeps on the row. */
@@ -65,8 +66,10 @@ function SureDuzenleFormu({ kayitNo, dosya, ilk, onBitti, onKapat }: { kayitNo: 
 /** "Yeni süre": the rule and the day of service give the last day, shown with its arithmetic before anything is saved. */
 function SureYeniFormu({ dosya, simdi, sure, onBitti, onKapat }: { dosya: string; simdi: Date; sure?: { tarih: string; baslik: string } } & YeniFormOz) {
   const komut = useKomut();
-  // opened from a date in an answer: the day is filled (and shown with the answer's line); the rule and the way of service stay for the lawyer to choose
-  const ilkGun = sure ? tarihCoz(sure.tarih) : "";
+  // 2.35 Y6: only prefill the day of service when the line or sentence explicitly states it is the day of service
+  const tebligMi = sure ? tebligGunuMu(sure.baslik) : false;
+  const ilkGun = sure && tebligMi ? tarihCoz(sure.tarih) : "";
+  const gunNotu = sure && sure.tarih && !tebligMi ? "Bu tarih tebliğ günü olarak yazılmadı. Tebliğ gününü belgeden girin." : "";
   const h = useSureHesap(simdi, ilkGun ? { ilkBaslangic: ilkGun } : undefined);
   const girdi = h.girdi(dosya);
   const o = useOturum();
@@ -84,7 +87,7 @@ function SureYeniFormu({ dosya, simdi, sure, onBitti, onKapat }: { dosya: string
   return (
     <form onSubmit={(e) => void gonder(e)} aria-label="Yeni süre">
       {sure?.baslik ? <p className="small muted">Cevaptan: {sure.baslik}</p> : null}
-      <SureAlanlari h={h} />
+      <SureAlanlari h={h} {...(gunNotu ? { gunNotu } : {})} />
       <KisiSecimi id="sy-sorumlu" etiket="Sorumlu" deger={sorumlu} onDegis={setSorumlu} bos="Dosyanın avukatı" />
       <div className="yn-hesap">
         <button type="button" className="btn sm" disabled={!h.kuralId} onClick={h.hesapla}>Son günü hesapla</button>

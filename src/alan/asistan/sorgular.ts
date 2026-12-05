@@ -9,4 +9,5 @@ export { oneriler } from "./oneriler";
 export type { Oneri, OneriBaglami } from "./oneriler";
 export { klasorOnerisiOzeti, onerilenKlasorBelgeleri } from "./klasorOnerisi";
 export type { KlasorOgesi, OnerilenBelge } from "./klasorOnerisi";
+export { tebligGunuMu } from "./tebligGunu";
 export { acikDunyaBelgesiMi, zincirGerekliMi, ZINCIR_KAYNAK_ESIGI } from "./zincirKurali";

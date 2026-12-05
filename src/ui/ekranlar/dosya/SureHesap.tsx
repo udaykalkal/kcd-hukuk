@@ -125,7 +125,7 @@ export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?:
 export type SureHesabi = ReturnType<typeof useSureHesap>;
 
 /** The inputs of the calculator. `tebligGizle`: the form around it already asks the day and the way of service. */
-export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; tebligGizle?: boolean }) {
+export function SureAlanlari({ h, tebligGizle = false, gunNotu }: { h: SureHesabi; tebligGizle?: boolean; /** Shown under the day field when a date from an answer was not prefilled (2.35 Y6). */ gunNotu?: string }) {
   const k = useId();
   const baska = h.secilen?.baslar === "baska";
   return (
@@ -151,6 +151,7 @@ export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; teblig
       {tebligGizle && !baska ? null : (
         <FormAlani etiket={gunEtiketi(h.secilen, h.tebligat)} htmlFor={`${k}-gun`}>
           <TarihAlani id={`${k}-gun`} deger={h.baslangic} onDegis={h.setBaslangic} />
+          {gunNotu && !h.baslangic ? <p className="small muted">{gunNotu}</p> : null}
         </FormAlani>
       )}
       {tebligGizle && baska ? (
