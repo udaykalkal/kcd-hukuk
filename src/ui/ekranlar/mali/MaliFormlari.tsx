@@ -60,6 +60,7 @@ export interface TahsilatOn {
   taksit?: string;
   dosya?: string;
   tutar?: string;
+  tarih?: string;
 }
 
 const YONTEM = [["", "Belirtilmedi"], ["havale", "Havale / EFT"], ["nakit", "Nakit"], ["kart", "Kredi kartı"], ["cek", "Çek / senet"]] as const;
@@ -90,7 +91,7 @@ export function TahsilatFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller
 /** The fields of "Tahsilat ekle" for one müvekkil (and one dosya, when the payment is for it): amount, day, way, note. */
 export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, onKapat, eksikNeden = "Önce müvekkili veya dosyayı seçin." }: { muvekkil: string; dosya?: string; bugun: string; on?: TahsilatOn; /** The sentence shown while no client is chosen. */ eksikNeden?: string } & YeniFormOz) {
   const komut = useKomut();
-  const [tarih, setTarih] = useState(bugun);
+  const [tarih, setTarih] = useState(on?.tarih || bugun);
   const [tutar, setTutar] = useState(on?.tutar ?? "");
   const [yontem, setYontem] = useState("");
   const [aciklama, setAciklama] = useState("");

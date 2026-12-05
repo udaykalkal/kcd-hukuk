@@ -262,7 +262,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       {yazabilir && kalem === "Toplantı" ? <ToplantiFormu dosya={dosyaNo} simdi={gun} {...(soz ? { ilk: { baslik: soz.metin ?? "", tarih: soz.tarih ?? "", saat: soz.saat ?? "", not: "" } } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Süre" ? <SureFormu dosya={dosyaNo} simdi={gun} {...(baglam?.sure ? { sure: baglam.sure } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Not" ? <NotFormu dosya={dosyaNo} muvekkil={secim?.tur === "muvekkil" ? secim.no : ""} {...(soz?.metin ? { ilk: { metin: soz.metin } } : {})} {...ortak} /> : null}
-      {yazabilir && kalem === "Tahsilat" ? <TahsilatFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
+      {yazabilir && kalem === "Tahsilat" ? <TahsilatFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...(soz?.tutar || soz?.tarih ? { on: { ...(soz.tutar ? { tutar: soz.tutar } : {}), ...(soz.tarih ? { tarih: soz.tarih } : {}) } } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Masraf" ? <MasrafFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...(soz ? { ilk: soz } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Anlaşma" ? <AnlasmaFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...ortak} /> : null}
       {yazabilir && kalem === "Vekâletname" && muvekkilNo ? <VekaletFormu key={muvekkilNo} no={muvekkilNo} {...ortak} /> : null}
