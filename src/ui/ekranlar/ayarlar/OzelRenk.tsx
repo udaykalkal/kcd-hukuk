@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 type HSV = [number, number, number];
 function fromHex(hex: string): HSV {
@@ -14,9 +14,11 @@ function toHex([h,s,v]:HSV) {
   };
   return ("#"+[5,3,1].map(channel).join("")).toUpperCase();
 }
-export function OzelRenk({value, applied, save}:{value:string;applied:boolean;save:(hex:string)=>void}) {
-  const [open,setOpen]=useState(false),[hsv,setHsv]=useState<HSV>(()=>fromHex(value)),[hex,setHex]=useState(value);
-  const toggle=useRef<HTMLButtonElement>(null);
+export function OzelRenk({value, applied, save, onKapat}:{value:string;applied:boolean;save:(hex:string)=>void;onKapat:()=>void}) {
+  // with no colour of one's own yet, "＋" already asked for the picker: there is no second button in between
+  const [open,setOpen]=useState(!applied),[hsv,setHsv]=useState<HSV>(()=>fromHex(value)),[hex,setHex]=useState(value);
+  const toggle=useRef<HTMLButtonElement>(null),odakla=useRef(false);
+  useEffect(()=>{if(odakla.current&&toggle.current){odakla.current=false;toggle.current.focus();}});
   const valid=/^#[0-9a-f]{6}$/i.test(hex);
   const angle=hsv[0]*Math.PI/180;
   function pick(next:HSV){setHsv(next);setHex(toHex(next));}
@@ -24,10 +26,11 @@ export function OzelRenk({value, applied, save}:{value:string;applied:boolean;sa
     const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)*2/r.width-1,y=(e.clientY-r.top)*2/r.height-1;
     pick([(Math.atan2(x,-y)*180/Math.PI+360)%360,100*Math.min(1,Math.hypot(x,y)),hsv[2]]);
   }
-  function close(){setOpen(false);toggle.current?.focus();}
+  function close(){setOpen(false);if(applied)odakla.current=true;else onKapat();}
+  function apply(){save(hex.toUpperCase());odakla.current=true;setOpen(false);}
   return <div className="setting-color">
-    <button type="button" className="btn" ref={toggle} aria-expanded={open} aria-controls="custom-colour" onClick={()=>{setHex(value);setHsv(fromHex(value));setOpen(!open);}}>{applied?"Özel rengi düzenle":"Özel renk seç"}</button>
-    {applied && <span className="small"><i className="colour-chip" style={{background:value}}/> {value}</span>}
+    {applied && <><button type="button" className="btn" ref={toggle} aria-expanded={open} aria-controls="custom-colour" onClick={()=>{setHex(value);setHsv(fromHex(value));setOpen(!open);}}>Özel rengi düzenle</button>
+    <span className="small"><i className="colour-chip" style={{background:value}}/> {value}</span></>}
     {open && <div id="custom-colour" role="group" aria-label="Özel renk" onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}}}>
       <div className="setting-wheel" aria-hidden="true"  onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);drag(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))drag(e);}}>
         <div style={{opacity:hsv[2]/100}}/><i style={{left:(50+49*Math.sin(angle)*hsv[1]/100)+"%",top:(50-49*Math.cos(angle)*hsv[1]/100)+"%"}}/>
@@ -36,7 +39,7 @@ export function OzelRenk({value, applied, save}:{value:string;applied:boolean;sa
       <label>HEX<input className="input" name="hex" value={hex} maxLength={7} spellCheck={false} autoComplete="off" aria-invalid={!valid} aria-describedby={!valid?"colour-error":undefined} onChange={e=>{let v=e.target.value;if(v&&!v.startsWith("#"))v="#"+v;setHex(v);if(/^#[0-9a-f]{6}$/i.test(v))setHsv(fromHex(v));}}/></label>
       {!valid && <span id="colour-error" role="status">Altı basamaklı bir HEX kodu girin.</span>}
       <span><i className="colour-chip" style={{background:toHex(hsv)}}/> {toHex(hsv)}</span>
-      <div className="btn-row"><button className="btn primary" disabled={!valid} onClick={()=>{save(hex.toUpperCase());close();}}>Rengi uygula</button><button className="btn" onClick={close}>Vazgeç</button></div></div>
+      <div className="btn-row"><button type="button" className="btn primary" disabled={!valid} onClick={apply}>Rengi uygula</button><button type="button" className="btn" onClick={close}>Vazgeç</button></div></div>
     </div>}
   </div>;
 }

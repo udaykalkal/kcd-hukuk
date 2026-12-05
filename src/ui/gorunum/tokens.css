@@ -253,6 +253,13 @@
   --rail-logo-bg: #FFFFFF;
   --rail-logo-fg: light-dark(#0B4FC4, #000000);
 }
+/* A colour of one's own is worn by the column too: Klasik's shape, in that colour's own depth (never lighter, white stays readable) */
+:root[data-ozel] {
+  --rail-bg: light-dark(color-mix(in srgb, var(--accent-solid) 82%, #000000), #000000);
+  --rail-bg-2: light-dark(color-mix(in srgb, var(--accent-solid) 74%, #000000), #000000);
+  --rail-yeni-ink: light-dark(var(--accent-solid), var(--on-accent));
+  --rail-logo-fg: light-dark(var(--accent-solid), #000000);
+}
 :root[data-palet="lagun"], :root[data-palet="zumrut"], :root[data-palet="alacakaranlik"] {
   --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 24%, #1C1C1E));
   --rail-chosen-ink: light-dark(var(--accent-solid), #FFFFFF);

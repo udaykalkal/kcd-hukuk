@@ -21,8 +21,10 @@ export function ozelRengiUygula(kok: HTMLElement, hex?: string): void {
   const alanlar = ["--accent", "--accent-solid", "--accent-fill"];
   if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) {
     for (const alan of alanlar) kok.style.removeProperty(alan);
+    delete kok.dataset.ozel;
     return;
   }
+  kok.dataset.ozel = "";   // the side menu follows the colour through this mark (tokens.css)
   const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const renk = "light-dark(" + kontrastRengi(rgb, false) + ", " + kontrastRengi(rgb, true) + ")";
   for (const alan of alanlar) kok.style.setProperty(alan, alan === "--accent-fill" ? hex : renk);
