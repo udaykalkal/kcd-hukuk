@@ -3,7 +3,7 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.34 (05.12.2026) — hazır, henüz yayımlanmadı
+## 2.34 (05.12.2026)
 
 - Yeni (Asistan, emsal): sorunuz emsal karar istiyorsa yanıtın altında “Bu yanıtta İçtihat araması yapılmadı.” ve **İçtihat’ta ara** çıkar. Asistan sayfasında Hukuk › İçtihat konunuzla açılır ve arar; dosyada ve açık belgede Asistan’ın kendi emsal araması konunuzla açılır. İçtihat bağlı değilse hiçbir şey çıkmaz. Arama makinesi kapalıysa açılmaz.
 - Yeni (Asistan, hesap ve süre): bir tutar ya da son gün sorulunca yanıtın altında programın o hesabı (örnek: **Kıdem tazminatı hesabını aç**) ya da **Süre hesabını aç** durur; dosyada o dosyayla açılır. Soru yine modele gider ve yanıt gelir; “nasıl hesaplanır” gibi sorularda ve uzun anlatımlarda satır çıkmaz.
