@@ -7,6 +7,6 @@ export { yonlendirAnla, type Yonlendirme } from "./yonlendirAnla";
 export type { MotorIs, TurEylem, TurGirdisi, TurIs, TurKarari, TurKipi, TurRapor, TurYeri, YanitHedefi } from "./turKur";
 export { oneriler } from "./oneriler";
 export type { Oneri, OneriBaglami } from "./oneriler";
-export { onerilenKlasorBelgeleri } from "./klasorOnerisi";
+export { klasorOnerisiOzeti, onerilenKlasorBelgeleri } from "./klasorOnerisi";
 export type { KlasorOgesi, OnerilenBelge } from "./klasorOnerisi";
 export { acikDunyaBelgesiMi, zincirGerekliMi, ZINCIR_KAYNAK_ESIGI } from "./zincirKurali";

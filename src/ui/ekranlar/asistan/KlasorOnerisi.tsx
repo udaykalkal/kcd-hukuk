@@ -8,14 +8,15 @@ import { tarihMetni } from "../belge/BelgeSecici";
  * with a tick. Nothing has been fetched; what is ticked when Send is pressed is what is read. "Hiçbiri" leaves only the file's own
  * record to the model.
  */
-export function KlasorOnerisi({ belgeler, secili, onDegis, kapali, acik: baslangicAcik = false, listelenmeyen = 0 }: { acik?: boolean; /** Sub-folders of the case folder that were not looked into. */ listelenmeyen?: number; belgeler: readonly OnerilenBelge[]; secili: ReadonlySet<string>; onDegis: (s: ReadonlySet<string>) => void; kapali: boolean }) {
+export function KlasorOnerisi({ belgeler, secili, onDegis, kapali, acik: baslangicAcik = false, listelenmeyen = 0, kalan = 0 }: { acik?: boolean; /** Sub-folders of the case folder that were not looked into. */ listelenmeyen?: number; /** Readable non-template documents left out by the limit (2.35 Y1). */ kalan?: number; belgeler: readonly OnerilenBelge[]; secili: ReadonlySet<string>; onDegis: (s: ReadonlySet<string>) => void; kapali: boolean }) {
   const [acik, setAcik] = useState(baslangicAcik);
   const say = belgeler.filter((b) => secili.has(b.id)).length;
+  const baslik = say > 0 ? `Dosya klasöründen ${say} belge okunacak` : "Yalnız kayıt bilgilerine bakılacak";
   return (
     <div className="bst-oneri">
       {baslangicAcik ? null : (
         <button type="button" className="btn ghost sm bst-oneri-baslik" aria-expanded={acik} onClick={() => setAcik(!acik)}>
-          {say > 0 ? `Dosya klasöründen ${say} belge okunacak` : "Yalnız kayıt bilgilerine bakılacak"} <Ikon ad={acik ? "chevD" : "chevR"} sm />
+          {!acik && kalan > 0 ? `${baslik} · ${kalan} belge daha var` : baslik} <Ikon ad={acik ? "chevD" : "chevR"} sm />
         </button>
       )}
       {acik ? (
@@ -31,6 +32,7 @@ export function KlasorOnerisi({ belgeler, secili, onDegis, kapali, acik: baslang
               </li>
             ))}
           </ul>
+          {kalan > 0 ? <p className="as2-eksik">Klasörde {kalan} belge daha var. Gerekirse ＋ ile ekleyin.</p> : null}
           {listelenmeyen > 0 ? <p className="as2-eksik">{listelenmeyen} alt klasöre bakılamadı. Oradaki bir belgeyi ＋ ile kendiniz seçebilirsiniz.</p> : null}
           <div className="bst-oneri-alt">
             <button type="button" className="btn ghost sm" disabled={kapali} onClick={() => onDegis(new Set(belgeler.map((b) => b.id)))}>Tümünü seç</button>

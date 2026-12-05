@@ -276,7 +276,7 @@ export function AsistanKonusma({
   // an edit is offered only for a paper that is open and not yet filed
   const duzenlenir = Boolean(baglam && baglam.gorunur !== false && !baglam.sunuldu);
   const sablonKorunan = sablon !== null && ["docx", "udf"].includes(sablonTuru(sablon.ad, sablon.mime ?? "") ?? "");
-  const { oneriListesi, secili, secimiYaz, klasorDurumu, listelenmeyen } = useKlasorOnerisi(dosya?.klasor ?? "", belgeli && dosya !== undefined, is);
+  const { oneriListesi, kalan, secili, secimiYaz, klasorDurumu, listelenmeyen } = useKlasorOnerisi(dosya?.klasor ?? "", belgeli && dosya !== undefined, is);
   const girdi = (j: TurIs, y: string, say = secili.size) => turGirdisi({
     yer: yerAdi, dosya: dosya ? { klasor: klasorDurumu, sayi: say } : null, baglam: baglam && j === "duzenle" ? hedefBaglami(baglam, y) : baglam, is: j, rapor, secilen: belgeler.length, ek: ek.ekler, kararlar, kesik,
     sablon: sablon ? (sablonKorunan ? "korunan" : "duz") : null, yazi: y,
@@ -538,7 +538,7 @@ export function AsistanKonusma({
   const klasorSayisi = oneriVar ? oneriListesi.filter((b) => secili.has(b.id)).length : 0;
   const belgeSayisi = (belgeli ? belgeler.length : 0) + klasorSayisi + ek.ekler.length;
   const satirParcalari = is === "sor" ? [] : [is === "rapor" ? `${isAdi(is)} · ${rapor}` : isAdi(is), ...(is === "dilekce" && sablon ? [sablonAdi(sablon.ad)] : [])];
-  const belgePaneli = oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} listelenmeyen={listelenmeyen} acik /> : null;
+  const belgePaneli = oneriVar ? <KlasorOnerisi belgeler={oneriListesi} secili={secili} onDegis={secimiYaz} kapali={gonderiliyor} listelenmeyen={listelenmeyen} kalan={kalan} acik /> : null;
   // the switch is drawn only where a search may happen: a plain question of a conversation with nothing of the office attached
   const webOlur = !dosya && modelli && is === "sor" && !taslak?.baglam?.() && belgeSayisi === 0 && kararlar.length === 0 && !sablon && sohbetDosyasi.current === null && !sohbetBurolu(aktifAnahtar) && !mesaj.some((m) => (m.ek?.okunan?.length ?? 0) > 0);
   const webde = webSohbeti === aktifAnahtar;

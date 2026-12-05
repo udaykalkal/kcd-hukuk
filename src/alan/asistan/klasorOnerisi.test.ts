@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onerilenKlasorBelgeleri, type KlasorOgesi } from "./klasorOnerisi";
+import { klasorOnerisiOzeti, onerilenKlasorBelgeleri, type KlasorOgesi } from "./klasorOnerisi";
 
 const d = (ad: string, tarih: string, ek: Partial<KlasorOgesi> = {}): KlasorOgesi => ({ id: ad, ad, tur: "dosya", tarih, ...ek });
 const k = (ad: string, cocuklar: KlasorOgesi[]): KlasorOgesi => ({ id: ad, ad, tur: "klasor", cocuklar });
@@ -54,4 +54,53 @@ describe("a template is never proposed as one of the case's papers", () => {
     expect(onerilenKlasorBelgeleri(agac, "dilekce").map((b) => b.id).sort()).toEqual(["1", "7"]);
   });
 });
+
+describe("2.35 Y1: service papers reserved & remaining readable count", () => {
+  it("reserves up to 2 places for newest service papers (including mazbata) when 8 newer decisions/petitions exist", () => {
+    const agac: KlasorOgesi[] = [
+      ...Array.from({ length: 5 }, (_, i) => d(`Karar ${i + 1}.pdf`, `2026-11-2${i}`)),
+      ...Array.from({ length: 3 }, (_, i) => d(`Cevap dilekçesi ${i + 1}.pdf`, `2026-11-1${i}`)),
+      d("UETS eski.pdf", "2026-01-01"),
+      d("UETS yeni.pdf", "2026-06-01"),
+      d("Tebligat mazbata.pdf", "2026-05-01"),
+    ];
+    const sonuc = onerilenKlasorBelgeleri(agac, "takvim");
+    expect(sonuc).toHaveLength(8);
+    expect(sonuc.map((b) => b.ad)).toContain("UETS yeni.pdf");
+    expect(sonuc.map((b) => b.ad)).toContain("Tebligat mazbata.pdf");
+    expect(sonuc.map((b) => b.ad)).not.toContain("UETS eski.pdf");
+    // display order stays tier, then newest
+    expect(sonuc.map((b) => b.katman)).toEqual([1, 1, 1, 1, 1, 2, 4, 4]);
+    expect(sonuc.slice(6).map((b) => b.ad)).toEqual(["UETS yeni.pdf", "Tebligat mazbata.pdf"]);
+  });
+  it("recognises mazbata as tier 4", () => {
+    const [a] = onerilenKlasorBelgeleri([d("Mazbata örneği.pdf", "2026-05-01")], "takvim");
+    expect(a?.katman).toBe(4);
+  });
+  it("keeps today's order in a folder without service papers", () => {
+    const agac: KlasorOgesi[] = [
+      ...Array.from({ length: 5 }, (_, i) => d(`Karar ${i + 1}.pdf`, `2026-11-2${i}`)),
+      ...Array.from({ length: 5 }, (_, i) => d(`Dilekçe ${i + 1}.pdf`, `2026-11-1${i}`)),
+    ];
+    const sonuc = onerilenKlasorBelgeleri(agac, "takvim");
+    expect(sonuc).toHaveLength(8);
+    expect(sonuc.map((b) => b.ad)).toEqual([
+      "Karar 5.pdf", "Karar 4.pdf", "Karar 3.pdf", "Karar 2.pdf", "Karar 1.pdf",
+      "Dilekçe 5.pdf", "Dilekçe 4.pdf", "Dilekçe 3.pdf",
+    ]);
+  });
+  it("counts only readable non-template documents left out; zero when fewer than limit", () => {
+    const az = klasorOnerisiOzeti([d("Karar.pdf", "2026-11-01"), d("Cevap.pdf", "2026-11-02")], "takvim");
+    expect(az.kalan).toBe(0);
+    const cok = klasorOnerisiOzeti([
+      ...Array.from({ length: 10 }, (_, i) => d(`Karar ${i + 1}.pdf`, `2026-11-${String(i + 10).padStart(2, "0")}`)),
+      d("Dilekçe şablonu.docx", "2026-11-25"),
+      d("Fotoğraf.jpg", "2026-11-26"),
+      k("Şablonlar", [d("İhtarname.docx", "2026-11-27")]),
+    ], "takvim");
+    expect(cok.belgeler).toHaveLength(8);
+    expect(cok.kalan).toBe(2);
+  });
+});
+
 

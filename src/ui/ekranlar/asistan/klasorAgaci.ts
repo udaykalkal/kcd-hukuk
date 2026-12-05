@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { onerilenKlasorBelgeleri, type KlasorOgesi, type OnerilenBelge, type TurIs } from "../../../alan/asistan/sorgular";
+import { klasorOnerisiOzeti, type KlasorOgesi, type OnerilenBelge, type TurIs } from "../../../alan/asistan/sorgular";
 import { klasorTara, type KlasorDali } from "../../../servis/klasorTara";
 import { useOturum } from "../../kancalar";
 import { klasorKimligi } from "../belge/BelgeSecici";
@@ -32,6 +32,8 @@ export function useKlasorAgaci(klasor: string, acik: boolean): { agac: readonly 
  */
 export function useKlasorOnerisi(klasor: string, acik: boolean, is: TurIs): {
   oneriListesi: readonly OnerilenBelge[];
+  /** Readable non-template documents left out because of the proposal limit (2.35 Y1). */
+  kalan: number;
   secili: ReadonlySet<string>;
   secimiYaz: (secili: ReadonlySet<string>) => void;
   klasorDurumu: "dolu" | "bos" | "bagli_degil";
@@ -41,10 +43,11 @@ export function useKlasorOnerisi(klasor: string, acik: boolean, is: TurIs): {
   const tarama = useKlasorAgaci(klasor, acik);
   const agac = tarama?.agac;
   const [birakilan, setBirakilan] = useState<ReadonlySet<string>>(new Set());
-  const oneriListesi = useMemo(() => (agac ? onerilenKlasorBelgeleri(agac, is) : []), [agac, is]);
+  const { belgeler: oneriListesi, kalan } = useMemo(() => (agac ? klasorOnerisiOzeti(agac, is) : { belgeler: [], kalan: 0 }), [agac, is]);
   const secili = useMemo(() => new Set(oneriListesi.filter((b) => !birakilan.has(b.id)).map((b) => b.id)), [oneriListesi, birakilan]);
   return {
     oneriListesi,
+    kalan,
     secili,
     secimiYaz: (y) => setBirakilan(new Set(oneriListesi.filter((b) => !y.has(b.id)).map((b) => b.id))),
     klasorDurumu: !agac ? "bagli_degil" : oneriListesi.length > 0 ? "dolu" : "bos",
