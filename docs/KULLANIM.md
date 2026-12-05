@@ -245,6 +245,7 @@ Takvime yazılacaksa takvim seçimini işaretleyin. Hesabı her zaman kendiniz d
    **Hesap raporu oluştur**, **Dosyaya kaydet**. Telefonda sonuç kaydırırken küçük bir şerit olarak üstte kalır.
 3. Sonuçta **"Tarife günü"** yazar: tarifenin hangi günün tarifesi olduğu (örneğin vekâlet ücretinde hükmün verildiği ya da hukuki yardımın tamamlandığı gün). Gün formdaki ilgili tarih kutusundan ya da hesap gününden gelir.
    Büronun avukatları o günün kuralını henüz onaylamadıysa yanında **avukat onayı bekliyor** yazar.
+   Bilgileri yazınca altlarında **Asistanla doğrula** çıkar: Asistan girdileri, adımları ve aritmetiği ayrı bir kartta inceler, programın rakamları değişmez. Resmî tablo eksikse **Asistanla tahmin et** vardır: yanıt resmî sonuç değildir, avukat kontrol etmeden kullanılmaz. İkisi de dosyaya ya da rapora yazılmaz.
 4. Tablodan gelen bir alan (oran, tavan, tarife) tablodaki rakamı ve dönemini gösterir. Bu hesapta başka bir rakam denemek isterseniz alanın altındaki **Bu hesapta farklı değer kullan**'a basın; rakam yalnız bu hesaba
    özeldir, tabloyu değiştirmez ve sonuçta, çıktıda ve kayıtta "Resmî tablo yerine bu hesaba özel değer kullanıldı" diye yazar. Tablo yöneticiyse hesabın yanından açılan pencereden düzeltilebilir.
 5. Tutar ya da oran eksikse Hukuk › **Resmî tablolar**'a girin.

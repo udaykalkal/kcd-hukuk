@@ -57,6 +57,8 @@ Yani bir soru, ilk model yanıt yazmaya başlamadan başarısız olursa, büronu
 olmayan bir modele hiçbir zaman gitmez. Yanıt yazılmaya başladıktan sonra başka modele geçilmez. Yanıtın altında rolün adı, yedek model yanıtladıysa
 **yedek model** yazar. Roller büronun anahtarlarını kullanır; kişinin kendi anahtarı ayrı kalır.
 
+Bir hesap sayfasında **Asistanla doğrula** ya da **Asistanla tahmin et** denirse o sayfada yazılan değerler, liste girişleri ve sonuç cetveli aynı yoldan gider.
+
 Gönderilmeden önce şunların yerine etiket konur; yanıtta gerçek değerler size geri gösterilir:
 
 - IBAN

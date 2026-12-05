@@ -12,10 +12,11 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
     surum: "2.33",
     tarih: "2026-12-05",
     maddeler: [
-      "Kısa beklemelerde “okunuyor” yazısı artık yanıp sönmez: 0,3 saniyenin altında hiçbir şey çıkmaz. Sayfa uzun bekletirse gri taslağın altında ne yapıldığı yazar.",
-      "Pencerelerde ve formlarda kaydet düğmesi beklerken “Kaydediliyor…” der, genişliği değişmez ve ikinci kez basılamaz. Resmî tabloda form açık kalıyorsa “Kaydedildi ✓” görünür.",
-      "Görevde “yapıldı” işareti çizilir ve görev kısacık bekleyip taşınır; “Geri al” aynı yerde.",
-      "Başka bir sayfaya geçerken sayfa hafifçe belirir. Bilgisayarda ya da telefonda “hareketi azalt” açıksa hiçbir şey hareket etmez.",
+      "Düzeltme: işaretli yeri olmayan bir şablonla yazılan belgede asistan önerisi artık “şablonun sabit metnini değiştiriyor” diye reddedilmez.",
+      "Hesaplamalarda bilgileri yazınca “Asistanla doğrula” çıkar; resmî tablo eksikse “Asistanla tahmin et”. Programın rakamları değişmez; yanıt dosyaya yazılmaz.",
+      "Kısa beklemelerde yazı yanıp sönmez; sayfa uzun bekletirse gri taslağın altında ne yapıldığı yazar.",
+      "Pencerelerde ve formlarda kaydet düğmesi beklerken “Kaydediliyor…” der, genişliği değişmez ve ikinci kez basılamaz.",
+      "“Yapıldı” işareti çizilir ve başka sayfaya geçerken sayfa hafifçe belirir; “hareketi azalt” açıksa hiçbir şey hareket etmez.",
     ],
   },
   {

@@ -5,6 +5,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.33 (05.12.2026) — hazır, henüz yayımlanmadı
 
+- Yeni (Hesaplamalar ve Asistan): bir şey yazıldıktan sonra girilen bilgilerin altında **Asistanla doğrula** çıkar; resmî tablo eksik olduğu için sonuç yoksa **Asistanla tahmin et**. Yanıt ayrı bir kartta durur (tahminde “Resmî sonuç değildir”), programın rakamlarını değiştirmez, nota, rapora ve yazdırmaya girmez; değerler değişince bunu söyler. Boş formda ve model kurulu değilse hiçbir şey çıkmaz. Girilen değerler her Asistan isteği gibi gizlilik kapısından geçer. Teknik: `ui/ekranlar/hukuk/HesapAsistani.tsx`.
 - Değişiklik (bekleme, tek kural): ilk 0,3 saniyede hiçbir şey çıkmaz; çıkan yazı ya da gri taslak en az 0,4 saniye kalır, yanıp sönmez. Sayfa iki saniyeden uzun beklerse taslağın altında “Büronun kayıtları okunuyor…” yazar. **Vazgeç** yalnız bir okuma beklenirken (Drive belge listesi) ve bir saniyeden sonra çıkar.
 - Değişiklik (kaydet düğmeleri): pencerelerin ve ana formların kaydet düğmesi beklerken “Kaydediliyor…” (işine göre “Bağlanıyor…”, “Ekleniyor…” gibi) der, genişliği değişmez, basılamaz. Kaydedildi sayılması için yine veritabanının yanıtı beklenir; hata nedeni bildirimde yazar, yazılanlar durur. Penceresi açık kalan resmî tablo satırında 1,5 saniye “Kaydedildi ✓”. Satır içindeki küçük “Kaydet” düğmeleri ve belge formları eskisi gibi.
 - Değişiklik (yapıldı): görevin işareti 0,22 saniyede çizilir; kayıt 0,35 saniye sonra gönderilir ve satır o zaman taşınır. İki kez basmak tek kayıttır; **Geri al** aynı.

@@ -67,6 +67,8 @@ each decision are in git.
 | — | The program itself reads what a sentence asks: a question, a new paper, a change of the open paper, or a record. Anything it is not sure of stays a question. “…alım mı” is a question; beside an open paper another paper needs words that say another (“yeni”, “ayrı”, “başka bir”, “bir tane de”) (2.32, 05.12.2026). |
 | — | A change with nothing selected and nothing named is asked of the whole paper in sight; only the changed paragraphs are shown and put over it, on the lawyer's press. An answer too small to be the paper never replaces it (2.32). |
 | — | A record asked in a sentence only opens that record's form with what the sentence says; no deadline is computed from a sentence and nothing is saved without the form's button (2.32). |
+| — | On a calculator the Asistan is offered only once something is typed: a check of a result, or an estimate where an official table is missing, plainly marked as no result. It never changes the program's figures and is never written into a note, report or print (owner, 05.12.2026; 2.33). |
+| — | A template that marks no place has no fixed text: a paper written from it takes it as an example and is not checked against it (2.33). |
 | — | The line under the box is one short true sentence, “Gelir tutarı, T.C., telefon ve IBAN modele gitmez.”; the rest is behind “Ayrıntı”, which says that names are sent (owner, 05.12.2026). |
 
 ## Search and models

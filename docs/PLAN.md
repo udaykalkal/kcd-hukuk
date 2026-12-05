@@ -43,7 +43,9 @@ write backups without checking that their folder is alive. Publish a fix instead
 ## Open items
 
 **Needs the owner's word**
-- **2.33 (waiting and motion) is built and not published** (`docs/PLAN-BEKLEME-HAREKET.md`, “As built”): publishing waits for the owner's yes.
+- **2.33 is built and not published:** waiting and motion (`docs/PLAN-BEKLEME-HAREKET.md`, “As built”), the Asistan on calculator pages (brought forward from later), and the fix of the refused suggestion over a paper written from an unmarked template. Publishing waits for the owner's yes.
+- Seen, not changed: in the template check an open paragraph at the top can swallow fixed lines below it, so an added paragraph may be reported as a missing fixed one (`alan/belge/sablonUyum.ts`, `BEDEL`).
+- Asked, not built: keeping the page format of a Word template that marks no place (today the text only takes its language and layout as an example).
 - 2.20 is published. Next: the look-and-alignment pass on every screen and pop-up (after the owner and the assistant have talked it through; drawings first, look-only changes).
 - The publish check since 02.12.2026: unit tests in twelve groups, 120 s each; short jobs may take 15 minutes; browser journeys take entry animations to their end before measuring a window (the build machine's WebKit can leave them at time 0). `.github/workflows/tani.yml` runs chosen journeys on the build machine by hand and publishes nothing. Start a fresh run, never "rerun failed"; switch the publish workflow off only after the run is seen completed.
 - Confirm the two things in 2.19 a careful owner may want to hear about: the database door now has **one** delete path, for old

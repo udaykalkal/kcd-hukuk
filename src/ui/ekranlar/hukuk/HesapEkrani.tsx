@@ -11,6 +11,7 @@ import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { DosyaDegistir, DosyayaKaydet } from "./DosyayaKaydet";
 import { adresteDosya, useDosyaBaglami } from "./dosyaGirdisi";
 import { AlanSatiri, GiydirilmisEkleme, ListeBolumu, type Alan, type ListeTanimi } from "./HesapAlanlari";
+import { HesapAsistani, type HesapIsi } from "./HesapAsistani";
 import { HesapBaglamiSeridi, HesapGeriBaglantisi } from "./HesapBaglamiSeridi";
 import { HesapGirdileri } from "./HesapGirdileri";
 import { HesapRaporuPenceresi } from "./HesapRaporu";
@@ -159,6 +160,13 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
       ek={giy === x.ad ? <GiydirilmisEkleme yaz={(v) => yaz(x.ad, v)} /> : undefined}
     />
   );
+  // the program waits for an official table (not entered, or a field it feeds is empty)
+  const tabloBekliyor = (!sonuc.ok && Boolean(sonuc.eksikTablo || (h.paket && /girilmedi/.test(sonuc.metin)))) || goster.gorunen.some((x) => x.tablo && !x.istege && gor[x.ad] === null && !(aktif.ui[x.ad] ?? "").trim());
+  // the Asistan has nothing to say about a blank form: something must have been typed or taken from a file
+  const yazildi = dokunuldu && (Object.values(aktif.ui).some((v) => v.trim() !== "") || Object.values(aktif.listeler).some((s) => s.some((r) => r.some((x) => x.trim() !== ""))));
+  const asistanIsi: HesapIsi | null = !yazildi ? null : sonuc.ok ? "denetle" : tabloBekliyor && !sonuc.bekle ? "tahmin" : null;
+  const listeSatirlari = listeler.flatMap((l) => (aktif.listeler[l.ad] ?? []).filter((r) => r.some((x) => x.trim() !== "")).map((r) => `${l.ad}: ${r.join(" | ")}`));
+  const dokum = [...girdiler.map((g) => `${g.ad} = ${g.deger}`), ...listeSatirlari, ...(sonuc.ok ? ["", metin] : ["", `Programın söylediği: ${sonuc.metin}`])].join("\n");
   const cetvel = (
     <HesapCetveli
       sonuc={defter}
@@ -220,7 +228,7 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
         </div>
       ) : null}
       {duzenle ? <TabloYanEditor tablo={duzenle} gun={gun} acik onKapat={() => setDuzenle(null)} onKaydedildi={() => setSurum((n) => n + 1)} /> : null}
-      {(!sonuc.ok && (sonuc.eksikTablo || (h.paket && /girilmedi/.test(sonuc.metin)))) || goster.gorunen.some((x) => x.tablo && !x.istege && gor[x.ad] === null && !(aktif.ui[x.ad] ?? "").trim()) ? (
+      {tabloBekliyor ? (
         <p className="hk-tablo hk-tablo-eksik small" role="status">
           Bu hesap bir resmî tabloyu bekliyor{okunmayan.length ? ": " : ". "}
           {okunmayan.map((ad, i) => <span key={ad}>{i > 0 ? ", " : ""}{yonetici ? <button type="button" className="btn link" onClick={() => setDuzenle(ad)}>{tabloBasligi(ad)}</button> : tabloBasligi(ad)}</span>)}
@@ -247,6 +255,8 @@ function Sayfa({ h, onTablolar, simdi, onGeri }: { h: HesapTanimi; onTablolar: (
           {listeler.filter((l) => h.alanlar.some((x) => x.ad === l.ad)).map((l) => (
             <ListeBolumu key={l.ad} liste={l} satirlar={aktif.listeler[l.ad] ?? []} simdi={simdi} onDegis={(s) => setAktif((g) => ({ ...g, listeler: { ...g.listeler, [l.ad]: s } }))} />
           ))}
+          {/* beside the answer, under what was typed: in sight without scrolling past the ledger */}
+          <HesapAsistani ad={h.ad} is={asistanIsi} dokum={dokum} bugun={gun} />
         </div>
         <div className="hk-sonuc">
           {cetvel}
