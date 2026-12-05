@@ -3,11 +3,9 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Built, not published: 2.34** on `is/2.34-yonlendirme` (05.12.2026): under an Asistan answer to a decision, sum or last-day question, one line
-  offers İçtihat (topic filled in), the matching calculator or Süre hesabı. No server change, no new stored data beyond the answer’s own mark
-  in the encrypted conversation. Not tried: a real model, the signed-in live program, the real İçtihat service, a real phone. Publishing needs a yes.
-- **Live: release 2.33, revision `kcd-hukuk-00272-qik`, published 05.12.2026** (tag `yayin-2026-12-05-00272`; waiting and motion, the Asistan on calculator pages, suggestions apply again over a paper written from an unmarked template). Rollback: 2.32 = `kcd-hukuk-00269-pol` (tag `yayin-2026-12-05-00269`). Not walked signed in on the live address.
-- Before it: release 2.32, revision `kcd-hukuk-00269-pol`, published 05.12.2026 (the assistant reads sentences better; a calm waiting line).
+- **Live: release 2.34, revision `kcd-hukuk-00275-riq`, published 05.12.2026** (tag `yayin-2026-12-05-00275`; under an Asistan answer to a decision, sum or last-day question, one line offers İçtihat, the matching calculator or Süre hesabı). Rollback: 2.33 = `kcd-hukuk-00272-qik` (tag `yayin-2026-12-05-00272`). Not walked signed in on the live address. The first publish run (47547922342) stayed queued on GitHub with no jobs and refused cancelling; a second run of the same commit (47554193485) published.
+- Before it: release 2.33, revision `kcd-hukuk-00272-qik`, published 05.12.2026 (waiting and motion, the Asistan on calculator pages, suggestions apply again over a paper written from an unmarked template).
+- Before that: release 2.32, revision `kcd-hukuk-00269-pol`, published 05.12.2026 (the assistant reads sentences better; a calm waiting line).
 - Before that: release 2.31, revision `kcd-hukuk-00266-kin`, published 05.12.2026 (removal really removes, “Sil” on a saved document, “Back” to where the lawyer was, no second paper beside an open one).
 - Before that: release 2.30, revision `kcd-hukuk-00263-xoh`, published 05.12.2026.
 - Earlier: release 2.21, revision `kcd-hukuk-00212`, published 03.12.2026 (tag `yayin-2026-12-03-00212`; the design pass: every screen redrawn, Klasik mavi default, Grafit added). Older release tags were removed on 03.12.2026; every older release is still in `main`'s history.
