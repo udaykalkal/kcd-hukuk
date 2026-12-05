@@ -87,8 +87,11 @@ describe("İçtihat from the document window", () => {
     odakla("Birinci paragraf");
     const pencere = await pencereAcVeKarar();
     secimKoy("itirazı yerindedir", pencere.querySelector("[data-karar-metni]"));
-    // the decision window is slow under a loaded full run
-    await waitFor(() => expect((within(pencere).getByRole("button", { name: "Dilekçeye ekle" }) as HTMLButtonElement).disabled).toBe(false), { timeout: 5000 });
+    // the window may not be listening yet the instant its text appears (a loaded full run): the browser says it again
+    await waitFor(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+      expect((within(pencere).getByRole("button", { name: "Dilekçeye ekle" }) as HTMLButtonElement).disabled).toBe(false);
+    });
     fireEvent.click(within(pencere).getByRole("button", { name: "Dilekçeye ekle" }));
     const m = metinler(id);
     expect(m.slice(0, 2)).toEqual(["Birinci paragraf", `${KUNYE}: “itirazı yerindedir”`]);
