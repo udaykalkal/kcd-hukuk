@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.35",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Dosya klasöründe sekizden çok belge varken en yeni iki tebligat ya da mazbata dışarıda kalmaz; klasörde kalan belge sayısı açıkça gösterilir.",
+      "Süre formu artık her tarihi kendiliğinden tebliğ günü saymaz; yalnız açıkça tebliğ günü yazan tek tarihi doldurur, yoksa belgeden girilmesini ister.",
+      "Dosya dışındaki sohbette /maskele işareti açmaz, taraf adlarının yalnız dosya içindeki sohbette gizlendiğini söyler.",
+      "Cümleyle tahsilat tutar ve tarihle açılır; masraf ve tahsilatta yılsız tarih en yakın yıla alınır ve “dün” anlaşılır.",
+      "Dilekçe türüne bağlı yazım notları şablonsuz isteklerde de modele ulaşır; “onu demek istemedim” ve “yanlış anladın, sadece soruyorum” görevi geri alır.",
+    ],
+  },
+  {
     surum: "2.34",
     tarih: "2026-12-05",
     maddeler: [

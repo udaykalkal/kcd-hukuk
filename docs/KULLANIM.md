@@ -136,7 +136,7 @@ Her yerde aynı kutu vardır.
 1. Sorunuzu ya da isteğinizi olduğu gibi yazın ve **Gönder**'e basın (Enter gönderir; yeni satır için Shift+Enter).
    Komut kullanmak şart değildir: program cümleyi kendisi okur (her modelde aynı). Belge isterseniz **Şablonsuz** / **Şablonla**
    sorar; özet, süre, eksik, karşılaştırma, emsal, müvekkil yazısı ya da rapor isterseniz o görevi çalıştırır. Klasörden sizin
-   seçmediğiniz belge okunacaksa önce gösterir, ikinci **Gönder** yollar. Anlaşılmayan cümle düz soru olarak gider.
+   seçmediğiniz belge okunacaksa önce gösterir, ikinci **Gönder** yollar; klasörde sekizden çok belge varsa en yeni iki tebligat ya da mazbata dışarıda bırakılmaz ve kalan okunabilir belge sayısı panelde söylenir (“Klasörde N belge daha var. Gerekirse ＋ ile ekleyin.”). Cümleyle kayıt da isteyebilirsiniz: tahsilat tutar ve tarihiyle açılır, masraf ve tahsilatta yılsız gün-ay bugüne en yakın yıla alınır ve “dün” anlaşılır; “… takvime ekle” ile süre, duruşma, toplantı ya da görev formu açılır (kaydetmeden hiçbir şey yazılmaz). Anlaşılmayan cümle düz soru olarak gider.
 2. **＋** okunacakları ekler: **Dosyadan seç** (dosyada: **Dosya klasöründen seç**), **Bilgisayardan ekle** (belgeyi kutuya
    sürükleyip bırakabilir ya da yapıştırabilirsiniz) ve **İçtihat ekle**. Eklenenler kutunun üstünde etiket olarak durur; **×** ile
    kaldırırsınız.
@@ -160,7 +160,7 @@ Her yerde aynı kutu vardır.
 | `/müvekkil` | Müvekkile gidecek yazıyı hazırlar |
 | `/rapor` | Durum, inceleme ya da kronoloji raporu |
 | `/model` | Hangi modelin yanıtlayacağını seçer |
-| `/maskele` | Taraf adlarını maskelemeyi açar ya da kapatır |
+| `/maskele` | Dosya içindeki sohbette taraf adlarını maskelemeyi açar ya da kapatır (dosya dışında gizlenecek taraf adı olmadığını söyler) |
 | `/yeni` | Konuşmayı kapatıp boş bir sohbet başlatır |
 
 Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık süre ya da dosya özeti gibi, genel sohbette örnek sorular. Birine basınca o soru hemen gider.
@@ -179,7 +179,7 @@ Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık 
   seçtiği modellerden gelmiştir.
   Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu da açıkça yazar.
 - **Kopyala** her yanıtta vardır. Taslak gibi yanıtlarda **Belge olarak aç**; dosyada **Nota kaydet**; tarih çıkaran görevde her tarihin
-  yanında **Süre olarak ekle** (süre formunu doldurup açar; siz kaydedene kadar hiçbir şey yazılmaz).
+  yanında **Süre olarak ekle** (yalnız açıkça tebliğ günü olarak yazılmış tek bir tarih varsa **Tebliğ günü** alanını doldurur, yoksa boş bırakır ve belgeden girilmesini ister; siz kaydedene kadar hiçbir şey yazılmaz).
 - Emsal karar sorduysanız yanıtın altında **İçtihat’ta ara** çıkar: Asistan’ın yanıtı bir arama değildir; düğme aramayı konunuzla açar
   (İçtihat bağlıysa).
 - Bir tutar sorduysanız (“kıdem tazminatını hesapla”, “harç ne kadar”) yanıtın altında programın o hesabı, son gün sorduysanız
