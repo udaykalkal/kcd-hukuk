@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { emsalSirala, kapaliDaire, KAPALI_DAIRE_NOTU } from "../../../alan/hukuk/sorguEmsalSira";
 import { hataMetni } from "../../../cekirdek/hata";
 import { basarisizNotu, type IctihatPlug, type KararOzeti } from "../../../servis/ictihat";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { Bekle, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { KayitSecici, type Secim } from "../ortak/KayitSecici";
 import { kaynakAdi } from "../../../servis/kaynakAdi";
@@ -58,7 +58,7 @@ export function EmsalEkle({ plug, bugun, onKapat }: { plug: IctihatPlug; bugun: 
         <input className="input" type="search" aria-label="Karar ara" placeholder="Karar ara" value={q} onChange={(e) => setQ(e.target.value)} />
         <button type="submit" className="btn sm" disabled={mesgul || !q.trim()}>Ara</button>
       </form>
-      {mesgul ? <p className="small muted" role="status">Aranıyor…</p> : null}
+      <Bekle mesgul={mesgul} sinif="small muted" metin="Aranıyor…" />
       {hata ? <p className="err" role="alert">{hata}</p> : null}
       {sonuc && basarisizNotu(sonuc) ? <p className="small muted" role="status">{basarisizNotu(sonuc)}</p> : null}
       {sonuc && sonuc.length === 0 && !mesgul && !hata ? <p className="small muted">Bu sözlerle karar bulunamadı.</p> : null}

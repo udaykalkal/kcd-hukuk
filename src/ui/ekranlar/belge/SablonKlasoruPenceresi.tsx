@@ -4,7 +4,7 @@ import { SABLON_TURLERI } from "../../../alan/belge/sorgular";
 import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { sablonKlasoruBak, turOzeti, type SablonKlasorBilgisi } from "../../../servis/sablonKlasoru";
 import { Ikon } from "../../app/Ikon";
-import { Pencere } from "../../ds";
+import { Bekle, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 
 interface Konum {
@@ -132,7 +132,7 @@ export function SablonKlasoruPenceresi({ baslangic, onKapat, onKaydedildi }: { b
     return (
       <Pencere baslik="Şablon klasörü" altBaslik="Seçilen klasör" onKapat={onKapat} boyut="M">
         <div className="sk-onay">
-          {onay.durum === "bakiliyor" ? <p role="status" className="bs-bos">Klasör okunuyor…</p> : null}
+          <Bekle mesgul={onay.durum === "bakiliyor"} sinif="bs-bos" metin="Klasör okunuyor…" />
           {onay.durum === "hata" ? <p role="alert" className="bs-hata">{onay.ileti}</p> : null}
           {onay.durum === "hazir" ? (
             <div className="sk-kart">
@@ -173,7 +173,7 @@ export function SablonKlasoruPenceresi({ baslangic, onKapat, onKaydedildi }: { b
           <input type="search" className="input" aria-label="Bu klasörde ara" placeholder="Bu düzeydeki klasörlerde ara" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />
         </div>
         <div className="bs-liste">
-          {durum === "yukleniyor" ? <p role="status" className="bs-bos">Okunuyor…</p> : null}
+          <Bekle mesgul={durum === "yukleniyor"} sinif="bs-bos" metin="Okunuyor…" />
           {durum === "hata" ? (
             <div>
               <p role="alert" className="bs-hata">{hata}</p>

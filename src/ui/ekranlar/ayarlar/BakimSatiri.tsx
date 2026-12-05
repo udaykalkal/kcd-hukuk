@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { Pencere, PencereAlt } from "../../ds";
+import { BekleSatiri, Pencere, PencereAlt } from "../../ds";
 import type { YedekHali } from "./useYedekDurumu";
 import { YonetimSatiri } from "./YonetimSatiri";
 
@@ -51,7 +51,7 @@ export function BakimSatiri({ d }: { d: YedekHali }) {
             </>
           ) : bakim ? (
             yarim ? <p role="alert" className="small bad">Geri yükleme yarıda kaldı: kayıtlar eksik olabilir. Önce Yedekler listesinden bir yedeği geri yükleyin.</p> : null
-          ) : <p className="small muted">Durum okunuyor…</p>}
+          ) : <BekleSatiri sinif="small muted" metin="Durum okunuyor…" />}
           {ileti ? <p role="alert" className="small bad">{ileti}</p> : null}
         </div>
       </Pencere>

@@ -4,7 +4,7 @@ import { hataMetni } from "../../../cekirdek/hata";
 import type { SablonDosyasi } from "../../../servis/sablonKlasoru";
 import { Ikon } from "../../app/Ikon";
 import { useYeni } from "../../app/yeniBaglam";
-import { Segment, Tablo, type TabloSutun } from "../../ds";
+import { Bekle, Segment, Tablo, type TabloSutun } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { boyutMetni, tarihMetni } from "./BelgeSecici";
@@ -131,7 +131,7 @@ function SablonListesi({ s }: { s: ReturnType<typeof useOfisSablonlari> }) {
       </div>
       {not ? <p role={not.ton === "kotu" ? "alert" : "status"} className={not.ton === "kotu" ? "bs-hata" : "bs-bos"}>{not.metin}</p> : null}
       <div className="dl2-liste">
-        {s.durum === "yukleniyor" && s.dosyalar.length === 0 ? <p role="status" className="bs-bos">Okunuyor…</p> : null}
+        <Bekle mesgul={s.durum === "yukleniyor" && s.dosyalar.length === 0} sinif="bs-bos" metin="Okunuyor…" />
         {s.durum === "hata" ? (
           <div className="empty kartta">
             <div className="art neutral"><Ikon ad="file" /></div>

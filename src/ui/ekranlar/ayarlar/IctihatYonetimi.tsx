@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ictihatAktarici, OFIS_KAYNAGI, type IctihatPlug } from "../../../servis/ictihat";
-import { Pencere, PencereAlt } from "../../ds";
+import { BekleSatiri, Pencere, PencereAlt } from "../../ds";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { useKaynaklar } from "../hukuk/IctihatArama";
 import { KaynakOzetleri } from "../hukuk/KaynakOzetleri";
@@ -31,7 +31,7 @@ export function IctihatYonetimi({ plug: verilen }: { plug?: IctihatPlug }) {
         onAc={() => setKaynakAcik(true)}
       >
         <Pencere baslik="İçtihat kaynakları" boyut="L" onKapat={() => setKaynakAcik(false)} alt={<PencereAlt onVazgec={() => setKaynakAcik(false)} vazgec="Kapat" />}>
-          {kaynaklar ? <KaynakYonetimi plug={plug} kaynaklar={kaynaklar.filter((k) => k.kaynak !== OFIS_KAYNAGI)} yenile={() => void yenile()} ofis={ofis} /> : <p className="small muted" role={hata ? "alert" : "status"}>{hata || "Kaynaklar okunuyor…"}</p>}
+          {kaynaklar ? <KaynakYonetimi plug={plug} kaynaklar={kaynaklar.filter((k) => k.kaynak !== OFIS_KAYNAGI)} yenile={() => void yenile()} ofis={ofis} /> : hata ? <p className="small muted" role="alert">{hata}</p> : <BekleSatiri sinif="small muted" metin="Kaynaklar okunuyor…" />}
         </Pencere>
       </YonetimSatiri>
       <YonetimSatiri

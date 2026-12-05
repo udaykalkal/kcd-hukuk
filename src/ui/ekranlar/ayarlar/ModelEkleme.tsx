@@ -5,7 +5,7 @@ import { baslikNorm } from "../../../cekirdek/metin";
 import { hataMetni } from "../../../cekirdek/hata";
 import { alindi } from "../../../oturum/kayitSonucu";
 import type { ModelGrubu } from "../../../oturum/oturum";
-import { BosAlan, FormAlani, FormIzgara, Pencere, PencereAlt } from "../../ds";
+import { BekleSatiri, BosAlan, FormAlani, FormIzgara, Pencere, PencereAlt } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { modelAdi } from "./ModelPenceresi";
 import { anahtarBulucu, rolSaglayicisi } from "./RollerKarti";
@@ -87,7 +87,7 @@ export function ModelEkleme({ anahtar, onKapat }: { /** The new key's reference,
   }
 
   const govde = (() => {
-    if (grup === undefined) return <p role="status" className="small muted">Modeller okunuyor…</p>;
+    if (grup === undefined) return <BekleSatiri sinif="small muted" metin="Modeller okunuyor…" />;
     if (grup === null) return <BosAlan metin={ileti || "Bu anahtarın modelleri okunamadı. Anahtar eklendi; modelleri sonra Roller’den seçebilirsiniz."} boyut="satir" />;
     if (adim === "modeller") {
       return (

@@ -3,7 +3,7 @@ import { alindi, kayitSonucu } from "../../../oturum/kayitSonucu";
 import { sahteOranAcik, sahteOranGetir } from "../../../oturum/sahteOran";
 import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
 import type { OranGetir } from "../../../servis/resmiOran";
-import { Pencere, PencereAlt, TopluListe } from "../../ds";
+import { Bekle, Pencere, PencereAlt, TopluListe } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { oneriIslendi, oneriRedGeriAl, oneriReddet } from "./oranIstemci";
 import { useOranTam } from "./oranDurumu";
@@ -194,7 +194,7 @@ function KararPenceresi({ kapat, tablo, getir }: { kapat: () => void; tablo: str
   return (
     <Pencere baslik={baslik} sinif="ok-pencere" {...(say.oneri > 0 ? { altBaslik: `${say.oneri} bekliyor` } : {})} kenar onKapat={kapat} disKapatir {...(altSatir ? { alt: altSatir } : {})}>
       {ileti ? <p className="ok-ileti" role="status">{ileti}</p> : null}
-      {faz === "okunuyor" ? <p className="small muted" role="status">Okunuyor…</p> : null}
+      <Bekle mesgul={faz === "okunuyor"} sinif="small muted" metin="Okunuyor…" />
       {faz === "hata" ? <p className="small muted" role="status">Öneriler şu an okunamadı. Yönetici girişi ve bağlantı gerekir.</p> : null}
       {faz === "hazir" && gosterilen.length === 0 ? <p className="ok-bos">Bekleyen öneri yok.</p> : null}
       {faz === "hazir" && gosterilen.length > 0 && bekleyenler.length === 0 ? <p className="ok-bos">Bekleyen öneri yok.</p> : null}

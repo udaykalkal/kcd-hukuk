@@ -4,7 +4,7 @@ import type { AtifGirdisi, HukukiSoru, Yon } from "../../../alan/belge/sorgular"
 import { atifMetni } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { basarisizNotu, type IctihatPlug, type KararOzeti } from "../../../servis/ictihat";
-import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { BekleSatiri, Bekle, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { adayDurumu, type EmsalAday } from "./emsalDurum";
 import { EmsalBul, kunyeGirdisi as girdi, type EmsalBaglami } from "./EmsalBul";
@@ -167,7 +167,7 @@ export function BelgeIctihat({
           <button type="button" className="btn link" onClick={() => kaynakcaSec(false)}>Hayır</button>
         </p>
       ) : null}
-      {mesgul ? <p className="small muted" role="status">Aranıyor…</p> : null}
+      <Bekle mesgul={mesgul} sinif="small muted" metin="Aranıyor…" />
       {hata ? <p className="err" role="alert">{hata}</p> : null}
       {sonuc && basarisizNotu(sonuc) ? <p className="small muted" role="status">{basarisizNotu(sonuc)}</p> : null}
       {sonuc && sonuc.length === 0 && !mesgul && !hata ? <p className="small muted">Bu sözlerle karar bulunamadı.</p> : null}
@@ -260,7 +260,7 @@ function AlintiPenceresi({ plug, karar, onKapat, onEkle, sorgu = "" }: { /** The
         </>
       }
     >
-      {hata ? <p className="err" role="alert">{hata}</p> : metin === null ? <p className="small muted" role="status">Karar açılıyor…</p> : <div ref={govde} className="ic-metin" data-karar-metni="">
+      {hata ? <p className="err" role="alert">{hata}</p> : metin === null ? <BekleSatiri sinif="small muted" metin="Karar açılıyor…" /> : <div ref={govde} className="ic-metin" data-karar-metni="">
         {ilgiliParagraflar(metin, sorgu).map((x, i) => (
           <Fragment key={i}>{i > 0 ? "\n" : ""}{x.ilgili ? <mark>{x.metin}</mark> : x.metin}</Fragment>
         ))}

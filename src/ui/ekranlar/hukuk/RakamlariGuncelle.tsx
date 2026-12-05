@@ -3,7 +3,7 @@ import { type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { yayinIncelendi, oneriDogrula, mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, type OneriSatiri, type OranDurumu, type OranGetir, type YayinFarki } from "../../../servis/resmiOran";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { YayinIncelemesi } from "./YayinIncelemesi";
-import { Pencere, useToast } from "../../ds";
+import { Bekle, Pencere, useToast } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { oneriIslendi, oneriReddet, oranTamOku } from "./oranIstemci";
 import { oranTamiYaz } from "../../app/oranKontrol";
@@ -111,7 +111,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
       {acik ? (
         <Pencere baslik="Hesap güncellemeleri" onKapat={() => setAcik(false)}>
           {uyari ? <p role="alert" className="small">{uyari}</p> : null}
-          {bakiyor ? <p role="status" className="small">Resmî kaynak soruluyor…</p> : null}
+          <Bekle mesgul={bakiyor} sinif="small" metin="Resmî kaynak soruluyor…" />
           {!bakiyor && !durum ? <p role="status" className="small">Resmî kaynak kontrolü bu oturumda yapılamıyor (yönetici ve bağlantı gerekir). Aşağıdakileri kaynağından bakıp girin.</p> : null}
           {durum && !durum.acik ? <p role="status" className="small">Kaynak bağlantısı kapalı: TCMB veri servisi anahtarı eklenmemiş. Anahtarı yönetici, Resmî tablolar sayfasındaki “Güncel oranlar” bölümünden ekler.</p> : null}
           {durum?.hata ? <p role="alert" className="small">TCMB’den şu an okunamadı. Aşağıdakileri kaynağından bakıp girin.</p> : null}

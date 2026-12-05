@@ -5,7 +5,7 @@ import { hataMetni } from "../../../cekirdek/hata";
 import { yerleriBul } from "../../../cekirdek/katla";
 import { kararOzetiMetni } from "../../../servis/kararKes";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
-import { Pencere } from "../../ds";
+import { Bekle, Pencere } from "../../ds";
 import { kunyeGirdisi, YON_AD } from "./EmsalBul";
 import { emsalSor, type EmsalOturumu } from "./emsalIstek";
 
@@ -138,7 +138,7 @@ export function EmsalKarar({
       ) } : {})}
     >
       {hata ? <p className="err" role="alert">{hata}</p> : null}
-      {!hazir && !hata ? <p className="small muted" role="status">Karar açılıyor…</p> : null}
+      <Bekle mesgul={!hazir && !hata} sinif="small muted" metin="Karar açılıyor…" />
       {hazir ? (
         <>
           {puan ? (

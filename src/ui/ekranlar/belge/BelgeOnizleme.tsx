@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
 import { useOturum } from "../../kancalar";
-import { Pencere } from "../../ds";
+import { Bekle, Pencere } from "../../ds";
 import { belgeAktar } from "../asistan/belgeAktar";
 import { dosyaAdresi } from "../dosya/DriveListesi";
 import { BelgeDurum } from "./BelgeDurum";
@@ -88,7 +88,7 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu, onSil }: { satir: Bel
         {satir.kim ? (<><dt>Yazan</dt><dd><KisiEtiketi kisi={satir.kim} boyut="sm" /></dd></>) : null}
       </dl>
       <div className="ba-sayfa" aria-label="İlk sayfa">
-        {sayfa.durum === "okunuyor" ? <p className="small muted" role="status">İlk sayfa okunuyor…</p> : null}
+        <Bekle mesgul={sayfa.durum === "okunuyor"} sinif="small muted" metin="İlk sayfa okunuyor…" />
         {sayfa.durum === "yok" ? <p className="ba-not" role="status">{sayfa.neden}</p> : null}
         {sayfa.durum === "var" ? (
           <>

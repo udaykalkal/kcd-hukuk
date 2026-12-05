@@ -13,7 +13,7 @@ import { buroluVeri } from "../../../alan/buro/sorgular";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { bosMetin } from "../../app/bosMetin";
 import { KisiAvatar } from "../../app/KisiAvatar";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { Bekle, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useBuro, useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { FiltreCipleri, FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
@@ -303,7 +303,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       {cak.length > 0 ? (
         <button type="button" className="chip warn tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}>{cak.length} çakışma · Göster</button>
       ) : null}
-      {yukleniyor ? <p role="status" className="small muted tkv-yukleniyor">Takvim okunuyor…</p> : null}
+      <Bekle mesgul={yukleniyor} sinif="small muted tkv-yukleniyor" metin="Takvim okunuyor…" />
 
       {liste ? (
         listeAylari.length === 0 ? (

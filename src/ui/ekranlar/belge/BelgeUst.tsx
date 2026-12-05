@@ -1,7 +1,7 @@
 import { enterMi } from "../../ds/klavye";
 import { useEffect, useState } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
-import { BekleSatiri, NedenSatiri, YanDugme, type useYanKontrol } from "../../ds";
+import { Bekle, NedenSatiri, YanDugme, type useYanKontrol } from "../../ds";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { belgeAilesi } from "../../../alan/belge/sorgular";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
@@ -186,7 +186,7 @@ export function BelgeUst({
           </div>
         </div>
       ) : null}
-      {kaydediyor ? <BekleSatiri metin="Drive’a kaydediliyor…" sinif="bw-ileti" /> : null}
+      <Bekle mesgul={kaydediyor} metin="Drive’a kaydediliyor…" sinif="bw-ileti" />
       {ileti ? (
         <div className={ileti.hata ? "bw-ileti bad" : "bw-ileti"} role="status">
           <span>{ileti.metin}</span>

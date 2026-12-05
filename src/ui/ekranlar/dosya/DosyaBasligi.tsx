@@ -17,7 +17,7 @@ import { useKlasoruAc } from "./KlasoruSimdiAc";
 import type { SiraSatiri } from "./siradaki";
 import type { AkilliEylem } from "./akilliEylem";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
-import { AsamaHaplari, Dugme, Kapsul, Kutucuk, Rozet, YanDugme, type ListeTon, type YanKontrol } from "../../ds";
+import { Bekle, AsamaHaplari, Dugme, Kapsul, Kutucuk, Rozet, YanDugme, type ListeTon, type YanKontrol } from "../../ds";
 import type { IkonAd } from "../../app/Ikon";
 import type { TintAilesi } from "../../ds";
 
@@ -208,7 +208,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
           ) : null}
         </div>
       ) : null}
-      {klasor.calisiyor ? <p role="status" className="small muted dyh-not">Drive klasörü açılıyor…</p> : null}
+      <Bekle mesgul={klasor.calisiyor} sinif="small muted dyh-not" metin="Drive klasörü açılıyor…" />
       {klasor.hata ? <p role="alert" className="small dyh-not">{klasor.hata}</p> : null}
     </div>
   );

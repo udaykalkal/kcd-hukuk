@@ -4,7 +4,7 @@ import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 import { metindenAdaylar, type MetindenAday, type OranGetir, type YayinFarki } from "../../../servis/resmiOran";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { useKomut } from "../../kancalar";
-import { useToast } from "../../ds";
+import { Bekle, useToast } from "../../ds";
 
 type Aday = MetindenAday;
 
@@ -46,7 +46,7 @@ export function MetindenAdaylar({ yayin, getir, gorunum }: { yayin: YayinFarki; 
   return (
     <div className="mn-kutu">
       <button type="button" className="btn" disabled={bakiyor} onClick={() => void cikar()}>Metinden tablo adaylarını çıkar</button>
-      {bakiyor ? <p role="status" className="small">Kaynak metni okunuyor…</p> : null}
+      <Bekle mesgul={bakiyor} sinif="small" metin="Kaynak metni okunuyor…" />
       {!bakiyor && ileti ? <p role="status" className="small">{ileti}</p> : null}
       {gorunen.length > 0 ? (
         <ul className="set-list mn-liste" aria-label="Metinden çıkan adaylar">

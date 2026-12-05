@@ -1,3 +1,4 @@
+import { BekleSatiri } from "../../ds";
 import { enterMi } from "../../ds/klavye";
 import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { TurIs } from "../../../alan/asistan/sorgular";
@@ -316,7 +317,7 @@ export function Besteci(p: BesteciProps) {
   ] : seviye === "sablon" ? suzulenSablonlar.map((s) => ({ anahtar: s.id, ad: p.yaz.sablonAdi(s.ad), calistir: () => sablonSec(s.id) }))
     : seviye === "rapor" ? p.raporlar.map((r) => ({ anahtar: r, ad: r, secili: p.rapor === r, calistir: () => { p.onRapor(r); menuKapat(); } }))
     : [];
-  const sablonYok = p.yaz.sablon.durum === "yukleniyor" ? <p className="small muted bst-not-satir">Şablonlar okunuyor…</p>
+  const sablonYok = p.yaz.sablon.durum === "yukleniyor" ? <BekleSatiri sinif="small muted bst-not-satir" metin="Şablonlar okunuyor…" />
     : p.yaz.sablon.durum === "yok" || p.yaz.sablon.liste.length === 0 ? <p className="small muted bst-not-satir" role="status">Ofis şablonu bulunamadı. Ayarlar › Ofis’ten şablon klasörünü bağlayın.</p>
     : null;
 

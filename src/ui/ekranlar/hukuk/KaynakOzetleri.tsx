@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { OFIS_KAYNAGI, type IctihatPlug, type KaynakOzeti } from "../../../servis/ictihat";
-import { Kapsul, ListeKarti, ListeSatiri, Pencere, tarihMetni } from "../../ds";
+import { Bekle, Kapsul, ListeKarti, ListeSatiri, Pencere, tarihMetni } from "../../ds";
 
 /** "2026-11-25 10:30:00" → "25.11.2026 10:30". */
 export function zamanMetni(z: string | null): string {
@@ -43,7 +43,7 @@ export function KaynakOzetleri({ plug, yonetici, onKapat }: { plug: IctihatPlug;
   return (
     <Pencere baslik="Kaynaklar" boyut="L" onKapat={onKapat}>
       {hata ? <p className="small" role="alert">{hata}</p> : null}
-      {liste === null && !hata ? <p className="small muted" role="status">Kaynaklar okunuyor…</p> : null}
+      <Bekle mesgul={liste === null && !hata} sinif="small muted" metin="Kaynaklar okunuyor…" />
       {liste?.length === 0 ? <p className="small muted">Henüz aranabilir kaynak yok.</p> : null}
       {liste && liste.length > 0 ? (
         <ListeKarti etiket="Kaynaklar" sinif="kk-kaynaklar">

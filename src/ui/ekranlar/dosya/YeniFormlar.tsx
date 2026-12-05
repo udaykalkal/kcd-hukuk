@@ -1,3 +1,4 @@
+import { Bekle } from "../../ds";
 import { useState, type FormEvent } from "react";
 import type { KomutYaniti } from "../../../oturum/komutKos";import type { YeniOn } from "../../app/yeniBaglam";
 import { muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
@@ -152,7 +153,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, on }: { onKapat: () => void; 
       {onay ? (
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin}</label>
       ) : null}
-      {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
+      <Bekle mesgul={klasorde} sinif="small" metin="Drive klasörü açılıyor…" />
       <FormAlt dugme="Dosyayı kaydet" mesgul={komut.calisiyor || klasorde} devre={m === "" || (onay !== null && !onayli)} ipucu={m === "" ? SECIM_ISTEGI.muvekkil : "Devam etmek için yukarıdaki kutuyu işaretleyin."} onKapat={onKapat} />
     </form>
   );
@@ -225,7 +226,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, adOn = "" }: { onKapat: ()
       {onay ? (
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin.replace("Bunun aynısı zaten var", "Aynı adlı müvekkil var")}</label>
       ) : null}
-      {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
+      <Bekle mesgul={klasorde} sinif="small" metin="Drive klasörü açılıyor…" />
       <FormAlt dugme="Müvekkili kaydet" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} ipucu="Devam etmek için yukarıdaki kutuyu işaretleyin." onKapat={onKapat} />
     </form>
   );

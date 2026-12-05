@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { baglamaPlani, duzenlenebilirSatirlar, type BaglamaPlani, type BaglamaSatiri, type BaglamaSecimi } from "../../../alan/takvim/sorguBaglama";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { OnizlemeKaydi, TakvimBaglamaDurumu, TakvimOnizlemesi, TakvimUygulama } from "../../../oturum/takvimBagla";
-import { Anahtar, Pencere, tarihMetni } from "../../ds";
+import { Bekle, Anahtar, Pencere, tarihMetni } from "../../ds";
 import { useOturum } from "../../kancalar";
 
 const ROL = { durusma: "Duruşma", gorev: "Görev" } as const;
@@ -106,10 +106,10 @@ export function TakvimDegistirPenceresi({ onKapat }: { onKapat: () => void }) {
   return (
     <Pencere baslik="Takvimleri değiştir" boyut="L" disKapatir={false} onKapat={() => { if (!mesgul) onKapat(); }} {...(alt ? { alt } : {})}>
       <div className="pencere-form tkd">
-        {adim.tur === "okunuyor" ? <p role="status" className="small">Takvimler okunuyor…</p> : null}
+        <Bekle mesgul={adim.tur === "okunuyor"} sinif="small" metin="Takvimler okunuyor…" />
         {adim.tur === "okunamadi" ? <p role="alert" className="small bad">{adim.metin}</p> : null}
         {adim.tur === "secim" && durum ? <Secim durum={durum} secim={secim} degis={degis} plan={plan?.ok ? plan.plan : null} mesgul={mesgul} /> : null}
-        {adim.tur === "secim" && mesgul ? <p role="status" className="small">Kayıtlar ve takvimler okunuyor…</p> : null}
+        <Bekle mesgul={adim.tur === "secim" && mesgul} sinif="small" metin="Kayıtlar ve takvimler okunuyor…" />
         {adim.tur === "onizleme" ? <Onizleme onizleme={adim.onizleme} ekle={ekle} setEkle={setEkle} /> : null}
         {adim.tur === "onay" ? <Onay onizleme={adim.onizleme} ekle={ekle} burolar={durum?.burolar ?? []} /> : null}
         {adim.tur === "uygulaniyor" ? <p role="status">Uygulanıyor… Pencereyi ve sayfayı kapatmayın.</p> : null}

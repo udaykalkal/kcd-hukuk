@@ -5,7 +5,7 @@ import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { BelgeKlasoru, BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { BELGE_AZAMI } from "../../../servis/asistanIste";
 import { Ikon } from "../../app/Ikon";
-import { Pencere } from "../../ds";
+import { Bekle, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 
 export interface SeciliBelge {
@@ -260,7 +260,7 @@ export function BelgeSecici({
 
         <div className="bs-liste">
           {hata ? <p role="alert" className="bs-hata">{hataMetni(hata.kod, hata.p)}</p> : null}
-          {yukleniyor || araniyor ? <p role="status" className="bs-bos">Okunuyor…</p> : null}
+          <Bekle mesgul={yukleniyor || araniyor} sinif="bs-bos" metin="Okunuyor…" />
           {!yukleniyor && !araniyor && sonuclar ? (
             sonuclar.length === 0 ? (
               <p className="bs-bos">Bu aramada dosya yok.</p>

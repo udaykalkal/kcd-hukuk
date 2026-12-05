@@ -4,7 +4,7 @@ import { hataMetni } from "../../../cekirdek/hata";
 import { anMetni } from "../../../cekirdek/tarih";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
 import type { UzakTaslakOzeti } from "../../../oturum/taslakTipleri";
-import { Bolum, Pencere } from "../../ds";
+import { Bekle, Bolum, Pencere } from "../../ds";
 import { KayitSatiri } from "../dosya/KayitSatiri";
 import { useOturum } from "../../kancalar";
 import { taslakKopyaAl } from "./taslakDurum";
@@ -103,7 +103,7 @@ export function MeslektasTaslaklari({ dosyaNo, simdi, onKopya }: { dosyaNo: stri
           }
         >
           <div className="ba-sayfa" aria-label="Taslak metni">
-            {okunan.durum === "okunuyor" ? <p className="small muted" role="status">Okunuyor…</p> : null}
+            <Bekle mesgul={okunan.durum === "okunuyor"} sinif="small muted" metin="Okunuyor…" />
             {okunan.durum === "yok" ? <p className="ba-not" role="status">{okunan.neden}</p> : null}
             {okunan.durum === "var" ? <pre className="ba-kagit">{taslakMetni(okunan.taslak)}</pre> : null}
           </div>

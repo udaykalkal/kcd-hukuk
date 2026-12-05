@@ -10,7 +10,7 @@ import { DosyaListesi } from "../ekranlar/dosya/DosyaListesi";
 import { MuvekkillerListesi } from "../ekranlar/dosya/MuvekkillerListesi";
 import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
-import { YerTutucu } from "../ds";
+import { BekleSayfa } from "../ds";
 import { useOturumOpsiyonel } from "../kancalar/OturumBaglami";
 import type { KayitAdres, Yer } from "./rota";
 
@@ -19,8 +19,8 @@ const OKUNURKEN: ReadonlySet<string> = new Set(["dosyalar", "muvekkiller", "takv
 
 export function Sayfa(props: { yer: Exclude<Yer, "ayarlar">; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null }) {
   const oturum = useOturumOpsiyonel();
-  if (props.okuma === null && oturum?.asama === "okunuyor" && OKUNURKEN.has(props.yer)) return <YerTutucu />;
-  return <SayfaIci {...props} />;
+  const bekliyor = props.okuma === null && oturum?.asama === "okunuyor" && OKUNURKEN.has(props.yer);
+  return <BekleSayfa bekliyor={bekliyor} adim="Büronun kayıtları okunuyor…"><SayfaIci {...props} /></BekleSayfa>;
 }
 
 function SayfaIci({ yer, simdi, okuma, kayit, belge }: { yer: Exclude<Yer, "ayarlar">; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null }) {

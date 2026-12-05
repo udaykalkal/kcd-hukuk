@@ -2,7 +2,7 @@ import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { anMetni, bugun, gunMetni } from "../../../cekirdek/tarih";
 import type { YedekDurumu } from "../../../oturum/yedekTipleri";
-import { AyarKarti, AyarSatiri, Rozet } from "../../ds";
+import { Bekle, BekleSatiri, AyarKarti, AyarSatiri, Rozet } from "../../ds";
 import { yedekUyarisiYaz } from "../../app/yedekUyari";
 import type { YedekHali } from "./useYedekDurumu";
 import { ikinciKopyaMetni, ikinciKopyaOku, yedekAyrintisi, yedekNedeni, yedekYolUyarisi } from "./yedekMetin";
@@ -71,13 +71,13 @@ export function YedekKarti({ d }: { d: YedekHali }) {
       }
     >
       <p className="small muted ayar-karti-not">Her gün, ilk giren yönetici ile bütün kayıtların yedeği Drive’daki yedek klasörüne yazılır ve geri okunarak doğrulanır.</p>
-      {mesgul || durum?.calisiyor ? <p role="status" className="small">Yedek alınıyor…</p> : null}
+      <Bekle mesgul={Boolean(mesgul || durum?.calisiyor)} sinif="small" metin="Yedek alınıyor…" />
       {hata ? (
         <>
           <p role="alert" className="small bad">{hata}</p>
           <div className="btn-row"><button type="button" className="btn sm" onClick={() => void d.yenile()}>Yeniden dene</button></div>
         </>
-      ) : durum ? <Durum d={durum} indir={() => setListe(true)} /> : <p className="small muted">Yedek durumu okunuyor…</p>}
+      ) : durum ? <Durum d={durum} indir={() => setListe(true)} /> : <BekleSatiri sinif="small muted" metin="Yedek durumu okunuyor…" />}
       {ileti ? <p role={ileti.tur === "kotu" ? "alert" : "status"} className={ileti.tur === "kotu" ? "small bad" : "small"}>{ileti.metin}</p> : null}
       {liste ? <YedekPenceresi kapi={kapi} onDegisti={d.yenile} onKapat={() => setListe(false)} /> : null}
     </AyarKarti>

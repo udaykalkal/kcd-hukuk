@@ -1,3 +1,4 @@
+import { BekleSatiri } from "../../ds";
 import { useEffect, useState } from "react";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { BelgeOgesi } from "../../../oturum/oturum";
@@ -107,7 +108,7 @@ export function DosyaBelgeleri({
           <button type="button" className="btn sm" onClick={() => setDeneme((n) => n + 1)}>Yeniden dene</button>
         </div>
       ) : ogeler === null ? (
-        <p role="status" className="small muted">Belgeler okunuyor…</p>
+        <BekleSatiri sinif="small muted" metin="Belgeler okunuyor…" />
       ) : (
         <>
           <div className="ag-belge-arac">

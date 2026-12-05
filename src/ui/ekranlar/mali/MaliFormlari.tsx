@@ -4,7 +4,7 @@ import { bol, kurusOku, liraMetni, type Kurus } from "../../../cekirdek/para";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { masrafOdeyenleri } from "../../../oturum/komutlar";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
-import { AlanHatasi, alanHataOzellikleri, Anahtar, ParaAlani, Pencere, TarihAlani } from "../../ds";
+import { Bekle, AlanHatasi, alanHataOzellikleri, Anahtar, ParaAlani, Pencere, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniBitti, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { reddedildi } from "../../../oturum/kayitSonucu";
@@ -305,7 +305,7 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, ilk, onBitti, on
     <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Masrafı kaydet" devre={!muvekkil || yukluyor} ipucu={eksikNeden} onKapat={onKapat}>
       {ust}
       <MakbuzOku bugun={bugun} onTarih={setTarih} onTutar={(t) => { setTutar(t); setBelge("Var"); }} onDosya={(f) => { setMakbuzDosyasi(f); setMakbuzHata(""); if (f) setBelge("Var"); }} sakla={sakla} onSakla={(v) => { setSakla(v); setMakbuzHata(""); }} yerVar={yer !== ""} />
-      {yukluyor ? <p className="small" role="status">Makbuz Drive’a konuyor…</p> : null}
+      <Bekle mesgul={yukluyor} sinif="small" metin="Makbuz Drive’a konuyor…" />
       {makbuzHata ? <p className="small bad" role="alert">{makbuzHata}</p> : null}
       <label className="small" htmlFor="mh-nevi">Nevi</label>
       <select id="mh-nevi" className="select" value={nevi} onChange={(e) => setNevi(e.target.value)}>

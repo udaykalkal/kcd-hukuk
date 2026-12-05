@@ -1,3 +1,4 @@
+import { Bekle } from "../../ds";
 import { useState } from "react";
 import { maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { Ikon } from "../../app/Ikon";
@@ -31,7 +32,7 @@ export function HukukiGundem({ faz, metin, gunler }: { faz: "okunuyor" | "hata" 
       </button>
       {acik ? (
         <div className="gd-ic">
-          {faz === "okunuyor" ? <p className="small muted">Okunuyor…</p> : null}
+          <Bekle mesgul={faz === "okunuyor"} sinif="small muted" metin="Okunuyor…" />
           {faz === "hata" ? <p className="small muted" role="status">{metin}</p> : null}
           {faz === "hazir" && gunler.length === 0 ? <p className="small muted">{GUNDEM_BOS}</p> : null}
           {gunler.map((gunluk) => (
