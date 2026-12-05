@@ -1,10 +1,10 @@
 /* Hukuk › UYAP: the drop card, the view switch, the paper's window. Built from the shared tokens only. */
 
 /* the drop card: while a file is held over it, the card takes the look's accent outline */
-.uy-birak > .lk { margin: 0; transition: box-shadow .15s; }
+.uy-birak > .lk { margin: 0; transition: box-shadow var(--t-fast) var(--ease); }
 .uy-birak.uzerinde > .lk { box-shadow: 0 0 0 2px var(--accent); background: var(--accent-wash); }
 /* empty tab: one large drop card, centred, the way a Mac app asks for a file */
-.uy-buyuk { margin: 0; display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-8) var(--s-6); text-align: center; border: 2px dashed var(--line-strong); box-shadow: none; transition: border-color .15s, background .15s; }
+.uy-buyuk { margin: 0; display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-8) var(--s-6); text-align: center; border: 2px dashed var(--line-strong); box-shadow: none; transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
 .uy-buyuk > .small { max-width: 46ch; }
 .uy-buyuk-b { margin: 0; font-size: var(--fs-20); font-weight: var(--w-600); }
 .uy-buyuk-ikon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--accent-wash); color: var(--accent); }

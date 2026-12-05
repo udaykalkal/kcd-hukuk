@@ -289,3 +289,5 @@ body:has(.toast-yeni) .toast:not(.toast-yeni) { bottom: 112px; }
 /* The save button (ds/KaydetDugmesi.tsx): the word it will show next is held unseen under the one shown, so its width does not move. */
 .kd { display: inline-flex; flex-direction: column; align-items: center; }
 .kd::after { content: attr(data-es); height: 0; overflow: hidden; visibility: hidden; }
+/* its words say it is saving: the ring of other busy buttons would widen it */
+.btn[aria-busy="true"]:has(> .kd)::before { content: none; }

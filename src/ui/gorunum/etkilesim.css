@@ -38,8 +38,8 @@
 .tkv .tkv-gorunum:has(button:nth-child(3)[aria-pressed="true"])::before{transform:translateX(200%)}
 .tkv .tkv-gorunum button[aria-pressed]{background:transparent;box-shadow:none}
 @media(prefers-reduced-motion:no-preference){
- .tkv .tkv-gorunum::before{transition:transform 160ms cubic-bezier(.23,1,.32,1)}
- .tkv .tkv-nav button,.tkv .tkv-bekleyen{transition:transform 110ms cubic-bezier(.23,1,.32,1)}
+ .tkv .tkv-gorunum::before{transition:transform var(--t-mid) var(--ease)}
+ .tkv .tkv-nav button,.tkv .tkv-bekleyen{transition:transform var(--t-fast) var(--ease)}
  .tkv .tkv-nav button:active,.tkv .tkv-bekleyen:active{transform:scale(.97)}
 }
 @media(prefers-reduced-motion:reduce){

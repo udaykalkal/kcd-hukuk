@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KaydetDugmesi } from "./KaydetDugmesi";
@@ -47,6 +48,10 @@ describe("the save button (2.33)", () => {
     c.rerender(<KaydetDugmesi kaydedildi={0}>Kaydet</KaydetDugmesi>);
     expect(dugme("Kaydet").disabled).toBe(false);
     expect(screen.queryByText("Kaydedildi ✓")).toBeNull();
+  });
+
+  it("shows its words, not the turning ring of other busy buttons, which would widen it", () => {
+    expect(readFileSync("src/ui/gorunum/ds.css", "utf8")).toContain('.btn[aria-busy="true"]:has(> .kd)::before { content: none; }');
   });
 
   it("a double press sends once", () => {

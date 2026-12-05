@@ -44,7 +44,7 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * device's real browser storage, so a reload keeps the pointer and the person. The published page never contains
  * this file (docs/MIMARI.md §11). The address controls the weather, for the browser journeys:
  * `?sahte=ulasilamaz` Google down · `kaynakYok` nobody can serve Sheets · `haric:gelir` a file Google cannot find ·
- * `yavas` every read waits 300 ms · `model` a made-up model answers (with `modelred` it refuses its key, with `uzunozet` its summary is long and comes after 2.5 s) · `yonetici` the person is a yönetici (the marked cards of Ayarlar show; with `onceyok` too the office is too large to copy before a restore) · `takvim` the office's real calendars attached read-only, with hand entries (for "Takvimleri değiştir") · `kisisiz` nobody is chosen after connecting (otherwise the made-up person is) · `buyuk` (with `vitrin`) adds 400 dosya, 250 müvekkil and 800 tahsilat for timing the lists · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
+ * `yavas` every read waits 300 ms · `agir` a slow line: every read waits 1.5 s and every write 2.5 s, to look at the waiting states · `model` a made-up model answers (with `modelred` it refuses its key, with `uzunozet` its summary is long and comes after 2.5 s) · `yonetici` the person is a yönetici (the marked cards of Ayarlar show; with `onceyok` too the office is too large to copy before a restore) · `takvim` the office's real calendars attached read-only, with hand entries (for "Takvimleri değiştir") · `kisisiz` nobody is chosen after connecting (otherwise the made-up person is) · `buyuk` (with `vitrin`) adds 400 dosya, 250 müvekkil and 800 tahsilat for timing the lists · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
  * `kcd2:sahte:yazHatasi` = `1` makes every write fail with "no network"; `kcd2:sahte:elle` = a JSON list of
  * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
@@ -78,6 +78,8 @@ export function sahteKaynak(arama: string): OturumKaynagi {
   if (secenek.includes("takvim")) sahteTakvimKatmani(f, takvim);
   if (secenek.includes("ulasilamaz")) f.hataVer("baglanti_yok", 100_000);
   const yavas = secenek.includes("yavas");
+  const agir = secenek.includes("agir");
+  const okumaBekle = async (): Promise<void> => { if (yavas || agir) await bekle(agir ? 1500 : 300); };
   const havayiUygula = (): { yazHatasi: boolean } => {
     const depo = tarayici();
     try {
@@ -94,7 +96,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
   const plug: SheetsPlug = {
     ...f,
     bilgi: async (d) => {
-      if (yavas) await bekle(300);
+      await okumaBekle();
       havayiUygula();
       return f.bilgi(d);
     },
@@ -103,12 +105,12 @@ export function sahteKaynak(arama: string): OturumKaynagi {
       return f.oku(d, a);
     },
     okuCok: async (d, a) => {
-      if (yavas) await bekle(300);
+      await okumaBekle();
       havayiUygula();
       return f.okuCok(d, a);
     },
-    yaz: async (d, a, v) => (havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yaz(d, a, v)),
-    yazCok: async (d, l, b) => (havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yazCok(d, l, b)),
+    yaz: async (d, a, v) => { if (agir) await bekle(2500); return havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yaz(d, a, v); },
+    yazCok: async (d, l, b) => { if (agir) await bekle(2500); return havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yazCok(d, l, b); },
   };
   return {
     ...(secenek.includes("kisisiz") ? {} : { denemeKisisi: DENEME_KISISI }),

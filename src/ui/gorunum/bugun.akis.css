@@ -38,7 +38,7 @@
 .ak-bos-satir { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); width: 100%; margin: 0; padding: var(--s-3); border: 0; background: transparent; font: inherit; font-size: var(--fs-14); color: var(--ink-3); text-align: left; }
 .ak-bos-dugme { cursor: pointer; border-radius: var(--r-ctl); }
 .ak-bos-dugme:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
-.ak-bos-ok { display: inline-flex; transition: transform .18s; }
+.ak-bos-ok { display: inline-flex; transition: transform var(--t-mid) var(--ease); }
 .ak-bos-ok.acik { transform: rotate(180deg); }
 .ak-bos-liste { list-style: none; margin: 0; padding: 0 var(--s-3) var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--fs-13); color: var(--ink-3); }
 /* every row carries its own side padding: the hairline, the tint of the next hearing and the day heading all span the same box, and the text sits one step inside it on every row */
@@ -115,7 +115,7 @@ div.dk-ana { cursor: default; }
 .gd-ikon .ic { width: 18px; height: 18px; }
 .gd-ad { flex: none; font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); }
 .gd-ozet { flex: 1; min-width: 0; font-size: var(--fs-14); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gd-ok { flex: none; display: inline-flex; color: var(--ink-3); transition: transform .18s; }
+.gd-ok { flex: none; display: inline-flex; color: var(--ink-3); transition: transform var(--t-mid) var(--ease); }
 .gd-ok.acik { transform: rotate(180deg); }
 .gd-ic { padding: 0 var(--s-4) var(--s-4); display: flex; flex-direction: column; gap: var(--s-2); }
 .gd-ic .btn.link { align-self: flex-start; }
