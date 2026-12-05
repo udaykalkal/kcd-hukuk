@@ -69,7 +69,7 @@ const SOZ = {
   belgeSec: "Önce okunacak en az bir belge seçin.",
   dosyaSec: "Bunun için önce bir dosya seçin ya da bir belge ekleyin.",
   taslakSec: "Gözden geçirilecek açık bir taslak ya da bir belge seçin.",
-  secimSec: "Düzenlemek istediğiniz paragrafı ya da metni seçin.",
+  secimSec: "Değişecek yeri seçin ya da adını yazın (ör. “3. paragrafı kısalt”).",
   sunuldu: "Sunuldu olarak işaretlenmiş belge düzenlenemez.",
   sorun: "Sorunuzu yazın.",
   ara: "Ne arayacağınızı yazın.",

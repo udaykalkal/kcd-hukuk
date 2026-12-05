@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.32",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Açık belgede seçim yapmadan “kısalt”, “daha resmi yaz”, “faiz talebi ekle” diyebilirsiniz: yanıtta yalnız değişen paragraflar görünür, siz uygulayana kadar belge aynı kalır.",
+      "“Dilekçe yazalım mı?” artık sorudur. Açık belge varken yeni bir belge için “ayrı” ya da “yeni bir … hazırla” yazın.",
+      "“Yarına görev ekle: müvekkili ara”, “15 Aralık duruşma ekle”: ilgili form dolu açılır; siz kaydetmeden hiçbir şey yazılmaz.",
+      "Asistan yanlış anladıysa “hayır, sadece soruyorum” yazın: görev geri alınır.",
+      "Yanıt beklenirken adım yazısı sakince yanıp söner; süre ve “Durdur” aynı yerde.",
+    ],
+  },
+  {
     surum: "2.31",
     tarih: "2026-12-05",
     maddeler: [

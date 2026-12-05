@@ -25,6 +25,8 @@ export function icerikSurumu(paragraflar: object): number {
 export interface MesajEk {
   hedef?: OneriHedefi;
   karsilastirma?: { ad: string; once: string; surum?: number };
+  /** The answer is an edit: a piece of the open paper ("parca"), or the changed paragraphs of a whole-paper edit ("tum"). It never replaces the whole paper and, for "tum", never becomes a paper of its own (2.32). */
+  duzenleme?: "parca" | "tum";
   okunan: string[];
   /** The marks [B1] … of the answer and what each stands for (20-UA-01); the read text is kept in memory only and never saved on the device. */
   kaynaklar?: { etiket: string; ad: string; takma?: string; metin?: string }[];

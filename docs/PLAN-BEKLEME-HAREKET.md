@@ -1,6 +1,6 @@
 # Plan: waiting and motion (after 2.31)
 
-Asked by the owner on 05.12.2026 (“Yes, plan them”). Nothing here is built. The ideas come from reading six of the
+Asked by the owner on 05.12.2026 (“Yes, plan them”). Part A is built (2.32); the rest is not. The ideas come from reading six of the
 Kites Motion guides (kitesmotion.com/skills); none of their files, and no library, is added to the project.
 
 ## What a lawyer should notice

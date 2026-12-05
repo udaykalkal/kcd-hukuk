@@ -63,6 +63,9 @@ each decision are in git.
 | — | An empty conversation offers three or four calm starts; they go once the lawyer writes or chooses a task. “Emsal bul” is not among them; none is the filled button (owner, 05.12.2026). |
 | — | The assistant's mark and the box's edge wear the look's own colour: no ring of several colours, nothing turning (owner, 05.12.2026). |
 | — | With a paper open there is no button that opens a document: the paper is written into (“İmlece ekle”, “Taslağa uygula”) or its whole text is replaced (“Belgeyi bununla değiştir”, with “Geri al”; the old text stays as a version). An answer that already is a paper says “Belgeyi aç” and opens that paper, never a copy (owner, 05.12.2026). |
+| — | The program itself reads what a sentence asks: a question, a new paper, a change of the open paper, or a record. Anything it is not sure of stays a question. “…alım mı” is a question; beside an open paper another paper needs words that say another (“yeni”, “ayrı”, “başka bir”, “bir tane de”) (2.32, 05.12.2026). |
+| — | A change with nothing selected and nothing named is asked of the whole paper in sight; only the changed paragraphs are shown and put over it, on the lawyer's press. An answer too small to be the paper never replaces it (2.32). |
+| — | A record asked in a sentence only opens that record's form with what the sentence says; no deadline is computed from a sentence and nothing is saved without the form's button (2.32). |
 | — | The line under the box is one short true sentence, “Gelir tutarı, T.C., telefon ve IBAN modele gitmez.”; the rest is behind “Ayrıntı”, which says that names are sent (owner, 05.12.2026). |
 
 ## Search and models

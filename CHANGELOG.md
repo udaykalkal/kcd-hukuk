@@ -3,6 +3,17 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.32 (05.12.2026)
+
+- Yeni (Asistan ve açık belge): seçim yapmadan **belgenin tamamı** için değişiklik istenebilir (“kısalt”, “daha resmi yaz”, “yazım hatalarını düzelt”, “faiz talebi ekle”). Kutuda “tamamı düzenlenecek” yazar. Yanıtta yalnız değişen paragraflar gösterilir; **Taslağa uygula** yalnız onları değiştirir, ötekilerin biçimi kalır; **Geri al**. Yanıt belgenin tamamı olamayacak kadar kısaysa belgenin üstüne yazılmaz. Yaklaşık 24.000 karakterden uzun belgede değişecek yer seçilir ya da adı yazılır.
+- Düzeltme (Asistan, anlama): “yazalım mı?”, “çekelim mi sence?” soru olarak kalır. “dilekç yaz”, “tehiri icra talebi yaz”, azilname, feragatname, mütalaa, aydınlatma metni belge isteğidir. Açık belgenin yanında “dosyayı özetle”, “dosyadaki süreleri çıkar” dosyayı okur; “belgelerdeki süreleri takvime ekle” tarih çıkarma görevidir. Emsal: AYM, Hukuk ve Ceza Genel Kurulu, İBK, “bulur musun”.
+- Yeni (Asistan, kayıt): “yarına görev ekle: müvekkili ara”, “15 Aralık duruşma ekle”, “2500 TL harç masrafı ekle”, “dosyaya not ekle: …”, “yeni müvekkil oluştur: …” yazılınca ilgili form yazılanlarla dolu açılır. Modele bir şey gitmez; kaydedene kadar hiçbir şey yazılmaz; süre cümleden hesaplanmaz. Gönder’e yeniden basmak aynı sözü soru olarak sorar.
+- Yeni: “hayır, sadece soruyorum” programın okuduğu görevi geri alır.
+- Düzeltme: dosya sayfasında arkada hazır tutulan belge, yeni belge istemeyi engellemez ve göz önünde olmayan belgenin tamamı düzenlenmez.
+- Düzeltme: bir düzenleme yanıtı (parça) hiçbir zaman **Belgeyi bununla değiştir** ile bütün metnin yerine geçemez.
+- Değişiklik: yanıt beklenirken adım yazısı sakince solup açılır (“hareketi azalt” açıkken durur).
+- Teknik: `alan/asistan/istekAnla.ts`, yeni `kayitAnla.ts`, `ui/ekranlar/belge/paragrafHedefi.ts` (`duzenlemeBaglami`, `tamDegisiklik`), `MesajEk.duzenleme`, `YeniBaglami.ilk`. Sunucu tarafında davranış değişikliği yok.
+
 ## 2.31 (05.12.2026)
 
 - **Düzeltme (önemli, kaldırma):** kaldırılan belge, emsal ya da geri alınan görev listelerde görünmeye ve planlanmaya devam ediyordu (satır SİLİNENLER’e yalnız kopyalanıyor, ekranlar bakmıyordu). Artık hiçbir listede görünmez; numarası yeniden verilmez; aynı Drive dosyası yeniden kaydedilebilir. Aynı yoldan yazışma, özet ve hata kayıtları da korunur.

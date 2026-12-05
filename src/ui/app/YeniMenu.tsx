@@ -221,6 +221,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   }
 
   const ortak = { onBitti: bitti, onKapat };
+  const soz = baglam?.ilk;
 
   return (
     <Pencere baslik={baslangic === "Belge" ? "Yeni belge" : "Yeni"} onKapat={onKapat} disKapatir={false} boyut="M" sinif="yn-pencere">
@@ -256,13 +257,13 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       ) : null}
       {yazabilir && kalem === "Dosya" ? <YeniDosyaFormu {...ortak} on={{ ...(yeniDosyaMuvekkili ? { muvekkil: yeniDosyaMuvekkili } : {}), ...baglam?.on }} /> : null}
       {yazabilir && kalem === "Müvekkil" ? <YeniMuvekkilFormu {...ortak} {...(baglam?.on?.ad ? { adOn: baglam.on.ad } : {})} /> : null}
-      {yazabilir && kalem === "Duruşma" ? <DurusmaFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
-      {yazabilir && kalem === "Görev" ? <GorevFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
-      {yazabilir && kalem === "Toplantı" ? <ToplantiFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}
+      {yazabilir && kalem === "Duruşma" ? <DurusmaFormu dosya={dosyaNo} simdi={gun} {...(soz ? { ilk: { tarih: soz.tarih ?? "", saat: soz.saat ?? "", sekil: "", yer: "", not: soz.metin ?? "" } } : {})} {...ortak} /> : null}
+      {yazabilir && kalem === "Görev" ? <GorevFormu dosya={dosyaNo} simdi={gun} {...(soz ? { ilk: { is: soz.metin ?? "", son: soz.tarih ?? "", ...(soz.saat ? { saat: soz.saat } : {}) } } : {})} {...ortak} /> : null}
+      {yazabilir && kalem === "Toplantı" ? <ToplantiFormu dosya={dosyaNo} simdi={gun} {...(soz ? { ilk: { baslik: soz.metin ?? "", tarih: soz.tarih ?? "", saat: soz.saat ?? "", not: "" } } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Süre" ? <SureFormu dosya={dosyaNo} simdi={gun} {...(baglam?.sure ? { sure: baglam.sure } : {})} {...ortak} /> : null}
-      {yazabilir && kalem === "Not" ? <NotFormu dosya={dosyaNo} muvekkil={secim?.tur === "muvekkil" ? secim.no : ""} {...ortak} /> : null}
+      {yazabilir && kalem === "Not" ? <NotFormu dosya={dosyaNo} muvekkil={secim?.tur === "muvekkil" ? secim.no : ""} {...(soz?.metin ? { ilk: { metin: soz.metin } } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Tahsilat" ? <TahsilatFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
-      {yazabilir && kalem === "Masraf" ? <MasrafFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...ortak} /> : null}
+      {yazabilir && kalem === "Masraf" ? <MasrafFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...(dosyaNo ? { dosya: dosyaNo } : {})} {...(soz ? { ilk: soz } : {})} {...ortak} /> : null}
       {yazabilir && kalem === "Anlaşma" ? <AnlasmaFormuGovde muvekkil={muvekkilNo} bugun={bugun(gun)} {...ortak} /> : null}
       {yazabilir && kalem === "Vekâletname" && muvekkilNo ? <VekaletFormu key={muvekkilNo} no={muvekkilNo} {...ortak} /> : null}
       {yazabilir && kalem === "Tebligat" ? <TebligatFormu dosya={dosyaNo} simdi={gun} {...ortak} /> : null}

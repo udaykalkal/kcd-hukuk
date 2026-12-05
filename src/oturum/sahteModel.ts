@@ -38,11 +38,17 @@ function kaynakli(istem: string, metin: string): string {
   return alinti ? `${metin}\n\nBelgede şöyle yazıyor: “${alinti}” [B1].` : metin;
 }
 
+/** The made-up answer of a whole-paper edit: the paper given back with one sentence added to its last paragraph, so the changed paragraph can be looked at. */
+function tamDuzenleme(istem: string): string | null {
+  const m = /<<<VERI-(\w+) [^>\n]*Düzenlenecek seçim>>>\n([\s\S]*?)\n<<<VERI-\1-SON>>>/.exec(istem);
+  return m && istem.includes("belgenin tamamıdır") ? `${(m[2] as string).trimEnd()} Alacağın yasal faiziyle tahsiline de karar verilmesini isteriz.` : null;
+}
+
 /** What the made-up model says of a web search (`web` asked for, and a question that holds "internet", "web", "güncel" or "asgari"): two sources, to look at the line under the answer. */
 const SAHTE_WEB = { arandi: true, kaynaklar: [{ baslik: "Resmî Gazete: asgari ücret ilanı", adres: "https://www.resmigazete.gov.tr/", alan: "resmigazete.gov.tr" }, { baslik: "Çalışma ve Sosyal Güvenlik Bakanlığı", adres: "https://www.csgb.gov.tr/", alan: "csgb.gov.tr" }] };
 
 export const sahteModel: ClaudeHost = {
-  sample: async (istem, secenek) => ({ ...(secenek.web && /internet|web|güncel|asgari/i.test(istem) ? { web: SAHTE_WEB } : {}), text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : /tebliğ günlerini ve süre ifadelerini/.test(istem) ? TARIHLER : kaynakli(istem, GENEL), model: "sahte" }),
+  sample: async (istem, secenek) => ({ ...(secenek.web && /internet|web|güncel|asgari/i.test(istem) ? { web: SAHTE_WEB } : {}), text: tamDuzenleme(istem) ?? (istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : /kontrollü/i.test(istem) ? KONTROLLU : /tebliğ günlerini ve süre ifadelerini/.test(istem) ? TARIHLER : kaynakli(istem, GENEL)), model: "sahte" }),
 };
 
 /** The made-up model that refuses its key (`?sahte=model,modelred`), so the assistant's error card can be looked at in the fake build. */

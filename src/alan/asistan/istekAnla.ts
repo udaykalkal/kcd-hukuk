@@ -5,6 +5,7 @@
  */
 import { katla } from "../../cekirdek/katla";
 import type { BolumAdi } from "../belge/sorgular";
+import { kayitAnla, type KayitIstegi } from "./kayitAnla";
 import type { TurIs, TurRapor } from "./turKur";
 
 export interface IstekOrtami {
@@ -20,12 +21,16 @@ export interface IstekOrtami {
   konusma: boolean;
   /** The jobs that can run here. */
   isler: readonly string[];
+  /** The last answer of the conversation was talk, not a text for the paper: "daha kısa yaz" then means that answer. */
+  sozSonrasi?: boolean;
+  /** "2026-12-05": what "yarın" is counted from. */
+  bugun?: string;
 }
 
-export type Anlasilan = { is: Exclude<TurIs, "sor" | "rapor"> } | { is: "rapor"; rapor: Extract<TurRapor, "Durum" | "İnceleme" | "Kronoloji"> };
+export type Anlasilan = { is: Exclude<TurIs, "sor" | "rapor"> } | { is: "rapor"; rapor: Extract<TurRapor, "Durum" | "İnceleme" | "Kronoloji"> } | { is: "kayit"; kayit: KayitIstegi };
 
 // nouns that name a paper; the ones in YAKIN are also recognised with one letter missing or wrong
-const KOKLER = ["muvafakatname", "taahhutname", "vekaletname", "ihtarname", "ihbarname", "bildirimi", "basvurusu", "duyurusu", "ibraname", "sozlesme", "protokol", "savunma", "dilekce", "tutanak", "tutanag", "layiha", "mektup", "mektub", "ihtar", "rapor"];
+const KOKLER = ["muvafakatname", "taahhutname", "vekaletname", "feragatname", "azilname", "mutalaa", "ihtarname", "ihbarname", "bildirimi", "basvurusu", "duyurusu", "ibraname", "sozlesme", "protokol", "savunma", "dilekce", "tutanak", "tutanag", "layiha", "mektup", "mektub", "ihtar", "rapor"];
 const YAKIN = ["vekaletname", "ihtarname", "ibraname", "sozlesme", "protokol", "dilekce"];
 // "dilekçedeki", "sözleşmeden": a word about a paper that exists, not the paper asked for
 const VAR_OLAN = /^(?:de|da|te|ta)/;
@@ -40,7 +45,7 @@ function tekHarf(a: string, b: string): boolean {
 }
 
 function kagitMi(w: string): boolean {
-  if (w === "belge" || w === "belgesi") return true;
+  if (w === "belge" || w === "belgesi" || w === "dilekc") return true;
   const kok = KOKLER.find((k) => w.startsWith(k));
   if (kok) return !VAR_OLAN.test(w.slice(kok.length));
   if (w.length < 7 || /^dilek[lt]/.test(w)) return false;
@@ -59,8 +64,12 @@ const KAGIT_ISTE = [
   re(`§ (?:cek(?:elim|in|er${MISIN})?|yap(?:alim|in|ar${MISIN}|abilir${MISIN})?)(?![a-z])`),
   re(`§ ihtiyacim(?:iz)? var`),
   re(`§ taslagi (?:cikar|ver)`),
+  re(`§ (?:ornegi|taslagi)(?:ni)? (?:lazim|gerek(?:iyor)?|istiyorum)(?![a-z])`),
+  re(`(?<![a-z])(?:talebi|(?:aydinlatma|riza) metni)(?:ni)? ${YAZ}`),
 ];
 const SORU = /(?<![a-z])(?:nasil|nedir|neden(?![a-z])|ne zaman|ne demek|ne yap|hangi|kim(?![a-z])|kac(?![a-z])|mi yazil|yazilir|hazirlanir)/;
+// "yazalım mı", "çekelim mi sence": the lawyer is asking whether, not asking for it
+const TARTISMA = /(?:alim|elim) m[iu](?:y[iu]m|y[iu]z)?(?![a-z])|olsun m[iu](?![a-z])/;
 const DUZELTME = /(?<![a-z])(?:tekrar|yeniden|daha (?:kisa|uzun|resmi|sert|yumusak|sade|detayli|ayrintili))/;
 
 const RAPOR_ISTE = `(?:${YAZ}|(?:cikar(?:t)?(?:alim|in|ir${MISIN})?|ver(?:ir${MISIN})?|lazim|istiyorum)(?![a-z]))`;
@@ -78,16 +87,17 @@ const MUVEKKIL_ISTE = [
 ];
 const MUVEKKILE_YAZ = re(`${MUVEKKILE}${ARA(10)} ${YAZ}`);
 
-const KONUSMADAN = /konusma|sohbet|yukaridaki|onceki cevab|cevabini|yanitini|son cevab/;
+const KONUSMADAN = /konusma|sohbet|yukaridaki|onceki cevab|cevabini|yanitini|son cevab|(?<![a-z])bu (?:cevab|yanit)/;
 const OZET = re(`(?<![a-z])(?:ozetle(?:yin|yelim|sene|r${MISIN}|yebilir${MISIN})?(?![a-z])|ozet(?:ini|leri|lerini)? (?:cikar|cikart|ver|yap|hazirla|gec|yaz))`);
-const OZETLENEN = /(?<![a-z])(?:dosya|belge|evrak|klasor|ekteki|ekler|rapor|tutanak|sozlesme|dilekce|karar|bunu|bunlari)/;
+const OZETLENEN = /(?<![a-z])(?:dosya|belge|evrak|klasor|ekteki|ekler|pdf|rapor|tutanak|sozlesme|dilekce|karar|bunu|bunlari)/;
 const OKUMA: readonly [Extract<Anlasilan["is"], "takvim" | "eksik" | "karsilastir" | "arastir">, RegExp][] = [
-  ["takvim", re(`(?<![a-z])(?:sureler|tarihler)(?:i|ini)?${ARA(4)} (?:cikar|listele|bul|goster|sirala|tara)|(?<![a-z])(?:dosya|belge|evrak|klasor)[a-z]*${ARA(4)} (?:sureler|tarihler)${ARA(2)} (?:var|neler)`)],
+  ["takvim", re(`(?<![a-z])(?:sureleri|tarihleri)(?:ni)?${ARA(2)} takvime (?:ekle|isle|yaz)|(?<![a-z])(?:sureler|tarihler)(?:i|ini)?${ARA(4)} (?:cikar|listele|bul|goster|sirala|tara)|(?<![a-z])(?:dosya|belge|evrak|klasor)[a-z]*${ARA(4)} (?:sureler|tarihler)${ARA(2)} (?:var|neler)`)],
   ["eksik", re(`(?<![a-z])eksik(?:ler|leri|lerini)?${ARA(2)} (?:bul|cikar|listele|neler|var mi|kontrol et|tara)|(?<![a-z])ne(?:ler)? eksik`)],
   ["karsilastir", re(`(?<![a-z])karsilastir(?:in|alim|sana|ir${MISIN}|abilir${MISIN})?(?![a-z])|farklari (?:bul|goster|cikar|listele)`)],
   ["arastir", re(`(?<![a-z])(?:belgelerde|belgede|dosyada|evrakta|klasorde|eklerde)${ARA(6)} (?:ara(?:yin|yalim|r${MISIN})?|arastir[a-z]*)(?![a-z])`)],
 ];
-const EMSAL = re(`(?<![a-z])(?:emsal|ictihat|yargitay|danistay|bam(?![a-z]))[a-z]*${ARA(5)} (?:bul|ara|arastir|getir|tara)(?:alim|in|yin|yalim|r${MISIN}|ar${MISIN}|ir${MISIN}|abilir${MISIN})?(?![a-z])`);
+const MAHKEMELER = "emsal|ictihat|yargitay|danistay|bam(?![a-z])|aym(?![a-z])|anayasa mahkemesi|(?:hukuk|ceza) genel kurulu|hgk(?![a-z])|cgk(?![a-z])|ibk(?![a-z])";
+const EMSAL = re(`(?<![a-z])(?:${MAHKEMELER})[a-z]*${ARA(5)} (?:bul|ara|arastir|getir|tara)(?:alim|in|yin|yalim|r${MISIN}|ar${MISIN}|ir${MISIN}|ur${MISIN}|abilir${MISIN})?(?![a-z])`);
 const GOZDEN = /gozden gecir|(?<![a-z])(?:taslag|taslak|dilekce|metni|bunu|sozlesmeyi)[a-z]*(?: [a-z]+){0,3}? (?:kontrol et|denetle|incele)/;
 
 const SIRA = ["ilk|birinci", "ikinci", "ucuncu", "dorduncu", "besinci", "altinci", "yedinci", "sekizinci", "dokuzuncu", "onuncu"];
@@ -155,11 +165,46 @@ export function adliYer(yazi: string): AdliYer | null {
 
 // a change asked of words that are already on the paper: imperative or polite forms only
 const EMIR = `(?:y?(?:in|iniz|un|elim|alim)|sene|sana|[aeiu]?r ?m[iu]s[iu]n(?:[iu]z)?|y?[ae]bilir ?m[iu]s[iu]n(?:[iu]z)?)?(?![a-z])`;
-const DEGISTIR = `(?:kisalt|uzat|sadelestir|sertlestir|yumusat|resmilestir|duzelt|duzenle|degistir|(?:yeniden|tekrar) yaz|daha (?:kisa|uzun|resmi|sert|yumusak|sade|ayrintili|detayli|acik|net)(?: bir (?:dille|sekilde))? (?:yaz|yap|hale getir|ifade et))`;
+const DAHA = "daha (?:kisa|uzun|resmi|sert|yumusak|sade|ayrintili|detayli|acik|net|iyi|akici|guclu|kuvvetli|kibar|nazik|ikna edici)(?: bir (?:dille|sekilde))? (?:yaz|yap|hale getir|ifade et|olsun)";
+const DEGISTIR = `(?:kisalt|uzat|sadelestir|sertlestir|yumusat|resmilestir|duzelt|duzenle|degistir|guclendir|iyilestir|netlestir|toparla|(?:yeniden|tekrar|bastan) yaz|${DAHA})`;
 const SECIMI_DEGISTIR = re(`(?<![a-z])${DEGISTIR}${EMIR}`);
 // "ekle", "çıkar", "sil" are an edit only where a paragraph is named: "süreleri çıkar" is another job
-const PARAGRAFI_DEGISTIR = re(`(?<![a-z])(?:${DEGISTIR}|birlestir|ayir|bol|ekle|cikar|sil)${EMIR}`);
-const YENI_KAGIT = "(?<![a-z])yeni(?: bir)?(?: [a-z]+){0,2} §";
+const PARAGRAFI_DEGISTIR = re(`(?<![a-z])(?:${DEGISTIR}|birlestir|ayir|bol|ekle|cikar|sil|kaldir|koy)${EMIR}`);
+const EKLE_CIKAR = re(`(?<![a-z])(?:ekle|cikar|cikart|sil|kaldir|koy)${EMIR}`);
+// something asked to be added beside an open paper goes into it, unless it is a thing that is attached or looked up
+const EKLE = re(`(?<![a-z])ekle${EMIR}`);
+const EKLENMEZ = /(?<![a-z])(?:emsal|ictihat)|(?<![a-z])(?:belge|belgeler|ek|ekler|kaynak|dosya|fotograf|karar)(?:i|u|yi|leri)? ekle/;
+// words that mean the open paper or a part of it
+const KAGIDIN = "dilekce|belge(?!ler)|taslag|taslak|metn|metin|sozlesme|ihtar|protokol|paragraf|bolum|cumle|madde|baslik|baslig|imza|yazim|dilini|tamami|tum |hepsini|burayi|talebi|talep";
+const KAGIT_ADI = re(`(?<![a-z])(?:${KAGIDIN})`);
+const HEDEF = re(`(?<![a-z])(?:${KAGIDIN}|bunu|bunlari|sunu|ilkini|birincisini|ikincisini|ucuncusunu|dorduncusunu|sonuncusunu)`);
+// "bunu belgeye koy": the paper is where it goes, whatever else is named
+const KAGIDA = /(?<![a-z])(?:dilekceye|belgeye|metne|taslaga|sozlesmeye|ihtarnameye|protokole)(?![a-z])/;
+// what "çıkar" reads out of a text instead of taking out of it
+const OKUNACAK = /(?<![a-z])(?:sureler|sureleri|sureyi|tarihler|tarihleri|eksikler|eksikleri|farklari|ozet|riskli|riskleri|celiskileri|kronoloji|liste|incele)|(?:deki|daki|teki|taki) (?:[a-z]+ ){0,3}[a-z]+(?:leri|lari|lerini|larini) (?:cikar|cikart)/;
+const DOSYAYA = /(?<![a-z])(?:dosyaya|klasore) (?:ekle|koy)/;
+// "dilekçeyi sil" asks for the paper to go, which no edit does
+const KAGIDI_SIL = /(?<![a-z])(?:dilekceyi|belgeyi|taslagi|metni|tamamini|hepsini)(?: komple)? sil/;
+// beside an open paper these name the file, not the paper
+const DOSYADAN = /(?<![a-z])(?:dosya|klasor|belgeler|evrak)/;
+const YENI_KAGIT = "(?<![a-z])(?:yeni(?: bir)?|ayri(?: bir)?|baska(?: bir)?|bir tane de)(?: [a-z]+){0,2} §";
+
+/** "hayır, onu demedim, sadece soruyorum": the job the program read into the last words is taken back. */
+export function soruyaDonus(yazi: string): boolean {
+  return /^(?:(?:hayir|yok) )?(?:onu demedim|sadece (?:soruyorum|soru soruyorum|soru sordum|sordum|anlat|acikla))(?![a-z])/.test(katla(yazi).replace(/[^a-z0-9]+/g, " ").trim());
+}
+
+/** Is a change of the open paper asked? A named paragraph or section, the selected words, or the paper as a whole. */
+function duzenlemeMi(c: string, o: IstekOrtami, yer: AdliYer | null, isaretli: string): boolean {
+  if (!o.taslak || SORU.test(c) || (KONUSMADAN.test(c) && !KAGIDA.test(c))) return false;
+  // "yeni bir … dilekçe" asks for another paper, whatever section of it is spoken of
+  if (yer !== null && !(yer.tur === "bolum" && re(YENI_KAGIT).test(isaretli))) return PARAGRAFI_DEGISTIR.test(c);
+  if (re(YENI_KAGIT).test(isaretli) || EMSAL.test(c) || KAGIDI_SIL.test(c)) return false;
+  // "tanık listesi ekle" adds; "süreleri çıkar" reads
+  const ekleCikar = EKLE_CIKAR.test(c) && (EKLE.test(c) || !OKUNACAK.test(c)) && !DOSYAYA.test(c) && !(EKLE.test(c) && EKLENMEZ.test(c));
+  if (o.secim === true) return SECIMI_DEGISTIR.test(c) || ekleCikar;
+  return (SECIMI_DEGISTIR.test(c) && (!o.sozSonrasi || KAGIT_ADI.test(c))) || (ekleCikar && (EKLE.test(c) || HEDEF.test(c)));
+}
 
 /** The sentences of what was typed; of a long, pasted text only the first and the last, where a request stands. */
 function cumleler(yazi: string): string[] {
@@ -168,11 +213,9 @@ function cumleler(yazi: string): string[] {
 }
 
 function oku(c: string, o: IstekOrtami): Anlasilan | null {
-  const yer = adliYer(c);
+  if (TARTISMA.test(c)) return null;
   const isaretli = c.split(" ").map((w) => (kagitMi(w) ? "§" : w)).join(" ");
-  // "yeni bir … dilekçe" asks for another paper, whatever section of it is spoken of
-  const buKagitta = yer !== null && !(yer.tur === "bolum" && re(YENI_KAGIT).test(isaretli));
-  if (o.taslak && !SORU.test(c) && !KONUSMADAN.test(c) && (buKagitta ? PARAGRAFI_DEGISTIR.test(c) : o.secim === true && SECIMI_DEGISTIR.test(c))) return { is: "duzenle" };
+  if (duzenlemeMi(c, o, adliYer(c), isaretli)) return { is: "duzenle" };
   const rapor = RAPORLAR.find(([, r]) => r.test(c));
   if (rapor && !SORU.test(c)) return { is: "rapor", rapor: rapor[0] };
   if (!SORU.test(c)) {
@@ -184,14 +227,17 @@ function oku(c: string, o: IstekOrtami): Anlasilan | null {
   if (/(?<![a-z])(?:nasil|nedir|ne demek)/.test(c) || KONUSMADAN.test(c)) return null;
   if (EMSAL.test(c)) return { is: "emsal" };
   if ((o.taslak || o.belgeSayisi > 0) && GOZDEN.test(c)) return { is: "gozden" };
-  // the reading jobs need something to read, and an open draft is read by the plain question itself
-  if (o.taslak || (!o.dosya && o.belgeSayisi === 0)) return null;
+  // the reading jobs need something to read; an open draft is read by the plain question itself, unless the file is named
+  if ((o.taslak && !(o.dosya && DOSYADAN.test(c))) || (!o.dosya && o.belgeSayisi === 0)) return null;
   if (OZET.test(c) && (OZETLENEN.test(c) || c.split(" ").length <= 3)) return { is: "ozetle" };
   const is = OKUMA.find(([, r]) => r.test(c))?.[0];
   return is ? { is } : null;
 }
 
 export function istekAnla(yazi: string, o: IstekOrtami): Anlasilan | null {
+  const kayit = kayitAnla(yazi, o.bugun);
+  // beside an open paper "süre ekle" speaks of a term in its text, unless a day or the calendar is named
+  if (kayit && !(o.taslak && kayit.kalem === "Süre" && !kayit.tarih && !/takvim|kaydet/.test(katla(yazi)))) return { is: "kayit", kayit };
   const bulunan = cumleler(yazi).map((c) => oku(c, o)).filter((a): a is Anlasilan => a !== null && o.isler.includes(a.is));
   // where one sentence asks for reading and another for a paper, the paper is what is wanted
   return bulunan.find((a) => a.is === "dilekce") ?? bulunan[0] ?? null;

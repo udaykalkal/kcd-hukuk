@@ -9,6 +9,8 @@ import { istekOnayi } from "./ofisOnaylari";
 
 type Izinli = Extract<TurKarari, { izinli: true }>;
 
+const TAM_BELGE_NOTU = "Düzenlenecek seçim belgenin tamamıdır. Yanıtta belgenin tamamını baştan sona ver: değişmeyen paragrafları harfi harfine koru, hiçbirini atlama veya özetleme.";
+
 /**
  * The request of one turn, from what `turKur` decided and what the lawyer chose. History: the last six turns of the conversation,
  * whatever document is open (the engine keeps each one's beginning and end). Only what the lawyer chose is read and sent.
@@ -18,7 +20,7 @@ export function istekKur(p: {
   soru: string;
   adlariGizle: boolean;
   mesajlar: readonly Mesaj[];
-  baglam: ReturnType<NonNullable<AcikTaslak["baglam"]>> | undefined;
+  baglam: (ReturnType<NonNullable<AcikTaslak["baglam"]>> & { /** The whole paper is what is edited (`duzenlemeBaglami`). */ tum?: true }) | undefined;
   belgeler: readonly SeciliBelge[];
   dosyaNo: string | undefined;
   sablon: SeciliBelge | null;
@@ -49,7 +51,8 @@ export function istekKur(p: {
     ...(k.klasorOkunmadi ? { klasorOkunmadi: true } : {}),
     ...(gecmis ? { konusma: gecmis } : {}),
     ...(belge?.secilen ? { secim: belge.secilen } : {}),
-    ...(belge ? { acikBelge: { ad: belge.ad, metin: belge.metin } } : {}),
+    // a whole-paper edit already carries the whole paper as the words to edit: it is not sent twice
+    ...(belge && !belge.tum ? { acikBelge: { ad: belge.ad, metin: belge.metin } } : {}),
     belgeler: p.belgeler,
     ...(p.dosyaNo ? { dosya: p.dosyaNo } : {}),
     ...(k.rapor ? { rapor: k.rapor } : {}),
@@ -58,6 +61,6 @@ export function istekKur(p: {
     ...(p.kaynaklar.length ? { ekKaynaklar: p.kaynaklar } : {}),
     ...(p.notlar ? { notlar: asistanNotlari(p.notlar) } : {}),
     ...(onay.kurallar ? { kurallar: onay.kurallar } : {}),
-    ...(onay.belgeNotlari ? { belgeNotlari: onay.belgeNotlari } : {}),
+    ...(onay.belgeNotlari || belge?.tum ? { belgeNotlari: [...(onay.belgeNotlari ?? []), ...(belge?.tum ? [TAM_BELGE_NOTU] : [])] } : {}),
   };
 }

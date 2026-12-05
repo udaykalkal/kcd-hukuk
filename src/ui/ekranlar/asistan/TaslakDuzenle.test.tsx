@@ -98,9 +98,12 @@ describe("which sentences ask for an edit", () => {
     for (const y of ["kısalt", "bunu sadeleştir", "daha sert yaz"]) expect(isi(y, { secim: true }), y).toBe("duzenle");
   });
   it("not an edit", () => {
-    for (const y of ["süreleri çıkar", "kronolojiyi çıkar", "3. paragraf nasıl kısaltılır", "3. paragraf ne diyor", "kısalt", "bunu ekle"]) expect(isi(y), y).not.toBe("duzenle");
+    for (const y of ["süreleri çıkar", "kronolojiyi çıkar", "3. paragraf nasıl kısaltılır", "3. paragraf ne diyor"]) expect(isi(y), y).not.toBe("duzenle");
     expect(isi("buradan tarihleri çıkar", { secim: true })).not.toBe("duzenle");
     expect(isi("3. paragrafı kısalt", { taslak: false })).not.toBe("duzenle");
+  });
+  it("with nothing selected and nothing named, a change means the whole open paper (2.32)", () => {
+    for (const y of ["kısalt", "bunu ekle"]) expect(isi(y), y).toBe("duzenle");
   });
   it("a new paper can still be asked for while one is open, when the sentence says so", () => {
     expect(isi("yeni bir ihtarname hazırla")).toBe("dilekce");

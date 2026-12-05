@@ -248,12 +248,12 @@ export function MasrafFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller: 
 }
 
 /** The fields of "Masraf ekle" for one müvekkil (and one dosya, when the expense is for it): nevi, day, amount, note. */
-export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat, eksikNeden = "Önce müvekkili veya dosyayı seçin." }: { muvekkil: string; dosya?: string; bugun: string; /** The sentence shown while no client is chosen. */ eksikNeden?: string } & YeniFormOz) {
+export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, ilk, onBitti, onKapat, eksikNeden = "Önce müvekkili veya dosyayı seçin." }: { muvekkil: string; dosya?: string; bugun: string; /** The sentence shown while no client is chosen. */ eksikNeden?: string; /** What the new expense starts with (said to the Asistan). */ ilk?: { tarih?: string; tutar?: string; aciklama?: string } } & YeniFormOz) {
   const komut = useKomut();
-  const [tarih, setTarih] = useState(bugun);
+  const [tarih, setTarih] = useState(ilk?.tarih ?? bugun);
   const [nevi, setNevi] = useState("Masraf");
-  const [tutar, setTutar] = useState("");
-  const [aciklama, setAciklama] = useState("");
+  const [tutar, setTutar] = useState(ilk?.tutar ?? "");
+  const [aciklama, setAciklama] = useState(ilk?.aciklama ?? "");
   const [odeyen, setOdeyen] = useState("");
   const [yansit, setYansit] = useState(true);
   const [belge, setBelge] = useState("");

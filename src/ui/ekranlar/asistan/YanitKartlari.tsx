@@ -132,7 +132,7 @@ export function BekleyenYanit({ akan, dusunuyor, bekleme = "", gecen, onDurdur }
     <div className="as2-mesaj as2-model">
       {akan ? <YanitMetni metin={akan} /> : null}
       <div className="as2-alt">
-        <span className="as2-kapsam"><span role="status">{bekleme.includes("/2") ? bekleme : akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : bekleme || "Yanıt bekleniyor…"}</span> {gecen} sn</span>
+        <span className="as2-kapsam"><span role="status" className="as2-adim">{bekleme.includes("/2") ? bekleme : akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : bekleme || "Yanıt bekleniyor…"}</span> {gecen} sn</span>
         <button type="button" className="btn sm" onClick={onDurdur}>Durdur</button>
       </div>
     </div>

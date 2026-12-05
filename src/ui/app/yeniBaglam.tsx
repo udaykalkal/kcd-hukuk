@@ -8,6 +8,8 @@ export interface YeniBaglami {
   sablon?: string;
   /** A date the Asistan found in an answer ("GG.AA.YYYY") and the line it stood in: the deadline form starts with the day filled; nothing is chosen for the lawyer. */
   sure?: { tarih: string; baslik: string };
+  /** What a sentence to the Asistan already said about the record ("yarına görev ekle: müvekkili ara"); nothing is saved until the lawyer saves it. */
+  ilk?: { metin?: string; tarih?: string; saat?: string; tutar?: string; aciklama?: string };
   /** What a new file or client starts filled in with (from a draft, or from the file it follows on). */
   on?: YeniOn;
 }

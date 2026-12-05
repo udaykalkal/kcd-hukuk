@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
-import { emsalKonusu, istekAnla, klasorIsi, oneriler, turKur, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
+import { adliYer, emsalKonusu, istekAnla, klasorIsi, oneriler, soruyaDonus, turKur, type KayitIstegi, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
 import { sablonTuru } from "../../../alan/belge/sorgular";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
@@ -39,7 +39,7 @@ import { korunanSablonuAc } from "./korunanAc";
 import { Secimler } from "./Secimler";
 import { KaynakDegisti, kaynakDosyalari } from "./KaynakDegisti";
 import { paragrafNolari } from "../belge/paragrafNo";
-import { adliParagrafBaglami } from "../belge/paragrafHedefi";
+import { adliParagrafBaglami, duzenlemeBaglami, tamDegisiklik } from "../belge/paragrafHedefi";
 import { kaynaklariKur } from "./kaynakIsareti";
 import { onayDeposu, onayliKurallar } from "./ofisOnaylari";
 import { KonusmaYerlesimi } from "./KonusmaYerlesimi";
@@ -111,6 +111,18 @@ export function AsistanKonusma({
   const [kaynakIste, setKaynakIste] = useState(0);
   // the sentence the program already read a job into: with the job removed, the same words go as a plain question
   const anlasilanYazi = useRef("");
+  // the job in the box is the program's own reading: "hayır, sadece soruyorum" takes it back (one the lawyer chose stays)
+  const tahminIs = useRef<TurIs | null>(null);
+  // the record form a sentence opened, said under the box while that sentence stands in it
+  const [acilanForm, setAcilanForm] = useState<{ kalem: string; yazi: string } | null>(null);
+  useEffect(() => {
+    if (is === "sor" || tahminIs.current !== is || !soruyaDonus(yazi)) return;
+    tahminIs.current = null;
+    setIs("sor");
+    setSablon(null);
+    // only the words typed take it back
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yazi]);
   const [istenenSablon, setIstenenSablon] = useState("");
   // court decisions added to the request as sources (named by their künye), and the side window that finds them
   const [kararlar, setKararlar] = useState<readonly { ad: string; metin: string }[]>([]);
@@ -256,12 +268,16 @@ export function AsistanKonusma({
 
   // ---- what this turn is: asked of `turKur`, never decided here
   const baglam = taslak?.baglam?.();
+  // a paper the lawyer sees beside the conversation; on a file's own page its last paper is only kept ready, out of sight
+  const yanda = yerAdi === "belge" || (yerAdi === "sayfa" && taslak !== undefined);
+  // what an edit is asked of: on a paper in sight the whole of it when nothing smaller is meant; out of sight only what is named
+  const hedefBaglami = <T extends Parameters<typeof duzenlemeBaglami>[0]>(b: T, y: string): T & { tum?: true } => (yanda ? duzenlemeBaglami(b, y) : adliParagrafBaglami(b, y));
   // an edit is offered only for a paper that is open and not yet filed
   const duzenlenir = Boolean(baglam && baglam.gorunur !== false && !baglam.sunuldu);
   const sablonKorunan = sablon !== null && ["docx", "udf"].includes(sablonTuru(sablon.ad, sablon.mime ?? "") ?? "");
   const { oneriListesi, secili, secimiYaz, klasorDurumu, listelenmeyen } = useKlasorOnerisi(dosya?.klasor ?? "", belgeli && dosya !== undefined, is);
   const girdi = (j: TurIs, y: string, say = secili.size) => turGirdisi({
-    yer: yerAdi, dosya: dosya ? { klasor: klasorDurumu, sayi: say } : null, baglam: baglam && j === "duzenle" ? adliParagrafBaglami(baglam, y) : baglam, is: j, rapor, secilen: belgeler.length, ek: ek.ekler, kararlar, kesik,
+    yer: yerAdi, dosya: dosya ? { klasor: klasorDurumu, sayi: say } : null, baglam: baglam && j === "duzenle" ? hedefBaglami(baglam, y) : baglam, is: j, rapor, secilen: belgeler.length, ek: ek.ekler, kararlar, kesik,
     sablon: sablon ? (sablonKorunan ? "korunan" : "duz") : null, yazi: y,
   });
   const karar: TurKarari = turKur(girdi(is, yazi));
@@ -284,21 +300,30 @@ export function AsistanKonusma({
     if (!tur || !modelli || gonderiliyor) return;
     soruldu.current = false;
     // a plain sentence that asks for one of the jobs runs that job; the program reads it itself, whatever the model
-    const anlasilan = !verilen && is === "sor" && anlasilanYazi.current !== yazi.trim()
-      ? istekAnla(yazi, { dosya: dosya !== undefined && belgeli, belgeSayisi: belgeler.length + ek.ekler.length, taslak: yerAdi === "belge" || Boolean(taslak?.baglam?.()), secim: Boolean(taslak?.baglam?.()?.secilen), konusma: mesaj.length > 0, isler: komutlar })
+    const kagit = taslak?.baglam?.();
+    const sonYanit = [...mesaj].reverse().find((m) => m.kim === "model");
+    const sozSonrasi = sonYanit !== undefined && !(sonYanit.ek?.duzenleme || sonYanit.ek?.hedef || sonYanit.ek?.kart || sonYanit.ek?.acilabilir);
+    const oku = (acik: boolean) => istekAnla(yazi, { dosya: dosya !== undefined && belgeli, belgeSayisi: belgeler.length + ek.ekler.length, taslak: acik, secim: acik && Boolean(kagit?.secilen), konusma: mesaj.length > 0, sozSonrasi, bugun: bugun(simdi), isler: komutlar });
+    // the paper a file's page keeps out of sight is not "the open paper": it is meant only when a paragraph or section of it is named
+    const gizliKagitta = () => { const a = !yanda && kagit && adliYer(yazi) ? oku(true) : null; return a?.is === "duzenle" ? a : null; };
+    const anlasilan = !verilen && is === "sor" && anlasilanYazi.current !== yazi.trim() && !soruyaDonus(yazi)
+      ? (gizliKagitta() ?? oku(yanda))
       : null;
     anlasilanYazi.current = anlasilan ? yazi.trim() : "";
+    if (anlasilan?.is === "kayit") { kayitFormuAc(anlasilan.kayit); return; }
     if (anlasilan) {
       // a paper is asked the one thing first; the answer sends it
       if (anlasilan.is === "dilekce") {
         setIs("dilekce");
         setSablon(null);
+        tahminIs.current = "dilekce";
         soruldu.current = true;
         setBaslangicSor((n) => n + 1);
         return;
       }
       if (anlasilan.is === "rapor") setRapor(anlasilan.rapor);
       isSec(anlasilan.is);
+      tahminIs.current = anlasilan.is;
       // a job that would read folder documents nobody ticked shows them and waits: nothing leaves unseen
       const klasorGosterilecek = dosya !== undefined && klasorIsi(anlasilan.is) && belgeler.length + ek.ekler.length + kararlar.length === 0;
       if (anlasilan.is !== "emsal" && !klasorGosterilecek) setGonderSirada("uyarisizsa");
@@ -353,7 +378,7 @@ export function AsistanKonusma({
         } catch (e) { geri(); setHataKarti({ metin: e instanceof Error ? e.message : "Şablon açılamadı." }, turKimligi); return; }
       }
       const acikKagit = taslak?.baglam?.();
-      const belge = acikKagit && isDegeri === "duzenle" ? adliParagrafBaglami(acikKagit, soru) : acikKagit;
+      const belge: (typeof acikKagit & { tum?: true }) | undefined = acikKagit && isDegeri === "duzenle" ? hedefBaglami(acikKagit, soru) : acikKagit;
       const istek = istekKur({ ...(dosya?.notlar ? { notlar: dosya.notlar } : {}), depo: onayDeposu(oturum.magaza), bugun: bugun(simdi), karar: k, soru, adlariGizle, mesajlar: mesaj, baglam: belge, belgeler: okunacak, dosyaNo: dosya?.kayitNo, dosyaBagli: sohbetDosyasi.current !== null || sohbetBurolu(turKimligi), webde: webOlur && webde, sablon, buro: taslakBuro?.ad, kaynaklar: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] });
       const kes = new AbortController();
       durdurucular.current.set(turKimligi, kes);
@@ -372,8 +397,16 @@ export function AsistanKonusma({
       } else if (s.durum === "yanit") {
         // what the task read from the folder stays with this conversation for its follow-up questions
         if (k.klasordenOner) kaynakYaz(turKimligi, (x) => ({ ...x, tasinan: okunacak.filter((b) => !disarida?.includes(b.id) && !x.secilen.some((y) => y.id === b.id)) }));
-        const imlecte = k.imlec && belge !== undefined;
-        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kaynaklar: kaynaklariKur({ belgeler: okunacak, ekler: istek.ekKaynaklar ?? [], okunanIdler: s.okunan.map((o) => o.id), sigmayan: s.sigmayan, metinler: okunanMetinler }), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(s.okunamayan ? { okunamayan: s.okunamayan } : {}), ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti", k.motorIs === "duzenle"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(s.web ? { web: s.web } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        // a whole-paper edit is narrowed to the paragraphs it changes; an answer too small to be the paper is never put over it
+        const tam = belge?.tum ? tamDegisiklik(belge.paragraflar ?? [], s.kontrol?.temizMetin ?? s.metin, soru) : undefined;
+        if (tam === "ayni") { yanitEkle("Metinde bir değişiklik yapılmadı: gelen yanıt belgenin aynısı."); return; }
+        const imlecte = k.imlec && belge !== undefined && tam !== null;
+        const metin = tam ? tam.metin : s.metin;
+        const hedef = imlecte ? (tam ? { ...belge.hedef, secim: tam.secim } : belge.hedef) : undefined;
+        const once = tam ? tam.once : belge?.secilen;
+        const kontrol = s.kontrol && tam ? { ...s.kontrol, temizMetin: tam.metin } : s.kontrol;
+        yanitEkle(metin, { ...(hedef ? { hedef } : {}), ...(imlecte && once ? { karsilastirma: { ad: belge.ad, once, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), ...(k.motorIs === "duzenle" ? { duzenleme: tam ? "tum" as const : "parca" as const } : {}), okunan: s.okunan.map((o) => o.ad), kaynaklar: kaynaklariKur({ belgeler: okunacak, ekler: istek.ekKaynaklar ?? [], okunanIdler: s.okunan.map((o) => o.id), sigmayan: s.sigmayan, metinler: okunanMetinler }), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(s.okunamayan ? { okunamayan: s.okunamayan } : {}), ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: tam !== null && belgeOlarakAcilabilir(metin, k.hedef === "belgeKarti", k.motorIs === "duzenle"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(kontrol ? { kontrol } : {}), ...(s.web ? { web: s.web } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        if (tam === null) yanitEkle("Yanıt belgenin tamamı değil, bu yüzden belgenin üstüne yazılmaz. Eklenecek ya da değişecek yeri seçip yeniden isteyin ya da metni kopyalayın.");
         if (alansiz) yanitEkle("Bu şablonda doldurulacak işaretli yer yok. Metin, şablonun dili ve düzeni örnek alınarak yazıldı; asıl dosyanın sayfa biçimi aktarılmadı.");
       } else if (s.durum === "okunamadi") {
         geri();
@@ -427,8 +460,20 @@ export function AsistanKonusma({
     setOdak((n) => n + 1);
   }
 
+  /** A record asked in a sentence: its form opens with what the sentence says. Nothing is sent, nothing is written until it is saved. */
+  function kayitFormuAc({ kalem, ...soz }: KayitIstegi) {
+    setAcilanForm({ kalem, yazi: yazi.trim() });
+    yeni.ac(kalem, {
+      ...(dosya && kalem !== "Müvekkil" && kalem !== "Dosya" ? { dosya: dosya.kayitNo } : {}),
+      ilk: soz,
+      ...(kalem === "Süre" && soz.tarih ? { sure: { tarih: soz.tarih.split("-").reverse().join("."), baslik: yazi.trim() } } : {}),
+      ...(kalem === "Müvekkil" && soz.metin ? { on: { ad: soz.metin } } : {}),
+    });
+  }
+
   function isSec(yeni: TurIs) {
     soruldu.current = false;
+    tahminIs.current = null;
     if (yeni === "emsal") { setEmsalKonu(emsalKonusu(yazi)); setEmsalAcik(true); return; }
     setIs(yeni);
     if (yeni !== "dilekce") setSablon(null);
@@ -471,7 +516,8 @@ export function AsistanKonusma({
   const cipler = cipListesi({ belgeli, belgeler, onBelgeler: setBelgeler, sablon: null, onSablon: setSablon, kararlar, onKararlar: setKararlar, adlariGizle, onAdlariGizle: setAdlariGizle });
 
   // the file is named once, in the page's header; only an open document is named here (19-AS-01)
-  const baglamSatiri = baglam ? <span className="bst-ad">Belge: {baglam.ad}</span> : null;
+  const tamami = is === "duzenle" && baglam !== undefined && hedefBaglami(baglam, yazi).tum === true;
+  const baglamSatiri = baglam ? <span className="bst-ad">Belge: {baglam.ad}{tamami ? " · tamamı düzenlenecek" : ""}</span> : null;
   // the situation orders the ＋ list (a hearing near, an open deadline); it draws no rows of its own
   const sureNeden = dosya?.oneri?.sureSonGun ? `son gün ${dosya.oneri.sureSonGun}` : dosya?.oneri?.acikSure?.trim() ?? "";
   const siralama = oneriListesiBos.map((o) => ({ is: o.is, neden: o.is === "ozetle" && o.etiket.startsWith("Duruşma") ? (dosya?.oneri?.durusmaZamani ?? "duruşma yakın") : o.is === "dilekce" ? sureNeden : "" }));
@@ -514,7 +560,7 @@ export function AsistanKonusma({
       panel={panel === "model" ? <ModelPaneli /> : panel === "klasor" && dosya ? <DosyaBelgeleri klasor={dosya.klasor} dosya={dosya.kayitNo} secili={belgeler} onDegis={setBelgeler} onBaska={() => setSecici("belge")} kapali={gonderiliyor} /> : null}
       onPanelKapat={() => setPanel(null)}
       eksik={eksik}
-      not={karar.izinli ? karar.uyari : undefined}
+      not={acilanForm && acilanForm.yazi === yazi.trim() ? `“${acilanForm.kalem}” formu açıldı; kaydetmeden hiçbir şey yazılmaz. Soru olarak sormak için yeniden Gönder’e basın.` : karar.izinli ? karar.uyari : undefined}
       gonderilebilir={gonderilebilir}
       gonderiliyor={gonderiliyor}
       kapali={!modelli || gonderiliyor}
@@ -553,8 +599,6 @@ export function AsistanKonusma({
   const hataKutusu = hataKarti === null ? null : "metin" in hataKarti ? <HataKarti metin={hataKarti.metin} {...(devam ? { eylem: { ad: "Okunanlarla devam et", calistir: () => void gonder(devam.verilen, devam.disarida) } } : {})} /> : <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => void gonder()} onDuzelt={() => { setOdak((n) => n + 1); setHataKarti(null); }} />;
 
   const gizliKagitlar = oturum.magaza ? silinenKopyalar(oturum.magaza, kagitlar) : new Set<string>();
-  // a paper the lawyer sees beside the conversation; on a file's own page its last paper is only kept ready, out of sight
-  const yanda = yerAdi === "belge" || (yerAdi === "sayfa" && taslak !== undefined);
   /** Opens a paper that is already there: in the window beside, else at its own address. */
   const kagidaGit = (id: string, dosyaNo: string) => {
     if (onTaslakAc && (!dosya || dosyaNo === dosya.kayitNo)) onTaslakAc(id);
@@ -585,7 +629,7 @@ export function AsistanKonusma({
               ...(m.ek?.gozden && taslak?.git ? { onGit: (n: number) => { const id = paragrafNolari(taslak.baglam?.()?.paragraflar ?? []).find((x) => x.no === n)?.id; if (id) taslak.git?.(id); }, ...(duzenlenir ? { onOner: gozlemiOner } : {}) } : {}),
               ...(m.ek?.takvim ? { onSure: (sr: SureSatiri) => { const b = { ...(dosya ? { dosya: dosya.kayitNo } : {}), sure: { tarih: sr.tarih, baslik: sr.satir } }; yeni.ac("Süre", b); } } : {}),
               ...(dosya && m.kim === "model" && m.ek && !m.ek.kart ? { nota: { kaydedildi: notlanan.has(i), onKaydet: () => void komutlari.calistir("notEkle", { dosya: dosya.kayitNo, metin: m.metin }).then((y) => { if (alindi(y)) setNotlanan((n) => new Set(n).add(i)); }) } } : {}),
-              ...(taslak?.yeniden && duzenlenir && burada && yazilabilir && kagitMetni ? { yeniden: { yapildi: degistiren === i, onYap: () => {
+              ...(taslak?.yeniden && duzenlenir && burada && !burada.duzenleme && yazilabilir && kagitMetni ? { yeniden: { yapildi: degistiren === i, onYap: () => {
                 const hazir = belgeAcHazirla(m.metin, burada);
                 const id = taslak.belge;
                 if (!taslak.yeniden?.(hazir.metin)) return;
@@ -593,7 +637,7 @@ export function AsistanKonusma({
                 setUygulanan(null);
                 if (id) void hazir.sonra(id, oturum.islem, { simdi: bugun(simdi), ...(dosya ? { dosyaNo: dosya.kayitNo } : {}) });
               }, onGeriAl: () => { if (taslak.geriAl() !== false) setDegistiren(null); } } } : {}),
-              ...(burada?.acilabilir && !yanda ? { acEtiketi: kagidi ? "Belgeyi aç" : "Belge olarak aç", onAc: () => {
+              ...(burada?.acilabilir && burada.duzenleme !== "tum" && !yanda ? { acEtiketi: kagidi ? "Belgeyi aç" : "Belge olarak aç", onAc: () => {
                 if (kagidi) { kagidaGit(kagidi.id, kagidi.dosyaNo); return; }
                 const hazir = belgeAcHazirla(m.metin, burada);
                 const yeni = onBelgeAc(burada.baslik, hazir.metin);

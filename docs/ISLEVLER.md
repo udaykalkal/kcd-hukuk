@@ -421,7 +421,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 *Sağ panel sekmeleri:* **Asistan**, **İçtihat** (yalnız tam sayfada ve İçtihat bağlıyken), **Kontrol**, **Sürümler**. Panel dar ekranda simgelere küçülür.
 - **Kontrol:** doldurulacak alanlar (örnek: vekil 2 yer, cevap 3 yer) ve **Alanları metne uygula**; programın kontrol uyarıları.
 - **Sürümler:** **Sürüm al** ve sürüm listesi (v1 · İlk taslak · tarih). Drive'a her kaydedişte yeni bir sürüm satırı düşer.
-- **Asistan:** bölüm 2.8'deki kutu; yanıtta **İmlece ekle** ya da seçili metni değiştiren yanıtlarda **Taslağa uygula**; öncesi gösterilir, **Geri al** vardır. Seçmeden “2. ve 3. paragrafı birleştir” ya da “sonuç ve isteme … ekle” de yazılabilir.
+- **Asistan:** bölüm 2.8'deki kutu; yanıtta **İmlece ekle** ya da seçili metni değiştiren yanıtlarda **Taslağa uygula**; öncesi gösterilir, **Geri al** vardır. Seçmeden “2. ve 3. paragrafı birleştir”, “sonuç ve isteme … ekle” ya da belgenin tamamı için “kısalt”, “daha resmi yaz” da yazılabilir (yaklaşık 24.000 karakterden uzun belgede yeri seçin ya da adını yazın).
 - **İçtihat:** **Emsal bul** (dosyanın konusundan ya da yazdığınız sözcükten arar), kararı **Dilekçeye ekle** (pasajı aynen ekler), **Atıf kontrolü**, **Emsalle güçlendir**.
 *Kâğıtta bir metni seçince* altında bir balon çıkar: **Sadeleştir, Güçlendir, Kısalt, Resmî dile çevir**, **Ne yapılsın?** satırı, **3 seçenek** (üç sürüm ister) ve **Tüm belgeyle** (kapalıyken yalnız seçim ve çevresi gider).
 *⋯ menüsü:* **İndir ▸** (Word, UYAP (.udf), PDF), **Yazdır**, **İçtihat**, **Adı değiştir**, **Başka dosyaya taşı** (dosyasızsa **Dosyaya ekle**), **Belge işlemleri ▸** (Belge türü ve durumu; İnceleme olarak kaydet; Bağlı yeni belge oluştur; Ekleri sırala ve paketle; İki belgeyi karşılaştır; Kaynaklı inceleme notları), **Sunuldu olarak işaretle**, **Tam sayfa** (Asistan sayfasının yanındaki küçük pencerede) ve kırmızı **Taslağı sil** (Drive'a kaydedilmiş belgede **Sil**; kayıttan sonra değiştiyse **Kayıtlı belgeyi sil** ve **Taslağı sil** ayrı ayrı).
@@ -669,6 +669,8 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 | /model | Hangi modelin yanıtlayacağını seçer (ücretli rol "ücretli" yazar) |
 | /maskele | Taraf adlarını maskelemeyi açar ya da kapatır |
 | /yeni | Konuşmayı kapatıp boş bir sohbet başlatır |
+
+**Cümleyle isteme.** Kutuya yazdığınız cümleyi programın kendisi okur (hiçbir yere bir şey gönderilmez). Soru sorarsanız (“dilekçe yazalım mı?”, “süre kaç gün?”) yanıtlanır. Belge isterseniz (“cevap dilekçesi yaz”) yazma görevi başlar. Açık belge varken değişiklik isterseniz (“kısalt”, “faiz talebi ekle”, “3. paragrafı yumuşat”) o belge düzenlenir; seçim ya da yer adı yoksa belgenin tamamı istenir, yanıtta yalnız değişen paragraflar görünür ve **Taslağa uygula**’ya basana kadar belge değişmez. Başka bir belge için “yeni bir …”, “ayrı bir …” ya da “bir tane de … hazırla” yazın. Kayıt isterseniz (“yarına görev ekle: müvekkili ara”, “15 Aralık duruşma ekle”, “2500 TL harç masrafı ekle”, “dosyaya not ekle: …”, “yeni müvekkil oluştur: …”) ilgili form yazdıklarınızla dolu açılır; kaydetmeden hiçbir şey yazılmaz. Yanlış anlaşıldıysa “hayır, sadece soruyorum” yazın ya da görevi kaldırıp yeniden gönderin.
 
 Konuşma boşken birkaç başlangıç görürsünüz (Asistan sayfasında dört görev; dosyada: yaklaşan duruşma ya da dosya özeti, açık süre dilekçesi, tarih ve süreler). Birine basınca görev, dosyada cümlesiyle birlikte kutuya gelir; **Gönder**’e siz basarsınız. **Belge yaz** önce Şablonsuz / Şablonla sorar.
 

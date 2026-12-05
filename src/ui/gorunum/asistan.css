@@ -384,3 +384,9 @@
 .as-ust .btn.icon { width: var(--h-btn); }
 .as-ust .as-geri { padding-left: var(--s-2); }
 @media (max-width: 599px) { .as-ust { padding: var(--s-2) var(--s-3) 0; } }
+
+/* 2.32: the step of a running answer breathes, so a long wait is seen to be alive; still where motion is not wanted */
+@media (prefers-reduced-motion: no-preference) {
+  .as2-adim { animation: as2-nefes 1.6s var(--ease) infinite; }
+}
+@keyframes as2-nefes { 50% { opacity: .55; } }
