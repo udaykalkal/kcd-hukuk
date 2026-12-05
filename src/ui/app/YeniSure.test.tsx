@@ -26,8 +26,10 @@ describe("18-SON-03: Yeni › Süre opened from an answer's date", () => {
       </OturumSaglayici>,
     );
     const form = await screen.findByRole("form", { name: "Yeni süre" });
-    expect(within(form).getByDisplayValue("17.02.2026")).toBeTruthy();
+    expect(within(form).queryByDisplayValue("17.02.2026")).toBeNull();
+    expect(within(form).getByText("Bu tarih tebliğ günü olarak yazılmadı. Tebliğ gününü belgeden girin.")).toBeTruthy();
     expect(within(form).getByText(/Cevap dilekçesi süresi 17\.02\.2026 günü sona erer\./)).toBeTruthy();
+    fireEvent.change(within(form).getByLabelText("Tebliğ günü"), { target: { value: "03.02.2026" } });
     fireEvent.change(within(form).getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
     expect((within(form).getByLabelText("Tebliğ türü") as HTMLSelectElement).value).toBe("");
     expect(within(form).queryByText(/Güvenli son gün/)).toBeNull();
