@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.31",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Kaydedilen belgede “Sil” var; silinen belge, emsal ve görev artık listelerde kalmaz. Hemen ardından “Geri al” ile döner. Drive’daki dosyaya dokunulmaz.",
+      "Geri bağlantısı geldiğiniz yere döner: Belgeler’den açtığınız belge Belgeler’e, aynı sekme, arama ve sayfadaki yerle.",
+      "Asistan sadeleşti: “＋” içinde ekler, ofis şablonları ve tek bir “Görevler” seçeneği; boş konuşmada birkaç hazır başlangıç. “/” eskisi gibi.",
+      "Gizlilik: yıl gibi okunan bir ücret (ör. 2026) artık yılları ve esas numaralarını gizlemez; para olarak yazılanı yine gizler.",
+      "Özel renk yan menüyü de boyar. İİK istinaf süresinin onay metni artık iki hafta olduğunu yazar.",
+    ],
+  },
+  {
     surum: "2.30",
     tarih: "2026-12-05",
     maddeler: [

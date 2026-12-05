@@ -218,7 +218,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne için.** Dosyanın Drive klasörünü ve dosyada yazılan taslakları görmek.
 
-**Ne görürsünüz.** **Dosya klasörü** bölümü (klasördeki dosyalar, adı, boyutu, tarihi) ve **Ekle** düğmesi. Klasör bağlı değilse "Bu dosyaya Drive klasörü bağlanmamış. Klasörü şimdi aç". **Bu dosyada yazılanlar** bölümü (taslaklar). Bir taslağa basınca belge tam sayfa açılır; Asistan taslakla birlikte gelir, yazdığınız ve eklediğiniz belgeler kalır. **‹ Dosyaya dön** dosyaya geri götürür.
+**Ne görürsünüz.** **Dosya klasörü** bölümü (klasördeki dosyalar, adı, boyutu, tarihi) ve **Ekle** düğmesi. Klasör bağlı değilse "Bu dosyaya Drive klasörü bağlanmamış. Klasörü şimdi aç". **Bu dosyada yazılanlar** bölümü (taslaklar). Bir taslağa basınca belge tam sayfa açılır; Asistan taslakla birlikte gelir, yazdığınız ve eklediğiniz belgeler kalır. Üstteki geri bağlantısı geldiğiniz yere döner ve adını yazar (dosyadan ya da adresinden açtıysanız **‹ Dosyaya dön**); döndüğünüz sekme, arama, süzgeç ve sayfadaki yer olduğu gibi durur. Dosya, müvekkil ve hesap sayfalarındaki geri bağlantısı da böyledir.
 
 **Ne yapabilirsiniz.**
 - **Klasörü şimdi aç:** dosyanın Drive klasörünü büronun müvekkil klasörü altında yeni bir klasör olarak açar; hiçbir şey silmez.
@@ -299,7 +299,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne için.** Dosya üzerinde soru sormak, belge okutmak, taslak yazdırmak.
 
-**Ne görürsünüz.** Sağ panelde Asistan kutusu (bölüm 2.8'deki aynı kutu), dosyaya özel üç öneri (yaklaşan duruşma, açık süre, dosya özeti) ve açık taslak varsa panelin belge görünümü.
+**Ne görürsünüz.** Sağ panelde Asistan kutusu (bölüm 2.8'deki aynı kutu), boş konuşmada dosyaya özel başlangıçlar (yaklaşan duruşma ya da dosya özeti, açık süre, tarih ve süreler) ve açık taslak varsa panelin belge görünümü.
 
 **Ne yapabilirsiniz ve denetçi için.** Bölüm 2.8'e bakın. Dosya içinde ek olarak: **Dosya klasöründen seç**, **Nota kaydet** ve (İçtihat açıksa) **/emsal** vardır. Asistan için model seçilmemişse yönetici "Bu dosya için model seçin" bağlantısını, üye "Asistan henüz hazır değil" yazısını görür.
 
@@ -385,7 +385,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne görürsünüz.** Başlıkta **Belgeler**, **Asıl belgeden kopya**; sekmeler **Belgeler** ve **Şablonlar**. Liste çubuğunda arama ("Ara: ad, dosya, müvekkil"), görünüm düğmeleri (**Tümü, Taslaklarım, Kaydedilmemiş, Drive'da, Sunuldu, Bu hafta**; yalnız seçimi değiştirecek olanlar çıkar), **Sırala** (Son değişikliğe göre, Ada göre), **Filtre** (Tür, Dosya, Müvekkil, Yazan, Kanal). Tablo: Belge (ad, tür, sürüm), Dosya, Durum, Değişti, Sorumlu. **Kaydedilmemiş taslaklar** ayrı bir bölümde, "Drive'a kaydedilmemiş çalışmalar. Dosyaya bağlı olanlar büro kayıtlarında da durur; ötekiler yalnız bu bilgisayarda" notuyla başta durur; **Kayıtlı belgeler** altındadır. Bir satıra basınca önizleme açılır.
 
-**Ne yapabilirsiniz.** Aramak, süzmek. Satırın ⋯ menüsü: **Aç**, **Drive'da aç**, **Sunuldu olarak işaretle**, **Bilgisini düzelt**, **Kaydı kaldır** (yalnız taslağı olan kayıtta; kayıt arşive alınır, Drive'daki dosyaya dokunulmaz). Önizlemede **Sunuldu olarak işaretle**, **Asistan'a ver** (belgenin Drive'dan okunabilmesi gerekir) ve **Drive'da aç**. **Asıl belgeden kopya** (aşağıda); üstteki **Yeni** ile yeni belge (bölüm 2.10.2).
+**Ne yapabilirsiniz.** Aramak, süzmek. Satırın ⋯ menüsü: **Aç**, **Drive'da aç**, **Sunuldu olarak işaretle**, **Bilgisini düzelt**, **Sil** (sunulmamış kayıtta; kayıt programdaki listelerden kalkar, Drive'daki dosyaya dokunulmaz, hemen ardından **Geri al**), kaydedilmemiş taslakta **Taslağı sil** (onay sorar; geri alınamaz). Önizlemede **Sil**, **Sunuldu olarak işaretle**, **Asistan'a ver** (belgenin Drive'dan okunabilmesi gerekir) ve **Drive'da aç**. **Asıl belgeden kopya** (aşağıda); üstteki **Yeni** ile yeni belge (bölüm 2.10.2).
 
 **Denetçi için.**
 - BL1. Dosyasız taslak yalnız onu yazan kişinin bilgisayarında durur; dosyaya bağlı taslağın kopyası büro kayıtlarındadır ve yalnız yazanı değiştirebilir. İkisi de Drive'a gitmemiştir; listede ayrı bölümde, açıklamasıyla görünür.
@@ -424,7 +424,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - **Asistan:** bölüm 2.8'deki kutu; yanıtta **İmlece ekle** ya da seçili metni değiştiren yanıtlarda **Taslağa uygula**; öncesi gösterilir, **Geri al** vardır. Seçmeden “2. ve 3. paragrafı birleştir” ya da “sonuç ve isteme … ekle” de yazılabilir.
 - **İçtihat:** **Emsal bul** (dosyanın konusundan ya da yazdığınız sözcükten arar), kararı **Dilekçeye ekle** (pasajı aynen ekler), **Atıf kontrolü**, **Emsalle güçlendir**.
 *Kâğıtta bir metni seçince* altında bir balon çıkar: **Sadeleştir, Güçlendir, Kısalt, Resmî dile çevir**, **Ne yapılsın?** satırı, **3 seçenek** (üç sürüm ister) ve **Tüm belgeyle** (kapalıyken yalnız seçim ve çevresi gider).
-*⋯ menüsü:* **İndir ▸** (Word, UYAP (.udf), PDF), **Yazdır**, **İçtihat**, **Adı değiştir**, **Başka dosyaya taşı** (dosyasızsa **Dosyaya ekle**), **Belge işlemleri ▸** (Belge türü ve durumu; İnceleme olarak kaydet; Bağlı yeni belge oluştur; Ekleri sırala ve paketle; İki belgeyi karşılaştır; Kaynaklı inceleme notları), **Sunuldu olarak işaretle**, **Tam sayfa** (Asistan sayfasının yanındaki küçük pencerede) ve kırmızı **Taslağı sil**.
+*⋯ menüsü:* **İndir ▸** (Word, UYAP (.udf), PDF), **Yazdır**, **İçtihat**, **Adı değiştir**, **Başka dosyaya taşı** (dosyasızsa **Dosyaya ekle**), **Belge işlemleri ▸** (Belge türü ve durumu; İnceleme olarak kaydet; Bağlı yeni belge oluştur; Ekleri sırala ve paketle; İki belgeyi karşılaştır; Kaynaklı inceleme notları), **Sunuldu olarak işaretle**, **Tam sayfa** (Asistan sayfasının yanındaki küçük pencerede) ve kırmızı **Taslağı sil** (Drive'a kaydedilmiş belgede **Sil**; kayıttan sonra değiştiyse **Kayıtlı belgeyi sil** ve **Taslağı sil** ayrı ayrı).
 
 **Ne yapabilirsiniz.**
 - **Yazmak ve düzenlemek.** Yazdıkça taslak bu bilgisayara şifreli saklanır (yaklaşık 1 saniye sonra); dosyaya bağlıysa büro kayıtlarına da gider ve öteki bilgisayarınızda açılır. Drive'a kaydedilene kadar Drive'da yoktur.
@@ -643,12 +643,12 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 
 **Ne için.** Soru sormak, belge okutmak, taslak yazdırmak.
 
-**Ne görürsünüz.** Saate göre selam ve adınız (örnek: "Günaydın, Ayşe"), "Bir şey sorun, bir belge verin ya da / ile bir görev seçin.", gizlilik notu ("Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez"), kutu ve **Son konuşmalar** (son on konuşma; ondan fazlaysa **Tümü**; başlığın sağında **Tümünü sil**; her konuşmada ⋯ menüsü). Ortak bilgisayarda yalnız selam ve kutu görünür. Konuşma başlayınca kutu altta durur. Aynı kutu üç yerde vardır: Asistan sayfası, dosyanın sağ paneli ve belge penceresinin Asistan sekmesi.
+**Ne görürsünüz.** Saate göre selam ve adınız (örnek: "Günaydın, Ayşe"), kutu, altında tek satır gizlilik notu ("Gelir tutarı, T.C., telefon ve IBAN modele gitmez." ve **Ayrıntı**; ayrıntıda taraf adlarının gittiği de yazar), boş konuşmada birkaç başlangıç (**Belge yaz, Belge özetle, Tarih ve süreleri çıkar, Müvekkile yazı**; yazmaya başlayınca kalkar) ve **Son konuşmalar** (son on konuşma; ondan fazlaysa **Tümü**; başlığın sağında **Tümünü sil**; her konuşmada ⋯ menüsü). Ortak bilgisayarda yalnız selam ve kutu görünür. Konuşma başlayınca kutu altta durur. Aynı kutu üç yerde vardır: Asistan sayfası, dosyanın sağ paneli ve belge penceresinin Asistan sekmesi.
 
 **Kutu.**
 1. Yazın ve **Gönder** (Enter gönderir; Shift+Enter yeni satır). Komut şart değildir: cümleyi program kendisi okur (her modelde aynı). Belge isteğinde **Şablonsuz** / **Şablonla** sorar; müvekkil yazısı, rapor, özet, süre, eksik, karşılaştırma, belgelerde arama, gözden geçirme ve emsal isteğinde o görevi çalıştırır. Klasörden sizin seçmediğiniz belge okunacaksa önce gösterir, ikinci **Gönder** yollar. Görevi × ile kaldırırsanız aynı cümle düz soru olarak gider. Anlaşılmayan cümle de düz sorudur.
-2. **＋** okunacakları ekler: **Dosyadan seç** (dosyada: **Dosya klasöründen seç**), **Bilgisayardan ekle** (belgeyi kutuya sürükleyebilir ya da yapıştırabilirsiniz; yalnız yazısı okunur, dosya yüklenmez) ve **İçtihat ekle**. Eklenenler kutunun üstünde etiket olarak durur; **×** kaldırır. Bir istekte en çok 15 belge okunur.
-3. **/** görev listesini açar (ya da `/` yazıp birkaç harf; Türkçe harf şart değil). Görev seçilince üstte bir etiket çıkar; etiketin ×'i kaldırır.
+2. **＋** okunacakları ekler: **Dosyadan seç** (dosyada: **Dosya klasöründen seç**), **Bilgisayardan ekle** (belgeyi kutuya sürükleyebilir ya da yapıştırabilirsiniz; yalnız yazısı okunur, dosya yüklenmez) ve **İçtihat ekle**; altında **Ofis şablonları** (seçilen şablonla belge yazımı) ve **Görevler** (bütün görevlerin listesi). Eklenenler kutunun üstünde etiket olarak durur; **×** kaldırır. Bir istekte en çok 15 belge okunur.
+3. **/** görev listesini doğrudan açar (ya da `/` yazıp birkaç harf; Türkçe harf şart değil). Görev seçilince üstte bir etiket çıkar; etiketin ×'i kaldırır.
 4. Görevin eksiği varsa (örnek: iki belge gerekir) gönder düğmesinin yanında ne eksik olduğu yazar ve çoğu zaman bir **Seç** düğmesi çıkar. Eksik giderilene kadar **Gönder** kapalıdır.
 5. **Web’de ara** düğmesi kapalı başlar ve yalnız o konuşmada hatırlanır; web’de yalnız açıkken aranır. Dosya konuşmasında, görev seçiliyken ya da belge veya karar ekliyken görünmez. Tavily anahtarı varsa arama yalnız onunla yapılır (yalnız sorunun metni gider); yoksa kendi araması olan bir sağlayıcının anahtarıyla aranır. Arama yapılamazsa yanıt aramasız gelir ve altında bu yazar.
 
@@ -670,7 +670,7 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 | /maskele | Taraf adlarını maskelemeyi açar ya da kapatır |
 | /yeni | Konuşmayı kapatıp boş bir sohbet başlatır |
 
-Konuşma boşken üç öneri görürsünüz (dosyada: yaklaşan duruşma, açık süre ya da dosya özeti gibi; genel sohbette örnek sorular). Birine basınca o soru gider.
+Konuşma boşken birkaç başlangıç görürsünüz (Asistan sayfasında dört görev; dosyada: yaklaşan duruşma ya da dosya özeti, açık süre dilekçesi, tarih ve süreler). Birine basınca görev, dosyada cümlesiyle birlikte kutuya gelir; **Gönder**’e siz basarsınız. **Belge yaz** önce Şablonsuz / Şablonla sorar.
 
 **Yanıt.** Yanıtın altında kaç belgenin okunduğu, hangi rolün (**Büro modeli** ya da büronun verdiği ad) yanıtladığı ve kaç saniye sürdüğü yazar. Rolün ilk modeli yanıt veremediyse büronun listesindeki sıradaki model yanıtlar ve satırda **yedek model** yazar. Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu açıkça yazar. **Kopyala** her yanıttadır; taslak gibi yanıtlarda **Belge olarak aç**; dosyada **Nota kaydet**; tarih çıkaran görevde her tarihin yanında **Süre olarak ekle** (süre formunu doldurup açar; siz kaydedene kadar hiçbir şey yazılmaz). Yanıttaki **[B1]**, **[K1]** gibi işaretler, o cümlenin hangi belgeden ya da eklediğiniz karardan geldiğini gösterir; basınca belgenin adı ve alıntılanan satırlar açılır. **Durdur**, yanıtı yarıda keser; o ana kadar yazılan "Yanıt yarım" notuyla kalır. Hata olursa konuşmada yanıt gibi görünmez; kutuda sorunuz kalır ve hata kartında nedeni ve bir düğme yazar.
 

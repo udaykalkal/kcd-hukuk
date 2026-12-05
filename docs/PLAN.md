@@ -3,7 +3,9 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Live: release 2.21, revision `kcd-hukuk-00212`, published 03.12.2026** (tag `yayin-2026-12-03-00212`; the design pass: every screen redrawn, Klasik mavi default, Grafit added). Rollback: 2.20.1 = `kcd-hukuk-00209` (tag `yayin-2026-12-03-00209`). Older release tags were removed on 03.12.2026; every older release is still in `main`'s history.
+- **Live: release 2.30, revision `kcd-hukuk-00263-xoh`, published 05.12.2026** (tag `yayin-2026-12-05-00263`). Rollback: 2.29 = `kcd-hukuk-00260` (tag `yayin-2026-12-05-00260`).
+- **Ready, not published: release 2.31** (branch `is/2.31-geri-sil`: removal really removes, “Sil” on a saved document, “Back” to where the lawyer was, a calmer assistant box; `CHANGELOG.md`). It is published only on the owner's word.
+- Earlier: release 2.21, revision `kcd-hukuk-00212`, published 03.12.2026 (tag `yayin-2026-12-03-00212`; the design pass: every screen redrawn, Klasik mavi default, Grafit added). Older release tags were removed on 03.12.2026; every older release is still in `main`'s history.
   (`docs/MIMARI.md` §8, `docs/BAKIM.md` §4). Before them release 2.18.1 (`kcd-hukuk-00194`, 02.12.2026: 2.18 plus one server fix), 2.18 (`kcd-hukuk-00191`, 02.12.2026) and
   2.17 (`kcd-hukuk-00188`, 01.12.2026). Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`. With 2.19 live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`)
   only, never to anything older (`docs/BAKIM.md` §3).

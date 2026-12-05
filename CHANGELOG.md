@@ -3,6 +3,18 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.31 (05.12.2026; hazır, yayınlanmadı)
+
+- **Düzeltme (önemli, kaldırma):** kaldırılan belge, emsal ya da geri alınan görev listelerde görünmeye ve planlanmaya devam ediyordu (satır SİLİNENLER’e yalnız kopyalanıyor, ekranlar bakmıyordu). Artık hiçbir listede görünmez; numarası yeniden verilmez; aynı Drive dosyası yeniden kaydedilebilir. Aynı yoldan yazışma, özet ve hata kayıtları da korunur.
+- Yeni (Belgeler, önizleme, belge sayfası): sunulmamış kayıtlı belgede **Sil** ve hemen ardından **Geri al**. Drive’daki dosyaya dokunulmaz. Kaydedilmemiş taslakta **Taslağı sil** onay sorar (geri alınamaz).
+- Düzeltme (geri): geri bağlantısı **geldiğiniz yere** döner ve adını yazar; sekmeler, arama, süzgeç, açılmış satırlar ve sayfadaki yer korunur. Adresinden açılan sayfada eskisi gibi dosyaya ya da listeye döner.
+- Düzeltme (gizlilik): tutarı yıl gibi görünen bir büro ücreti (ör. 2026) yılları, tarihleri ve esas/karar numaralarını gizlemez; para olarak ya da ücret diye yazılanı yine gizler.
+- Düzeltme: harf birleştirme sürerken (bazı klavyeler) basılan **Enter** artık göndermez ya da seçmez.
+- Değişiklik (Ofis onayları): İİK istinaf süresi metni m.363–364’ün iki hafta olduğunu yazar; 10. gün güvenli gün olarak kalır.
+- Düzeltme (Özel renk): seçilen renk yan menüyü de boyar; **＋** seçiciyi hemen açar; hazır renge basınca seçici kapanır.
+- Değişiklik (Asistan): **＋** içinde ekler, **Ofis şablonları** ve **Görevler**; `/` görevleri doğrudan listeler. Boş konuşmada birkaç başlangıç (soru kendiliğinden gitmez). İşaret ve kutunun kenarı seçili renktedir; dönen renk halkası kalktı. Kutunun altında tek satır: “Gelir tutarı, T.C., telefon ve IBAN modele gitmez.”; **Ayrıntı** taraf adlarının gittiğini de yazar.
+- Teknik: `Tablo.emekliNo` (kaldırılan numaralar), `ui/app/geri.ts` (geçmiş girdisinde iz), `ui/ds/klavye.ts` (`enterMi`). Sunucu tarafında davranış değişikliği yok.
+
 ## 2.30 (05.12.2026)
 
 - Yeni (müvekkil sayfası › Müvekkil raporu): **Asistanla yaz** işaretli bütün dosyaları yazar (her dosya ayrı bir soru; öteki dosyaların hiçbir şeyi gitmez); tek dosya için **Yalnız bu dosyayı yaz**. Her bölüm dosya raporundaki gibi açılıp kapatılır ve elle düzeltilir; **Önceki metne dön** son yazımı geri alır. Yazım sürerken o dosyaların kutuları tutulur; **Durdur** yazılanları bırakır; pencere kapanınca yeni soru sorulmaz.

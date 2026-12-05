@@ -38,6 +38,7 @@ each decision are in git.
 | Y-39, Y-40 | Column marks (who writes, privacy) follow the contracts in `docs/sozlesme/`. |
 | Y-44 | A format step adds a new column at the far right of its tab and starts only on a person's confirmation. |
 | Y-46 | A written command can be undone for as long as the session lives. |
+| — | A removed record is in no list and nothing plans on it; its row stays with its copy in the removal log, and its number is never issued again. A saved document that was not sent is removed with “Sil” and brought back with “Geri al”; the Drive file is never touched (05.12.2026). |
 
 ## The office's work
 
@@ -52,6 +53,7 @@ each decision are in git.
 | Y-19 | A hearing moved in Google Calendar is reported, never applied by itself. |
 | Y-22 | A summary over 2,000 characters is refused, not cut. |
 | Y-29 | No OCR and no dictation. A scan is listed as unreadable. |
+| — | “Back” goes to where the lawyer was, with its tab, search, filters and scroll (owner, 05.12.2026). |
 
 ## The assistant
 
