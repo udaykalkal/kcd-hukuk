@@ -5,7 +5,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.35 (05.12.2026)
 
-- Düzeltme (Asistan, dosya klasörü): klasörde sekizden çok belge varken tebligat, UETS alındı belgesi ve mazbatalar artık sessizce dışarıda kalmaz; en yeni ikisine yer ayrılır ve klasörde kalan okunabilir belge sayısı kutunun üstünde (“8 belge · 5 daha var”) ve belge listesinde açıkça söylenir (“Klasörde N belge daha var. Gerekirse ＋ ile ekleyin.”).
+- Düzeltme (Asistan, dosya klasörü): klasörde sekizden çok belge varken tebligat, UETS alındı belgesi ve mazbatalar artık sessizce dışarıda kalmaz; en yeni ikisine yer ayrılır ve klasörde kalan okunabilir belge sayısı kutuda görev satırının altında (“Klasörde 5 belge daha var.”) ve belge listesinde açıkça söylenir (“Klasörde N belge daha var. Gerekirse ＋ ile ekleyin.”).
 - Düzeltme (Asistan, dilekçe notları): şablonsuz yazılan ya da şablon adından gelen dava, cevap, beyan ve itiraz dilekçelerinde belge türüne bağlı yazım notları (zorunlu arabuluculuk son tutanağı, delil bölümü) artık modele ulaşır; “dava dilekçesine cevap” yanıt olarak tanınır.
 - Düzeltme (Asistan, cümleyle kayıt): “5000 TL tahsilat ekle” tutar ve tarihi forma taşır; masraf ve tahsilatta yılsız gün-ay bugüne en yakın yıla alınır ve “dün” anlaşılır; “bilirkişi itiraz süresini takvime ekle” gibi takvime yönelik süre istekleri süre formunu açar.
 - Düzeltme (Asistan, gizlilik): dosya dışındaki Asistan sayfasında `/maskele` artık “Taraf adları maskeli” işareti açmaz; taraf adlarının yalnız dosya içindeki sohbette gizlendiğini kutunun altında söyler. Kullanım ve gizlilik belgeleri `/yeni` komutunun eski konuşmayı sakladığını açıkça yazar.

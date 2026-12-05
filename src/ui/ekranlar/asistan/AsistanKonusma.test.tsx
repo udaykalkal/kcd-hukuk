@@ -363,8 +363,13 @@ describe("18-A-04 the folder's documents are said before anything is read", () =
     await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: cok });
     await agentAc();
     komut("özetle");
-    // a summary proposes twelve
-    expect(await screen.findByRole("button", { name: "12 belge · 3 daha var" })).toBeTruthy();
+    // a summary proposes twelve; the buttons of the line keep their place and the fact stands under it
+    const sayi = await screen.findByRole("button", { name: "12 belge" });
+    expect(screen.getByText("Klasörde 3 belge daha var.")).toBeTruthy();
+    // opened, the list says it itself: nothing twice
+    fireEvent.click(sayi);
+    expect(screen.queryByText("Klasörde 3 belge daha var.")).toBeNull();
+    expect(screen.getByText("Klasörde 3 belge daha var. Gerekirse ＋ ile ekleyin.")).toBeTruthy();
   });
 
   it("a job that needs documents is off when all are unticked, and says so beside the send button", async () => {

@@ -59,7 +59,7 @@ export interface BesteciProps {
   /** What the job proposes to read from the file's folder, drawn under the context line. */
   oneri?: ReactNode;
   /** The ONE line of a chosen task (19-AS-02): its parts, the count of what will be read, and what the lawyer may untick. */
-  satir: { parcalar: readonly string[]; belgeSayisi: number; /** The words of the count button, when something is read or can be unticked. */ sayiMetni: string | null; belgePaneli: ReactNode };
+  satir: { parcalar: readonly string[]; belgeSayisi: number; /** The words of the count button, when something is read or can be unticked. */ sayiMetni: string | null; belgePaneli: ReactNode; /** What stands under the line while the list is closed: a fact about the sources (2.35). */ altNot?: string };
   /** The levels of "Belge yaz" inside the ＋ list: without or with a template, then the template. */
   yaz: { /** The choices were opened again by hand: nothing is sent on its own any more. */ onElle: () => void; sablondanAc: (b: boolean) => void; sablon: { durum: "yukleniyor" | "hazir" | "yok"; liste: readonly { id: string; ad: string }[] }; onSablon: (id: string | null) => void; sablonAdi: (ad: string) => string };
   /** Raised when the page needs the answer "Şablonsuz" or "Şablonla" before going on. */
@@ -342,6 +342,7 @@ export function Besteci(p: BesteciProps) {
             {p.is !== "sor" ? <button type="button" className="as2-x" aria-label={`Görevi kaldır: ${isAdi(p.is)}`} disabled={p.gonderiliyor} onClick={() => p.onIs("sor")}>×</button> : null}
           </div>
         ) : null}
+        {p.satir.altNot && !kaynakGoster ? <p className="bst-satir-alt">{p.satir.altNot}</p> : null}
         {kaynakGoster ? (
           <div className="bst-kaynaklar">
             {p.satir.belgePaneli}

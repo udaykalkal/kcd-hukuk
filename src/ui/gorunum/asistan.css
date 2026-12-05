@@ -274,6 +274,7 @@
 .bst-satir-ad { color: var(--ink); font-weight: var(--w-600); overflow-wrap: anywhere; }
 .bst-satir .btn.link { font-size: var(--fs-14); }
 .bst-satir .as2-x { margin-left: auto; }
+.bst-satir-alt { margin: 0; padding: 0 var(--s-1); color: var(--ink-3); font-size: var(--fs-13); }
 .bst-kaynaklar { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-1); border-radius: var(--r-tile); background: var(--fill); }
 .bst-geri { color: var(--accent); }
 .bst-not-satir { margin: 0; padding: var(--s-2) var(--s-3); }
