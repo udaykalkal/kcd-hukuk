@@ -7,7 +7,7 @@ import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
-import { dosyaMesajiEkle, sohbetDeposu } from "../belge/sohbetDurum";
+import { dosyaMesajiEkle, sohbetDeposu, sohbetOzetleri } from "../belge/sohbetDurum";
 import { taslaklariTemizle, taslaklarOku } from "../belge/taslakDurum";
 import { DosyaSayfa } from "../dosya/Dosya";
 
@@ -144,7 +144,7 @@ describe("the Asistan panel of a dosya", () => {
     expect(istemler).toHaveLength(0);
   });
 
-  it("/yeni clears the conversation", async () => {
+  it("/yeni starts an empty conversation and keeps the old one listed (2.35 Y5)", async () => {
     await kur({ model: { sample: async () => ({ text: "İlk yanıt", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();
     fireEvent.change(kutu(), { target: { value: "Bir soru." } });
@@ -153,6 +153,7 @@ describe("the Asistan panel of a dosya", () => {
     komut("yeni");
     expect(screen.queryByText("İlk yanıt")).toBeNull();
     expect(screen.queryByText("Bir soru.")).toBeNull();
+    expect(sohbetOzetleri().some((s) => s.ilkSoru === "Bir soru." && s.kayitNo === "D-0001")).toBe(true);
   });
 
   it("Enter sends; Shift+Enter and an Enter while composing a letter do not", async () => {

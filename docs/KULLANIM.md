@@ -24,7 +24,7 @@ Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır. Sayfa 
   Dosyasız taslak ve bilgisayardan eklenen dosyaların metni gönderilmez.
 - Meslektaşınızın bir dosyada yazdığını dosyanın **Belgeler** sekmesinde **Meslektaşların taslakları** altında okursunuz;
   üzerinde çalışacaksanız **Kopyamı aç**.
-- Asistan sohbetleriniz de aynı şekilde yalnız sizin için, şifreli, en çok 30 gün saklanır; **/yeni** o sohbeti siler.
+- Asistan sohbetleriniz de aynı şekilde yalnız sizin için, şifreli, en çok 30 gün saklanır; **/yeni** boş bir konuşma başlatır ve eski konuşmayı saklar (silmek için Asistan sayfasında **Son konuşmalar** → ⋯ → **Sil** ya da **Tümünü sil**).
 - Ortak bir bilgisayarda önce Ayarlar › Ben › Bu cihaz › **Ortak bilgisayar**'ı açın. O zaman bu bilgisayarda hiçbir
   şey saklanmaz.
 - Program kullanılmayınca oturumu kendisi kapatır (varsayılan 15 dakika; Ayarlar › Ben › Ekran kilidi: kapalı, 5, 15 ya da 60 dk). Yine de kalkarken bilgisayarı kilitleyin.

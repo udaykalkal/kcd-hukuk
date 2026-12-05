@@ -133,8 +133,7 @@ Tavily arama anahtarı da aynı yerde saklanır; yalnız web aramasında kullan�
   Bu bilgisayarda yalnız belgenin **adı** kalır: sayfayı yenileyince alıntı metni gelmez.
 - Çıkış yapınca sohbetleriniz bu bilgisayarda kalır ve aynı kişi yeniden girince geri gelir; başka biri girerse onu görmez.
 - **Ortak bilgisayar** açıksa sohbet hiç saklanmaz; çıkışta bu program bu bilgisayara ne yazdıysa (anahtarlar dahil) silinir.
-- Bir sohbeti kaldırmak için o sohbette **/yeni** yazıp seçin: sohbet ekrandan gider ve bir an sonra bu bilgisayardan da silinir.
-  Hepsini birden silmek için Ortak bilgisayar'ı açıp çıkış yapın (taslaklar da silinir).
+- **/yeni** boş bir konuşma başlatır ve eski konuşmayı bu bilgisayarda saklar. Bir konuşmayı silmek için Asistan sayfasında **Son konuşmalar** → ⋯ → **Sil** (ya da hepsi için **Tümünü sil**) seçin. Ortak bilgisayar'ı açıp çıkış yapmak bu bilgisayardaki bütün verileri (taslaklar dahil) siler.
 
 Program kullanılmayınca oturumu kendisi kapatır (varsayılan 15 dakika; Ayarlar › Ben › Ekran kilidi); yine de kalkarken bilgisayarınızı kilitleyin.
 

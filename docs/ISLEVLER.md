@@ -66,7 +66,7 @@ Bu kurallar her ekranda geçerlidir. Her biri programın kendi denetimine ya da 
 28. Kullanılmayan oturum, Ayarlar › Ben › Ekran kilidi'nde seçilen süre sonunda kapanır (Kapalı, 5, 15 ya da 60 dakika; varsayılan 15). Bilgisayar uyursa uyanınca hemen kilitlenir. Kilit çıkış yaptırır.
 29. **Ortak bilgisayar** açıkken bu bilgisayarda taslak, Asistan konuşması ve anahtar saklanmaz; çıkışta ve kilitte program bu bilgisayara yazdıklarını siler. Dosyaya bağlı taslaklar büro kayıtlarından yalnız sayfanın belleğine gelir.
 30. Kaydedilmemiş taslaklar bu bilgisayarda, şifrelenmiş olarak, kişi başına en çok 25 tane ve en çok 30 gün saklanır. Tarayıcı şifreleyemiyorsa bu bilgisayarda hiçbir şey saklanmaz. Dosyaya bağlı taslağın bir kopyası büro kayıtlarında ve yedekte durur (yazdıktan yaklaşık 15 saniye sonra, en geç bir dakikada; çıkışta bir kez daha); bilgisayardan eklenen dosyaların metni gitmez; silinen taslak orada arşivlenir. Aynı taslak iki bilgisayarda değiştiyse ikisi de tutulur.
-31. Asistan konuşmaları yalnız bu bilgisayarda, şifrelenmiş olarak ve son iletiden sonra en çok 30 gün saklanır. **/yeni** o konuşmayı kaldırır. Yanıttaki kaynak alıntılarının metni yalnız sayfa açıkken tutulur, bilgisayara yazılmaz.
+31. Asistan konuşmaları yalnız bu bilgisayarda, şifrelenmiş olarak ve son iletiden sonra en çok 30 gün saklanır. **/yeni** boş bir konuşma başlatır ve eski konuşmayı saklar; silmek için **Son konuşmalar** → ⋯ → **Sil** (ya da **Tümünü sil**) kullanılır. Yanıttaki kaynak alıntılarının metni yalnız sayfa açıkken tutulur, bilgisayara yazılmaz.
 
 **Hesap ve resmî tablo**
 
@@ -691,7 +691,7 @@ Konuşma boşken birkaç başlangıç görürsünüz (Asistan sayfasında dört 
 - A5. Model sürenin içinde yanıt vermezse (düşündüğünü gösterdiği sürece on dakikaya kadar beklenir) "Model zamanında yanıt vermedi." yazar; boş yanıt "Model boş yanıt verdi." diye bildirilir; yarım yanıt uygulanmaz ("Yanıt tamamlanmadı. Metin uygulanmadı.").
 - A6. Model listesi dışına hiçbir zaman geçilmez; yedek model yalnız yanıt başlamadan önce devreye girer ve yanıtta "yedek model" yazılır.
 - A7. Müvekkile gidecek metinde uygulama dili bulunursa uyarı çıkar ("Müvekkile gidecek metinde uygulama dili var").
-- A8. Konuşma yalnız bu bilgisayarda, şifreli saklanır; ortak bilgisayarda hiç saklanmaz; **/yeni** konuşmayı kaldırır.
+- A8. Konuşma yalnız bu bilgisayarda, şifreli saklanır; ortak bilgisayarda hiç saklanmaz; **/yeni** boş bir konuşma başlatır ve eski konuşmayı saklar (silmek için **Son konuşmalar** → ⋯ → **Sil** ya da **Tümünü sil**).
 - A9. Kaynak işaretine basınca görünen alıntı metni yalnız sayfa açıkken tutulur ve bilgisayara yazılmaz.
 - A10. Model istekleri kişi başına sınırlıdır.
 - A11. **/emsal** yalnız dosyada ve İçtihat açıkken çalışır.
