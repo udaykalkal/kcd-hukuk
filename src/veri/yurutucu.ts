@@ -4,7 +4,7 @@ import { kayitAnahtari, numaraParcala, sonrakiNumara } from "../cekirdek/kayit";
 import { tamam, type Cakisma, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { sutunAd } from "../google/a1";
 import type { Beklenen, SheetsPlug } from "../google/sheets";
-import { SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
+import { GERI_GETIRILDI, SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
 import { kanonik, karsilastirilir } from "./hucre";
 import type { Adim, Plan } from "./plan";
 import { adres, anlikKur, hucre, kimlikParcasi, satirAnahtari, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
@@ -466,13 +466,14 @@ export async function yurut(g: YurutucuGirdi): Promise<Yanit> {
   return { durum: "bekliyor", komutId, kod: bekleyen ? bekleyen.kod : "dogrulanamadi" };
 }
 
-/** The inverse plan, to run as a normal command: every `yaz` swapped, a new record retired. `null` when a step has no inverse. */
+/** The inverse plan, to run as a normal command: every `yaz` swapped, a new record retired, a removal marked `geriAlinir` brought back. `null` when a step has no inverse. */
 export function geriPlan(plan: Plan, at: string): Plan | null {
   const adimlar: Adim[] = [];
   for (const a of [...plan.adimlar].reverse()) {
     if (a.tur === "yaz") adimlar.push({ tur: "yaz", ref: a.ref, hucreler: a.hucreler.map((h) => ({ alan: h.alan, once: h.sonra, sonra: h.once })).reverse() });
     else if (a.tur === "ekle" && a.gunluk) continue;
     else if (a.tur === "ekle") adimlar.push({ tur: "sil", ref: { dosya: a.sekme.dosya, sekmeId: a.sekme.sekmeId, kayitNo: a.kayitNo }, mod: "silinenler", neden: "Geri alındı" });
+    else if (a.tur === "sil" && a.mod === "silinenler" && a.geriAlinir) adimlar.push({ tur: "sil", ref: a.ref, mod: "silinenler", neden: GERI_GETIRILDI });
     else return null;
   }
   return { komutId: `${plan.komutId}~geri`, ad: "geriAl", kim: plan.kim, at, adimlar, kirli: plan.kirli };

@@ -9,11 +9,13 @@ import { BICIMLER } from "./belgeYardim";
 import { BelgeDurum } from "./BelgeDurum";
 import { ISAKISI_AD, SEKME, SEKME_AD, type Ileti, type Pencere, type Sekme } from "./belgeSekmeler";
 import { taslakSil } from "./taslakDurum";
+import type { BelgeSatiri } from "../../../oturum/belgeVeri";
+import { BelgeSilPenceresi } from "./BelgeKayitFormlari";
 
 /** The top of the document window: the way back, the name, the buttons, the notices and (docked) the view tabs. */
 export function BelgeUst({
   mode, taslak, dosyaAdi, dosyadayiz, baglandi, kaydediyor, yan, ictihatVar, dogrulanacak, ileti, gorunum,
-  setIleti, setGorunum, setPencere, setIctihatAcik, setIsaretHata, onAd, onBulgulara, onKapat, onIndir, onYazdir, atifOnce,
+  setIleti, setGorunum, setPencere, setIctihatAcik, setIsaretHata, onAd, onBulgulara, onKapat, onIndir, onYazdir, atifOnce, kayitliBelge,
 }: {
   mode: "dock" | "page";
   taslak: Taslak;
@@ -38,10 +40,15 @@ export function BelgeUst({
   onIndir: (b: Bicim) => void;
   onYazdir: () => void;
   atifOnce: (ad: string, devam: () => void) => Promise<void>;
+  /** The saved record this draft stands for, when the office's list has one that was not sent: it can be removed from here. */
+  kayitliBelge?: BelgeSatiri | null;
 }) {
   const [adDuzeni, setAdDuzeni] = useState(false);
   const [adYazi, setAdYazi] = useState("");
   const [silSor, setSilSor] = useState(false);
+  const [belgeSil, setBelgeSil] = useState<BelgeSatiri | null>(null);
+  // saved and unchanged: the copy here and the record are one paper, so there is one "Sil"
+  const tekBelge = Boolean(kayitliBelge) && !taslak.degisti && !taslak.gonderim;
   function adKaydet(yeni: string | null) {
     setAdDuzeni(false);
     if (yeni !== null) onAd(yeni);
@@ -151,12 +158,14 @@ export function BelgeUst({
                 <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</MenuOgesi>
                 {mode === "dock" ? <MenuOgesi ikon={EYLEM_IKONU.genislet} href={taslak.dosyaNo ? `#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}` : `#belgeler?b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi> : null}
                 <MenuAyirac />
-                <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setSilSor(true); }}>Taslağı sil</MenuOgesi>
+                {kayitliBelge ? <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setBelgeSil(kayitliBelge); }}>{tekBelge ? "Sil" : "Kayıtlı belgeyi sil"}</MenuOgesi> : null}
+                {tekBelge ? null : <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setSilSor(true); }}>Taslağı sil</MenuOgesi>}
               </>
             )}
           </AcilirMenu>
         </div>
       </div>
+      {belgeSil ? <BelgeSilPenceresi satir={belgeSil} onKapat={() => setBelgeSil(null)} onSilindi={() => { setBelgeSil(null); if (tekBelge) { if (onKapat) onKapat(); else location.hash = "#belgeler"; } }} /> : null}
       {dogrulanacak ? (
         // its own row: the header's meta line has no room for it on a phone
         <div className="bw-bulgu"><button type="button" className="chip warn" title="Programın kontrolünün işaretlediği yerler" onClick={onBulgulara}>Doğrulanacak {dogrulanacak}</button></div>

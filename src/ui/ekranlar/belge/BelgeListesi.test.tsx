@@ -148,7 +148,7 @@ describe("Belgeler", () => {
     // a sunuldu record's own removal stays closed
     fireEvent.click(screen.getByRole("button", { name: "Cevap v1.docx işlemleri" }));
     expect(await screen.findByRole("menuitem", { name: "Bilgisini düzelt" })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "Kaydı kaldır" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Sil" })).toBeNull();
   });
 
   it("this session's unsaved drafts come first under their own heading with the reminder, and a row opens the document", async () => {
@@ -239,17 +239,57 @@ describe("Belgeler", () => {
     expect(chipler().some((x) => /^Drive’da 2$/.test(x ?? ""))).toBe(true);
   });
 
-  it("a record is removed into the removal log; its Drive file is not touched", async () => {
+  it("“Sil” removes a saved document from the list, says what stays, and keeps the removal in the log", async () => {
     const t = await hazir();
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001"));
-    await menu("Cevap v1.docx", "Kaydı kaldır");
-    const f = await screen.findByRole("dialog", { name: "Kaydı kaldır" });
+    await menu("Cevap v1.docx", "Sil");
+    const f = await screen.findByRole("dialog", { name: "Belgeyi sil" });
     expect(f.textContent).toContain("Drive’daki dosyaya dokunulmaz");
+    expect(f.textContent).toContain("Geri al");
     await act(async () => {
-      fireEvent.click(within(f).getByRole("button", { name: "Kaldır" }));
+      fireEvent.click(within(f).getByRole("button", { name: "Sil" }));
     });
-    await waitFor(() => expect(JSON.stringify(t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "SİLİNENLER"))).toContain("BK-"));
+    await waitFor(() => expect(screen.queryByText("Cevap")).toBeNull());
+    expect(screen.getByText("İhtarname")).toBeTruthy();
+    expect(JSON.stringify(t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "SİLİNENLER"))).toContain("BK-");
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole("status", { name: "Komut sonucu" })).getByRole("button", { name: "Geri al" }));
+    });
+    await waitFor(() => expect(screen.getByText("Cevap")).toBeTruthy());
+  });
+
+  it("an unsaved draft is deleted from its row only after a question", async () => {
+    const t = await hazir();
+    taslakMetinden("Yeni taslak", "Metin", "2026-11-23T07:00:00Z", "AY", "D-0001");
+    ac(t);
+    await waitFor(() => expect(screen.getByText("Yeni taslak")).toBeTruthy());
+    await menu("Yeni taslak", "Taslağı sil");
+    const f = await screen.findByRole("dialog", { name: "Taslağı sil" });
+    expect(f.textContent).toContain("geri alınamaz");
+    fireEvent.click(within(f).getByRole("button", { name: "Vazgeç" }));
+    expect(screen.getByText("Yeni taslak")).toBeTruthy();
+    await menu("Yeni taslak", "Taslağı sil");
+    await act(async () => {
+      fireEvent.click(within(await screen.findByRole("dialog", { name: "Taslağı sil" })).getByRole("button", { name: "Sil" }));
+    });
+    await waitFor(() => expect(screen.queryByText("Yeni taslak")).toBeNull());
+    expect(screen.getByText("Cevap")).toBeTruthy();
+  });
+
+  it("the preview of a saved document has “Sil” too, and closes once it is done", async () => {
+    const t = await hazir();
+    ac(t);
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001"));
+    fireEvent.click(screen.getByRole("button", { name: "Cevap" }));
+    const pano = await screen.findByRole("dialog", { name: /Cevap/ });
+    fireEvent.click(within(pano).getByRole("button", { name: "Sil" }));
+    const f = await screen.findByRole("dialog", { name: "Belgeyi sil" });
+    await act(async () => {
+      fireEvent.click(within(f).getByRole("button", { name: "Sil" }));
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByText("Cevap")).toBeNull();
   });
 
   it("the info of a row is corrected from its menu", async () => {

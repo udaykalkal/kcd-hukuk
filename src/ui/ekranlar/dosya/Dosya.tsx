@@ -28,6 +28,7 @@ import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya
 import { belgeIste, belgeIstegiDinle, bekleyenBelge } from "../asistan/belgeIstegi";
 import { useKomut, useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { ofisFotografi } from "../../../oturum/ortak";
+import { silinenKopyalar } from "../../../oturum/belgeVeri";
 import { bilgiBolumleri } from "./bilgiBolumleri";
 import { KayitSatiri } from "./KayitSatiri";
 import { AsamaYeri, DosyaBasligi, type DosyaBasligiGirdi } from "./DosyaBasligi";
@@ -189,7 +190,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   }
   // a blank page is held in memory until the first typed character: only `taslakBul` finds it
   const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit) ?? (taslakId ? [taslakBul(taslakId)].find((t) => t?.dosyaNo === kayit) : undefined);
-  const yazilanlar = taslaklarDosya(kayit);
+  // a saved, unchanged copy whose record was removed goes out of sight with it
+  const kaldirilanKopya = o.magaza ? silinenKopyalar(o.magaza, taslaklar) : null;
+  const yazilanlar = taslaklarDosya(kayit).filter((t) => !kaldirilanKopya?.has(t.id));
   const drive = hucre(satir, "drive");
   const durum = hucre(satir, "durum");
   const acikIs = dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((g) => !KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"))).length;

@@ -10,7 +10,7 @@ type SeriOnek = "YZ" | "EM" | "HT";
 /** The next `<önek>-NNNN-<device tag>`: one past the highest of the tab's rows and the floor. */
 function sonrakiSeri(ctx: Baglam, onek: SeriOnek, t: Tablo): string {
   let en = ctx.depo.seriTavan[onek] ?? 0;
-  for (const k of t.kayitlar) en = Math.max(en, Number(new RegExp(`^${onek}-(\\d+)`, "i").exec(k.kayitNo)?.[1] ?? 0));
+  for (const n of [...t.kayitlar.map((k) => k.kayitNo), ...(t.emekliNo ?? [])]) en = Math.max(en, Number(new RegExp(`^${onek}-(\\d+)`, "i").exec(n)?.[1] ?? 0));
   return `${onek}-${String(en + 1).padStart(4, "0")}-${ctx.depo.cihazEki}`;
 }
 

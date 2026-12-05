@@ -12,6 +12,7 @@ import { ofisFotografi } from "../../../oturum/ortak";
 import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { useOturumOpsiyonel } from "../../kancalar";
+import { taslakKaydi } from "../../../oturum/belgeVeri";
 import { useYanKontrol, YanPanel } from "../../ds";
 import { Ikon } from "../../app/Ikon";
 import { saat, yazdir } from "./belgeYardim";
@@ -85,6 +86,7 @@ function SerbestBelge({
   const sonOdak = useRef<string | null>(null);
   const [odakIste, setOdakIste] = useState<{ id: string; odakla: boolean; n: number } | null>(null);
   const baglandi = oturum?.magaza != null && oturum.profil != null;
+  const kayitliSatir = oturum?.magaza && baglandi ? taslakKaydi(oturum.magaza, taslak) : null;
   const modelli = oturum?.modelli === true;
   // the panel opens on the tab the lawyer left it on; the first time on the first tab (Asistan when there is one)
   const [gorunum, setGorunumIc] = useState<Sekme>(() => (mode === "dock" ? "paper" : (sonSekmeOku() as Sekme | null) ?? (agentAyar ? "agent" : "kontrol")));
@@ -367,6 +369,7 @@ function SerbestBelge({
         onIndir={kayit.indir}
         onYazdir={() => yazdir(guncel())}
         atifOnce={atif.atifOnce}
+        kayitliBelge={kayitliSatir?.taslakVar ? kayitliSatir : null}
       />
       <div className="dw-body">
         <div className="dw-paper-wrap bw-kagit-yer">

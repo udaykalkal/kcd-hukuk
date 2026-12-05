@@ -8,7 +8,7 @@ import { FiltreCipleri, FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePa
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { BuroBos } from "../ortak/Buro";
 import { belgeAcikAdresi, belgeAdresiOku, belgeAdresiYaz, type BelgeListeDurumu } from "./belgeAdres";
-import { BelgeKayitPenceresi } from "./BelgeKayitFormlari";
+import { BelgeKayitPenceresi, BelgeSilPenceresi } from "./BelgeKayitFormlari";
 import { BelgeOnizleme } from "./BelgeOnizleme";
 import { BelgeTablosu } from "./BelgeSatirlari";
 import { kayitsizMi, taslaklariDinle, taslaklarOku } from "./taslakDurum";
@@ -41,6 +41,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
   const [d, setD] = useState<BelgeListeDurumu>(() => belgeAdresiOku(location.hash));
   const [onizlenen, setOnizlenen] = useState<string | null>(null);
   const [sunuldu, setSunuldu] = useState(false);
+  const [silinecek, setSilinecek] = useState(false);
   const [kadar, setKadar] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const { f, sira } = d;
@@ -149,8 +150,9 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
           </>
         )}
       </div>
-      {onizleme ? <BelgeOnizleme satir={onizleme} onKapat={() => setOnizlenen(null)} onSunuldu={() => setSunuldu(true)} /> : null}
+      {onizleme ? <BelgeOnizleme satir={onizleme} onKapat={() => setOnizlenen(null)} onSunuldu={() => setSunuldu(true)} onSil={() => setSilinecek(true)} /> : null}
       {onizleme && sunuldu ? <BelgeKayitPenceresi eylem="sunuldu" satir={onizleme} bugun={bugun} onKapat={() => setSunuldu(false)} /> : null}
+      {onizleme && silinecek ? <BelgeSilPenceresi satir={onizleme} onKapat={() => setSilinecek(false)} onSilindi={() => { setSilinecek(false); setOnizlenen(null); }} /> : null}
     </>
   );
 }

@@ -3,9 +3,10 @@ import type { BelgeSatiri } from "../../../oturum/belgeVeri";
 import { Pencere, TarihAlani } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { taslakSil } from "./taslakDurum";
 
-/** What can be done to a saved document's row from a list. */
-export type BelgeEylem = "sunuldu" | "duzelt" | "kaldir";
+/** What can be done to a document's row from a list. `taslak` deletes a draft that has no record yet. */
+export type BelgeEylem = "sunuldu" | "duzelt" | "kaldir" | "taslak";
 
 function Cerceve({ baslik, dugme, mesgul, onGonder, onKapat, children }: { baslik: string; dugme: string; mesgul: boolean; onGonder: () => Promise<boolean>; onKapat: () => void; children: ReactNode }) {
   async function gonder(e: FormEvent) {
@@ -74,17 +75,37 @@ function DuzenleFormu({ satir, onKapat }: { satir: BelgeSatiri; onKapat: () => v
   );
 }
 
-/** The window of one action on a saved document's row: "Sunuldu olarak işaretle", "Belge bilgisini düzelt", "Kaydı kaldır". */
-export function BelgeKayitPenceresi({ eylem, satir, bugun, onKapat }: { eylem: BelgeEylem; satir: BelgeSatiri; bugun: string; onKapat: () => void }) {
+/** "Belgeyi sil": the record leaves the office's list (into the removal log); the Drive file is never touched. */
+export function BelgeSilPenceresi({ satir, onKapat, onSilindi }: { satir: BelgeSatiri; onKapat: () => void; onSilindi?: () => void }) {
   const komut = useKomut();
-  if (eylem === "sunuldu") return <SunulduFormu satir={satir} bugun={bugun} onKapat={onKapat} />;
-  if (eylem === "duzelt") return <DuzenleFormu satir={satir} onKapat={onKapat} />;
   return (
-    <Cerceve baslik="Kaydı kaldır" dugme="Kaldır" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
+    <Cerceve baslik="Belgeyi sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
       const y = await komut.calistir("belgeSil", { kayitNolar: [satir.kayitNo ?? ""] });
-      return alindi(y);
+      if (!alindi(y)) return false;
+      onSilindi?.();
+      return true;
     }}>
-      <p className="small">{satir.ad}: kayıt listeden kaldırılır ve arşive taşınır. Drive’daki dosyaya dokunulmaz.</p>
+      <p className="small">{satir.ad}: belge programdaki listeden silinir. Drive’daki dosyaya dokunulmaz. Hemen ardından “Geri al” ile geri getirebilirsiniz.</p>
     </Cerceve>
   );
+}
+
+/** A draft that has no record: deleting it throws the text away, so it is asked for. */
+function TaslakSilPenceresi({ satir, onKapat }: { satir: BelgeSatiri; onKapat: () => void }) {
+  return (
+    <Cerceve baslik="Taslağı sil" dugme="Sil" mesgul={false} onKapat={onKapat} onGonder={async () => {
+      taslakSil(satir.taslakId ?? "");
+      return true;
+    }}>
+      <p className="small">{satir.ad}: taslak silinir ve geri alınamaz.{satir.dosya ? " Öteki bilgisayarlarınızdan da kalkar; büro kayıtlarında arşivli bir kopyası kalır." : ""} Drive’daki dosyalara dokunulmaz.</p>
+    </Cerceve>
+  );
+}
+
+/** The window of one action on a document's row: "Sunuldu olarak işaretle", "Belge bilgisini düzelt", "Sil". */
+export function BelgeKayitPenceresi({ eylem, satir, bugun, onKapat }: { eylem: BelgeEylem; satir: BelgeSatiri; bugun: string; onKapat: () => void }) {
+  if (eylem === "sunuldu") return <SunulduFormu satir={satir} bugun={bugun} onKapat={onKapat} />;
+  if (eylem === "duzelt") return <DuzenleFormu satir={satir} onKapat={onKapat} />;
+  if (eylem === "taslak") return <TaslakSilPenceresi satir={satir} onKapat={onKapat} />;
+  return <BelgeSilPenceresi satir={satir} onKapat={onKapat} />;
 }

@@ -106,6 +106,6 @@ export function belgeSil(ctx: Baglam, g: { komutId: string; kayitNolar: string[]
     satirlar.push(s);
   }
   for (const s of satirlar) if (gonderildi(metin(s, "durum"))) return reddet("gonderilmis_belge_silinmez", undefined, { kayitNo: s.kayitNo });
-  const adimlar: Adim[] = satirlar.map((s) => ({ tur: "sil", ref: refOf(t, s.kayitNo), mod: "silinenler", neden: "Taslak silindi" }));
+  const adimlar: Adim[] = satirlar.map((s) => ({ tur: "sil", ref: refOf(t, s.kayitNo), mod: "silinenler", neden: "Taslak silindi", geriAlinir: true }));
   return plan(ctx, g.komutId, "Belge kaydı silindi", adimlar, t, satirlar.length === 1 ? `Belge kaydı silindi · ${satirlar[0]?.kayitNo}` : `${satirlar.length} belge kaydı silindi`);
 }

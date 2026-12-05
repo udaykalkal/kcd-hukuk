@@ -18,7 +18,7 @@ export type Adim =
   | { tur: "yaz"; ref: RowRef; hucreler: Hucre[] }
   /** `gunluk`: the activity line of the plan. It is written last, never undone, and never counts as the plan's own new record. */
   | { tur: "ekle"; sekme: SekmeRef; kayitNo: KayitNo; degerler: Record<string, Deger>; gunluk?: boolean }
-  | { tur: "sil"; ref: RowRef; mod: "silinenler" | "durum" | "temizle"; /** The reason written to SİLİNENLER (default "Silindi"). `temizle` is the second half of a move: the row is emptied, nothing is logged. */ neden?: string }
+  | { tur: "sil"; ref: RowRef; mod: "silinenler" | "durum" | "temizle"; /** The reason written to SİLİNENLER (default "Silindi"). `temizle` is the second half of a move: the row is emptied, nothing is logged. */ neden?: string; /** "Geri al" may bring this removed record back. Only for a removal that changed nothing but its own row. */ geriAlinir?: true }
   | { tur: "tasi"; ref: RowRef; hedef: SekmeRef }
   | { tur: "sekmeAc"; dosya: string; ad: string; sema: string }
   | { tur: "hucre"; dosya: string; sekmeId: number; adres: string; once: Deger; sonra: Deger; /** The field type, so 1.250,50 and 1250.5 compare as one amount. */ turu?: string }

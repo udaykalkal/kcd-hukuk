@@ -4,7 +4,7 @@ import { TUR } from "../sema/tur";
 import type { OkunanKayit, Sorun } from "../veri/oku";
 import type { Magaza, TabloIcerik } from "./baglan";
 import type { BekleyenOge } from "./bekleyen";
-import { sureCanli } from "./sureDepo";
+import { uygulamaCanli } from "./sureDepo";
 
 const ham = (k: OkunanKayit, alan: string): string => (k.alanlar[alan]?.ham ?? "").trim();
 const gun = (k: OkunanKayit, alan: string): string => {
@@ -74,8 +74,8 @@ export function bugunVeriKur(m: Magaza, durum: { kim: string; bekleyen: readonly
     ad: (kisi?.ad ?? durum.kim).split(/\s+/)[0] ?? durum.kim,
     dosyalar,
     durusmalar,
-    sureler: satirlar(m, "uygulama", TUR.sure).filter(sureCanli(m)).map((k) => ({ kayitNo: k.kayitNo, baslik: ham(k, "tur"), dosya: (k.alanlar.dosyaNo?.deger as string[] | undefined)?.[0] ?? "", sonGun: gun(k, "son"), guvenli: gun(k, "guvenli"), durum: ham(k, "durum"), sorumlu: ham(k, "sorumlu"), sureKaynagi: ham(k, "sureKaynagi"), kim: ham(k, "kim"), neZaman: ham(k, "neZaman") })),
-    gorevler: satirlar(m, "uygulama", TUR.gorev).map((k) => ({ kayitNo: k.kayitNo, is: ham(k, "gorev"), son: gun(k, "son"), saat: ham(k, "saat"), dosya: (k.alanlar.dosyaNo?.deger as string[] | undefined)?.[0] ?? "", durum: ham(k, "durum"), sorumlu: ham(k, "sorumlu"), tur: ham(k, "tur") })),
+    sureler: satirlar(m, "uygulama", TUR.sure).filter(uygulamaCanli(m)).map((k) => ({ kayitNo: k.kayitNo, baslik: ham(k, "tur"), dosya: (k.alanlar.dosyaNo?.deger as string[] | undefined)?.[0] ?? "", sonGun: gun(k, "son"), guvenli: gun(k, "guvenli"), durum: ham(k, "durum"), sorumlu: ham(k, "sorumlu"), sureKaynagi: ham(k, "sureKaynagi"), kim: ham(k, "kim"), neZaman: ham(k, "neZaman") })),
+    gorevler: satirlar(m, "uygulama", TUR.gorev).filter(uygulamaCanli(m)).map((k) => ({ kayitNo: k.kayitNo, is: ham(k, "gorev"), son: gun(k, "son"), saat: ham(k, "saat"), dosya: (k.alanlar.dosyaNo?.deger as string[] | undefined)?.[0] ?? "", durum: ham(k, "durum"), sorumlu: ham(k, "sorumlu"), tur: ham(k, "tur") })),
     muvekkiller: satirlar(m, "muvekkil", TUR.muvekkil).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), aktif: !pasifMi(ham(k, "durum")), farkli: (k.alanlar.farkliKisiler?.deger as string[] | undefined) ?? [], olusturma: gun(k, "olusturma") })),
     etkinlikler: satirlar(m, "uygulama", TUR.etkinlik).map((k) => ({ dosya: ham(k, "kayit"), tarih: trGun(ham(k, "tarihSaat")) })).filter((e) => /^D-/i.test(e.dosya) && e.tarih !== ""),
     sonGiden,

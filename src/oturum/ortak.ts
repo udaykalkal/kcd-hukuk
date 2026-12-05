@@ -3,7 +3,7 @@ import type { Deger } from "../cekirdek/kayit";
 import { TUR } from "../sema/tur";
 import type { OfisFotografi, OfisIzgara } from "../alan/dosya/sorgular";
 import type { Magaza, TabloIcerik } from "./baglan";
-import { sureCanli } from "./sureDepo";
+import { uygulamaCanli } from "./sureDepo";
 import { masrafRolleri, masrafYili } from "./masrafRolleri";
 
 /**
@@ -45,17 +45,24 @@ function masrafIzgarasi(m: Magaza): string[][] | undefined {
   return baslik ? [baslik, ...govde] : undefined;
 }
 
-/** The süre grid as the screens see it: live rows only. The retired rows travel apart, under the same heading row. */
-function sureIzgaralari(m: Magaza): Pick<OfisIzgara, "sureler" | "geriAlinanSureler"> | undefined {
-  const t = m.dosyalar.uygulama?.tablolar.find((x) => x.sekme.tur === TUR.sure && x.hata === null);
+/** A tab of the program's own file as two grids under its heading row: the live rows, and the removed ones (their rows stay in the tab). */
+function ayrikIzgara(m: Magaza, tur: string): { canli: string[][]; kaldirilan: string[][] } | undefined {
+  const t = m.dosyalar.uygulama?.tablolar.find((x) => x.sekme.tur === tur && x.hata === null);
   if (!t) return undefined;
-  const canli = sureCanli(m);
+  const canli = uygulamaCanli(m);
   const gitti = new Set((t.okuma?.kayitlar ?? []).filter((k) => !canli(k)).map((k) => k.satir));
   const [baslik, ...govde] = izgara(t);
-  if (!baslik) return { sureler: [] };
+  if (!baslik) return { canli: [], kaldirilan: [] };
   // the grid starts at the heading row, so body row `i` is sheet row heading + 1 + i
-  const emekliMi = (i: number): boolean => gitti.has(t.sekme.baslikSatiri + 1 + i);
-  return { sureler: [baslik, ...govde.filter((_, i) => !emekliMi(i))], geriAlinanSureler: [baslik, ...govde.filter((_, i) => emekliMi(i))] };
+  const gittiMi = (i: number): boolean => gitti.has(t.sekme.baslikSatiri + 1 + i);
+  return { canli: [baslik, ...govde.filter((_, i) => !gittiMi(i))], kaldirilan: [baslik, ...govde.filter((_, i) => gittiMi(i))] };
+}
+
+/** The süre grid as the screens see it: live rows only. The retired rows travel apart, under the same heading row. */
+function sureIzgaralari(m: Magaza): Pick<OfisIzgara, "sureler" | "geriAlinanSureler"> | undefined {
+  const g = ayrikIzgara(m, TUR.sure);
+  if (!g) return undefined;
+  return g.canli.length === 0 ? { sureler: [] } : { sureler: g.canli, geriAlinanSureler: g.kaldirilan };
 }
 
 /** Every BİTEN tab of the hearing file under one heading row (the first tab's). */
@@ -100,7 +107,7 @@ function kur(m: Magaza): Onbellek {
   };
   const gorevler = bul(m, "uygulama", TUR.gorev);
   const notlar = bul(m, "uygulama", TUR.not);
-  const emsaller = bul(m, "uygulama", TUR.emsal);
+  const emsaller = ayrikIzgara(m, TUR.emsal)?.canli;
   const sureler = sureIzgaralari(m);
   const ozetler = bul(m, "uygulama", TUR.ozet);
   const tebligat = bul(m, "uygulama", TUR.tebligat);

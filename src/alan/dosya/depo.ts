@@ -12,6 +12,8 @@ export interface Tablo {
   kayitlar: readonly OkunanKayit[];
   /** Fields of the schema with no column in the sheet: a plan that writes one is refused with `sutun_yok`. */
   eksik: ReadonlySet<string>;
+  /** Numbers the removal log has retired. Their rows are left out of `kayitlar`, yet a new number must still pass them. */
+  emekliNo?: ReadonlySet<string>;
 }
 
 export type DosyaTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk";
@@ -230,6 +232,6 @@ export const kapaliMi = (k: OkunanKayit): boolean => kapandiMi(metin(k, "durum")
 /** The next number of a prefix: above the floor and every row of the tab, with this device's tag. */
 export function yeniNo(ctx: Baglam, onek: string, t: Tablo): string {
   let en = ctx.depo.seriTavan[onek] ?? 0;
-  for (const k of t.kayitlar) en = Math.max(en, Number(new RegExp(`^${onek}-(\\d+)`, "i").exec(k.kayitNo)?.[1] ?? 0));
+  for (const n of [...t.kayitlar.map((k) => k.kayitNo), ...(t.emekliNo ?? [])]) en = Math.max(en, Number(new RegExp(`^${onek}-(\\d+)`, "i").exec(n)?.[1] ?? 0));
   return `${onek}-${String(en + 1).padStart(4, "0")}-${ctx.depo.cihazEki}`;
 }

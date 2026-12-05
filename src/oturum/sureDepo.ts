@@ -26,10 +26,10 @@ function tablo(m: Magaza, rol: string, tur: string): TabloIcerik | undefined {
 }
 
 /**
- * The one place that says which süre rows are still deadlines: a number in the file's SİLİNENLER is retired (an undone
- * süre keeps its row, docs/MIMARI.md §4). Every reader of süreler leaves those rows out with this.
+ * The one place that says which rows of the program's own file are still records: a number in the file's SİLİNENLER is
+ * retired (a removed or undone record keeps its row, docs/MIMARI.md §4). Readers of süreler, tasks and precedents use it.
  */
-export function sureCanli(m: Magaza): (k: OkunanKayit) => boolean {
+export function uygulamaCanli(m: Magaza): (k: OkunanKayit) => boolean {
   const silinen = m.dosyalar.uygulama?.tablolar.find((t) => t.sekme.tur === TUR.silinen)?.okuma;
   const emekli = silinen ? emekliNumaralar(silinen) : new Set<string>();
   return (k) => !emekli.has(kayitAnahtari(k.kayitNo));
@@ -91,7 +91,7 @@ export function sureDeposuKur(m: Magaza, cihazEki: string): Sonuc<SureDeposu> {
       ayrintiHam: metin(k, "ayrinti"),
     };
   };
-  const canli = sureCanli(m);
+  const canli = uygulamaCanli(m);
   const sureler = sureT.okuma.kayitlar.filter(canli).map(satirOku);
   const geriAlinan = sureT.okuma.kayitlar.filter((k) => !canli(k)).map(satirOku);
 

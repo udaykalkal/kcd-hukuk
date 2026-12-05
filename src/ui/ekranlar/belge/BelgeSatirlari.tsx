@@ -41,10 +41,16 @@ export function BelgeSatirMenusu({ s, pencere, drive, onAc }: { s: BelgeSatiri; 
                       {s.kayitNo && s.taslakVar ? (
                         <>
                           <MenuAyirac />
-                          <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setAcik({ eylem: "kaldir", no: s.kayitNo ?? "" }); }}>Kaydı kaldır</MenuOgesi>
+                          <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setAcik({ eylem: "kaldir", no: s.kayitNo ?? "" }); }}>Sil</MenuOgesi>
                         </>
                       ) : null}
-                      {!pencere && !drive && !s.kayitNo ? <span className="mi muted">Yapılacak bir şey yok</span> : null}
+                      {!s.kayitNo && s.taslakId ? (
+                        <>
+                          <MenuAyirac />
+                          <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setAcik({ eylem: "taslak", no: s.taslakId ?? "" }); }}>Taslağı sil</MenuOgesi>
+                        </>
+                      ) : null}
+                      {!pencere && !drive && !s.kayitNo && !s.taslakId ? <span className="mi muted">Yapılacak bir şey yok</span> : null}
                     </>
                   )}
                 </AcilirMenu>
@@ -61,7 +67,7 @@ const gun = (neZaman: string): string => neZaman.trim().split(/\s+/)[0] ?? "";
  */
 export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, onSec, baslik }: { satirlar: readonly BelgeSatiri[]; bugun: string; taslaklar: readonly Taslak[]; secili?: string | null; onSec?: (s: BelgeSatiri) => void; /** A title in the card's header (a record page's section). */ baslik?: ReactNode }) {
   const [acik, setAcik] = useState<{ eylem: BelgeEylem; no: string } | null>(null);
-  const secili = satirlar.find((s) => acik && s.kayitNo === acik.no);
+  const secili = satirlar.find((s) => acik && (s.kayitNo ?? s.taslakId) === acik.no);
   return (
     <>
       <ListeKarti etiket="Belgeler" baslik={baslik}>
@@ -103,7 +109,7 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, 
  */
 export function BelgeTablosu({ satirlar, bugun, taslaklar, onSec }: { satirlar: readonly BelgeSatiri[]; bugun: string; taslaklar: readonly Taslak[]; onSec?: (s: BelgeSatiri) => void }) {
   const [acik, setAcik] = useState<{ eylem: BelgeEylem; no: string } | null>(null);
-  const secili = satirlar.find((s) => acik && s.kayitNo === acik.no);
+  const secili = satirlar.find((s) => acik && (s.kayitNo ?? s.taslakId) === acik.no);
   const bilgi = (s: BelgeSatiri) => {
     const t = satirinTaslagi(s, taslaklar);
     const drive = s.driveId ? dosyaAdresi(s.driveId) : "";

@@ -30,7 +30,7 @@ type Sayfa = { durum: "okunuyor" } | { durum: "yok"; neden: string } | { durum: 
  * as text (read from Drive through the relay, as the Agent reads a file; no model is asked) and what can be done with it.
  * With no Drive reading the metadata stands alone.
  */
-export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatiri; onKapat: () => void; onSunuldu: () => void }) {
+export function BelgeOnizleme({ satir, onKapat, onSunuldu, onSil }: { satir: BelgeSatiri; onKapat: () => void; onSunuldu: () => void; /** "Sil" is offered for a record that was not sent. */ onSil?: () => void }) {
   const oturum = useOturum();
   const [sayfa, setSayfa] = useState<Sayfa>({ durum: "okunuyor" });
   const id = satir.driveId ?? "";
@@ -71,6 +71,7 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatir
       sinif="ba-onizleme"
       alt={
         <>
+          {onSil && satir.kayitNo && satir.taslakVar ? <button type="button" className="btn ghost danger ba-sil" onClick={onSil}>Sil</button> : null}
           {satir.kayitNo && satir.durum === "Taslak" ? <button type="button" className="btn ghost" onClick={onSunuldu}>Sunuldu olarak işaretle</button> : null}
           <button type="button" className="btn ghost" disabled={!okunur} title={okunur ? undefined : "Asistan’a vermek için Drive okuması gerekir."} onClick={asistanaVer}>Asistan’a ver</button>
           {drive ? <a className="btn primary" href={drive} target="_blank" rel="noopener">Drive’da aç</a> : null}

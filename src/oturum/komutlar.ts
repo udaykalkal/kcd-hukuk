@@ -325,9 +325,11 @@ function baglantiTablolariKur(m: Magaza): DosyaDeposu["baglantiTablolari"] {
 
 function kayitTablolari(m: Magaza): DosyaDeposu["kayitTablolari"] {
   const d = m.dosyalar.uygulama;
+  // a removed record's row stays in its tab: no planner and no list sees it, and its number is not issued again
+  const emekli = emekliKume(d);
   const al = (tur: string): Tablo | undefined => {
     const t = d?.tablolar.find((x) => x.sekme.tur === tur && x.okuma && x.hata === null);
-    return d && t?.okuma ? { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) } : undefined;
+    return d && t?.okuma ? { ...canli({ dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) }, emekli), emekliNo: emekli } : undefined;
   };
   const cikti: { -readonly [K in keyof DosyaDeposu["kayitTablolari"]]: Tablo } = {};
   for (const [ad, tur] of [["yazisma", TUR.yazisma], ["ozet", TUR.ozet], ["emsal", TUR.emsal], ["hata", TUR.hata], ["belge", TUR.belge], ["gorev", TUR.gorev], ["sure", TUR.sure]] as const) {
