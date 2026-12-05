@@ -2,15 +2,14 @@
 // KCD aktarıcı (relay): serves the page, keeps the office records in the database (tabloDeposu.mjs) and reaches Drive and
 // Calendar with the office account's access. On disk: the office sign-in (veri/jeton.json) and settings (veri/ayar.json).
 // docs/KARARLAR.md Y-48. Run: node hizmet/aktarici/aktarici.mjs
-import { modelProfili } from "./modelProfili.mjs";
 import { createServer } from "node:http";
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { gzipSync, inflateRawSync } from "node:zlib";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { lookup as dnsAra } from "node:dns/promises";
 import { fileURLToPath } from "node:url";
-import { OFIS_ORTAMI, ORTAMLAR, veritabaniKapisi } from "./veritabani.mjs";
+import { OFIS_ORTAMI, veritabaniKapisi } from "./veritabani.mjs";
 import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
 import { buroKur } from "./buroKur.mjs";
@@ -18,22 +17,14 @@ import { klasorBagla } from "./klasorBagla.mjs";
 import { ikinciKopyaKur } from "./ikinciKopya.mjs";
 
 export { beklenenOzeti };
-import { ictihatUyku } from "./ictihatUyku.mjs";
-import { acikNumara } from "./numaraDenetimi.mjs";
-import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
-import { oranDeposu } from "./oranDeposu.mjs";
-import { hesapGazeteleri } from "./hesapGazete.mjs";
-import { hesapDayanaklariniKontrol, gibTarifeOnerileri } from "./hesapDayanaklari.mjs";
-import { asgariGetir } from "./asgariKaynak.mjs";
-import { SAYFADAN_OKUNAN, endeksSerileri, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
-import { GUVENLIK_BASLIKLARI, baglantiDuzenlemesiDenetle, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
+import { GUVENLIK_BASLIKLARI, baglantiDuzenlemesiDenetle, baglantiYazimlariDenetle, kotaKur, silmeIstegiMi } from "./koruma.mjs";
 
 export { silmeIstegiMi };
-import { EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelCagir, modelListesi, saglayiciTani, tabanGecerli, tabani, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
+import { modelCagir } from "./modelAdaptor.mjs";
 
 export * from "./modelAdaptor.mjs";
-import { ANAHTAR_AZAMI, anahtarDeposu, jsonOku, jsonYaz, kilitKur, ofisDeposu } from "./kasa.mjs";
+import { anahtarDeposu, jsonOku, jsonYaz, ofisDeposu } from "./kasa.mjs";
 
 export { ANAHTAR_AZAMI, anahtarDeposu, kilitKur, ofisDeposu } from "./kasa.mjs";
 import { KURULUM_BILDIRIMI, DUGME, GIRIS_SAYFASI, GIZLILIK_SAYFASI, KACIS, KLASOR_NEDENI, KLASOR_SATIRI, SAYFA_KABUGU, kurulumEkle } from "./sayfalar.mjs";
@@ -49,7 +40,7 @@ import { ictihatKur } from "./ictihatYolu.mjs";
 import { modelKur } from "./modeller.mjs";
 import { rolSatiriniBul } from "./roller.mjs";
 import { oranlarKur } from "./oranlar.mjs";
-import { DOSYA_SINIRI, KLASOR, driveKur, udfMetni } from "./drive.mjs";
+import { driveKur } from "./drive.mjs";
 
 export { BELGE_ROLLERI, ZIP_AZAMI_CIKTI, ZIP_AZAMI_GIRIS, ZIP_AZAMI_TOPLAM, klasorKokleri, takvimSatirlari, udfMetni, zipOku } from "./drive.mjs";
 export { DURUM_AZAMI, DURUM_OMRU_MS, KAPSAMLAR, OFIS_KAPSAMLARI_EK, OTURUM_BOSTA_MS, OTURUM_MUTLAK_MS, OTURUM_YENILEME_ARASI_MS, adresDenetle, ekipEpostalari, ekipListesi, kaynakUygun, olay, oturumAyrinti, oturumImzala, oturumOku } from "./oturum.mjs";
@@ -63,9 +54,6 @@ const PORT = Number(process.env.PORT ?? process.env.KCD_AKTARICI_PORT ?? 8787);
 const KOK = "/aktarici";
 /** The backup routes under `db/tablo/`: a yönetici's, by POST (yedek.mjs). */
 const YEDEK_ISLERI = new Set(["yedek", "yedek-durum", "yedek-liste", "yedek-indir", "geri-yukle", "bakim"]);
-
-
-
 
 export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now(), cozucu = (ad) => dnsAra(ad, { all: true }), disCagriSuresi = DIS_CAGRI_SURESI } = {}) {
   const kota = kotaKur({ simdi });
@@ -196,13 +184,22 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     return y.status === 200 && g.access_token ? g : null;
   }
 
+  let yenileniyor = null; // the renewal under way
+  /** The office's Drive access. Requests that arrive together wait for the same renewal; a failed one is asked again next time. */
   async function erisimAl() {
     if (erisim && erisim.bitis - 60_000 > Date.now()) return erisim.deger;
+    yenileniyor ??= erisimYenile().finally(() => (yenileniyor = null));
+    return yenileniyor;
+  }
+
+  async function erisimYenile() {
+    const onceki = erisim;
     const yenileme = await ofis.oku();
     if (!yenileme) return null;
     const g = await jetonIste({ grant_type: "refresh_token", refresh_token: yenileme });
     if (!g) return null;
-    erisim = { deger: g.access_token, bitis: Date.now() + (g.expires_in ?? 3600) * 1000 };
+    // an approval given while this renewal was under way is newer: it is kept
+    if (erisim === onceki) erisim = { deger: g.access_token, bitis: Date.now() + (g.expires_in ?? 3600) * 1000 };
     return erisim.deger;
   }
 
@@ -229,7 +226,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const rolAyari = async () => {
     const a = ayar();
     if (!a.baglanti) return null;
-    const r = await tabloDepo.okuCok(a.dbOrtam ?? OFIS_ORTAMI, a.baglanti, ["'AYARLAR'!A1:B500"]).catch(() => null);
+    const r = await tabloDepo.okuCok(a.dbOrtam ?? OFIS_ORTAMI, a.baglanti, ["'AYARLAR'!A:B"]).catch(() => null);
     return r?.ok ? rolSatiriniBul(r.degerler?.[0]) : null;
   };
 

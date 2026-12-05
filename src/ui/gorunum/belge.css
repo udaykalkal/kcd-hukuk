@@ -72,8 +72,6 @@
 
 .dw-panel { width: 320px; flex: none; border-left: var(--hair) solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
 
-.dw-tabs { padding: 0 var(--s-3); flex: none; }
-
 .dw-panel-b { flex: 1; overflow: auto; padding: var(--s-2) var(--s-4) var(--s-4); }
 
 .kt-ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; margin-top: 2px; align-self: flex-start; }
@@ -104,17 +102,9 @@
 
 .kt-ic.plain { background: var(--raised); color: var(--ink-2); border: var(--hair) solid var(--line); font-size: var(--fs-12); font-weight: var(--w-600); }
 
-.choice.tpl { min-height: 44px; padding: 8px 12px; }
-
 .devir td { background: var(--raised); }
 
-.choices.two .choice { min-height: 64px; height: 100%; }
-
-.choice .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
 .dw-dtabs { padding: 0 var(--s-3); background: var(--surface); flex: none; }
-
-.is-dock .dw-tabs { display: none; }
 
 .is-dock[data-view="paper"] .dw-panel { display: none; }
 
@@ -468,20 +458,6 @@
 
 .bw .bw-yandugme { display: inline-flex; }
 
-/* Belge türü listesi: iki eşit sütun, kart sütundan taşmaz, açıklama satır kırar (uzun nowrap sütunu genişletip kartı pencereden çıkarıyordu) */
-
-@media (min-width: 600px) { .choices.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-.choice { min-width: 0; }
-
-.choice.tpl .s { white-space: normal; overflow: visible; text-overflow: clip; }
-
-.belge-grup { margin: var(--s-4) 0 var(--s-2); font-weight: var(--w-600); letter-spacing: 0.02em; }
-
-/* the Yeni › Belge dialog never scrolls sideways */
-
-.sheet-b { overflow-x: hidden; min-width: 0; }
-
 /* İddiayı güçlendir: modelin gördüğü kararın kısımları (açılır, sakin) */
 
 .bw-sen-pasajlar { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
@@ -573,7 +549,6 @@
   .bw-sc { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: 132px; width: auto !important; }
   .bw-sk { bottom: 132px; }
 }
-
 
 /* the panel's section titles are plain sentence-case words, not capitals (point 5); the numbered places of one gap sit beside its name */
 .bw-bolum .eyebrow { text-transform: none; letter-spacing: 0; font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-2); }

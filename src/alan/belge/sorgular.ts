@@ -9,9 +9,8 @@ export {
   paragrafHedefi,
   uygula,
   KANALLAR,
-  SABLONLAR,
 } from "./kagit";
-export { BELGE_GRUPLARI, BELGE_TURLERI, BELGE_TURLERI_TUMU, YENI_BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, sablonlariSirala, turlerDosyaIcin } from "./belgeTurleri";
+export { BELGE_TURLERI, BELGE_TURLERI_TUMU, YENI_BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, sablonlariSirala, turlerDosyaIcin } from "./belgeTurleri";
 export type { BelgeGrubu, BelgeTuru, TurBaglami } from "./belgeTurleri";
 export { bilinenAlanlar, isaretliSablonBirlestir, isaretliSablonHazirla, sablonUslubuCikar } from "./sablonKilidi";
 export type { EkSablonBaglami, SablonSlotPlani } from "./sablonKilidi";

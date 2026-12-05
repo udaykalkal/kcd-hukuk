@@ -90,6 +90,29 @@ class Arama(Temel):
         self.assertEqual(tek[0]["kimlik"], "yargitay:2")
         self.assertGreaterEqual(tek[0]["puan"], 90)
 
+    def test_sorulan_kelime_kaba_kokun_buldugu_baska_kelimeden_one_gecer(self):
+        """05.12.2026: "davalı" "dava…" diye aranır; sorulan kelimeyi (ya da ekli halini) taşıyan karar, yalnız "dava" ya da
+        "davacı" diyen karardan üstündedir. Sondaki t/d yumuşaması fark sayılmaz."""
+        dolgu = " Mahkemece yapılan yargılama sonunda karar verilmiştir." * 20
+        def puan(metin, q):
+            return ic._puan(metin + dolgu, ic._parcala(q), 1.0)
+        sorulan = puan("Davalı kusurludur. Davalı sorumludur.", "davalı")
+        self.assertGreater(sorulan, puan("Davacı istemi. " * 8, "davalı"))
+        self.assertGreater(sorulan, puan("Dava açılmış, dava görülmüş, dava reddedilmiş. " * 4, "davalı"))
+        self.assertGreater(puan("Davalının kusuru.", "davalı"), puan("Davacının kusuru.", "davalı"))
+        self.assertGreater(puan("Bono senet iptali.", "senedi"), puan("Üç sene geçmiştir.", "senedi"))
+        # the asked word counts even when it first appears after many other words of the same stem
+        gec = "Dava görüldü. " * (ic.YER_SINIRI + 5)
+        self.assertGreater(puan(gec + "Davalı kusurlu.", "davalı"), puan(gec + "Davacı kusurlu.", "davalı"))
+        # a word searched whole is scored as before
+        self.assertEqual(puan("Kira parası ödenmiştir.", "kira"), puan("Kira borcu da ödenmiştir.", "kira"))
+        # the order of the search itself
+        kararlar = [("yargitay:%d" % i, "3. Hukuk Dairesi", "2025/%d" % i, "2026/%d" % i, "2026-01-12", 2026, m + dolgu) for i, m in enumerate(
+            ["Dava açılmış, dava görülmüş, dava reddedilmiş. " * 4, "Davacı istemi. " * 8, "Davalı kusurludur. Davalı sorumludur."], 1)]
+        ic.parquet_isle("yargitay", parquet_yaz(os.path.join(self.kok, "kaynak", "kelime"), satirlar=kararlar))
+        ic.paketi_tamamla("yargitay")
+        self.assertEqual(ic.ara("davalı")["sonuclar"][0]["kimlik"], "yargitay:3")
+
     def test_bir_arada_gecen_one_gecer(self):
         """Aranan kelimeleri yan yana içeren kısa karar, aynı kelimeleri sayfalarca arayla anan uzun kararın üstündedir."""
         dolgu = "Mahkemece dosya incelendi, taraflar dinlendi, deliller toplandı. " * 120
@@ -339,17 +362,19 @@ class TantivyMotoru(MotorTemel):
     def test_siralama_ilk_sonuc_ve_sonuc_sekli(self):
         self.eski_paket()
         ic.yeniden_dizinle("yargitay", cikti=lambda m: None)
-        for q in ("kira bedelinin tespiti", "kira"):
+        for q, bas in (("kira bedelinin tespiti", 3), ("kira", 2)):
             a, b = ic.ara(q, motor="fts5"), ic.ara(q, motor="tantivy")
-            # ön ekli kelimenin puanı FTS5'te tek terim, tantivy'de kelime başına: ilk ikinin sırası değişebilir, kümesi değişmez
-            self.assertEqual({x["kimlik"] for x in a["sonuclar"][:2]}, {x["kimlik"] for x in b["sonuclar"][:2]}, q)
+            # ön ekli kelimenin puanı FTS5'te tek terim, tantivy'de kelime başına: yakın puanların sırası değişebilir, kümesi değişmez
+            self.assertEqual({x["kimlik"] for x in a["sonuclar"][:bas]}, {x["kimlik"] for x in b["sonuclar"][:bas]}, q)
             self.assertEqual(a["sorgu"], b["sorgu"])
         # iki motor aynı kararları bulur ve en üstteki aynıdır; puanı birbirine çok yakın kararların sırası motora göre değişebilir
         # (02.12.2026: yayın denetiminde 101 ile 251 yer değiştirdi), o yüzden sıra değil küme karşılaştırılır
         f, t = self.kimlikler("kidem tazminati", motor="fts5"), self.kimlikler("kidem tazminati", motor="tantivy")
         self.assertEqual(sorted(f), sorted(t))
         self.assertEqual(f[0], t[0])
-        self.assertEqual(set(self.kimlikler("kira bedelinin tespiti", motor="tantivy", limit=2)), {"yargitay:9", "yargitay:10"})  # üç sözcüğün üçü de geçenler
+        # üç sözcüğün üçü de geçen üç karar; sözcükleri yazıldığı biçimiyle taşıyan en üsttedir (05.12.2026)
+        uc = self.kimlikler("kira bedelinin tespiti", motor="tantivy", limit=3)
+        self.assertEqual((uc[0], set(uc)), ("yargitay:8", {"yargitay:8", "yargitay:9", "yargitay:10"}))
         r = ic.ara("kidem tazminati", motor="tantivy")["sonuclar"]
         self.assertEqual(set(r[0]), {"kimlik", "kaynak", "mahkeme", "esas", "karar", "tarih", "puan", "parca", "uzunluk"})
         self.assertTrue(all("tazmin" in x["parca"].lower() or "tazmin" in ic.katla(x["parca"]) for x in r))

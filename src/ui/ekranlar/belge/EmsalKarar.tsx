@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { atifListeMetni, aynenAl, birebirBul, ilgiliBolumler, ozetIstemi, ozetiOku, RUBRIK, type HukukiSoru, type Puan } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
+import { yerleriBul } from "../../../cekirdek/katla";
 import { kararOzetiMetni } from "../../../servis/kararKes";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
 import { Pencere } from "../../ds";
 import { kunyeGirdisi, YON_AD } from "./EmsalBul";
 import { emsalSor, type EmsalOturumu } from "./emsalIstek";
-
-const kacir = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * A decision opened beside the draft (§4i A 4–5): the künye on top, the whole text, the relevant passage highlighted and
@@ -62,9 +61,8 @@ export function EmsalKarar({
 
   const bolumler = useMemo(() => (metin ? ilgiliBolumler(metin, puan?.alinti ? [puan.alinti] : [], soru?.sozler ?? "") : []), [metin, puan?.alinti, soru?.sozler]);
   const bulunan = useMemo(() => {
-    const t = bul.trim();
-    if (!metin || !t) return null;
-    return [...metin.matchAll(new RegExp(kacir(t), "giu"))].map((m) => ({ bas: m.index ?? 0, son: (m.index ?? 0) + m[0].length }));
+    if (!metin || !bul.trim()) return null;
+    return yerleriBul(metin, bul);
   }, [metin, bul]);
   const isaretler = bulunan ?? bolumler;
   const sira = bulunan ? (bulunan.length ? bulSira % bulunan.length : 0) : bolumler.length ? bolumSira % bolumler.length : 0;

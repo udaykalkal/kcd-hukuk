@@ -117,16 +117,6 @@ describe("ikiAdimliBelgeYaz: two calls, and the four ways it can go wrong (X8)",
     expect(acik).toContain("[DOLDURULACAK: doğrulanamayan tutar]");
   });
 
-  it("16-K1-13b: step 1 asks for medium effort and step 2 for high; a fixed effort wins for both", async () => {
-    const yanitlar = () => [{ metin: `${PLAN}\n${OLGU("01.06.2026", "x", "Sözleşme.pdf")}` }, { metin: "ikinci" }];
-    const a = sahte(yanitlar());
-    await ikiAdimliBelgeYaz(a.oturum, taban, BUGUN);
-    expect(a.cagrilar.map((c) => c.istek.efor)).toEqual(["medium", "high"]);
-    const b = sahte(yanitlar());
-    await ikiAdimliBelgeYaz(b.oturum, { ...taban, efor: "low" }, BUGUN);
-    expect(b.cagrilar.map((c) => c.istek.efor)).toEqual(["low", "low"]);
-  });
-
   it("case 1: step 1 fails: its error is returned and nothing else runs", async () => {
     const s = sahte([{ kod: "claude_limit" }, { metin: "ikinci" }]);
     const y = await ikiAdimliBelgeYaz(s.oturum, taban, BUGUN);

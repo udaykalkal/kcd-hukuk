@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { emsalSirala, kapaliDaire, KAPALI_DAIRE_NOTU, type EmsalSirasi } from "../../../alan/hukuk/sorguEmsalSira";
 import { hataMetni } from "../../../cekirdek/hata";
+import { yerleriBul } from "../../../cekirdek/katla";
 import { bugun } from "../../../cekirdek/tarih";
 import { Kapsul, ListeSatiri, Pencere, Segment } from "../../ds";
 import { OFIS_KAYNAGI, basarisizNotu, type AramaIstegi, type IctihatPlug, type KararKunyesi, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
@@ -12,7 +13,6 @@ const trGun = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.
 /** A decision's heading. A decision without a court line is named by its source's own name, never by its code. */
 export const kunye = (k: { mahkeme: string; kaynak?: string; esas: string; karar: string; tarih: string }, adlar?: ReadonlyMap<string, string>): string =>
   `${k.mahkeme || (k.kaynak ? (adlar?.get(k.kaynak) ?? k.kaynak) : "")} · ${k.esas} E., ${k.karar} K.${k.tarih ? ` · ${trGun(k.tarih)}` : ""}`;
-const regexKacir = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The list of sources of a service and the sentence to show when it cannot be read; read again every few seconds while a download runs. */
 /** A search shows its best fifteen decisions, scored and sorted (owner, 24.11.2026). */
@@ -100,8 +100,15 @@ function KararGorunumu({ ad, metin, kimlik, kaynak, kunye: kunyesi, kapat, eylem
   const [secilen, setSecilen] = useState("");
   const govde = useRef<HTMLDivElement>(null);
   const parcalar = useMemo(() => {
-    const t = bul.trim();
-    return t ? metin.split(new RegExp(`(${regexKacir(t)})`, "gi")) : null;
+    if (!bul.trim()) return null;
+    // text between the places at the even indexes, the found words at the odd ones
+    let son = 0;
+    const p = yerleriBul(metin, bul).flatMap((y) => {
+      const once = metin.slice(son, y.bas);
+      son = y.son;
+      return [once, metin.slice(y.bas, y.son)];
+    });
+    return [...p, metin.slice(son)];
   }, [metin, bul]);
   const adet = parcalar ? Math.floor(parcalar.length / 2) : 0;
   const gecerli = adet ? Math.min(sira, adet - 1) : 0;

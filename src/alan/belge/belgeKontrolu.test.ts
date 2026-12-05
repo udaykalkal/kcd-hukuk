@@ -299,3 +299,11 @@ describe("a number with a unit word is a fact too (16-K1-07b)", () => {
     expect(uydurmaBul("Davalı 45 gün içinde ödemelidir.", [`${KAYNAK} 45 gün`])).toEqual([]);
   });
 });
+
+describe("labels of the privacy gate left in a draft", () => {
+  it("an amount or number label that stayed is reported; a template's own [TUTAR] blank is not taken for one", () => {
+    const s = belgeKontrolu("Talebimiz [TUTAR-1] TL olup takip no [NUMARA-2] dir.", { kaynaklar: [], bugun: "2026-12-05" });
+    expect(s.bulgular.filter((b) => b.tur === "etiket").map((b) => b.metin)).toEqual(["[TUTAR-1]", "[NUMARA-2]"]);
+    expect(belgeKontrolu("Bedel [TUTAR] TL", { kaynaklar: [] }).bulgular.filter((b) => b.aciklama.startsWith("Gizlilik etiketi"))).toEqual([]);
+  });
+});

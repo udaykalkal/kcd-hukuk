@@ -74,36 +74,3 @@ export function uygulamaDiliVar(metin: string): string[] {
   }
   return sira;
 }
-
-type Kademe = "quick" | "default" | "complex" | "cevap";
-const AGIRLIK: Record<string, number> = {
-  "claude-haiku-5-5": 1,
-  "claude-sonnet-5-5": 2,
-  "claude-fable-5-2": 2,
-  "claude-opus-5-5": 3,
-};
-const IHTIYAC: Record<Kademe, number> = { quick: 1, default: 2, complex: 3, cevap: 3 };
-
-export function modelSecenegi(
-  secim: string,
-  kademe: Kademe,
-  efor: "" | "low" | "medium" | "high",
-  calisanKademeler: readonly string[],
-): { model?: string; modelTier: string; effort?: string } {
-  const bilinen = secim in AGIRLIK;
-  const tier = kademe === "cevap" ? "complex" : kademe;
-  let sonuc: { model?: string; modelTier: string; effort?: string };
-  if (secim === "inherit") {
-    sonuc = { modelTier: calisanKademeler.includes("inherit") ? "inherit" : tier };
-  } else if (secim === "oto" || !bilinen) {
-    sonuc = { modelTier: tier };
-  } else {
-    const helper = kademe === "quick" || kademe === "default";
-    const agir = AGIRLIK[secim] ?? 0;
-    const gecer = !helper || agir < IHTIYAC[kademe];
-    sonuc = gecer ? { model: secim, modelTier: tier } : { modelTier: tier };
-  }
-  if (!efor) return sonuc;
-  if (kademe === "complex" || (kademe === "cevap" && efor !== "high")) return { ...sonuc, effort: efor };
-  return sonuc;
-}

@@ -3,9 +3,6 @@ import { red, tamam, type Sonuc } from "./yanit";
 /** "YYYY-MM-DD" */
 export type IsoTarih = string & { readonly __b: "isoTarih" };
 
-/** The injected clock. No module reads `Date` directly (docs/MIMARI.md §5). */
-export type Saat = () => Date;
-
 const ISTANBUL = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Istanbul",
   year: "numeric",

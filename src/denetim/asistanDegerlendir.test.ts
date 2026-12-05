@@ -32,7 +32,7 @@ const v = (id: string): Record<string, never> & Vaka => VAKALAR.find((x) => x.id
 const s = (x: unknown): string => String(x);
 
 const KAYNAK0 = { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] as string[] };
-const tur = (p: Partial<TurGirdisi> & Pick<TurGirdisi, "is">): TurKarari => turKur({ yer: "dosya", dosya: { tur: "dava", klasor: "dolu", klasorBelgeSayisi: 3 }, belge: null, secimVar: false, kaynak: KAYNAK0, sablon: null, sabitEfor: "", yazi: "", ...p });
+const tur = (p: Partial<TurGirdisi> & Pick<TurGirdisi, "is">): TurKarari => turKur({ yer: "dosya", dosya: { tur: "dava", klasor: "dolu", klasorBelgeSayisi: 3 }, belge: null, secimVar: false, kaynak: KAYNAK0, sablon: null, yazi: "", ...p });
 const izinli = (k: TurKarari) => {
   if (!k.izinli) throw new Error(k.eksik);
   return k;
@@ -68,7 +68,6 @@ const ISLEYICI: Record<string, (c: Vaka) => void> = {
   },
   E05: (c) => {
     const k = izinli(tur({ is: "sor", yazi: s(c.yazi) }));
-    expect(k.efor).toBe("medium");
     expect(k.zincir).toBe(false);
     expect(govde({ is: "cevap", soru: s(c.yazi) })).not.toMatch(/kendini altı yoldan/iu);
     expect(yonerge("cevap", undefined, { belgeVar: false, sablonVar: false, dosyaVar: false })).not.toMatch(/Kontrol edilecekler/);
@@ -133,7 +132,7 @@ const ISLEYICI: Record<string, (c: Vaka) => void> = {
     const i = govde({ is: "cevap", soru: "Özetle", belgeler: [{ id: "b1", ad: "Rapor.pdf", metin: s(c.belge), isaretli: true }], gizlenecekTutarlar: [c.gizli as Kurus], secim: "Ücret 35.000,00 TL idi." });
     expect(i).not.toContain("35.000");
     expect(i).not.toContain("35 000");
-    expect(i).toContain("[Gelir tutarı gizlendi]");
+    expect(i).toMatch(/\[TUTAR-\d+\]/);
   },
   E15: (c) => {
     const t = new MaskeTablosu();

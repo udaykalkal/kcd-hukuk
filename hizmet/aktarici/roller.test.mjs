@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { aktariciKur, modelListesi, oturumImzala, MODELLER } from "./aktarici.mjs";
 import { rolleriCoz, denemeler } from "./roller.mjs";
 import { rolCalistir } from "./rolCalistir.mjs";
+import * as sureSabitleri from "./rolCalistir.mjs";
 import { ofisli } from "./testOfis.mjs";
 
 const SIR = "deneme-sirri";
@@ -161,28 +162,36 @@ test("19-S-02: a provider silent for the first limit is left for the next one; t
   assert.deepEqual(kodlar, [0]);
 });
 
+test("19-S-02 (05.12.2026): a deeply thinking model is not cut off while it keeps showing signs of life, but it cannot think for ever", async () => {
+  const sureler = { ilkYasam: 40, metinBekle: 70, dusunmeAzami: 400, sonIlkYasam: 400 };
+  const bekle = (ms, sinyal) => new Promise((coz, red) => { const t = setTimeout(coz, ms); sinyal.addEventListener("abort", () => { clearTimeout(t); red({ kod: "durduruldu" }); }, { once: true }); });
+  const d = (adayNo) => ({ adayNo, aday: {}, kayit: {} });
+  // a sign every 30 ms for 180 ms: far past the silence limit in all, never silent for that long
+  let r = await rolCalistir({ denemeler: [d(0), d(1)], sureler, cagir: async (x, { sinyal, dusun, yaz }) => { for (let i = 0; i < 6; i++) { dusun(); await bekle(30, sinyal); } yaz("metin"); return `m${x.adayNo}`; } });
+  assert.deepEqual([r.sonuc, r.yedek], ["m0", false]);
+  // signs for ever and never a word: left when the thinking has taken all it may
+  const t0 = Date.now();
+  r = await rolCalistir({ denemeler: [d(0), d(1)], sureler, cagir: async (x, { sinyal, dusun }) => { if (x.adayNo === 0) for (;;) { dusun(); await bekle(30, sinyal); } return `m${x.adayNo}`; } });
+  assert.deepEqual([r.sonuc, r.yedek], ["m1", true]);
+  assert.ok(Date.now() - t0 >= 380, "not before the cap");
+  // the real limits leave room for deep thought
+  assert.ok(sureSabitleri.ILK_YASAM_MS >= 45_000);
+  assert.ok(sureSabitleri.SON_ILK_YASAM_MS >= 300_000);
+  assert.ok(sureSabitleri.DUSUNME_SESSIZ_MS >= 180_000);
+  assert.ok(sureSabitleri.DUSUNME_AZAMI_MS >= 600_000);
+});
+
 test("19-S-02: a plain (not streamed) answer also moves on to the role's next model and reports it", async () => {
   const m = await kur({ model: async (g, c) => { c.push(g); throw { kod: "saglayici_hata" }; }, getir: async (adres, init = {}) => String(adres).endsWith("/chat/completions") ? new Response(JSON.stringify({ model: "yedek-model", choices: [{ message: { content: "Selam" }, finish_reason: "stop" }], usage: {} })) : new Response("{}") });
   const y = await m.sor("a@example.test", { rol: "hizli", istem: "x" });
   assert.deepEqual(await y.json(), { text: "Selam", model: "yedek-model", rolAdi: "Hızlı", yedek: true });
 });
 
-test("19-S-02: the role's default effort is used when the request names none; 'ise_gore' leaves it to the job", async () => {
+test("a role never lowers the effort: an old setting's own effort is not looked at", async () => {
   const m = await kur();
   await m.sor("a@example.test", { rol: "tek", istem: "x" });
-  await m.sor("b@example.test", { rol: "hizli", istem: "x", is: "duzenle" });
-  await m.sor("c@example.test", { rol: "tek", istem: "x", efor: "high" });
-  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["low", "medium", "high"]);
-});
-
-test("the screen's effort hint counts only when neither the person nor the role chose one, and never asks for more than high", async () => {
-  const m = await kur();
-  await m.sor("a@example.test", { rol: "tek", istem: "x", eforOnerisi: "high" }); // the role's own default stays
-  await m.sor("b@example.test", { rol: "hizli", istem: "x", is: "cevap", eforOnerisi: "high" }); // "işe göre": the hint is the finer estimate
-  await m.sor("c@example.test", { rol: "hizli", istem: "x", is: "yaz", eforOnerisi: "medium" });
-  await m.sor("d@example.test", { rol: "hizli", istem: "x", is: "cevap", eforOnerisi: "max" }); // not a hint a screen may give: the job's own
-  await m.sor("e@example.test", { rol: "hizli", istem: "x", efor: "low", eforOnerisi: "high" }); // a chosen effort always wins
-  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["low", "high", "medium", "medium", "low"]);
+  await m.sor("b@example.test", { rol: "hizli", istem: "x", is: "duzenle", eforOnerisi: "medium" });
+  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["xhigh", "xhigh"]);
 });
 
 // ---------- 19-S-03 ----------
@@ -316,4 +325,18 @@ test("2.22.3: a role that hands over to its next model searches Tavily once, not
   const g = await (await m.sor("a@example.test", { rol: "hizli", is: "cevap", web: true, istem: "GÖREV\nSoru\n\nSORU\nasgari ücret\n\nHatırlatma." })).json();
   assert.equal(g.yedek, true);
   assert.equal(arama, 1);
+});
+
+// 05.12.2026: the settings tab is read whole, however long it has grown
+test("the role setting is found below the first 500 settings rows", async () => {
+  const dolgu = Array.from({ length: 620 }, (_, i) => [`deneme.${i}`, "x"]);
+  const o = await ofisli(async () => new Response("{}"), [[1, "AYARLAR", [["ANAHTAR", "DEĞER"], ...dolgu, ["asistanModelleri", JSON.stringify(ROLLER)]]]]);
+  const veri = mkdtempSync(join(tmpdir(), "rol-uzun-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [YONETICI] }));
+  writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ ofis: { anahtarlar: [ANT_A] } }));
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: o.getir, model: async (g) => ({ text: "Yanıt", model: g.model, kullanim: { girdi: 1, cikti: 1 } }) });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/roller`, { headers: cerez(YONETICI) });
+  assert.deepEqual((await y.json()).roller.map((r) => r.id), ["hizli", "tek"]);
 });

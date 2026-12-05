@@ -31,23 +31,6 @@ export function muvekkilSerit(durum: string | undefined): SeritTonu | null {
   return null;
 }
 
-const DOSYA_SERIT_ADI: Record<SeritTonu, string> = { yaprak: "Karara çıktı", kum: "Kanun yolunda", tas: "Kapandı" };
-const MUVEKKIL_SERIT_ADI: Partial<Record<SeritTonu, string>> = { kum: "Aday", tas: "Pasif" };
-const SERIT_SIRASI: readonly SeritTonu[] = ["yaprak", "kum", "tas"];
-
-/** The one legend of the rails, for the states that are on the page; nothing when no row has a rail. */
-export function SeritAciklamasi({ durumlar, muvekkil = false }: { durumlar: readonly (string | undefined)[]; muvekkil?: boolean }) {
-  const var_ = new Set(durumlar.map((d) => (muvekkil ? muvekkilSerit(d) : dosyaSerit(d))));
-  const adlar = muvekkil ? MUVEKKIL_SERIT_ADI : DOSYA_SERIT_ADI;
-  const ogeler = SERIT_SIRASI.filter((t) => var_.has(t) && adlar[t]);
-  if (ogeler.length === 0) return null;
-  return (
-    <ul className="dl2-aciklama" aria-label="Renklerin anlamı">
-      {ogeler.map((t) => <li key={t}><span className={`dl2-nokta dl2-d-${t}`} aria-hidden="true" />{adlar[t]}</li>)}
-    </ul>
-  );
-}
-
 /** What the "sonraki" capsule is on each kind of dosya. */
 const SEKME_TUR: Record<Sekme, DosyaTur> = { Davalar: "dava", İcra: "icra", Soruşturma: "sorusturma", Arabuluculuk: "arabuluculuk" };
 const OGE_ETIKET: Record<Sekme, string> = { Davalar: "Duruşma", İcra: "Teslim", Soruşturma: "", Arabuluculuk: "Toplantı" };

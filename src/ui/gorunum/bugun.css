@@ -1,5 +1,4 @@
 /* ---------- BUGÜN: the figure card, one list card per day (ds/Liste), the quiet notes between them ---------- */
 .bugun.page { display: flex; flex-direction: column; gap: var(--s-4); }
-.bugun .page-h { margin-bottom: 0; }
 /* Geciken: the card's title in the danger tone */
 #bg-geciken .lk-t { color: var(--bad); }

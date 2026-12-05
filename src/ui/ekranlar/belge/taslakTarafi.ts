@@ -1,11 +1,5 @@
 import type { KagitDosya, Taslak } from "../../../alan/belge/sorgular";
 
-/**
- * A dava or icra record has no column for the side our client holds, so the program cannot know it. The new-document window asks
- * once, for that draft only (nothing is written to the record). Soruşturma and arabuluculuk rows carry their own column.
- */
-export const TARAF_SECENEKLERI: Readonly<Record<"dava" | "icra", readonly [string, string]>> = { dava: ["Davacı", "Davalı"], icra: ["Alacaklı", "Borçlu"] };
-
 /** True when the window must ask: a dava or icra file whose side is unknown. */
 export const tarafSorulur = (d: Pick<KagitDosya, "tur" | "sifat"> | null): d is Pick<KagitDosya, "tur" | "sifat"> & { tur: "dava" | "icra" } => d !== null && (d.tur === "dava" || d.tur === "icra") && d.sifat.trim() === "";
 

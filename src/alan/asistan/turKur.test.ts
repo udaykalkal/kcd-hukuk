@@ -7,7 +7,6 @@ import { zincirGerekliMi } from "./zincirKurali";
 
 const ISLER: TurIs[] = ["sor", "ozetle", "karsilastir", "takvim", "eksik", "arastir", "gozden", "emsal", "dilekce", "eposta", "rapor", "duzenle"];
 const KLASORLU = new Set<TurIs>(["ozetle", "eksik", "takvim", "arastir", "dilekce"]);
-const ORTA = new Set<TurIs>(["duzenle", "eposta", "takvim", "arastir", "emsal"]);
 const KIP: Record<TurIs, "duz" | "belge" | "yapili"> = { sor: "duz", ozetle: "duz", karsilastir: "duz", takvim: "yapili", eksik: "duz", arastir: "duz", gozden: "yapili", emsal: "yapili", dilekce: "belge", eposta: "belge", rapor: "duz", duzenle: "belge" };
 const MOTOR: Record<TurIs, string> = { sor: "cevap", ozetle: "ozet", karsilastir: "rapor", takvim: "takvim", eksik: "eksik", arastir: "arastir", gozden: "gozden", emsal: "emsal", dilekce: "yaz", eposta: "eposta", rapor: "rapor", duzenle: "duzenle" };
 
@@ -60,9 +59,6 @@ function oracle(g: TurGirdisi): Beklenen {
   if ((g.is === "arastir" || g.is === "dilekce" || g.is === "eposta" || g.is === "sor") && yazi === "" && !korunanAc) return { izinli: false, eylem: "yaziYaz" };
 
   const hedef = korunanAc ? "belgeKarti" : g.is === "duzenle" ? "secim" : g.is === "dilekce" || g.is === "eposta" || g.is === "rapor" ? "belgeKarti" : "konusma";
-  const kisa = g.is === "dilekce" && /(?:kısa|iki cümle|tek cümle)/iu.test(yazi);
-  const otomatik = korunanAc || ORTA.has(g.is) || kisa ? "medium" : g.is === "sor" ? (kaynak <= 1 && k.kaynakKarakter < 20_000 ? "medium" : "high") : "high";
-  const efor = g.sabitEfor === "low" || g.sabitEfor === "medium" || g.sabitEfor === "high" ? g.sabitEfor : otomatik;
   // 2.22.4: in a file with nothing read, the line under the box says so; a status report (client-facing) says it in its own words
   const okunmaz = dosyaVar && !g.belge && kaynak === 0 && etkin === 0 && !korunanAc && g.is !== "emsal";
   const klasorOkunmadi = okunmaz && g.dosya?.klasor === "dolu";
@@ -70,24 +66,24 @@ function oracle(g: TurGirdisi): Beklenen {
     : okunmaz && g.is === "rapor" ? "Belge okunmayacak: durum raporu yalnız kayıt bilgilerinden yazılır; göndermeden önce denetleyin"
     : klasorOkunmadi ? "Klasör okunmayacak: yalnız kayıt bilgileri (belge eklemek için ＋)" : undefined;
   const zincir = !korunanAc && zincirGerekliMi({ is: g.is, sablon: Boolean(g.sablon), belgeSayisi, kaynakKarakter: k.kaynakKarakter, soru: yazi });
-  return { izinli: true, hedef, efor, kip: KIP[g.is], zincir, klasordenOner, uyari, klasorOkunmadi, motorIs: MOTOR[g.is], korunanSablonAc: korunanAc };
+  return { izinli: true, hedef, kip: KIP[g.is], zincir, klasordenOner, uyari, klasorOkunmadi, motorIs: MOTOR[g.is], korunanSablonAc: korunanAc };
 }
 
 function girdi(parca: Partial<TurGirdisi> & Pick<TurGirdisi, "is">): TurGirdisi {
-  return { yer: "dosya", dosya: DOSYALAR[1]!, belge: null, secimVar: false, kaynak: KAYNAKLAR[0]!, sablon: null, sabitEfor: "", yazi: "", ...parca };
+  return { yer: "dosya", dosya: DOSYALAR[1]!, belge: null, secimVar: false, kaynak: KAYNAKLAR[0]!, sablon: null, yazi: "", ...parca };
 }
 
-describe("the matrix: every cell is allowed or guided, with its destination, effort, mode and chain", () => {
+describe("the matrix: every cell is allowed or guided, with its destination, mode and chain", () => {
   it("compares the whole product with the specification", () => {
     const sapmalar: string[] = [];
     let hucre = 0;
-    for (const is of ISLER) for (const yer of ["sayfa", "dosya", "belge"] as const) for (const dosya of DOSYALAR) for (const belge of BELGELER) for (const secimVar of [false, true]) for (const kaynak of KAYNAKLAR) for (const sablon of [null, "duz", "korunan"] as const) for (const sabitEfor of ["", "low", "high"]) for (const yazi of ["", "Bir şey yaz", "kısa bir dilekçe"]) {
-      const g: TurGirdisi = { yer, dosya, belge, secimVar, is, kaynak, sablon, sabitEfor, yazi };
+    for (const is of ISLER) for (const yer of ["sayfa", "dosya", "belge"] as const) for (const dosya of DOSYALAR) for (const belge of BELGELER) for (const secimVar of [false, true]) for (const kaynak of KAYNAKLAR) for (const sablon of [null, "duz", "korunan"] as const) for (const yazi of ["", "Bir şey yaz", "kısa bir dilekçe"]) {
+      const g: TurGirdisi = { yer, dosya, belge, secimVar, is, kaynak, sablon, yazi };
       if (yer === "sayfa" && dosya) continue;
       hucre++;
       const b = oracle(g);
       const k: TurKarari = turKur(g);
-      const hata = (n: string, a: unknown, e: unknown) => sapmalar.push(`${is}/${yer}/${dosya?.klasor ?? "dosyasiz"}/${belge ? `g${+belge.gorunur}s${+belge.sunuldu}` : "belgesiz"}/sec${+secimVar}/k${kaynak.secilen}.${kaynak.ek}.${kaynak.kararlar}/${sablon}/${sabitEfor || "-"}/"${yazi}" ${n}: ${String(a)} <> ${String(e)}`);
+      const hata = (n: string, a: unknown, e: unknown) => sapmalar.push(`${is}/${yer}/${dosya?.klasor ?? "dosyasiz"}/${belge ? `g${+belge.gorunur}s${+belge.sunuldu}` : "belgesiz"}/sec${+secimVar}/k${kaynak.secilen}.${kaynak.ek}.${kaynak.kararlar}/${sablon}/"${yazi}" ${n}: ${String(a)} <> ${String(e)}`);
       if (k.izinli !== b.izinli) {
         hata("izinli", k.izinli, b.izinli);
         continue;
@@ -98,7 +94,6 @@ describe("the matrix: every cell is allowed or guided, with its destination, eff
         continue;
       }
       if (k.hedef !== b.hedef) hata("hedef", k.hedef, b.hedef);
-      if (k.efor !== b.efor) hata("efor", k.efor, b.efor);
       if (k.kip !== b.kip) hata("kip", k.kip, b.kip);
       if (k.zincir !== b.zincir) hata("zincir", k.zincir, b.zincir);
       if (k.klasordenOner !== b.klasordenOner) hata("klasordenOner", k.klasordenOner, b.klasordenOner);
@@ -185,27 +180,6 @@ describe("the nine rules, one by one", () => {
     expect(turKur(girdi({ is: "sor", yazi: "x", belge: BELGELER[2]! }))).toMatchObject({ imlec: false });
   });
 
-  it("6. the effort when nothing is fixed, and a fixed one always wins; never max", () => {
-    const e = (o: Partial<TurGirdisi> & Pick<TurGirdisi, "is">) => {
-      const k = turKur(girdi({ yazi: "Bir soru", kaynak: KAYNAKLAR[1]!, belge: BELGELER[2]!, secimVar: true, ...o }));
-      if (!k.izinli) throw new Error(k.eksik);
-      return k.efor;
-    };
-    for (const is of ["duzenle", "eposta", "takvim", "arastir", "emsal"] as const) expect(e({ is }), is).toBe("medium");
-    for (const is of ["dilekce", "rapor", "ozetle", "eksik", "gozden"] as const) expect(e({ is }), is).toBe("high");
-    expect(e({ is: "karsilastir", kaynak: { ...KAYNAKLAR[0]!, secilen: 2 } })).toBe("high");
-    expect(e({ is: "sor" })).toBe("medium");
-    expect(e({ is: "sor", kaynak: KAYNAKLAR[2]! })).toBe("high");
-    expect(e({ is: "sor", kaynak: KAYNAKLAR[5]! })).toBe("high");
-    expect(e({ is: "sor", kaynak: { ...KAYNAKLAR[0]!, secilen: 1, kaynakKarakter: 19_999 } })).toBe("medium");
-    expect(e({ is: "sor", kaynak: { ...KAYNAKLAR[0]!, secilen: 1, kaynakKarakter: 20_000 } })).toBe("high");
-    expect(e({ is: "dilekce", yazi: "İki cümlelik kısa bir ihtar yaz" })).toBe("medium");
-    expect(e({ is: "dilekce", sabitEfor: "low" })).toBe("low");
-    expect(e({ is: "duzenle", sabitEfor: "high" })).toBe("high");
-    expect(e({ is: "sor", sabitEfor: "max" })).toBe("medium");
-    for (const yer of ["muvekkilRaporu", "korunanSablon"] as const) expect(turKur(girdi({ is: "sor", yer })), yer).toMatchObject({ efor: "medium" });
-  });
-
   it("7. the chain: a petition without a template and two documents, a long source or an unusual paper", () => {
     const z = (o: Partial<TurGirdisi>) => {
       const k = turKur(girdi({ is: "dilekce", yazi: "Cevap dilekçesi yaz", ...o }));
@@ -223,7 +197,7 @@ describe("the nine rules, one by one", () => {
 
   it("8. a protected template with a petition opens the editor and is still subject to the other rules", () => {
     const k = turKur(girdi({ is: "dilekce", sablon: "korunan", yazi: "" }));
-    expect(k).toMatchObject({ izinli: true, korunanSablonAc: true, hedef: "belgeKarti", zincir: false, efor: "medium" });
+    expect(k).toMatchObject({ izinli: true, korunanSablonAc: true, hedef: "belgeKarti", zincir: false });
     expect(turKur(girdi({ is: "dilekce", sablon: "korunan", belge: BELGELER[3]! })).izinli && (turKur(girdi({ is: "dilekce", sablon: "korunan", belge: BELGELER[3]! })) as { imlec: boolean }).imlec).toBe(false);
     expect(turKur(girdi({ is: "dilekce", sablon: "korunan", kaynak: { ...KAYNAKLAR[0]!, secilen: 3 } }))).toMatchObject({ izinli: true, zincir: false });
     expect(turKur(girdi({ is: "dilekce", sablon: "duz", yazi: "" }))).toMatchObject({ izinli: false, eylem: "yaziYaz" });

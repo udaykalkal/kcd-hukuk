@@ -55,14 +55,6 @@ export interface AktarimBaglanti {
   eposta?: Readonly<Record<string, string>>;
 }
 
-export interface AktarimGirdisi {
-  tablolar: readonly KaynakTablo[];
-  baglanti: AktarimBaglanti;
-  /** "YYYY-MM-DD": what is work and what is history is decided against this day. */
-  devirGunu: string;
-  ekip: readonly AktarimEkip[];
-}
-
 export interface Degisiklik {
   id: string;
   alan: string;
@@ -285,10 +277,4 @@ export interface KisaListeler {
   sureler: KisaListeSatiri[];
   gorevler: KisaListeSatiri[];
   durusmalar: KisaListeSatiri[];
-}
-
-export interface AktarimSonucu {
-  koleksiyonlar: Record<string, Kayit[]>;
-  rapor: Rapor;
-  kisaListeler: KisaListeler;
 }

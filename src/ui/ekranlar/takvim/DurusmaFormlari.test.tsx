@@ -28,10 +28,11 @@ describe("Duruşma sonucu keeps the dosya of the hearing", () => {
     const kayitNo = String(g[1]?.[0] ?? "");
     expect(kayitNo).not.toBe("");
     const ac = vi.fn();
+    const kapat = vi.fn();
     render(
       <OturumSaglayici oturum={t.oturum}>
         <YeniBaglam.Provider value={{ ac }}>
-          <SonucFormu kayitNo={kayitNo} onKapat={() => undefined} />
+          <SonucFormu kayitNo={kayitNo} onKapat={kapat} />
         </YeniBaglam.Provider>
       </OturumSaglayici>,
     );
@@ -42,5 +43,12 @@ describe("Duruşma sonucu keeps the dosya of the hearing", () => {
     const adim = await screen.findByRole("group", { name: "Sonraki adım" });
     fireEvent.click(within(adim).getByRole("button", { name: "Süre ekle" }));
     await waitFor(() => expect(ac).toHaveBeenCalledWith("Süre", { dosya: "D-0001" }));
+    // an interim ruling often needs both: the offer stays under the Yeni window until the lawyer says it is done (05.12.2026)
+    expect(kapat).not.toHaveBeenCalled();
+    fireEvent.click(within(adim).getByRole("button", { name: "Görev ekle" }));
+    expect(ac).toHaveBeenCalledWith("Görev", { dosya: "D-0001" });
+    expect(within(adim).queryByRole("button", { name: "Gerekmiyor" })).toBeNull();
+    fireEvent.click(within(adim).getByRole("button", { name: "Bitti" }));
+    expect(kapat).toHaveBeenCalledTimes(1);
   });
 });

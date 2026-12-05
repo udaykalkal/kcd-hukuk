@@ -16,10 +16,6 @@
 }
 .tkv-yazi:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-ctl); }
 .tkv-ok { font-size: var(--fs-28); line-height: 1; padding: 0 8px; font-weight: var(--w-400); }
-.tkv-arti { background: none; border: 0; color: var(--accent); box-shadow: none; }
-@media (hover: hover) and (pointer: fine) {
-  .tkv-arti:hover:not(:disabled) { background: var(--hover); }
-}
 .tkv-baslik { display: flex; align-items: baseline; gap: var(--s-3); min-width: 0; }
 .tkv-aralik { font-size: var(--fs-28); font-weight: var(--w-700); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; }
 .tkv-suzgec { display: flex; align-items: center; gap: var(--s-3); }
@@ -142,9 +138,6 @@
 @media (hover: hover) and (pointer: fine) {
   .tkv-yeni-gun:hover { opacity: .7; }
 }
-.tkv-aciklama { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: var(--s-3) 0 0 var(--s-2); padding: 0; font-size: var(--fs-13); color: var(--ink-3); }
-.tkv-aciklama li { display: inline-flex; align-items: center; gap: 6px; }
-.tkv-aciklama .tkv-nokta { width: 8px; height: 8px; }
 .tkv-secili-gun h3, .tkv-gundem h3 { font-size: var(--fs-14); font-weight: var(--w-600); display: flex; align-items: center; gap: 8px; }
 
 /* the agenda (the week on a phone) */

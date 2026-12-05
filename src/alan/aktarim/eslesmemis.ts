@@ -58,7 +58,6 @@ export function eslesmemisGrupla(satirlar: readonly EslesmemisSatir[]): Eslesmem
 }
 
 const sayi = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
-const str = (x: unknown): string | undefined => (typeof x === "string" && x !== "" ? x : undefined);
 
 /** The money of one row of the output, by kind. */
 export function satirTutari(kol: string, r: Kayit): { tutar: Record<string, number>; avans?: Record<string, number> } {
@@ -70,27 +69,4 @@ export function satirTutari(kol: string, r: Kayit): { tutar: Record<string, numb
   } else if (kol === "anlasmalar" && sayi(r.tutar)) tutar[typeof r.paraBirimi === "string" ? r.paraBirimi : "TRY"] = r.tutar;
   else if (kol === "taksitler" && sayi(r.tutar)) tutar.TRY = r.tutar;
   return { tutar };
-}
-
-const TARIH: Readonly<Record<string, string>> = { tahsilatlar: "tarih", masraflar: "tarih", anlasmalar: "sozlesmeTarihi", taksitler: "vade", dosyalar: "acilis" };
-
-/** `rapor.eslesmemis`: per kind, the rows that stayed "Eşleşmemiş", grouped by name with their totals. */
-export function eslesmemisRaporu(k: Readonly<Record<string, readonly Kayit[]>>): Record<string, EslesmemisTur> {
-  const cikti: Record<string, EslesmemisTur> = {};
-  for (const kol of ["tahsilatlar", "masraflar", "anlasmalar", "taksitler", "dosyalar"]) {
-    const satirlar: EslesmemisSatir[] = [];
-    for (const r of k[kol] ?? []) {
-      if (r.muvekkilEslesme !== "yok") continue;
-      const t = satirTutari(kol, r);
-      const tarih = str(r[TARIH[kol] ?? "tarih"]) ?? str(r.ayMetni);
-      const donem = str(r.donem);
-      const dosya = str(r.dosya);
-      const aciklama = str(r.aciklama);
-      const oneri = r.oneri as Oneri | undefined;
-      const not = str(r.eslesmeNotu);
-      satirlar.push({ id: r.id, etiket: typeof r.muvekkilEtiketi === "string" ? r.muvekkilEtiketi : "", ...(tarih ? { tarih } : {}), ...(donem ? { donem } : {}), ...(aciklama ? { aciklama } : {}), tutar: t.tutar, ...(t.avans ? { avans: t.avans } : {}), ...(dosya ? { dosya } : {}), ...(oneri ? { oneri } : {}), ...(not ? { not } : {}) });
-    }
-    if (satirlar.length) cikti[kol] = eslesmemisGrupla(satirlar);
-  }
-  return cikti;
 }

@@ -1,9 +1,7 @@
 import { kurusOku, type Kurus } from "../../cekirdek/para";
 import { tarihOku } from "../../cekirdek/tarih";
 import { tlMetni } from "./hesap";
-import { ucretDonemi } from "./ucretDonemi";
-
-export const BILIRKISI_KAYNAK = "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf"; // yil-izinli: the address of the published 2026 expert tariff (a source, data)
+import { ucretDonemi } from "./ucretDonemi"; // yil-izinli: the address of the published 2026 expert tariff (a source, data)
 /** The categories of the expert-fee tariff and their 2026 amounts (TL). The amounts are NOT read by any calculation: they are the seed the office approves into Resmî tablolar. */
 export const BILIRKISI_MERCILERI = [
   ["icra-dairesi", "İcra ve iflas daireleri ve satış memurlukları", 2200],

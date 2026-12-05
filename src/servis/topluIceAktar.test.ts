@@ -141,13 +141,13 @@ describe("Toplu içe aktar: uygulama", () => {
   it("an approval carries the verifier's note and a history line; an already approved one is left alone", async () => {
     const t = await acik();
     const o1 = dosya([], [{ id: "ihbar", not: "İş K. m.17 kuralı kontrol edildi; el hesabı eşleşti" }]);
-    const y = await uygula(t.o, onizle(o1, t.m()), "AY", new Date("2026-11-26T10:00:00Z"));
+    const y = await uygula(t.o, onizle(o1, t.m()), "AY", new Date("2026-11-26T10:00:00Z"), "Deniz Aydın");
     expect(y).toMatchObject({ rakam: 0, onay: 1, denetimYazildi: true });
     const { harita, gecmis } = ofisOnayOku(t.m());
     expect(harita.ihbar?.kim).toBe("AY");
-    expect(harita.ihbar?.not).toBe("Doğrulayan: Claude Code (yönetici adına, 26.11.2026) · İş K. m.17 kuralı kontrol edildi; el hesabı eşleşti");
+    expect(harita.ihbar?.not).toBe("Doğrulayan: Deniz Aydın (toplu içe aktarma, 26.11.2026) · İş K. m.17 kuralı kontrol edildi; el hesabı eşleşti");
     expect(gecmis[0]).toMatchObject({ id: "ihbar", ne: "onay", kim: "AY" });
-    expect(gecmis[0]?.not).toMatch(/^Doğrulayan: Claude Code/);
+    expect(gecmis[0]?.not).toMatch(/^Doğrulayan: Deniz Aydın/);
     expect(denetimKaydi(t.m()).some((s) => s.ne === "Toplu içe aktarıldı · 0 rakam · 1 onay")).toBe(true);
     const ikinci = onizle(o1, t.m());
     expect(ikinci.sayac).toEqual({ yeni: 0, degisecek: 0, ayni: 1, hata: 0 });

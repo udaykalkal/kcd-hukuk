@@ -16,6 +16,10 @@ const BOY = 12;
 const SATIR_BOYU = 15.6;
 const SEKME = 1.25 * CM;
 const ALT_BOY = 10;
+/** The report's colours (the same as the printed case report): grey text, gold marks, and the pale box with its gold edge. */
+const TONLAR = { gri: "0.333 0.333 0.353", vurgu: "0.549 0.518 0.376" };
+const CIZGI_TONU = "0.749 0.722 0.580";
+const ZEMIN_TONU = "0.965 0.957 0.925";
 
 export const PDF_SATIR_AZAMI = 6000;
 export const PDF_HARF_AZAMI = 600_000;
@@ -123,7 +127,7 @@ const KARSILIK = new Map([
 ]);
 
 /** The glyphs of a piece of text. `eksik` collects the letters that can not be written at all. */
-function harfler(metin, bicim, alti, boy, eksik) {
+function harfler(metin, bicim, alti, boy, eksik, aralik = 0) {
   const cikti = [];
   for (const c of metin.normalize("NFC")) {
     const kod = c.codePointAt(0);
@@ -133,7 +137,7 @@ function harfler(metin, bicim, alti, boy, eksik) {
     const liste = dogrudan ? [dogrudan] : KARSILIK.has(kod) ? Array.from(KARSILIK.get(kod), (x) => glif(bicim, x.codePointAt(0))) : [null];
     for (const h of liste) {
       if (!h) { eksik?.add(c); continue; }
-      cikti.push({ ...h, alti, boy, en: (h.y.genislik(h.g) * boy) / 1000 });
+      cikti.push({ ...h, alti, boy, aralik, en: (h.y.genislik(h.g) * boy) / 1000 + aralik });
     }
   }
   return cikti;
@@ -150,7 +154,7 @@ function sozler(satir, eksik) {
       if (x === "") continue;
       if (x === "\t") { bitir(); cikti.push({ tur: "sekme" }); continue; }
       if (x === "\n") { bitir(); cikti.push({ tur: "kir" }); continue; }
-      const h = harfler(x, bicim, p.a === true, BOY, eksik);
+      const h = harfler(x, bicim, p.a === true, satir.boy || BOY, eksik, satir.aralik || 0);
       const en = h.reduce((t, c) => t + c.en, 0);
       if (x.startsWith(" ")) { bitir(); cikti.push({ tur: "bosluk", h, en }); }
       else if (soz) { soz.h.push(...h); soz.en += en; }
@@ -220,7 +224,9 @@ function sayfala(satirlar) {
         fontAdi(h[j].y).glif.set(h[j].g, h[j].kod);
         hex += onalti(h[j].g); en += h[j].en; j++;
       }
+      if (h[i].aralik) hedef.push(`${say(h[i].aralik)} Tc`);
       hedef.push(`BT /F${fontAdi(h[i].y).no} ${h[i].boy} Tf ${say(x)} ${say(taban)} Td <${hex}> Tj ET`);
+      if (h[i].aralik) hedef.push("0 Tc");
       if (h[i].alti) hedef.push(`0.6 w ${say(x)} ${say(taban - 1.8)} m ${say(x + en)} ${say(taban - 1.8)} l S`);
       x += en; i = j;
     }
@@ -232,14 +238,19 @@ function sayfala(satirlar) {
     const sag = A4.en - KENAR.sag;
     const no = typeof s.no === "string" && s.no !== "" ? s.no : "";
     const ilkX = no ? sol : sol - asili;
+    const boy = s.boy || BOY;
+    const satirBoyu = (SATIR_BOYU * boy) / BOY;
+    const aralik = s.aralik || 0;
     const bol = satirlaraBol(sozler(s, eksik), sag - ilkX, sag - sol);
     if (y < A4.boy - KENAR.ust) y -= Number(s.once) || 0;
     // a heading is not left alone at the foot of a page
-    if (s.birlikte && y - SATIR_BOYU * (bol.length + 2) < KENAR.alt) yeniSayfa();
+    if (s.birlikte && y - satirBoyu * (bol.length + 2) < KENAR.alt) yeniSayfa();
     bol.forEach((satir, i) => {
-      if (y - SATIR_BOYU < KENAR.alt) yeniSayfa();
-      y -= SATIR_BOYU;
-      const taban = y + 3.6;
+      if (y - satirBoyu < KENAR.alt) yeniSayfa();
+      y -= satirBoyu;
+      const taban = y + (3.6 * boy) / BOY;
+      if (s.zemin) sayfalar.at(-1).push(`q ${ZEMIN_TONU} rg ${say(sol - 9)} ${say(y)} ${say(sag - sol + 9)} ${say(satirBoyu)} re f ${CIZGI_TONU} rg ${say(sol - 9)} ${say(y)} 2.5 ${say(satirBoyu)} re f Q`);
+      if (TONLAR[s.ton]) sayfalar.at(-1).push(`${TONLAR[s.ton]} rg`);
       const bas = i === 0 ? ilkX : sol;
       const genis = sag - bas;
       const dolu = satir.oge.reduce((t, o) => t + o.en, 0);
@@ -253,19 +264,24 @@ function sayfala(satirlar) {
         const gerilen = satir.oge.filter((o, k) => k > sonSekme && o.tur === "bosluk").length;
         ek = gerilen ? Math.max(genis - dolu, 0) / gerilen : 0;
       }
-      if (i === 0 && no) ciz(harfler(`${no} `, s.kalin ? 2 : 0, false, BOY, eksik), sol - asili, taban);
+      if (i === 0 && no) ciz(harfler(`${no} `, s.kalin ? 2 : 0, false, boy, eksik, aralik), sol - asili, taban);
       const sonSekme = satir.oge.findLastIndex((o) => o.sabit);
       satir.oge.forEach((o, k) => {
         if (o.tur === "soz") x = ciz(o.h, x, taban);
         else {
           const genislik = o.en + (k > sonSekme ? ek : 0);
           // the space is written too, so the words stay apart when the text is copied or searched
-          ciz((o.h.length ? o.h : harfler(" ", 0, false, BOY)).map((c) => ({ ...c, alti: false })), x, taban);
+          ciz((o.h.length ? o.h : harfler(" ", 0, false, boy, undefined, aralik)).map((c) => ({ ...c, alti: false })), x, taban);
           if (o.h.some((c) => c.alti) && k > 0 && k < satir.oge.length - 1) sayfalar.at(-1).push(`0.6 w ${say(x)} ${say(taban - 1.8)} m ${say(x + genislik)} ${say(taban - 1.8)} l S`);
           x += genislik;
         }
       });
+      if (TONLAR[s.ton]) sayfalar.at(-1).push("0 0 0 rg");
     });
+    if (s.cizgi) {
+      y -= 3;
+      sayfalar.at(-1).push(`q ${CIZGI_TONU} RG 0.8 w ${say(KENAR.sol)} ${say(y)} m ${say(sag)} ${say(y)} l S Q`);
+    }
     y -= Number(s.sonra) || 0;
   }
   if (eksik.size) throw Object.assign(new Error("pdf_harf"), { kod: "pdf_harf", harfler: [...eksik].slice(0, 12).join(" ") });
@@ -315,12 +331,18 @@ export function pdfSatirlariOku(x) {
       sonra: sinirli(s.sonra, 72),
       no: typeof s.no === "string" && s.no.length <= 8 ? s.no : "",
       birlikte: s.birlikte === true,
+      // the report's looks, only where a line asks for them
+      ...(s.boy ? { boy: Math.max(sinirli(s.boy, 24), 6) } : {}),
+      ...(Object.hasOwn(TONLAR, s.ton) ? { ton: s.ton } : {}),
+      ...(sinirli(s.aralik, 3) ? { aralik: sinirli(s.aralik, 3) } : {}),
+      ...(s.cizgi === true ? { cizgi: true } : {}),
+      ...(s.zemin === true ? { zemin: true } : {}),
     });
   }
   return cikti;
 }
 
-/** The PDF of the lines. `satirlar`: { parcalar: [{metin,k,i,a}], hiza, kalin, sol, asili, once, sonra, no, birlikte }. */
+/** The PDF of the lines. `satirlar`: { parcalar: [{metin,k,i,a}], hiza, kalin, sol, asili, once, sonra, no, birlikte, boy, ton, aralik, cizgi, zemin }. */
 export function pdfYap(satirlar) {
   const { sayfalar, kullanilan } = sayfala(satirlar);
   const nesneler = [];

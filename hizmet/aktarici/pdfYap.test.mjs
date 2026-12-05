@@ -70,6 +70,23 @@ test("a word longer than a line is cut across lines, not lost", () => {
   assert.equal(sayfa.slice(0, -1).join(""), uzun);
 });
 
+test("05.12.2026: a line may be larger, spaced, coloured, ruled or boxed, as the office's report is; plain papers are unchanged", () => {
+  const ham = (pdf) => [...nesneler(pdf).values()].filter((x) => x.akis).map((x) => x.akis.toString("latin1")).join("\n");
+  const duz = ham(pdfYap([satir("Sade satır")]));
+  assert.equal(/ rg\b| RG\b| re f\b| Tc\b/.test(duz), false);
+  const pdf = pdfYap(pdfSatirlariOku([satir("KOLAN", { boy: 20, ton: "gri", aralik: 1, cizgi: true }), satir("Sıradaki önemli tarih", { zemin: true, ton: "vurgu", boy: 8 })]));
+  const c = ham(pdf);
+  assert.match(c, / 20 Tf /);
+  assert.match(c, / 8 Tf /);
+  assert.match(c, /1 Tc/);
+  assert.match(c, / rg\b/);
+  assert.match(c, / re f\b/);
+  assert.match(c, / RG\b/);
+  assert.deepEqual(sayfaMetinleri(pdf)[0].filter((x) => /KOLAN|tarih/.test(x)), ["KOLAN", "Sıradaki önemli tarih"]);
+  const [asiri] = pdfSatirlariOku([satir("x", { boy: 500, ton: "kirmizi", aralik: 90, cizgi: "evet" })]);
+  assert.deepEqual([asiri.boy, asiri.ton, asiri.aralik, asiri.cizgi, asiri.zemin], [24, undefined, 3, undefined, undefined]);
+});
+
 test("the table at the end points at every object", () => {
   const ham = pdfYap([satir("deneme")]).toString("latin1");
   const basla = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(ham)[1]);

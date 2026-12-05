@@ -19,6 +19,10 @@ avukatları onaylar.
 
 Drive ve Takvim Google hizmetleridir; verinin hangi ülkede durduğunu program belirlemez.
 
+**Drive'ın okuduğu dosyalar.** Programın kendisinin okuyamadığı bir PDF, tarama ya da Word dosyasının metni (Drive'daki bir belge
+okunurken ve **Karar ekle**'ye bilgisayardan verilen dosyada) Drive'da dönüştürülerek okunur. Dönüştürülmüş kopya büronun
+Drive'ındaki **KCD Hukuk · okuma önbelleği** klasöründe kalır; program Drive'dan dosya silmez.
+
 ## Kim ulaşabilir
 
 - Yalnız Google ile giriş yapan ve Ekip listesinde etkin olan kişiler. Her üye büronun bütün kayıtlarını görür.
@@ -47,7 +51,7 @@ Asistan kullanıldığında, sorunuz, konuşmanın son altı mesajı, seçtiğin
 **yapay zekâ sağlayıcısına** gönderilir. Sağlayıcılar yurt dışında olabilir; sakladıkları süre kendi koşullarına
 bağlıdır.
 
-**Roller ve yedek model.** Büronun yöneticisi her rol için (örneğin Hızlı, Ayrıntılı) bir model listesi verir. Soru önce listenin ilk modeline gider; o
+**Roller ve yedek model.** Büronun yöneticisi her rol için (örneğin Ayrıntılı) bir model listesi verir. Soru önce listenin ilk modeline gider; o
 yanıt veremezse (anahtar reddedildi, sınır doldu, sağlayıcı yanıt vermedi ya da kısa süre hiçbir şey yazmadı) **aynı listedeki** sıradaki modele gider.
 Yani bir soru, ilk model yanıt yazmaya başlamadan başarısız olursa, büronun listesindeki **başka bir sağlayıcıya** da gönderilmiş olabilir; ama listede
 olmayan bir modele hiçbir zaman gitmez. Yanıt yazılmaya başladıktan sonra başka modele geçilmez. Yanıtın altında rolün adı, yedek model yanıtladıysa
@@ -58,11 +62,13 @@ Gönderilmeden önce şunların yerine etiket konur; yanıtta gerçek değerler 
 - IBAN
 - telefon numarası
 - T.C. kimlik numarası
-- vergi numarası ("vergi no", "VKN" gibi bir ifadeyle yazılmışsa)
+- vergi numarası ("vergi no", "VKN" gibi bir ifadeyle yazılmışsa; tek başına duran 10 haneli bir sayı da, vergi
+  numarasının denetim basamağını tutuyorsa)
 - e-posta adresi
 - banka/kredi kartı numarası
 
-Ayrıca 11 haneli numaralar ve belgelerde geçen büro gelir tutarları gizlenir. Sorunuzda kendi yazdığınız tutar
+Ayrıca 11 haneli öteki numaralar (barkod, takip no gibi) ve belgelerde büronun bir gelir tutarına eşit olan her sayı da
+modele gitmez; bunların da yerine etiket konur ve yanıtta size aynen geri gelir. Sorunuzda kendi yazdığınız tutar
 gider.
 
 Taraf adlarını da gizlemek için Asistan'da **/maskele** yazıp seçin (kutuda **Taraf adları maskeli** etiketi görünür): dosyadaki tarafların adları

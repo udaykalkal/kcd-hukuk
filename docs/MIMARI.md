@@ -364,9 +364,12 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
 - **Two-step drafting** (`servis/dilekceZinciri.ts`, rule in `alan/asistan/zincirKurali.ts`): a plan with checked facts, then
   the paper from them. Only for a petition without a template, and only with two or more documents, more than 30,000
   characters of source, or an unusual paper.
-- **The relay:** the page sends the job name as `is`. A chosen effort wins; otherwise the job decides (`kota.eforSinirla`,
-  `hizmet/aktarici/koruma.mjs`): `medium` for duzenle, emsal, takvim, cevap, eposta, arastir, `high` for the rest; never `max`
-  by itself, and a person's ceiling still applies. An empty model answer is `bos_yanit`: there is no hidden second call.
+- **Depth (05.12.2026):** every question is thought through deeply; no screen, job, role or person chooses less, and an effort
+  a page left open still sends is not looked at. Claude is asked with effort `xhigh` and 64.000 tokens of room (`DERIN_EFOR`,
+  `modelAdaptor.mjs`); a model that answers 400 to that is asked again with `high`, then with no effort, at 32.000. The common
+  chat-completions shape is asked for `high`, and without the field where the service refuses it. Only the search digest and
+  "Dene" ask for `low`. `max` is not used. The page sends the job name as `is` (it decides whether the web may be searched).
+  An empty model answer is `bos_yanit`: there is no hidden second call.
 - **Names:** with **Taraf adlarını maskele** on, full party names and, for names of several words, each single word of three
   letters or more written with a capital first letter are replaced by labels (`gizlilik/maske.ts`, `adAdaylari`).
 
@@ -431,8 +434,12 @@ that replacing a key never orphans a role and a refused model has a next choice.
   8 candidates each; `id` is `[A-Za-z0-9_-]{1,40}`; `saglayici` is one of the providers in `SAGLAYICILAR` (`modelAdaptor.mjs`). A
   candidate is paid (`ucretli`) unless it says `ucretli: false`. The old form
   `{"hizli":{"anahtar":"ofis:<id>","model"},"ayrintili":{…}}` (or a text `"ofis:<id>|<model>"`) is read, on every read and never
-  written back, as roles `hizli` ("Hızlı", effort `ise_gore`) and `ayrintili` ("Ayrıntılı", effort `high`) with one candidate each
+  written back, as roles `hizli` ("Hızlı", `ise_gore`) and `ayrintili` ("Ayrıntılı", `high`) with one candidate each
   (`roller.mjs`, `rolleriCoz`; the page side is `oturum/asistanModeller.ts`, the pure parsing is `alan/ayar/rolAyari.ts`).
+- **Which role answers (05.12.2026).** `varsayilanEfor` no longer sets any depth; it stays in the setting because older releases
+  require it, and the page reads it only here (`sunulanRoller`): with nothing chosen the role `ayrintili` answers, else the first
+  role marked `high`, else the first. Beside `ayrintili` the role `hizli` is neither offered, listed nor sent, and the stored names “Hızlı” and “Ayrıntılı” are shown as
+  “Büro modeli” (`rolGorunenAdi`).
 - **In the request.** The page names `rol: "<id>"` and sends no key or model with it; `anahtar` and `model` in the body are ignored
   when `rol` is given. The page sends a role only when the setting is in the new `{ roller }` form (`istekRolu`): with the old setting,
   an own key or no roles the request is exactly the old one. A role uses the **office's** keys only.
@@ -442,11 +449,13 @@ that replacing a key never orphans a role and a refused model has a next choice.
   id, name and roles.
 - **The next choice** (`rolCalistir.mjs`). When an attempt is refused (`anahtar_red`), rate-limited (`limit`), has no such model
   (`model_yok`), the provider fails (`saglayici_hata`, `ulasilamadi`, `bos_yanit`, `zaman_asimi`) or shows no sign of life (no
-  thinking, no text) for 15 seconds while another attempt is still to come, the next attempt **of the same role** is tried. Once
-  thinking has started the attempt has 90 seconds to begin its text; the last attempt, with nobody to hand over to, has 120 seconds
-  before its first sign of life. It never moves on after the first piece of text, after a refusal of the content
-  (`model_reddetti`), a too long question or a stop by the person, and never to a model that is not in the role.
-  `AKIS_ILK_METIN_MS` (240 s) stays the adapter's own backstop.
+  thinking, no text) for 45 seconds while another attempt is still to come, the next attempt **of the same role** is tried (the
+  last attempt, with nobody to hand over to, has 300 seconds). Once thinking has started, every sign of it starts a 180-second
+  silence limit again, and the thinking may last 600 seconds in all before the first word. Claude is asked for
+  `thinking: { type: "adaptive", display: "summarized" }` so its thinking can be heard (the default sends none of it). It never
+  moves on after the first piece of text, after a refusal of the content (`model_reddetti`), a too long question or a stop by the
+  person, and never to a model that is not in the role. `AKIS_ILK_METIN_MS` (600 s) stays the adapter's own backstop for the
+  common provider shape, and an answer that is not streamed has 300 seconds (`MODEL_SURESI_MS`).
 - **What comes back.** The plain answer is `{ text, model, rolAdi, yedek }`; the stream's last line is
   `{ bitti: true, model, rolAdi, yedek }`: `model` is the model that really answered, `rolAdi` the role's `ad`, `yedek` true when it
   was not the role's first candidate (a first candidate skipped for want of a key counts). Without `rol` the last line is as before.

@@ -1,5 +1,5 @@
 import type { Magaza } from "./baglan";
-import { KIMLIK, ROL_EN_COK, nesne, rolOku, type Rol, type RolEfor } from "../alan/ayar/rolAyari";
+import { KIMLIK, ROL_EN_COK, nesne, rolOku, type Rol } from "../alan/ayar/rolAyari";
 export { ROL_ADAY_EN_COK, ROL_EFORLARI, ROL_EN_COK, ROL_SAGLAYICILARI, rolleriDogrula } from "../alan/ayar/rolAyari";
 export type { Rol, RolAdayi, RolEfor, RolSaglayici } from "../alan/ayar/rolAyari";
 
@@ -19,7 +19,7 @@ const AD: Record<AsistanModelKimligi, string> = { hizli: "Hızlı", ayrintili: "
 
 const dolu = (x: unknown): x is { anahtar: string; model: string } => typeof x === "object" && x !== null && typeof (x as { anahtar?: unknown }).anahtar === "string" && (x as { anahtar: string }).anahtar !== "" && typeof (x as { model?: unknown }).model === "string" && (x as { model: string }).model !== "";
 
-/** What a lawyer may choose on the Asistan page: the office's "Hızlı" and "Ayrıntılı", whichever it set. Empty when it set none (then the full picker stays). */
+/** The two models of the old setting, whichever the office set. Empty when it set none (then the full picker stays). */
 export function asistanSecenekleri(m: Magaza | null): AsistanSecenegi[] {
   const d = m?.baglanti?.ayarlar[ASISTAN_MODELLERI_AYARI];
   if (typeof d !== "object" || d === null) return [];
@@ -33,25 +33,31 @@ export function asistanSecenekleri(m: Magaza | null): AsistanSecenegi[] {
 /** The office's word for a model when it is one of the two ("Ayrıntılı"), so a raw model id is never shown to a lawyer. */
 export const asistanModelAdi = (m: Magaza | null, model: string): string | null => asistanSecenekleri(m).find((x) => x.model === model)?.ad ?? null;
 
-/** The model a request uses: the person's own choice, else the office's "Hızlı" (then "Ayrıntılı"), so a lawyer who never opened the picker still gets the Agent. */
+/** The one office model of the old setting that answers: "Ayrıntılı" when set (owner, 05.12.2026: always the full one). */
+export const buroModeli = (m: Magaza | null): AsistanSecenegi | undefined => asistanSecenekleri(m).at(-1);
+
+/** The model a request uses: the person's own choice, else the office's. An old choice of "Hızlı" counts as none. */
 export function varsayilanModel(secim: { model: string; anahtar?: string | undefined }, m: Magaza | null): { model: string; anahtar: string } {
-  if (secim.model) return { model: secim.model, anahtar: secim.anahtar ?? "" };
-  const ilk = asistanSecenekleri(m)[0];
-  return ilk ? { model: ilk.model, anahtar: ilk.anahtar } : { model: "", anahtar: "" };
+  const buro = buroModeli(m);
+  const kendi = { model: secim.model, anahtar: secim.anahtar ?? "" };
+  if (secim.model && !asistanSecenekleri(m).some((x) => x.model === kendi.model && x.anahtar === kendi.anahtar)) return kendi;
+  return buro ? { model: buro.model, anahtar: buro.anahtar } : kendi;
 }
 
 // ---- Roles (release 2.19, contract C-rol) ----
 // The page sends `rol: "<id>"` and never a key or a model; the relay finds the key and tries the next candidate itself.
 
-/** One entry of the picker: roles that share a model but differ in effort are different entries. */
+/** One entry of the picker. */
 export interface RolSecenegi {
   /** `rol:<id>`: the option value. */
   deger: string;
   id: string;
   ad: string;
-  efor: RolEfor;
   ucretli: boolean;
 }
+
+/** The name a role is shown under: the stored names of the old pair read "Büro modeli" (owner, 05.12.2026: no Hızlı or Derin on screen). */
+export const rolGorunenAdi = (ad: string): string => (ad === "Hızlı" || ad === "Ayrıntılı" ? "Büro modeli" : ad);
 
 /** The office's roles in order. Reads the new form `{ roller }` and, without writing anything back, the old `{ hizli, ayrintili }` form (converted to two roles, each candidate paid). */
 export function roller(m: Magaza | null): Rol[] {
@@ -65,13 +71,24 @@ export const rolDegeri = (id: string): string => `rol:${id}`;
 /** The role id of an option value, or null when the value is not a role. */
 export const rolKimligi = (deger: string): string | null => (deger.startsWith("rol:") && KIMLIK.test(deger.slice(4)) ? deger.slice(4) : null);
 
-/** The picker's entries, one per role. A role is "Ücretli" while any candidate is. */
-export const rolSecenekleri = (m: Magaza | null): RolSecenegi[] => roller(m).map((r) => ({ deger: rolDegeri(r.id), id: r.id, ad: r.ad, efor: r.varsayilanEfor, ucretli: r.adaylar.some((a) => a.ucretli) }));
+/**
+ * The roles a question may go to, the office's own first: "Ayrıntılı", else the one once set to Derin, else the first of the
+ * list. Beside "Ayrıntılı" the old "Hızlı" is no longer offered or sent (owner, 05.12.2026); the setting itself is not changed.
+ */
+export function sunulanRoller(m: Magaza | null): Rol[] {
+  const hepsi = roller(m);
+  const ilk = hepsi.find((r) => r.id === "ayrintili") ?? hepsi.find((r) => r.varsayilanEfor === "high") ?? hepsi[0];
+  return ilk ? [ilk, ...hepsi.filter((r) => r !== ilk && !(ilk.id === "ayrintili" && r.id === "hizli"))] : [];
+}
+
+/** The picker's entries, one per offered role. A role is "Ücretli" while any candidate is. */
+export const rolSecenekleri = (m: Magaza | null): RolSecenegi[] => sunulanRoller(m).map((r) => ({ deger: rolDegeri(r.id), id: r.id, ad: rolGorunenAdi(r.ad), ucretli: r.adaylar.some((a) => a.ucretli) }));
 
 /** The office's word for a role value ("rol:hizli" → "Hızlı"), so a raw model id is never shown; null when unknown. */
 export const rolModelAdi = (m: Magaza | null, deger: string): string | null => {
   const id = rolKimligi(deger);
-  return id === null ? null : (roller(m).find((r) => r.id === id)?.ad ?? null);
+  const ad = id === null ? undefined : roller(m).find((r) => r.id === id)?.ad;
+  return ad === undefined ? null : rolGorunenAdi(ad);
 };
 
 /** What the model request carries for an option value: the role only. Null when the value is not a role. */
@@ -83,13 +100,13 @@ export const rolIstegi = (deger: string): { rol: string } | null => {
 
 /**
  * The role a model request names, or null when it names none (the person's own key, an old `key|model` setting, or no roles
- * at all: then the request is exactly the old one). A choice of `rol:<id>` the office no longer has is never sent: the
- * office's first role stands in. With nothing chosen and the new `{ roller }` setting in force, the first role answers.
+ * at all: then the request is exactly the old one). A choice of `rol:<id>` that is no longer offered is never sent: the
+ * office's own role stands in, as it does when nothing is chosen and the new `{ roller }` setting is in force.
  */
 export function istekRolu(secim: { model: string; anahtar?: string | undefined }, m: Magaza | null): string | null {
   const d = m?.baglanti?.ayarlar[ASISTAN_MODELLERI_AYARI];
   const yeni = nesne(d) && Array.isArray(d.roller);
-  const liste = yeni ? roller(m) : [];
+  const liste = yeni ? sunulanRoller(m) : [];
   const id = rolKimligi(secim.model);
   if (id !== null) return liste.some((r) => r.id === id) ? id : (liste[0]?.id ?? null);
   if (secim.model === "" && !secim.anahtar && yeni) return liste[0]?.id ?? null;

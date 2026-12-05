@@ -9,7 +9,6 @@ import { gorevAdi, varsayilanKip, yonerge, type YonergeKipi } from "./yonerge";
 export { akilliKes, belgeButcesiAdil };
 
 export const ISLER = ["cevap", "ozet", "rapor", "yaz", "duzenle", "eksik", "arastir", "eposta", "takvim", "emsal", "gozden", "disa"] as const;
-export type Is = (typeof ISLER)[number];
 export type RaporTuru = "Durum" | "İnceleme" | "Karşılaştır" | "Kronoloji";
 
 /** What the model may know about a file: a fixed list of fields, never money records, contact or identity columns (02-ASISTAN.md section 8). */
@@ -107,8 +106,6 @@ export interface Hazir {
 
 const DOSYA_ANAHTAR = ["muvekkil", "tur", "sifat", "karsi", "mahkeme", "esas", "konu", "konuMetni", "durum", "asama"] as const;
 const ONBIR = /(?<!\d)\d{11}(?!\d)/g;
-const GELIR = "[Gelir tutarı gizlendi]";
-const HANELI = "[11 haneli no gizlendi]";
 const ACIK_BELGE_AZAMI = 60_000;
 const OZET_AZAMI = 2_000;
 const NOT_SAYISI = 5;
@@ -166,41 +163,26 @@ function yazimlar(tutar: number): string[] {
   return [...new Set([`${nokta},${kk}`, `${bosluk},${kk}`, `${virgul}.${kk}`, `${duz}.${kk}`, `${duz},${kk}`])];
 }
 
-function tutarGizle(metin: string, tutarlar: readonly number[]): { metin: string; n: number } {
+/** Every spelling of every fee figure in one pass, the longest first, so the labels are numbered in the order of the text. */
+function tutarGizle(metin: string, tutarlar: readonly number[], tablo: MaskeTablosu): { metin: string; n: number } {
   const yazim = [...new Set(tutarlar.flatMap(yazimlar))].sort((a, b) => b.length - a.length);
-  let n = 0;
-  let cikti = metin;
-  for (const biri of yazim) {
-    // a space inside a spelling may be an ordinary space, a no-break space or a narrow one (PDF text uses all three)
-    const kacis = biri.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[ \\u00a0\\u202f]");
-    const re = new RegExp(`(?<![\\d.,])${kacis}(?!\\d|(?:[.,]\\d))`, "g");
-    cikti = cikti.replace(re, () => {
-      n += 1;
-      return GELIR;
-    });
-  }
-  return { metin: cikti, n };
+  if (yazim.length === 0) return { metin, n: 0 };
+  // a space inside a spelling may be an ordinary space, a no-break space or a narrow one (PDF text uses all three)
+  const secenek = yazim.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[ \\u00a0\\u202f]")).join("|");
+  return tablo.sakla(metin, new RegExp(`(?<![\\d.,])(?:${secenek})(?!\\d|(?:[.,]\\d))`, "g"), "TUTAR"); // katman: baslik-degil
 }
 
-function haneGizle(metin: string): { metin: string; n: number } {
-  let n = 0;
-  const cikti = metin.replace(ONBIR, () => {
-    n += 1;
-    return HANELI;
-  });
-  return { metin: cikti, n };
-}
-
-function metinGizle(metin: string, tutarlar: readonly number[], soruMu: boolean, maske: (m: string) => string): { metin: string; hane: number; tutar: number } {
-  const hane = haneGizle(maske(metin));
+/** Phones, identity numbers and the like first; then what is left of 11-digit runs, then the office's fee figures (not in the question). */
+function metinGizle(metin: string, tutarlar: readonly number[], soruMu: boolean, maske: (m: string) => string, tablo: MaskeTablosu): { metin: string; hane: number; tutar: number } {
+  const hane = tablo.sakla(maske(metin), ONBIR, "NUMARA"); // katman: baslik-degil
   if (soruMu) return { metin: hane.metin, hane: hane.n, tutar: 0 };
-  const tutar = tutarGizle(hane.metin, tutarlar);
+  const tutar = tutarGizle(hane.metin, tutarlar, tablo);
   return { metin: tutar.metin, hane: hane.n, tutar: tutar.n };
 }
 
 /** The file's facts as lines. An outside paper (client e-mail, client report) gets no internal code, summary, notes or folder list. */
-function dosyaBlok(dosya: IstekDosya | undefined, disMetinMi: boolean, tutarlar: readonly number[], maske: (m: string) => string): { metin: string; hane: number; tutar: number } {
-  if (!dosya) return metinGizle("yok", tutarlar, false, maske);
+function dosyaBlok(dosya: IstekDosya | undefined, disMetinMi: boolean, tutarlar: readonly number[], maske: (m: string) => string, tablo: MaskeTablosu): { metin: string; hane: number; tutar: number } {
+  if (!dosya) return metinGizle("yok", tutarlar, false, maske, tablo);
   const satirlar: string[] = [];
   if (dosya.kayitNo && !disMetinMi) satirlar.push(`Büro içi kayıt kodu (dış metne yazılmaz): ${dosya.kayitNo}`);
   const ham = dosya as IstekDosya & Record<string, unknown>;
@@ -218,7 +200,7 @@ function dosyaBlok(dosya: IstekDosya | undefined, disMetinMi: boolean, tutarlar:
     for (const g of (dosya.gorevler ?? []).slice(0, GOREV_SAYISI)) satirlar.push(`Açık görev (yalnız büro için): ${g.trim().slice(0, NOT_AZAMI)}`);
     if (dosya.klasorEnvanteri?.length) satirlar.push(`Dosya klasöründeki belgeler (yalnız ad ve tarih listesi): ${dosya.klasorEnvanteri.slice(0, KLASOR_SAYISI).join("; ")}`);
   }
-  return metinGizle(satirlar.join("\n") || "yok", tutarlar, false, maske);
+  return metinGizle(satirlar.join("\n") || "yok", tutarlar, false, maske, tablo);
 }
 
 /** A name made safe to stand in the trusted notice: one line, no fence, no heading of the request. */
@@ -242,30 +224,30 @@ export function hazirla(istek: Istek): Sonuc<Hazir> {
   let hane = 0;
   let gelir = 0;
   const parca = (metin: string, soruMu = false) => {
-    const g = metinGizle(metin, tutarlar, soruMu, maske);
+    const g = metinGizle(metin, tutarlar, soruMu, maske, tablo);
     hane += g.hane;
     gelir += g.tutar;
     return g.metin;
   };
 
   const disMetinMi = istek.disMetin ?? (istek.is === "eposta" || (istek.is === "rapor" && istek.rapor === "Durum"));
-  const dosya = dosyaBlok(istek.dosya, disMetinMi, tutarlar, maske);
+  const dosya = dosyaBlok(istek.dosya, disMetinMi, tutarlar, maske, tablo);
   hane += dosya.hane;
   gelir += dosya.tutar;
 
   // documents are matched to their input by id, never by position (a skipped document shifts every position after it)
   const girdi = new Map(istek.belgeler.map((b) => [b.id, b] as const));
   const belgeler = butce.alinan.map((b, i) => {
-    const g = metinGizle(b.metin, tutarlar, false, maske);
+    const g = metinGizle(b.metin, tutarlar, false, maske, tablo);
     hane += g.hane;
     gelir += g.tutar;
-    const adG = metinGizle(girdi.get(b.id)?.ad ?? b.id, tutarlar, false, maske);
+    const adG = metinGizle(girdi.get(b.id)?.ad ?? b.id, tutarlar, false, maske, tablo);
     hane += adG.hane;
     gelir += adG.tutar;
     return { id: b.id, etiket: `B${i + 1}`, ad: adG.metin, metin: g.metin, kisaltildi: b.kisaltildi || girdi.get(b.id)?.kisaltildi === true };
   });
   const adiBul = (id: string): string => {
-    const g = metinGizle(girdi.get(id)?.ad ?? id, tutarlar, false, maske);
+    const g = metinGizle(girdi.get(id)?.ad ?? id, tutarlar, false, maske, tablo);
     hane += g.hane;
     gelir += g.tutar;
     return g.metin;

@@ -151,10 +151,10 @@ describe("dosya özeti: the Agent's draft from the dosya's Drive folder", () => 
       expect(istekler[0]).toMatchObject({ is: "ozet", tekAtim: true });
     });
 
-    it("efor and kip of the turn ride on the request", async () => {
+    it("the kip of the turn rides on the request", async () => {
       const { oturum, istekler } = await gozle(kaynak([dosya("b1", "2026-11-01T10:00:00Z")]));
-      await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN, undefined, { efor: "high", kip: "duz" });
-      expect(istekler[0]).toMatchObject({ is: "ozet", efor: "high", kip: "duz" });
+      await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN, undefined, { kip: "duz" });
+      expect(istekler[0]).toMatchObject({ is: "ozet", kip: "duz" });
     });
 
     it("counts the folder's documents once and the summary then reads the list it was given", async () => {
@@ -162,7 +162,7 @@ describe("dosya özeti: the Agent's draft from the dosya's Drive folder", () => 
       const { oturum } = await gozle(k);
       const l = await dosyaKlasoruBelgeleri(oturum, "k");
       expect(l.ok && l.dosyalar.length).toBe(2);
-      await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN, undefined, { efor: "high", klasorListesi: l });
+      await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN, undefined, { klasorListesi: l });
       expect(k.listelenen).toEqual(["k"]);
     });
 

@@ -9,9 +9,6 @@ export { webOku };
 export interface ModelSecenek {
   model?: string;
   modelTier: string;
-  effort?: string;
-  /** The screen's estimate of this question, sent only when no effort is fixed: the office role's default stays above it. */
-  effortHint?: "low" | "medium" | "high";
   /** The key to use: "kendi:<id>" or "ofis:<id>". Absent = the person's first key, else the office's. */
   anahtar?: string;
   /** An office role (`rol:<id>` of the picker, as its id): the relay then picks the key and the model; `model` and `anahtar` are never sent with it. */
@@ -36,7 +33,7 @@ export interface ModelYanit {
 
 /** What both the page host and the fake implement. The screen never calls this. */
 export interface ClaudeHost {
-  /** `is` is the engine's job name (`cevap`, `yaz`, `eksik` …, contract C-3.7): the relay picks the reasoning effort by it when the person chose none. */
+  /** `is` is the engine's job name (`cevap`, `yaz`, `eksik` …, contract C-3.7): the relay decides by it whether the web may be searched. */
   sample(istem: string, secenek: ModelSecenek, sinyal?: AbortSignal, is?: string): Promise<{ text: string; model?: string; rolAdi?: string; yedek?: boolean; web?: unknown }>;
 }
 

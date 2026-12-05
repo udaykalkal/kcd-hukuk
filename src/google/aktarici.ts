@@ -34,7 +34,7 @@ export async function aktariciDurumu(getir: Getir, kok = ""): Promise<AktariciDu
 }
 
 /**
- * The model through the relay: the page sends the cleaned question with the person's choice of model and effort; the
+ * The model through the relay: the page sends the cleaned question with the person's choice of model; the
  * relay adds the person's own key (or the office's) and calls that key's provider. No key is ever in the page. It is a
  * `ClaudeHost`, so `sor` still demands a `Temiz` body first.
  */
@@ -86,7 +86,7 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
         method: "post",
         headers: { "content-type": "application/json" },
         // a role names itself and nothing else: the relay finds the key and the model (a stray model or key is never sent with it)
-        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.rol ? { rol: secenek.rol } : secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.effortHint ? { eforOnerisi: secenek.effortHint } : {}), ...(secenek.rol ? {} : secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}), ...(secenek.web ? { web: true } : {}) }),
+        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.rol ? { rol: secenek.rol } : secenek.model ? { model: secenek.model } : {}), ...(secenek.rol ? {} : secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}), ...(secenek.web ? { web: true } : {}) }),
         ...(sinyal ? { signal: sinyal } : {}),
       });
       if (y.status === 401 || y.status === 409) {
@@ -159,12 +159,11 @@ export interface ModelGrubu {
   /** The models the provider's own documentation prices "free" (only some providers say so); absent = no claim about price. */
   ucretsiz?: string[];
 }
-/** What the person may choose for their questions: the models of every key they may use, and the effort levels. */
+/** What the person may choose for their questions: the models of every key they may use. */
 export interface ModelSecenekleri {
   saglayici: string;
   varsayilan: string;
   modeller: string[];
-  eforlar: string[];
   gruplar: ModelGrubu[];
 }
 
@@ -282,24 +281,24 @@ const grupOku = (v: unknown): ModelGrubu[] =>
       })
     : [];
 
-/** The models of every key this person may use (asked from the providers), and the effort levels. */
+/** The models of every key this person may use (asked from the providers). */
 export async function modelSecenekleri(getir: Getir, kok = ""): Promise<Sonuc<ModelSecenekleri>> {
   try {
     const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/modeller`, { method: "get", headers: {} });
     if (y.status === 409) return red("anahtar_yok");
     if (y.status === 401) return red((await kodu(y)) === "anahtar_red" ? "anahtar_red" : "giris_yok");
     if (y.status !== 200) return red("baglanti_yok");
-    const g = (await y.json()) as { saglayici?: unknown; varsayilan?: unknown; modeller?: unknown; eforlar?: unknown; gruplar?: unknown };
-    return tamam({ saglayici: yazi(g.saglayici), varsayilan: yazi(g.varsayilan), modeller: dizi(g.modeller), eforlar: dizi(g.eforlar), gruplar: grupOku(g.gruplar) });
+    const g = (await y.json()) as { saglayici?: unknown; varsayilan?: unknown; modeller?: unknown; gruplar?: unknown };
+    return tamam({ saglayici: yazi(g.saglayici), varsayilan: yazi(g.varsayilan), modeller: dizi(g.modeller), gruplar: grupOku(g.gruplar) });
   } catch {
     return red("baglanti_yok");
   }
 }
 
 /** One tiny question with the chosen key and model: says whether they work, and which model answered. */
-export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model?: string; efor?: string; /** Only the provider's free list call; no question to any model. */ ucretsiz?: boolean; /** "Kısa bir soruyla dene": one real request of at most 5 tokens, which the provider may charge. */ kisa?: boolean } = {}, kok = ""): Promise<Sonuc<{ model: string; denenemedi?: boolean }>> {
+export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model?: string; /** Only the provider's free list call; no question to any model. */ ucretsiz?: boolean; /** "Kısa bir soruyla dene": one real request of at most 5 tokens, which the provider may charge. */ kisa?: boolean } = {}, kok = ""): Promise<Sonuc<{ model: string; denenemedi?: boolean }>> {
   try {
-    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.anahtar ? { anahtar: secim.anahtar } : {}), ...(secim.ucretsiz ? { ucretsiz: true } : {}), ...(secim.kisa ? { kisa: true } : {}), ...(secim.model && !secim.ucretsiz ? { model: secim.model } : {}), ...(secim.efor && !secim.ucretsiz ? { efor: secim.efor } : {}) }) });
+    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.anahtar ? { anahtar: secim.anahtar } : {}), ...(secim.ucretsiz ? { ucretsiz: true } : {}), ...(secim.kisa ? { kisa: true } : {}), ...(secim.model && !secim.ucretsiz ? { model: secim.model } : {}) }) });
     if (y.status === 200) {
       const g = (await y.json()) as { model?: unknown; denenemedi?: unknown; kredi?: unknown };
       // `kredi`: the provider answered "no credit for this plan" to the free try; the key may well be right
@@ -384,6 +383,12 @@ export interface PdfSatiri {
   no?: string;
   /** A heading: not left alone at the foot of a page. */
   birlikte?: boolean;
+  /** The report's looks: type size (12 when absent), grey or gold text, letter spacing, a gold rule under it, the pale box. */
+  boy?: number;
+  ton?: "gri" | "vurgu";
+  aralik?: number;
+  cizgi?: boolean;
+  zemin?: boolean;
 }
 
 export interface BelgeKaynagi {

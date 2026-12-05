@@ -71,7 +71,7 @@ describe("privacy gate: pattern masks", () => {
 
   it("still hides a plain 11-digit run as before", () => {
     const d = git({ belgeler: belge("Vekil 12345678901 imza") });
-    expect(String(d.govde.istem)).toContain("[11 haneli no gizlendi]");
+    expect(String(d.govde.istem)).toContain("[NUMARA-1]");
     expect(d.iz).toContain("11 haneli no gizlendi: 1");
   });
 

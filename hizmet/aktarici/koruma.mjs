@@ -556,17 +556,10 @@ export const KOTA = {
   /** calls running at the same time: one person, and all together */
   kisiEszamanli: 2,
   genelEszamanli: 6,
-  /** the highest effort a member may ask for; a yönetici may ask for `max` */
-  uyeEforTavani: "xhigh",
   /** presses of "Aç" on the case-law machine per person */
   makineAcAzami: 3,
   makineAcPenceresiMs: 600_000,
 };
-
-const EFOR_SIRASI = ["low", "medium", "high", "xhigh", "max"];
-/** Jobs of the assistant's engine that are short edits or questions: medium unless the person chose an effort. Everything else is high. */
-const ORTA_ISLER = new Set(["duzenle", "emsal", "takvim", "cevap", "eposta", "arastir"]);
-const isEforu = (is) => (typeof is === "string" && ORTA_ISLER.has(is) ? "medium" : "high");
 
 export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
   const dakika = new Map(); // person → times (ms) of the calls of the last minute
@@ -619,13 +612,6 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
           else kisiAktif.set(kisi, n);
         },
       };
-    },
-    /** The effort a person's call may run at: a member never above the cap; nothing or an unknown name means the job's default. */
-    eforSinirla(efor, yonetici, is) {
-      const tavan = yonetici ? "max" : sinirlar.uyeEforTavani;
-      // a chosen effort always wins; otherwise the job decides (never "max" by itself, 16-S-02)
-      const istenen = EFOR_SIRASI.includes(efor) ? efor : isEforu(is);
-      return EFOR_SIRASI.indexOf(istenen) > EFOR_SIRASI.indexOf(tavan) ? tavan : istenen;
     },
     /** A press on "Aç" of the case-law machine. */
     makineAcIzni(kisi) {

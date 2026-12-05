@@ -1,8 +1,7 @@
-import { Children, useMemo, type CSSProperties, type ReactNode } from "react";
-import { ayaGore, maliOzet } from "../../../alan/mali/sorgular";
-import type { MaliGirdi, MaliSecenek, Para } from "../../../alan/mali/tip";
-import { Cubuklar, Kart, RakamKarti, RakamKutusu } from "../../ds";
-import { ayAdi, ayKisa, kurusMetni, lira, paraMetni } from "./maliDurum";
+import { Children, type CSSProperties, type ReactNode } from "react";
+import type { Para } from "../../../alan/mali/tip";
+import { Cubuklar, RakamKarti, RakamKutusu } from "../../ds";
+import { ayAdi, ayKisa, kurusMetni, paraMetni } from "./maliDurum";
 import type { YilAyi } from "./yilGrafik";
 
 /** One figure of a dashboard: a grey tile that opens the rows behind it. Zero reads "—", only an owed balance (`borc`) takes the danger tone. */
@@ -50,26 +49,6 @@ export function PanoKartlari({ etiket, kartlar }: { etiket: string; kartlar: rea
         <RakamKutusu key={k.id} ad={k.ad} deger={k.deger} alt={k.alt} onClick={k.acik} baslik={k.acik ? "Kayıtları aç" : undefined} />
       ))}
     </RakamKarti>
-  );
-}
-
-/** The chart of tahsilat by month with last year beside it; a bar opens the rows of that month. */
-export function AylikTahsilat({ girdi, secenek, onSec }: { girdi: MaliGirdi; secenek: MaliSecenek; onSec: (ay: string) => void }) {
-  const aylar = useMemo(() => ayaGore(girdi, secenek), [girdi, secenek]);
-  const net = useMemo(() => maliOzet(girdi, secenek).tahsilat.net, [girdi, secenek]);
-  const yabanci = Object.entries(net).filter(([k]) => k !== "TRY");
-  return (
-    <Kart baslik="Aylara göre tahsilat" aciklama="" etiket="Aylara göre tahsilat">
-      <Cubuklar
-        ad="Aylara göre tahsilat"
-        ozet={`${aylar.aylar.length} ay, toplam ${paraMetni({ TRY: lira(net) })}. Her ayın net tahsilatı, varsa yanında bir yıl öncesi; bir çubuğa basınca o ayın kayıtları açılır.`}
-        yon="dikey"
-        oncekiAdi="Bir yıl önce"
-        veri={aylar.aylar.map((a) => ({ id: a.ay, etiket: ayKisa(a.ay), deger: lira(a.tahsilat), metin: paraMetni(a.tahsilat), onceki: { deger: lira(a.onceki.tahsilat), metin: paraMetni(a.onceki.tahsilat) } }))}
-        onSec={onSec}
-      />
-      {yabanci.length > 0 ? <p className="small muted">Grafik yalnız lirayı gösterir.</p> : null}
-    </Kart>
   );
 }
 

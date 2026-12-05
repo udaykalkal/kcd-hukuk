@@ -288,7 +288,7 @@ export const HATA_METNI = {
   belge_secilmedi: "Seçilmemiş belge okunamaz: {ad}",
   temiz_degil: "İstek gizlilik süzgecinden geçmedi",
   claude_ulasilamadi: "Modele ulaşılamadı. Yeniden deneyin; sürerse Ayarlar'dan başka bir model seçin.",
-  model_zaman_asimi: "Model üç dakikada yanıt vermedi. Yeniden deneyin ya da daha hızlı bir model seçin.",
+  model_zaman_asimi: "Model zamanında yanıt vermedi. Yeniden deneyin ya da başka bir model seçin.",
   bos_yanit: "Model boş yanıt verdi. Yeniden deneyin.",
   model_bos_yanit: "Model boş yanıt verdi. Yeniden deneyin ya da Ayarlar'dan başka bir model seçin.",
   model_saglayici_hata: "Modelin sunucusu hata verdi. Biraz sonra yeniden deneyin ya da başka bir model seçin.",

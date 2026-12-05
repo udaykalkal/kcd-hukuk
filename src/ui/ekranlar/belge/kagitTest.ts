@@ -57,5 +57,3 @@ export function girdiOlayi(tur: string, veri?: string): boolean {
   });
   return !iptal;
 }
-
-export const metinler = (): string[] => bloklar().map((b) => b.textContent ?? "");

@@ -6,13 +6,9 @@
 .an-karti .ls:has(.ls-e) .ls-sag { display: inline-flex; }
 /* the chosen model's name is shown in full: it wraps inside its row */
 .ay-model .ls-a { white-space: normal; overflow-wrap: break-word; }
-.ay-model .ls-sag, .ay-efor .ls-sag { max-width: none; }
+.ay-model .ls-sag { max-width: none; }
 .ay-model .ls-sag .input { width: 220px; max-width: 100%; }
 .ay-yon { color: var(--ink-3); font-size: var(--fs-20); line-height: 1; }
-.ay-efor .seg button { padding: 0 12px; }
-@media (max-width: 599px) {
-  .ay-efor .seg button { padding: 0 8px; }
-}
 /* the picker window: the search field sits apart from the title, the lists keep the window's inner margin */
 .mm-ara { display: block; width: 100%; margin: var(--s-1) 0 var(--s-2); }
 /* grouped like an iOS settings list: grey ground, white lists inset from the window's edge, scrolls inside */
@@ -64,11 +60,3 @@
 .an-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
 
 .ft-karti .ls-t, .ft-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
-
-/* 19-F2 item 4 (point 7): on a phone "Ayrıntı düzeyi" keeps its whole name; the four levels go on the line under it */
-@media (max-width: 599px) {
-  .ay-efor .ls-ana { flex-wrap: wrap; }
-  .ay-efor .ls-orta { flex: 1 0 100%; }
-  .ay-efor .ls-t { overflow: visible; text-overflow: clip; white-space: normal; }
-  .ay-efor .ls-sag { max-width: 100%; flex: 1 0 100%; justify-content: flex-start; }
-}

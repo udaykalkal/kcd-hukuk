@@ -1,9 +1,8 @@
-import { hesapDonemiEskidiMi, hesapTuru, type HesapOkuma } from "../../../alan/hukuk/sorgular";
+import { hesapDonemiEskidiMi, hesapTuru } from "../../../alan/hukuk/sorgular";
 import type { depoKur } from "../../../oturum/komutlar";
 
 /** The core's own reading of what a saved calculation stored (`src/alan/hukuk/hesapDonemi.ts`), handed on to the screens of Hukuk. */
 export { hesapTuru };
-export type Okuma = HesapOkuma;
 
 type Depo = Extract<ReturnType<typeof depoKur>, { ok: true }>["deger"];
 

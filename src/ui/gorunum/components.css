@@ -43,7 +43,6 @@
 @media (hover: hover) and (pointer: fine) {
   .btn.link:hover { opacity: .75; background: none; }
 }
-.btn .caret { margin-right: -4px; opacity: .7; }
 @media (max-width: 599px) { .btn { padding: 0 16px; } .btn.sm { padding: 0 12px; } .btn.link { padding: 0; } }
 .btn-row { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
 .neden-satiri { flex: 1 1 12rem; min-width: 0; text-align: left; }
@@ -77,10 +76,6 @@ button.chip { cursor: pointer; }
   border: var(--hair) solid var(--line-strong); color: var(--ink); background: var(--surface);
   font-size: var(--fs-12); font-weight: var(--w-600); letter-spacing: .06em; line-height: 1;
 }
-.kind { /* kind chip: dava / icra / ... */
-  display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill);
-  background: var(--fill); border: 0; font-size: var(--fs-13); color: var(--ink); font-weight: var(--w-500);
-}
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; display: inline-block; }
 .dot.durusma { background: var(--k-durusma-f); }
 .dot.sure { background: var(--k-sure-f); }
@@ -94,7 +89,6 @@ button.chip { cursor: pointer; }
 .sync { gap: 5px; }
 .sync.mini { min-height: 18px; padding: 0 6px; font-size: var(--fs-12); }
 .sync.mini .ic { width: 11px; height: 11px; }
-.sync.bare { background: transparent; border-color: transparent; padding: 0; height: auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* a count: grey text */
@@ -116,14 +110,12 @@ button.chip { cursor: pointer; }
 .small { font-size: var(--fs-13); }
 .serif { font-family: var(--font-paper); }
 .kbd { display: inline-flex; align-items: center; min-height: 18px; padding: 0 5px; border-radius: var(--r-sm); border: var(--hair) solid var(--line-strong); background: var(--surface); font-size: var(--fs-12); color: var(--ink-2); font-family: var(--font-ui); line-height: 1; }
-.money { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 
 /* ---------- card ---------- */
 .card { background: var(--surface); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); }
 .card-h { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-3) var(--s-4) 0; }
 .card-h .grow { flex: 1; }
 .card-b { padding: var(--s-2) var(--s-4) var(--s-4); }
-.card.flat { background: var(--raised); box-shadow: none; }
 
 /* ---------- field ---------- */
 .field { display: grid; gap: 6px; min-width: 0; }
@@ -194,9 +186,6 @@ input[type="checkbox"]:not([role="switch"]):disabled { opacity: .45; cursor: not
 .tabs::-webkit-scrollbar { display: none; }
 /* a tab row wider than its window: arrows with a fade at the cut edge (Sekmeler in ds/ayarParcalari) */
 .sekme-sar { position: relative; min-width: 0; max-width: 100%; }
-.sekme-ok { position: absolute; top: 0; bottom: 1px; width: 36px; border: 0; padding: 0; cursor: pointer; font-size: var(--fs-20); line-height: 1; color: var(--ink); z-index: 1; display: flex; align-items: center; }
-.sekme-ok.sol { left: 0; justify-content: flex-start; padding-left: 6px; background: linear-gradient(to right, var(--surface) 55%, transparent); }
-.sekme-ok.sag { right: 0; justify-content: flex-end; padding-right: 6px; background: linear-gradient(to left, var(--surface) 55%, transparent); }
 .tab { flex: 1 0 auto; justify-content: center; min-height: var(--h-sm); padding: 0 14px; border: 0; background: none; color: var(--ink); font-weight: var(--w-500); font-size: var(--fs-13); position: relative; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-btn); }
 @media (hover: hover) and (pointer: fine) {
   .tab:hover { color: var(--ink); }
@@ -205,15 +194,12 @@ input[type="checkbox"]:not([role="switch"]):disabled { opacity: .45; cursor: not
 .tab:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* ---------- row (list row) ---------- */
-.rows { display: flex; flex-direction: column; }
 .row { display: flex; align-items: center; gap: var(--s-3); min-height: var(--h-row); padding: 6px 0; border-top: var(--hair) solid var(--line); min-width: 0; }
-.rows > .row:first-child { border-top: 0; }
 .row .main { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .row .t { font-size: var(--fs-14); font-weight: var(--w-500); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .s { font-size: var(--fs-13); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .when { width: 92px; flex: none; color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: var(--fs-13); }
 .row .end { display: flex; align-items: center; gap: var(--s-2); flex: none; }
-.row.done .t { color: var(--ink-3); text-decoration: line-through; }
 
 /* label / value block (Bilgiler) */
 .kv { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; column-gap: var(--s-3); }
@@ -282,21 +268,6 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .sheet-h { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5); border-bottom: var(--hair) solid var(--line); min-height: 56px; }
 .sheet-h h2 { font-size: var(--fs-16); font-weight: var(--w-600); flex: 1; min-width: 0; }
 .sheet-h .sub { font-size: var(--fs-13); color: var(--ink-2); font-weight: var(--w-400); display: block; margin-top: 1px; }
-.sheet-b { flex: 1; overflow: auto; padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
-.sheet-f { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-5); border-top: var(--hair) solid var(--line); background: var(--raised); border-radius: 0 0 var(--r-card) var(--r-card); }
-.sheet-f .grow { flex: 1; }
-.section-t { font-size: var(--fs-14); font-weight: var(--w-600); margin-bottom: var(--s-2); display: flex; align-items: center; gap: 6px; }
-
-/* big choice cards */
-.choices { display: grid; gap: var(--s-2); }
-.choices.two { grid-template-columns: 1fr 1fr; }
-.choice { display: flex; align-items: center; gap: var(--s-3); padding: 12px 14px; min-height: 56px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); text-align: left; width: 100%; transition: border-color var(--t-fast), background var(--t-fast); }
-@media (hover: hover) and (pointer: fine) {
-  .choice:hover { border-color: var(--ink-3); background: var(--raised); }
-}
-.choice[aria-pressed="true"], .choice[aria-checked="true"] { border-color: var(--accent-line); box-shadow: inset 0 0 0 1px var(--accent-line); background: var(--accent-wash); color: var(--accent); }
-.choice .t { font-weight: var(--w-600); font-size: var(--fs-14); display: block; }
-.choice .s { font-size: var(--fs-13); color: var(--ink-2); display: block; }
 
 /* ---------- popover / menu ---------- */
 .pop {
@@ -376,8 +347,6 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .steps { display: flex; align-items: center; gap: 0; overflow-x: auto; scrollbar-width: none; padding: 2px 0; min-width: 0; }
 .steps::-webkit-scrollbar { display: none; }
 .step { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; min-height: 28px; }
-.step.done { color: var(--ink-2); }
-.step.next .lbl { color: var(--ink-2); }
 .field { align-content: start; }
 .col-resize { right: 0; }
 
@@ -391,12 +360,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 
 /* one panel header for sheet, inspector, peek and dialogs */
 .panel { background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
-.panel-h, .sheet-h { display: flex; align-items: center; gap: var(--s-2); height: 52px; min-height: 52px; padding: 0 var(--s-3) 0 var(--s-4); border-bottom: var(--hair) solid var(--line); flex: none; background: var(--surface); }
-.panel-h h2, .sheet-h h2 { font-size: var(--fs-16); font-weight: var(--w-600); min-width: 0; }
+.sheet-h { display: flex; align-items: center; gap: var(--s-2); height: 52px; min-height: 52px; padding: 0 var(--s-3) 0 var(--s-4); border-bottom: var(--hair) solid var(--line); flex: none; background: var(--surface); }
+.sheet-h h2 { font-size: var(--fs-16); font-weight: var(--w-600); min-width: 0; }
 .sheet-h { height: auto; min-height: 52px; padding: 8px var(--s-3) 8px var(--s-5); }
 .panel-b { padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-5); overflow: auto; flex: 1; min-height: 0; }
-.insp-t { font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-2); margin: 0 0 2px; display: flex; align-items: center; gap: 6px; }
-.kv > dd.ro { padding: 8px 0; color: var(--ink); }
 .empty.compact { padding: var(--s-5) var(--s-4); }
 /* an empty state that stands alone in a tab sits in a white card like everything else */
 .empty.kartta { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
@@ -405,7 +372,6 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 
 /* keyboard sheet */
 .keys { width: min(520px, 100%); }
-.keys .panel-h { padding-left: var(--s-5); }
 
 /* a value that changed by itself (another device, the sheet) */
 @keyframes remote { 0%, 30% { background: var(--warn-wash); } 100% { background: transparent; } }
@@ -499,10 +465,6 @@ p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-o
 @keyframes toast-yeni-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (max-width: 899px) { .toast-yeni .btn.icon, .toast-yeni .btn.link { min-height: var(--h-touch); min-width: var(--h-touch); } }
 .alan-hata { margin: var(--s-1) 0 0; }
-
-/* 19-F2-02: a tab row with "Diğer ▾" keeps its menu button at the right edge, quiet like a tab */
-.sekme-seridi { overflow: visible; }
-.sekme-seridi .sekme-diger { flex: 0 0 auto; border: 0; background: none; box-shadow: none; }
 
 /* ---- HesapCetveli (20-DS-01): the one result of every calculator ---- */
 .hc { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }

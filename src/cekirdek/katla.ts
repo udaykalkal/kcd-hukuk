@@ -9,3 +9,14 @@ export function katla(t: string): string {
   for (const c of t) s += TR.get(c) ?? c;
   return s.toLowerCase();
 }
+
+/** Every place `aranan` stands in `metin`, whatever its capitals and Turkish marks: places in the text as written, none overlapping. */
+export function yerleriBul(metin: string, aranan: string): { bas: number; son: number }[] {
+  const t = katla(aranan.trim());
+  const yerler: { bas: number; son: number }[] = [];
+  if (!t) return yerler;
+  // `katla` keeps the length, so a place in the folded text is the same place in the text as written
+  const duz = katla(metin);
+  for (let i = duz.indexOf(t); i >= 0; i = duz.indexOf(t, i + t.length)) yerler.push({ bas: i, son: i + t.length });
+  return yerler;
+}

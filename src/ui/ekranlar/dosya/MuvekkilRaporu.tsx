@@ -10,19 +10,8 @@ import { raporSorusu, raporYanitiCoz } from "./raporYazim";
 import { YanitSatiri } from "../asistan/YanitKartlari";
 import { BekleyenYanit } from "../asistan/YanitKartlari";
 import { goruntuAdi } from "./goruntuAdi";
-import { ALT_BILGI, BURO_ADI, RAPOR_NOTU } from "../../../servis/raporAnteti";
-
-/**
- * The next date of the report as the "Sıradaki önemli tarih" box says it: only the date (with the hour of a hearing) and the step it is for.
- * Reads the first line of the "Önümüzdeki Aşamalar ve Tarihler" text ("Duruşma: 12.12.2026 saat 10:00." or "Beyan süresi: son gün 14.12.2026.");
- * a line written by hand in another shape is shown whole, with no step.
- */
-function sonrakiTarih(satir: string): { tarih: string; adim: string } | null {
-  if (!satir) return null;
-  const m = /^(.*?):\s*(son gün\s+)?(\d{2}\.\d{2}\.\d{4})(?:\s+saat\s+(\d{1,2}:\d{2}))?\.?$/i.exec(satir);
-  if (!m) return { tarih: satir, adim: "" };
-  return { tarih: `${m[3]}${m[4] ? ` saat ${m[4]}` : ""}`, adim: `${m[1]}${m[2] ? " · son gün" : ""}` };
-}
+import { basilacakBolumler, LISTELI_BOLUMLER } from "../../../servis/muvekkilRaporu";
+import { ALT_BILGI, BURO_ADI, KAPANIS, RAPOR_NOTU } from "../../../servis/raporAnteti";
 
 /**
  * "Müvekkil raporu": the case report a client receives, on the firm's letterhead, the same for every büro. Every part is shown before printing,
@@ -57,7 +46,7 @@ export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, o
   async function asistanlaYaz() {
     if (!yazdirt) return;
     // the one function that decides every turn: the client report is answered into the report's own fields, in one shot
-    const karar = turKur({ yer: "muvekkilRaporu", dosya: { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "sor", kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, sabitEfor: "", yazi: "" });
+    const karar = turKur({ yer: "muvekkilRaporu", dosya: { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "sor", kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, yazi: "" });
     if (!karar.izinli) return setNot(karar.eksik);
     const basladi = Date.now();
     setSatir(null);
@@ -88,13 +77,9 @@ export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, o
   const giden = liste.filter((b) => b.acik && b.metin.trim() !== "");
   const deger = (ad: string) => konu.find((x) => x[0] === ad)?.[1] ?? "";
   const konuSatiri = [konu[0]?.[0] !== "Müvekkil" ? konu[0]?.[1] : "", deger("Dosya no") ? `${deger("Dosya no")} sayılı dosya` : ""].filter(Boolean).join(", ");
-  // what the client looks for first: the next date and the step it belongs to, taken from the section the lawyer approved
-  const siradakiSatirlar = (giden.find((b) => b.id === "siradaki")?.metin ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
-  const siradakiOne = sonrakiTarih(siradakiSatirlar[0] ?? "");
-  // section 3 does not repeat the sentence of the box; with nothing else to say it is not printed
-  const basilan = giden
-    .map((b) => (b.id === "siradaki" && siradakiOne ? { ...b, metin: siradakiSatirlar.slice(1).join("\n") } : b))
-    .filter((b) => b.metin.trim() !== "");
+  // what the client looks for first: the next date and the step it belongs to, taken from the section the lawyer approved;
+  // that section does not repeat the sentence of the box, and with nothing else to say it is not printed
+  const { one: siradakiOne, bolumler: basilan } = basilacakBolumler(giden);
   return (
     <Pencere baslik="Müvekkil raporu" onKapat={onKapat} boyut="M" disKapatir={false}>
       <form aria-label="Müvekkil raporu" onSubmit={(e) => { e.preventDefault(); setYazdir(true); }}>
@@ -160,7 +145,7 @@ export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, o
           {basilan.map((b, i) => (
             <section key={b.id} className="hk-r-bolum">
               <h2><span>{i + 1}.</span> {b.baslik}</h2>
-              {b.id === "yapilan" || b.id === "siradaki" || b.id === "beklenen" ? (
+              {LISTELI_BOLUMLER.includes(b.id) ? (
                 <ul className="hk-r-liste">{b.metin.trim().split("\n").filter(Boolean).map((x, n) => <li key={`${n}-${x}`}>{x}</li>)}</ul>
               ) : (
                 <p className="hk-r-metin hk-yazdir-metin">{b.metin.trim()}</p>
@@ -170,7 +155,7 @@ export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, o
           {/* the closing paragraph, "Saygılarımızla", the signature and the footer note are one block: never split across two pages, never a note alone */}
           <div className="hk-r-son">
             <div className="hk-r-kapanis">
-              <p className="hk-r-metin">Gelişmeler oldukça sizi bilgilendirmeye devam edeceğiz. Her türlü sorunuz için bizimle iletişime geçebilirsiniz.</p>
+              <p className="hk-r-metin">{KAPANIS}</p>
               <div className="hk-imza">
                 <p>Saygılarımızla,</p>
                 {imza.trim() ? <p className="hk-yazdir-metin"><strong>{imza.trim()}</strong></p> : null}

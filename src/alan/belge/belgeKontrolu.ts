@@ -66,7 +66,8 @@ export interface KontrolSonucu {
 // ── what a record code looks like: the prefixes are the ones the program makes (D dosya, M müvekkil, E süre, T tebliğ, G görev,
 // H etkinlik, N not, A anlaşma, X masraf; BK belge, YZ yazışma, EM emanet, HT hatırlatma) followed by exactly four digits
 const KAYIT_KODU = /(?<![\p{L}\d_-])(?:BK|YZ|EM|HT|[DMETGHNAX])-(\d{4})(?:-[a-z0-9]{3})?(?![\p{L}\d])/gu;
-const BOZUK_MASKE = /\[(?:IBAN|EPOSTA|KART|TELEFON|TCKN|VKN|PLAKA|TARAF)[^\]\n]{0,24}\]/giu;
+// the last two only with their number: a template may well hold a blank written "[TUTAR]"
+const BOZUK_MASKE = /\[(?:(?:IBAN|EPOSTA|KART|TELEFON|TCKN|VKN|PLAKA|TARAF)[^\]\n]{0,24}|(?:TUTAR|NUMARA)[\s_-]*\d[^\]\n]{0,16})\]/giu;
 const KALAN_ALAN = /\{\{[^}\n]{0,40}\}\}/g;
 const ACIK_DOLDURULACAK = /\[DOLDURULACAK(?:[^\]\n]*)$/gmu;
 const GIZLEME_ISARETI = /\[(?:Gelir tutarı|11 haneli no) gizlendi\]/u;

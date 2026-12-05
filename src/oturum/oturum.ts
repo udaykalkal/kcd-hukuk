@@ -48,10 +48,6 @@ export interface ModelAkisi {
 }
 /** Every field of the gate's request that a caller may set; the session adds who, when, what to hide and the office instruction. */
 export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Omit<Istek, "is" | "soru" | "belgeler" | "gizlenecekTutarlar" | "simdi" | "kim" | "talimat" | "kapi">> & {
-  /** The effort this call asks for when the person fixed none (a two-step draft: medium, then high). The person's own choice always wins. */
-  efor?: string;
-  /** The screen's own estimate of how much this question needs (`turKur`). Weaker than any choice: the relay takes it only when neither the person nor the office's role fixed an effort. Never read by the gate. */
-  eforOnerisi?: "low" | "medium" | "high";
   /** A plain question of a free conversation: the provider's own web search may be used (2.22.1). Never read by the gate. */
   web?: boolean;
 };
@@ -59,7 +55,6 @@ export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Omit
 /** The person's own choice for their questions, kept on this device. Empty = the key's default. */
 export interface ModelSecimi {
   model: string;
-  efor: string;
   /** The key the person chose: "kendi:<id>" or "ofis:<id>". Absent = the person's first key, else the office's. */
   anahtar?: string;
 }
@@ -75,10 +70,10 @@ export interface AnahtarKasasi {
   sil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
   /** "Anahtarı yenile": the key with this id gets a new secret; id, name, provider and roles stay. */
   yenile(id: string, anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
-  /** The models of every key this person may use, and the effort levels. */
+  /** The models of every key this person may use. */
   modeller(): Promise<Sonuc<ModelSecenekleri>>;
   /** One tiny question with a choice: does it work? */
-  dene(secim: { anahtar?: string; model?: string; efor?: string; ucretsiz?: boolean; kisa?: boolean }): Promise<Sonuc<{ model: string; denenemedi?: boolean }>>;
+  dene(secim: { anahtar?: string; model?: string; ucretsiz?: boolean; kisa?: boolean }): Promise<Sonuc<{ model: string; denenemedi?: boolean }>>;
 }
 
 /** What the session needs from the outside. Screens never build this: the page does, once. */
@@ -162,7 +157,7 @@ export interface OturumDurumu {
   modelli: boolean;
   /** Where the browser goes after "Çıkış" on this host, or null. */
   cikisAdresi: string | null;
-  /** The model and effort the next request uses: the person's default until they pick another on a screen. */
+  /** The model the next request uses: the person's default until they pick another on a screen. */
   modelSecimi: ModelSecimi;
   /** The person's default on this device: what a reload comes back to. */
   modelVarsayilan: ModelSecimi;
@@ -203,7 +198,7 @@ export interface Oturum {
   asistanSor(soru: string): Promise<Sonuc<ModelYanit>>;
   /**
    * Any model request (a question, a report, a document with a template, with or without a dosya and documents). It goes
-   * through the privacy gate with the office instruction, the amounts to hide and the person's model and effort.
+   * through the privacy gate with the office instruction, the amounts to hide and the person's model.
    */
   /** `akis.parca` gets the answer piece by piece where the host can stream; `akis.sinyal` stops the request. */
   modelSor(istek: ModelIstegi, akis?: ModelAkisi): Promise<Sonuc<ModelYanit & { iz: string }>>;
@@ -282,7 +277,7 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, girisGerekli: false, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, modelVarsayilan: { model: "", efor: "" }, belgeli: false };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, girisGerekli: false, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "" }, modelVarsayilan: { model: "" }, belgeli: false };
 
 /** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
@@ -547,7 +542,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const onceki = bekleyen.liste().filter((o) => o.oncekiOturum && o.cihaz === cihaz).length;
       cihazMetni.olay("acilis", k.simdi());
       const msd = (ms.ok ? ms.deger : null) as Partial<ModelSecimi> | null;
-      yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null, modelSecimi: { model: typeof msd?.model === "string" ? msd.model : "", efor: typeof msd?.efor === "string" ? msd.efor : "", ...(typeof msd?.anahtar === "string" && msd.anahtar ? { anahtar: msd.anahtar } : {}) }, modelVarsayilan: { model: typeof msd?.model === "string" ? msd.model : "", efor: typeof msd?.efor === "string" ? msd.efor : "", ...(typeof msd?.anahtar === "string" && msd.anahtar ? { anahtar: msd.anahtar } : {}) } });
+      yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null, modelSecimi: { model: typeof msd?.model === "string" ? msd.model : "", ...(typeof msd?.anahtar === "string" && msd.anahtar ? { anahtar: msd.anahtar } : {}) }, modelVarsayilan: { model: typeof msd?.model === "string" ? msd.model : "", ...(typeof msd?.anahtar === "string" && msd.anahtar ? { anahtar: msd.anahtar } : {}) } });
       if (k.otomatikBaglan && d.isaretci) await oturumRef.baglan();
     },
 
@@ -643,14 +638,14 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const s = d.modelSecimi;
       const vm = varsayilanModel(s, d.magaza ?? null);
       // the budget of document text is the chosen model's own unless the caller already worked it out (the line under the answer uses the same one)
-      const { web: webIstendi, eforOnerisi, ...gateIstegi } = istek;
+      const { web: webIstendi, ...gateIstegi } = istek;
       const h = hazirla({ ...gateIstegi, butce: istek.butce ?? modelButcesi(vm.model), ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
       if (!h.ok) return h;
       // what the gate masked comes back into the answer before any screen sees it (audit M-04), whole or piece by piece
       const parcaGeri = akis?.parca ? h.deger.geriAkis(akis.parca) : null;
       // a role is named alone: never a key or a model with it, and a "rol:..." value is never taken for a model name
       const rol = istekRolu(s, d.magaza ?? null);
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(rol ? { rol } : vm.model && rolKimligi(vm.model) === null ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : eforOnerisi ? { effortHint: eforOnerisi } : {}), ...(rol || rolKimligi(vm.model) !== null ? {} : vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}), ...(webIstendi ? { web: true } : {}) }, host, akis?.sinyal, istek.is);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(rol ? { rol } : vm.model && rolKimligi(vm.model) === null ? { model: vm.model } : {}), ...(rol || rolKimligi(vm.model) !== null ? {} : vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}), ...(webIstendi ? { web: true } : {}) }, host, akis?.sinyal, istek.is);
       parcaGeri?.bitir();
       if (y.ok && y.deger.rolAdi) {
         rolKaydi.set(h.deger.iz, { model: y.deger.model, rolAdi: y.deger.rolAdi, yedek: y.deger.yedek === true });

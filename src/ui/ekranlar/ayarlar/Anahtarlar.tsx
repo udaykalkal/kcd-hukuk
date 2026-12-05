@@ -4,7 +4,7 @@ import type { AnahtarDurumu, AnahtarOzeti } from "../../../oturum/oturum";
 import { FormAlani, FormIzgara, Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
-import { roller as rolleriOku } from "../../../oturum/asistanModeller";
+import { rolGorunenAdi, sunulanRoller } from "../../../oturum/asistanModeller";
 import { anahtarSagligi, hizmetRolleri, saglikMetni } from "./anahtarSaglik";
 import { AnahtarYenile } from "./AnahtarYenile";
 import { ModelEkleme } from "./ModelEkleme";
@@ -110,7 +110,7 @@ export function Anahtarlar() {
     setSonuc((x) => ({ ...x, [r]: !s.ok ? { durum: "kotu", metin: hataMetni(s.kod, parametre(s.p)) } : s.deger.denenemedi ? { durum: "denenemedi", metin: "Bu sağlayıcı anahtarı soru göndermeden denemeye izin vermiyor, bu yüzden henüz denenmedi. Anahtar ilk gerçek soruda anlaşılır; kabul edilmezse burada görünür." } : { durum: "iyi", metin: "Çalışıyor" } }));
   }
 
-  const rolleri = rolleriOku(oturum.magaza);
+  const rolleri = sunulanRoller(oturum.magaza);
   const adi = (id: string) => durum?.saglayicilar.find((x) => x.id === id)?.ad ?? id;
   const satir = (kapsam: Kapsam, o: AnahtarOzeti, yonet: boolean) => {
     const r = ref(kapsam, o);
@@ -118,7 +118,7 @@ export function Anahtarlar() {
     const ad = o.ad || adi(o.saglayici);
     // what the relay last learned about an office key, and the roles that lean on it
     const saglik = kapsam === "ofis" ? saglikMetni(anahtarSagligi(o)) : null;
-    const hizmet = kapsam === "ofis" ? hizmetRolleri(o, rolleri).map((x) => x.ad) : [];
+    const hizmet = kapsam === "ofis" ? hizmetRolleri(o, rolleri).map((x) => rolGorunenAdi(x.ad)) : [];
     const ton = s ? (s.durum === "iyi" ? "yaprak" : s.durum === "kotu" ? "kiremit" : "tas") : (saglik?.ton ?? "tas");
     const sonucAd = s ? (s.durum === "iyi" ? "Çalışıyor" : s.durum === "kotu" ? "Hata" : s.durum === "denenemedi" ? "Henüz denenmedi" : "Deneniyor…") : "";
     const zaman = saglik?.zaman ? `Son deneme ${saglik.zaman}` : "";

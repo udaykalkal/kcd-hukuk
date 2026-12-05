@@ -133,11 +133,6 @@ describe("editor layout, round 2: phone room, pill, header", () => {
     expect(kural(".bw .bw-h .dw-name h2")).toContain("flex: 1 1 auto");
     expect(kural(".bw .bw-h .dw-meta > *")).toContain("flex: none");
   });
-
-  it("Yeni › Belge dialog: no sideways scroll, one column on a phone", () => {
-    expect(CSS).toMatch(/\.sheet-b \{[^}]*overflow-x: hidden/);
-    expect(readFileSync(resolve(process.cwd(), "src/ui/gorunum/shell.css"), "utf8")).toContain(".choices.two { grid-template-columns: 1fr; }");
-  });
 });
 
 describe("2.11 the document window: one name for its panel, a way back everywhere", () => {

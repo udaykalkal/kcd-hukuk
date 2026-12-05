@@ -604,7 +604,7 @@ describe("Takvim: the ⋯ menu and the list", () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
     fireEvent.click(arac().getByRole("button", { name: "Liste" }));
-    const satir = await screen.findByText("26 Kas 11:00 · Konya 1. İş · D-0001");
+    const satir = await screen.findByText("27 Kas 14:00 · Konya 4. Asliye Ticaret · D-0001");
     expect(satir.closest("li")?.textContent).toContain("Kurgu – Akkuş Gıda");
     expect(screen.getAllByRole("list").map((x) => x.textContent).join(" ")).not.toMatch(/E-\d{4}/);
   });
@@ -636,5 +636,41 @@ describe("Takvim › Liste: every chosen kind (2.18)", () => {
     await screen.findByText("Ajanda listesi");
     expect(screen.queryByRole("status", { name: "Türlere göre kayıt sayısı" })).toBeNull();
     expect(screen.getByRole("status", { name: "Kayıt sayısı" }).textContent).toMatch(/kayıt/);
+  });
+});
+
+describe("Takvim › Liste follows the same scope as Hafta and Ay (05.12.2026)", () => {
+  const baskasinin = /^26 Kas 11:00 · Konya 1\. İş/;
+  const benim = /^27 Kas 14:00 · Konya 4\./;
+
+  it("Benim shows only my coming records; Herkes shows the others too", async () => {
+    ac(await hazir());
+    await screen.findByRole("grid", { name: "Hafta" });
+    fireEvent.click(arac().getByRole("button", { name: "Liste" }));
+    expect(await screen.findByText(benim)).toBeTruthy();
+    expect(screen.queryByText(baskasinin)).toBeNull();
+    fireEvent.click(filtreAc().getByRole("button", { name: "Herkes" }));
+    expect(await screen.findByText(baskasinin)).toBeTruthy();
+  });
+
+  it("a person filter in the address holds in the list and is shown as a chip", async () => {
+    location.hash = "#takvim?g=liste&sorumlu=SK";
+    ac(await hazir());
+    expect(await screen.findByText(baskasinin)).toBeTruthy();
+    expect(screen.queryByText(benim)).toBeNull();
+    expect(screen.getByRole("button", { name: /SK.*kaldır|kaldır.*SK/i })).toBeTruthy();
+  });
+
+  it("a person with nothing coming sees that the filters left nothing", async () => {
+    location.hash = "#takvim?g=liste&sorumlu=YOK";
+    ac(await hazir());
+    expect(await screen.findByText("Seçilen süzgeçlerle yaklaşan kayıt yok.")).toBeTruthy();
+  });
+
+  it("clashes are counted and listed above the list too", async () => {
+    location.hash = "#takvim?g=liste";
+    ac(await hazir(true));
+    fireEvent.click(await screen.findByRole("button", { name: /çakışma · Göster$/ }));
+    expect(await screen.findByRole("dialog", { name: "Çakışmalar" })).toBeTruthy();
   });
 });

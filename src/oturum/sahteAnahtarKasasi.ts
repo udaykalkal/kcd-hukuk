@@ -97,10 +97,10 @@ export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAn
       const gruplar: ModelGrubu[] = (["kendi", "ofis"] as const).flatMap((kapsam) => depo[kapsam].map((k) => ({ anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || k.saglayici, saglayici: k.saglayici, son4: k.son4, varsayilan: modeller[0] ?? "", modeller })));
       if (!gruplar.length) return red("anahtar_yok");
       const ilk = gruplar[0] as ModelGrubu;
-      return tamam({ saglayici: ilk.saglayici, varsayilan: ilk.varsayilan, modeller: ilk.modeller, eforlar: ["low", "medium", "high"], gruplar });
+      return tamam({ saglayici: ilk.saglayici, varsayilan: ilk.varsayilan, modeller: ilk.modeller, gruplar });
     },
     dene: async (se) => {
-      cagri.push(`dene:${se.anahtar || "-"}:${se.model || "-"}:${se.efor || "-"}${se.kisa ? ":kisa" : ""}`);
+      cagri.push(`dene:${se.anahtar || "-"}:${se.model || "-"}${se.kisa ? ":kisa" : ""}`);
       const [kapsam, id] = (se.anahtar ?? "").split(":");
       if (se.anahtar && !(kapsam === "kendi" || kapsam === "ofis" ? depo[kapsam].some((x) => x.id === id) : false)) return red("anahtar_yok");
       // like the relay: a provider with no free list call (Z.AI) cannot be tried without a question, and the try never sends one

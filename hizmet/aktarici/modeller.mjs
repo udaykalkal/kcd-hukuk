@@ -8,7 +8,7 @@ import { ANAHTAR_AZAMI } from "./kasa.mjs";
 import { olay } from "./oturum.mjs";
 import { saglayiciBul, tabanTemizle } from "./saglayiciBul.mjs";
 import { sabitAdresliGetir } from "./sabitGetir.mjs";
-import { ANTHROPIC_MODEL_ADI, anthropicBicimi, guvenliAyrinti, EFORLAR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, VARSAYILAN_EFOR, modelListesi, saglayiciTani, tabanGecerli, tabani, ucretsizDene, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
+import { ANTHROPIC_MODEL_ADI, anthropicBicimi, guvenliAyrinti, DERIN_EFOR, MODELLER, SAGLAYICILAR, SAGLAYICI_YANITSIZ, modelListesi, saglayiciTani, tabanGecerli, tabani, ucretsizDene, uyumluAkis, uyumluCagir } from "./modelAdaptor.mjs";
 import { modelProfili } from "./modelProfili.mjs";
 import { denemeler, rolleriCoz } from "./roller.mjs";
 import { rolCalistir } from "./rolCalistir.mjs";
@@ -39,10 +39,10 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       if (!secilen) return Promise.reject({ kod: "model_sec" });
       return (async () => {
         if (!(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
-        return model({ getir: digerGetir, profil, taban: tabani(kayit), eforYok: true, tekDeneme: kisa, ...(arama === "anthropicBicim" ? { web: true } : {}), anahtar: kayit.anahtar, model: secilen, istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+        return model({ getir: digerGetir, profil, taban: tabani(kayit), eforYok: true, tekDeneme: kisa, ...(arama === "anthropicBicim" ? { web: true } : {}), anahtar: kayit.anahtar, model: secilen, istem, efor, ...(akis ?? {}) });
       })();
     }
-    if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), ...(arama === "anthropic" ? { web: true } : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+    if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), ...(arama === "anthropic" ? { web: true } : {}), anahtar: kayit.anahtar, model: secilen || MODELLER[0], istem, efor, ...(akis ?? {}) });
     if (!secilen) return Promise.reject({ kod: "model_sec" });
     return (async () => {
       // audit R-12: an address an owner typed is checked again before EVERY call (a name can be moved into the private network later)
@@ -210,7 +210,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
           if (!okunamadi && yoneticiMi(kisi) && saglik.gunlukGerekli()) await yarisla(saglik.hepsiniDene("ofis", await anahtarlar.tamListe("ofis")), 3000);
           const ofisListe = await listele("ofis");
           const arama = okunamadi ? [] : (await Promise.all([["kendi", kisi], ["ofis", "ofis"]].map(async ([k, sahip]) => (await anahtarlar.ozetler(aramaSahibi(sahip))).map((o) => ({ kapsam: k, son4: o.son4, tarih: o.tarih }))))).flat();
-          return yanit(res, 200, { arama, ...(okunamadi ? { kasaOkunamadi: true } : {}), kendi: await anahtarlar.ozet(kisi), ofis: ofisListe[0] ?? null, kendiListe: await anahtarlar.ozetler(kisi), ofisListe, azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
+          return yanit(res, 200, { arama, ...(okunamadi ? { kasaOkunamadi: true } : {}), kendi: await anahtarlar.ozet(kisi), ofis: ofisListe[0] ?? null, kendiListe: await anahtarlar.ozetler(kisi), ofisListe, azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
         }
         if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         const kimlik = (x) => (typeof x === "string" && /^[A-Za-z0-9]{1,16}$/.test(x) ? x : undefined);
@@ -336,7 +336,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
               modelListesiGuvenli(kayit),
             ]);
             const hepsiK = [...kendiG, ...ofisG];
-            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: anaModeller, gruplar: hepsiK });
+            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", modeller: anaModeller, gruplar: hepsiK });
           }
           if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
           // "Dene" on a key row: ONLY the provider's free list call, never a question to a model (so no paid model is ever used by a try).
@@ -363,7 +363,7 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
             // "Kısa bir soruyla dene" (`kisa`): the person's explicit click; ONE real request of at most 5 output tokens, which the provider may charge
             const kisa = d.kisa === true;
             const secim = kisa && !(typeof d.model === "string" && d.model.trim()) ? (kayit.model || SAGLAYICILAR[kayit.saglayici]?.ucretsiz?.[0] || "") : d.model;
-            const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", secim, kota.eforSinirla(d.efor, yoneticiMi(kisi)), null, kisa);
+            const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", secim, "low", null, kisa); // a test asks for one word: nothing to think about
             if (kisa && anahtarSahibi === "ofis" && ham.id) saglik.isaretle("ofis", ham.id, "calisiyor");
             return yanit(res, 200, { calisiyor: true, model: y.model });
           } finally {
@@ -403,16 +403,12 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
         kayit = await anahtarBul(g.anahtar);
         if (!kayit) return yanit(res, 409, { kod: "anahtar_yok", ...(anahtarSahibi ? { anahtarSahibi } : {}) });
       }
-      // audit R-05: per-person limits (calls a minute and a day, size of the question, at the same time) and the effort a member may use
+      // audit R-05: per-person limits (calls a minute and a day, size of the question, at the same time)
       const izin = kota.modelIzni({ kisi, istemBayt: Buffer.byteLength(g.istem) });
       if (!izin.ok) {
         olay("kota_red", kisi, { kod: izin.kod });
         return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
       }
-      // the role's own default effort stands in for the job's when the person chose none ("ise_gore" leaves it to the job);
-      // below both, the screen's estimate of this one question (never above "high": only a chosen effort asks for more)
-      const oneri = ["low", "medium", "high"].includes(g.eforOnerisi) ? g.eforOnerisi : undefined;
-      g.efor = kota.eforSinirla(g.efor ?? (rol && rol.varsayilanEfor !== "ise_gore" ? rol.varsayilanEfor : undefined) ?? oneri, yoneticiMi(kisi), g.is);
       /** One question: with the named key and model, or through the role's list. `ek` goes onto the last line of the answer. */
       // a refused real request marks an office key "reddedildi" (a provider with no free call is judged only this way)
       const ofisAnahtari = rol !== null || /^ofis:/.test(String(g.anahtar ?? ""));
@@ -427,8 +423,8 @@ export function modelKur({ getir, model, cozucu, kota, anahtarlar, yanit, govdeO
       // web search only for a plain question the page marked as free; the whole prompt has passed the number check above (R-22)
       const web = webIzni(g) ? { kisi } : false;
       const calistir = async (akisEk) => {
-        if (!rol) return { y: await kullan(kayit, g.istem, g.model, g.efor, akisEk, false, web), ek: {} };
-        const r = await rolCalistir({ denemeler: sira, akis: akisEk !== null, yaz: akisEk?.yaz, dusun: akisEk?.dusun, sinyal: akisEk?.sinyal, cagir: (d, e) => kullan(d.kayit, g.istem, d.aday.model, g.efor, akisEk ? { yaz: e.yaz, dusun: e.dusun, sinyal: e.sinyal } : null, false, web) });
+        if (!rol) return { y: await kullan(kayit, g.istem, g.model, DERIN_EFOR, akisEk, false, web), ek: {} };
+        const r = await rolCalistir({ denemeler: sira, akis: akisEk !== null, yaz: akisEk?.yaz, dusun: akisEk?.dusun, sinyal: akisEk?.sinyal, cagir: (d, e) => kullan(d.kayit, g.istem, d.aday.model, DERIN_EFOR, akisEk ? { yaz: e.yaz, dusun: e.dusun, sinyal: e.sinyal } : null, false, web) });
         return { y: r.sonuc, ek: { rolAdi: rol.ad, yedek: r.yedek } };
       };
       const say = (y) => {

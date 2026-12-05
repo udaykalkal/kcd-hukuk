@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { belgeKlasoru } from "../../../servis/belgeDrive";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
@@ -6,8 +6,8 @@ import { gunMetni } from "../../../cekirdek/tarih";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { ofisFotografi } from "../../../oturum/ortak";
-import type { TopluRapor } from "../../../servis/muvekkilRaporu";
-import { raporAdi, raporExcel, raporPdfSatirlari, raporuDriveKaydet, RAPOR_MIME } from "../../../servis/muvekkilRaporuKaydet";
+import { topluRaporPdf, type TopluRapor } from "../../../servis/muvekkilRaporu";
+import { raporAdi, raporExcel, raporuDriveKaydet, RAPOR_MIME } from "../../../servis/muvekkilRaporuKaydet";
 import { Pencere } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 import { BekleyenYanit, YanitSatiri } from "../asistan/YanitKartlari";
@@ -22,8 +22,10 @@ import { raporSorusu, raporYanitiCoz } from "./raporYazim";
 import { topluDosyalar, type DosyaRaporu } from "./topluRapor";
 
 type Ileti = { hata: boolean; metin: string; adres?: string } | null;
-/** What the last "Asistanla yaz" of one file ended with. */
-type Sonuc = { kayit: string; onceki: RaporBolumu[] | null; not: string; hata?: { kod: HataKodu; p?: Record<string, string> }; rol?: string; yedek?: boolean; sn?: number; okunan?: readonly string[] };
+/** The "Asistanla yaz" under way: where it was asked ("" is the button above the files), the files it takes and the one being asked about. */
+type Yazim = { yer: string; kayitlar: readonly string[]; sira: number; akan: string; basladi: number };
+/** What the last "Asistanla yaz" ended with. `onceki`: the parts of each written file as they stood before it; `kalan`: the files a retry still takes. */
+type Sonuc = { yer: string; onceki: Readonly<Record<string, RaporBolumu[]>>; kalan: readonly string[]; not: string; hata?: { kod: HataKodu; p?: Record<string, string> }; rol?: string; yedek?: boolean; sn?: number; okunan?: readonly string[] };
 
 /** The file the page hands to the computer; nothing is stored on a server. */
 function bilgisayaraKoy(ad: string, bayt: Uint8Array, mime: string): void {
@@ -40,9 +42,9 @@ function bilgisayaraKoy(ad: string, bayt: Uint8Array, mime: string): void {
 const avukatAdi = (x: string) => `Av. ${x.replace(/^Av\.?\s*/i, "")}`;
 
 /**
- * "Müvekkil raporu" for all of a client's files (2.27), on the office letterhead: tick the files, read and rewrite every
- * part, then take it as PDF or Excel or put both into "Raporlar" in the client's folder. Office notes and tasks are never
- * read into it; money is left out unless it is ticked.
+ * "Müvekkil raporu" for all of a client's files (2.27), on the paper of the single file's report: tick the files, let the
+ * assistant write them or write by hand, switch any part off, then take it as PDF or Excel or put both into "Raporlar" in
+ * the client's folder. Office notes and tasks are never read into it; money is left out unless it is ticked.
  */
 export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: kayitlar, okuma, gun, sonRapor, raporSayisi, onKapat }: { no: string; ad: string; yetkili: string; /** The short name of the client's lawyer, for the first signature. */ sorumlu: string; /** The client's Drive folder, "" when none. */ drive: string; dosyalar: readonly MuvekkilDosyasi[]; okuma: OfisIzgara | null; gun: string; /** The day of the last saved report, as shown; "" when none. */ sonRapor: string; raporSayisi: number; onKapat: () => void }) {
   const o = useOturum();
@@ -69,9 +71,18 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
   });
   const [ileti, setIleti] = useState<Ileti>(null);
   const [calisiyor, setCalisiyor] = useState(false);
-  const [yazan, setYazan] = useState<{ kayit: string; akan: string; basladi: number } | null>(null);
+  const [yazan, setYazan] = useState<Yazim | null>(null);
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
   const durdurucu = useRef<AbortController | null>(null);
+  // a closed window asks nothing more
+  useEffect(() => () => durdurucu.current?.abort(), []);
+  const [, setSaniye] = useState(0);
+  const suruyor = yazan !== null;
+  useEffect(() => {
+    if (!suruyor) return;
+    const t = setInterval(() => setSaniye((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [suruyor]);
   // what "Asistanla yaz" reads besides the file's own parts: only what the lawyer ticked, per file
   const [belgeler, setBelgeler] = useState<Record<string, SeciliBelge[]>>({});
   const [secici, setSecici] = useState<string | null>(null);
@@ -89,24 +100,63 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
     return y;
   });
 
-  async function asistanlaYaz(d: DosyaRaporu) {
+  /** One question per file, one after the other: its own parts and heading go, nothing of the other files. */
+  async function asistanlaYaz(yer: string, kayitlar: readonly string[], eski: Readonly<Record<string, RaporBolumu[]>> = {}) {
     const kes = new AbortController();
     durdurucu.current = kes;
     const basladi = Date.now();
+    const onceki: Record<string, RaporBolumu[]> = { ...eski };
+    const okunan: string[] = [];
+    let rol = "";
+    let yedek = false;
     setSonuc(null);
-    setYazan({ kayit: d.kayit, akan: "", basladi });
-    // one file per question: its own parts and heading go, nothing of the other files
-    const y = await raporYazdirt(o, gun)(raporSorusu(d.bolumler, d.kunye.filter(([k]) => k !== "Referansımız")), { parca: (p) => setYazan((s) => (s ? { ...s, akan: s.akan + p } : s)), sinyal: kes.signal, belgeler: belgeler[d.kayit] ?? [] });
-    durdurucu.current = null;
-    setYazan(null);
-    const bitti = (x: Omit<Sonuc, "kayit">) => setSonuc({ kayit: d.kayit, ...x });
-    if (kes.signal.aborted) return bitti({ onceki: null, not: "Durduruldu. Metin değişmedi." });
-    if ("hata" in y) return bitti({ onceki: null, not: y.kod ? "" : y.hata, ...(y.kod ? { hata: { kod: y.kod, ...(y.p ? { p: y.p } : {}) } } : {}) });
-    const yeni = raporYanitiCoz(y.metin);
-    if (Object.keys(yeni).length === 0) return bitti({ onceki: null, not: "Yanıt bölümlere ayrılamadı. Yeniden deneyin." });
-    degis(d.kayit, (x) => ({ ...x, bolumler: x.bolumler.map((b) => (yeni[b.id] ? { ...b, metin: yeni[b.id] as string } : b)) }));
-    bitti({ onceki: d.bolumler, not: "Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.", rol: y.rol ?? "", yedek: y.yedek === true, sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)), okunan: y.okunan ?? [] });
+    const bitti = (x: Omit<Sonuc, "yer" | "onceki" | "kalan">, kalan: readonly string[] = []) => {
+      durdurucu.current = null;
+      setYazan(null);
+      setSonuc({ yer, onceki, kalan, ...x });
+    };
+    for (const [sira, kayit] of kayitlar.entries()) {
+      const d = dosyalar.find((x) => x.kayit === kayit);
+      if (!d) continue;
+      setYazan({ yer, kayitlar, sira, akan: "", basladi });
+      const y = await raporYazdirt(o, gun)(raporSorusu(d.bolumler, d.kunye.filter(([k]) => k !== "Referansımız")), { parca: (p) => setYazan((s) => (s ? { ...s, akan: s.akan + p } : s)), sinyal: kes.signal, belgeler: belgeler[kayit] ?? [] });
+      const yazilan = Object.keys(onceki).join(", ");
+      if (kes.signal.aborted) return bitti({ not: yazilan ? `Durduruldu. Yazılan: ${yazilan}. Öbür metinler değişmedi.` : "Durduruldu. Metin değişmedi." });
+      // with several files, what went wrong is said with the file's number and with what already stands written
+      const hangi = kayitlar.length > 1 || yazilan ? `${kayit}: ` : "";
+      const duran = yazilan ? ` Yazılan dosyalar duruyor: ${yazilan}.` : "";
+      const kalan = kayitlar.slice(sira);
+      if ("hata" in y) return bitti(y.kod ? { not: hangi ? `${hangi}yazılamadı.${duran}` : "", hata: { kod: y.kod, ...(y.p ? { p: y.p } : {}) } } : { not: `${hangi}${y.hata}${duran}` }, kalan);
+      const yeni = raporYanitiCoz(y.metin);
+      if (Object.keys(yeni).length === 0) return bitti({ not: `${hangi}Yanıt bölümlere ayrılamadı. Yeniden deneyin.${duran}` }, kalan);
+      onceki[kayit] ??= d.bolumler;
+      degis(kayit, (x) => ({ ...x, bolumler: x.bolumler.map((b) => (yeni[b.id] ? { ...b, metin: yeni[b.id] as string, acik: true } : b)) }));
+      ac(kayit, true);
+      okunan.push(...(y.okunan ?? []));
+      rol = y.rol ?? "";
+      yedek ||= y.yedek === true;
+    }
+    bitti({ not: "Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.", rol, yedek, okunan, sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
   }
+  const geriAl = (yer: string) => {
+    if (sonuc?.yer !== yer || Object.keys(sonuc.onceki).length === 0) return null;
+    const eski = sonuc.onceki;
+    return <button type="button" className="btn ghost sm" onClick={() => { setDosyalar((l) => l.map((d) => (eski[d.kayit] ? { ...d, bolumler: eski[d.kayit] as RaporBolumu[] } : d))); setSonuc(null); }}>Önceki metne dön</button>;
+  };
+  /** What an "Asistanla yaz" shows while it runs and when it ends, at the place it was asked. */
+  const asistanDurumu = (yer: string) => (
+    <>
+      {yazan?.yer === yer ? (
+        <>
+          {yazan.kayitlar.length > 1 ? <p className="small" role="status">Dosya {yazan.sira + 1} / {yazan.kayitlar.length}: {yazan.kayitlar[yazan.sira]}</p> : null}
+          <BekleyenYanit akan={yazan.akan} dusunuyor={false} gecen={Math.round((Date.now() - yazan.basladi) / 1000)} onDurdur={() => durdurucu.current?.abort()} />
+        </>
+      ) : null}
+      {sonuc?.yer === yer && sonuc.hata ? <ModelHataKarti kod={sonuc.hata.kod} p={sonuc.hata.p} onYeniden={() => void asistanlaYaz(yer, sonuc.kalan, sonuc.onceki)} /> : null}
+      {sonuc?.yer === yer && sonuc.not ? <p className="small" role="status">{sonuc.not}</p> : null}
+      {sonuc?.yer === yer && sonuc.rol !== undefined ? <YanitSatiri okunan={[...(sonuc.okunan ?? [])]} rol={sonuc.rol} yedek={sonuc.yedek === true} sn={sonuc.sn ?? 0} bos="Yalnız raporun kendi bilgileri gitti" /> : null}
+    </>
+  );
 
   async function calistir(is: () => Promise<Ileti>) {
     setCalisiyor(true);
@@ -119,7 +169,7 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
   }
   const pdfIndir = () => calistir(async () => {
     const r = rapor();
-    const p = await o.islem.belgePdf(raporPdfSatirlari(r));
+    const p = await o.islem.belgePdf(topluRaporPdf(r));
     if (!p.ok) return { hata: true, metin: `PDF yapılamadı. ${hataMetni(p.kod, p.p ?? {})}` };
     bilgisayaraKoy(raporAdi(r, gun, raporSayisi + 1, "pdf"), p.deger, RAPOR_MIME.pdf);
     return null;
@@ -143,38 +193,48 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
         <div className="mr-sira" role="group" aria-label="Hitap seçenekleri">
           {secenekler.filter((x) => x !== hitap).slice(0, 1).map((x) => <button key={x} type="button" className="btn link" onClick={() => setHitap(x)}>{x.replace(/,$/, "")}</button>)}
         </div>
-        <p className="small muted">İşaretli dosyalar rapora girer. Göndermeden önce her bölümü okuyun; boş bölüm yazılmaz. İç notlar ve görevler rapora girmez.</p>
+        <p className="small muted">İşaretli dosyalar rapora girer. Göndermeden önce her bölümü okuyun; kapalı ya da boş bölüm yazılmaz. İç notlar ve görevler rapora girmez.</p>
+        {o.modelli ? (
+          <div className="mr-sira">
+            <button type="button" className="btn" disabled={kapali} onClick={() => void asistanlaYaz("", secili.map((d) => d.kayit))}>Asistanla yaz</button>
+            {geriAl("")}
+          </div>
+        ) : null}
+        {asistanDurumu("")}
         {dosyalar.map((d) => (
           <div key={d.kayit} className="mr-dosya">
             <div className="mr-dosya-ust">
               <label className="mr-dosya-ad">
-                <input type="checkbox" checked={d.secili} onChange={(e) => { const evet = e.target.checked; degis(d.kayit, (x) => ({ ...x, secili: evet })); if (!evet) ac(d.kayit, false); }} />
+                <input type="checkbox" checked={d.secili} disabled={yazan?.kayitlar.includes(d.kayit) === true} onChange={(e) => { const evet = e.target.checked; degis(d.kayit, (x) => ({ ...x, secili: evet })); if (!evet) ac(d.kayit, false); }} />
                 <span>{d.baslik} <span className="small muted">{[d.baslik === d.kayit ? "" : d.kayit, d.kapali ? "kapalı" : ""].filter(Boolean).join(" · ")}</span></span>
               </label>
               {d.secili ? <button type="button" className="btn link" aria-expanded={acik.has(d.kayit)} aria-label={`${acik.has(d.kayit) ? "Metni gizle" : "Metni düzenle"}: ${d.kayit}`} onClick={() => ac(d.kayit, !acik.has(d.kayit))}>{acik.has(d.kayit) ? "Metni gizle" : "Metni düzenle"}</button> : null}
             </div>
             {d.secili && acik.has(d.kayit) ? (
               <div className="mr-dosya-ic">
-                {d.bolumler.map((b) => (
-                  <label key={b.id} className="small mr-alan">
-                    {b.baslik}
-                    <textarea className="textarea" aria-label={`${d.kayit} · ${b.baslik}`} readOnly={yazan?.kayit === d.kayit} rows={Math.min(8, Math.max(2, b.metin.split("\n").length + 1))} value={b.metin} onChange={(e) => { const metin = e.target.value; degis(d.kayit, (x) => ({ ...x, bolumler: x.bolumler.map((y) => (y.id === b.id ? { ...y, metin } : y)) })); }} />
-                  </label>
-                ))}
+                {d.bolumler.map((b) => {
+                  // a file the assistant is writing is held still, so nothing typed is overwritten
+                  const tutulan = yazan?.kayitlar.includes(d.kayit) === true;
+                  const bolum = (y: Partial<RaporBolumu>) => degis(d.kayit, (x) => ({ ...x, bolumler: x.bolumler.map((z) => (z.id === b.id ? { ...z, ...y } : z)) }));
+                  return (
+                    <div key={b.id} className="mr-alan">
+                      <label className="small"><input type="checkbox" checked={b.acik} disabled={tutulan} aria-label={`Rapora girsin: ${d.kayit} · ${b.baslik}`} onChange={(e) => bolum({ acik: e.target.checked })} /> {b.baslik}</label>
+                      {b.acik ? <textarea className="textarea" aria-label={`${d.kayit} · ${b.baslik}`} readOnly={tutulan} rows={Math.min(8, Math.max(2, b.metin.split("\n").length + 1))} value={b.metin} onChange={(e) => bolum({ metin: e.target.value })} /> : null}
+                    </div>
+                  );
+                })}
                 {o.modelli ? (
                   <div className="mr-sira">
-                    <button type="button" className="btn sm" disabled={mesgul} aria-label={`Asistanla yaz: ${d.kayit}`} onClick={() => void asistanlaYaz(d)}>Asistanla yaz</button>
+                    {/* with one file ticked, the button above the files already is this */}
+                    {secili.length > 1 ? <button type="button" className="btn sm" disabled={mesgul} aria-label={`Yalnız bu dosyayı yaz: ${d.kayit}`} onClick={() => void asistanlaYaz(d.kayit, [d.kayit])}>Yalnız bu dosyayı yaz</button> : null}
                     <button type="button" className="btn ghost sm" disabled={mesgul} aria-label={`Belge seç: ${d.kayit}`} onClick={() => setSecici(d.kayit)}>Belge seç</button>
                     {(belgeler[d.kayit] ?? []).map((b) => (
                       <button key={b.id} type="button" className="chip mr-belge" disabled={mesgul} aria-label={`Okunacaklardan çıkar: ${b.ad}`} onClick={() => setBelgeler((x) => ({ ...x, [d.kayit]: (x[d.kayit] ?? []).filter((y) => y.id !== b.id) }))}>{b.ad} <span aria-hidden="true">×</span></button>
                     ))}
-                    {sonuc?.kayit === d.kayit && sonuc.onceki ? <button type="button" className="btn ghost sm" onClick={() => { const eski = sonuc.onceki as RaporBolumu[]; degis(d.kayit, (x) => ({ ...x, bolumler: eski })); setSonuc(null); }}>Önceki metne dön</button> : null}
+                    {geriAl(d.kayit)}
                   </div>
                 ) : null}
-                {yazan?.kayit === d.kayit ? <BekleyenYanit akan={yazan.akan} dusunuyor={false} gecen={Math.round((Date.now() - yazan.basladi) / 1000)} onDurdur={() => durdurucu.current?.abort()} /> : null}
-                {sonuc?.kayit === d.kayit && sonuc.hata ? <ModelHataKarti kod={sonuc.hata.kod} p={sonuc.hata.p} onYeniden={() => void asistanlaYaz(d)} /> : null}
-                {sonuc?.kayit === d.kayit && sonuc.not ? <p className="small" role="status">{sonuc.not}</p> : null}
-                {sonuc?.kayit === d.kayit && sonuc.rol !== undefined ? <YanitSatiri okunan={[...(sonuc.okunan ?? [])]} rol={sonuc.rol} yedek={sonuc.yedek === true} sn={sonuc.sn ?? 0} bos="Yalnız raporun kendi bilgileri gitti" /> : null}
+                {asistanDurumu(d.kayit)}
               </div>
             ) : null}
           </div>

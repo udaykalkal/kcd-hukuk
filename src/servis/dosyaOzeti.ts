@@ -24,7 +24,6 @@ export function ozetSorusu(onceki?: string): string {
 
 /** What a screen hands over from `turKur`'s decision (the exact types it returns), plus the folder read it already made. */
 export type OzetKarari = {
-  efor?: Extract<TurKarari, { izinli: true }>["efor"];
   kip?: Extract<TurKarari, { izinli: true }>["kip"];
   /** The result of `dosyaKlasoruBelgeleri`: the summary then does not list the folder a second time. */
   klasorListesi?: KlasorListesi;
@@ -67,16 +66,13 @@ export async function dosyaOzetiIste(
   const liste = verilen ?? (g.klasor.trim() && oturum.al().belgeli ? await klasorDosyalari(oturum, g.klasor) : null);
   if (liste && !liste.ok) return { durum: "red", ...liste.hata };
   const tum = liste?.dosyalar ?? [];
-  // the turn's effort reaches the relay as the call's own effort (the person's fixed choice still wins, as in `modelSor`)
-  const efor = karar?.efor;
-  const hedef = efor ? { ...oturum, modelSor: (i: Parameters<Oturum["modelSor"]>[0], a?: ModelAkisi) => oturum.modelSor({ efor, ...i }, a) } : oturum;
   const belgeler = [...tum]
     .sort((a, b) => belgeAgirligi(b.ad) - belgeAgirligi(a.ad) || (a.degisti < b.degisti ? 1 : a.degisti > b.degisti ? -1 : 0))
     .slice(0, OZET_BELGE_SAYISI)
     .map((o) => ({ id: o.id, ad: o.ad }));
   const klasor = tum.map((o) => ({ ad: o.ad, ...(o.degisti ? { tarih: o.degisti.slice(0, 10) } : {}) }));
   return asistanIste(
-    hedef,
+    oturum,
     { is: "ozet", soru: ozetSorusu(g.onceki), dosya: g.dosyaNo, belgeler, klasor, tekAtim: true, ...(g.disarida ? { disarida: g.disarida } : {}), ...(karar?.kip ? { kip: karar.kip } : {}), ...(g.onceki?.trim() ? { acikBelge: { ad: "Önceki özet", metin: g.onceki.trim() } } : {}) },
     bugun,
     akis,

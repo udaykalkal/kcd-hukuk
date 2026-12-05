@@ -1,11 +1,11 @@
 import { useMemo, useState, type DragEvent, type FormEvent } from "react";
-import { ASISTAN_MODELLERI_AYARI, ROL_SAGLAYICILARI, roller as rolleriOku, type Rol, type RolAdayi, type RolEfor, type RolSaglayici } from "../../../oturum/asistanModeller";
+import { ASISTAN_MODELLERI_AYARI, ROL_SAGLAYICILARI, roller as rolleriOku, rolGorunenAdi, sunulanRoller, type Rol, type RolAdayi, type RolSaglayici } from "../../../oturum/asistanModeller";
 import type { ModelGrubu } from "../../../oturum/oturum";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { AramaliSecim, BosAlan, Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt, Segment, type SecimSecenegi } from "../../ds";
+import { AramaliSecim, BosAlan, Kapsul, ListeKarti, ListeSatiri, Pencere, PencereAlt, type SecimSecenegi } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { modelAdi } from "./ModelPenceresi";
-import { adayAnahtari, adayEkle, adayKaldir, adayTasi, adayUcretiDegistir, ayarMetni, ROL_EFOR_ADI, ROL_EFOR_SIRASI, rolGecerli, rolKimligiUret, rolKoy, rolSil, rolUcreti } from "./rolDuzenle";
+import { adayAnahtari, adayEkle, adayKaldir, adayTasi, adayUcretiDegistir, ayarMetni, rolGecerli, rolKimligiUret, rolKoy, rolSil, rolUcreti } from "./rolDuzenle";
 
 /** A provider id the relay knows; anything else is written as "diger" (the relay reads that one by the key's own address). */
 export const rolSaglayicisi = (s: string): RolSaglayici => ((ROL_SAGLAYICILARI as readonly string[]).includes(s) ? (s as RolSaglayici) : "diger");
@@ -32,10 +32,9 @@ export function ofisModelleri(gruplar: readonly ModelGrubu[]): (SecimSecenegi & 
 /** The office key (its reference) that lists a candidate's model, "" when none does: used to keep the old Hızlı / Ayrıntılı pair in step. */
 export const anahtarBulucu = (gruplar: readonly ModelGrubu[]) => (a: RolAdayi): string => ((a.anahtar && gruplar.some((g) => g.anahtar === a.anahtar) ? a.anahtar : "") || (gruplar.find((g) => g.kapsam === "ofis" && rolSaglayicisi(g.saglayici) === a.saglayici && g.modeller.includes(a.model))?.anahtar ?? ""));
 
-/** One role's window: its name, its default effort, and its models in the order they are tried. */
+/** One role's window: its name and its models in the order they are tried. */
 export function RolPenceresi({ rol, gruplar, onKaydet, onSil, onKapat, calisiyor }: { rol: Rol | null; gruplar: readonly ModelGrubu[]; onKaydet: (r: Omit<Rol, "id"> & { id?: string }) => void; onSil?: () => void; onKapat: () => void; calisiyor: boolean }) {
-  const [ad, setAd] = useState(rol?.ad ?? "");
-  const [efor, setEfor] = useState<RolEfor>(rol?.varsayilanEfor ?? "ise_gore");
+  const [ad, setAd] = useState(rol ? rolGorunenAdi(rol.ad) : "");
   const [adaylar, setAdaylar] = useState<RolAdayi[]>(rol?.adaylar ?? []);
   const [silsin, setSilsin] = useState(false);
   const [surukle, setSurukle] = useState<number | null>(null);
@@ -51,15 +50,13 @@ export function RolPenceresi({ rol, gruplar, onKaydet, onSil, onKapat, calisiyor
   };
   const gonder = (e: FormEvent) => {
     e.preventDefault();
-    if (rolGecerli({ ad, adaylar })) onKaydet({ ...(rol ? { id: rol.id } : {}), ad: ad.trim(), varsayilanEfor: efor, adaylar });
+    if (rolGecerli({ ad, adaylar })) onKaydet({ ...(rol ? { id: rol.id } : {}), ad: ad.trim(), varsayilanEfor: rol?.varsayilanEfor ?? "ise_gore", adaylar });
   };
   return (
     <Pencere baslik={rol ? "Rolü düzenle" : "Rol ekle"} onKapat={onKapat} boyut="M" disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem="Kaydet" form="rol-formu" devreDisi={!rolGecerli({ ad, adaylar })} calisiyor={calisiyor} />}>
       <form id="rol-formu" className="rol-form" aria-label={rol ? "Rolü düzenle" : "Rol ekle"} onSubmit={gonder}>
         <label className="small" htmlFor="rol-ad">Rolün adı</label>
-        <input id="rol-ad" className="input" value={ad} maxLength={40} placeholder="ör. Hızlı" onChange={(e) => setAd(e.target.value)} />
-        <span className="small" id="rol-efor-ad">Ayrıntı düzeyi</span>
-        <Segment etiket="Ayrıntı düzeyi" tur="secim" secenekler={ROL_EFOR_SIRASI.map((x) => ({ id: x, ad: ROL_EFOR_ADI[x] }))} deger={efor} onDegis={(v) => setEfor(v as RolEfor)} />
+        <input id="rol-ad" className="input" value={ad} maxLength={40} placeholder="ör. Dilekçe" onChange={(e) => setAd(e.target.value)} />
         <span className="small" id="rol-modeller-ad">Modeller · sırayla denenir</span>
         {adaylar.length === 0 ? <BosAlan metin="Henüz model yok." boyut="satir" /> : (
           <ol className="rol-adaylar" aria-labelledby="rol-modeller-ad">
@@ -89,13 +86,17 @@ export function RolPenceresi({ rol, gruplar, onKaydet, onSil, onKapat, calisiyor
 }
 
 /**
- * The office's roles: a name, a default effort and the models tried in order. Avukatlar see only the names. A role is
+ * The office's roles: a name and the models tried in order. Avukatlar see only the names. A role is
  * never a paid model chosen by itself: each model is "Ücretli" until the administrator marks it free.
  */
 export function RollerKarti({ gruplar }: { gruplar: readonly ModelGrubu[] }) {
   const o = useOturum();
   const komut = useKomut();
   const roller = useMemo(() => rolleriOku(o.magaza), [o.magaza]);
+  const sunulan = sunulanRoller(o.magaza).map((r) => r.id);
+  // the old pair's quick one is never asked beside the full one: it is not listed, and the stored setting keeps it
+  const gorunen = roller.filter((r) => sunulan.includes(r.id));
+  const durum = (r: Rol) => (r.id === sunulan[0] && rolGorunenAdi(r.ad) !== "Büro modeli" ? "Büro modeli · " : "");
   const [acik, setAcik] = useState<{ rol: Rol | null } | null>(null);
   const bul = useMemo(() => anahtarBulucu(gruplar), [gruplar]);
   const ofisVar = gruplar.some((g) => g.kapsam === "ofis" && g.anahtar !== "");
@@ -114,11 +115,11 @@ export function RollerKarti({ gruplar }: { gruplar: readonly ModelGrubu[] }) {
     <>
       <ListeKarti baslik="Roller" etiket="Roller" yalnizYonetici bilgi={ofisVar ? <button type="button" className="btn sm" onClick={() => setAcik({ rol: null })}>Rol ekle</button> : undefined}>
         {roller.length === 0 ? <BosAlan metin="Henüz rol yok." boyut="satir" /> : null}
-        {roller.map((r) => (
-          <ListeSatiri key={r.id} sinif="ay-model" ton="accent" baslik={r.ad} alt={`${ROL_EFOR_ADI[r.varsayilanEfor]} · ${r.adaylar.map((a) => modelAdi(undefined, a.model)).join(" → ")}`} sag={<Kapsul ton={rolUcreti(r) === "Ücretsiz" ? "tas" : "kiremit"}>{rolUcreti(r)}</Kapsul>} onClick={() => setAcik({ rol: r })} />
+        {gorunen.map((r) => (
+          <ListeSatiri key={r.id} sinif="ay-model" ton="accent" baslik={rolGorunenAdi(r.ad)} alt={`${durum(r)}${r.adaylar.map((a) => modelAdi(undefined, a.model)).join(" → ")}`} sag={<Kapsul ton={rolUcreti(r) === "Ücretsiz" ? "tas" : "kiremit"}>{rolUcreti(r)}</Kapsul>} onClick={() => setAcik({ rol: r })} />
         ))}
       </ListeKarti>
-      <p className="small muted ay-not">Avukatlar Asistan’da yalnız rol adlarını görür. Bir model çalışmazsa listedeki sıradaki denenir.</p>
+      <p className="small muted ay-not">Asistan her soruyu derinlemesine düşünerek yanıtlar; hız ya da ayrıntı seçimi yoktur. Bir model çalışmazsa rolün listesindeki sıradaki denenir.</p>
       {acik ? <RolPenceresi rol={acik.rol} gruplar={gruplar} calisiyor={komut.calisiyor} onKaydet={(r) => void kaydet(r)} {...(acik.rol ? { onSil: () => void yaz(rolSil(roller, (acik.rol as Rol).id)).then((tamam) => { if (tamam) setAcik(null); }) } : {})} onKapat={() => setAcik(null)} /> : null}
     </>
   );

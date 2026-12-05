@@ -137,7 +137,6 @@ export function KorunanBelge({
           is: "dilekce",
           kaynak: { secilen: kaynaklar.length, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] },
           sablon: "korunan",
-          sabitEfor: "",
           yazi: soru,
         });
         if (!karar.izinli) throw new Error(karar.eksik);

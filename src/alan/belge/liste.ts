@@ -92,8 +92,6 @@ export function belgeListesi(depo: DosyaDeposu, taslaklar: readonly Taslak[], p:
   return { satirlar, sayi: satirlar.length };
 }
 
-export const dosyaBelgeleri = (depo: DosyaDeposu, taslaklar: readonly Taslak[], dosya: string) => belgeListesi(depo, taslaklar, { dosya });
-
 export interface SablonDosyasi {
   id: string;
   ad: string;

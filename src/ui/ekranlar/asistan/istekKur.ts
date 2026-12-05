@@ -45,7 +45,6 @@ export function istekKur(p: {
     is: k.motorIs,
     soru,
     ...(webIzinli ? { web: true } : {}),
-    eforOnerisi: k.efor,
     adlariGizle: p.adlariGizle,
     ...(k.klasorOkunmadi ? { klasorOkunmadi: true } : {}),
     ...(gecmis ? { konusma: gecmis } : {}),

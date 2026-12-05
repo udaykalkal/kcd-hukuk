@@ -180,6 +180,7 @@ export function KararEkle({ plug, onKapat, onEklendi, dosyaNo, baslangicDosya, e
                   <input ref={dosyaGirdisi} type="file" className="kk-gizli" aria-label="Karar dosyası" accept=".pdf,.udf,.txt,.doc,.docx,.png,.jpg,.jpeg" onChange={(e) => { void bilgisayardanSec(e.target.files?.[0]); e.target.value = ""; }} />
                 </div>
                 {drive ? <p className="kk-secili" role="status">{drive.ad}</p> : bilgisayar ? <p className="kk-secili" role="status">{bilgisayar.ad} · {boyutMetni(Math.round(bilgisayar.icerik.length * 0.75))}</p> : <p className="small muted">PDF, UDF, Word ya da metin dosyası. Taranmış sayfalar da okunur.</p>}
+                <p className="small muted">PDF, tarama ve bazı Word dosyalarını Drive okur: dönüştürülmüş kopyası ofisin Drive'ında kalır, program onu silmez.</p>
               </div>
             ) : (
               <p className="small muted">Yalnız künyeyi girerek eklerseniz karar metni olmaz ve yalnız numaralarıyla bulunur. Metni olan bir karar her zaman daha iyidir.</p>

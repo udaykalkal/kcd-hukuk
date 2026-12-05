@@ -3,6 +3,22 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.30 (05.12.2026)
+
+- Yeni (müvekkil sayfası › Müvekkil raporu): **Asistanla yaz** işaretli bütün dosyaları yazar (her dosya ayrı bir soru; öteki dosyaların hiçbir şeyi gitmez); tek dosya için **Yalnız bu dosyayı yaz**. Her bölüm dosya raporundaki gibi açılıp kapatılır ve elle düzeltilir; **Önceki metne dön** son yazımı geri alır. Yazım sürerken o dosyaların kutuları tutulur; **Durdur** yazılanları bırakır; pencere kapanınca yeni soru sorulmaz.
+- Değişiklik (müvekkil raporu, bütün dosyalar): PDF ve Drive kopyası **dosya raporuyla aynı kâğıttadır** (antet, gizlilik satırı, başlık, “Sıradaki önemli tarih” kutusu, numaralı bölümler, imza, alt not). İndirilen PDF’nin yazı tipi tarayıcıdan basılan dosya raporundan biraz farklıdır.
+- Değişiklik (Asistan): **Hızlı / Ayrıntılı seçimi ve ayrıntı düzeyi kalktı.** Asistan her soruda derin düşünür; ayarlarda tek bir **Büro modeli** seçeneği vardır. Roller kartında, anahtar listesinde ve yanıtın altında da eski adlar yerine **Büro modeli** yazar. Uzun düşünen model artık yarıda kesilmez. Yanıt daha uzun sürebilir; ücretli bir anahtarda soru başına maliyet artar. Yeni bir ücretli model açılmadı.
+- Düzeltme (gizlilik): modele gönderilmeden gizlenen **ücret tutarları ve 11 haneli numaralar** yanıtta ve belgede artık geri gelir.
+- Düzeltme (karar arama ve emsal): bulunan kelimenin işaretlenmesi Türkçe büyük/küçük harfe takılmaz (“KİRA” = “kira”).
+- Düzeltme (Takvim › Liste): **Benim / Herkes**, süzgeçler ve çakışma uyarısı listede de çalışır. Liste artık Hafta ve Ay gibi **Benim** ile açılır.
+- Düzeltme (Bugün): **Tamam** ile kapatılan duruşma satırı geri gelmez (bu bilgisayarda); yan menüdeki sayı sayfayla aynıdır.
+- Düzeltme (duruşma sonucu): ara karar ya da karar girdikten sonra öneri penceresi açık kalır; birden çok süre ve iş eklenebilir.
+- Düzeltme (toplu içe aktarma): doğrulayan, kısaltma yerine adla yazılır.
+- Yeni (Karar ekle): dosya seçerken, Drive’ın dönüştürdüğü kopyanın Drive’da kaldığı söylenir.
+- Düzeltme (sunucu): ayarlar sekmesi 500 satırı geçse de büro modeli bulunur; aynı anda gelen istekler Google erişimini bir kez yeniler.
+- Düzeltme (içtihat sıralaması): yazılan kelimenin kendisini taşıyan karar, yalnız kökü benzeyen kelimeyi taşıyanın önüne geçer. **Karar makinesindeki programın güncellenmesi gerekir**; güncellenene kadar sıra eskisi gibidir.
+- Teknik: kullanılmayan eski kod silindi (tablo döneminden kalan modüller, kullanılmayan stil kuralları ve içe aktarmalar); ekranlarda davranış değişikliği beklenmez.
+
 ## 2.29 (05.12.2026)
 
 - Yeni: **dosyaya bağlı taslaklar sizi izler.** Yazdıktan kısa süre sonra büro kayıtlarına ve yedeğe girer; öteki bilgisayarınızda giriş yapınca açılır. Aynı taslak iki bilgisayarda ayrı ayrı değiştiyse ikisi de durur ve program söyler; hiçbiri ötekinin üstüne yazılmaz. **Taslağı sil** orada arşivler.

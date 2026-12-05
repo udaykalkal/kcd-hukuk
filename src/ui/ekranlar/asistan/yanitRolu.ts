@@ -1,4 +1,4 @@
-import { asistanModelAdi } from "../../../oturum/asistanModeller";
+import { asistanModelAdi, rolGorunenAdi } from "../../../oturum/asistanModeller";
 import type { Magaza } from "../../../oturum/baglan";
 import type { Oturum } from "../../../oturum/oturum";
 
@@ -15,7 +15,7 @@ export interface YanitRolu {
  */
 export function yanitRolu(oturum: Pick<Oturum, "yanitRolu">, magaza: Magaza | null, s: { iz: string; model: string }): YanitRolu {
   const r = oturum.yanitRolu(s.iz);
-  if (r) return { ...(r.rolAdi ? { rol: r.rolAdi } : {}), ...(r.yedek ? { yedek: true as const } : {}) };
+  if (r) return { ...(r.rolAdi ? { rol: rolGorunenAdi(r.rolAdi) } : {}), ...(r.yedek ? { yedek: true as const } : {}) };
   const ad = asistanModelAdi(magaza, s.model);
-  return ad ? { rol: ad } : {};
+  return ad ? { rol: rolGorunenAdi(ad) } : {};
 }

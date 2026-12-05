@@ -80,7 +80,7 @@ dosyaları gösterir.
 - Duruşma satırının ⋯ menüsü: **Dosyaya bağla**, sonuç girildiyse **Sonucu düzelt**.
 - Yapıldı denen süre: ⋯ › **Yeniden aç**.
 - **Makbuz saklamak:** masraf eklerken **Makbuzdan oku** ile dosyayı seçin. **Makbuzu Drive klasörüne kaydet** işaretliyse makbuz “Makbuzlar” klasörüne konur (dosyanın klasörü, yoksa müvekkilinki) ve masraf satırından **Makbuzu aç** ile açılır.
-- **Bütün dosyalar için rapor:** müvekkil sayfasında ⋯ › **Müvekkil raporu**. Dosyaları işaretleyin, isterseniz **Belge seç** ve **Asistanla yaz** ile yazdırın, metni okuyup düzeltin, sonra **Drive’a kaydet**, **PDF indir** ya da **Excel indir**. Program raporu kimseye göndermez.
+- **Bütün dosyalar için rapor:** müvekkil sayfasında ⋯ › **Müvekkil raporu**. Dosyaları işaretleyin; isterseniz bir dosyada **Belge seç** ile belge ekleyip **Asistanla yaz** ile hepsini yazdırın (beğenmezseniz **Önceki metne dön**). Her bölümü kutusundan açıp kapatın, metni okuyup düzeltin, sonra **Drive’a kaydet**, **PDF indir** ya da **Excel indir**. Program raporu kimseye göndermez.
 - Mali'de tahsilat ve masraf satırının ⋯ menüsü: **Düzenle**; silinen masrafta **Geri getir**; müvekkil sayfasında anlaşma için **İptal et**.
 
 ## 4. Şablondan belge yazmak
@@ -174,7 +174,7 @@ Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık 
 - Tavily anahtarı yoksa, kendi araması olan bir sağlayıcının anahtarıyla aranır; bu arama için sağlayıcı ücret alabilir.
 
 **Yanıt**
-- Yanıtın altında kaç belgenin okunduğu, hangi rolün (büronun verdiği ad, örneğin **Hızlı** ya da **Ayrıntılı**) yanıtladığı ve kaç saniye sürdüğü yazar.
+- Yanıtın altında kaç belgenin okunduğu, hangi rolün (**Büro modeli** ya da büronun verdiği ad) yanıtladığı ve kaç saniye sürdüğü yazar.
   Rolün ilk modeli yanıt veremediyse büronun kendi listesindeki sıradaki model yanıtlar ve satırda **yedek model** yazar; yanıt yine de büronun
   seçtiği modellerden gelmiştir.
   Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu da açıkça yazar.
@@ -315,10 +315,12 @@ yazısı görünür. İş bitince **Bakımı bitir**.
 
 ## 11. Yönetici: Asistan'ın modelleri
 
-Ayarlar › Asistan ve İçtihat. Avukatlar Asistan'da yalnız **rol adlarını** görür (örneğin Hızlı, Ayrıntılı).
+Ayarlar › Asistan ve İçtihat. Her soru **derinlemesine düşünülerek** yanıtlanır; hız ya da ayrıntı seçimi yoktur (derin düşünme yanıtı
+biraz yavaşlatır; ücretli bir anahtarda soru başına ücreti artırır). Kendiliğinden **Büro modeli** yanıtlar; eski “Hızlı / Ayrıntılı” adları
+ekranda görünmez. Avukatlar Asistan'da model adı görmez: tek rol varsa **Büro modeli**, başka rolleriniz varsa onların adı yazar.
 1. Büronun yapay zekâ anahtarını ekleyin; ardından açılan pencerede anahtarın modellerini arayıp seçin, her birini **Ücretli** ya da **Ücretsiz** diye işaretleyin
    ve rollere koyun. Yeni eklenen model **Ücretli** başlar; ücretsiz olduğunu siz işaretlersiniz.
-2. **Roller** kartında her rolün adı, ayrıntı düzeyi ve modelleri sırayla durur. Bir model çalışmazsa listedeki **sıradaki** denenir; listede
+2. **Roller** kartında her rolün adı ve modelleri sırayla durur; kendiliğinden yanıtlayan **Büro modeli** diye yazar. Bir model çalışmazsa listedeki **sıradaki** denenir; listede
    olmayan bir modele hiçbir zaman geçilmez. Anahtarı yenilemek rolleri bozmaz.
 3. Her anahtarın yanında durumu ve ne zaman öğrenildiği yazar: **Çalışıyor**, **Kabul edilmedi**, **Sınır doldu**, **Ulaşılamadı** ya da **Henüz denenmedi**.
    Bir rolün bütün anahtarları kabul edilmiyorsa sizin Bugün sayfanızda tek satırlık bir uyarı çıkar.

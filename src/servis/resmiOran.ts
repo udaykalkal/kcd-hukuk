@@ -86,7 +86,6 @@ export async function yayinIncelendi(getir:Getir,tablo:string,surum:string,eylem
   return durum;
 }
 
-
 /**
  * The number inside a figure as the table's view spells it: "%39,75", "64.948,77", "3150,10", "15". The comma is the decimal point
  * and, when there is one, the dots are thousands; a plain "39.75" is read as typed. NaN when there is no number.
@@ -255,15 +254,6 @@ export function yoksayilanlariOku(): Set<string> {
   } catch {
     return new Set();
   }
-}
-export function yoksayilanEkle(anahtar: string): Set<string> {
-  const s = yoksayilanlariOku().add(anahtar);
-  try {
-    window.localStorage.setItem(YOKSAY, JSON.stringify([...s].slice(-200)));
-  } catch {
-    /* the line comes back after a reload; nothing is lost */
-  }
-  return s;
 }
 
 /** One row the relay read out of a source's text, with the words it was read from (contract C-4.6). */

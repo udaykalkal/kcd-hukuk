@@ -47,7 +47,7 @@ Bu kurallar her ekranda geçerlidir. Her biri programın kendi denetimine ya da 
 
 **Asistan ve gizlilik**
 
-18. Asistana gönderilen metinde IBAN, telefon, T.C. kimlik numarası, "vergi no" ya da "VKN" ile yazılmış vergi numarası, e-posta ve kart numarası etiketle değiştirilir. 11 haneli numaralar ve belgelerde geçen büro gelir tutarları gizlenir. Yanıtta gerçek değerler size geri gösterilir.
+18. Asistana gönderilen metinde IBAN, telefon, T.C. kimlik numarası, vergi numarası ("vergi no" ya da "VKN" ile yazılmış olan ve tek başına duran, denetim basamağı tutan 10 haneli sayı), e-posta ve kart numarası etiketle değiştirilir. Öteki 11 haneli numaralar ve belgelerde geçen büro gelir tutarları da etiketle gizlenir. Yanıtta gerçek değerler size geri gösterilir.
 19. Gizlenmemiş bir telefon, kimlik, vergi numarası ya da IBAN kalırsa istek hiç gönderilmez ("…yapay zekâya gönderilmedi.").
 20. Seçmediğiniz belge Asistana gönderilmez. Taranmış (okunamayan) belge gönderilmez. Okunamayan bir belge varsa istek gitmez ve belge adıyla söylenir; **Okunanlarla devam et** ile gönderirsiniz, yanıtın altında neyin girmediği yazar.
 21. **/maskele** açıksa dosyadaki taraf adları da etiketle değişir. Kapalıyken adlar olduğu gibi gider.
@@ -89,7 +89,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 2. **Gün / Hafta** seçici. Gün görünümünde yedi günlük bir gün şeridi ve **Önceki / Sonraki** okları; Hafta görünümünde günler alt alta başlıklıdır. Gün görünümünde ajandanın altında **Önümüzdeki günler** listesi durur: seçili günden sonraki, işi olan günler (14 gün ileriye kadar), aynı satır işlemleriyle; iş yoksa liste çizilmez.
 3. **Benim / Herkes** seçici.
 4. Ajanda: her satırda saat, başlık (dosyaya bağlantıdır), bir tür satırı (Duruşma, Süre, Toplantı, Görev, Arabuluculuk) ve dosya adı. Sıradaki duruşma kendi saatinde renklenir, "Sıradaki duruşma" yazar ve **Dosyayı aç** düğmesi taşır. Saati geçmiş ama sonucu girilmemiş duruşma **Sonuç bekliyor** rozetini taşır ve o günün başına alınır. **Herkes** seçiliyken satırda sorumlunun rozeti görünür.
-5. Sağda tek bir **Dikkat bekleyenler** listesi ve yanında bir sayı. Listede sırayla: sonucu girilmemiş duruşmalar; geciken işler ve "N iş gözden geçirilecek" (duruşması geçmiş gecikmiş görevler, tıklayınca açılır); resmî oran önerileri; vekaletnameler; veri bulguları; reddedilmiş anahtar uyarısı. Sonuç bekleyenlerin ve gecikenlerin ilk 3'ü görünür, kalanı "N daha" ile açılır.
+5. Sağda tek bir **Dikkat bekleyenler** listesi ve yanında bir sayı. Listede sırayla: sonucu girilmemiş duruşmalar; geciken işler ve "N iş gözden geçirilecek" (duruşması geçmiş gecikmiş görevler, tıklayınca açılır); resmî oran önerileri; vekaletnameler; veri bulguları; reddedilmiş anahtar uyarısı. Sonuç bekleyenlerin ve gecikenlerin ilk 3'ü görünür, kalanı "N daha" ile açılır. Yan menüde Bugün'ün yanındaki sayı bu listenin sayısıdır; seçili büroya uyar. Sonuç satırındaki **Tamam** o satırı bu bilgisayarda kapalı tutar (sayfa yenilense de); duruşma Takvim'de sonucunu beklemeye devam eder, günü, saati ya da mahkemesi değişirse satır geri gelir.
 6. Altta kapalı tek satır **Hukuki gündem**.
 7. İçtihat makinesi 2 saatten uzun açık kalmışsa bunu söyleyen bir satır.
 8. Büroya bağlı değilseniz yalnız "Büro kayıtlarına bağlanın ve kim olduğunuzu seçin." yazar.
@@ -97,7 +97,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 **Ne yapabilirsiniz.**
 - **Görevi tamamlamak:** satırdaki yuvarlak işaret. Görev kapanır ve satırda üstü çizili kalır; işareti kaldırırsanız yeniden açılır. Geri alınabilir.
 - **Süreyi yapıldı işaretlemek:** işarete basınca küçük pencere açılır; **UYAP'a verildi** kutusu isteğe bağlıdır; **Yapıldı** süreyi kapatır. Yapılmış süre ⋯ › **Yeniden aç** ile açılır.
-- **Duruşma sonucunu girmek** (**Sonucu gir**): sonuç Ertelendi, Ara karar, Karar ya da Yapılamadı'dır; kısa özet zorunludur; karar ise Lehe, Kısmen ya da Aleyhe seçilir; yeni duruşma günü verilecekse duruşmadan sonra olmalıdır. Karar girilince "dosya durumu 'Karara çıktı' olsun mu?" diye sorulur.
+- **Duruşma sonucunu girmek** (**Sonucu gir**): sonuç Ertelendi, Ara karar, Karar ya da Yapılamadı'dır; kısa özet zorunludur; karar ise Lehe, Kısmen ya da Aleyhe seçilir; yeni duruşma günü verilecekse duruşmadan sonra olmalıdır. Karar girilince "dosya durumu 'Karara çıktı' olsun mu?" diye sorulur. Ara karar ya da Karar sonrasında **Süre ekle** ve **Görev ekle** sunulur; biri açılıp kapatılınca öteki orada durur, **Bitti** kapatır.
 - **⋯ menüsü:** Düzenle; Tarihi değiştir (yalnız ileri tarihli ve sonucu girilmemiş duruşma); Takvime ekle / Yalnız takvimden çıkar; Sonucu düzelt; Dosyaya bağla; Kaldır ya da Duruşmayı iptal et. Süre ve duruşmayı kaldırırken neden (en az 3 harf) yazılır; süre "iptal edildi" diye işaretlenir.
 - **Dikkat bekleyenler** satırına basmak ilgili dosyayı, tabloyu ya da ayarı açar; oran önerisi satırı karar penceresini açar.
 - Gün/Hafta ve Benim/Herkes seçimleri bu bilgisayarda hatırlanır. Bugün kendi başına hiçbir kayıt oluşturmaz; yazdığı her şey yukarıdaki işlemlerdir.
@@ -334,7 +334,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - **Bilgiler:** **Vekaletname** bölümü (**Vekaletname ekle**: tarih, noter, yevmiye, yetkiler ve son gün; birden çok kayıt tutulur) ve müvekkilin tür, Drive klasörü, not gibi alanları; **Düzenle**.
 
 **Ne yapabilirsiniz.**
-- **Müvekkil raporu (bütün dosyalar):** pencerede hitap, dosyaların listesi (açıklar işaretli, kapalılar işaretsiz), her dosyanın bölümleri (**Metni düzenle**), **Sizden Beklenenler**, **Masraf Durumu** (işaretlenmedikçe yazılmaz) ve imza vardır. Asistan açıksa her dosyada **Asistanla yaz** o dosyanın bölümlerini yazar (**Önceki metne dön** ile geri alınır). Çıktı: **Drive’a kaydet** (müvekkil klasörünün “Raporlar” alt klasörüne PDF ve Excel; müvekkil kaydına not), **PDF indir**, **Excel indir**.
+- **Müvekkil raporu (bütün dosyalar):** pencerede hitap, dosyaların listesi (açıklar işaretli, kapalılar işaretsiz), her dosyanın bölümleri (**Metni düzenle**), **Sizden Beklenenler**, **Masraf Durumu** (işaretlenmedikçe yazılmaz) ve imza vardır. Her bölüm dosya raporundaki gibi bir kutuyla açılıp kapatılır; kapalı bölüm hiçbir çıktıya yazılmaz. Asistan açıksa dosyaların üstündeki **Asistanla yaz** işaretli bütün dosyaları sırayla yazar (birden çok dosya işaretliyse tek dosya için **Yalnız bu dosyayı yaz**); **Durdur** o ana kadar yazılanı bırakır, **Önceki metne dön** son yazımı geri alır, yazım sürerken o dosyaların kutuları tutulur. PDF, dosya raporuyla aynı kâğıttadır. Çıktı: **Drive’a kaydet** (müvekkil klasörünün “Raporlar” alt klasörüne PDF ve Excel; müvekkil kaydına not), **PDF indir**, **Excel indir**.
 - **Pasif yap:** pencere neden ister ve "Müvekkil Pasif olur; dosyaları, belgeleri ve mali kayıtları silinmez." der. Pasif müvekkile kayıt eklenmez ("… pasif: önce etkin yapın"). **Aktif yap** ya da **Etkin yap** geri açar. **Aday yap** adayı, **Aktif yap** adayı aktif eder.
 - **Birleştir** (yönetici): iki müvekkili yan yana gösterir; hangisi kalacak ve hangi değer kazanacak seçilir; **Evet, birleştir**'e kadar hiçbir şey yazılmaz. Giden kayıt silinmez, "Birleştirildi" diye kalır.
 - **Yanlış açılan müvekkili kaldır:** yalnız hiç bağlı kaydı yoksa.
@@ -346,7 +346,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - MS4. Vergi numarası 10 haneli olmalıdır; vergi numarası olan müvekkil gerçek kişi yapılamaz.
 - MS5. Anlaşmada tahsilat varsa anlaşmanın müvekkili değiştirilemez.
 - MS6. Kutulardaki sayılar Dosyalar, Takvim ve Mali ekranlarındaki aynı sayılarla uyuşur.
-- MS7. Müvekkil raporuna büro notu, görev ve dosya özeti girmez; **Asistanla yaz** her seferinde yalnız bir dosyanın rapor bölümlerini ve o dosyada **Belge seç** ile işaretlenen belgeleri gönderir (okunamayan belge seçiliyse hiçbir şey gönderilmez). Raporu program kimseye göndermez; Drive’a yalnız yeni dosya koyar, hiçbir şeyin üzerine yazmaz.
+- MS7. Müvekkil raporuna büro notu, görev ve dosya özeti girmez; **Asistanla yaz** her soruda yalnız bir dosyanın açık rapor bölümlerini ve o dosyada **Belge seç** ile işaretlenen belgeleri gönderir (okunamayan belge seçiliyse hiçbir şey gönderilmez). Raporu program kimseye göndermez; Drive’a yalnız yeni dosya koyar, hiçbir şeyin üzerine yazmaz.
 
 ### 2.4 Takvim
 
@@ -354,7 +354,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne görürsünüz.**
 1. Başlıkta gösterilen aralık (örnek: 30 Kasım – 6 Aralık 2026) ve hafta numarası; **‹ ›** okları ve **Bugün**.
-2. **Hafta / Ay / Liste** seçici. Hafta görünümünde saati olmayanlar (süre, görev) üstte "Gün boyu" şeridinde, saatli kayıtlar 08–19 arası saat çizgisindedir; aynı saate düşenler tek blokta toplanır ("2 duruşma · 10:55"). Ay görünümünde her gün kısa satırlarla görünür. Liste, ajanda listesidir.
+2. **Hafta / Ay / Liste** seçici. Hafta görünümünde saati olmayanlar (süre, görev) üstte "Gün boyu" şeridinde, saatli kayıtlar 08–19 arası saat çizgisindedir; aynı saate düşenler tek blokta toplanır ("2 duruşma · 10:55"). Ay görünümünde her gün kısa satırlarla görünür. Liste, bugünden sonraki kayıtların ajanda listesidir; **Kimin kayıtları**, **Filtre** ve çakışmalar orada da geçerlidir.
 3. **Kimin kayıtları: Benim / Herkes**, **Filtre**, **Kayıt türleri** (Duruşma, Süre, Görev, Toplantı, Arabuluculuk), **Hafta sonu gizle** ya da **Hafta sonunu göster**.
 4. Kayıt sayısı ("9 kayıt").
 5. Her kayıt bir düğmedir: renkli kenarı türünü söyler; iki satırında saat ve mahkeme, sonra taraflar yazar. Çakışan ya da sonucu bekleyen kayıtta uyarı işareti vardır.
@@ -578,7 +578,7 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 - **Kapat:** yalnız yönetici; basınca onay sorulur.
 - **Ara:** konu kelimeleri yazılır; aynen geçmesini istediğiniz ifade tırnak içine alınır.
 - **Kaynaklar:** hangi karar kümelerinin yüklü olduğunu, kaç karar içerdiğini, en yeni kararı ve son denetim tarihini gösterir. Yönetici ayrıca Ayarlar › Asistan ve İçtihat › Gelişmiş'ten kaynak indirir, kaldırır ve **Kaynakları şimdi güncelle** der.
-- **Karar ekle** (her üye): iki adımlı pencere. Önce elinizdekini verirsiniz (metni yapıştırmak, bilgisayardan ya da Drive'dan PDF/UDF seçmek, ya da yalnız künye), sonra programın künyeyi okuduğu ekranda düzeltirsiniz. Aynı karar varsa uyarır ("Bu karar ofis kararlarında zaten var."). Esas ve karar numarası 2023/1234 biçiminde olmalıdır; mahkeme ile esas ya da karar numarası zorunludur. Bilgisayardan gelen dosya en çok yaklaşık 22 MB olabilir.
+- **Karar ekle** (her üye): iki adımlı pencere. Önce elinizdekini verirsiniz (metni yapıştırmak, bilgisayardan ya da Drive'dan PDF/UDF seçmek, ya da yalnız künye; PDF, tarama ve bazı Word dosyaları Drive'da okunur ve dönüştürülmüş kopyası ofisin Drive'ında kalır), sonra programın künyeyi okuduğu ekranda düzeltirsiniz. Aynı karar varsa uyarır ("Bu karar ofis kararlarında zaten var."). Esas ve karar numarası 2023/1234 biçiminde olmalıdır; mahkeme ile esas ya da karar numarası zorunludur. Bilgisayardan gelen dosya en çok yaklaşık 22 MB olabilir.
 - Belge yazarken sağ paneldeki İçtihat sekmesinde **Emsal bul** hukuki soruları çıkarır ve kararları puanlar; **Dilekçeye ekle** pasajı aynen ekler.
 - **Kararı düzeltmek ya da aramadan çıkarmak** (yalnız yönetici): Ayarlar › Asistan ve İçtihat › Gelişmiş › İçtihat kararları. Düzeltme, düzeltilmiş kararı ekler ve eskisini arşive gönderir; çıkarılan karar aramada görünmez ama silinmez.
 
@@ -588,7 +588,7 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 - IC3. İçtihat servisine yalnız arama sözcükleri ve süzgeçler gider; eklenen karar bunun dışında, yalnız bir kişi **Karar ekle** dediğinde gider.
 - IC4. Kimse kararı silmez: düzeltme eski kaydı arşive taşır, "aramadan çıkar" kaydı saklar.
 - IC5. Makine 2 saatten uzun açıksa Bugün'de uyarı satırı çıkar.
-- IC6. Karar listesi en çok 15 sonuç gösterir. Makineden en çok 30 aday istenir; **En ilgili** sırası uygunluk puanına mahkemenin düzeyini (Anayasa Mahkemesi ve İBK, genel kurullar, Yargıtay ve Danıştay daireleri, bölge mahkemeleri, diğerleri) ve kararın yeniliğini ekler; **En yeni** aynı on beşi tarihe göre dizer. Gösterilen puan değişmez. On ikiden büyük numaralı Yargıtay hukuk ve ceza daireleri **Kapatılmış daire** diye işaretlenir (Yargıtay Kanunu m.5).
+- IC6. Karar listesi en çok 15 sonuç gösterir. Makineden en çok 30 aday istenir; **En ilgili** sırası uygunluk puanına mahkemenin düzeyini (Anayasa Mahkemesi ve İBK, genel kurullar, Yargıtay ve Danıştay daireleri, bölge mahkemeleri, diğerleri) ve kararın yeniliğini ekler; **En yeni** aynı on beşi tarihe göre dizer. Gösterilen puan değişmez. Makinedeki uygunluk puanında, kelimenin kaba kökünün bulduğu başka bir kelime (“davalı” için “dava”, “davacı”) sorulan kelimenin kendisi kadar saymaz (2.30; makinedeki program güncellenince geçerli olur). On ikiden büyük numaralı Yargıtay hukuk ve ceza daireleri **Kapatılmış daire** diye işaretlenir (Yargıtay Kanunu m.5).
 
 #### 2.7.5 Emsal
 
@@ -672,9 +672,9 @@ Ekranın başlığının altında "74 hesap · 3 paket" yazar. Sekmeler: **Süre
 
 Konuşma boşken üç öneri görürsünüz (dosyada: yaklaşan duruşma, açık süre ya da dosya özeti gibi; genel sohbette örnek sorular). Birine basınca o soru gider.
 
-**Yanıt.** Yanıtın altında kaç belgenin okunduğu, hangi rolün (büronun verdiği ad, örnek: **Hızlı**, **Ayrıntılı**) yanıtladığı ve kaç saniye sürdüğü yazar. Rolün ilk modeli yanıt veremediyse büronun listesindeki sıradaki model yanıtlar ve satırda **yedek model** yazar. Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu açıkça yazar. **Kopyala** her yanıttadır; taslak gibi yanıtlarda **Belge olarak aç**; dosyada **Nota kaydet**; tarih çıkaran görevde her tarihin yanında **Süre olarak ekle** (süre formunu doldurup açar; siz kaydedene kadar hiçbir şey yazılmaz). Yanıttaki **[B1]**, **[K1]** gibi işaretler, o cümlenin hangi belgeden ya da eklediğiniz karardan geldiğini gösterir; basınca belgenin adı ve alıntılanan satırlar açılır. **Durdur**, yanıtı yarıda keser; o ana kadar yazılan "Yanıt yarım" notuyla kalır. Hata olursa konuşmada yanıt gibi görünmez; kutuda sorunuz kalır ve hata kartında nedeni ve bir düğme yazar.
+**Yanıt.** Yanıtın altında kaç belgenin okunduğu, hangi rolün (**Büro modeli** ya da büronun verdiği ad) yanıtladığı ve kaç saniye sürdüğü yazar. Rolün ilk modeli yanıt veremediyse büronun listesindeki sıradaki model yanıtlar ve satırda **yedek model** yazar. Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu açıkça yazar. **Kopyala** her yanıttadır; taslak gibi yanıtlarda **Belge olarak aç**; dosyada **Nota kaydet**; tarih çıkaran görevde her tarihin yanında **Süre olarak ekle** (süre formunu doldurup açar; siz kaydedene kadar hiçbir şey yazılmaz). Yanıttaki **[B1]**, **[K1]** gibi işaretler, o cümlenin hangi belgeden ya da eklediğiniz karardan geldiğini gösterir; basınca belgenin adı ve alıntılanan satırlar açılır. **Durdur**, yanıtı yarıda keser; o ana kadar yazılan "Yanıt yarım" notuyla kalır. Hata olursa konuşmada yanıt gibi görünmez; kutuda sorunuz kalır ve hata kartında nedeni ve bir düğme yazar.
 
-**Model seçimi.** Avukat Asistan'da yalnız rol adlarını görür (örnek: Hızlı, Ayrıntılı) ve kendi anahtarını da seçebilir. Kendi seçiminiz yalnız bu bilgisayarda durur (Ayarlar › Asistan ve İçtihat › Benim modelim); `/model` ile yaptığınız seçim sayfa yenilenene kadar geçerlidir.
+**Model seçimi.** Hız ya da ayrıntı seçimi yoktur: her soru derinlemesine düşünülerek yanıtlanır (bu yanıtı biraz yavaşlatır; ücretli bir anahtarda soru başına ücreti artırır). Avukat Asistan'da büronun modelini tek ad olarak, büro başka roller de kurduysa onların adlarını görür; kendi anahtarını da seçebilir. Kendi seçiminiz yalnız bu bilgisayarda durur (Ayarlar › Asistan ve İçtihat › Benim modelim); `/model` ile yaptığınız seçim sayfa yenilenene kadar geçerlidir.
 
 **Ne yapabilirsiniz.** Yukarıdakiler. Asistan dosya, Drive ya da kayıtlara kendi başına yazmaz: yazan her şey (not, süre, belge) sizin ayrı düğmenize basmanızı bekler.
 
@@ -683,7 +683,7 @@ Konuşma boşken üç öneri görürsünüz (dosyada: yaklaşan duruşma, açık
 - A2. Asistana giden her istek gizlilik süzgecinden geçer (bölüm 1, madde 18–22). Süzgeçten geçmeyen istek "İstek gizlilik süzgecinden geçmedi" diye reddedilir.
 - A3. Seçilmeyen belge okunmaz ("Seçilmemiş belge okunamaz"). Taranmış belge okunamaz ve gönderilmez.
 - A4. Bir istekte 15'ten çok belge seçilemez ("Bir istekte en çok 15 belge seçilebilir.").
-- A5. Model üç dakikada yanıt vermezse "Model üç dakikada yanıt vermedi." yazar; boş yanıt "Model boş yanıt verdi." diye bildirilir; yarım yanıt uygulanmaz ("Yanıt tamamlanmadı. Metin uygulanmadı.").
+- A5. Model sürenin içinde yanıt vermezse (düşündüğünü gösterdiği sürece on dakikaya kadar beklenir) "Model zamanında yanıt vermedi." yazar; boş yanıt "Model boş yanıt verdi." diye bildirilir; yarım yanıt uygulanmaz ("Yanıt tamamlanmadı. Metin uygulanmadı.").
 - A6. Model listesi dışına hiçbir zaman geçilmez; yedek model yalnız yanıt başlamadan önce devreye girer ve yanıtta "yedek model" yazılır.
 - A7. Müvekkile gidecek metinde uygulama dili bulunursa uyarı çıkar ("Müvekkile gidecek metinde uygulama dili var").
 - A8. Konuşma yalnız bu bilgisayarda, şifreli saklanır; ortak bilgisayarda hiç saklanmaz; **/yeni** konuşmayı kaldırır.
@@ -750,8 +750,8 @@ Ayarlar dört sayfadır: **Ben, Ofis, Asistan ve İçtihat, Veri ve bakım**. Ba
 
 **Ne görürsünüz.**
 - **Anahtarlar:** her anahtarın adı (ofis anahtarı ya da kişisel), sağlayıcı ve rolü, **durumu** (**Çalışıyor, Kabul edilmedi, Sınır doldu, Ulaşılamadı, Henüz denenmedi**) ve son deneme zamanı; **Anahtar ekle**. "Anahtar bir kez yazılır, sonra kimse göremez." Anahtarın yalnız son dört hanesi görünür.
-- **Benim modelim:** model, **Ayrıntı düzeyi** (İşe göre, Hızlı, Dengeli, Derin), **Seçimi dene**; "Seçiminiz yalnız bu cihazda durur."
-- **Roller** (yönetici): her rolün adı, ayrıntı düzeyi, sıralı modelleri, **Ücretsiz** ya da **Ücretli**; **Rol ekle**. "Avukatlar Asistan'da yalnız rol adlarını görür. Bir model çalışmazsa listedeki sıradaki denenir."
+- **Benim modelim:** model (**Büro modeli** ya da kendi anahtarınızın modeli), **Seçimi dene**; "Seçiminiz yalnız bu cihazda durur."
+- **Roller** (yönetici): her rolün adı, sıralı modelleri, **Ücretsiz** ya da **Ücretli**; **Rol ekle**. "Asistan her soruyu derinlemesine düşünerek yanıtlar; hız ya da ayrıntı seçimi yoktur. Bir model çalışmazsa rolün listesindeki sıradaki denenir."
 - **İçtihat:** makinenin durumu, **Aç**, kaynak özeti.
 - **Gelişmiş** (yönetici): **İçtihat kaynakları**, **İçtihat güncelleme** (**Kaynakları şimdi güncelle**), **İçtihat kararları** ("Karar bul, düzelt ya da aramadan çıkar").
 
@@ -761,7 +761,7 @@ Ayarlar dört sayfadır: **Ben, Ofis, Asistan ve İçtihat, Veri ve bakım**. Ba
 - **Başka (adresini yazın)** (yalnız yönetici): listede olmayan sağlayıcı için anahtar ve sağlayıcının belgesindeki adres olduğu gibi yapıştırılır (adresin sonunda eğik çizgi ya da servisin ek yolları kalabilir; program ayıklar). Program servisin türünü soru göndermeden bulur ve kaç model bulduğunu söyler; hepsi **Ücretli** başlar. Adres model listesi vermiyorsa bir model adı yazarsınız ve anahtar "Henüz denenmedi" kalır. Birbirinden farklı adresli iki "Başka" anahtar ayrı kalır.
 - **Dene:** anahtarın çalışıp çalışmadığına, hiçbir modele soru göndermeden, sağlayıcının model listesine bakarak karar verir. Z.AI anahtarı bu yolla denenemez ve "Henüz denenmedi" kalır. **Kısa bir soruyla dene** (⋯ menüsünde, yalnız soru göndermeden denenemeyen anahtarda): yalnız tıklayınca tek gerçek istek (en çok 5 sözcük cevap) gider ve sağlayıcı ücret alabilir.
 - **Command Code**'da yapay zekâ kullanımını yalnız kredi öder: "Anahtar doğru; ancak bu hesabın planında API kullanımı için kredi yok" yazarsa krediyi sağlayıcıdan alırsınız; anahtar yanlış değildir. Bu sağlayıcının modelleri Ücretli başlar ve hiçbiri kendiliğinden bir role konmaz.
-- **Rol ekle / düzenle** (yönetici): her rol için ad, ayrıntı düzeyi ve sıralı model listesi. Bir model çalışmazsa listedeki **sıradaki** denenir; listede olmayan bir modele hiçbir zaman geçilmez. Anahtarı yenilemek rolleri bozmaz.
+- **Rol ekle / düzenle** (yönetici): her rol için ad ve sıralı model listesi. Bir model çalışmazsa listedeki **sıradaki** denenir; listede olmayan bir modele hiçbir zaman geçilmez. Anahtarı yenilemek rolleri bozmaz.
 - **İçtihat** satırı: **Aç** (her üye), **Kapat** (yönetici).
 
 **Denetçi için.**
@@ -1070,7 +1070,7 @@ Bunlar programın bilerek yapmadığı işlerdir.
 - **Öneri:** siz **Kaydet** ya da **Uygula** diyene kadar hiçbir şey yazmayan teklif. Resmî oran önerisi, resmî kaynaktan bulunan yeni rakamdır.
 - **Ortak bilgisayar:** bu bilgisayarda hiçbir şeyin saklanmadığı kipi açan ayar.
 - **Resmî tablo:** hesapların okuduğu resmî tutar, oran ve tarifelerin tablosu (37 tane).
-- **Rol:** (1) ekipteki kişinin işi (Ortak, Avukat, Sekreter, Stajyer); (2) Asistan'ın "Hızlı", "Ayrıntılı" gibi adlandırılmış modeli: avukat modelin değil rolün adını görür.
+- **Rol:** (1) ekipteki kişinin işi (Ortak, Avukat, Sekreter, Stajyer); (2) Asistan'da büronun adlandırdığı sıralı model listesi: avukat modelin değil rolün adını görür.
 - **Süre:** bir işlemin yapılması gereken son gün (örnek: istinaf süresi); çoğu zaman tebliğden başlar.
 - **Sunuldu:** belgenin UYAP, e-posta ya da elden verildiğinin işareti; program göndermez.
 - **Tarife günü:** bir tarifenin hangi günün tarifesinden okunduğu (bölüm 3.3).

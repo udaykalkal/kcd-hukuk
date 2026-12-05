@@ -5,11 +5,7 @@
 
 .t-strong { font-weight: var(--w-600); color: var(--ink); }
 
-.topbar .crumb { display: inline-flex; align-items: center; gap: 4px; }
-
 .topbar .desk-txt { display: inline; }
-
-.live { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 2s ease-in-out infinite; }
 
 @keyframes pulse { 50% { opacity: .35; } }
 
@@ -22,12 +18,6 @@
 .grid td:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 
 @keyframes flash { 0%, 40% { background: var(--gap-fill); } 100% { background: transparent; } }
-
-.row.kt { align-items: flex-start; }
-
-.row.kt .end { align-self: center; }
-
-.row.kt.done .t { text-decoration: none; color: var(--ink-2); }
 
 /* ---------- İLK AÇILIŞ ---------- */
 
@@ -43,17 +33,9 @@
 
 .page { padding: var(--s-5) var(--s-6) var(--s-8); max-width: 1320px; margin: 0; }
 
-.tabs-row { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); min-width: 0; }
-
-.tabs-row .tabs { flex: 1; }
-
 .toolbar { margin-bottom: var(--s-3); }
 
 @media (max-width: 599px) { .page { padding: var(--s-4) var(--s-4) var(--s-8); } }
-
-@media (max-width: 599px) {
-  .tabs-row .tabloda { display: none; }
-}
 
 .seg .count { margin-left: 2px; }
 
@@ -68,9 +50,6 @@
 /* ---- Yeni window: "Neyle ilgili?" (ks-) and the window's own parts (yn-) ---- */
 
 .yn-secici { padding: 0 var(--s-5); }
-
-.pencere-g > p.yn-son { padding: var(--s-3) var(--s-5) 0; }
-
 
 .ks { display: flex; flex-direction: column; gap: 6px; }
 
@@ -97,8 +76,6 @@
 .ks-kart-t { font-size: var(--fs-14); font-weight: var(--w-600); }
 
 .ks-kart-d { margin: 0; }
-
-.ks-kart-d .rows { margin: 0; }
 
 .ks-borc { color: var(--ton-kiremit); }
 

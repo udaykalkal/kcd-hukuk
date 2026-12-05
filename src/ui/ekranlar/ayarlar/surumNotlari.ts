@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.30",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Müvekkil sayfasındaki rapor dosya raporuyla aynı kâğıtta; “Asistanla yaz” dosyaları yazar, her bölümü açıp kapatıp düzeltirsiniz.",
+      "Asistan her soruda derin düşünür; Hızlı / Ayrıntılı seçimi kalktı. Yanıt biraz daha uzun sürebilir.",
+      "Modele gizlenerek giden ücret tutarları ve 11 haneli numaralar yanıtta geri gelir.",
+      "Takvim › Liste artık “Benim” ile açılır; süzgeçler ve çakışma uyarısı listede de çalışır.",
+      "Bugün’de “Tamam” dediğiniz duruşma sonucu hatırlatması geri gelmez; duruşma sonucundan sonra birden çok süre ve iş eklenebilir.",
+    ],
+  },
+  {
     surum: "2.29",
     tarih: "2026-12-05",
     maddeler: [

@@ -18,7 +18,6 @@
   .mm-yildiz:hover { background: var(--raised); }
 }
 .mm-kisa { width: 100%; min-width: 0; }
-.as3-diger { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); justify-content: center; margin-top: var(--s-3); font-size: var(--fs-12); }
 
 /* İçtihat tab of the document window: search line, switch, result rows with their buttons under them */
 .bic { display: grid; gap: var(--s-3); align-content: start; }
@@ -26,8 +25,6 @@
 .bic-ara .input { flex: 1; min-width: 0; }
 .ls:has(> .ls-ek) { flex-wrap: wrap; }
 .ls-ek { flex-basis: 100%; padding: 0 var(--pad-row-x) 10px 16px; display: grid; gap: var(--s-2); min-width: 0; }
-.bic-ozet { margin: 0; font-size: var(--fs-sub); color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.bic-eylem { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 .bic-liste .ls[draggable="true"] { cursor: grab; }
 /* the header button that shows and hides the right panel */
 .yan-dugme[aria-pressed="true"] { color: var(--accent); background: var(--accent-wash); }
@@ -48,7 +45,6 @@
 .belge-akisi textarea { width: 100%; }
 .belge-akisi :is(p,li), .korunan-belge p { overflow-wrap: anywhere; }
 .belge-akisi ol { padding-inline-start: var(--s-4); }
-
 
 .dw-panel-sekmeleri { flex: none; min-width: 0; padding-inline-end: 40px; }
 .yan-sayfa .dw-panel-sekmeleri { padding-inline-end: 0; }

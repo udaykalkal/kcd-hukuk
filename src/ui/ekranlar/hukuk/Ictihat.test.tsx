@@ -112,6 +112,9 @@ describe("İçtihat", () => {
     const d = await screen.findByRole("dialog");
     fireEvent.change(within(d).getByLabelText("Metinde ara"), { target: { value: "kira" } });
     expect(within(d).getByLabelText("Eşleşme sayısı").textContent).toMatch(/^1 \/ [1-9]\d*$/);
+    const sayi = within(d).getByLabelText("Eşleşme sayısı").textContent;
+    fireEvent.change(within(d).getByLabelText("Metinde ara"), { target: { value: "KİRA" } });
+    expect(within(d).getByLabelText("Eşleşme sayısı").textContent).toBe(sayi);
     expect(d.querySelectorAll("mark").length).toBeGreaterThan(0);
     expect(within(d).getByRole("button", { name: "Künyeyi kopyala" })).toBeTruthy();
   });

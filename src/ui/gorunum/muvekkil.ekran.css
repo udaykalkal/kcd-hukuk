@@ -49,8 +49,6 @@
 
 .es-arac label { margin-left: auto; }
 
-.es-bilgi-i { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: var(--hair) solid var(--line-strong); color: var(--ink-3); font-size: var(--fs-13); font-style: italic; }
-
 /* Müvekkil birleştir: the two records side by side; on a phone they stack */
 
 .bk-g { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); }

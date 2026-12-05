@@ -25,8 +25,6 @@ export interface TurGirdisi {
   /** What will be read: ticked documents, files added from the computer, decisions added, the characters of all of it, the names of the documents that will be shortened. */
   kaynak: { secilen: number; ek: number; kararlar: number; kaynakKarakter: number; kesikAdlar: readonly string[] };
   sablon: "duz" | "korunan" | null;
-  /** "" = "İşe göre". */
-  sabitEfor: string;
   /** The text in the box. */
   yazi: string;
   /** How many versions the selection bubble asks for. */
@@ -40,7 +38,6 @@ export type TurKarari =
       rapor?: TurRapor;
       kip: TurKipi;
       hedef: YanitHedefi;
-      efor: "low" | "medium" | "high";
       /** The typed text, or the job's own sentence; never "bu dosya" without a file. */
       soru: string;
       /** The folder's ranked documents are to be proposed before sending. */
@@ -61,7 +58,6 @@ export type TurKarari =
     }
   | { izinli: false; eksik: string; eylem?: TurEylem };
 
-const ORTA: ReadonlySet<TurIs> = new Set(["duzenle", "eposta", "takvim", "arastir", "emsal"]);
 const KLASORDEN: ReadonlySet<TurIs> = new Set(["ozetle", "eksik", "takvim", "arastir", "dilekce"]);
 /** A job that proposes the folder's documents itself; the others keep reading what an earlier task of the conversation read (2.22.4). */
 export const klasorIsi = (is: TurIs): boolean => KLASORDEN.has(is);
@@ -120,7 +116,6 @@ export function turKur(g: TurGirdisi): TurKarari {
       motorIs: ozet ? "ozet" : rapor ? "cevap" : "yaz",
       kip: ozet ? "duz" : "yapili",
       hedef: "formAlani",
-      efor: sabitOku(g.sabitEfor) ?? (ozet ? "high" : "medium"),
       soru: yazi || (ozet ? "Dosyanın özetini yaz." : rapor ? "Dosya bilgilerinden müvekkil raporunun bölümlerini yaz." : "Şablonun açık alanları için öneri üret."),
       klasordenOner: false,
       zincir: false,
@@ -151,8 +146,6 @@ export function turKur(g: TurGirdisi): TurKarari {
   }
 
   const hedef: YanitHedefi = korunanAc || g.is === "dilekce" || g.is === "eposta" || g.is === "rapor" ? "belgeKarti" : g.is === "duzenle" ? "secim" : "konusma";
-  const kisa = g.is === "dilekce" && /(?:kısa|iki cümle|tek cümle)/iu.test(yazi);
-  const otomatik: "medium" | "high" = korunanAc || ORTA.has(g.is) || kisa ? "medium" : g.is === "sor" ? (kaynak <= 1 && k.kaynakKarakter < 20_000 ? "medium" : "high") : "high";
   // 2.22.4: a turn in a file that reads nothing at all says so; a status report goes to the client, so it says it in its own words
   const okunmaz = dosyaVar && !g.belge && kaynak === 0 && etkin === 0 && !korunanAc && g.is !== "emsal";
   const klasorOkunmadi = okunmaz && g.dosya?.klasor === "dolu";
@@ -169,7 +162,6 @@ export function turKur(g: TurGirdisi): TurKarari {
     ...(rapor ? { rapor } : {}),
     kip: birdenFazla ? "yapili" : KIP[g.is],
     hedef,
-    efor: sabitOku(g.sabitEfor) ?? otomatik,
     soru: yazi || varsayilanSoru(g),
     klasordenOner,
     zincir: !korunanAc && zincirGerekliMi({ is: g.is, sablon: g.sablon !== null, belgeSayisi, kaynakKarakter: k.kaynakKarakter, soru: yazi }),
@@ -182,5 +174,3 @@ export function turKur(g: TurGirdisi): TurKarari {
     ...(klasorOkunmadi ? { klasorOkunmadi: true as const } : {}),
   };
 }
-
-const sabitOku = (s: string): "low" | "medium" | "high" | null => (s === "low" || s === "medium" || s === "high" ? s : null);

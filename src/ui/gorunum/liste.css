@@ -80,7 +80,6 @@
 }
 .rk-ad { font-size: var(--fs-sub); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-deger { font-size: min(var(--fs-figure), 12cqw); font-weight: var(--w-600); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; }
-.rk-birim { font-size: var(--fs-13); font-weight: var(--w-400, 400); color: var(--ink-3); letter-spacing: 0; }
 .bugun .rk-deger { font-size: var(--fs-figure); }
 .rk-deger.bad { color: var(--bad); }
 .rk-deger.good { color: var(--good); }
@@ -102,9 +101,8 @@
 /* a row whose state is already said by its capsule has no rail, and no space for one: its text starts on the card's text edge */
 .ls.ls-serit-yok .ls-cubuk { display: none; }
 
-/* 19-F2 item 3 (point 9). Dosyalar (the page with the Davalar / İcra tabs): the capsule says "Kanun yolu", so neither a rail nor a legend of rails says it again.
+/* 19-F2 item 3 (point 9). Dosyalar (the page with the Davalar / İcra tabs): the capsule says "Kanun yolu", so a rail does not say it again.
    Belgeler (tab row + list): a blue rail on every row means nothing. Müvekkiller keeps its rails: Aday and Pasif have no capsule. */
-.page.dl2:has(> .tabs[role="tablist"]) .dl2-aciklama { display: none; }
 .page.dl2:has(> .tabs[role="tablist"]) .ls-cubuk, .page.dl2:has(> .tabs-row) .ls-cubuk { display: none; }
 .page.dl2:has(> .tabs[role="tablist"]) .dd-kart::before { background: transparent; }
 
@@ -115,9 +113,6 @@
 }
 
 /* the approval line: what is being approved is read in full on a phone, not cut with an ellipsis */
-@media (max-width: 599px) {
-  .go-karti .ls-t, .go-karti .ls-a { white-space: normal; overflow: visible; text-overflow: clip; }
-}
 
 /* 19-F2 (point 9): on a phone the Bugün tiles show the figure and its name only; the breakdown is the list below (pressing a tile goes there) */
 @media (max-width: 599px) {

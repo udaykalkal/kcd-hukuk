@@ -253,13 +253,13 @@ describe("the new fields reach the gate and the relay (C-3.7, C-3.8)", () => {
     expect(istem).toContain("Yanıtı yalnız istenen veri biçiminde başlat ve bitir");
   });
 
-  it("the job name goes to the relay and no effort is sent when the lawyer chose none", async () => {
+  it("the job name goes to the relay; no effort is ever named", async () => {
     const { oturum, secenekler } = await kurSecenekli(kaynakMetin({}));
     await asistanIste(oturum, { is: "eksik", soru: "Eksikleri bul", belgeler: [] }, BUGUN);
     expect(secenekler.at(-1)).toEqual({ modelTier: "default", is: "eksik" });
-    await oturum.modelSecimiYaz({ model: "m1", efor: "low" });
+    await oturum.modelSecimiYaz({ model: "m1" });
     await asistanIste(oturum, { is: "gozden", soru: "Gözden geçir", belgeler: [], acikBelge: { ad: "Taslak", metin: "[1] Birinci" } }, BUGUN);
-    expect(secenekler.at(-1)).toMatchObject({ is: "gozden", model: "m1", effort: "low" });
+    expect(secenekler.at(-1)).toMatchObject({ is: "gozden", model: "m1" });
   });
 
   it("the budget comes from the model's profile, not from a constant", async () => {
@@ -339,7 +339,7 @@ describe("drafting in two steps only where it pays (16-K1-13, §9)", () => {
   });
 });
 
-describe("the effort of a call (16-K1-13b)", () => {
+describe("no call names a depth (05.12.2026)", () => {
   async function kurEfor() {
     const secenekler: Record<string, unknown>[] = [];
     const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (_i: string, se: unknown) => (secenekler.push(se as Record<string, unknown>), { text: "@@PLAN\n@@BELGE_TURU: Dilekçe\n@@OLGU\n@@OLGU: x\n@@KAYNAK: y", model: "sahte" }) }, belgeler: kaynakMetin({ b1: "Bir.", b2: "İki." }) });
@@ -348,35 +348,12 @@ describe("the effort of a call (16-K1-13b)", () => {
     return { oturum: t.oturum, secenekler };
   }
   const g = { is: "yaz" as const, soru: "Dava dilekçesi yaz", belgeler: [{ id: "b1", ad: "A.pdf" }, { id: "b2", ad: "B.pdf" }] };
-  it("a two-step draft carries medium then high when nobody fixed an effort", async () => {
+  it("neither step of a draft nor a plain question sends an effort: the relay thinks every one through", async () => {
     const { oturum, secenekler } = await kurEfor();
     await asistanIste(oturum, g, BUGUN);
-    expect(secenekler.map((s) => s.effort)).toEqual(["medium", "high"]);
-  });
-  it("the person's own choice wins for both steps", async () => {
-    const { oturum, secenekler } = await kurEfor();
-    await oturum.modelSecimiYaz({ model: "", efor: "low" });
-    await asistanIste(oturum, g, BUGUN);
-    expect(secenekler.map((s) => s.effort)).toEqual(["low", "low"]);
-  });
-  it("an ordinary one-call job still sends no effort of its own", async () => {
-    const { oturum, secenekler } = await kurEfor();
     await asistanIste(oturum, { is: "cevap", soru: "Özetle", belgeler: [] }, BUGUN);
-    expect(secenekler.map((s) => s.effort)).toEqual([undefined]);
-  });
-  it("the turn's own effort travels as a hint, never as the call's effort: the office role's default stays above it", async () => {
-    const { oturum, secenekler } = await kurEfor();
-    await asistanIste(oturum, { is: "cevap", soru: "Özetle", belgeler: [], eforOnerisi: "high" }, BUGUN);
-    expect(secenekler.map((s) => [s.effort, s.effortHint])).toEqual([[undefined, "high"]]);
-  });
-  it("a fixed choice of the person leaves no hint, and neither do the two steps of a draft", async () => {
-    const a = await kurEfor();
-    await a.oturum.modelSecimiYaz({ model: "", efor: "low" });
-    await asistanIste(a.oturum, { is: "cevap", soru: "Özetle", belgeler: [], eforOnerisi: "high" }, BUGUN);
-    expect(a.secenekler.map((s) => [s.effort, s.effortHint])).toEqual([["low", undefined]]);
-    const b = await kurEfor();
-    await asistanIste(b.oturum, { ...g, eforOnerisi: "medium" }, BUGUN);
-    expect(b.secenekler.map((s) => [s.effort, s.effortHint])).toEqual([["medium", undefined], ["high", undefined]]);
+    expect(secenekler).toHaveLength(3);
+    for (const s of secenekler) expect(Object.keys(s).filter((k) => /effort|efor/i.test(k))).toEqual([]);
   });
 });
 

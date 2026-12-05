@@ -49,7 +49,7 @@ describe("hazirla", () => {
     expect(deger.govde.istem).toContain("Kurgu Ltd");
     // 16-K1-05: the label of a document is [B1] (replaces "Rapor.pdf [d1]"), the record id stays in govde.belgeler
     expect(deger.govde.istem).toContain("[B1] Rapor.pdf");
-    expect(deger.govde.istem).toContain("[Gelir tutarı gizlendi] TL zarar buldu");
+    expect(deger.govde.istem).toContain("[TUTAR-1] TL zarar buldu");
     expect(deger.govde.istem).not.toContain("12.500,50");
     expect(deger.govde.belgeler).toEqual([{ id: "d1", ad: "Rapor.pdf", etiket: "B1" }]);
     expect(deger.iz).toBe("23.11.2026 10:00 · AY · cevap · 1 belge · 11 haneli no gizlendi: 0 · Gelir tutarı gizlendi: 1");
@@ -67,7 +67,7 @@ describe("hazirla", () => {
     const deger = govde({
       belgeler: [{ id: "d1", ad: "Vekalet.pdf", metin: "Vekil 12345678901 imza, no 1234567890, 123456789012", isaretli: true }],
     });
-    expect(deger.govde.istem.match(/\[11 haneli no gizlendi\]/g)).toHaveLength(1);
+    expect(deger.govde.istem.match(/\[NUMARA-\d+\]/g)).toHaveLength(1);
     expect(deger.govde.istem).toContain("1234567890");
     expect(deger.govde.istem).toContain("123456789012");
     expect(deger.iz).toContain("11 haneli no gizlendi: 1");
@@ -111,13 +111,13 @@ describe("hazirla", () => {
       belgeler: [{ id: "d1", ad: "Rapor.pdf", metin: "12500,50 ve 12500.50 ve 12.500", isaretli: true }],
       gizlenecekTutarlar: [k(1250050)],
     });
-    expect(deger.govde.istem).toContain("[Gelir tutarı gizlendi] ve [Gelir tutarı gizlendi] ve 12.500");
+    expect(deger.govde.istem).toContain("[TUTAR-1] ve [TUTAR-2] ve 12.500");
     expect(deger.iz).toContain("Gelir tutarı gizlendi: 2");
   });
 
   it("H10 masks an 11-digit number in the office instruction", () => {
     const deger = govde({ talimat: "Kimlik 12345678901 yazma" });
-    expect(deger.govde.istem).toContain("Kimlik [11 haneli no gizlendi] yazma");
+    expect(deger.govde.istem).toContain("Kimlik [NUMARA-1] yazma");
   });
 
   it("H11 says when no document was ticked", () => {
@@ -161,7 +161,7 @@ describe("hazirla", () => {
       belgeler: [{ id: "d1", ad: "Vekil 12345678901.pdf", metin: "gövde", isaretli: true }],
     });
     expect(kimlik.govde.istem).not.toContain("12345678901");
-    expect(kimlik.govde.istem).toContain("[11 haneli no gizlendi]");
+    expect(kimlik.govde.istem).toContain("[NUMARA-1]");
     expect(kimlik.govde.belgeler[0]?.ad).not.toContain("12345678901");
     expect(kimlik.iz).toContain("11 haneli no gizlendi: 1");
 
@@ -170,7 +170,7 @@ describe("hazirla", () => {
       gizlenecekTutarlar: [k(1_250_000)],
     });
     expect(tutar.govde.istem).not.toContain("12.500");
-    expect(tutar.govde.istem).toContain("[Gelir tutarı gizlendi]");
+    expect(tutar.govde.istem).toContain("[TUTAR-1]");
     expect(tutar.iz).toContain("Gelir tutarı gizlendi: 1");
   });
 
@@ -180,7 +180,7 @@ describe("hazirla", () => {
       belgeler: [{ id: "d1", ad: "Talep.pdf", metin: "talep 50.000 TL ve 50000", isaretli: true }],
       gizlenecekTutarlar: [k(5_000_000)],
     });
-    expect(deger.govde.istem).toContain("talep [Gelir tutarı gizlendi] TL ve [Gelir tutarı gizlendi]");
+    expect(deger.govde.istem).toContain("talep [TUTAR-1] TL ve [TUTAR-2]");
     expect(deger.govde.istem).toContain("SORU\n50.000 TL'lik talep ne olur?");
     expect(deger.iz).toContain("Gelir tutarı gizlendi: 2");
   });
@@ -357,7 +357,7 @@ describe("hazirla: what is hidden (E14, G2)", () => {
       konusma: "Asistan: Özette 35.000,00 TL yazıyordu.",
     });
     for (const yasak of ["35.000", "35 000", "35,000", "35000", "35\u00a0000"]) expect(m, yasak).not.toContain(yasak);
-    expect(m).toContain("[Gelir tutarı gizlendi]");
+    expect(m).toContain("[TUTAR-1]");
   });
 
   it("an amount that is not in the list stays, and a longer number that only contains it stays", () => {

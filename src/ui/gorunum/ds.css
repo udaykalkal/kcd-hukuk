@@ -153,7 +153,7 @@
 .tarih-accent { color: var(--accent); }
 .tarih-warn { color: var(--warn); }
 .tarih-bad { color: var(--bad); }
-.num, .tab-num { font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
 
 /* ---------- cards: white, a hairline and the soft shadow, radius 14 ---------- */
 .card, .lk { border: var(--hair) solid var(--line); box-shadow: var(--card-shadow-lift); }

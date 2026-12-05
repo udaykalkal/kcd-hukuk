@@ -7,6 +7,7 @@ import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
 import { OturumSaglayici } from "../../kancalar";
+import { buroSec } from "../../kancalar/buroSecimi";
 
 vi.mock("../../../servis/gazete", async (asil) => ({ ...(await asil<typeof import("../../../servis/gazete")>()), gazeteGetir: vi.fn() }));
 
@@ -17,6 +18,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  buroSec("");
   localStorage.clear();
 });
 
@@ -170,6 +172,24 @@ describe("Bugün", () => {
       fireEvent.click(within(dikkat).getByRole("button", { name: "Tamam" }));
     });
     expect(screen.queryByRole("complementary", { name: "Dikkat bekleyenler" })).toBeNull();
+    // the side menu says the same, and a closed line stays closed when the page is opened again (05.12.2026)
+    expect(screen.queryByRole("img", { name: /dikkat bekleyen/ })).toBeNull();
+    cleanup();
+    ac(t);
+    await screen.findByRole("region", { name: "Ajanda" });
+    expect(screen.queryByRole("complementary", { name: "Dikkat bekleyenler" })).toBeNull();
+    expect(screen.queryByRole("img", { name: /dikkat bekleyen/ })).toBeNull();
+    // the hearing given another hour waits again: it is a new line
+    cleanup();
+    yaz("SAAT", "15:00");
+    await t.oturum.baglan();
+    ac(t);
+    expect(await screen.findByRole("complementary", { name: "Dikkat bekleyenler" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "1 dikkat bekleyen" })).toBeTruthy();
+    // with another büro chosen neither the page nor the side menu counts this büro's hearing (05.12.2026)
+    await act(async () => buroSec("AYH"));
+    expect(screen.queryByRole("complementary", { name: "Dikkat bekleyenler" })).toBeNull();
+    expect(screen.queryByRole("img", { name: /dikkat bekleyen/ })).toBeNull();
   });
 
   it("clean start: with the start date after the hearing, the 'eski duruşma' notice is gone; a hearing on the start day still counts", async () => {

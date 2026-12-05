@@ -45,7 +45,8 @@ export function TopluIceAktar() {
     if (!onizleme || !o.profil || calisiyor) return;
     setCalisiyor(true);
     try {
-      setSonuc(await uygula(o.islem, onizleme, o.profil.kisa, new Date()));
+      const kim = o.profil.kisa;
+      setSonuc(await uygula(o.islem, onizleme, kim, new Date(), o.magaza?.baglanti?.ekip.find((e) => e.kisa === kim)?.ad || kim));
     } finally {
       setCalisiyor(false);
     }

@@ -32,18 +32,20 @@ describe("asistanModelAdi", () => {
 });
 
 describe("varsayilanModel", () => {
-  it("keeps the person's own choice, and falls back to the office's Hızlı (then Ayrıntılı) when the person chose none", () => {
+  it("keeps the person's own choice, and otherwise answers with the office's Ayrıntılı, also over an old choice of Hızlı (05.12.2026)", () => {
     const m = magaza({ asistanModelleri: { hizli: H, ayrintili: A } });
+    const buro = { model: "model-guclu", anahtar: "ofis:1" };
     expect(varsayilanModel({ model: "kendi", anahtar: "k" }, m)).toEqual({ model: "kendi", anahtar: "k" });
-    expect(varsayilanModel({ model: "", anahtar: "" }, m)).toEqual({ model: "model-hizli", anahtar: "ofis:1" });
-    expect(varsayilanModel({ model: "", anahtar: "" }, magaza({ asistanModelleri: { ayrintili: A } }))).toEqual({ model: "model-guclu", anahtar: "ofis:1" });
+    expect(varsayilanModel({ model: "", anahtar: "" }, m)).toEqual(buro);
+    expect(varsayilanModel({ model: "model-hizli", anahtar: "ofis:1" }, m)).toEqual(buro);
+    expect(varsayilanModel({ model: "", anahtar: "" }, magaza({ asistanModelleri: { hizli: H } }))).toEqual({ model: "model-hizli", anahtar: "ofis:1" });
     expect(varsayilanModel({ model: "", anahtar: "" }, magaza({}))).toEqual({ model: "", anahtar: "" });
     expect(varsayilanModel({ model: "", anahtar: "" }, null)).toEqual({ model: "", anahtar: "" });
   });
 });
 
 // ---- 19-K-01: roles (contract C-rol) ----
-import { rolDegeri, rolKimligi, rolModelAdi, rolSecenekleri, roller, rolleriDogrula, rolIstegi } from "./asistanModeller";
+import { istekRolu, rolDegeri, rolKimligi, rolModelAdi, rolSecenekleri, roller, rolleriDogrula, rolIstegi } from "./asistanModeller";
 
 const yeni = (r: unknown[]) => magaza({ asistanModelleri: { roller: r } });
 const adayA = { saglayici: "anthropic", model: "claude-x", ucretli: false };
@@ -63,15 +65,14 @@ describe("roller (19-K-01)", () => {
     expect(r[0]!.adaylar).toEqual([{ saglayici: "diger", model: "model-hizli", ucretli: true, anahtar: "ofis:1" }]);
   });
 
-  it("two roles on one model with different effort are two distinct choices", () => {
+  it("two roles on one model are two distinct choices, the deep one first", () => {
     const m = yeni([
       { id: "a", ad: "Hızlı", varsayilanEfor: "low", adaylar: [adayA] },
       { id: "b", ad: "Düşünen", varsayilanEfor: "high", adaylar: [adayA] },
     ]);
     const s = rolSecenekleri(m);
-    expect(s.map((x) => x.deger)).toEqual(["rol:a", "rol:b"]);
+    expect(s.map((x) => x.deger)).toEqual(["rol:b", "rol:a"]);
     expect(new Set(s.map((x) => x.deger)).size).toBe(2);
-    expect(s[1]!.efor).toBe("high");
   });
 
   it("a model entry is Ücretli unless the administrator marked it free", () => {
@@ -90,8 +91,9 @@ describe("roller (19-K-01)", () => {
     expect(rolDegeri("hizli")).toBe("rol:hizli");
     expect(rolKimligi("rol:hizli")).toBe("hizli");
     expect(rolKimligi("claude-x")).toBeNull();
-    const m = yeni([{ id: "a", ad: "Hızlı", varsayilanEfor: "low", adaylar: [adayA] }]);
-    expect(rolModelAdi(m, "rol:a")).toBe("Hızlı");
+    const m = yeni([{ id: "a", ad: "Dilekçe", varsayilanEfor: "low", adaylar: [adayA] }, { id: "ayrintili", ad: "Ayrıntılı", varsayilanEfor: "high", adaylar: [adayA] }]);
+    expect(rolModelAdi(m, "rol:a")).toBe("Dilekçe");
+    expect(rolModelAdi(m, "rol:ayrintili")).toBe("Büro modeli");
     expect(rolModelAdi(m, "rol:zz")).toBeNull();
   });
 
@@ -107,5 +109,24 @@ describe("roller (19-K-01)", () => {
     expect(rolleriDogrula({ roller: [{ id: "a", ad: "A", varsayilanEfor: "low", adaylar: [{ saglayici: "yok", model: "m" }] }] })).toBe(false);
     expect(rolleriDogrula({ roller: new Array(13).fill({ id: "a", ad: "A", varsayilanEfor: "low", adaylar: [adayA] }) })).toBe(false);
     expect(rolleriDogrula("x")).toBe(false);
+  });
+});
+
+describe("the deep role answers (05.12.2026)", () => {
+  const r = (id: string, varsayilanEfor = "ise_gore") => ({ id, ad: id, varsayilanEfor, adaylar: [adayA] });
+
+  it("Ayrıntılı answers when nothing is chosen, and Hızlı is neither offered nor sent any more", () => {
+    const m = yeni([r("hizli"), r("ayrintili", "high"), r("dilekce")]);
+    expect(rolSecenekleri(m).map((x) => x.id)).toEqual(["ayrintili", "dilekce"]);
+    expect(istekRolu({ model: "" }, m)).toBe("ayrintili");
+    expect(istekRolu({ model: "rol:hizli" }, m)).toBe("ayrintili");
+    expect(istekRolu({ model: "rol:dilekce" }, m)).toBe("dilekce");
+    expect(roller(m).map((x) => x.id)).toContain("hizli"); // the office's setting itself is not touched
+  });
+
+  it("without a role called ayrintili, the one once set to Derin answers, else the first; nothing is hidden", () => {
+    expect(istekRolu({ model: "" }, yeni([r("a"), r("b", "high")]))).toBe("b");
+    expect(istekRolu({ model: "" }, yeni([r("hizli"), r("b")]))).toBe("hizli");
+    expect(rolSecenekleri(yeni([r("hizli"), r("b", "high")])).map((x) => x.id)).toEqual(["b", "hizli"]);
   });
 });

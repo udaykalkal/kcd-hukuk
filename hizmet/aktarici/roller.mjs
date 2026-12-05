@@ -1,12 +1,11 @@
 // KCD aktarıcı: the assistant's model ROLES (19-S-01, contract C-rol). The office names a role ("Hızlı", "Ayrıntılı", ...) once, as an
-// ordered list of candidates `{ saglayici, model, ucretli }` with a default effort. A request names the role, never a key: the relay
+// ordered list of candidates `{ saglayici, model, ucretli }`. A request names the role, never a key: the relay
 // finds a working office key of the candidate's provider itself, so replacing a key (same provider) changes nothing in the roles.
 // Read only: nothing here writes a setting, a key or a record, and a model that is not in the role's own list is never offered.
 import { SAGLAYICILAR } from "./modelAdaptor.mjs";
 
 /** The AYARLAR row that holds the roles (compared lower-cased: the page writes `asistanModelleri`). Only an administrator writes it (koruma.mjs). */
 export const ROL_AYAR_ANAHTARI = "asistanmodelleri";
-export const ROL_EFORLARI = ["low", "medium", "high", "ise_gore"];
 const ROL_KIMLIGI = /^[A-Za-z0-9_-]{1,40}$/;
 const ROL_AZAMI = 12;
 const ADAY_AZAMI = 8;
@@ -29,7 +28,7 @@ const adayTemiz = (a) => {
 };
 
 /** The old setting: `{ hizli: { anahtar: "ofis:<id>", model }, ayrintili: { … } }`, or a word `"<anahtar>|<model>"` in place of an entry. */
-const ESKI_ADLAR = { hizli: { ad: "Hızlı", efor: "ise_gore" }, ayrintili: { ad: "Ayrıntılı", efor: "high" } };
+const ESKI_ADLAR = { hizli: "Hızlı", ayrintili: "Ayrıntılı" };
 
 /**
  * The roles of the setting's text, normalised. Understands the new form `{ roller: [...] }` and converts the old one
@@ -50,11 +49,11 @@ export function rolleriCoz(metin, saglayiciBul = () => null) {
       const adaylar = (Array.isArray(r.adaylar) ? r.adaylar : []).slice(0, ADAY_AZAMI).map(adayTemiz).filter(Boolean);
       if (!adaylar.length) return [];
       goruldu.add(r.id);
-      return [{ id: r.id, ad: typeof r.ad === "string" && r.ad.trim() ? r.ad.trim().slice(0, 60) : r.id, varsayilanEfor: ROL_EFORLARI.includes(r.varsayilanEfor) ? r.varsayilanEfor : "ise_gore", adaylar }];
+      return [{ id: r.id, ad: typeof r.ad === "string" && r.ad.trim() ? r.ad.trim().slice(0, 60) : r.id, adaylar }];
     });
   }
   // the old form, converted on every read (nothing is written back; the page writes the new form when the office next saves)
-  return Object.entries(ESKI_ADLAR).flatMap(([id, { ad, efor }]) => {
+  return Object.entries(ESKI_ADLAR).flatMap(([id, ad]) => {
     let x = v[id];
     if (typeof x === "string" && x.includes("|")) {
       const i = x.lastIndexOf("|");
@@ -63,7 +62,7 @@ export function rolleriCoz(metin, saglayiciBul = () => null) {
     if (!x || typeof x !== "object" || typeof x.anahtar !== "string" || typeof x.model !== "string" || !x.model.trim()) return [];
     const saglayici = saglayiciBul(x.anahtar);
     const aday = saglayici ? adayTemiz({ saglayici, model: x.model, ucretli: true, anahtar: x.anahtar }) : null;
-    return aday ? [{ id, ad, varsayilanEfor: efor, adaylar: [aday] }] : [];
+    return aday ? [{ id, ad, adaylar: [aday] }] : [];
   });
 }
 

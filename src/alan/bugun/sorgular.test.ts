@@ -67,10 +67,9 @@ describe("gelenKutusu", () => {
     expect(k.map((x) => x.sinif)).toEqual(["isim", "veri"]);
     expect(k[1]).toMatchObject({ tur: "numara-iki-kez", alt: "Dosya listesi · DAVALAR", dugmeler: [{ etiket: "Ofis dosyasında aç", git: "tablo" }] });
   });
-  it("a dismissed item is left out; Benim leaves out other people's dosyalar but keeps data items", () => {
+  it("Benim leaves out other people's dosyalar but keeps data items", () => {
     const v = veri({ dosyalar: [{ ...D0118, sorumlu: "SK" }], gorevler: [gorev("G1", "2026-12-01", { sorumlu: "SK" })], durusmalar: [durusma("E1", "2026-11-20", "10:00")], sorunlar: [{ tur: "okunamadi", yer: "Dosya listesi", sekme: "DAVALAR", satir: 3 }] });
     expect(gelenKutusu(v, P("2026-11-23T10:00", { filtre: "benim" })).map((k) => k.tur)).toEqual(["okunamadi"]);
-    expect(gelenKutusu(v, P("2026-11-23T10:00", { gorulen: new Set(["sonuc:E1"]) })).map((k) => k.tur)).toEqual(["okunamadi"]);
   });
   it("a conflict waits in the inbox with both buttons; a stuck one can be given up", () => {
     const v = veri({ gorevler: [gorev("G1", "2026-12-01")], bekleyenler: [{ id: "k1", kayitNo: "D-0118", alan: "durum", durum: "cakisma" }, { id: "k2", kayitNo: "D-0118", alan: "esas", durum: "takildi" }] });

@@ -1,6 +1,6 @@
 import { bilirkisiSatirOkuyucu } from "../alan/hukuk/bilirkisiTarife";
 import { hesaplaSayfa, type HesapAraci, type HesapGorunum } from "../alan/hesap/hesapSayfa";
-export { BILIRKISI_KAYNAK, BILIRKISI_MERCILERI, bilirkisiDonemi } from "../alan/hukuk/bilirkisiTarife";
+export { BILIRKISI_MERCILERI, bilirkisiDonemi } from "../alan/hukuk/bilirkisiTarife";
 export { AAUT } from "../sema/yazi";
 export type { HesapAraci, HesapGorunum };
 

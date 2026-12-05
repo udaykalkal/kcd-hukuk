@@ -11,7 +11,6 @@ import { sablonaUygunMu, type SablonPar } from "./sablonUyum";
  */
 
 export const SENARYOLAR = ["guclendir", "cevap", "gozden"] as const;
-export type Senaryo = (typeof SENARYOLAR)[number];
 
 /** The guard that every scenario prompt carries: nothing invented, only what the draft and the given sources say. */
 export const GUVENCE =

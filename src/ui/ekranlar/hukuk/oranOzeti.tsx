@@ -31,18 +31,6 @@ export const tabloAdi = (ad: string): string => RESMI_TABLOLAR.find((t) => t.ad 
 /** The names of the pending tables among `adlar` (the tables a calculator reads), in the order of `adlar`. */
 export const bekleyenTablolar = (ozet: Ozet | null, adlar: readonly string[]): string[] => adlar.filter((a) => (ozet?.tablolar ?? []).some((t) => t.ad === a && t.bekleyen > 0)).map(tabloAdi);
 
-/** Bugün: one quiet line for a member (no button, nothing to approve). */
-export function OranOzetiSatiri() {
-  const ozet = useOranOzeti();
-  const adlar = (ozet?.tablolar ?? []).filter((t) => t.bekleyen > 0).map((t) => tabloAdi(t.ad));
-  if (adlar.length === 0) return null;
-  return (
-    <p className="small muted" role="status">
-      Resmî oranlar yönetici onayı bekliyor ({adlar.join(", ")}). Hesaplar onaylanan son değerleri kullanır.
-    </p>
-  );
-}
-
 /** A calculator: the amber line when a table it reads has a new rate waiting for the administrator. */
 export function BekleyenOranUyarisi({ tablolar }: { tablolar: readonly string[] }) {
   const ozet = useOranOzeti();

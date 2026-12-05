@@ -83,7 +83,7 @@ export const tabani = (kayit) => (kayit.saglayici === "diger" ? kayit.taban : SA
 
 /** One question to a service of the common chat-completions shape. Throws `{ kod }` like `modelCagir`. */
 /** How long one answer may take before the lawyer is told the model did not answer (a few large models stay silent). */
-export const MODEL_SURESI_MS = 180_000;
+export const MODEL_SURESI_MS = 300_000;
 
 function bitisHatasi(neden, ret) {
   if (ret || neden === "content_filter" || neden === "refusal") return "model_reddetti";
@@ -100,10 +100,12 @@ export async function baglamSiniriniKontrolEt(yanit) {
   if (yanit.status === 413 || ["context_length_exceeded","prompt_too_long","input_too_long","request_too_large"].includes(sorun?.error?.code) || SIGMADI.test(String(sorun?.error?.message ?? ""))) throw {kod:"istem_buyuk"};
 }
 
+/** The common chat-completions shape knows "high" at most; only the search digest asks for less. */
+export const bicimEforu = (efor) => (efor === "low" ? "low" : "high");
+
 export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil = {}, getir = fetch, sure = MODEL_SURESI_MS }) {
   // effort exists only on some models of some providers: it is offered, and dropped when the service refuses it
-  // unset means the highest this shape knows
-  const eforu = efor === "low" || efor === "medium" ? efor : "high";
+  const eforu = bicimEforu(efor);
   const bitis = Date.now() + sure;
   const gonder = (ek) =>
     getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
@@ -154,7 +156,7 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil =
 export const AKIS_BOSLUK_MS = 60_000;
 export const AKIS_TOPLAM_MS = 900_000;
 /** How long a model may think without writing a single word of the answer. */
-export const AKIS_ILK_METIN_MS = 240_000;
+export const AKIS_ILK_METIN_MS = 600_000;
 
 /**
  * The same question, answered piece by piece: `yaz(parca)` gets every piece of text as the provider sends it, so a
@@ -162,7 +164,7 @@ export const AKIS_ILK_METIN_MS = 240_000;
  * stops it from outside (the lawyer pressed Durdur or closed the page). Throws `{ kod }` like `uyumluCagir`.
  */
 export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = {}, yaz, dusun, sinyal, getir = fetch, bosluk = AKIS_BOSLUK_MS, toplam = AKIS_TOPLAM_MS, ilkMetin = AKIS_ILK_METIN_MS }) {
-  const eforu = efor === "low" || efor === "medium" ? efor : "high";
+  const eforu = bicimEforu(efor);
   const kes = new AbortController();
   let neden = "";
   const durdur = (n) => { if (!neden) neden = n; kes.abort(); };
@@ -335,15 +337,28 @@ export async function ucretsizDene(kayit, getir = fetch, sure = MODEL_LISTESI_MS
  * answer cannot hit an HTTP timeout, and lets the API fall back to another model when a safety classifier declines.
  * Throws `{ kod }` with one of: anahtar_red, limit, model_reddetti, ulasilamadi.
  */
-export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
-
 /** The provider failed before it answered: the person's per-minute and per-day counts are given back (16-S-03). */
 export const SAGLAYICI_YANITSIZ = new Set(["anahtar_red", "limit", "bakiye_yok", "kredi_yok", "saglayici_hata", "ulasilamadi"]);
 
-/** Never "max" by itself (16-S-02): the job decides the default in `kota.eforSinirla`; this is only the last fallback. */
-export const VARSAYILAN_EFOR = "high";
+/** How deeply every question is thought through (owner, 05.12.2026). "max" is left out: much slower for little more. */
+export const DERIN_EFOR = "xhigh";
 
-export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal, taban, eforYok = false, tekDeneme = false, web = false, getir = fetch, sdk = null }) {
+/** Claude thinks as long as the question needs and says what it is thinking: with nothing said, a long thought looks like silence. Billed the same. */
+const DUSUNME = { type: "adaptive", display: "summarized" };
+
+/**
+ * What Claude is asked for, in order. Thinking counts toward `max_tokens`, so the deep try gets the most room; a model that
+ * does not know the effort, the room or the thinking setting (400) is asked again with less. A given budget or `eforYok` is kept as it is.
+ */
+function claudeDenemeleri(efor, profil, eforYok) {
+  const yer = (n) => profil.ciktiToken ?? n;
+  if (eforYok) return [{ max_tokens: yer(32000) }];
+  const ile = (e, n, dusunme) => ({ max_tokens: yer(n), output_config: { effort: e }, ...(dusunme && !profil.ciktiToken ? { thinking: DUSUNME } : {}) });
+  const derin = efor === "low" ? [ile("low", 32000)] : [ile(efor, 64000, true), ile("high", 32000, true), ...(profil.ciktiToken ? [] : [ile("high", 32000)])];
+  return [...derin, { max_tokens: yer(32000) }];
+}
+
+export async function modelCagir({ anahtar, model, istem, profil = {}, efor = DERIN_EFOR, yaz, dusun, sinyal, taban, eforYok = false, tekDeneme = false, web = false, getir = fetch, sdk = null }) {
   const Anthropic = sdk ?? (await import("@anthropic-ai/sdk")).default; // `sdk` is for tests only
   // another address of the Anthropic style (`taban` = the root where /v1/messages hangs): no redirect is followed, so the key cannot be sent elsewhere
   const istemci = new Anthropic({ apiKey: anahtar, ...(taban ? { baseURL: taban, fetch: (u, i) => getir(u, { ...i, redirect: "error" }) } : {}), ...(tekDeneme ? { maxRetries: 0 } : {}) });
@@ -353,22 +368,27 @@ export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VA
   let ileti;
   const icerik = [];
   let girdi = 0, cikti = 0;
+  const denemeler = claudeDenemeleri(efor, profil, eforYok);
+  const sor = async () => {
+    for (;;) {
+      let yazildi = false;
+      try {
+        const akis = istemci.beta.messages.stream({ model, ...denemeler[0], ...(arac ? { tools: arac } : {}), messages: mesajlar }, sinyal ? { signal: sinyal } : undefined);
+        if (yaz) akis.on("text", (parca) => { yazildi = true; yaz(parca); });
+        // everything but the answer's own words is a sign of life: a thinking block opening, its pieces, a search of the web
+        if (dusun) akis.on("streamEvent", (o) => { if (o.type === "content_block_start" ? o.content_block?.type !== "text" : o.type === "content_block_delta" && o.delta?.type !== "text_delta") dusun(); });
+        return await akis.finalMessage();
+      } catch (e) {
+        const reddedildi = e instanceof Anthropic.APIError && e.status === 400 && !SIGMADI.test(String(e.message));
+        if (!reddedildi || yazildi || denemeler.length === 1 || sinyal?.aborted) throw e;
+        denemeler.shift();
+      }
+    }
+  };
   try {
     // a long search may be paused by the provider (`pause_turn`): the turn is handed back to it as it is, a few times at most
     for (let tur = 0; tur <= (arac ? WEB_DEVAM : 0); tur++) {
-      const akis = istemci.beta.messages.stream(
-        {
-          model,
-          max_tokens: profil.ciktiToken ?? 32000,
-          ...(eforYok ? {} : { output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR } }),
-          ...(arac ? { tools: arac } : {}),
-          messages: mesajlar,
-        },
-        sinyal ? { signal: sinyal } : undefined,
-      );
-      if (yaz) akis.on("text", (parca) => yaz(parca));
-      if (dusun) akis.on("thinking", () => dusun());
-      ileti = await akis.finalMessage();
+      ileti = await sor();
       icerik.push(...(ileti.content ?? []));
       girdi += ileti.usage?.input_tokens ?? 0;
       cikti += ileti.usage?.output_tokens ?? 0;

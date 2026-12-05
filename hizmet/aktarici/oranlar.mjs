@@ -9,7 +9,7 @@ import { oranDeposu } from "./oranDeposu.mjs";
 import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
 import { gunDegistir, hesapGazeteleri, TARIFE_AILELERI } from "./hesapGazete.mjs";
 import { createHash } from "node:crypto";
-import { IZLENEN_KANUNLAR, TABLO_IZLEME, adayAnahtari, adresiEksikKaynaklar, hesapDayanaklariniKontrol, gibTarifeOnerileri, metindenOneriler, okuyuculariCalistir, okuyucusuVar } from "./hesapDayanaklari.mjs";
+import { IZLENEN_KANUNLAR, TABLO_IZLEME, adresiEksikKaynaklar, hesapDayanaklariniKontrol, gibTarifeOnerileri, metindenOneriler, okuyuculariCalistir, okuyucusuVar } from "./hesapDayanaklari.mjs";
 import { asgariGetir } from "./asgariKaynak.mjs";
 import { SAYFADAN_OKUNAN, endeksSerileri, oneriAnahtari, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
 

@@ -174,6 +174,8 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
   const [sor, setSor] = useState(false);
   // after an interim ruling or a judgment: what usually has to be written down next is offered
   const [sonrasi, setSonrasi] = useState(false);
+  // which of the two was opened: the offer stays under the Yeni window, so the other one is still there when it closes
+  const [acilan, setAcilan] = useState<readonly string[]>([]);
   const yeni = useYeni();
 
   async function kaydet(onayli: boolean) {
@@ -186,13 +188,17 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
 
   if (sonrasi) {
     const dosya = eski?.dosya ? { dosya: eski.dosya } : {};
+    const ekle = (kalem: "Süre" | "Görev") => {
+      setAcilan((a) => [...a, kalem]);
+      yeni.ac(kalem, dosya);
+    };
     return (
       <div className="pencere-form" role="group" aria-label="Sonraki adım">
         <p className="small" role="status">Sonuç kaydedildi. {tur === "Karar" ? "Kanun yolu süresini yazmayı unutmayın." : "Ara karar bir iş ya da kesin süre veriyorsa şimdi yazın."}</p>
         <div className="btn-row">
-          <button type="button" className="btn primary" onClick={() => { onKapat(); yeni.ac("Süre", dosya); }}>Süre ekle</button>
-          <button type="button" className="btn" onClick={() => { onKapat(); yeni.ac("Görev", dosya); }}>Görev ekle</button>
-          <button type="button" className="btn ghost" onClick={onKapat}>Gerekmiyor</button>
+          <button type="button" className={`btn${acilan.length === 0 ? " primary" : ""}`} onClick={() => ekle("Süre")}>Süre ekle</button>
+          <button type="button" className="btn" onClick={() => ekle("Görev")}>Görev ekle</button>
+          <button type="button" className="btn ghost" onClick={onKapat}>{acilan.length === 0 ? "Gerekmiyor" : "Bitti"}</button>
         </div>
       </div>
     );

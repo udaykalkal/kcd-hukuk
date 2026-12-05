@@ -17,21 +17,11 @@
 
 .bg-onay { position: relative; z-index: 1; }
 
-.bg-bos { padding: 0 var(--s-4); font-size: var(--fs-13); color: var(--ink-3); }
-
 .bg-bos-tum { padding: var(--s-6) 0; color: var(--ink-2); text-align: center; }
-
-.bg-not { display: flex; align-items: center; gap: var(--s-3); padding: 10px var(--pad-card); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink-2); font-size: var(--fs-13); }
-
-.bg-not a { color: var(--ink-2); }
 
 /* İçtihat makinesi durum kartı: sessiz tek satır, Bugün'ün en üstünde */
 
 .mkk { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding: 8px var(--pad-card); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink-2); font-size: var(--fs-13); }
-
-.mkk-nokta { background: var(--ton, var(--ink-3)); }
-
-.mkk-sure { color: var(--ink-3); }
 
 .mkk .btn { margin-left: auto; }
 
@@ -45,7 +35,6 @@
 
 @media (min-width: 1200px) {
   .bg-cols { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
-  .bg-gundem { position: sticky; top: var(--s-4); }
 }
 
 /* Hukuki gündem: every row is one link to the document (opens in a new tab); 44 px tall on a phone, a focus ring on the keyboard */
@@ -68,23 +57,8 @@
 
 .bg-dis { flex: none; display: inline-flex; color: var(--ink-3); vertical-align: -2px; }
 
-/* the notices of Bugün as one strip of chips (2.15) */
-
-.bg-serit { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-3); }
-
-.bg-serit .chip { cursor: pointer; text-decoration: none; }
-
-
 /* 19-UB-02: a court's decisions of the day, grouped; the group opens on a press */
 .bg-grup-dugme { width: 100%; height: auto; min-height: var(--h-ctl); justify-content: space-between; text-align: left; color: var(--ink); }
 .bg-dis.acik { transform: rotate(180deg); }
 .bg-grup-ic { margin-left: var(--s-4); }
 
-/* 19-UB-05: the one legend of the colour rails (kind), drawn once above the agenda */
-.bg-aciklama { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-2); padding: 0; font-size: var(--fs-13); color: var(--ink-3); }
-.bg-aciklama-alt { margin: var(--s-3) 0 0; }
-.bg-aciklama li { display: inline-flex; align-items: center; gap: var(--s-2); }
-.bg-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--ton); flex: none; }
-
-/* 19-F2-05: the greeting has no second line any more: its title sits level with the avatar */
-.bugun .page-h { align-items: center; }

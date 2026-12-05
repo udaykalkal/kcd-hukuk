@@ -159,6 +159,9 @@ describe("Emsal bul in the document window", () => {
     expect(pencere.querySelector("mark.su")?.textContent).toBe("Mahkemece emsal kira bedelleri araştırılmalıdır.");
     fireEvent.change(within(pencere).getByLabelText("Metinde ara"), { target: { value: "itiraz" } });
     expect(within(pencere).getByLabelText("Eşleşme sayısı").textContent).toBe("1 / 1");
+    // the capitals of a heading are the same word (Turkish: i and İ)
+    fireEvent.change(within(pencere).getByLabelText("Metinde ara"), { target: { value: "İTİRAZ" } });
+    expect(within(pencere).getByLabelText("Eşleşme sayısı").textContent).toBe("1 / 1");
     fireEvent.change(within(pencere).getByLabelText("Metinde ara"), { target: { value: "" } });
     fireEvent.click(within(pencere).getByRole("button", { name: "Dilekçeye ekle" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: KUNYE1 })).toBeNull());

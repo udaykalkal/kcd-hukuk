@@ -17,7 +17,7 @@ const BELGE_KURALI = "Ekli belgeler yalnız bu dosyanın müvekkil raporunu yazm
 export function raporYazdirt(o: ReturnType<typeof useOturum>, gun: string): RaporYazdirt {
   return async (soru, akis) => {
     const secilen = akis.belgeler ?? [];
-    const k = turKur({ yer: "muvekkilRaporu", dosya: { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "sor", kaynak: { secilen: secilen.length, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, sabitEfor: "", yazi: secilen.length ? `${soru}\n\n${BELGE_KURALI}` : soru });
+    const k = turKur({ yer: "muvekkilRaporu", dosya: { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 }, belge: null, secimVar: false, is: "sor", kaynak: { secilen: secilen.length, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] }, sablon: null, yazi: secilen.length ? `${soru}\n\n${BELGE_KURALI}` : soru });
     if (!k.izinli) return { hata: k.eksik };
     const s = await asistanIste(o.islem, { is: k.motorIs, soru: k.soru, kip: k.kip, tekAtim: k.tekAtim, disMetin: k.disMetin, belgeler: [...secilen] }, gun, akis);
     const kim = s.durum === "yanit" ? yanitRolu(o.islem, o.magaza, s) : {};

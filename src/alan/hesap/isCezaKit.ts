@@ -47,9 +47,6 @@ export const tabloYok = (tablo: string, donem?: string): Red => ({
   eksikTablo: tablo,
 });
 
-/** The ofis-onayı capsule text every calculator carries until the office confirms a worked example. */
-export const ONAY_BEKLIYOR = "Ofis onayı bekliyor";
-
 // ---------------------------------------------------------------- fields and reading
 
 export type AlanTuru = "para" | "tarih" | "tam" | "sayi" | "yuzde" | "secim" | "evet" | "metin" | "sure" | "kesir" | "liste";

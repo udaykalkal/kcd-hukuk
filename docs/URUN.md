@@ -84,8 +84,8 @@ Canlı masraf defterine yazma ayrıca açılır; kapalıyken masraf kaydedilmez 
 - **Gündem:** Resmî Gazete başlıkları.
 
 ### Asistan
-Soru sorulan, metin hazırlatılan bölüm. Model herkesin kendi seçimidir: yapay zekâ kullanılan her yerde listeden seçilir
-(varsayılan, büronun Hızlı ve Ayrıntılı’sı, yıldızlananlar); ekrandaki seçim sayfa yenilenene kadar geçerlidir. Bilgisayardan belge sürüklenir (yalnız yazısı
+Soru sorulan, metin hazırlatılan bölüm. Her soru derinlemesine düşünülür; hız ya da ayrıntı seçimi yoktur. Kendiliğinden
+büro modeli yanıtlar; kişi başka bir model (kendi anahtarı, yıldızladıkları) seçebilir; ekrandaki seçim sayfa yenilenene kadar geçerlidir. Bilgisayardan belge sürüklenir (yalnız yazısı
 okunur, dosya yüklenmez). Telefon ve T.C. kimlik numaraları yapay zekâya gitmeden gizlenir.
 
 ### Ayarlar

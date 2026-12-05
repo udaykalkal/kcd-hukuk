@@ -35,8 +35,6 @@ export interface AsistanIstegi {
   secim?: string;
   /** The mode of the answer; absent = the job's own. */
   kip?: YonergeKipi;
-  /** How much this one question needs, as `turKur` judged it from its sources; a choice of the person or of the office's role stands above it. */
-  eforOnerisi?: "low" | "medium" | "high";
   /** No chat thread to answer a question in (summary card, slot fill, selection bar). */
   tekAtim?: boolean;
   /** The answer goes outside the office (client e-mail, client report): no summary, notes, tasks, folder list or internal code. Absent = decided by the job. */
@@ -221,7 +219,6 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
 
   const istek = {
     soru: g.soru,
-    ...(al.modelSecimi?.efor ? { efor: al.modelSecimi.efor } : g.eforOnerisi ? { eforOnerisi: g.eforOnerisi } : {}),
     belgeler: tumBelgeler,
     butce,
     ...(g.konusma ? { konusma: g.konusma } : {}),

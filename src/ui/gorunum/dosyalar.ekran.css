@@ -106,7 +106,6 @@
 
 .lc-sira .label { white-space: nowrap; }
 
-
 /* 19-UB-09: the sheet says which part is the view and sort and which part is the filters */
 .dl2-bolum { display: block; font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-3); }
 .dl2-ek .dl2-bolum { margin-bottom: calc(var(--s-2) * -1); }

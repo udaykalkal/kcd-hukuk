@@ -49,8 +49,8 @@ export interface Onizleme {
   sayac: Sayac;
 }
 
-/** The text put in front of every note an import writes, so the history shows who checked. */
-export const DOGRULAYAN_ON_EKI = (gun: string): string => `Doğrulayan: Claude Code (yönetici adına, ${gun}) · `;
+/** The text put in front of every note an import writes, so the history names the person who applied it. */
+const dogrulayanOnEki = (ad: string, gun: string): string => `Doğrulayan: ${ad} (toplu içe aktarma, ${gun}) · `;
 const NOT_SINIRI = 300;
 const GECMIS_NOT_SINIRI = 100;
 const PARCA = 8;
@@ -255,10 +255,10 @@ export interface UygulaSonucu {
 
 /**
  * Writes the dry run. Figures go through `resmiTabloSatirEkle` / `resmiTabloSatirDuzelt` (the commands of the Resmî tablolar
- * screen) and approvals through `ayarYaz` on `ofisOnay` / `ofisOnayGecmis` (the commands of Ofis onayları), with the verifier's
- * name in the note. Stops at the first refusal. One audit line at the end.
+ * screen) and approvals through `ayarYaz` on `ofisOnay` / `ofisOnayGecmis` (the commands of Ofis onayları), with the name of the
+ * person who applied it (`kimAdi`) in the note. Stops at the first refusal. One audit line at the end.
  */
-export async function uygula(islem: Oturum, o: Onizleme, kim: string, simdi: Date): Promise<UygulaSonucu> {
+export async function uygula(islem: Oturum, o: Onizleme, kim: string, simdi: Date, kimAdi: string = kim): Promise<UygulaSonucu> {
   const s: UygulaSonucu = { rakam: 0, onay: 0, cakisma: 0, bekliyor: 0, denetimYazildi: true };
   if (!uygulanabilirMi(o)) return { ...s, hata: "Dosyada hata var ya da yazılacak bir şey yok." };
   const gun = gunMetni(istanbulGunu(simdi));
@@ -285,7 +285,7 @@ export async function uygula(islem: Oturum, o: Onizleme, kim: string, simdi: Dat
   const zaman = simdi.toISOString();
   for (let i = 0; i < yeniler.length; i += PARCA) {
     const parca = yeniler.slice(i, i + PARCA);
-    const harita = Object.fromEntries(parca.map((p) => [p.id, { kim, zaman, not: `${DOGRULAYAN_ON_EKI(gun)}${p.not}` }]));
+    const harita = Object.fromEntries(parca.map((p) => [p.id, { kim, zaman, not: `${dogrulayanOnEki(kimAdi, gun)}${p.not}` }]));
     const y = await islem.komut("ayarYaz", { komutId: islem.komutNo(), anahtar: OFIS_ONAY_ANAHTARI, deger: JSON.stringify(harita) });
     const onayDurumu = kayitSonucu(y)?.durum;
     if (onayDurumu === "reddedildi") {
@@ -299,7 +299,7 @@ export async function uygula(islem: Oturum, o: Onizleme, kim: string, simdi: Dat
     }
     if (onayDurumu === "bekliyor") s.bekliyor += parca.length;
     else s.onay += parca.length;
-    const gecmis = parca.map((p) => ({ id: p.id, ne: "onay", kim, zaman, not: `${DOGRULAYAN_ON_EKI(gun)}${p.not}`.slice(0, GECMIS_NOT_SINIRI) }));
+    const gecmis = parca.map((p) => ({ id: p.id, ne: "onay", kim, zaman, not: `${dogrulayanOnEki(kimAdi, gun)}${p.not}`.slice(0, GECMIS_NOT_SINIRI) }));
     const g = await islem.komut("ayarYaz", { komutId: islem.komutNo(), anahtar: OFIS_ONAY_GECMIS_ANAHTARI, deger: JSON.stringify(gecmis) });
     if (kayitSonucu(g)?.durum === "reddedildi") {
       s.hata = `Onay geçmişi yazılamadı (${redKodu(g)?.kod ?? "red"})`;

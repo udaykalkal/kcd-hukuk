@@ -10,9 +10,6 @@
 .kk-uyari { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-ctl); background: var(--fill); }
 .kk-hata { color: var(--bad); margin: 0; }
 .kk-kaynaklar .ls-sag { display: inline-flex; gap: var(--s-1); }
-.dy-bel-dosya { display: flex; align-items: center; min-width: 0; }
-.dy-bel-dosya > .dy-bel-ac { flex: 1; width: auto; }
-.dy-bel-dosya > .bw-menu-d { flex: none; margin-right: var(--s-2); }
 @media (max-width: 599px) {
   .kk-form { grid-template-columns: minmax(0, 1fr); }
 }

@@ -5,14 +5,10 @@
   /* Apple-style large title on the top-level pages (no breadcrumb in the heading) */
   .topbar:has(h1:not(:has(.crumb))) { height: 64px; }
   .topbar h1:not(:has(.crumb)) { font-size: var(--fs-28); font-weight: var(--w-600); letter-spacing: -0.02em; }
-  .page-h h2 { font-size: var(--fs-20); }
   #dl-split { display: none !important; }
   .status { padding: 10px; }
-  .week { grid-template-columns: 1fr; }
   .day { min-height: 0; }
-  .mc { min-height: 64px; padding: 3px; }
-  .strip { gap: 2px; }
-  .sh-form, .sh-form.four { grid-template-columns: minmax(0, 1fr); }
+  .sh-form { grid-template-columns: minmax(0, 1fr); }
   .dw-h { padding: 8px var(--s-3); }
   .kv { grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); }
 }

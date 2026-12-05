@@ -115,20 +115,20 @@ describe("2.28.1: documents the lawyer ticks for 'Asistanla yaz'", () => {
   it("sends the ticked document with the file's parts and names it under the answer; a removed one is not sent", async () => {
     const { pencere, istemler } = await sec(/Bilirkişi raporu/);
     expect(within(pencere).getByRole("button", { name: "Okunacaklardan çıkar: Bilirkişi raporu.pdf" })).toBeTruthy();
-    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
+    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" }));
     await waitFor(() => expect(istemler).toHaveLength(1));
     expect(istemler[0]).toContain("Bilirkişi alacağın varlığını saptadı.");
     await within(pencere).findByText("Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.");
     expect(pencere.textContent).not.toContain("Yalnız raporun kendi bilgileri gitti");
     fireEvent.click(within(pencere).getByRole("button", { name: "Okunacaklardan çıkar: Bilirkişi raporu.pdf" }));
-    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
+    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" }));
     await waitFor(() => expect(istemler).toHaveLength(2));
     expect(istemler[1]).not.toContain("Bilirkişi alacağın varlığını saptadı.");
   });
 
   it("asks nothing when a ticked document cannot be read, and says which", async () => {
     const { pencere, istemler } = await sec(/Tarama/);
-    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
+    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" }));
     await within(pencere).findByText(/Okunamayan belge: Tarama\.pdf\./);
     expect(istemler).toHaveLength(0);
   });
@@ -140,7 +140,7 @@ describe("2.28.2: nothing of the report is lost or misreported", () => {
     const model: NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]> = { sample: () => new Promise((coz) => { bitir = () => coz({ text: "@@DURUM: Yeni durum." }); }) };
     const { pencere } = await ac({ model });
     const kutu = () => within(pencere).getByLabelText("D-0001 · Dosyanın Güncel Durumu") as HTMLTextAreaElement;
-    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
+    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" }));
     await within(pencere).findByRole("button", { name: "Durdur" });
     expect(kutu().readOnly).toBe(true);
     await waitFor(() => expect(typeof bitir).toBe("function"));
@@ -156,5 +156,94 @@ describe("2.28.2: nothing of the report is lost or misreported", () => {
     expect(yuklenen).toHaveLength(1);
     expect(uyari.textContent).toContain(`Yarım kaldı: ${yuklenen[0]!.ad} Raporlar klasörüne kondu, Excel konamadı.`);
     expect(uyari.textContent).not.toContain("Kaydedilmedi");
+  });
+});
+
+type Model = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>;
+
+describe("2.30: the assistant writes the client's report and every part is edited as in the file's report", () => {
+  const kutu = (pencere: HTMLElement, ad: string) => within(pencere).getByLabelText(ad) as HTMLTextAreaElement;
+  const ikiDosya = async (model: Model) => {
+    const a = await ac({ model });
+    fireEvent.click(within(a.pencere).getByRole("checkbox", { name: /2024\/9/ }));
+    return a;
+  };
+  const dugme = (pencere: HTMLElement, name: string) => within(pencere).getByRole("button", { name }) as HTMLButtonElement;
+
+  it("writes every ticked file from one button above them, one question each, and takes it all back at once", async () => {
+    const istemler: string[] = [];
+    const { pencere } = await ikiDosya({ sample: async (istem) => (istemler.push(istem), { text: `@@DURUM: Asistanın ${istemler.length}. metni.` }) });
+    fireEvent.click(dugme(pencere, "Asistanla yaz"));
+    await within(pencere).findByText("Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.");
+    expect(istemler).toHaveLength(2);
+    expect(istemler[0]).toContain("Ankara 3. Asliye Hukuk");
+    expect(istemler[0]).not.toContain("İzmir");
+    expect(istemler[1]).toContain("İzmir 1. Asliye Hukuk");
+    expect(istemler[1]).not.toContain("Ankara");
+    // the written files stand open, each part editable
+    expect(kutu(pencere, "D-0001 · Dosyanın Güncel Durumu").value).toBe("Asistanın 1. metni.");
+    expect(kutu(pencere, "D-0002 · Dosyanın Güncel Durumu").value).toBe("Asistanın 2. metni.");
+    fireEvent.click(dugme(pencere, "Önceki metne dön"));
+    expect(kutu(pencere, "D-0001 · Dosyanın Güncel Durumu").value).not.toContain("Asistanın");
+    expect(kutu(pencere, "D-0002 · Dosyanın Güncel Durumu").value).not.toContain("Asistanın");
+  });
+
+  it("writes one file alone when asked at that file", async () => {
+    const istemler: string[] = [];
+    const { pencere } = await ikiDosya({ sample: async (istem) => (istemler.push(istem), { text: "@@DURUM: Tek dosyanın metni." }) });
+    fireEvent.click(dugme(pencere, "Yalnız bu dosyayı yaz: D-0001"));
+    await waitFor(() => expect(kutu(pencere, "D-0001 · Dosyanın Güncel Durumu").value).toBe("Tek dosyanın metni."));
+    expect(istemler).toHaveLength(1);
+  });
+
+  it("holds every file of the run still, and 'Durdur' keeps what was already written", async () => {
+    const bekleyen: ((metin: string) => void)[] = [];
+    const { pencere } = await ikiDosya({ sample: () => new Promise((coz) => { bekleyen.push((text) => coz({ text })); }) });
+    fireEvent.click(dugme(pencere, "Asistanla yaz"));
+    await waitFor(() => expect(bekleyen).toHaveLength(1));
+    bekleyen[0]!("@@DURUM: Birinci yazıldı.");
+    await waitFor(() => expect(bekleyen).toHaveLength(2));
+    expect(pencere.textContent).toContain("Dosya 2 / 2: D-0002");
+    expect(kutu(pencere, "D-0001 · Dosyanın Güncel Durumu").readOnly).toBe(true);
+    expect((within(pencere).getByRole("checkbox", { name: /2024\/9/ }) as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(dugme(pencere, "Durdur"));
+    bekleyen[1]!("@@DURUM: Bu gelmemeli.");
+    await within(pencere).findByText("Durduruldu. Yazılan: D-0001. Öbür metinler değişmedi.");
+    expect(kutu(pencere, "D-0001 · Dosyanın Güncel Durumu").value).toBe("Birinci yazıldı.");
+    expect(kutu(pencere, "D-0001 · Dosyanın Güncel Durumu").readOnly).toBe(false);
+    expect(pencere.textContent).not.toContain("Bu gelmemeli.");
+  });
+
+  it("names the file whose answer could not be used and keeps the ones before it", async () => {
+    let n = 0;
+    const { pencere } = await ikiDosya({ sample: async () => ({ text: ++n === 1 ? "@@DURUM: Birinci yazıldı." : "Başlıksız bir yanıt." }) });
+    fireEvent.click(dugme(pencere, "Asistanla yaz"));
+    await within(pencere).findByText("D-0002: Yanıt bölümlere ayrılamadı. Yeniden deneyin. Yazılan dosyalar duruyor: D-0001.");
+    expect(kutu(pencere, "D-0001 · Dosyanın Güncel Durumu").value).toBe("Birinci yazıldı.");
+    expect(dugme(pencere, "Önceki metne dön")).toBeTruthy();
+  });
+
+  it("asks nothing more once the window is closed", async () => {
+    const bekleyen: ((metin: string) => void)[] = [];
+    const { pencere } = await ikiDosya({ sample: () => new Promise((coz) => { bekleyen.push((text) => coz({ text })); }) });
+    fireEvent.click(dugme(pencere, "Asistanla yaz"));
+    await waitFor(() => expect(bekleyen).toHaveLength(1));
+    fireEvent.click(dugme(pencere, "Vazgeç"));
+    bekleyen[0]!("@@DURUM: Kapandıktan sonra.");
+    await new Promise((coz) => setTimeout(coz, 50));
+    expect(bekleyen).toHaveLength(1);
+  });
+
+  it("switches a part off like the file's report: it is not printed, and its words are kept", async () => {
+    const { pencere, istenen } = await ac();
+    fireEvent.change(kutu(pencere, "D-0001 · Hukuki Değerlendirmemiz"), { target: { value: "Şimdilik gitmeyecek değerlendirme." } });
+    const acKapa = () => within(pencere).getByRole("checkbox", { name: "Rapora girsin: D-0001 · Hukuki Değerlendirmemiz" });
+    fireEvent.click(acKapa());
+    expect(within(pencere).queryByLabelText("D-0001 · Hukuki Değerlendirmemiz")).toBeNull();
+    fireEvent.click(dugme(pencere, "PDF indir"));
+    await waitFor(() => expect(inen).toHaveLength(1));
+    expect(istenen[0]).not.toContain("Şimdilik gitmeyecek değerlendirme.");
+    fireEvent.click(acKapa());
+    expect(kutu(pencere, "D-0001 · Hukuki Değerlendirmemiz").value).toBe("Şimdilik gitmeyecek değerlendirme.");
   });
 });

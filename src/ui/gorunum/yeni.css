@@ -53,8 +53,6 @@
 
 /* Ayarlar > Veri */
 .veri-cumle { margin: 0 0 var(--s-2); font-size: var(--fs-16); font-weight: var(--w-500); }
-.veri-teknik { display: grid; gap: var(--s-3); margin-top: var(--s-4); justify-items: start; }
-.veri-teknik > :not(button) { justify-self: stretch; }
 
 /* AramaliSecim: the searchable picker (19-DS-01) */
 .as-kap { position: relative; min-width: 0; }

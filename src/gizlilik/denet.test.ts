@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alintiDogrula, kapsamSatiri, modelSecenegi, uygulamaDiliVar } from "./denet";
+import { alintiDogrula, kapsamSatiri, uygulamaDiliVar } from "./denet";
 
 describe("kapsamSatiri", () => {
   it("lists a shortened document", () => {
@@ -71,22 +71,5 @@ describe("uygulamaDiliVar", () => {
 
   it("ignores a five-digit number", () => {
     expect(uygulamaDiliVar("D-01180")).toEqual([]);
-  });
-});
-
-describe("modelSecenegi", () => {
-  it("follows the model table", () => {
-    expect(modelSecenegi("oto", "complex", "high", [])).toEqual({ modelTier: "complex", effort: "high" });
-    expect(modelSecenegi("claude-sonnet-5-5", "cevap", "high", [])).toEqual({ model: "claude-sonnet-5-5", modelTier: "complex" });
-    expect(modelSecenegi("claude-sonnet-5-5", "cevap", "low", [])).toEqual({
-      model: "claude-sonnet-5-5",
-      modelTier: "complex",
-      effort: "low",
-    });
-    expect(modelSecenegi("claude-haiku-5-5", "default", "", [])).toEqual({ model: "claude-haiku-5-5", modelTier: "default" });
-    expect(modelSecenegi("claude-opus-5-5", "quick", "high", [])).toEqual({ modelTier: "quick" });
-    expect(modelSecenegi("inherit", "default", "", ["quick"])).toEqual({ modelTier: "default" });
-    expect(modelSecenegi("inherit", "default", "", ["inherit"])).toEqual({ modelTier: "inherit" });
-    expect(modelSecenegi("gpt-9", "complex", "", [])).toEqual({ modelTier: "complex" });
   });
 });

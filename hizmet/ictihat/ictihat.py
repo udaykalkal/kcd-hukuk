@@ -163,6 +163,21 @@ def kok(w):
     return w[: max(4, len(w) - 3)] if len(w) >= 6 else w
 
 
+_YUMUSAK = str.maketrans("dbg", "tpk")  # senet / senedi, kitap / kitabı: sondaki yumuşama fark sayılmaz
+
+
+def _kelime_yakinligi(aranan, gecen):
+    """Kaba kök başka kelimeleri de bulur (davalı → dava…: dava, davacı). Metindeki kelime, aranan kelimenin kökten
+    sonraki harflerinin ne kadarını taşıyor (0-1)."""
+    n = bas = len(kok(aranan))
+    if bas >= len(aranan):
+        return 1.0
+    a, b = aranan.translate(_YUMUSAK), gecen.translate(_YUMUSAK)
+    while n < min(len(a), len(b)) and a[n] == b[n]:
+        n += 1
+    return (n - bas) / (len(a) - bas)
+
+
 def _parcala(q):
     """Sorguyu parçalara ayırır: ("ifade", [kelime…]) tırnaklı, ("onek", kelime) ek alan (>=3 harf), ("tam", kelime) kısa kelime."""
     p = []
@@ -534,22 +549,27 @@ def _puan(metin, parcalar, oran):
     """Bir kararın aramaya uygunluğu, 1-100. Üç ölçü: aranan kelime ve ifadelerin kaçı metinde geçiyor (30); bulunanlar
     metinde ne kadar bir arada (30: aynı cümlede tam puan, sayfalarca arayla sıfıra yakın); kelimeler kararın boyuna
     göre ne sıklıkta geçiyor (35: konuyu yalnız anarak geçen uzun kararı, konunun kendisi olan karardan ayırır);
-    kaynağının en iyi sonucuna göre BM25 oranı (5, eşitlik bozar). Aynı sorguda
+    kaynağının en iyi sonucuna göre BM25 oranı (5, eşitlik bozar). Kaba kökün bulduğu başka kelime, sorulan kelimenin
+    kendisi kadar saymaz: puan, bulunan kelimelerin sorulana yakınlığıyla 0,6 ile 1 arasında çarpılır. Aynı sorguda
     kararları sıralar; başka bir sorgunun puanıyla karşılaştırılmaz."""
     if not parcalar:
         return 1
     k = katla(metin)
     yerler = []
+    benzerlik = []  # bulunan her parça için: sorulan kelimeye en yakın geçişi (0-1)
     for tur, deger in parcalar:
         if tur == "ifade":
             desen = re.escape(" ".join(deger))
         elif tur == "onek":
-            desen = r"\b" + re.escape(kok(deger) if len(kok(deger)) >= 3 else deger)
+            desen = r"\b" + re.escape(kok(deger)) + r"\w*"
         else:
             desen = r"\b" + re.escape(deger) + r"\b"
-        bulunan = [m.start() for _, m in zip(range(YER_SINIRI), re.finditer(desen, k))]
+        bulunan = [m for _, m in zip(range(YER_SINIRI), re.finditer(desen, k))]
         if bulunan:
-            yerler.append(bulunan)
+            yerler.append([m.start() for m in bulunan])
+            en_yakin = max(_kelime_yakinligi(deger, m.group()) for m in bulunan) if tur == "onek" else 1.0
+            # sorulan kelime, bakılan ilk geçişlerin gerisinde de olabilir
+            benzerlik.append(1.0 if en_yakin < 1 and re.search(r"\b" + re.escape(deger), k) else en_yakin)
     kapsama = len(yerler) / len(parcalar)
     # konunun ağırlığı: kelimeler kararın boyuna göre ne sıklıkta geçiyor. Kaynaktan bağımsız ölçülür (BM25'in sıklık
     # kısmı, sabit ortalama boyla): küçük bir kaynakta seyrek kelimeye verilen yüksek puan büyük kaynağın kararlarını ezmez.
@@ -565,7 +585,8 @@ def _puan(metin, parcalar, oran):
         esik = 60 * len(yerler)
         yakin = 1.0 if en <= esik else max(0.0, 1.0 - (en - esik) / (esik * 40))
         yakin *= kapsama
-    return max(1, min(100, round(30 * kapsama + 30 * yakin + 35 * min(1.0, guc) + 5 * max(0.0, min(1.0, oran)))))
+    sorulan = 0.6 + 0.4 * sum(benzerlik) / len(benzerlik) if benzerlik else 1.0
+    return max(1, min(100, round(sorulan * (30 * kapsama + 30 * yakin + 35 * min(1.0, guc) + 5 * max(0.0, min(1.0, oran))))))
 
 
 def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atla=0, herhangi=False, motor=None):

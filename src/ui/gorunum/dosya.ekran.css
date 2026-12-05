@@ -11,10 +11,6 @@
 
 .status.compact .steps { min-width: 0; }
 
-.bel-head { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); flex-wrap: wrap; }
-
-.bel-head > a { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-2); }
-
 /* dock + agent */
 
 .dock { border-left: 0; }
@@ -35,8 +31,6 @@
 
 .insp { border-left: 0; background: var(--surface); }
 
-.insp .panel-h .seg { flex: none; }
-
 .insp-b { gap: var(--s-5); }
 
 /* deadline block: the three readings side by side */
@@ -44,18 +38,6 @@
 .tab-body > .toolbar { margin-bottom: var(--s-3); }
 
 /* ===================== dosya page (dy-) ===================== */
-
-.dy-asama { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
-
-.dy-adimlar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-4); margin: 0; padding: 0; list-style: none; }
-
-.dy-adim { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; }
-
-.dy-bitti { color: var(--ink-2); }
-
-.dy-simdi { color: var(--ink); font-weight: var(--w-600); }
-
-.dy-simdi .dy-ad { background: var(--accent-wash); color: var(--accent); padding: 3px 8px; border-radius: var(--r-pill); }
 
 .dy-asama-not { color: var(--ink-3); }
 
@@ -66,8 +48,6 @@
 .dy-not { margin: var(--s-2) 0 0; color: var(--ink-2); }
 
 .dy-hata { margin: var(--s-2) 0 0; color: var(--bad); }
-
-
 
 .dy-duzen { display: flex; flex-direction: column; gap: var(--s-2); }
 
@@ -80,16 +60,6 @@
 .dy-bel { border: 0; box-shadow: var(--card-shadow); background: var(--surface); border-radius: var(--r-card); overflow: hidden; }
 
 .dy-bel-liste { list-style: none; margin: 0; padding: 0; }
-
-.dy-bel-satir { border-top: var(--hair) solid var(--line); }
-
-.dy-bel-satir:first-child { border-top: 0; }
-
-.dy-bel-ac { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-width: 0; padding: var(--s-2) var(--s-3); border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; text-decoration: none; }
-
-@media (hover: hover) and (pointer: fine) {
-  .dy-bel-ac:hover { background: var(--raised); }
-}
 
 .dy-bel-ikon { display: inline-flex; flex: none; color: var(--ink-3); }
 
@@ -121,14 +91,6 @@
 
 .dy-sure-form { margin-top: var(--s-3); align-items: end; }
 
-.dy-alan { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; font-size: var(--fs-13); color: var(--ink-2); }
-
-.dy-alan .input, .dy-alan .select { width: 100%; }
-
-.dy-secenekler { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-4); }
-
-.dy-secenekler .anahtar { flex: 1 1 220px; }
-
 .dy-form-alt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); }
 
 @media (max-width: 599px) {
@@ -152,7 +114,6 @@
   .dyh-araclar .dyh-bolunmus { display: flex; align-items: center; gap: var(--s-2); flex: 1 1 100%; }
   .dyh-bolunmus > .dyh-ana:first-child { flex: 1; }
 }
-
 
 /* 19-SON-07: the cards of the İş tab sit one gap apart (the stage tasks card touched the note card) */
 .dy-is-sekme { display: flex; flex-direction: column; gap: var(--s-4); }

@@ -23,11 +23,12 @@ const yazili = (k: Awaited<ReturnType<typeof kur>>) => {
 };
 
 describe("19-UB-06: roles on the settings screen", () => {
-  it("the old pair shows as two roles with their models and cost", async () => {
+  it("2.30: the old pair shows as the office's one model with its cost; no Hızlı or Ayrıntılı is named", async () => {
     await hazir({ hizli: { anahtar: "ofis:1", model: "claude-haiku-4-5" }, ayrintili: { anahtar: "ofis:1", model: "claude-sonnet-4-5" } });
-    const hizli = await screen.findByRole("button", { name: /^Hızlı/ });
-    expect(hizli.textContent).toContain("Ücretli"); // converted entries start paid
-    expect(screen.getByRole("button", { name: /^Ayrıntılı/ })).toBeTruthy();
+    const tek = await screen.findByRole("button", { name: /^Büro modeli/ });
+    expect(tek.textContent).toContain("Ücretli"); // converted entries start paid
+    expect(tek.textContent).toMatch(/sonnet/i);
+    expect(document.body.textContent).not.toMatch(/Hızlı|Ayrıntılı/);
   });
 
   it("a new role: name, a model from the office's own keys (starts Ücretli), saved as roles", async () => {
@@ -51,7 +52,7 @@ describe("19-UB-06: roles on the settings screen", () => {
 
   it("the order of the models is changed with the arrows", async () => {
     const { k } = await hazir({ roller: [{ id: "hizli", ad: "Hızlı", varsayilanEfor: "low", adaylar: [{ saglayici: "anthropic", model: "claude-haiku-4-5", ucretli: true }, { saglayici: "groq", model: "llama-3", ucretli: false }] }] });
-    fireEvent.click(await screen.findByRole("button", { name: /^Hızlı/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Büro modeli/ }));
     const pen = await screen.findByRole("dialog", { name: "Rolü düzenle" });
     fireEvent.click(within(pen).getByRole("button", { name: "Llama 3 yukarı" }));
     fireEvent.click(within(pen).getByRole("button", { name: "Kaydet" }));

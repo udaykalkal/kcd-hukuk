@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { red, tamam } from "../cekirdek/yanit";
-import { topluRaporKagidi, topluRaporSayfalari, type TopluRapor } from "./muvekkilRaporu";
-import { raporPdfSatirlari, raporuDriveKaydet } from "./muvekkilRaporuKaydet";
+import { topluRaporPdf, topluRaporSayfalari, type TopluRapor } from "./muvekkilRaporu";
+import { ALT_BILGI, RAPOR_NOTU } from "./raporAnteti";
+import { raporuDriveKaydet } from "./muvekkilRaporuKaydet";
 
 const DOSYA = (kayit: string, ek = "") => ({
   kayit, baslik: `Örnek Mahkemesi · 2026/${ek || "1"} · Alacak`, merci: "Örnek Mahkemesi", dosyaNo: `2026/${ek || "1"}`, konu: "Alacak", karsi: "Karşı AŞ",
@@ -16,23 +17,40 @@ const DOSYA = (kayit: string, ek = "") => ({
 const R: TopluRapor = { muvekkil: "Kurgu Ltd.", hitap: "Sayın Yetkili,", bugunMetni: "23.11.2026", dosyalar: [DOSYA("D-0001"), DOSYA("D-0004", "4")], beklenen: "Vekâletname örneği", para: "", imza: "Av. Deneme" };
 
 describe("2.27: the report of all a client's files", () => {
-  it("writes each file under its own number, lists as lists, and leaves out empty parts and empty money", () => {
-    const k = topluRaporKagidi(R);
-    const metin = k.map((p) => p.metin);
+  const yazi = (r: TopluRapor) => topluRaporPdf(r).map((x) => x.parcalar.map((p) => p.metin).join(""));
+
+  it("writes each file under its own number, numbers its parts, and leaves out empty parts and empty money", () => {
+    const metin = yazi(R);
     expect(metin).toContain("1. Örnek Mahkemesi · 2026/1 · Alacak");
     expect(metin).toContain("2. Örnek Mahkemesi · 2026/4 · Alacak");
-    expect(k.filter((p) => p.metin === "İkinci işlem.").map((p) => p.liste)).toEqual(["madde", "madde"]);
-    expect(metin).not.toContain("Hukuki Değerlendirmemiz");
-    expect(metin).not.toContain("Masraf Durumu");
-    expect(metin).toContain("Sizden Beklenenler");
+    expect(metin).toContain("Karşı taraf: Karşı AŞ");
+    expect(metin).toContain("1.1 DOSYANIN GÜNCEL DURUMU");
+    expect(metin).toContain("2.2 BUGÜNE KADAR YAPILAN İŞLEMLER");
+    expect(metin).toContain("İkinci işlem.");
+    expect(metin.join("\n")).not.toContain("HUKUKİ DEĞERLENDİRMEMİZ");
+    expect(metin).not.toContain("MASRAF DURUMU");
+    expect(metin).toContain("SİZDEN BEKLENENLER");
     expect(metin.indexOf("Saygılarımızla,")).toBeLessThan(metin.indexOf("Av. Deneme"));
-    expect(topluRaporKagidi({ ...R, beklenen: " ", para: "Açık: 100 TL." }).map((p) => p.metin)).toContain("Masraf Durumu");
+    expect(yazi({ ...R, beklenen: " ", para: "Açık: 100 TL." })).toContain("MASRAF DURUMU");
   });
 
-  it("has the office letterhead on the PDF", () => {
-    const s = raporPdfSatirlari(R).map((x) => x.parcalar.map((p) => p.metin).join(""));
-    expect(s.slice(0, 2)).toEqual(["Kolan Coşkuner Doğan", "Hukuk · Law"]);
-    expect(s).toContain("Dosya Durum Raporu");
+  it("uses the case report's paper: letterhead, the next date in its own box and not said twice, the note and the address at the foot", () => {
+    const s = topluRaporPdf(R);
+    const metin = yazi(R);
+    expect(metin.slice(0, 2)).toEqual(["KOLAN COŞKUNER DOĞAN", "HUKUK  |  LAW"]);
+    expect(s[1]!.cizgi).toBe(true);
+    expect(metin).toContain("GİZLİ · AVUKAT–MÜVEKKİL GİZLİLİĞİNE TABİDİR");
+    expect(metin).toContain("DOSYA DURUM RAPORU");
+    expect(s.filter((x) => x.zemin).map((x) => x.parcalar.map((p) => p.metin).join(""))).toEqual(["SIRADAKİ ÖNEMLİ TARİH", "25.11.2026 saat 10:30  ·  Duruşma", "SIRADAKİ ÖNEMLİ TARİH", "25.11.2026 saat 10:30  ·  Duruşma"]);
+    expect(metin.join("\n")).not.toContain("Duruşma: 25.11.2026");
+    expect(metin.indexOf(RAPOR_NOTU)).toBeGreaterThan(metin.indexOf("Saygılarımızla,"));
+    expect(metin.slice(-ALT_BILGI.length)).toEqual(ALT_BILGI);
+  });
+
+  it("leaves a part the lawyer switched off out of the PDF and the Excel", () => {
+    const kapali: TopluRapor = { ...R, dosyalar: [{ ...DOSYA("D-0001"), bolumler: DOSYA("D-0001").bolumler.map((b) => (b.id === "yapilan" ? { ...b, acik: false } : b)) }] };
+    expect(yazi(kapali)).not.toContain("İkinci işlem.");
+    expect(topluRaporSayfalari(kapali)[0]!.satirlar[1]!.map((h) => (h && h.t === "m" ? h.v : ""))[6]).toBe("");
   });
 
   it("is one row per file in Excel, with the office's own columns nowhere", () => {

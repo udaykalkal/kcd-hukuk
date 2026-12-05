@@ -12,7 +12,7 @@ describe("yönerge: what every model is told", () => {
       const y = yonerge(is, undefined, HIC);
       expect(y).toContain("Uydurma.");
       expect(y).toContain("Türkçe yaz.");
-      expect(y).toContain("gizlendi");
+      expect(y).toContain("[NUMARA-n]");
       expect(y).not.toContain("yeniden oku ve tek tek denetle");
       expect(y).not.toContain("en yüksek özeni göster");
     }
@@ -145,7 +145,7 @@ describe("yönerge: the three modes", () => {
     const y = yonerge("cevap", undefined, K("duz"));
     expect(y).toContain("[TARAF-n]'in");
     expect(y).toContain("kapama ayracından sonra");
-    expect(y).toContain("[… gizlendi]");
+    expect(y).toContain("[TUTAR-n]");
     expect(y).toContain("gerçek değeri tahmin etme");
   });
 
@@ -214,7 +214,7 @@ describe("yönerge: the rules never hold a literal placeholder the gate would co
   it("shows no real label (a number after the dash) and no literal hidden-value marker", () => {
     for (const is of [...ISLER, "ozet", "gozden"]) {
       const y = yonerge(is, "Durum", { belgeVar: true, sablonVar: true, dosyaVar: true });
-      expect(y, is).not.toMatch(/\[(IBAN|EPOSTA|KART|TELEFON|TCKN|VKN|PLAKA|TARAF)-\d/);
+      expect(y, is).not.toMatch(/\[(IBAN|EPOSTA|KART|TELEFON|TCKN|VKN|PLAKA|TARAF|TUTAR|NUMARA)-\d/);
       expect(y, is).not.toContain("[11 haneli no gizlendi]");
       expect(y, is).not.toContain("[Gelir tutarı gizlendi]");
     }

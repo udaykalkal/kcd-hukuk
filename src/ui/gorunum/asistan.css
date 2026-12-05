@@ -68,8 +68,6 @@
 
 .as2-okunan-liste { flex-basis: 100%; margin: 0; padding-left: var(--s-4); color: var(--ink-3); font-size: var(--fs-13); }
 
-.as2-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-bottom: var(--s-2); }
-
 /* Who said what: the lawyer's own words sit in a tinted block on the right, the answer reads as a document. */
 
 .as2-ben { align-self: flex-end; max-width: min(85%, 640px); margin: var(--s-3) 0 var(--s-2) auto; padding: var(--s-2) var(--s-4); border-radius: 18px 18px 6px 18px; background: var(--accent-solid); color: var(--on-accent); width: fit-content; } 
@@ -97,8 +95,6 @@
 
 .ym code { font-size: 0.92em; padding: 0 3px; border-radius: 4px; background: var(--accent-wash); }
 
-.as2-cipler .chip { max-width: 100%; height: auto; min-height: 22px; white-space: normal; overflow-wrap: anywhere; }
-
 .as2-x { border: 0; background: none; color: var(--ink-3); font: inherit; cursor: pointer; padding: 0 2px; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -117,14 +113,6 @@
 .ag-yuva { display: contents; }
 
 .ag-kok { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-
-.ag-ust { flex: none; max-height: 50%; overflow: auto; padding: var(--s-2) var(--s-3); border-bottom: var(--hair) solid var(--line); display: flex; flex-direction: column; gap: var(--s-2); }
-
-.ag-ust-genis { flex: 1; max-height: none; }
-
-.ag-ust-genis .ag-belgeler { flex: 1; min-height: 0; }
-
-.ag-ust-genis .ag-belge-liste { max-height: none; flex: 1; min-height: 0; overflow: auto; }
 
 /* before the first message the document tree takes the free height down to the composer */
 
@@ -209,8 +197,6 @@
 .bst-denetim .btn.bst-web[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); font-weight: var(--w-600); }
 @media (max-width: 899px) { .bst-denetim .btn.bst-web { min-height: var(--h-touch); } }
 
-.bst-slash { font-size: var(--fs-14); font-weight: var(--w-500); }
-
 .bst-denetim .btn.send { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--accent-solid); color: var(--on-accent); }
 
 .bst-denetim .btn.send:disabled { background: var(--fill); color: var(--ink-3); }
@@ -221,23 +207,9 @@
 
 .bst-eylem { flex: none; color: var(--accent); }
 
-.bst-menu, .bst-komutlar { position: absolute; left: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + 32px + var(--s-2)); z-index: 30; margin: 0; padding: var(--s-1); max-height: 360px; overflow: auto; list-style: none; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); border: var(--hair) solid var(--line); }
-
-.bst-menu { right: auto; min-width: 260px; max-width: calc(100% - 2 * var(--s-3)); }
-
 .bst-oge { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; height: auto; min-height: 32px; padding: var(--s-2) var(--s-3); text-align: left; }
 
 .bst-oge-alt { color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); }
-
-.bst-komut { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); cursor: pointer; }
-
-.bst-komut.on { background: var(--tint); }
-
-.bst-komut-ad { font-weight: var(--w-500); }
-
-.bst-komut-yaz { color: var(--ink-3); font-size: var(--fs-13); }
-
-.bst-komut-alt { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-13); }
 
 .bst-panel { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-3); min-width: 0; padding-bottom: var(--s-2); border-bottom: var(--hair) solid var(--line); }
 
@@ -251,18 +223,13 @@
 
 .bst-gizlilik { margin: 0; padding: 0 var(--s-1); text-align: center; color: var(--ink-3); font-size: var(--fs-13); }
 
-.bst-bos { margin: 0; padding: var(--s-4); color: var(--ink-3); }
-
 @media (max-width: 899px) {
   .bst-dugme, .bst-denetim .btn.send { width: var(--h-touch); height: var(--h-touch); }
-  .bst-oge, .bst-komut { min-height: var(--h-touch); }
+  .bst-oge { min-height: var(--h-touch); }
 }
 
 @media (max-width: 599px) {
   .as-comp { padding: 0 var(--s-3) var(--s-3); }
-  /* on a phone the command list is a sheet from the bottom edge */
-  .bst-komutlar { position: fixed; left: 0; right: 0; bottom: 0; max-height: 46vh; border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); z-index: 60; }
-  .bst-menu { right: var(--s-3); }
 }
 
 /* a paper the assistant wrote, drawn as a card (title, first lines, the lawyer's checks folded) */
@@ -280,20 +247,12 @@
 .bst-oneri-tarih { margin-left: auto; color: var(--ink-3); font-size: var(--fs-13); flex: none; }
 .bst-oneri-alt { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
 
-/* the three suggestions of an empty conversation, and the quiet hint of another job */
-.bst-oneriler { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
-.bst-oneriler-dugme { height: auto; min-height: 32px; padding: var(--s-1) var(--s-3); color: var(--accent); text-align: left; white-space: normal; }
-.bst-bos > p { margin: 0; }
+/* the quiet hint of another job */
 
 /* the one quiet line under an answer: what was read, which role answered, seconds */
 .as2-sessiz { margin: 0 0 var(--s-2); color: var(--ink-3); }
 
 .bst-kaynak-degisti { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; color: var(--ink-2); font-size: var(--fs-13); }
-
-/* "Dilekçe ya da belge yaz": the kind, then an empty start or an office template */
-.bst-yaz { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
-.bst-sablonlar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s-1); margin: 0; padding: 0; list-style: none; max-height: 120px; overflow: auto; }
-.bst-sablonlar .btn[aria-pressed="true"] { background: var(--tint); color: var(--accent); }
 
 /* the dates of a takvim answer, each with "Süre olarak ekle" */
 .as-sureler { margin: var(--s-2) 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s-1); }
@@ -301,7 +260,6 @@
 
 /* the ＋ list must never be cut by the panel's own scroll box, and on the Asistan page (the box in the middle) it opens below the box */
 .ag-yazim.ag-yazim:has(.bst-menu), .ag-sade:has(.bst-menu) .ag-yazim.ag-yazim { overflow: visible; max-height: none; }
-.as-start .bst-menu { bottom: auto; top: calc(100% + var(--s-1)); }
 .bst-ayrac { border: 0; border-top: var(--hair) solid var(--line); margin: var(--s-1) 0; }
 
 /* the ONE line of a chosen task, inside the box above the text (19-AS-02) */

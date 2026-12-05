@@ -206,18 +206,18 @@ async function modelKur(simdi) {
   return { cagrilar, sor, taban, veri };
 }
 
-test("R-05: /model: dakika sınırı, istem boyu, üye eforu sınırlanır; ofis anahtarı boşa yakılamaz", async () => {
+test("R-05: /model: dakika sınırı ve istem boyu sınırlanır; ofis anahtarı boşa yakılamaz", async () => {
   let t = Date.UTC(2026, 10, 26, 10, 0, 0);
   const m = await modelKur(() => t);
   // the size limit refuses before any model call
   const buyuk = await m.sor("uye@example.test", { istem: "a".repeat(2_000_002) });
   assert.deepEqual([buyuk.status, (await buyuk.json()).kod], [413, "istem_buyuk"]);
   assert.equal(m.cagrilar.length, 0);
-  // a member asks for max: the model gets xhigh; the yönetici gets max; nothing chosen is the job's default, high (16-S-02)
+  // no request chooses the depth: a page left open that still asks for max gets the program's one depth
   assert.equal((await m.sor("uye@example.test", { istem: "merhaba", efor: "max" })).status, 200);
   assert.equal((await m.sor("uye@example.test", { istem: "merhaba" })).status, 200);
   assert.equal((await m.sor("sahip@example.test", { istem: "merhaba", efor: "max" })).status, 200);
-  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["xhigh", "high", "max"]);
+  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["xhigh", "xhigh", "xhigh"]);
   // a burst: the minute limit stops it with a plain code and a wait time
   let son;
   for (let i = 0; i < 12; i++) son = await m.sor("hizli@example.test", { istem: "x" });

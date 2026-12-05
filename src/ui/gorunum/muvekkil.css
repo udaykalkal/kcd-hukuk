@@ -60,15 +60,10 @@
 .muv-genel { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
 .muv-kolon { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 .muv-kolon > .lk + .lk { margin-top: 0; }
-.muv-satirlar { margin-top: 0; margin-bottom: 0; }
-.muv-satirlar > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); padding: var(--s-2) 0; border-top: var(--hair) solid var(--line); }
-.muv-satirlar dt { color: var(--ink-2); font-size: var(--fs-13); }
-.muv-satirlar dd { margin: 0; font-weight: var(--w-600); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .muv-mini { min-width: 0; }
 
 /* ---------- Mali tab ---------- */
 .muv-mali { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-.muv-donem { display: flex; gap: var(--s-1); flex-wrap: wrap; }
 .muv-bolum { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 .muv-bolum-ust { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .muv-ilerleme { height: 6px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; margin: var(--s-1) 0; }
@@ -82,7 +77,6 @@
 .muv-sirala { display: inline-flex; align-items: center; gap: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 .muv-sirala:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-sm); }
 .muv-aciklama { display: inline-flex; align-items: center; gap: var(--s-2); max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.muv-oto { flex: none; }
 .muv-tutar { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: var(--w-600); }
 @media (hover: hover) and (pointer: fine) {
   .muv-tablo tbody tr.acilir:hover td { background: var(--hover); }
@@ -92,25 +86,9 @@
 .muv-toplam-ic { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
 .muv-toplam-ic b { white-space: nowrap; }
 
-/* ---------- Bilgiler ---------- */
-/* the client's facts as Apple's grouped rows: the label grey at the left, the value at the right, a hairline between; on a phone the value sits under the label */
-.muv-tanim { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); column-gap: var(--s-4); margin: 0; }
-.muv-tanim dt { padding: 10px 0; border-top: var(--hair) solid var(--line); color: var(--ink-3); }
-.muv-tanim dd { margin: 0; padding: 10px 0; border-top: var(--hair) solid var(--line); min-width: 0; overflow-wrap: anywhere; text-align: right; }
-.muv-tanim > :first-child, .muv-tanim > :first-child + dd { border-top: 0; }
-.muv-tanim dd.muv-tanim-not { white-space: pre-wrap; text-align: left; }
-
 /* below 900: one column */
 @media (max-width: 899px) {
   .muv-genel { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* phone: the facts stack, label over value */
-@media (max-width: 599px) {
-  .muv-tanim { grid-template-columns: minmax(0, 1fr); }
-  .muv-tanim dt { padding: 10px 0 0; font-size: var(--fs-sub); }
-  .muv-tanim dd { padding: 1px 0 10px; border-top: 0; text-align: left; }
-  .muv-tanim > :first-child { padding-top: 0; }
 }
 
 /* phone: lists lose their side columns; a table row is two lines, title and meta at the left, the amount at the right; no sideways scroll */

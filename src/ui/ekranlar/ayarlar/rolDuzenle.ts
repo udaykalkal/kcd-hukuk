@@ -1,9 +1,5 @@
-import { ROL_ADAY_EN_COK, ROL_EN_COK, type Rol, type RolAdayi, type RolEfor } from "../../../oturum/asistanModeller";
+import { ROL_ADAY_EN_COK, ROL_EN_COK, type Rol, type RolAdayi } from "../../../oturum/asistanModeller";
 import { baslikNorm } from "../../../cekirdek/metin";
-
-/** The four levels of a role's default effort, in the words the lawyer's own picker uses. */
-export const ROL_EFOR_ADI: Record<RolEfor, string> = { ise_gore: "İşe göre", low: "Hızlı", medium: "Dengeli", high: "Derin" };
-export const ROL_EFOR_SIRASI: readonly RolEfor[] = ["ise_gore", "low", "medium", "high"];
 
 /** "Ücretsiz" only when every candidate is marked free; "Ücretli" when none is; else "Karma". */
 export function rolUcreti(r: Pick<Rol, "adaylar">): "Ücretsiz" | "Ücretli" | "Karma" {

@@ -12,18 +12,6 @@ export function sahteGazeteAcik(arama: string): boolean {
 
 const madde = (n: number, bolum: GazeteMadde["bolum"], tur: string, baslik: string, konular: string[]): GazeteMadde => ({ id: `sahte-gazete-${n}`, tarih: "", baslik, bolum, tur, konular });
 
-export function sahteGazeteGetir(gun: string): typeof fetch {
-  const maddeler = [
-    madde(1, "Yürütme ve idare", "Kanun", "Örnek Kanunu ile bazı kanunlarda değişiklik yapılmasına dair kanun", ["kanun", "değişiklik"]),
-    madde(2, "Yürütme ve idare", "Yönetmelik", "Örnek Kurumu iş sağlığı ve güvenliği yönetmeliğinde değişiklik", ["iş", "yönetmelik"]),
-    madde(3, "Yürütme ve idare", "Tebliğ", "İcra ve iflas harçlarına ilişkin örnek tebliğ", ["icra", "harç"]),
-    madde(4, "Yargı", "Anayasa Mahkemesi kararı", "Anayasa Mahkemesinin örnek bir esas sayılı kararı", ["anayasa"]),
-    madde(5, "Yargı", "Anayasa Mahkemesi kararı", "Anayasa Mahkemesinin ikinci örnek kararı", ["anayasa"]),
-    madde(6, "Yargı", "Anayasa Mahkemesi kararı", "Anayasa Mahkemesinin üçüncü örnek kararı", ["anayasa"]),
-  ].map((m) => ({ ...m, tarih: gun }));
-  return () => Promise.resolve(new Response(JSON.stringify({ tarih: gun, maddeler }), { status: 200, headers: { "content-type": "application/json" } }));
-}
-
 /**
  * The made-up gazette of the last two weeks (FAKE build, 20-UB-09): a day's issue is asked for by its day, so a few days of the
  * window hold titles, most hold none, and a day OUTSIDE the window holds a title that must never reach the screen.

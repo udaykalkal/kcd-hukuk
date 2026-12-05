@@ -22,6 +22,17 @@ describe("Karar ekle", () => {
     expect(kararKunyeMetni({ mahkeme: "Anayasa Mahkemesi", daire: "", esas: "2018/12345", karar: "", tarih: "" })).toBe("Anayasa Mahkemesi · 2018/12345 E.");
   });
 
+  it("a file: the window says that Drive may keep a converted copy, before and after the file is chosen", async () => {
+    ac();
+    const soz = /dönüştürülmüş kopyası ofisin Drive.ında kalır/;
+    expect(screen.queryByText(soz)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Dosya seç" }));
+    expect(screen.getByText(soz)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Karar dosyası"), { target: { files: [new File(["deneme"], "karar.pdf", { type: "application/pdf" })] } });
+    await screen.findByText(/karar\.pdf/);
+    expect(screen.getByText(soz)).toBeTruthy();
+  });
+
   it("pasted text: the künye is read and shown editable, then Ekle puts the decision into the search", async () => {
     const { plug, eklenen, kapat } = ac();
     expect((screen.getByRole("button", { name: "Künyeyi oku" }) as HTMLButtonElement).disabled).toBe(true);

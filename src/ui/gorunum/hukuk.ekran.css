@@ -3,15 +3,9 @@
 
 .sh-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
 
-.sh-form.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
 .gundem { max-width: 820px; display: flex; flex-direction: column; gap: var(--s-3); }
 
 /* ---------- responsive ---------- */
-
-@media (max-width: 899px) {
-  .sh-form.four { grid-template-columns: 1fr 1fr; }
-}
 
 .sh { max-width: 1040px; }
 
@@ -110,7 +104,6 @@
   .ia-yanda .ia-karar { display: flex; flex-direction: column; }
   .ia-yanda .ia-karar .ic-metin { overflow: auto; flex: 1; min-height: 0; }
 }
-
 
 /* ---------- 2.21-B: Hukuk (hukuk-hesapla.png) ---------- */
 .hk-indeks { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }

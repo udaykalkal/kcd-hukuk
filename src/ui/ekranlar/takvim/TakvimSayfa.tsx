@@ -125,22 +125,24 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   const buroSuzgeci = buro.coklu ? BOS_BURO : d.burolar;
 
   const gunler = useMemo(() => (d.g === "ay" ? ayIzgarasi(d.t).map((x) => x.gun) : haftaIzgarasi(d.t)), [d.g, d.t]);
-  const bas = gunler[0] ?? d.t;
-  const son = gunler[gunler.length - 1] ?? d.t;
+  const liste = d.g === "liste";
+  // what the view shows: the week or month on screen, or in the list every coming day
+  const bas = liste ? bugunIso : (gunler[0] ?? d.t);
+  const son = liste ? "9999-12-31" : (gunler[gunler.length - 1] ?? d.t);
   const rehber = useMemo(() => rehberKur(o.magaza?.baglanti?.ekip ?? []), [o.magaza]);
   const kisiListesi = d.sorumlular.length > 0 ? d.sorumlular : d.k === "benim" && kim ? [kim] : [];
   const sorgu = (kisi?: string, buro?: string) => (veri ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler, rehber, ...(kisi ? { kisi } : {}), ...(buro ? { buro } : {}) }) : []);
   const ogeler = useMemo(() => {
-    if (!veri || d.g === "liste") return [];
+    if (!veri) return [];
     const kisiler: (string | undefined)[] = kisiListesi.length > 0 ? kisiListesi : [undefined];
     const burolar: readonly (string | undefined)[] = buroSuzgeci.length > 0 ? buroSuzgeci : [undefined];
     const gorulen = new Map<string, TakvimOgesi>();
     for (const k of kisiler) for (const b of burolar) for (const x of sorgu(k, b)) gorulen.set(x.id, x);
     return ogeSirala([...gorulen.values()]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [veri, bas, son, simdi, d.g, d.turler, buroSuzgeci, kisiListesi.join("|"), rehber]);
+  }, [veri, bas, son, simdi, d.turler, buroSuzgeci, kisiListesi.join("|"), rehber]);
   // the filter panel counts what each value would show, so it looks at the range with every kind and nobody filtered out
-  const tum = useMemo(() => (veri && d.g !== "liste" ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler, rehber }) : []), [veri, bas, son, simdi, d.g, d.turler, rehber]);
+  const tum = useMemo(() => (veri ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler, rehber }) : []), [veri, bas, son, simdi, d.turler, rehber]);
 
   const sonucsuz = useMemo(() => (veri ? sonucsuzDurusmalar(veri, { simdi, kisiler: kisiListesi, rehber }) : { yeni: [], eski: [] }), [veri, simdi, kisiListesi.join("|"), rehber]); // eslint-disable-line react-hooks/exhaustive-deps
   const cak = useMemo(() => cakismalar(ogeler), [ogeler]);
@@ -184,22 +186,14 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
     if (acik && d.turler.length === 1) return;
     degistir({ turler: TUR_SIRASI.filter((x) => (x === tur ? !acik : d.turler.includes(x))) });
   };
-  const liste = d.g === "liste";
   const hsKayit = ogeler.filter((x) => haftaSonu(x.gun)).length;
-  // the list: every coming record of the kinds chosen, from today on (hearings, deadlines, tasks, meetings; arabuluculuk with them)
-  const listeTurleri = d.turler;
-  const listeOgeleri = useMemo(
-    () => (veri && liste ? takvimOgeleri(veri, { bas: bugunIso, son: "9999-12-31", simdi, turler: listeTurleri, rehber }) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [veri, liste, bugunIso, simdi, listeTurleri.join("|")],
-  );
 
   // one card per month, the month as its heading
   const listeAylari = useMemo(() => {
     const aylar = new Map<string, TakvimOgesi[]>();
-    for (const x of listeOgeleri) aylar.set(x.gun.slice(0, 7), [...(aylar.get(x.gun.slice(0, 7)) ?? []), x]);
+    for (const x of liste ? ogeler : []) aylar.set(x.gun.slice(0, 7), [...(aylar.get(x.gun.slice(0, 7)) ?? []), x]);
     return [...aylar];
-  }, [listeOgeleri]);
+  }, [liste, ogeler]);
 
   const gorunumSecici = (
     <div className="seg tkv-gorunum" role="group" aria-label="Görünüm">
@@ -230,7 +224,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
     </div>
   );
   // 19-F2-02: the person scope lives in the Filtre sheet (one control for scope and filters); the line says so only when it is not the default
-  const kimin = liste ? null : (
+  const kimin = (
     <div className="tkv-ek-grup">
       <span className="tkv-ek-b">Kimin kayıtları</span>
       <div className="seg tkv-kimin" role="group" aria-label="Kimin kayıtları">
@@ -257,7 +251,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
       ) : null}
     </>
   );
-  const suzgecPaneli = <FiltrePaneli gruplar={liste ? [] : gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} ek={sheetEk} />;
+  const suzgecPaneli = <FiltrePaneli gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} ek={sheetEk} />;
   // what the office's calendars are bound to is a state, not something to press: only a yönetici sees it, as a line of the ⋯ menu,
   // and only when nothing would be written. A fresh page has synced nothing yet, which says nothing about the binding.
   const baglanti = takvimBaglantisi(o.magaza?.baglanti).durum;
@@ -290,8 +284,8 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
 
   const kapsam=(<div className="tkv-suzgec">
           {suzgecPaneli}
-          <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{liste ? listeOgeleri.length : ogeler.length} kayıt</span>
-          {!liste && d.sorumlular.length === 0 && d.k === "herkes" ? <span className="small faint tkv-kimin-not">Herkesin kayıtları</span> : null}
+          <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{ogeler.length} kayıt</span>
+          {d.sorumlular.length === 0 && d.k === "herkes" ? <span className="small faint tkv-kimin-not">Herkesin kayıtları</span> : null}
         </div>);
   return (
     <div className="page tk tkv">
@@ -303,17 +297,17 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         </div>
       </div>
       {takvimUyarisi}
-      {cikti ? <TakvimCikti baslik={liste ? "Ajanda listesi" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
+      {cikti ? <TakvimCikti baslik={liste ? "Ajanda listesi" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={ogeler} onBitti={() => setCikti(false)} /> : null}
       {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
-      {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
-      {cak.length > 0 && !liste ? (
+      <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />
+      {cak.length > 0 ? (
         <button type="button" className="chip warn tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}>{cak.length} çakışma · Göster</button>
       ) : null}
       {yukleniyor ? <p role="status" className="small muted tkv-yukleniyor">Takvim okunuyor…</p> : null}
 
       {liste ? (
         listeAylari.length === 0 ? (
-          <p className="small faint tkv-bos">Seçilen türlerde yaklaşan kayıt yok.</p>
+          <p className="small faint tkv-bos">Seçilen süzgeçlerle yaklaşan kayıt yok.</p>
         ) : (
           listeAylari.map(([ay, oge]) => (
             <ListeKarti key={ay} baslik={ayMetni(`${ay}-01`)}>

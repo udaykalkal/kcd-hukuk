@@ -212,12 +212,3 @@ describe.each(PALETLER)("the side menu in palette %s", (palet) => {
     });
   });
 });
-
-describe("the picker's small preview of each look", () => {
-  const palet = readFileSync("src/ui/gorunum/palet.css", "utf8");
-  it("shows Grafit's column neutral and the saturated looks' column in their accent", () => {
-    expect(palet).toMatch(/\.palet-onizle \.rayi \{[^}]*background-color: var\(--rail-notr\)/);
-    for (const p of ["klasik", "lagun", "zumrut", "alacakaranlik", "pudra"]) expect(palet).toContain(`[data-palet="${p}"]`);
-    expect(palet).toMatch(/\.rayi \{ background-color: light-dark\(var\(--accent-solid\)/);
-  });
-});

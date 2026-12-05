@@ -18,20 +18,12 @@
 .ara-baslik { font-weight: var(--w-500); font-size: var(--fs-14); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ara-alt { color: var(--ink-3); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ara-sag { flex: none; color: var(--ink-3); font-size: var(--fs-13); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ara-chip { flex: none; min-width: 78px; display: inline-flex; align-items: center; justify-content: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: var(--w-600); background: var(--fill); color: var(--ink-2); }
-.ara-chip.k-dava { background: var(--ton-deniz-wash); color: var(--ton-deniz); }
-.ara-chip.k-icra { background: var(--ton-kum-wash); color: var(--ton-kum); }
-.ara-chip.k-sorusturma { background: var(--ton-yaprak-wash); color: var(--ton-yaprak); }
-.ara-chip.k-arabuluculuk { background: var(--ton-gul-wash); color: var(--ton-gul); }
-.ara-chip.k-durusma { background: var(--ton-gok-wash); color: var(--ton-gok); }
-.ara-av { flex: none; min-width: 78px; display: inline-flex; align-items: center; justify-content: flex-start; }
 .ara-yok { padding: var(--s-4); color: var(--ink-2); font-size: var(--fs-13); }
 .ara-alt-cubuk { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px var(--s-4); border-top: var(--hair) solid var(--line); color: var(--ink-3); font-size: var(--fs-12); flex: none; }
 .ara-alt-cubuk kbd { font: inherit; font-weight: var(--w-600); color: var(--ink-2); margin-right: 4px; }
 @media (max-width: 599px) {
   .scrim.ara-scrim { padding: 28px 0 0; align-items: end; }
   .scrim > .cmd.ara-cmd { width: 100%; max-width: 100vw; height: calc(100dvh - 28px); max-height: calc(100dvh - 28px); border-radius: var(--r-menu) var(--r-menu) 0 0; border: 0; }
-  .ara-chip, .ara-av { min-width: 64px; }
   .ara-satir { min-height: 48px; }
   .ara-alt-cubuk { display: none; }
 }

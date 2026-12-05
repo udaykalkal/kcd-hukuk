@@ -25,6 +25,7 @@ import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/Kayit
 import { tamTarih } from "../ortak/tamTarih";
 import { useAnahtarMetni } from "./AnahtarUyarisi";
 import { DikkatBekleyenler, type DikkatOgesi } from "./DikkatBekleyenler";
+import { kapatilanEkle, kapatilanOku, satirKimligi } from "./kapatilan";
 import { BosGunSatiri } from "./BosGunSatiri";
 import { bosGunGrupla, gunBasHarfi } from "./bosGunler";
 import { HukukiGundem } from "./HukukiGundem";
@@ -130,7 +131,8 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const [gorunum, setGorunumDurumu] = useState<Gorunum>(gorunumOku);
   const [secilen, setSecilen] = useState<string | null>(null);
   const [kayma, setKayma] = useState(0);
-  const [gorulen, setGorulen] = useState<ReadonlySet<string>>(new Set());
+  // a line closed with Tamam is kept on this computer (`kapatilan`); the count makes the page read it again
+  const [, setKapatma] = useState(0);
   const [dikkatKapali, setDikkatKapali] = useDikkatKapali();
   const [gecikenAcik, setGecikenAcik] = useState(false);
   const [sonucAcik, setSonucAcik] = useState(false);
@@ -192,7 +194,8 @@ export function Bugun({ simdi }: { simdi: Date }) {
     );
   }
 
-  const p = { simdi, filtre, gorulen, rehber, baslangic };
+  const p = { simdi, filtre, rehber, baslangic };
+  const kim = o.profil?.kisa ?? "";
   const h = ikiHafta(veri, p);
   const eskiler = gelenKutusu(veri, p).filter((x) => x.tur === "sonuc");
   // with one büro chosen, work due elsewhere is never silent
@@ -289,9 +292,15 @@ export function Bugun({ simdi }: { simdi: Date }) {
 
   // ---- the attention list ----
   const ogeler: DikkatOgesi[] = [];
-  const sonuclar = eskiler.filter((x) => !gorulen.has(x.id));
+  const kapatilan = kapatilanOku(kim);
+  const sonuclar = eskiler.filter((x) => !kapatilan.has(satirKimligi(x)));
+  const kapat = (x: (typeof eskiler)[number]) => {
+    kapatilanEkle(kim, satirKimligi(x));
+    setKapatma((n) => n + 1);
+    window.dispatchEvent(new Event(BUGUN_FILTRE_OLAYI));
+  };
   for (const x of sonucAcik ? sonuclar : sonuclar.slice(0, ILK))
-    ogeler.push({ id: x.id, ikon: "durusma", ton: "orange", baslik: "Duruşma sonucunu gir", alt: x.alt, dosya: x.dosya, durum: { metin: "Sonuç bekliyor", ton: "orange" }, href: x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : "#takvim", eylem: <button type="button" className="btn ghost icon" aria-label="Tamam" title="Tamam" onClick={() => setGorulen((g) => new Set([...g, x.id]))}><Ikon ad="kapat" /></button> });
+    ogeler.push({ id: x.id, ikon: "durusma", ton: "orange", baslik: "Duruşma sonucunu gir", alt: x.alt, dosya: x.dosya, durum: { metin: "Sonuç bekliyor", ton: "orange" }, href: x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : "#takvim", eylem: <button type="button" className="btn ghost icon" aria-label="Tamam" title="Tamam" onClick={() => kapat(x)}><Ikon ad="kapat" /></button> });
   if (sonuclar.length > ILK) ogeler.push({ id: "sonuc-daha", ikon: "durusma", ton: "grey", baslik: sonucAcik ? "Daha az göster" : `${sonuclar.length - ILK} sonuç daha`, acik: sonucAcik, onClick: () => setSonucAcik((a) => !a) });
   const gecikenListe = yapilanlarla("geciken", gecikenAcik ? h.geciken : h.geciken.slice(0, ILK));
   gecikenListe.forEach((y, i) => {

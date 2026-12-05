@@ -22,6 +22,6 @@ describe("19-UA-14 the answer line says who answered", () => {
     const var1 = { yanitRolu: () => ({ model: "m", rolAdi: "Uzun belge", yedek: true }) };
     expect(yanitRolu(var1, null, { iz: "i1", model: "m" })).toEqual({ rol: "Uzun belge", yedek: true });
     const asil = { yanitRolu: () => ({ model: "m", rolAdi: "Hızlı", yedek: false }) };
-    expect(yanitRolu(asil, null, { iz: "i1", model: "m" })).toEqual({ rol: "Hızlı" });
+    expect(yanitRolu(asil, null, { iz: "i1", model: "m" })).toEqual({ rol: "Büro modeli" });
   });
 });

@@ -6,9 +6,6 @@ import type { Atif } from "./emsal";
 import { metinDegistirDuz, metinDegistirKoru, type BicimAlanlari } from "./bicim";
 import { sablonKalibi } from "./sablonUyum";
 import { BELGE_TURLERI, belgeTuruBul, karsiTarafta, suclananSifat, type Taraflar } from "./belgeTurleri";
-
-/** The names of the kinds of paper (see belgeTurleri.ts). */
-export const SABLONLAR = BELGE_TURLERI.map((t) => t.ad);
 /** A kind's name; a draft saved before the kinds were separated may still carry one of the five old names. */
 export type Sablon = "Dava dilekçesi" | "Cevap dilekçesi" | "Beyan dilekçesi" | "İtiraz dilekçesi" | "Soruşturma dilekçesi" | "İstinaf dilekçesi" | "Temyiz dilekçesi" | "Bilirkişi raporuna itiraz" | "İhtarname" | "Sözleşme" | "Boş sayfa" | "Dilekçe" | "Talep" | "Şablonsuz" | "Ofis şablonu" | "Rapor / görüş" | "Karşılaştırma" | "Delil incelemesi" | "Ek dosyası" | "Yazışma";
 

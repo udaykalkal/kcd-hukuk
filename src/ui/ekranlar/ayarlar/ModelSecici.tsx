@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { asistanSecenekleri, varsayilanModel } from "../../../oturum/asistanModeller";
+import { asistanSecenekleri, buroModeli, varsayilanModel } from "../../../oturum/asistanModeller";
 import { favoriGecerli, type ModelFavorisi } from "../../../oturum/modelFavori";
 import type { ModelGrubu, ModelSecenekleriOturum } from "../../../oturum/oturum";
 import { ListeKarti, ListeSatiri } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
-import { EFOR_SEVIYELERI, eforDegeri, eforSeviyesi, eforVarMi, type EforSeviyesi } from "./eforSeviye";
 import { RollerKarti } from "./RollerKarti";
 import { grupAdresi } from "./gruplar";
 import { modelEtiketi } from "./modelEtiket";
@@ -35,14 +34,13 @@ function secenekMetni(f: ModelFavorisi | undefined, g: ModelGrubu, model: string
 }
 
 /**
- * The model a person asks, and with how much effort. First the favourites (their short name, else a readable label), then
- * "Tüm modeller…" with every model of every key. With no favourite the key's default model stands, by its label. Effort is
- * three plain levels, shown only when the chosen model has an effort setting. The choice is kept on this device and used
- * from the next question on. `dar` is the compact form of the Asistan header; `satir` is the Agent panel's one small line,
- * which only names the choice made in Ayarlar and links there. When the office has named its two models, a lawyer's `dar` and `satir`
- * forms show only "Hızlı" and "Ayrıntılı", never a model id or an effort level.
+ * The model a person asks. First the favourites (their short name, else a readable label), then "Tüm modeller…" with every
+ * model of every key. With no favourite the key's default model stands, by its label. There is no depth to choose: every
+ * question is thought through. The choice is kept on this device and used from the next question on. `dar` is the compact
+ * form of the Asistan header; `satir` is the Agent panel's one small line, which only names the choice made in Ayarlar and
+ * links there. When the office has set its model, it stands in these forms as "Büro modeli", never as a model id.
  */
-export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdlandirma = false }: { dar?: boolean; satir?: boolean; tazele?: number; /** The person may name the office's two models (Hızlı, Ayrıntılı). */ ofisAdlandirma?: boolean }) {
+export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdlandirma = false }: { dar?: boolean; satir?: boolean; tazele?: number; /** The administrator names the office's roles here. */ ofisAdlandirma?: boolean }) {
   const oturum = useOturum();
   const yonetici = useYonetici();
   const fav = useModelFavorileri();
@@ -74,7 +72,8 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
     if (ekranda) oturum.islem.modelGecici(y);
     else void oturum.islem.modelSecimiYaz(y);
   };
-  const ofisSec = asistanSecenekleri(oturum.magaza);
+  const buro = buroModeli(oturum.magaza);
+  const ofisAdlari = asistanSecenekleri(oturum.magaza);
 
   async function dene() {
     if (mesgul) return;
@@ -95,14 +94,14 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
     const g = gruplar.find((x) => x.anahtar === f.anahtar);
     return g && g.modeller.includes(f.model) ? [{ f, g }] : [];
   });
-  // the office's own two are named by what the office wrote, whether or not that key lists them
-  const buroMu = (x: { anahtar: string; model: string }) => ofisSec.some((o) => o.anahtar === x.anahtar && o.model === x.model);
+  // the office's own model stands whether or not its key lists it
+  const buroMu = (x: { anahtar: string; model: string }) => buro !== undefined && buro.anahtar === x.anahtar && buro.model === x.model;
   const etkinDeger = buroMu(simdiki) ? degerYaz(simdiki.anahtar, simdiki.model) : etkinGrup ? degerYaz(etkinGrup.anahtar, etkinModel) : "";
   const asilDeger = buroMu(asil) ? degerYaz(asil.anahtar, asil.model) : degerYaz(asil.anahtar || etkinGrup?.anahtar || "", asil.model || etkinGrup?.varsayilan || "");
   const isaret = (deger: string, metin: string) => (deger === asilDeger ? `${metin} (varsayılan)` : metin);
   // the starred models say which key they are read from, when the person has more than one
-  const yildizli = favoriler.filter(({ f }) => !ofisSec.some((x) => x.anahtar === f.anahtar && x.model === f.model));
-  const gorunen = new Set([...ofisSec.map((x) => degerYaz(x.anahtar, x.model)), ...yildizli.map(({ f }) => degerYaz(f.anahtar, f.model))]);
+  const yildizli = favoriler.filter(({ f }) => !ofisAdlari.some((x) => x.anahtar === f.anahtar && x.model === f.model));
+  const gorunen = new Set([...(buro ? [degerYaz(buro.anahtar, buro.model)] : []), ...yildizli.map(({ f }) => degerYaz(f.anahtar, f.model))]);
 
   const model = gruplar.length ? (
     <select
@@ -123,11 +122,7 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
       }}
     >
       {etkinModel ? null : <option value="">Model seçin</option>}
-      {ofisSec.length ? (
-        <optgroup label="Büro">
-          {ofisSec.map((x) => <option key={x.id} value={degerYaz(x.anahtar, x.model)}>{isaret(degerYaz(x.anahtar, x.model), x.ad)}</option>)}
-        </optgroup>
-      ) : null}
+      {buro ? <option value={degerYaz(buro.anahtar, buro.model)}>{isaret(degerYaz(buro.anahtar, buro.model), "Büro modeli")}</option> : null}
       {yildizli.length ? (
         <optgroup label="Yıldızlı">
           {yildizli.map(({ f, g }) => <option key={degerYaz(f.anahtar, f.model)} value={degerYaz(f.anahtar, f.model)}>{isaret(degerYaz(f.anahtar, f.model), `${secenekMetni(f, g, f.model)}${gruplar.length > 1 && g.ad ? ` · ${g.ad}` : ""}`)}</option>)}
@@ -145,13 +140,6 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
     <input className="input" aria-label="Model" placeholder="Model adını yazın" value={secim.model} onChange={(e) => void oturum.islem.modelSecimiYaz({ model: e.target.value })} />
   );
 
-  const eforlar = sec.eforlar;
-  const eforVar = eforVarMi(etkinModel, eforlar);
-  const efor = eforVar ? (
-    <select className="select sm" aria-label="Efor" value={eforSeviyesi(secim.efor, eforlar)} onChange={(e) => void oturum.islem.modelSecimiYaz({ efor: eforDegeri(e.target.value as EforSeviyesi, eforlar) })}>
-      {EFOR_SEVIYELERI.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
-    </select>
-  ) : null;
   const tum = tumAcik ? <ModelPenceresi baslik="Model seç" gruplar={gruplar} secili={{ anahtar: etkinGrup?.anahtar ?? "", model: etkinModel }} onSec={secimYaz} onKapat={() => setTumAcik(false)} yildiz /> : null;
 
   if (ekranda) {
@@ -160,13 +148,11 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
     return (
       <span className="model-sec mm-ekran">
         {model}
-        {dar ? efor : null}
         {tum}
       </span>
     );
   }
   const adGoster = etkinModel ? modelAdi(favoriler.find(({ f }) => f.anahtar === etkinGrup?.anahtar && f.model === etkinModel)?.f, etkinModel) : "Seçilmedi";
-  const seviye = eforSeviyesi(secim.efor, eforlar);
   return (
     <>
       <ListeKarti baslik="Benim modelim" etiket="Benim modelim" bilgi={<button type="button" className="btn sm" disabled={mesgul} onClick={() => void dene()}>Seçimi dene</button>}>
@@ -175,18 +161,6 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
         ) : (
           <ListeSatiri sinif="ay-model" ton="accent" baslik="Model" sag={<input className="input" aria-label="Model" placeholder="Model adını yazın" value={secim.model} onChange={(e) => void oturum.islem.modelSecimiYaz({ model: e.target.value })} />} />
         )}
-        {eforVar ? (
-          <ListeSatiri
-            sinif="ay-efor"
-            ton="tas"
-            baslik="Ayrıntı düzeyi"
-            sag={
-              <div className="seg" role="group" aria-label="Ayrıntı düzeyi">
-                {EFOR_SEVIYELERI.map((x) => <button key={x.id} type="button" aria-pressed={seviye === x.id} onClick={() => void oturum.islem.modelSecimiYaz({ efor: eforDegeri(x.id, eforlar) })}>{x.ad}</button>)}
-              </div>
-            }
-          />
-        ) : null}
       </ListeKarti>
       {ileti ? <p role="status" className="small muted ay-not">{ileti}</p> : null}
       <p className="small muted ay-not">Seçiminiz yalnız bu cihazda durur.</p>

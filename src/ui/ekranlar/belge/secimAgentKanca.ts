@@ -90,7 +90,6 @@ export function useSecimAgent({
         is: "duzenle",
         kaynak: { secilen: isaretli.length, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] },
         sablon: null,
-        sabitEfor: "",
         yazi: soru,
         secenekSayisi: adet,
       });

@@ -32,9 +32,6 @@ export interface BugunVeri {
 export interface Parametre {
   simdi: Date;
   filtre: "benim" | "herkes";
-  /** Items dismissed with "Tamam" in this session, and "Yoksay" on this device. */
-  gorulen?: ReadonlySet<string>;
-  yoksay?: ReadonlySet<string>;
   /** The person directory: "Benim" holds for every spelling of my name. */
   rehber?: Rehber;
   /** The office's clean start date: missing-information nags count only records dated on or after it. Unset = no cut. */
@@ -187,7 +184,6 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
   const cikti: KutuOgesi[] = [];
   /** `tarih`: the date of the record a missing-information nag is about; omit it for deadlines and sync problems, which never go by the start date. */
   const ekle = (o: KutuOgesi, sorumlu = "", tarih?: string) => {
-    if (p.gorulen?.has(o.id) || p.yoksay?.has(o.id)) return;
     if (tarih !== undefined && !yeniKayit(p, tarih)) return;
     if (o.dosya !== undefined && !gorunur(v, p, sorumlu, o.dosya)) return;
     cikti.push(o);

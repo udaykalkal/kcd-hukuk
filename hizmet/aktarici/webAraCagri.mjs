@@ -2,7 +2,7 @@
 // (it goes through the SDK). Each call is one request; the answer comes whole and is handed to `yaz` as one piece.
 //   OpenAI: the Responses API (`POST {taban}/responses`) with its `web_search` tool and `max_tool_calls` (the chat route has no search for the chosen model).
 //   Google: the same key at Gemini's own `generateContent` with `google_search` grounding (the OpenAI-compatible route cannot carry it).
-import { MODEL_SURESI_MS, baglamSiniriniKontrolEt, hataAyrintisi } from "./modelAdaptor.mjs";
+import { MODEL_SURESI_MS, baglamSiniriniKontrolEt, bicimEforu, hataAyrintisi } from "./modelAdaptor.mjs";
 import { TAVILY_ADRES, TAVILY_SONUC, WEB_AZAMI, googleCikti, openaiCikti, tavilyCikti, uyumluCikti, zaiCikti } from "./webAra.mjs";
 
 /** The relay's own codes for a provider's HTTP status (the same ones the chat route uses). */
@@ -30,7 +30,7 @@ async function hataFirlat(y, anahtar, model) {
 
 /** One question to OpenAI's Responses API with the `web_search` tool. */
 export async function openaiAra({ taban, anahtar, model, istem, efor, profil = {}, yaz, sinyal, getir = fetch, sure = MODEL_SURESI_MS }) {
-  const eforu = efor === "low" || efor === "medium" ? efor : "high";
+  const eforu = bicimEforu(efor);
   const adres = `${taban.replace(/\/$/, "")}/responses`;
   const tek = (ek) => gonder({ adres, basliklar: { authorization: `Bearer ${anahtar}` }, govde: { model, input: istem, tools: [{ type: "web_search" }], max_tool_calls: WEB_AZAMI, max_output_tokens: profil.ciktiToken ?? 16000, ...ek }, getir, sure, sinyal });
   let y;

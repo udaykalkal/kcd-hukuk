@@ -65,20 +65,18 @@ function modelAc() {
 }
 
 describe("19-SA-04: /model lists the office's roles when the roles setting is in force", () => {
-  it("each role is a choice by its name; the paid one says ücretli; choosing one sends the role alone", async () => {
+  it("05.12.2026: no Hızlı or Ayrıntılı to pick: the office's one model answers, deeply, and a question sends that role alone", async () => {
     const istekler = await kur(ROLLER);
     const grup = await modelAc();
-    const adlar = within(grup).getAllByRole("button").map((b) => b.textContent);
-    expect(adlar).toEqual(expect.arrayContaining(["Hızlı", expect.stringMatching(/^Ayrıntılı\s*ücretli$/)]));
-    expect(within(grup).getByRole("button", { name: "Hızlı" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(within(grup).getByRole("button", { name: /^Ayrıntılı/ }));
-    await waitFor(() => expect(within(grup).getByRole("button", { name: /^Ayrıntılı/ }).getAttribute("aria-pressed")).toBe("true"));
+    expect(within(grup).queryByRole("button", { name: /Hızlı|Ayrıntılı|Derin|Dengeli/ })).toBeNull();
+    expect(within(grup).getByRole("button", { name: /^Büro modeli\s*ücretli$/ }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("complementary", { name: "Dosya paneli" }).textContent).not.toMatch(/claude-|anthropic/i);
     await sor();
     const son = istekler.at(-1) ?? {};
     expect(son["rol"]).toBe("ayrintili");
     expect(son["model"]).toBeUndefined();
     expect(son["anahtar"]).toBeUndefined();
+    expect(son["effort"]).toBeUndefined();
   });
 
   it("the lawyer's own key stays a choice, and it is sent as before (key and model, no role)", async () => {
@@ -87,16 +85,16 @@ describe("19-SA-04: /model lists the office's roles when the roles setting is in
     const kendi = await within(grup).findByRole("button", { name: "Kendi anahtarım" });
     fireEvent.click(kendi);
     await waitFor(() => expect(within(grup).getByRole("button", { name: "Kendi anahtarım" }).getAttribute("aria-pressed")).toBe("true"));
-    expect(within(grup).getByRole("button", { name: "Hızlı" }).getAttribute("aria-pressed")).toBe("false");
+    expect(within(grup).getByRole("button", { name: /^Büro modeli/ }).getAttribute("aria-pressed")).toBe("false");
     await sor();
     const son = istekler.at(-1) ?? {};
     expect(son["rol"]).toBeUndefined();
     expect(son["model"]).toBeTruthy();
   });
 
-  it("with the old two-name setting nothing changes: Hızlı and Ayrıntılı, no ücretli, no own-key button", async () => {
+  it("with the old two-name setting too there is one office model: no ücretli, no own-key button", async () => {
     await kur(ESKI);
     const grup = await modelAc();
-    expect(within(grup).getAllByRole("button").map((b) => b.textContent)).toEqual(["Hızlı", "Ayrıntılı"]);
+    expect(within(grup).getAllByRole("button").map((b) => b.textContent)).toEqual(["Büro modeli"]);
   });
 });

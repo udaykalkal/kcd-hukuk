@@ -80,6 +80,10 @@ Arama farkları (FTS5'e göre): eşleşen **küme aynıdır** (ön ek, tam ifade
 yine puana göredir ama ön ekli kelimeler farklı puanlanır (FTS5 ön eki tek terim sayar, tantivy ön eke açılan kelimeleri ayrı terim
 sayar), bu yüzden geniş sorgularda ilk 10 sıra değişebilir. Parçalar (snippet) aynıdır.
 
+Uygunluk puanı: uzun kelimenin sonu aramada atılır (davalı → dava…). Bulunan başka kelime (dava, davacı) sorulan kelime kadar
+saymaz: puan, sorulana yakınlıkla 0,6 ile 1 arasında çarpılır; sondaki t/d, p/b, k/g yumuşaması fark sayılmaz. Hangi kararların
+aday olacağı yine kaba kökle belirlenir.
+
 ## Adresler (hepsi `Authorization: Bearer <anahtar>` ister; `/saglik` hariç)
 
 `GET /saglik` · `GET /durum` · `GET /ara?q=&kaynak=&mahkeme=&yil_bas=&yil_son=&limit=&atla=&herhangi=1` ·

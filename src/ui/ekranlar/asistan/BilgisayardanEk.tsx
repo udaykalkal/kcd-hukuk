@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { ekOku } from "../../../servis/ekOku";
-import { Ikon } from "../../app/Ikon";
 
 export interface Ek {
   ad: string;
@@ -82,32 +81,4 @@ export function useBilgisayardanEk(acik: boolean): BilgisayardanEk {
     birakma,
     ortu: uzerinde ? <div className="ek-ortu" aria-hidden="true">Belgeyi buraya bırakın</div> : null,
   };
-}
-
-/** "Bilgisayardan ekle": the same as dropping, for a phone or a keyboard. */
-export function EkDugmesi({ ek }: { ek: BilgisayardanEk }) {
-  const girdi = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button type="button" className="btn ghost sm" disabled={!ek.acik} onClick={() => girdi.current?.click()}><Ikon ad="plus" sm />Bilgisayardan ekle</button>
-      <input ref={girdi} type="file" multiple hidden accept=".docx,.udf,.pdf,.txt" aria-label="Bilgisayardan belge ekle" onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; if (l.length) void ek.al(l); }} />
-    </>
-  );
-}
-
-/** What is attached, each removable, and why a file could not be taken. */
-export function EkListesi({ ek }: { ek: BilgisayardanEk }) {
-  return (
-    <>
-      {ek.ekler.length > 0 ? (
-        <div className="as2-cipler">
-          {ek.ekler.map((e) => (
-            <span key={e.ad} className="chip"><span>{e.ad}</span><button type="button" className="as2-x" aria-label={`Eki kaldır: ${e.ad}`} onClick={() => ek.kaldir(e.ad)}>×</button></span>
-          ))}
-          <span className="small muted">Yazısı Asistan’a gider; telefon ve T.C. numaraları gizlenir.</span>
-        </div>
-      ) : null}
-      {ek.hatalar.length > 0 ? <p className="err small" role="alert">{ek.hatalar.join(" ")}</p> : null}
-    </>
-  );
 }

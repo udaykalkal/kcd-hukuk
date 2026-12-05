@@ -352,12 +352,12 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   assert.equal(JSON.stringify(g).includes("deneme-anahtari"), false); // the key itself never comes back
   assert.equal((await (await ist("/aktarici/anahtar", "GET", "baska@example.test")).json()).kendi, null); // nor to anyone else
 
-  // the person chooses model and effort with each question; an unknown Claude name falls back to the default
+  // the person may name a model with a question (never an effort); an unknown Claude name is refused
   const once = cagrilar.length;
   assert.equal((await (await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "uydurma-model", efor: "low" })).json()).kod,"model_yok");
   assert.equal(cagrilar.length, once);
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "claude-haiku-5-5", efor: "max" });
-  // audit R-05: a member's effort is capped at xhigh (a yönetici may use max)
+  // every question is thought through at the same depth, whatever the request names
   assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-haiku-5-5", istem: "Merhaba", efor: "xhigh" });
   assert.deepEqual((await (await ist("/aktarici/anahtar/modeller", "GET", "uye@example.test")).json()).modeller, ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"]);
 
@@ -371,12 +371,11 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   const y = await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model", efor: "xhigh" });
   assert.deepEqual(await y.json(), { text: "Uyumlu yanıt", model: "a-model" });
   assert.deepEqual(disari.at(-1), { adres: "https://integrate.api.nvidia.com/v1/chat/completions", yetki: `Bearer ${N}`, govde: { model: "a-model", messages: [{ role: "user", content: "Soru" }], max_tokens: 8000, reasoning_effort: "high" } });
-  // nothing chosen in the dropdown: the job's default (high without a job), on both kinds of provider
+  // a request that names nothing is asked just as deeply, on both kinds of provider
   await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model" });
   assert.equal(disari.at(-1).govde.reasoning_effort, "high");
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba" });
-  // 16-S-02: nothing chosen and no job: high (the cap of audit R-05 still holds for what a member chooses)
-  assert.equal(cagrilar.at(-1).efor, "high");
+  assert.equal(cagrilar.at(-1).efor, "xhigh");
 
   // a model that refuses the effort field is asked again without it
   assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "efor-sevmez", efor: "low" })).status, 200);
@@ -1529,5 +1528,29 @@ test("17-S-02: an archived decision is still read by its number (flagged, text i
   assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar/ofis:1/arsivle`, { method: "POST", headers: h("uye@example.test"), body: "{}" })).status, 403);
   assert.equal((await fetch(`${a.taban}/aktarici/ictihat/karar/ofis:1/arsivle`, { method: "POST", headers: h("sahip@example.test"), body: JSON.stringify({ kim: "baska@example.test" }) })).status, 200);
   assert.deepEqual(JSON.parse(giden.at(-1).govde), { kim: "sahip@example.test" });
+  await a.kapat();
+});
+
+// 05.12.2026: requests that arrive together renew the office's Drive access once, and a failed renewal is asked again
+test("requests that arrive together share one renewal of the office access", async () => {
+  let yenileme = 0;
+  let olsun = true;
+  const google = async (adres) => {
+    if (String(adres).includes("oauth2.googleapis.com")) {
+      yenileme++;
+      await new Promise((r) => setTimeout(r, 150));
+      return olsun ? new Response(JSON.stringify({ access_token: "ofis-erisim", expires_in: 3600 })) : new Response("{}", { status: 500 });
+    }
+    return new Response(JSON.stringify(String(adres).includes("/drive/v3/files/") ? { id: "x", name: "Müvekkiller", mimeType: "application/vnd.google-apps.folder", parents: [] } : { files: [] }));
+  };
+  const o = await ofisli(google, [[1, "KLASÖRLER", [KLASOR_BASLIK, ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"]]]]);
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag"] }, { yenileme: "r" }, o.getir);
+  const liste = () => fetch(`${a.taban}/aktarici/belge/liste?klasor=kokKCD0000000001`, { headers: cerez("uye@example.test") }).then((y) => y.status);
+  olsun = false;
+  assert.deepEqual(await Promise.all([liste(), liste(), liste()]), [401, 401, 401]);
+  assert.equal(yenileme, 1);
+  olsun = true;
+  assert.deepEqual(await Promise.all([liste(), liste(), liste()]), [200, 200, 200]);
+  assert.equal(yenileme, 2);
   await a.kapat();
 });

@@ -79,7 +79,7 @@ describe("Toplu içe aktar (Ayarlar › Ofis)", () => {
       fireEvent.click(within(p).getByRole("button", { name: "Uygula" }));
     });
     expect(await within(p).findByText("2 rakam · 1 onay yazıldı.")).toBeTruthy();
-    expect((ayar(t, "ofisOnay") as Record<string, { kim: string; not: string }>).ihbar?.not).toMatch(/^Doğrulayan: Claude Code \(yönetici adına, \d{2}\.\d{2}\.\d{4}\) · kural kontrol edildi/);
+    expect((ayar(t, "ofisOnay") as Record<string, { kim: string; not: string }>).ihbar?.not).toMatch(/^Doğrulayan: \p{Lu}\p{L}+ [\p{L} ]+ \(toplu içe aktarma, \d{2}\.\d{2}\.\d{4}\) · kural kontrol edildi/u);
     expect((ayar(t, "ofisOnay") as Record<string, { kim: string }>).ihbar?.kim).toBe("AY");
     await waitFor(() => expect(within(p).getByText("0 yeni · 0 değişecek · 3 aynı · 0 hata")).toBeTruthy());
     expect((within(p).getByRole("button", { name: "Uygula" }) as HTMLButtonElement).disabled).toBe(true);

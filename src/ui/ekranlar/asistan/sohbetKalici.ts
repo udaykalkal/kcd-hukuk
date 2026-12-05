@@ -1,4 +1,4 @@
-import { anahtarDeposu, coz, sifrele, sifreliMi } from "../../../cekirdek/sifreli";
+import { coz, sifrele, sifreliMi } from "../../../cekirdek/sifreli";
 import { yasliMi } from "../../../oturum/cihazMetni";
 import type { Mesaj } from "../belge/sohbetDurum";
 
@@ -83,18 +83,6 @@ export async function sohbetSakla(depo: Pick<Storage, "setItem" | "removeItem">,
     const kapali = await sifrele(anahtarAdi(kisi), paketle(yeniler));
     if (kapali === null) return false;
     depo.setItem(sohbetAnahtar(kisi), kapali);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Removes only this person's conversations (and their key) from this device. */
-export async function sohbetDepodanSil(depo: Pick<Storage, "removeItem">, kisi: string): Promise<boolean> {
-  if (!kisi.trim()) return false;
-  try {
-    depo.removeItem(sohbetAnahtar(kisi));
-    await anahtarDeposu()?.sil(anahtarAdi(kisi));
     return true;
   } catch {
     return false;

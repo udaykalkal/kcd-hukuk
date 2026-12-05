@@ -6,11 +6,15 @@
  */
 export const MASKE_TURLERI = ["IBAN", "EPOSTA", "KART", "TELEFON", "TCKN", "VKN", "PLAKA", "TARAF"] as const; // katman: baslik-degil
 export type MaskeTuru = (typeof MASKE_TURLERI)[number];
+// two more labels that come back the same way but are not personal data, so no masked count names them: a figure equal to
+// one of the office's fees, and an 11-digit run that is no identity number (05.12.2026; before, both were lost for good)
+type SakliTur = "TUTAR" | "NUMARA"; // katman: baslik-degil
+const ETIKET_TURLERI: readonly string[] = [...MASKE_TURLERI, "TUTAR", "NUMARA"]; // katman: baslik-degil
 export type MaskeSayilari = Partial<Record<MaskeTuru, number>>;
 
 // a placeholder as a model may write it back: any case, spaces, "-", "_" or nothing before the number, the variant of a second spelling
 // ("[TARAF-1.2]") and a Turkish suffix inside the brackets ("[TARAF-1'in]"); the suffix is put after the restored value
-const ESNEK_SAYAC = new RegExp(`\\[\\s*(${MASKE_TURLERI.join("|")})[\\s_-]*(\\d{1,4})(?:\\s*\\.\\s*(\\d{1,3}))?((?:\\s*['’]\\s*\\p{L}{1,8})?)\\s*\\]`, "giu");
+const ESNEK_SAYAC = new RegExp(`\\[\\s*(${ETIKET_TURLERI.join("|")})[\\s_-]*(\\d{1,4})(?:\\s*\\.\\s*(\\d{1,3}))?((?:\\s*['’]\\s*\\p{L}{1,8})?)\\s*\\]`, "giu");
 
 /** The checksum of a T.C. identity number (11 digits, first not 0). */
 export function tcknGecerli(s: string): boolean {
@@ -99,7 +103,7 @@ const TCKN_SERBEST = /(?<!\d)(?<!\d[.,])[1-9](?:[\s.\-–]?\d){10}(?!\d)(?![.,]\
 const VKN = /((?:vergi(?:\s+(?:kimlik|sicil))?(?:\s+(?:no|numaras[ıi]))?|VKN|V\.K\.N\.?)\s*[:.,-]?\s*(?:no\s*[:.]?\s*)?)(\d{10}|\d{3} \d{3} \d{4})(?!\d)/giu;
 const PLAKA = /(?<![\p{L}\d])(?:0[1-9]|[1-7]\d|8[01])\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}(?![\p{L}\d])/gu;
 
-const YER_TUTUCU = new RegExp(`(\\[(?:${MASKE_TURLERI.join("|")})-\\d{1,4}(?:\\.\\d{1,3})?\\])`);
+const YER_TUTUCU = new RegExp(`(\\[(?:${ETIKET_TURLERI.join("|")})-\\d{1,4}(?:\\.\\d{1,3})?\\])`);
 
 /** The Turkish letter pairs: i and İ, ı and I are one letter each, the others fold as usual. */
 function trHarf(c: string): string {
@@ -227,8 +231,30 @@ export class MaskeTablosu {
     return m;
   }
 
+  /**
+   * Every match gets a numbered label, never inside a label already there. A label stands for one exact spelling ("50000.00"
+   * and "5.000.000" differ only in their dots), so each place gets back what was written. Returns the number of places.
+   */
+  sakla(metin: string, kalip: RegExp, tur: SakliTur): { metin: string; n: number } {
+    let n = 0;
+    const degistir = (deger: string): string => {
+      n += 1;
+      const anahtar = `${tur}|${deger}`;
+      let yer = this.ters.get(anahtar);
+      if (!yer) {
+        const sira = (this.adet[tur] ?? 0) + 1;
+        this.adet[tur] = sira;
+        yer = `[${tur}-${sira}]`;
+        this.ters.set(anahtar, yer);
+        this.degerler.set(yer, deger);
+      }
+      return yer;
+    };
+    return { metin: metin.split(YER_TUTUCU).map((parca, i) => (i % 2 === 1 ? parca : parca.replace(kalip, degistir))).join(""), n };
+  }
+
   sayilar(): MaskeSayilari {
-    return { ...this.adet } as MaskeSayilari;
+    return Object.fromEntries(Object.entries(this.adet).filter(([tur]) => (MASKE_TURLERI as readonly string[]).includes(tur))) as MaskeSayilari;
   }
 
   /**

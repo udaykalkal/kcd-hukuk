@@ -115,13 +115,13 @@ describe("Özeti yaz uses the assistant's own door (18-C-01)", () => {
   });
 });
 
-describe("the summary asks the folder once and sends the turn's effort (18-C-03)", () => {
+describe("the summary asks the folder once (18-C-03)", () => {
   const oge = (id: string): { id: string; ad: string; tur: "dosya"; mime: string; boyut: number; degisti: string } => ({ id, ad: `${id}.pdf`, tur: "dosya", mime: "application/pdf", boyut: 10, degisti: "2026-11-20T10:00:00Z" });
   async function klasorlu() {
     const listelenen: string[] = [];
-    const secenekler: { effort?: string }[] = [];
+    const secenekler: object[] = [];
     const t = sahteOturum({
-      model: { sample: async (_i: string, secenek: { effort?: string }) => (secenekler.push(secenek), { text: "Özet.", model: "sahte" }) },
+      model: { sample: async (_i: string, secenek: object) => (secenekler.push(secenek), { text: "Özet.", model: "sahte" }) },
       belgeler: {
         kokler: async () => ({ ok: true, deger: [] }),
         liste: async (k: string) => (listelenen.push(k), { ok: true, deger: { klasor: { id: k, ad: "K", ust: null, kok: { id: k, ad: "Kök", rol: "dosya", buro: "", yazma: true } }, ogeler: [oge("a"), oge("b")] } }),
@@ -138,10 +138,10 @@ describe("the summary asks the folder once and sends the turn's effort (18-C-03)
     return { listelenen, secenekler };
   }
 
-  it("lists the folder once and the request carries the effort turKur chose for the summary", async () => {
+  it("lists the folder once and asks once", async () => {
     const { listelenen, secenekler } = await klasorlu();
     expect(listelenen).toEqual(["klasor1"]);
-    expect(secenekler[0]?.effort).toBe("high");
+    expect(secenekler).toHaveLength(1);
   });
 
   it("with no folder the card behaves as before: the question still goes", async () => {
@@ -157,7 +157,7 @@ describe("19-UA-14 the summary draft's line says who answered", () => {
     render(<OturumSaglayici oturum={t.oturum}><OzetKart dosyaNo="D-0001" klasor="" okunan={null} simdi={AN} /></OturumSaglayici>);
     await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Özeti yaz" })); });
     await screen.findByRole("textbox", { name: "Dava özeti" });
-    expect(document.body.textContent).toMatch(/Ayrıntılı · yedek model · \d+ sn/);
+    expect(document.body.textContent).toMatch(/Büro modeli · yedek model · \d+ sn/);
     cleanup();
     const t2 = await hazir({ sample: async () => ({ text: "Özet.", model: "sahte" }) });
     t2.oturum.yanitRolu = () => null;

@@ -1,11 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../app/Ikon";
-import { BILDIRIM_SURESI, GERI_ALLI_BILDIRIM_SURESI, bildirimSuresi, useBildirimSaati } from "./bildirimSaati";
+import { BILDIRIM_SURESI, bildirimSuresi, useBildirimSaati } from "./bildirimSaati";
 
 /** How long a toast stays: the one clock of every notice (`bildirimSaati.ts`). */
 export const TOAST_SURESI = BILDIRIM_SURESI;
-/** A toast that offers an action ("Geri al") stays longer. */
-export const TOAST_SURESI_EYLEMLI = GERI_ALLI_BILDIRIM_SURESI;
 
 export type ToastTuru = "bilgi" | "tamam" | "hata";
 export interface ToastEylemi {

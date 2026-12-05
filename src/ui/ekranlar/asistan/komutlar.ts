@@ -27,7 +27,7 @@ export const KOMUTLAR: readonly Komut[] = [
   { kimlik: "dilekce", ad: "dilekçe", baslik: "Belge yaz", aciklama: "Taslak yazar; uygulamak size kalır" },
   { kimlik: "eposta", ad: "müvekkil", baslik: "Müvekkile yazı", aciklama: "Müvekkile gidecek yazıyı hazırlar" },
   { kimlik: "rapor", ad: "rapor", baslik: "Rapor", aciklama: "Durum, inceleme ya da kronoloji raporu" },
-  { kimlik: "model", ad: "model", baslik: "Model ve ayrıntı", aciklama: "Hangi modelin yanıtlayacağını seçer" },
+  { kimlik: "model", ad: "model", baslik: "Model", aciklama: "Hangi modelin yanıtlayacağını seçer" },
   { kimlik: "maskele", ad: "maskele", baslik: "Taraf adlarını maskele", aciklama: "Açar ya da kapatır" },
   { kimlik: "yeni", ad: "yeni", baslik: "Yeni sohbet", aciklama: "Konuşmayı kapatıp boş bir sohbet başlatır" },
 ];

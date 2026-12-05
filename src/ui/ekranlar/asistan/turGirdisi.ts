@@ -36,7 +36,6 @@ export function turGirdisi(p: {
       kesikAdlar: p.kesik,
     },
     sablon: p.sablon,
-    sabitEfor: "",
     yazi: p.yazi,
   };
 }

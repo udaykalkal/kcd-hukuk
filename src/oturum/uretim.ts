@@ -74,7 +74,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
             sil: (kapsam: "kendi" | "ofis", id?: string) => anahtarSil(getir, kapsam, id),
             yenile: (id: string, a: string, kapsam: "kendi" | "ofis") => anahtarYenile(getir, id, a, kapsam),
             modeller: () => modelSecenekleri(getir),
-            dene: (secim: { anahtar?: string; model?: string; efor?: string; ucretsiz?: boolean; kisa?: boolean }) => anahtarDene(getir, secim),
+            dene: (secim: { anahtar?: string; model?: string; ucretsiz?: boolean; kisa?: boolean }) => anahtarDene(getir, secim),
           },
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
           ...(aktarici.giris && veritabaniPlug ? { numaraAyir: veritabaniPlug.numaraAyir, masrafDefteriAc: veritabaniPlug.masrafDefteriAc } : {}),

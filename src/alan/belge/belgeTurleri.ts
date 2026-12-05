@@ -23,7 +23,6 @@ export type BelgeTuruNo =
 
 /** The heading a kind sits under in the dialog. */
 export type BelgeGrubu = "Dava" | "İcra" | "Soruşturma" | "Her dosyada";
-export const BELGE_GRUPLARI: readonly BelgeGrubu[] = ["Dava", "İcra", "Soruşturma", "Her dosyada"];
 
 /** The two sides as the skeleton needs them (computed from the dosya by the caller). */
 export interface Taraflar {
@@ -377,8 +376,6 @@ const ESKI_ADLAR: Readonly<Record<string, BelgeTuruNo>> = {
   "Sözleşme": "sozlesme",
   "Şablonsuz": "bos-sayfa",
 };
-
-export const ESKI_SABLON_ADLARI = Object.keys(ESKI_ADLAR);
 
 /** The kind for a name, new or old; undefined for a name nobody knows. */
 export function belgeTuruBul(ad: string): BelgeTuru | undefined {

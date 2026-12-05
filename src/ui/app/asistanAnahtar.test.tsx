@@ -154,7 +154,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
       fireEvent.click(screen.getByRole("menuitem", { name: "Dene" }));
     });
     expect(await screen.findByText("Çalışıyor")).toBeTruthy();
-    expect(kasa.cagri.at(-1)).toBe("dene:kendi:k2:-:-");
+    expect(kasa.cagri.at(-1)).toBe("dene:kendi:k2:-");
     fireEvent.click(screen.getByRole("button", { name: "Birinci işlemleri" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Kaldır" }));
     expect(screen.getByText("Kaldırılsın mı?")).toBeTruthy();
@@ -195,7 +195,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     const { t } = ayarKur({ anahtarlar: { yonetici: true, kendi: [{ ad: "Birinci", anahtar: ANAHTAR_A }, { ad: "İkinci", saglayici: "openai", anahtar: ANAHTAR_B }], ofis: [{ ad: "Ofis", anahtar: "nvapi-ofis-anahtari-000000005-ABCD" }] } });
     const satir = await screen.findByRole("button", { name: /^Model/ });
     // no select, no program talk: the row names the model and opens the window
-    expect(screen.queryByText(/Efor her modelde/)).toBeNull();
+    expect(screen.queryByRole("group", { name: "Ayrıntı düzeyi" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Model" })).toBeNull();
     fireEvent.click(satir);
     const pencere = await screen.findByRole("dialog", { name: "Model seç" });
@@ -205,7 +205,7 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     await act(async () => {
       fireEvent.click(within(ikinci).getByRole("button", { name: /^Model B(?!:)/ }));
     });
-    expect(t.oturum.al().modelSecimi).toEqual({ model: "model-b", efor: "", anahtar: "kendi:k2" });
+    expect(t.oturum.al().modelSecimi).toEqual({ model: "model-b", anahtar: "kendi:k2" });
     expect(screen.queryByRole("dialog", { name: "Model seç" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "İkinci işlemleri" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Kaldır" }));

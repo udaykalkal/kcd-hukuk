@@ -31,9 +31,6 @@ export type ZincirAkisi = ModelAkisi & { asama?: (ad: string) => void };
 /** The request without the fields the chain decides itself (job, mode, one-shot): everything else is passed to both steps. */
 export type ZincirGirdisi = Omit<ModelIstegi, "is" | "kip" | "tekAtim" | "rapor" | "sablon">;
 
-/** Step 1 reads and plans (medium), step 2 writes the paper (high); an effort fixed by the lawyer or the office (`efor`) wins for both. */
-const ADIM_EFORU = { bir: "medium", iki: "high" } as const;
-
 const ADIM_BIR = "1/2 Olgular çıkarılıyor…";
 const ADIM_IKI = "2/2 Taslak yazılıyor…";
 const ADIM_TEK = "Tek adımda yazılıyor…";
@@ -116,7 +113,7 @@ export async function ikiAdimliBelgeYaz(oturum: Pick<Oturum, "modelSor">, girdi:
   akis?.asama?.(ADIM_BIR);
   // step 1 reads the documents and the file only: no conversation, no open draft, and it is never streamed into the answer
   const { acikBelge: avukatTaslagi, konusma: _konusma, secim: _secim, ...gerisi } = girdi;
-  const ilk = await oturum.modelSor({ ...gerisi, is: "yaz", kip: "yapili", tekAtim: true, soru: planVeOlguIstemi(girdi.soru), efor: girdi.efor || ADIM_EFORU.bir }, akis?.sinyal ? { sinyal: akis.sinyal } : undefined);
+  const ilk = await oturum.modelSor({ ...gerisi, is: "yaz", kip: "yapili", tekAtim: true, soru: planVeOlguIstemi(girdi.soru) }, akis?.sinyal ? { sinyal: akis.sinyal } : undefined);
   if (!ilk.ok) return ilk;
   if (akis?.sinyal?.aborted) return red("claude_durduruldu");
 
@@ -131,7 +128,6 @@ export async function ikiAdimliBelgeYaz(oturum: Pick<Oturum, "modelSor">, girdi:
   const son = await oturum.modelSor(
     {
       ...girdi,
-      efor: girdi.efor || ADIM_EFORU.iki,
       is: "yaz",
       kip: "belge",
       soru: `${girdi.soru}\n\nAçık belgedeki doğrulanmış hukuki planı ve olgu tablosunu esas alarak tam metni yaz.`,

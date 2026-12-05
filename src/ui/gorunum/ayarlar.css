@@ -3,35 +3,7 @@
 
 .ayar { display: block; }
 
-/* the groups: one inset-grouped card, a coloured icon tile and the name; the chosen row is filled with the accent (macOS System Settings) */
-
-.set-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; padding: 6px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
-
-.set-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 8px; border: 0; background: none; border-radius: var(--r-ctl); color: var(--ink); font-weight: var(--w-500); text-align: left; }
-
-@media (hover: hover) and (pointer: fine) {
-  .set-item:hover { background: var(--hover); }
-}
-
-.set-item[aria-current="page"] { background: var(--tint); color: var(--ink); }
-
-.set-ik { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: var(--ton-f); color: var(--on-fill); }
-
-.set-ik .ic { width: 16px; height: 16px; }
-
-.set-item-ad { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-
-.set-item-alt { font-size: var(--fs-12); font-weight: var(--w-400); color: var(--ink-3); }
-
-.set-item[aria-current="page"] .set-item-alt { color: var(--ink-2); }
-
-.set-ok, .set-geri { display: none; }
-
 .set-body { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; max-width: 760px; }
-
-.fold summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: var(--s-3) var(--s-4); cursor: pointer; min-height: 44px; border-radius: var(--r-card); }
-
-.fold summary::-webkit-details-marker { display: none; }
 
 .light { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--good); box-shadow: 0 0 0 3px var(--good-wash); }
 
@@ -45,19 +17,9 @@
 
 /* ===================== ayarlar: setting rows ===================== */
 
-.page-title { font-size: var(--fs-20); font-weight: var(--w-600); letter-spacing: -.01em; line-height: 1.3; }
-
 .set-body { gap: var(--s-6); }
 
-.set-group { display: flex; flex-direction: column; gap: var(--s-2); }
-
-.set-gh { display: flex; align-items: center; gap: var(--s-2); min-height: 26px; padding: 0 2px; }
-
-.set-card { padding: 0 var(--s-4); }
-
 .set-row { display: flex; align-items: center; gap: var(--s-4); min-height: 56px; padding: 10px 0; border-top: var(--hair) solid var(--line); }
-
-.set-card > .set-row:first-child, .set-card > details:first-child > .set-row { border-top: 0; }
 
 .set-l { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-3); }
 
@@ -67,23 +29,14 @@
 
 .set-desc { font-size: var(--fs-13); color: var(--ink-2); margin-top: 1px; }
 
-.set-c { flex: none; display: flex; align-items: center; gap: var(--s-2); justify-content: flex-end; max-width: 60%; }
-
 .set-row.stack { flex-direction: column; align-items: stretch; gap: var(--s-2); }
-
-.set-row.stack .set-c { max-width: none; justify-content: stretch; }
-
-.set-row.stack .set-c > * { flex: 1; }
 
 .set-status { font-size: var(--fs-13); color: var(--ink-2); }
 
 .set-note { font-size: var(--fs-13); color: var(--ink-3); padding: 0 0 12px; }
 
-.fold summary.set-row { list-style: none; cursor: pointer; border-radius: 0; padding: 10px 0; }
-
 @media (max-width: 599px) {
   .set-row { flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
-  .set-c { max-width: 100%; }
 }
 
 /* Ayarlar › Anahtarlar */
@@ -94,8 +47,6 @@
 
 .an-hata { color: var(--bad); }
 
-.an-dugmeler { display: flex; justify-content: flex-end; gap: var(--s-2); }
-
 /* ===================== ayarlar: groups of cards, tool windows ===================== */
 
 .ayar .set-body { gap: var(--s-4); }
@@ -103,16 +54,6 @@
 .ayar-kart { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); padding: 14px var(--pad-card) var(--pad-card); min-width: 0; }
 
 .ayar-kart .card-t { font-size: var(--fs-16); letter-spacing: var(--ls-body); }
-
-.ayar-durum-satir { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; }
-
-.ayar-durum-satir .veri-cumle { margin: 0; min-width: 0; }
-
-.ayar-tablolar { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
-
-.ayar-kapsullar { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-
-.ayar-durum-alt { padding-top: var(--s-2); border-top: var(--hair) solid var(--line); width: 100%; }
 
 .ayar-kart > * { max-width: 100%; }
 
@@ -150,8 +91,6 @@
 
 .ayar-tablo .sag { text-align: right; font-variant-numeric: tabular-nums; }
 
-.ayar-tablo.ayar-dar { width: auto; min-width: 280px; }
-
 .ayar-pencere { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); min-width: 0; }
 
 .ayar-pencere > p { margin: 0; padding: 0; }
@@ -159,8 +98,6 @@
 .ayar-sekme-g { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 
 .ayar-sekme-g > p { margin: 0; padding: 0; }
-
-.ayar-sekmeler { margin: 0; }
 
 .ayar-liste { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 
@@ -170,23 +107,9 @@
 
 .ayar-sayfa { justify-content: center; }
 
-.ayar-gun { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; }
-
-.ayar-gun label { margin-top: 0; }
-
-ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-5); }
-
 @media (max-width: 599px) {
   /* the groups are the page (a grouped list with chevrons); a chosen group opens over it with "‹ Ayarlar" */
   .ayar { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-  .ayar-listede .set-body, .ayar:not(.ayar-listede) .set-nav { display: none; }
-  .set-nav { position: static; padding: 0 0 0 var(--pad-row-x); gap: 0; }
-  .set-item { position: relative; min-height: 56px; padding: 6px var(--pad-row-x) 6px 0; border-radius: 0; }
-  .set-item + .set-item::before { content: ""; position: absolute; top: 0; left: 40px; right: 0; height: var(--hair); background: var(--line); }
-  .set-ok { display: inline-flex; color: var(--ink-3); }
-  .set-ok .ic { width: 14px; height: 14px; }
-  .set-geri { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; min-height: var(--h-touch); margin-left: -6px; padding: 0 6px; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--fs-16); }
-  ul.ayar-sayilar { grid-template-columns: minmax(0, 1fr); }
   .ayar-pencere { padding: var(--s-3) var(--s-4) var(--s-4); }
   /* a wide window fills the phone */
   .ayar-ara .input { max-width: none; flex: 1; }
@@ -214,10 +137,7 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 
 /* a setting inside a card of Ayarlar › Ben (2.25) */
 
-.ayar-alt { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4) 0 0; border-top: var(--hair) solid var(--line); margin-top: var(--s-4); }
-
 .ayar-alt-t { font-size: var(--fs-14); font-weight: var(--w-600); margin: 0; }
-
 
 /* 19-F2-03: in Ayarlar every state is also said in words (a capsule, a line), so a row carries no coloured rail */
 .ayar .set-body .ls-cubuk { display: none; }
@@ -261,7 +181,6 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 @media (max-width: 599px) { .ayar-gelismis-ozet { display: none; } }
 .ayar-kart > .ayar-satir, .ayar-kart > .ayar-profil-metin { width: 100%; }
 .ayar-kart.ayar-profil { flex-direction: row; align-items: center; }
-.ayar .page-title { display: none; }
 
 /* ---------- 2.21-C: settings cards of lines with tinted tiles and one state pill (ayarlar-ofis / -asistan / -veri) ---------- */
 .ayar-karti { padding: var(--s-4) var(--s-5); min-width: 0; }

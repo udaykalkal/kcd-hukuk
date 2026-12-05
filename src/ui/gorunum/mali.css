@@ -136,10 +136,8 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-karsilastirma); }
 .mpk-pay { display: flex; align-items: center; gap: var(--s-2); }
 .mpk-cubuk { flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .mpk-cubuk i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
-.mpk-sessiz { color: var(--ink-3); font-size: var(--fs-13); }
 .mpk-oto { all: unset; box-sizing: border-box; cursor: pointer; margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-ctl); background: var(--ton-tas-wash); color: var(--ton-tas); font-size: var(--fs-12); }
 .mpk-oto:focus-visible { box-shadow: var(--focus); }
-.mpk-toplam td { background: var(--fill); font-weight: var(--w-600); }
 .mpk-kontrol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .mpk-kontrol li + li { border-top: var(--hair) solid var(--line); }
 .mpk-kontrol-d { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: var(--s-3); width: 100%; padding: var(--s-2) 0; }
@@ -225,14 +223,6 @@ g:focus-within > .cb-alan, g.cb-secili > .cb-alan { fill: var(--hover); }
   .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] tbody { display: block; }
   .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--s-2); align-items: center; padding: var(--s-2) var(--s-3); border-bottom: var(--hair) solid var(--line); }
   .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] td { display: block; height: auto; max-width: none; padding: 0; border: 0; white-space: normal; overflow: visible; text-overflow: clip; }
-  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-ad { grid-column: 1; grid-row: 1; font-weight: var(--w-600); overflow-wrap: break-word; }
   .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-tarih { grid-column: 1; grid-row: 2; color: var(--ink-3); font-size: var(--fs-13); }
-  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-ek { grid-column: 1; grid-row: 3; color: var(--ink-3); font-size: var(--fs-13); }
   .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-tutar { grid-column: 2; grid-row: 1 / span 2; text-align: right; }
-  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .gp-islem { grid-column: 3; grid-row: 1 / span 2; }
-  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam { background: var(--fill); }
-  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam td { background: none; }
-  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam .gp-toplam-ad { grid-column: 1; grid-row: 1; font-weight: var(--w-600); }
-  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam .gp-toplam-tutar { grid-column: 2; grid-row: 1; text-align: right; font-weight: var(--w-600); }
-  .mali-tablo .grid[aria-label="Tahsilatlar tablosu"] .mpk-toplam .gp-islem { display: none; }
 }

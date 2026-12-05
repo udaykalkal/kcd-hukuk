@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { buroluVeri } from "../../alan/buro/sorgular";
 import { rehberKur } from "../../alan/kisi/sorgu";
 import { gelenKutusu, ikiHafta } from "../../alan/bugun/sorgular";
 import { kayitAnahtari } from "../../cekirdek/kayit";
@@ -9,13 +10,14 @@ import { temizBaslangic } from "../../oturum/temizBaslangic";
 import { resmiTabloGorunumu } from "../../servis/resmiGirdi";
 import { useAnahtarMetni } from "../ekranlar/bugun/AnahtarUyarisi";
 import { useVekaletUyarilari } from "../ekranlar/bugun/VekaletUyarisi";
+import { kapatilanOku, satirKimligi } from "../ekranlar/bugun/kapatilan";
 import { bekleyenSayilari, kararListesi } from "../ekranlar/hukuk/kararListesi";
 import { useOranOzeti } from "../ekranlar/hukuk/oranOzeti";
 import { izgaraGorunumu } from "../kancalar/izgaraGorunumu";
-import { useOturum, useSorgu, useYonetici } from "../kancalar";
+import { useBuro, useOturum, useSorgu, useYonetici } from "../kancalar";
 import { oranOnerisiDinle, oranOnerisiOku, oranTamiDinle, oranTamiOku } from "./oranKontrol";
 
-/** The page's "Benim / Herkes" choice changed (Bugün writes it and tells the side menu). */
+/** The page's "Benim / Herkes" choice changed, or a line was closed with Tamam (Bugün writes it and tells the side menu). */
 export const BUGUN_FILTRE_OLAYI = "kcd:bugunFiltre";
 
 function filtreOku(): "benim" | "herkes" {
@@ -53,14 +55,16 @@ export function dikkatToplami(g: DikkatGirdisi): number {
 
 /**
  * The small count beside "Bugün" in the side menu: what waits for THIS person's decision, the very sum the heading of the page's
- * "Dikkat bekleyenler" shows (`dikkatToplami`), read with the page's own "Benim / Herkes" choice. 0 draws nothing.
+ * "Dikkat bekleyenler" shows (`dikkatToplami`), read with the page's own "Benim / Herkes" choice, the chosen büro and the lines
+ * closed with Tamam. 0 draws nothing.
  */
 export function useDikkatSayisi(simdi: Date): number {
   const o = useOturum();
   const yonetici = useYonetici();
   const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const baslangic = useSorgu(temizBaslangic);
-  const [, yenile] = useState(0);
+  const buro = useBuro();
+  const [degisiklik, yenile] = useState(0);
   useEffect(() => {
     const f = () => yenile((n) => n + 1);
     window.addEventListener(BUGUN_FILTRE_OLAYI, f);
@@ -81,12 +85,14 @@ export function useDikkatSayisi(simdi: Date): number {
       const v = bugunVeriKur(o.magaza, { kim: o.profil.kisa, bekleyen: o.bekleyen, pasifler: o.pasifler });
       const emekli = new Set(okuma?.emekli ?? []);
       const canli = (no: string): boolean => !emekli.has(kayitAnahtari(no));
-      const veri = { ...v, gorevler: v.gorevler.filter((g) => canli(g.kayitNo)), sureler: v.sureler.filter((x) => canli(x.kayitNo)), durusmalar: v.durusmalar.filter((d) => canli(d.kayitNo)) };
+      const tum = { ...v, gorevler: v.gorevler.filter((g) => canli(g.kayitNo)), sureler: v.sureler.filter((x) => canli(x.kayitNo)), durusmalar: v.durusmalar.filter((d) => canli(d.kayitNo)) };
+      const veri = buroluVeri(tum, buro.disi).icinde;
+      const kapatilan = kapatilanOku(o.profil.kisa);
       const rehber = rehberKur(o.magaza.baglanti?.ekip ?? []);
-      const p = { simdi, filtre, gorulen: new Set<string>(), rehber, baslangic };
+      const p = { simdi, filtre, rehber, baslangic };
       const h = ikiHafta(veri, p);
       return dikkatToplami({
-        sonuc: gelenKutusu(veri, p).filter((x) => x.tur === "sonuc").length,
+        sonuc: gelenKutusu(veri, p).filter((x) => x.tur === "sonuc" && !kapatilan.has(satirKimligi(x))).length,
         geciken: h.geciken.length,
         gozden: h.gozdenGecir.length,
         oran: yonetici ? oranSayisi : 0,
@@ -98,5 +104,5 @@ export function useDikkatSayisi(simdi: Date): number {
     } catch {
       return 0;
     }
-  }, [o.magaza, o.profil, o.bekleyen, o.pasifler, okuma, baslangic, simdi, filtre, yonetici, oranSayisi, oranOzeti, vekaletSayisi, anahtarVar]);
+  }, [o.magaza, o.profil, o.bekleyen, o.pasifler, okuma, baslangic, simdi, filtre, yonetici, oranSayisi, oranOzeti, vekaletSayisi, anahtarVar, buro.disi, degisiklik]);
 }

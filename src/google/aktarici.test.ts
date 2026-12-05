@@ -76,15 +76,12 @@ describe("model and keys through the relay", () => {
   it("19-KS-01: a role request names the role and no key or model; without a role the body is exactly today's", async () => {
     const govdeler: string[] = [];
     const getir: Getir = async (_u, init) => (govdeler.push(init.body ?? ""), yanit(200, { text: "ok", model: "m-9", rolAdi: "Hızlı", yedek: true }));
-    const s = await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", model: "x", anahtar: "ofis:k1", effort: "low" }, modelAktarici(getir), undefined, "cevap");
-    expect(JSON.parse(govdeler[0] ?? "{}")).toEqual({ istem: "Soru", is: "cevap", rol: "hizli", efor: "low" });
+    const s = await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", model: "x", anahtar: "ofis:k1" }, modelAktarici(getir), undefined, "cevap");
+    expect(JSON.parse(govdeler[0] ?? "{}")).toEqual({ istem: "Soru", is: "cevap", rol: "hizli" });
     expect(s).toEqual({ ok: true, deger: { metin: "ok", model: "m-9", rolAdi: "Hızlı", yedek: true } });
     // the lawyer's own key / an old key|model setting: byte for byte today's body
-    await sor(temizYap("Soru"), { modelTier: "default", model: "meta/llama-x", effort: "low", anahtar: "kendi:a1" }, modelAktarici(getir));
-    expect(govdeler[1]).toBe('{"istem":"Soru","model":"meta/llama-x","efor":"low","anahtar":"kendi:a1"}');
-    // the screen's own estimate of the question travels apart from a chosen effort
-    await sor(temizYap("Soru"), { modelTier: "default", rol: "hizli", effortHint: "high" }, modelAktarici(getir), undefined, "cevap");
-    expect(JSON.parse(govdeler[2] ?? "{}")).toEqual({ istem: "Soru", is: "cevap", rol: "hizli", eforOnerisi: "high" });
+    await sor(temizYap("Soru"), { modelTier: "default", model: "meta/llama-x", anahtar: "kendi:a1" }, modelAktarici(getir));
+    expect(govdeler[1]).toBe('{"istem":"Soru","model":"meta/llama-x","anahtar":"kendi:a1"}');
   });
 
   it("19-KS-01: the stream's last line hands the role's name and the spare flag on", async () => {
@@ -110,11 +107,11 @@ describe("model and keys through the relay", () => {
     expect(await dene(502)).toEqual({ ok: false, kod: "claude_ulasilamadi" });
   });
 
-  it("the person's model and effort travel with the question", async () => {
+  it("the person's model travels with the question; no depth is named", async () => {
     const govdeler: unknown[] = [];
     const getir: Getir = async (_u, init) => (govdeler.push(JSON.parse(init.body ?? "{}")), yanit(200, { text: "ok" }));
-    await sor(temizYap("Soru"), { modelTier: "default", model: "meta/llama-x", effort: "low" }, modelAktarici(getir));
-    expect(govdeler).toEqual([{ istem: "Soru", model: "meta/llama-x", efor: "low" }]);
+    await sor(temizYap("Soru"), { modelTier: "default", model: "meta/llama-x" }, modelAktarici(getir));
+    expect(govdeler).toEqual([{ istem: "Soru", model: "meta/llama-x" }]);
   });
 
   it("no model chosen, or a model the key cannot use, says so", async () => {
@@ -213,13 +210,13 @@ describe("model and keys through the relay", () => {
   });
 
   it("lists the models of every key this person may use, one group per key, and tests a choice", async () => {
-    const m = await modelSecenekleri(async () => yanit(200, { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b", 3], eforlar: ["low", "high"], gruplar: [{ anahtar: "kendi:k1", kapsam: "kendi", ad: "Benim", saglayici: "nvidia", son4: "ABCD", varsayilan: "a", modeller: ["a", "b", 7] }, { anahtar: "ofis:k2", kapsam: "ofis", ad: "", saglayici: "openai", son4: "WXYZ", varsayilan: "", modeller: [] }, { ad: "anahtarsız" }] }));
-    expect(m).toEqual({ ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b"], eforlar: ["low", "high"], gruplar: [{ anahtar: "kendi:k1", kapsam: "kendi", ad: "Benim", saglayici: "nvidia", son4: "ABCD", varsayilan: "a", modeller: ["a", "b"] }, { anahtar: "ofis:k2", kapsam: "ofis", ad: "", saglayici: "openai", son4: "WXYZ", varsayilan: "", modeller: [] }] } });
+    const m = await modelSecenekleri(async () => yanit(200, { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b", 3], gruplar: [{ anahtar: "kendi:k1", kapsam: "kendi", ad: "Benim", saglayici: "nvidia", son4: "ABCD", varsayilan: "a", modeller: ["a", "b", 7] }, { anahtar: "ofis:k2", kapsam: "ofis", ad: "", saglayici: "openai", son4: "WXYZ", varsayilan: "", modeller: [] }, { ad: "anahtarsız" }] }));
+    expect(m).toEqual({ ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b"], gruplar: [{ anahtar: "kendi:k1", kapsam: "kendi", ad: "Benim", saglayici: "nvidia", son4: "ABCD", varsayilan: "a", modeller: ["a", "b"] }, { anahtar: "ofis:k2", kapsam: "ofis", ad: "", saglayici: "openai", son4: "WXYZ", varsayilan: "", modeller: [] }] } });
     expect(await modelSecenekleri(async () => yanit(200, { saglayici: "nvidia", modeller: ["a"] }))).toMatchObject({ ok: true, deger: { gruplar: [] } });
     expect(await modelSecenekleri(async () => yanit(409, {}))).toEqual({ ok: false, kod: "anahtar_yok" });
     const govdeler: unknown[] = [];
-    expect(await anahtarDene(async (_u, init) => (govdeler.push(JSON.parse(init.body ?? "{}")), yanit(200, { calisiyor: true, model: "a" })), { anahtar: "ofis:k2", model: "a", efor: "low" })).toEqual({ ok: true, deger: { model: "a" } });
-    expect(govdeler).toEqual([{ anahtar: "ofis:k2", model: "a", efor: "low" }]);
+    expect(await anahtarDene(async (_u, init) => (govdeler.push(JSON.parse(init.body ?? "{}")), yanit(200, { calisiyor: true, model: "a" })), { anahtar: "ofis:k2", model: "a" })).toEqual({ ok: true, deger: { model: "a" } });
+    expect(govdeler).toEqual([{ anahtar: "ofis:k2", model: "a" }]);
     expect(await anahtarDene(async () => yanit(422, { kod: "model_yok" }))).toEqual({ ok: false, kod: "model_yok" });
     expect(await anahtarDene(async () => yanit(401, { kod: "anahtar_red" }))).toEqual({ ok: false, kod: "anahtar_red" });
     expect(await anahtarDene(async () => yanit(409, { kod: "anahtar_yok" }), { anahtar: "kendi:yok" })).toEqual({ ok: false, kod: "anahtar_yok" });
