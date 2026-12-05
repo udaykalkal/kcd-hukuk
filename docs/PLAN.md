@@ -3,9 +3,9 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Release 2.32, sent to publishing 05.12.2026 on the owner's word** (the assistant reads sentences better: a change of the whole open paper, records from a sentence open their form, questions stay questions; a calm waiting line; `CHANGELOG.md`). Rollback from it: 2.31 = `kcd-hukuk-00266-kin`.
-- **Live: release 2.31, revision `kcd-hukuk-00266-kin`, published 05.12.2026** (tag `yayin-2026-12-05-00266`; removal really removes, “Sil” on a saved document, “Back” to where the lawyer was, a calmer assistant box, no second paper beside an open one). Rollback: 2.30 = `kcd-hukuk-00263-xoh` (tag `yayin-2026-12-05-00263`).
-- Before it: release 2.30, revision `kcd-hukuk-00263-xoh`, published 05.12.2026.
+- **Live: release 2.32, revision `kcd-hukuk-00269-pol`, published 05.12.2026** (tag `yayin-2026-12-05-00269`; the assistant reads sentences better: a change of the whole open paper, a record asked in a sentence opens its form, questions stay questions; a calm waiting line). Rollback: 2.31 = `kcd-hukuk-00266-kin` (tag `yayin-2026-12-05-00266`). Not walked signed in on the live address.
+- Before it: release 2.31, revision `kcd-hukuk-00266-kin`, published 05.12.2026 (removal really removes, “Sil” on a saved document, “Back” to where the lawyer was, no second paper beside an open one).
+- Before that: release 2.30, revision `kcd-hukuk-00263-xoh`, published 05.12.2026.
 - Earlier: release 2.21, revision `kcd-hukuk-00212`, published 03.12.2026 (tag `yayin-2026-12-03-00212`; the design pass: every screen redrawn, Klasik mavi default, Grafit added). Older release tags were removed on 03.12.2026; every older release is still in `main`'s history.
   (`docs/MIMARI.md` §8, `docs/BAKIM.md` §4). Before them release 2.18.1 (`kcd-hukuk-00194`, 02.12.2026: 2.18 plus one server fix), 2.18 (`kcd-hukuk-00191`, 02.12.2026) and
   2.17 (`kcd-hukuk-00188`, 01.12.2026). Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`. With 2.19 live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`)
