@@ -120,8 +120,9 @@ describe("18-A-01 the composer", () => {
     await kur();
     yaz("/maskele");
     fireEvent.keyDown(kutu(), { key: "Enter" });
-    fireEvent.click(screen.getByRole("button", { name: "Kaynaklar" }));
-    expect(screen.getByRole("button", { name: "Maskelemeyi kapat" })).toBeTruthy();
+    // 2.35 Y4: on the Asistan page (no file), /maskele shows the notice and adds no chip
+    expect(screen.getByText("Burada gizlenecek taraf adı yok. Taraf adları, bir dosyanın içindeki sohbette /maskele ile gizlenir.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Maskelemeyi kapat" })).toBeNull();
     yaz("/model");
     fireEvent.keyDown(kutu(), { key: "Enter" });
     expect(await screen.findByRole("button", { name: "Tamam" })).toBeTruthy();

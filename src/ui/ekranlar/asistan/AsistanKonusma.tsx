@@ -101,6 +101,7 @@ export function AsistanKonusma({
   const [is, setIs] = useState<TurIs>("sor");
   const [rapor, setRapor] = useState<RaporTuru>("Durum");
   const [adlariGizle, setAdlariGizle] = useState(false);
+  const [maskeNotu, setMaskeNotu] = useState(false);
   // “Web’de ara” (2.22.3): off until pressed, and only for the conversation it was pressed in
   const [webSohbeti, setWebSohbeti] = useState<string | null>(null);
   const [sablon, setSablon] = useState<SeciliBelge | null>(null);
@@ -256,6 +257,7 @@ export function AsistanKonusma({
     dosyaYeniKonusma(kayitNo);
     kaynakYaz(dosyaEtkinAnahtar(kayitNo), () => (kaynakKalsin ? mevcut : BOS_KAYNAK));
     setWebSohbeti(null);
+    setMaskeNotu(false);
     sohbetDosyasi.current = null;
     setUygulanan(null);
     setKararlar([]);
@@ -297,8 +299,14 @@ export function AsistanKonusma({
       : null;
 
   async function gonder(verilen?: { karar: Izinli; soru: string }, disarida?: readonly string[]) {
+    if (!verilen && /^\s*\/maskele\s*$/i.test(yazi)) {
+      setYazi("");
+      ayarKomutu("maskele");
+      return;
+    }
     const tur = verilen ?? (karar.izinli ? { karar, soru: karar.korunanSablonAc && sablon && !yazi.trim() ? sablon.ad : karar.soru } : null);
     if (!tur || !modelli || gonderiliyor) return;
+    setMaskeNotu(false);
     soruldu.current = false;
     // a plain sentence that asks for one of the jobs runs that job; the program reads it itself, whatever the model
     const kagit = taslak?.baglam?.();
@@ -499,8 +507,10 @@ export function AsistanKonusma({
   }
   function ayarKomutu(k: "model" | "maskele" | "yeni") {
     if (k === "yeni") yeniSohbet();
-    else if (k === "maskele") setAdlariGizle((v) => !v);
-    else setPanel("model");
+    else if (k === "maskele") {
+      if (!dosya) { setMaskeNotu(true); return; }
+      setAdlariGizle((v) => !v);
+    } else setPanel("model");
   }
   async function kopyala(i: number, metin: string) {
     try {
@@ -545,7 +555,7 @@ export function AsistanKonusma({
   const besteci = (
     <Besteci
       yazi={yazi}
-      onYazi={setYazi}
+      onYazi={(v) => { setYazi(v); if (v.trim()) setMaskeNotu(false); }}
       is={is}
       onIs={isSec}
       komutlar={komutlar}
@@ -563,7 +573,7 @@ export function AsistanKonusma({
       panel={panel === "model" ? <ModelPaneli /> : panel === "klasor" && dosya ? <DosyaBelgeleri klasor={dosya.klasor} dosya={dosya.kayitNo} secili={belgeler} onDegis={setBelgeler} onBaska={() => setSecici("belge")} kapali={gonderiliyor} /> : null}
       onPanelKapat={() => setPanel(null)}
       eksik={eksik}
-      not={acilanForm && acilanForm.yazi === yazi.trim() ? `“${acilanForm.kalem}” formu açıldı; kaydetmeden hiçbir şey yazılmaz. Soru olarak sormak için yeniden Gönder’e basın.` : karar.izinli ? karar.uyari : undefined}
+      not={maskeNotu ? "Burada gizlenecek taraf adı yok. Taraf adları, bir dosyanın içindeki sohbette /maskele ile gizlenir." : acilanForm && acilanForm.yazi === yazi.trim() ? `“${acilanForm.kalem}” formu açıldı; kaydetmeden hiçbir şey yazılmaz. Soru olarak sormak için yeniden Gönder’e basın.` : karar.izinli ? karar.uyari : undefined}
       gonderilebilir={gonderilebilir}
       gonderiliyor={gonderiliyor}
       kapali={!modelli || gonderiliyor}
