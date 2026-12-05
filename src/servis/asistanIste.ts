@@ -129,7 +129,7 @@ function farkMetni(eski: string, yeni: string): string {
   let toplam = 0;
   let gosterilen = 0;
   for (const f of farklar) {
-    const satir = `${f.tur}${f.eski ? ` · eski ${f.eski}. satır` : ""}${f.yeni ? ` · yeni ${f.yeni}. satır` : ""}\n${f.once ? `ESKİ: ${f.once}\n` : ""}${f.sonra ? `YENİ: ${f.sonra}` : ""}`.trim();
+    const satir = `${f.tur}${f.eski ? ` · eski ${f.eski}. paragraf` : ""}${f.yeni ? ` · yeni ${f.yeni}. paragraf` : ""}\n${f.once ? `ESKİ: ${f.once}\n` : ""}${f.sonra ? `YENİ: ${f.sonra}` : ""}`.trim();
     if (toplam + satir.length > FARK_AZAMI && gosterilen > 0) break;
     satirlar.push(satir);
     toplam += satir.length + 2;

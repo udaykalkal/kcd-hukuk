@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { isaretciSec } from "../../../oturum/isaretci";
 import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
-import { dosyaMesajiEkle, sohbetDeposu, sohbetOzetleri } from "../belge/sohbetDurum";
+import { dosyaMesajiEkle, dosyaSohbetiOku, sohbetDeposu, sohbetOzetleri } from "../belge/sohbetDurum";
 import { taslaklariTemizle, taslaklarOku } from "../belge/taslakDurum";
 import { DosyaSayfa } from "../dosya/Dosya";
 
@@ -154,6 +154,29 @@ describe("the Asistan panel of a dosya", () => {
     expect(screen.queryByText("İlk yanıt")).toBeNull();
     expect(screen.queryByText("Bir soru.")).toBeNull();
     expect(sohbetOzetleri().some((s) => s.ilkSoru === "Bir soru." && s.kayitNo === "D-0001")).toBe(true);
+  });
+
+  it("stamps the lawyer's messages with the moment of sending, not the page's opening time (2.35 Y8)", async () => {
+    await kur({ model: { sample: async () => ({ text: "Yanıt", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    let saat = AN.getTime() + 60_000;
+    const casus = vi.spyOn(Date, "now").mockImplementation(() => saat);
+    try {
+      fireEvent.change(kutu(), { target: { value: "Birinci soru." } });
+      await gonder();
+      await screen.findByText("Birinci soru.");
+      saat += 120_000;
+      fireEvent.change(kutu(), { target: { value: "İkinci soru." } });
+      await gonder();
+      await screen.findByText("İkinci soru.");
+    } finally {
+      casus.mockRestore();
+    }
+    const ben = dosyaSohbetiOku("D-0001").filter((m) => m.kim === "ben");
+    expect(ben).toHaveLength(2);
+    expect(ben[0]?.at).toBe(AN.getTime() + 60_000);
+    expect(ben[1]?.at).toBe(AN.getTime() + 180_000);
+    expect(ben[1]!.at).toBeGreaterThan(ben[0]!.at);
   });
 
   it("Enter sends; Shift+Enter and an Enter while composing a letter do not", async () => {

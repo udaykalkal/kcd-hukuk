@@ -363,7 +363,7 @@ export function AsistanKonusma({
     // a protected template opened with an empty box has no words of the lawyer: its name is never posted as his message
     const sablonAcilir = k.korunanSablonAc === true;
     const benEklendi = !(sablonAcilir && !yazilan);
-    if (benEklendi) ekle("ben", soru, simdi.getTime(), undefined, turKimligi);
+    if (benEklendi) ekle("ben", soru, Date.now(), undefined, turKimligi);
     // an error is a card, never a message: the thread is as it was, the question and the job return (when the lawyer has gone to another conversation, the question stays where it was asked)
     const geri = () => { if (aktifRef.current !== turKimligi) return; if (benEklendi) sonMesajiKaldir(kayitNo, turKimligi); setYazi(yazilan); setIs(isDegeri); setSablon(secilenSablon); setOdak((n) => n + 1); };
     try {

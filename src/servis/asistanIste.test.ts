@@ -228,6 +228,15 @@ describe("a long file is not lost (E06, E12, G4, G5)", () => {
     expect(istem).toContain("Çıkarıldı");
     expect(istem).toContain("Eklendi");
   });
+
+  it("the comparison prompt says paragraf and never satır (2.35 Y8)", async () => {
+    const { oturum, istemler } = await kurSecenekli(kaynakMetin({ a: "1. Aynı madde.\n2. Eski süre 30 gün.\n3. Çıkan madde.", b: "1. Aynı madde.\n2. Yeni süre 7 gün.\n4. Eklenen madde." }));
+    await asistanIste(oturum, { is: "rapor", rapor: "Karşılaştır", soru: "Karşılaştır", belgeler: [{ id: "a", ad: "A" }, { id: "b", ad: "B" }] }, BUGUN);
+    const istem = istemler[0] ?? "";
+    expect(istem).toContain("eski 2. paragraf");
+    expect(istem).toContain("yeni 2. paragraf");
+    expect(istem).not.toMatch(/satır/i);
+  });
 });
 
 describe("the new fields reach the gate and the relay (C-3.7, C-3.8)", () => {
