@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { useSayfaBelirme } from "./sayfaBelirme";
 import { odagiSinirla } from "../ds/pencereOdagi";
 import { ozelRengiUygula } from "../gorunum/ozelRenk";
 import { useEslesmemisCalisiyor } from "../ekranlar/ortak/eslesmemisCalisma";
@@ -78,6 +79,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
 function KabukIc({ simdi }: { simdi: Date }) {
   const [yer, setYer] = useState<Yer>(() => yerOku(location.hash));
   const [adres, setAdres] = useState(() => location.hash);
+  const govdeRef = useRef<HTMLElement>(null);
+  useSayfaBelirme(govdeRef, adres);
   const [tercih, setTercih] = useState<Tercih>(() => tercihYukle());
   // the last run of each Ayarlar tool, kept in memory for as long as this page is open
   const aracDepo = useRef<AracDepo>(new Map());
@@ -351,7 +354,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
           <TaslakNotuBandi />
           {/* the sheet is drawn on the page itself, not inside the bar: an ancestor that scrolls or filters must never become the box a fixed window is measured against */}
           <UstSerit oranKarari={(k) => (k.acik ? createPortal(<OranKarari acik={k.acik} kapat={k.kapat} />, document.body) : null)} />
-          <main className={yer === "asistan" ? "view fill" : "view"}>
+          <main ref={govdeRef} className={yer === "asistan" ? "view fill" : "view"}>
             {yer === "ayarlar" ? (
               <Ayarlar tercih={tercih} onTercih={setTercih} aracDepo={aracDepo.current} />
             ) : (
