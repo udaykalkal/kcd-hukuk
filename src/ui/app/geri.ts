@@ -56,8 +56,9 @@ export function sonrakiIz(onceki: { adres: string; iz: Iz | null }, yeni: string
   const kimlik = sayfaKimligi(yeni);
   // a tab or a filter of the same page: one more entry between it and where the page was reached from
   if (kimlik === sayfaKimligi(onceki.adres)) return onceki.iz ? { ...onceki.iz, adim: onceki.iz.adim + 1 } : null;
-  // back to where we came from, by an ordinary link: that page keeps its own origin
-  if (onceki.iz && kimlik === sayfaKimligi(onceki.iz.adres)) {
+  // a record, paper or calculator left by an ordinary link for the page it was opened from: that page keeps its own origin.
+  // A whole place is never "closed" into where it came from: what is opened from it leads back to it
+  if (onceki.iz && sayfaKimligi(onceki.adres).includes(":") && kimlik === sayfaKimligi(onceki.iz.adres)) {
     const once = onceki.iz.once;
     return once ? { ...once, adim: once.adim + onceki.iz.adim + 1 } : null;
   }

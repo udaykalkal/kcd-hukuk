@@ -116,6 +116,17 @@ describe("“Back” goes to where the lawyer was", () => {
     }
   });
 
+  it("a file opened again from another place leads back to that place, not past it", async () => {
+    const t = await hazir();
+    await ac(t, "#bugun");
+    await git("#dosyalar?k=D-0001");
+    await git("#takvim");
+    await git("#dosyalar?k=D-0001");
+    expect(geriBagi().textContent).toContain("Takvim");
+    await bas(geriBagi());
+    await waitFor(() => expect(location.hash).toBe("#takvim"));
+  });
+
   it("a client page opened from a dosya goes back to that dosya", async () => {
     const t = await hazir();
     await ac(t, "#dosyalar?k=D-0001");
@@ -127,6 +138,18 @@ describe("“Back” goes to where the lawyer was", () => {
 });
 
 describe("a calculator is a page of its own", () => {
+  it("opened from far down the list it starts at its top, not where the list was", async () => {
+    const t = await hazir();
+    await ac(t, "#hukuk?s=hesap");
+    const govde = () => document.querySelector<HTMLElement>("main.view") as HTMLElement;
+    const kidem = await screen.findByRole("button", { name: /^Kıdem tazminatı/ });
+    govde().scrollTop = 400;
+    expect(govde().scrollTop).toBe(400);
+    await bas(kidem);
+    await waitFor(() => expect(location.hash).toContain("modul=kidem"));
+    expect(govde().scrollTop).toBe(0);
+  });
+
   const liste = { adres: "#hukuk?s=hesap", iz: { adres: "#bugun", adim: 1, once: null } };
 
   it("opened from the list, “Back” leads to the list, not past it", () => {

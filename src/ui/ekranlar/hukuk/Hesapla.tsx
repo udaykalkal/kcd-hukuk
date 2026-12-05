@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { hesapTanimi } from "../../../alan/hesap/sorguKatalog";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { modulYaz } from "../../app/sekmeAdresi";
@@ -27,6 +27,11 @@ export function HesaplaKart({ gorunum, onTablolar, simdi, onAcik }: { gorunum: r
     return () => window.removeEventListener("hashchange", dinle);
   }, []);
   useEffect(() => { onAcik?.(acik !== null); }, [acik, onAcik]);
+  // a calculator starts at its top, not where the list was scrolled to ("Back" puts a page that is returned to where it was)
+  useLayoutEffect(() => {
+    const govde = acik ? document.querySelector<HTMLElement>("main.view") : null;
+    if (govde) govde.scrollTop = 0;
+  }, [acik]);
   // opening or leaving a calculator shows at once and is written into the address (`&modul=`)
   const git = (id: string | null) => {
     setAcik(id);
