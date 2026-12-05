@@ -3,8 +3,8 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Live: release 2.30, revision `kcd-hukuk-00263-xoh`, published 05.12.2026** (tag `yayin-2026-12-05-00263`). Rollback: 2.29 = `kcd-hukuk-00260` (tag `yayin-2026-12-05-00260`).
-- **Release 2.31, sent to publishing 05.12.2026 on the owner's yes** (removal really removes, “Sil” on a saved document, “Back” to where the lawyer was, a calmer assistant box, no second paper beside an open one; `CHANGELOG.md`). Rollback from it: 2.30 = `kcd-hukuk-00263-xoh`.
+- **Live: release 2.31, revision `kcd-hukuk-00266-kin`, published 05.12.2026** (tag `yayin-2026-12-05-00266`; removal really removes, “Sil” on a saved document, “Back” to where the lawyer was, a calmer assistant box, no second paper beside an open one). Rollback: 2.30 = `kcd-hukuk-00263-xoh` (tag `yayin-2026-12-05-00263`).
+- Before it: release 2.30, revision `kcd-hukuk-00263-xoh`, published 05.12.2026.
 - Earlier: release 2.21, revision `kcd-hukuk-00212`, published 03.12.2026 (tag `yayin-2026-12-03-00212`; the design pass: every screen redrawn, Klasik mavi default, Grafit added). Older release tags were removed on 03.12.2026; every older release is still in `main`'s history.
   (`docs/MIMARI.md` §8, `docs/BAKIM.md` §4). Before them release 2.18.1 (`kcd-hukuk-00194`, 02.12.2026: 2.18 plus one server fix), 2.18 (`kcd-hukuk-00191`, 02.12.2026) and
   2.17 (`kcd-hukuk-00188`, 01.12.2026). Belgium (europe-west1). The release tags are `yayin-<date>-<revision>`. With 2.19 live the program can be rolled back to 2.18.1 (`kcd-hukuk-00194`)
@@ -42,6 +42,7 @@ write backups without checking that their folder is alive. Publish a fix instead
 ## Open items
 
 **Needs the owner's word**
+- Planned, not built: waiting and motion (`docs/PLAN-BEKLEME-HAREKET.md`, owner 05.12.2026): the assistant part with 2.32, the rest as 2.33.
 - 2.20 is published. Next: the look-and-alignment pass on every screen and pop-up (after the owner and the assistant have talked it through; drawings first, look-only changes).
 - The publish check since 02.12.2026: unit tests in twelve groups, 120 s each; short jobs may take 15 minutes; browser journeys take entry animations to their end before measuring a window (the build machine's WebKit can leave them at time 0). `.github/workflows/tani.yml` runs chosen journeys on the build machine by hand and publishes nothing. Start a fresh run, never "rerun failed"; switch the publish workflow off only after the run is seen completed.
 - Confirm the two things in 2.19 a careful owner may want to hear about: the database door now has **one** delete path, for old
