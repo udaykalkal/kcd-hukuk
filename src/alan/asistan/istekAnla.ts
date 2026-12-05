@@ -189,9 +189,15 @@ const KAGIDI_SIL = /(?<![a-z])(?:dilekceyi|belgeyi|taslagi|metni|tamamini|hepsin
 const DOSYADAN = /(?<![a-z])(?:dosya|klasor|belgeler|evrak)/;
 const YENI_KAGIT = "(?<![a-z])(?:yeni(?: bir)?|ayri(?: bir)?|baska(?: bir)?|bir tane de)(?: [a-z]+){0,2} §";
 
+const GERI_AL = "(?:(?:onu|bunu|oyle) (?:demedim|demek istemedim|kastetmedim)|yanlis anladin(?:iz)?|(?:(?:dilekce|belge|taslak|rapor|yazi|ihtarname|sozlesme|bunu|onu) (?:istemiyorum|istemedim|yazma(?:yin)?|hazirlama(?:yin)?)|yazma(?:yin)?))";
+const SADECE_SOR = "(?:sadece|yalniz|yalnizca) (?:soruyorum|soru soruyorum|soru sordum|sordum|anlat(?:ir misin(?:iz)?)?|acikla(?:r misin(?:iz)?)?|bilgi (?:istiyorum|almak istiyorum|ver))";
+const SORUYA_DONUS = re(`^(?:(?:hayir|yok) )?(?:${GERI_AL}(?: ${GERI_AL})?(?: ${SADECE_SOR})?|${SADECE_SOR})$`);
+
 /** "hayır, onu demedim, sadece soruyorum": the job the program read into the last words is taken back. */
 export function soruyaDonus(yazi: string): boolean {
-  return /^(?:(?:hayir|yok) )?(?:onu demedim|sadece (?:soruyorum|soru soruyorum|soru sordum|sordum|anlat|acikla))(?![a-z])/.test(katla(yazi).replace(/[^a-z0-9]+/g, " ").trim());
+  const c = katla(yazi).replace(/[^a-z0-9]+/g, " ").trim();
+  if (!c || c.split(" ").length > 8) return false;
+  return SORUYA_DONUS.test(c);
 }
 
 /** Is a change of the open paper asked? A named paragraph or section, the selected words, or the paper as a whole. */

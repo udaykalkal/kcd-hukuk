@@ -136,7 +136,27 @@ describe("a record to enter opens its form, with what the sentence says", () => 
 
 describe("“no, I only asked”", () => {
   it("is heard", () => {
-    for (const y of ["hayır, onu demedim, sadece soruyorum", "hayır sadece soru sordum", "yok, sadece anlat", "onu demedim"]) expect(soruyaDonus(y), y).toBe(true);
-    for (const y of ["cevap dilekçesi yaz", "hayır işleri vakfı için dilekçe yaz", "faiz de iste"]) expect(soruyaDonus(y), y).toBe(false);
+    for (const y of [
+      "hayır, onu demedim, sadece soruyorum",
+      "hayır sadece soru sordum",
+      "yok, sadece anlat",
+      "onu demedim",
+      "onu demek istemedim",
+      "hayır, onu demek istemedim",
+      "yanlış anladın, sadece soruyorum",
+      "yok, yanlış anladınız",
+      "dilekçe istemiyorum, sadece soruyorum",
+      "belge yazma, sadece açıkla",
+    ]) expect(soruyaDonus(y), y).toBe(true);
+    for (const y of [
+      "cevap dilekçesi yaz",
+      "hayır işleri vakfı için dilekçe yaz",
+      "faiz de iste",
+      "yanlış anlaşılmayı gideren bir yazı yaz",
+      "dilekçede bunu istemiyorum, o paragrafı sil",
+      "müvekkil onu demek istemedim diyor, cevap yaz",
+      "yanlış anladın, ihtarname yaz",
+      "hayır onu demedim yanlış anladın sadece soruyorum bir de şunu ekle",
+    ]) expect(soruyaDonus(y), y).toBe(false);
   });
 });
