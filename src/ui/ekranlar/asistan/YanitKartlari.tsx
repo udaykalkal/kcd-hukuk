@@ -31,6 +31,8 @@ export interface YanitEylemleri {
   onOner?: (sira: number, satir: string) => void;
   /** "Nota kaydet": the lawyer's press writes the answer as a note of the file. */
   nota?: { kaydedildi: boolean; onKaydet: () => void };
+  /** The safer place for what was asked (2.34): one line and one command, an address to go to or a search to open. */
+  yonlendir?: { soz: string; ad: string } & ({ adres: string } | { onAc: () => void });
 }
 
 /** One message of the conversation: the lawyer's words, or an answer with what was read and its buttons. */
@@ -77,6 +79,12 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
         </div>
       ) : null}
       {burada?.web ? <WebSatiri web={burada.web} /> : null}
+      {eylem.yonlendir ? (
+        <p className="as-yonlendir small muted">
+          <span>{eylem.yonlendir.soz}</span>{" "}
+          {"adres" in eylem.yonlendir ? <a className="btn link sm" href={eylem.yonlendir.adres}>{eylem.yonlendir.ad}</a> : <button type="button" className="btn link sm" onClick={eylem.yonlendir.onAc}>{eylem.yonlendir.ad}</button>}
+        </p>
+      ) : null}
       {burada ? (
         <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.okunamayan ? { okunamayan: burada.okunamayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.yedek ? { yedek: true } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
       ) : null}

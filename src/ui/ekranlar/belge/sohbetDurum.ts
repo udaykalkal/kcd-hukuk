@@ -4,6 +4,7 @@ import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 import { ortakMi } from "../../../oturum/ortakBilgisayar";
 import { sohbetOku as kayitliOku, sohbetSakla, type SohbetKaydi } from "../asistan/sohbetKalici";
 import { kaynakUnut } from "./kaynakDurum";
+import type { Yonlendirme } from "../../../alan/asistan/sorgular";
 
 /** What sits under an answer: the documents that were read (names, none = nothing is shown) and whether it may become a draft. */
 export interface OneriHedefi {
@@ -54,6 +55,8 @@ export interface MesajEk {
   kontrol?: { temizMetin: string; kontrolNotlari: string[]; bulgular: KontrolBulgusu[] };
   /** The office template the answer was written from, so "Belge olarak aç" keeps its pattern. */
   sablon?: { id: string; ad: string };
+  /** A plain question the program has a safer place for: İçtihat, a calculator or the deadline calculation (2.34). */
+  yonlendir?: Yonlendirme;
 }
 
 export interface Mesaj {

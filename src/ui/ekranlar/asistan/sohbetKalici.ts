@@ -27,6 +27,8 @@ const anahtarAdi = (kisi: string) => `sohbet:${kisi.trim().toLowerCase()}`;
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const metinler = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === "string");
 
+const yonlendirmeGecerli = (y: unknown): boolean => nesneMi(y) && (y.tur === "sure" || (y.tur === "hesap" && typeof y.id === "string") || (y.tur === "ictihat" && typeof y.konu === "string"));
+
 function ekGecerli(e: unknown): boolean {
   if (e === undefined) return true;
   if (!nesneMi(e) || !metinler(e.okunan) || typeof e.acilabilir !== "boolean" || typeof e.baslik !== "string") return false;
@@ -34,6 +36,7 @@ function ekGecerli(e: unknown): boolean {
   if (e.sigmayan !== undefined && !metinler(e.sigmayan)) return false;
   if (e.okunamayan !== undefined && !metinler(e.okunamayan)) return false;
   if (e.kaynaklar !== undefined && !(Array.isArray(e.kaynaklar) && e.kaynaklar.every((k) => nesneMi(k) && typeof k.etiket === "string" && typeof k.ad === "string" && (k.takma === undefined || typeof k.takma === "string") && k.metin === undefined))) return false;
+  if (e.yonlendir !== undefined && !yonlendirmeGecerli(e.yonlendir)) return false;
   if (e.kontrol !== undefined && !(nesneMi(e.kontrol) && typeof e.kontrol.temizMetin === "string" && Array.isArray(e.kontrol.bulgular) && metinler(e.kontrol.kontrolNotlari))) return false;
   return true;
 }

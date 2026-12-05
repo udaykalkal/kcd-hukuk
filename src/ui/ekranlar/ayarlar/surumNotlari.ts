@@ -9,6 +9,14 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.34",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Asistan’a emsal karar sorduğunuzda yanıtın altında “İçtihat’ta ara” çıkar; konunuz arama kutusuna hazır gelir.",
+      "Bir tutar sorduğunuzda yanıtın altında programın o hesabı, son gün sorduğunuzda süre hesabı açılacak şekilde durur; dosyada o dosyayla açılır.",
+    ],
+  },
+  {
     surum: "2.33",
     tarih: "2026-12-05",
     maddeler: [

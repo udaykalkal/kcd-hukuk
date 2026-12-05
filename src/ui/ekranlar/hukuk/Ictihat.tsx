@@ -1,7 +1,8 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { ictihatAktarici, ictihatRest, type IctihatAyar, type IctihatPlug } from "../../../servis/ictihat";
 import { IctihatArama, useKaynaklar } from "./IctihatArama";
+import { bekleyenIctihat, ictihatIstegiAl } from "./ictihatIstegi";
 import { useToast } from "../../ds";
 import { KararEkle } from "./KararEkle";
 import { KaynakOzetleri } from "./KaynakOzetleri";
@@ -51,6 +52,9 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
   const { kaynaklar, hata, yenile, sifirla } = useKaynaklar(plug);
   const [ekleAcik, setEkleAcik] = useState(false);
   const [kaynakAcik, setKaynakAcik] = useState(false);
+  // a topic sent from the Asistan: read while the page is first drawn, then forgotten
+  const [ilkSoz] = useState(() => bekleyenIctihat() ?? "");
+  useEffect(() => { ictihatIstegiAl(); }, []);
   const bildir = useToast();
   if (!plug) {
     return <section className="card sh"><div className="card-b"><Baglan onBaglan={(a) => { ayarYaz(a); setAyar(a); }} /></div></section>;
@@ -67,7 +71,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
         </span>
       </div>
       <div className="card-b ic-ekran">
-        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} makineDugmesiVar={ofis} />
+        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} makineDugmesiVar={ofis} ilkSoz={ilkSoz} />
         {kaynakAcik ? <KaynakOzetleri plug={plug} yonetici={false} onKapat={() => setKaynakAcik(false)} /> : null}
         {ekleAcik ? <KararEkle plug={plug} onKapat={() => setEkleAcik(false)} onEklendi={(k) => { bildir({ metin: `Karar eklendi: ${k}. Aramada hemen çıkar.`, tur: "tamam" }); void yenile(); }} /> : null}
       </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
-import { adliYer, emsalKonusu, istekAnla, klasorIsi, oneriler, soruyaDonus, turKur, type KayitIstegi, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
+import { adliYer, emsalKonusu, istekAnla, klasorIsi, oneriler, soruyaDonus, turKur, yonlendirAnla, type KayitIstegi, type TurIs, type TurKarari } from "../../../alan/asistan/sorgular";
 import { sablonTuru } from "../../../alan/belge/sorgular";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
@@ -51,6 +51,7 @@ import { Ikon } from "../../app/Ikon";
 import { tamTarih } from "../ortak/tamTarih";
 import { ModelPaneli } from "./ModelPaneli";
 import { BekleyenYanit, HataKarti, MesajKarti } from "./YanitKartlari";
+import { yonlendirmeEylemi } from "./yonlendirme";
 import { birlesik, BOS_KAYNAK, kaynakDinle, kaynakOku, kaynakYaz } from "../belge/kaynakDurum";
 
 export type { AcikTaslak, KonusmaDosyasi, KonusmaYeri } from "./konusmaTipleri";
@@ -405,7 +406,9 @@ export function AsistanKonusma({
         const hedef = imlecte ? (tam ? { ...belge.hedef, secim: tam.secim } : belge.hedef) : undefined;
         const once = tam ? tam.once : belge?.secilen;
         const kontrol = s.kontrol && tam ? { ...s.kontrol, temizMetin: tam.metin } : s.kontrol;
-        yanitEkle(metin, { ...(hedef ? { hedef } : {}), ...(imlecte && once ? { karsilastirma: { ad: belge.ad, once, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), ...(k.motorIs === "duzenle" ? { duzenleme: tam ? "tum" as const : "parca" as const } : {}), okunan: s.okunan.map((o) => o.ad), kaynaklar: kaynaklariKur({ belgeler: okunacak, ekler: istek.ekKaynaklar ?? [], okunanIdler: s.okunan.map((o) => o.id), sigmayan: s.sigmayan, metinler: okunanMetinler }), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(s.okunamayan ? { okunamayan: s.okunamayan } : {}), ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: tam !== null && belgeOlarakAcilabilir(metin, k.hedef === "belgeKarti", k.motorIs === "duzenle"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(kontrol ? { kontrol } : {}), ...(s.web ? { web: s.web } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        // a plain question that asked for a decision, a sum or a last day: its own place is offered under the answer
+        const yonlendir = k.motorIs === "cevap" ? yonlendirAnla(soru) : null;
+        yanitEkle(metin, { ...(yonlendir ? { yonlendir } : {}), ...(hedef ? { hedef } : {}), ...(imlecte && once ? { karsilastirma: { ad: belge.ad, once, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), ...(k.motorIs === "duzenle" ? { duzenleme: tam ? "tum" as const : "parca" as const } : {}), okunan: s.okunan.map((o) => o.ad), kaynaklar: kaynaklariKur({ belgeler: okunacak, ekler: istek.ekKaynaklar ?? [], okunanIdler: s.okunan.map((o) => o.id), sigmayan: s.sigmayan, metinler: okunanMetinler }), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(s.okunamayan ? { okunamayan: s.okunamayan } : {}), ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: tam !== null && belgeOlarakAcilabilir(metin, k.hedef === "belgeKarti", k.motorIs === "duzenle"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(kontrol ? { kontrol } : {}), ...(s.web ? { web: s.web } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
         if (tam === null) yanitEkle("Yanıt belgenin tamamı değil, bu yüzden belgenin üstüne yazılmaz. Eklenecek ya da değişecek yeri seçip yeniden isteyin ya da metni kopyalayın.");
         if (alansiz) yanitEkle("Bu şablonda doldurulacak işaretli yer yok. Metin, şablonun dili ve düzeni örnek alınarak yazıldı; asıl dosyanın sayfa biçimi aktarılmadı. Biçimin korunması için şablonda değişecek yerleri {{…}} ile işaretleyin.");
       } else if (s.durum === "okunamadi") {
@@ -617,6 +620,7 @@ export function AsistanKonusma({
         const uygulanabilir = taslak !== undefined && !baglam?.sunuldu && m.kim === "model" && (Boolean(m.ek?.hedef) || (yazilabilir && duzenlenir)) && degistiren !== i && m.metin.trim() !== "";
         // the whole text is replaced only by an answer written as a paper: a card, or a long one with a paper's headings
         const kagitMetni = burada?.kart === true || (kagitBasligiVar(m.metin) && m.metin.trim().length >= UZUN_YANIT);
+        const yonlendirme = m.ek?.yonlendir ? yonlendirmeEylemi(m.ek.yonlendir, { dosyaNo: dosya?.kayitNo, ictihatVar: ictihatPlug !== null, burada: komutlar.includes("emsal") ? (konu) => { setEmsalKonu(konu); setEmsalAcik(true); } : undefined }) : undefined;
         return (
           <MesajKarti
             key={i}
@@ -626,6 +630,7 @@ export function AsistanKonusma({
               kopyalandi: kopyalanan === i,
               onKopyala: () => void kopyala(i, burada?.acilabilir && burada.kontrol ? burada.kontrol.temizMetin : m.metin),
               ...(taslak && uygulanabilir ? { uygula: { etiket: m.ek?.karsilastirma ? "Taslağa uygula" : "İmlece ekle", uygulandi: uygulanan === i, onUygula: () => { const metin = burada?.acilabilir ? belgeAcHazirla(m.metin, burada).metin : m.metin; if (taslak.uygula(metin, m.ek?.hedef ?? taslak.baglam?.()?.hedef)) { setUygulanan(i); setDegistiren(null); } }, onGeriAl: () => { if (taslak.geriAl() !== false) setUygulanan(null); } } } : {}),
+              ...(yonlendirme ? { yonlendir: yonlendirme } : {}),
               ...(m.ek?.gozden && taslak?.git ? { onGit: (n: number) => { const id = paragrafNolari(taslak.baglam?.()?.paragraflar ?? []).find((x) => x.no === n)?.id; if (id) taslak.git?.(id); }, ...(duzenlenir ? { onOner: gozlemiOner } : {}) } : {}),
               ...(m.ek?.takvim ? { onSure: (sr: SureSatiri) => { const b = { ...(dosya ? { dosya: dosya.kayitNo } : {}), sure: { tarih: sr.tarih, baslik: sr.satir } }; yeni.ac("Süre", b); } } : {}),
               ...(dosya && m.kim === "model" && m.ek && !m.ek.kart ? { nota: { kaydedildi: notlanan.has(i), onKaydet: () => void komutlari.calistir("notEkle", { dosya: dosya.kayitNo, metin: m.metin }).then((y) => { if (alindi(y)) setNotlanan((n) => new Set(n).add(i)); }) } } : {}),

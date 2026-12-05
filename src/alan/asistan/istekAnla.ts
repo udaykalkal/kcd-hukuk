@@ -96,8 +96,8 @@ const OKUMA: readonly [Extract<Anlasilan["is"], "takvim" | "eksik" | "karsilasti
   ["karsilastir", re(`(?<![a-z])karsilastir(?:in|alim|sana|ir${MISIN}|abilir${MISIN})?(?![a-z])|farklari (?:bul|goster|cikar|listele)`)],
   ["arastir", re(`(?<![a-z])(?:belgelerde|belgede|dosyada|evrakta|klasorde|eklerde)${ARA(6)} (?:ara(?:yin|yalim|r${MISIN})?|arastir[a-z]*)(?![a-z])`)],
 ];
-const MAHKEMELER = "emsal|ictihat|yargitay|danistay|bam(?![a-z])|aym(?![a-z])|anayasa mahkemesi|(?:hukuk|ceza) genel kurulu|hgk(?![a-z])|cgk(?![a-z])|ibk(?![a-z])";
-const EMSAL = re(`(?<![a-z])(?:${MAHKEMELER})[a-z]*${ARA(5)} (?:bul|ara|arastir|getir|tara)(?:alim|in|yin|yalim|r${MISIN}|ar${MISIN}|ir${MISIN}|ur${MISIN}|abilir${MISIN})?(?![a-z])`);
+export const MAHKEMELER = "emsal|ictihat|yargitay|danistay|bam(?![a-z])|aym(?![a-z])|anayasa mahkemesi|(?:hukuk|ceza) genel kurulu|hgk(?![a-z])|cgk(?![a-z])|ibk(?![a-z])";
+export const EMSAL = re(`(?<![a-z])(?:${MAHKEMELER})[a-z]*${ARA(5)} (?:bul|ara|arastir|getir|tara)(?:alim|in|yin|yalim|r${MISIN}|ar${MISIN}|ir${MISIN}|ur${MISIN}|abilir${MISIN})?(?![a-z])`);
 const GOZDEN = /gozden gecir|(?<![a-z])(?:taslag|taslak|dilekce|metni|bunu|sozlesmeyi)[a-z]*(?: [a-z]+){0,3}? (?:kontrol et|denetle|incele)/;
 
 const SIRA = ["ilk|birinci", "ikinci", "ucuncu", "dorduncu", "besinci", "altinci", "yedinci", "sekizinci", "dokuzuncu", "onuncu"];
@@ -244,7 +244,7 @@ export function istekAnla(yazi: string, o: IstekOrtami): Anlasilan | null {
 }
 
 /** Words that only ask for a precedent search; whatever is left over is its topic. */
-const EMSAL_SOZU = /^(?:emsal(?:ler|leri|lerini)?|ictihat(?:lar|lari|larini|i|ini)?|karar(?:lar|lari|larini|i|ini)?|yargitay(?:in|dan)?|da|danistay|bam|bul(?:un|alim|ur|abilir)?|ara(?:yin|yalim|r|stir|stirin|stiralim|stirir)?|getir(?:in|elim|ir)?|tara(?:yin|r)?|musun(?:uz)?|misin(?:iz)?|icin|hakkinda|konusunda|ile|ilgili|dair|bu|bir|dosya(?:da|ya|mda)?|lutfen|bana)$/;
+export const EMSAL_SOZU = /^(?:emsal(?:ler|leri|lerini)?|ictihat(?:lar|lari|larini|i|ini)?|karar(?:lar|lari|larini|i|ini)?|yargitay(?:in|dan)?|da|danistay|bam|bul(?:un|alim|ur|abilir)?|ara(?:yin|yalim|r|stir|stirin|stiralim|stirir)?|getir(?:in|elim|ir)?|tara(?:yin|r)?|musun(?:uz)?|misin(?:iz)?|icin|hakkinda|konusunda|ile|ilgili|dair|bu|bir|dosya(?:da|ya|mda)?|lutfen|bana)$/;
 
 /** The topic the lawyer typed with (or before) the precedent command, whole as typed; "" when the words only ask for the search. */
 export function emsalKonusu(yazi: string): string {

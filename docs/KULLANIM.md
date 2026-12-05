@@ -180,6 +180,10 @@ Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık 
   Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu da açıkça yazar.
 - **Kopyala** her yanıtta vardır. Taslak gibi yanıtlarda **Belge olarak aç**; dosyada **Nota kaydet**; tarih çıkaran görevde her tarihin
   yanında **Süre olarak ekle** (süre formunu doldurup açar; siz kaydedene kadar hiçbir şey yazılmaz).
+- Emsal karar sorduysanız yanıtın altında **İçtihat’ta ara** çıkar: Asistan’ın yanıtı bir arama değildir; düğme aramayı konunuzla açar
+  (İçtihat bağlıysa).
+- Bir tutar sorduysanız (“kıdem tazminatını hesapla”, “harç ne kadar”) yanıtın altında programın o hesabı, son gün sorduysanız
+  **Süre hesabını aç** durur; dosyada o dosyayla açılır. Rakam ve tarih için programın hesabını kullanın.
 - Yanıtta **[B1]**, **[K1]** gibi bir işaret görürseniz, o cümle Asistan'ın okuduğu belgeden ya da eklediğiniz karardan geliyor demektir. İşarete basın: belgenin adı ve alıntılanan satırlar
   yanıtın altında açılır; yeniden basınca kapanır. Alıntı yalnız sayfa açıkken gösterilir (sayfayı yenileyince belgenin adı kalır, alıntı metni gelmez).
 - Bir hata olursa konuşmada yanıt gibi görünmez; kutuda sorunuz kalır ve hatanın kartında nedeni ve bir düğme yazar.
