@@ -362,11 +362,13 @@ describe("18-A-05 the empty file panel", () => {
     expect(screen.queryByRole("list", { name: "Öneriler" })).toBeNull();
     expect(k.okunan).toEqual([]);
     await new Promise((r) => setTimeout(r, 50));
-    // the situation orders the ＋ list: the file summary first
+    // the situation orders the tasks: the file summary first
     fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Görevler/ }));
     const gorevler = within(screen.getByRole("menu", { name: "Kaynak ekle" })).getAllByRole("menuitem").map((b) => b.textContent ?? "").filter((t) => /^(Özetle|Eksikleri bul|Tarih ve süreleri çıkar)/.test(t));
     expect(gorevler[0]).toMatch(/^Özetle/);
-    await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: /^Özetle/ })); });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Dosyayı özetle" })); });
     // nothing was sent and nothing was read: the lawyer sees the job, the sentence and the documents that would be read
     expect(istemler).toEqual([]);
     expect(k.okunan).toEqual([]);

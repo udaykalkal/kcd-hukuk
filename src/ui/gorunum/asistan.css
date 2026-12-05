@@ -171,17 +171,11 @@
 
 .bst-baglam { padding: 0 var(--s-1); color: var(--ink-3); font-size: var(--fs-13); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.bst-kutu { position: relative; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; padding: var(--s-3); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); }
+.bst-kutu { position: relative; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; padding: var(--s-3); border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-paper); }
 
-/* 2.22.2: a faint edge in the four colours at rest; while an answer comes it glows and turns slowly (still under "reduce motion") */
-@property --bst-aci { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.bst-kutu::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: .4; background: conic-gradient(from var(--bst-aci), var(--as-mavi), var(--as-mor), var(--as-pembe), var(--as-turuncu), var(--as-mavi)); -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0); -webkit-mask-composite: xor; mask: linear-gradient(white 0 0) content-box exclude, linear-gradient(white 0 0); }
-.bst-kutu.bst-bekle::before { opacity: 1; }
-.bst-kutu.bst-bekle::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; z-index: -1; pointer-events: none; opacity: .35; filter: blur(10px); background: conic-gradient(from var(--bst-aci), var(--as-mavi), var(--as-mor), var(--as-pembe), var(--as-turuncu), var(--as-mavi)); }
-@media (prefers-reduced-motion: no-preference) {
-  .bst-kutu.bst-bekle::before, .bst-kutu.bst-bekle::after { animation: bst-don 7s linear infinite; }
-}
-@keyframes bst-don { to { --bst-aci: 360deg; } }
+/* 2.31: a plain edge; the look's colour while the lawyer writes in it and while an answer comes (nothing turns, nothing glows) */
+.bst-kutu:focus-within { border-color: var(--accent); }
+.bst-kutu.bst-bekle { border-color: var(--accent); }
 .bst-kilit { display: inline-flex; vertical-align: -2px; margin-right: var(--s-1); }
 .bst-kutu .bst-yazi { min-height: 48px; padding: var(--s-1); border: 0; border-radius: 0; background: transparent; box-shadow: none; resize: none; }
 
@@ -222,6 +216,10 @@
 .bst-model-ad { color: var(--ink-2); font-size: var(--fs-13); }
 
 .bst-gizlilik { margin: 0; padding: 0 var(--s-1); text-align: center; color: var(--ink-3); font-size: var(--fs-13); }
+.bst-gizlilik .btn.link { font-size: inherit; vertical-align: baseline; }
+/* 2.31: one line in a narrow side panel too */
+.ag-sade .bst-gizlilik { padding: 0; font-size: var(--fs-12); letter-spacing: -.01em; }
+@media (max-width: 599px) { .bst-gizlilik, .as-start .bst-gizlilik { padding: 0; font-size: var(--fs-12); letter-spacing: -.01em; } }
 
 @media (max-width: 899px) {
   .bst-dugme, .bst-denetim .btn.send { width: var(--h-touch); height: var(--h-touch); }
@@ -335,6 +333,12 @@
 .as-isaret-svg { display: block; }
 .as-karsilama-dar { display: flex; align-items: center; gap: var(--s-3); margin: 0; }
 .as-selam { margin: 0; font-size: var(--fs-large); font-weight: var(--w-700); letter-spacing: var(--ls-large); line-height: 1.15; }
+/* 2.31: the calm starts of an empty conversation: quiet pills under the box of the first screen, under the greeting in a panel */
+.as-baslangic { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
+.as-baslangic .btn.ghost { border: var(--hair) solid var(--line); border-radius: var(--r-pill); color: var(--ink-2); font-weight: var(--w-500); }
+@media (max-width: 899px) { .as-baslangic .btn { min-height: var(--h-touch); } }
+.ag-selam .as-baslangic { justify-content: center; margin-top: 0; padding: 0 var(--s-3); }
+.as-main > .as-comp > .as-baslangic { margin: 0 0 var(--s-3); }
 .as-son { margin: var(--s-6) 0 0; }
 .as-son-ust { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--s-2); padding: 0; }
 .as-son-eylem { display: inline-flex; gap: var(--s-4); align-items: baseline; }

@@ -45,7 +45,7 @@ function useSonSoruyaKay() {
  * is at the bottom; on the Asistan page the first screen is a greeting with the composer under it, and the composer drops to the
  * bottom once there are messages. Files dragged over any of it are taken by `ek`.
  */
-export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secimler, emsal, karsilama, son, ust }: {
+export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secimler, emsal, karsilama, son, ust, baslangic }: {
   /** The page header of an open conversation of the Asistan page: "‹ Asistan" on the left, "Yeni konuşma" on the right. */
   ust?: ReactNode;
   /** The greeting of the page's first screen (mark, hello, one grey line). */
@@ -60,7 +60,8 @@ export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secim
   secimler: ReactNode;
   /** The precedent steps, drawn beside the conversation (a strip under it in a narrow panel; in its place on the page). */
   emsal: ReactNode;
-  /** The three suggestions of an empty conversation. */
+  /** The calm starts of an empty conversation; null once there is anything of the lawyer's. */
+  baslangic?: ReactNode;
 }) {
   const akis = useSonSoruyaKay();
   if (dosyali) {
@@ -69,7 +70,7 @@ export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secim
         <div className="ag-kok ag-sade" {...ek.birakma}>
           {ek.ortu}
           <div className="as-msgs ag-msgs" ref={akis}>
-            {basladi ? <div className="card-b">{konusma}</div> : <div className="ag-selam">{karsilama}</div>}
+            {basladi ? <div className="card-b">{konusma}</div> : <div className="ag-selam"><div>{karsilama}{baslangic}</div></div>}
           </div>
           <div className="ag-yazim">{besteci}</div>
         </div>
@@ -105,14 +106,14 @@ export function KonusmaYerlesimi({ dosyali, basladi, ek, besteci, konusma, secim
           {!basladi ? (
             <div className="as3-hello as-start">
               {karsilama}
-              <div className="as-comp">{besteci}</div>
+              <div className="as-comp">{besteci}{baslangic}</div>
               {son}
             </div>
           ) : (
             <div className="card-b">{konusma}</div>
           )}
         </div>
-        {basladi ? <div className="as-comp">{besteci}</div> : null}
+        {basladi ? <div className="as-comp">{baslangic}{besteci}</div> : null}
       </div>
       {secimler}
     </>

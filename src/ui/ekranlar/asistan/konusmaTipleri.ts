@@ -37,5 +37,5 @@ export type RaporTuru = (typeof RAPORLAR)[number];
 
 /** The line under the box: what is hidden where (02-ASISTAN.md section 1). */
 /** The one short quiet line under the box; the full sentence opens from "Ayrıntı". */
-export const GIZLILIK_KISA = "Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez.";
-export const GIZLILIK = "Belgelerdeki gelir tutarları ile telefon, T.C. ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider.";
+export const GIZLILIK_KISA = "Gelir tutarı, T.C., telefon ve IBAN modele gitmez.";
+export const GIZLILIK = "Belgelerdeki gelir tutarları ile telefon, T.C., IBAN ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider. Adlar gider; dosyada “/maskele” tarafların adını gizler.";

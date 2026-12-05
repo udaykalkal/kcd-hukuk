@@ -53,6 +53,15 @@ each decision are in git.
 | Y-22 | A summary over 2,000 characters is refused, not cut. |
 | Y-29 | No OCR and no dictation. A scan is listed as unreadable. |
 
+## The assistant
+
+| # | Decision |
+|---|---|
+| — | “＋” holds what is attached, the office's templates and one line “Görevler” with every task; a typed “/” lists the tasks at once (owner, 05.12.2026; replaces “one list for both ways of opening”). |
+| — | An empty conversation offers three or four calm starts; they go once the lawyer writes or chooses a task. “Emsal bul” is not among them; none is the filled button (owner, 05.12.2026). |
+| — | The assistant's mark and the box's edge wear the look's own colour: no ring of several colours, nothing turning (owner, 05.12.2026). |
+| — | The line under the box is one short true sentence, “Gelir tutarı, T.C., telefon ve IBAN modele gitmez.”; the rest is behind “Ayrıntı”, which says that names are sent (owner, 05.12.2026). |
+
 ## Search and models
 
 | # | Decision |

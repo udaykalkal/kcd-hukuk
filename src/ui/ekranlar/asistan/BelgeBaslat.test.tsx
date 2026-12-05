@@ -65,7 +65,7 @@ describe("creating a document asks one thing: with a template or without", () =>
     it(`choosing the writing job with ${nasil} offers only Şablonsuz and Şablonla, no list of kinds`, async () => {
       await kur();
       if (nasil === "/") { yaz("/dilekçe"); fireEvent.keyDown(kutu(), { key: "Enter" }); }
-      else { fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" })); fireEvent.click(screen.getByRole("menuitem", { name: /^Belge yaz/ })); }
+      else { fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" })); fireEvent.click(screen.getByRole("menuitem", { name: /^Görevler/ })); fireEvent.click(screen.getByRole("menuitem", { name: /^Belge yaz/ })); }
       expect(secenekler()).toEqual(IKI);
     });
   }

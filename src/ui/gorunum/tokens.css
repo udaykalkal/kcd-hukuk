@@ -171,7 +171,6 @@
   --t-purple-bg: light-dark(#F4E9FB, rgba(191, 90, 242, .22));  --t-purple-ink: light-dark(#8944AB, #DA8FFF);  --t-purple-dot: light-dark(#AF52DE, #BF5AF2);
   --t-teal-bg: light-dark(#E1F5F7, rgba(64, 200, 224, .20));    --t-teal-ink: light-dark(#00707F, #6BD8EC);    --t-teal-dot: light-dark(#30B0C7, #40C8E0);
   /* the four colours of the assistant's mark and of the box while an answer comes (2.22.2) */
-  --as-mavi: #378ADD;  --as-mor: #7F77DD;  --as-pembe: #D4537E;  --as-turuncu: #EF9F27;
   --t-pink-bg: light-dark(#FDE7EF, rgba(255, 55, 95, .20));     --t-pink-ink: light-dark(#B0325F, #FF8FAE);    --t-pink-dot: light-dark(#FF2D55, #FF375F);
   --t-red-bg: light-dark(#FDECEC, rgba(255, 69, 58, .20));      --t-red-ink: light-dark(#C4161C, #FF8A82);     --t-red-dot: light-dark(#FF3B30, #FF453A);
   --t-grey-bg: light-dark(#EEEEF0, rgba(118, 118, 128, .28));   --t-grey-ink: light-dark(#48484D, #D1D1D6);    --t-grey-dot: light-dark(#8E8E93, #8E8E93);

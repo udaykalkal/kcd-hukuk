@@ -155,6 +155,7 @@ describe("Asistan with documents", () => {
     await gonder("Cevap dilekçesi yaz.");
     expect(await screen.findByText("Cevap dilekçesi metni")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Görevler/ }));
     fireEvent.click(screen.getByRole("menuitem", { name: /^Belge yaz/ }));
     fireEvent.keyDown(screen.getByLabelText("Asistana yazın"), { key: "Escape" });
     expect(satir()).toBe("Belge yaz");
@@ -257,8 +258,8 @@ describe("Asistan page layout", () => {
     expect(screen.queryByLabelText("Sohbetler")).toBeNull();
     expect(screen.queryByText("Sohbetler")).toBeNull();
     // 19-F1 (point 9): one short quiet line; the full sentence opens from "Ayrıntı" and is not on screen until asked
-    const kisa = "Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez.";
-    const tam = "Belgelerdeki gelir tutarları ile telefon, T.C. ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider.";
+    const kisa = "Gelir tutarı, T.C., telefon ve IBAN modele gitmez.";
+    const tam = "Belgelerdeki gelir tutarları ile telefon, T.C., IBAN ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider. Adlar gider; dosyada “/maskele” tarafların adını gizler.";
     expect(document.body.textContent?.split(kisa).length).toBe(2);
     expect(document.body.textContent).not.toContain(tam);
     fireEvent.click(screen.getByRole("button", { name: "Ayrıntı" }));
@@ -275,7 +276,7 @@ describe("Asistan page layout", () => {
     expect(screen.queryByLabelText("İş")).toBeNull();
     expect(screen.getByText("Müvekkile yazı", { selector: ".bst-satir-ad" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Görevi kaldır: Müvekkile yazı" }));
-    expect(screen.queryByText("Müvekkile yazı")).toBeNull();
+    expect(document.querySelector(".bst-satir")).toBeNull();
     expect(istemler).toHaveLength(0);
   });
 
@@ -289,6 +290,7 @@ describe("Asistan page layout", () => {
     expect(document.querySelector(".bst-satir")).toBeNull();
     // chosen from the + list instead of typed: the same line
     fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Görevler/ }));
     fireEvent.click(screen.getByRole("menuitem", { name: /^Eksikleri bul/ }));
     expect(document.querySelector(".bst-satir-ad")?.textContent).toBe("Eksikleri bul");
     expect(screen.queryByRole("menu")).toBeNull();

@@ -31,6 +31,7 @@ import { belgeOlarakAcilabilir } from "./yanitYeri";
 import { sablonAdi, turuneGore, useSablonlar } from "./YazSecimi";
 import type { SureSatiri } from "./sureAyikla";
 import { turGirdisi } from "./turGirdisi";
+import { baslangicListesi, type Baslangic } from "./baslangiclar";
 import { cipListesi } from "./cipler";
 import { istekKur } from "./istekKur";
 import { korunanSablonuAc } from "./korunanAc";
@@ -431,6 +432,19 @@ export function AsistanKonusma({
     const k = turKur(girdi(yeni, ""));
     if (!k.izinli && belgeli && (k.eylem === "dosyaSec" || k.eylem === "belgeSec" || k.eylem === "ikiBelgeSec")) belgeSecAc();
   }
+  /** A calm start: its job and, in a file, its sentence go into the box; the lawyer sends it. A paper is asked its one thing at once. */
+  function basla(b: Baslangic) {
+    if (b.soru) setYazi(b.soru);
+    if (b.is === "dilekce") {
+      soruldu.current = false;
+      setIs("dilekce");
+      setSablon(null);
+      setBaslangicSor((n) => n + 1);
+      return;
+    }
+    isSec(b.is);
+    setOdak((n) => n + 1);
+  }
   function ayarKomutu(k: "model" | "maskele" | "yeni") {
     if (k === "yeni") yeniSohbet();
     else if (k === "maskele") setAdlariGizle((v) => !v);
@@ -519,6 +533,16 @@ export function AsistanKonusma({
     />
   );
 
+  // an empty conversation with nothing written and no job chosen offers a few starts (not beside a paper: its panel is about that paper)
+  const baslangiclar = modelli && yerAdi !== "belge" && mesaj.length === 0 && !gonderiliyor && hataKarti === null && is === "sor" && yazi === "" && panel === null
+    ? baslangicListesi(dosya ? oneriListesiBos : null).filter((b) => komutlar.includes(b.is as KomutKimligi))
+    : [];
+  const baslangic = baslangiclar.length === 0 ? null : (
+    <div className="as-baslangic" role="group" aria-label="Başlangıçlar">
+      {baslangiclar.map((b) => <button key={b.ad} type="button" className="btn ghost sm" onClick={() => basla(b)}>{b.ad}</button>)}
+    </div>
+  );
+
   const secimler = <Secimler belgeSecici={secici === "belge"} belgeler={belgeler} onBelgeler={setBelgeler} onBelgeKapat={() => setSecici(null)} ictihat={ictihatAcik ? ictihatPlug : null} onIctihatKapat={() => setIctihatAcik(false)} onKarar={(k) => setKararlar((l) => (l.some((x) => x.ad === k.ad) ? l : [...l, k]))} />;
 
   const devam = hataKarti && "metin" in hataKarti ? hataKarti.devam : undefined;
@@ -585,6 +609,7 @@ export function AsistanKonusma({
       )}
       ek={ek}
       besteci={besteci}
+      baslangic={baslangic}
       karsilama={<Karsilama simdi={simdi} ad={ilkAd} dosyali={dosya !== undefined} />}
       son={<SonKonusmalar simdi={simdi} />}
       konusma={konusma}

@@ -48,8 +48,8 @@ describe("18-A-01 the composer", () => {
   it("the line under the box is the exact sentence of what is hidden where, once", async () => {
     await kur();
     // 19-F1 (point 9): one short quiet line; the full sentence opens from "Ayrıntı" and is not on screen until asked
-    const kisa = "Gelir tutarları, telefon, T.C. ve banka numaraları modele gitmez.";
-    const tam = "Belgelerdeki gelir tutarları ile telefon, T.C. ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider.";
+    const kisa = "Gelir tutarı, T.C., telefon ve IBAN modele gitmez.";
+    const tam = "Belgelerdeki gelir tutarları ile telefon, T.C., IBAN ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider. Adlar gider; dosyada “/maskele” tarafların adını gizler.";
     expect(document.body.textContent?.split(kisa).length).toBe(2);
     expect(document.body.textContent).not.toContain(tam);
     fireEvent.click(screen.getByRole("button", { name: "Ayrıntı" }));
@@ -68,19 +68,20 @@ describe("18-A-01 the composer", () => {
     expect(screen.queryByRole("menu", { name: "Kaynak ekle" })).toBeNull();
   });
 
-  it("2.19.1: a typed / opens exactly the list the ＋ opens (same items, same order, one line each); letters filter; Escape closes and leaves the text", async () => {
+  it("2.31: a typed / lists the tasks under the sources, one line each; ＋ is the short list; Escape closes and leaves the text", async () => {
     await kur();
     const satirlar = () => within(screen.getByRole("menu", { name: "Kaynak ekle" })).getAllByRole("menuitem").map((o) => o.textContent);
     yaz("/");
     const slashIle = satirlar();
+    expect(slashIle[slashIle.length - 1]).toBe("Diğer görevler ›");
     expect(document.querySelector(".bst-komutlar")).toBeNull();
     fireEvent.keyDown(kutu(), { key: "Escape" });
     expect(screen.queryByRole("menu", { name: "Kaynak ekle" })).toBeNull();
     expect(kutu().value).toBe("/");
     yaz("");
     fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
-    expect(satirlar()).toEqual(slashIle);
-    expect(slashIle[slashIle.length - 1]).toBe("Diğer görevler ›");
+    expect(satirlar().slice(-1)).toEqual(["Görevler ›"]);
+    expect(satirlar().length).toBeLessThan(slashIle.length);
     fireEvent.keyDown(document, { key: "Escape" });
   });
 
