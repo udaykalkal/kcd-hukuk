@@ -219,7 +219,7 @@ describe("the Agent over selected words", () => {
     expect(screen.queryByText(/Şablonun sabit bölümüne/)).toBeNull();
     cleanup();
     const t = taslakBul(id)!;
-    taslakYaz({ ...t, kalip: [{ id: "p1", rol: "baslik", metin: t.paragraflar[0]!.metin }] });
+    taslakYaz({ ...t, kalip: [{ id: "p1", rol: "baslik", metin: t.paragraflar[0]!.metin }, { id: "p9", rol: "govde", metin: "[DOLDURULACAK: açıklama]" }] });
     render(<OturumSaglayici oturum={o}><Bagli id={id} /></OturumSaglayici>);
     sec(0, 0, 0, 24);
     await bas("Kısalt");

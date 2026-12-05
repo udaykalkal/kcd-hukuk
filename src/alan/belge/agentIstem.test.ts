@@ -96,6 +96,7 @@ describe("şablon rule", () => {
   const kalip = [
     { id: "k1", rol: "baslik", metin: "DİLEKÇE" },
     { id: "k2", rol: "govde", metin: "Sayın Mahkemeye sunulmuştur." },
+    { id: "k3", rol: "govde", metin: "[DOLDURULACAK: istem]" },
   ];
   const par = (a: string) => [
     { id: "p1", rol: "baslik", metin: "DİLEKÇE" },

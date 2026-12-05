@@ -1,4 +1,4 @@
-import { belgeKontrolu, sablondanTaslakIcerigi, type KontrolSonucu } from "../../../alan/belge/sorgular";
+import { belgeKontrolu, sabitKalip, sablondanTaslakIcerigi, type KontrolSonucu } from "../../../alan/belge/sorgular";
 import type { MesajEk } from "../belge/sohbetDurum";
 import { dogrulanacakKur } from "../belge/dogrulanacak";
 import { taslakBul, taslakYaz } from "../belge/taslakDurum";
@@ -28,7 +28,8 @@ export function belgeAcHazirla(metin: string, ek: Pick<MesajEk, "baslik" | "kont
         const guncel = taslakBul(taslakId);
         if (!r.ok || !guncel) return;
         const icerik = sablondanTaslakIcerigi(r.deger.metin, kagitDosyasi("dava", { kayit: baglam.dosyaNo ?? "" }), baglam.simdi);
-        taslakYaz({ ...guncel, kalip: icerik.kalip });
+        // a template that marks no place is only an example: the paper is not held to its words
+        if (sabitKalip(icerik.kalip)) taslakYaz({ ...guncel, kalip: icerik.kalip });
       } catch {
         /* the draft stays without the pattern; nothing is blocked */
       }

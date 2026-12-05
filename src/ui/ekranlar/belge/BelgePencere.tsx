@@ -3,7 +3,7 @@ import {
   alanUygula,
   duzMetindenParagraflar,
   sablonaDuzelt,
-  sablonaUygunMu,
+  sabitKalip, sablonaUygunMu,
   atifListeMetni,
   type Taslak,
 } from "../../../alan/belge/sorgular";
@@ -154,7 +154,7 @@ function SerbestBelge({
     kisi: oturum?.profil?.eposta ?? "",
     // the Şablon check starts with the first alternative put in
     uygulandi: () => {
-      if (guncel().kalip) {
+      if (sabitKalip(guncel().kalip)) {
         setSablonNotlari([]);
         setSablonDenetimi("var");
       }
@@ -219,14 +219,16 @@ function SerbestBelge({
     } catch { /* not one of ours */ }
   }
 
-  const sablonSonucu = sablonDenetimi && taslak.kalip ? sablonaUygunMu(taslak.kalip, taslak.paragraflar) : null;
-  const sablonKarti = sablonSonucu && taslak.kalip
+  // a template that marks no place has nothing to guard: no check, and nothing is "put back" over the paper
+  const kalipli = sabitKalip(taslak.kalip);
+  const sablonSonucu = sablonDenetimi && kalipli ? sablonaUygunMu(kalipli, taslak.paragraflar) : null;
+  const sablonKarti = sablonSonucu
     ? {
         sapma: sablonSonucu.sapmalar.length,
         donuldu: sablonDenetimi === "dondu",
         notlar: sablonNotlari,
         onDuzelt() {
-          const kalip = guncel().kalip;
+          const kalip = sabitKalip(guncel().kalip);
           let notlar: { yer: string; mevcut: string }[] = [];
           if (kalip) {
             const r = sablonaDuzelt(kalip, guncel().paragraflar);
@@ -267,7 +269,7 @@ function SerbestBelge({
               degistir((t) => metniDegistir(t, paragrafId, yeni));
             } else return false;
             taslakYaz(surumEkle(guncel(), kim, ne, simdi));
-            if (guncel().kalip) setSablonDenetimi("var");
+            if (sabitKalip(guncel().kalip)) setSablonDenetimi("var");
             return true;
           },
           geriAl() {

@@ -16,7 +16,7 @@ export { bilinenAlanlar, isaretliSablonBirlestir, isaretliSablonHazirla, sablonU
 export type { EkSablonBaglami, SablonSlotPlani } from "./sablonKilidi";
 export { belgeKontrolu } from "./belgeKontrolu";
 export type { KontrolBulgusu, KontrolDosyasi, KontrolGirdisi, KontrolSonucu, KontrolTuru } from "./belgeKontrolu";
-export { sablonaDuzelt, sablonaGeriDon, sablonaUygunMu } from "./sablonUyum";
+export { sabitKalip, sablonaDuzelt, sablonaGeriDon, sablonaUygunMu, sablondanUzaklasir } from "./sablonUyum";
 export type { Sapma, SablonSonucu } from "./sablonUyum";
 export { ekEtiketleriniAc, gozdenGecirIstemi, gozdenGecirIstemiAyrik, gozlemleriOku, guclendirIstemi, guclendirIstemiAyrik, guvenilirKaynaklar, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, YETERSIZ, yanitiCoz } from "./agentIstem";
 export type { AyrikIstem, Gozlem, Istem, KararParca } from "./agentIstem";

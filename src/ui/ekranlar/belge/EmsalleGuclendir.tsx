@@ -1,6 +1,6 @@
 import { enterMi } from "../../ds/klavye";
 import { useEffect, useRef, useState } from "react";
-import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, guclendirIstemiAyrik, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, yanitiCoz, type AyrikIstem, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
+import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, guclendirIstemiAyrik, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sabitKalip, sablonaAykiri, yanitiCoz, type AyrikIstem, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { basarisizNotu } from "../../../servis/ictihat";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -270,7 +270,7 @@ export function EmsalleGuclendir({ b }: { b: GuclendirBaglami }) {
     }
     if (not) setIleti(not);
     const t = b.taslak();
-    const istem = guclendirIstemiAyrik({ secili: hedef, kararlar: okunan.map(({ k, pasaj }) => ({ ...k.parca, pasaj: pasaj.metin })), sablonlu: Boolean(t.kalip) });
+    const istem = guclendirIstemiAyrik({ secili: hedef, kararlar: okunan.map(({ k, pasaj }) => ({ ...k.parca, pasaj: pasaj.metin })), sablonlu: Boolean(sabitKalip(t.kalip)) });
     await sonuclandir(istem, [...okunan.map(({ k }) => k.parca.kunye), hedef], bu, not);
   }
 

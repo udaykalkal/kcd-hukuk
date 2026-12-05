@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
-import { secimDegistirilmis, sablonaUygunMu, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemiAyrik, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
+import { secimDegistirilmis, sabitKalip, sablondanUzaklasir, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemiAyrik, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
 import { turKur } from "../../../alan/asistan/sorgular";
 import type { HataKodu } from "../../../cekirdek/hata";
 import { talimatlariOku, talimatlariYaz } from "../../../oturum/agentTalimat";
@@ -85,7 +85,7 @@ export function useSecimAgent({
       const karar = turKur({
         yer: "secimBalonu",
         dosya: t.dosyaNo ? { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 } : null,
-        belge: { gorunur: true, sunuldu: Boolean(t.gonderim), korunan: false, sablonlu: Boolean(t.kalip) },
+        belge: { gorunur: true, sunuldu: Boolean(t.gonderim), korunan: false, sablonlu: Boolean(sabitKalip(t.kalip)) },
         secimVar: true,
         is: "duzenle",
         kaynak: { secilen: isaretli.length, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] },
@@ -117,7 +117,7 @@ export function useSecimAgent({
         if (s.metin.trim().startsWith("YETERSIZ_KAYNAK")) { setHata(s.metin.trim().replace("YETERSIZ_KAYNAK","Gerekli kaynak")); return; }
         const secenekler = secenekleriOku(s.metin, adet, eski);
         if (!secenekler.length) setHata("Asistan bu metin için yeni bir şey öneremedi. Talimatı değiştirip yeniden deneyin.");
-        else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model, kayip: secenekler.map((x) => kaybolanBilgi(eski, x)), sabit: sabitBolumler(guncel().paragraflar, secim), sablonlu: Boolean(t.kalip) });
+        else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model, kayip: secenekler.map((x) => kaybolanBilgi(eski, x)), sabit: sabitBolumler(guncel().paragraflar, secim), sablonlu: Boolean(sabitKalip(t.kalip)) });
       } else if (s.durum === "okunamadi") setHata(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((b) => b.ad).join("; ")}. Asistan sekmesinde işaretini kaldırıp yeniden deneyin.`);
       else if (s.kod === "claude_durduruldu") setHata("Durduruldu.");
       else setRed({ kod: s.kod, p: s.p });
@@ -138,11 +138,13 @@ export function useSecimAgent({
       return;
     }
     const t = guncel();
-    if (t.kalip) {
-      let n=0;
-      const denenmis=secimDegistirilmis(t.paragraflar,o.aralik,yeni,()=>"onerilen-"+(++n)).par;
-      const once=new Set(sablonaUygunMu(t.kalip,t.paragraflar).sapmalar.map(x=>JSON.stringify(x)));
-      if(sablonaUygunMu(t.kalip,denenmis).sapmalar.some(x=>!once.has(JSON.stringify(x)))) { setHata("Bu öneri şablonun sabit metnini değiştiriyor."); return; }
+    if (sabitKalip(t.kalip)) {
+      let n = 0;
+      const denenmis = secimDegistirilmis(t.paragraflar, o.aralik, yeni, () => "onerilen-" + ++n).par;
+      if (sablondanUzaklasir(t.kalip, t.paragraflar, denenmis)) {
+        setHata("Bu öneri şablonun sabit metnini değiştiriyor.");
+        return;
+      }
     }
     ic.current = true;
     const aralik = k.secimiDegistir(o.aralik, yeni);

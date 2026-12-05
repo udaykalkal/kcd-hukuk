@@ -120,7 +120,7 @@ Boş alan kalmışken de **taslak indir** ya da **Drive’a kaydet** diyebilirsi
 Drive’daki adda **(boş alanlı)** geçer. Drive’daki şablon sonradan değiştirilmişse program neyin taşınacağını gösterir; **Yeni şablonla
 sürdür** yeni bir belge açar, eskisi olduğu gibi kalır.
 Word ya da UDF şablonunda işaretli yer yoksa ve kutuya ne istediğinizi yazdıysanız (ya da belge seçtiyseniz), Asistan metni
-şablonun dilini ve düzenini örnek alarak yazar; dosyanın sayfa biçimi aktarılmaz. Biçimin aynen korunması için şablonda
+şablonun dilini ve düzenini örnek alarak yazar; dosyanın sayfa biçimi aktarılmaz, bu yazıda şablon denetimi de yapılmaz. Biçimin aynen korunması için şablonda
 doldurulacak yerleri `{{…}}` ile işaretleyin.
 
 Birden çok büro olsa da şablonlar her zaman ofisin (KCD) şablon klasöründen gelir.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { kagitKur } from "./kagit";
-import { sablonKalibi, sablonaDuzelt, sablonaGeriDon, sablonaUygunMu, type SablonPar } from "./sablonUyum";
+import { BELGE_TURLERI } from "./belgeTurleri";
+import { kagitKur, type Sablon } from "./kagit";
+import { sabitKalip, sablondanUzaklasir, sablonKalibi, sablonaDuzelt, sablonaGeriDon, sablonaUygunMu, type SablonPar } from "./sablonUyum";
 
 const P = (id: string, rol: string, metin: string): SablonPar => ({ id, rol, metin });
 
@@ -234,5 +235,57 @@ describe("sablonaGeriDon: the typed value of an open part stays when the fixed t
     expect(r.paragraflar[0]?.metin).toBe(T[0]?.metin);
     expect(r.belirsiz).toEqual([{ id: "p", yer: "Paragraf 1", mevcut: "Bu alacak hiç ödenmemiş olup 01.03.2026 vadeli olduğundan temerrüt vardır.", belirsiz: true }]);
     expect(sablonaUygunMu(T, r.paragraflar).uygun).toBe(true);
+  });
+});
+
+describe("an assistant version and the şablon (2.33)", () => {
+  // a template with no marked place: the paper was only written after its example
+  const ISARETSIZ: SablonPar[] = [P("1", "govde", "Sayın ilgili,"), P("2", "govde", "Aşağıdaki hususu bilgilerinize sunarız.")];
+  const yazilan = (): SablonPar[] => [P("p1", "govde", "Davacı mermer bedelini ayrı ayrı belirtmiştir."), P("p2", "govde", "Montaj işi üstlenilmemiştir.")];
+  const degis = (par: SablonPar[], id: string, metin: string) => par.map((p) => (p.id === id ? { ...p, metin } : p));
+  const dolu = (): SablonPar[] => [
+    P("b", "baslik", "ANKARA 3. ASLİYE HUKUK MAHKEMESİ’NE"),
+    P("konu", "taraf", "KONU: Alacak talebi"),
+    P("acik", "bolum", "AÇIKLAMALAR"),
+    P("a1", "madde", "1. Davalı borcunu ödemedi."),
+    P("ek", "govde", "Avukatın kendi eklediği paragraf burada durur."),
+    P("a2", "madde", "2. Vade doldu."),
+    P("sonuc-b", "bolum", "SONUÇ VE İSTEM"),
+    P("s", "govde", "Kabulünü isteriz."),
+  ];
+
+  it("a template with no marked place has no fixed text to guard", () => {
+    expect(sabitKalip(ISARETSIZ)).toBeUndefined();
+    expect(sabitKalip(undefined)).toBeUndefined();
+    expect(sabitKalip(SABLON)).toBe(SABLON);
+    expect(sablondanUzaklasir(ISARETSIZ, yazilan(), degis(yazilan(), "p1", "Davacı bedeli ayrı ayrı bildirmiştir."))).toBe(false);
+  });
+
+  it("every built-in paper with a check marks open places, so it keeps its guard", () => {
+    for (const tur of BELGE_TURLERI.filter((t) => t.kalipVar)) {
+      const dosya = { tur: "dava" as const, kayitNo: "", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" };
+      expect(sabitKalip(kagitKur("b1", dosya, tur.ad as Sablon, "", "2026-12-05T10:00:00Z", "oturum").kalip), tur.ad).toBeDefined();
+    }
+  });
+
+  it("a paragraph the lawyer added can be reworded", () => {
+    expect(sablonaUygunMu(SABLON, dolu()).sapmalar.map((s) => s.tur)).toEqual(["fazla"]);
+    expect(sablondanUzaklasir(SABLON, dolu(), degis(dolu(), "ek", "Avukatın eklediği bu paragraf yeniden yazıldı."))).toBe(false);
+  });
+
+  it("a fixed paragraph that already left the template can be reworded again", () => {
+    const once = degis(dolu(), "acik", "AÇIKLAMALARIMIZ");
+    expect(sablondanUzaklasir(SABLON, once, degis(once, "acik", "AÇIKLAMALARIMIZ VE DELİLLERİMİZ"))).toBe(false);
+  });
+
+  it("a fixed text that still stands is not given up", () => {
+    expect(sablondanUzaklasir(SABLON, dolu(), degis(dolu(), "acik", "OLAYLAR"))).toBe(true);
+    const hizali = dolu().map((p) => (p.id === "acik" ? { ...p, hiza: "sag" as const } : p));
+    expect(sablondanUzaklasir(SABLON, hizali, degis(hizali, "acik", "OLAYLAR"))).toBe(true);
+  });
+
+  it("a paragraph where the template has none is not added", () => {
+    const iki = dolu().flatMap((p) => (p.id === "ek" ? [p, P("ek2", "govde", "Bir paragraf daha.")] : [p]));
+    expect(sablondanUzaklasir(SABLON, dolu(), iki)).toBe(true);
   });
 });

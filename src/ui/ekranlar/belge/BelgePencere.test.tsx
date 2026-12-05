@@ -13,7 +13,7 @@ import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
 import { secimBolumu, soruBolumu } from "./istemTest";
 import { bloklar, girdiOlayi, odakla, sec, yaz } from "./kagitTest";
-import { taslakAc, taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
+import { taslakAc, taslakBul, taslakMetinden, taslakSil, taslakYaz, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 type Secenek = NonNullable<Parameters<typeof sahteOturum>[0]>;
 type Model = NonNullable<Secenek["model"]>;
@@ -494,6 +494,17 @@ describe("the bubble on a paragraph: şablon denetimi, kısayol ve talimat geçm
     const o = await oturumlu("Kısa.");
     ac("page", o);
     await agentDuzelt("İkinci paragraf", "kısalt");
+    expect(screen.queryByLabelText("Şablon denetimi")).toBeNull();
+  });
+
+  it("a paper written after a şablon with no marked place takes a proposal, and shows no şablon line", async () => {
+    const o = await oturumlu("Davacı bedeli ayrı ayrı bildirmiştir.");
+    const id = ac("page", o);
+    // as drafts saved before 2.33 hold it: the whole of an unmarked template as a pattern the paper never followed
+    act(() => taslakYaz({ ...taslakBul(id)!, kalip: [{ id: "1", rol: "govde", metin: "Sayın ilgili," }, { id: "2", rol: "govde", metin: "Bilgilerinize sunarız." }] }));
+    await agentDuzelt("İkinci paragraf", "daha resmi yaz");
+    expect(screen.queryByText("Bu öneri şablonun sabit metnini değiştiriyor.")).toBeNull();
+    expect(metinler(id)).toContain("Davacı bedeli ayrı ayrı bildirmiştir.");
     expect(screen.queryByLabelText("Şablon denetimi")).toBeNull();
   });
 
