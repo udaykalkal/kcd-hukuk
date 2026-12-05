@@ -6,8 +6,9 @@ import type { DogrulanacakKaydi } from "./dogrulanacak";
 /**
  * Unsaved drafts belong to the PERSON, not to the page (owner, 26.11.2026). On Çıkış or when another person takes the
  * keyboard they are written to this device under the person's own key (like the Agent instructions); the same person
- * signing in again on this device gets them back. Client text stays on the device: nothing here is sent anywhere and no
- * sheet or Drive file is touched, ever. Pure functions over any Storage.
+ * signing in again on this device gets them back. This file only keeps them on the device: nothing here is sent anywhere.
+ * Since 2.29 (owner, 05.12.2026) a draft that belongs to a case is ALSO kept in the office database (`taslakEsitle`);
+ * drafts without a case stay on the device. No Drive file is touched, ever. Pure functions over any Storage.
  *
  * At rest the drafts are ENCRYPTED (audit M-03): AES-GCM, a non-extractable key per person per device kept in IndexedDB
  * (`cekirdek/sifreli`). A browser that cannot encrypt keeps nothing; an older plain entry is read once and written back
@@ -26,7 +27,23 @@ export interface TaslakKaydi {
   acildi: number;
   /** What the program's checker said about this draft; it stays beside the paper, never inside it. */
   kontrol?: DogrulanacakKaydi;
+  /** A draft of a case: its copy in the office database (2.29, `taslakEsitle`). */
+  uzak?: UzakIz;
 }
+
+/** Where a draft stands in the office database. */
+export interface UzakIz {
+  /** The record's name there; the local id (`b3`) repeats on every computer. */
+  kimlik: string;
+  /** The version there this computer last agreed with; 0 before the first save was answered. */
+  surum: number;
+  /** The fingerprint of what was agreed; another one means the draft changed here since. */
+  iz: string;
+  /** The fingerprint of a save that was sent and not yet answered: a lost answer is then not taken for another computer's work. */
+  deneme?: string;
+}
+
+const uzakGecerli = (u: unknown): u is UzakIz => nesneMi(u) && typeof u.kimlik === "string" && /^t[0-9a-f]{32}$/.test(u.kimlik) && typeof u.surum === "number" && Number.isInteger(u.surum) && u.surum >= 0 && typeof u.iz === "string" && (u.deneme === undefined || typeof u.deneme === "string");
 
 export const taslakAnahtar = (kisi: string) => `kcd2:taslaklar:${kisi.trim().toLowerCase()}`;
 
@@ -44,7 +61,7 @@ const paragrafGecerli = (p: unknown): boolean =>
   (p.liste === undefined || (typeof p.liste === "string" && LISTELER.includes(p.liste))) &&
   (p.rol === undefined || typeof p.rol === "string");
 
-function gecerliMi(x: unknown): x is TaslakKaydi {
+export function gecerliMi(x: unknown): x is TaslakKaydi {
   if (!nesneMi(x) || !nesneMi(x.taslak) || typeof x.acildi !== "number" || !Number.isFinite(x.acildi)) return false;
   const t = x.taslak;
   return typeof t.id === "string" && typeof t.ad === "string" && typeof t.dosyaNo === "string" && Array.isArray(t.paragraflar) && t.paragraflar.every(paragrafGecerli) && Array.isArray(t.surumler);
@@ -52,7 +69,7 @@ function gecerliMi(x: unknown): x is TaslakKaydi {
 
 const SEVIYELER = ["hata", "uyari", "bilgi"];
 /** The checker's record as it was written; anything else is left out (the draft itself is kept). */
-const kontrolGecerli = (k: unknown): k is DogrulanacakKaydi =>
+export const kontrolGecerli = (k: unknown): k is DogrulanacakKaydi =>
   nesneMi(k) &&
   Array.isArray(k.notlar) &&
   k.notlar.every((n) => typeof n === "string") &&
@@ -63,13 +80,13 @@ const kontrolGecerli = (k: unknown): k is DogrulanacakKaydi =>
 const anahtarAdi = (kisi: string) => `taslak:${kisi.trim().toLowerCase()}`;
 
 function paketle(kayitlar: readonly TaslakKaydi[]): string {
-  return JSON.stringify({ v: 1, kayitlar: kayitlar.map((k) => ({ acildi: k.acildi, ...(k.kontrol ? { kontrol: k.kontrol } : {}), taslak: { ...k.taslak, surumler: k.taslak.surumler.slice(0, SAKLAMA_SURUM) } })) });
+  return JSON.stringify({ v: 1, kayitlar: kayitlar.map((k) => ({ acildi: k.acildi, ...(k.kontrol ? { kontrol: k.kontrol } : {}), ...(k.uzak ? { uzak: k.uzak } : {}), taslak: { ...k.taslak, surumler: k.taslak.surumler.slice(0, SAKLAMA_SURUM) } })) });
 }
 
 function ayikla(ham: unknown, simdi: Date): { kayitlar: TaslakKaydi[]; atilan: number } {
   if (!nesneMi(ham) || !Array.isArray(ham.kayitlar)) return { kayitlar: [], atilan: 0 };
   const iyi = ham.kayitlar.filter(gecerliMi);
-  const taze = iyi.filter((k) => !yasliMi(k.acildi, simdi)).slice(0, SAKLAMA_ENFAZLA).map(({ kontrol, ...k }) => (kontrolGecerli(kontrol) ? { ...k, kontrol } : k));
+  const taze = iyi.filter((k) => !yasliMi(k.acildi, simdi)).slice(0, SAKLAMA_ENFAZLA).map(({ kontrol, uzak, ...k }) => ({ ...k, ...(kontrolGecerli(kontrol) ? { kontrol } : {}), ...(uzakGecerli(uzak) ? { uzak } : {}) }));
   return { kayitlar: taze, atilan: ham.kayitlar.length - taze.length };
 }
 

@@ -133,7 +133,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
             {kayitsiz.length > 0 ? (
               <section aria-label="Kaydedilmemiş taslaklar">
                 <h3 className="card-t bl-baslik">Kaydedilmemiş taslaklar<span className="count">{kayitsiz.length}</span></h3>
-                <p className="small muted bl-uyari">Drive’a kaydedilmemiş çalışmalar; bu bilgisayarda saklanıyor.</p>
+                <p className="small muted bl-uyari">Drive’a kaydedilmemiş çalışmalar. Dosyaya bağlı olanlar büro kayıtlarında da durur; ötekiler yalnız bu bilgisayarda.</p>
                 <BelgeTablosu satirlar={kayitsiz} bugun={bugun} taslaklar={taslaklar} />
               </section>
             ) : null}

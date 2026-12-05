@@ -42,7 +42,7 @@ export function BuCihazKarti({ altta }: { altta?: boolean } = {}) {
             </>
           }
         >
-          <p>Kaydedilmemiş taslaklarınızın bu cihazdaki kopyaları silinir ve geri getirilemez. Drive&apos;a kaydedilmiş belgeler ve başka kişilerin taslakları etkilenmez.</p>
+          <p>Taslaklarınızın bu cihazdaki kopyaları silinir. Dosyaya bağlı olanların büro kayıtlarındaki kopyası durur: öteki bilgisayarlarınızda açılır, orada üzerinde çalışırsanız buraya da yeniden gelir. Dosyasız taslaklar geri getirilemez. Drive&apos;a kaydedilmiş belgeler ve başka kişilerin taslakları etkilenmez.</p>
         </Pencere>
       ) : null}
     </>

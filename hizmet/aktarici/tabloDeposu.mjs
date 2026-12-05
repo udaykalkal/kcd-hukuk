@@ -19,6 +19,8 @@
 //   tabloDurum/yedek                  what is known about the backups (written by yedek.mjs)
 //   tabloDurum/acilan                 { json }: the workbooks the relay itself opened (the new year's masraf ledger), the ids the allow-list
 //                                     accepts besides the configured ones; written only by `masrafDefteriAc`, in the commit that registers the ledger
+//   taslak/<id>                       one draft of a case (2.29): { sahip, dosyaNo, ad, guncel, surum, arsiv, kayit = JSON text };
+//                                     never removed; the backup carries it and a restore brings back the missing ones
 //   ekipFoto/<id>                     one team photo in its own record, { foto } = the picture as a small data URL (17-S-05 read and backed them up; 19-S-05
 //                                     writes them: `fotoYaz` creates a record and reads it back, `fotolariYaz` is the restore). A team row may
 //                                     hold the picture itself (as before) or the text `foto:<id>`
@@ -34,7 +36,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { OFIS_ORTAMI, ORTAMLAR, alanlarYaz, degerOku } from "./veritabani.mjs";
 import { gizliSekmeMi, istanbulAn } from "./yedek.mjs";
-import { FOTO_KIMLIGI, fotoCoz } from "./koruma.mjs";
+import { FOTO_KIMLIGI, TASLAK_KIMLIGI, fotoCoz, taslakKusuru } from "./koruma.mjs";
 
 export const PARCA_SATIR = 250;
 /** A part's JSON text may not pass this many bytes: Firestore's document limit is 1 MiB. */
@@ -1175,6 +1177,100 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     });
   }
 
+  // ---------- drafts of a case (2.29): one record each, never removed (an unwanted one is marked `arsiv`) ----------
+
+  /** ortam → Map id → what a list shows. Read from the database once, then kept by this relay's own writes (one instance, docs/BAKIM.md). */
+  const taslakDizini = new Map();
+  const taslakAlanlari = (a) => ({ sahip: String(a.sahip ?? ""), dosyaNo: String(a.dosyaNo ?? ""), ad: String(a.ad ?? ""), guncel: String(a.guncel ?? ""), surum: Number(a.surum) || 0, arsiv: a.arsiv === true, kayit: String(a.kayit ?? "") });
+  const taslakOzeti = (id, { kayit: _kayit, ...kalan }) => ({ id, ...kalan });
+  const taslakYolu = (ortam, id) => `ortam/${ortam}/taslak/${id}`;
+  async function taslakBelgesi(ortam, id) {
+    const s = await kapi.belge(taslakYolu(ortam, id));
+    if (!s.ok) throw dbHata(s);
+    return s.yok ? null : { ...taslakAlanlari(degerOku({ mapValue: { fields: s.belge.fields ?? {} } })), zaman: s.belge.updateTime ?? null };
+  }
+
+  /** Every draft record of the environment (a Map id → record), for a backup. A record that is not a draft is left out. Throws `.tablo` like `anlik`. */
+  async function taslaklariOku(ortam) {
+    ortamDenetle(ortam);
+    const cikti = new Map();
+    for (const b of await koleksiyon(ortam, "taslak")) {
+      const v = taslakAlanlari(b.alan);
+      if (TASLAK_KIMLIGI.test(b.id) && taslakKusuru(v) === null) cikti.set(b.id, v);
+    }
+    return cikti;
+  }
+
+  function taslakListe(ortam) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      return kilitli(ortam, async () => {
+        let dizin = taslakDizini.get(ortam);
+        if (!dizin) {
+          dizin = new Map([...(await taslaklariOku(ortam))].map(([id, v]) => [id, taslakOzeti(id, v)]));
+          taslakDizini.set(ortam, dizin);
+        }
+        return { ok: true, taslaklar: [...dizin.values()] };
+      });
+    });
+  }
+
+  function taslakOku(ortam, id) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      if (typeof id !== "string" || !TASLAK_KIMLIGI.test(id)) return { ok: false, kod: "taslak_yok" };
+      const b = await taslakBelgesi(ortam, id);
+      if (!b) return { ok: false, kod: "taslak_yok" };
+      const { zaman: _zaman, ...kayit } = b;
+      return { ok: true, kayit };
+    });
+  }
+
+  /**
+   * Saves one draft. `taban` is the version the page started from: when the record has moved on, nothing is written and the answer is
+   * `cakisma` with where it stands. Only the writer of a draft writes it again. The same content sent again is the same save.
+   */
+  function taslakYaz(ortam, id, veri, taban) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      if (typeof id !== "string" || !TASLAK_KIMLIGI.test(id) || !Number.isInteger(taban) || taban < 0) throw at("istek_bozuk");
+      const kusur = taslakKusuru(veri);
+      if (kusur) throw at(kusur);
+      return kilitli(ortam, async () => {
+        if ((await bakimBelgesi(ortam)).acik) throw at("bakimda");
+        const once = await taslakBelgesi(ortam, id);
+        if (once && once.sahip !== veri.sahip) throw at("taslak_baskasinin");
+        if (once && once.kayit === veri.kayit && once.arsiv === veri.arsiv) return { ok: true, surum: once.surum, guncel: once.guncel };
+        if (once && once.surum !== taban) return { ok: false, kod: "cakisma", surum: once.surum, guncel: once.guncel };
+        const yeni = { ...taslakAlanlari(veri), surum: (once ? once.surum : taban) + 1 };
+        const y = await kapi.yazdir((kk) => [{ update: { name: `${kk}/${taslakYolu(ortam, id)}`, fields: alanlarYaz(yeni) }, currentDocument: once ? { updateTime: once.zaman } : { exists: false } }]);
+        if (!y.ok) throw at(y.kod, y.durum ? { durum: y.durum } : {});
+        taslakDizini.get(ortam)?.set(id, taslakOzeti(id, yeni));
+        return { ok: true, surum: yeni.surum, guncel: yeni.guncel };
+      });
+    });
+  }
+
+  /** A restore brings back the drafts of a backup that the database no longer has. One that is there is never written over: it is as new or newer. */
+  function taslaklariEkle(ortam, taslaklar) {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      for (const [id, v] of taslaklar) if (!TASLAK_KIMLIGI.test(id) || taslakKusuru(v)) throw at("kitap_bozuk");
+      return kilitli(ortam, async () => {
+        const var_ = await taslaklariOku(ortam);
+        const eksik = [...taslaklar].filter(([id]) => !var_.has(id));
+        // a few at a time: a commit has a size limit and a draft can be long
+        for (let i = 0; i < eksik.length; i += 15) {
+          const y = await kapi.yazdir((kk) => eksik.slice(i, i + 15).map(([id, v]) => ({ update: { name: `${kk}/${taslakYolu(ortam, id)}`, fields: alanlarYaz(taslakAlanlari(v)) }, currentDocument: { exists: false } })));
+          if (!y.ok) throw at(y.kod, y.durum ? { durum: y.durum } : {});
+        }
+        // read afresh the next time somebody asks
+        taslakDizini.set(ortam, null);
+        return { ok: true, yazilan: eksik.length };
+      });
+    });
+  }
+
   const DURUM_ADI = /^[a-z]{1,20}$/;
   const durumYolu = (ortam, ad) => {
     ortamDenetle(ortam);
@@ -1232,6 +1328,11 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     fotoYaz,
     fotolariOku,
     fotolariYaz,
+    taslakListe,
+    taslakOku,
+    taslakYaz,
+    taslaklariOku,
+    taslaklariEkle,
   };
 }
 
@@ -1273,6 +1374,10 @@ const DURUM = {
   db_yetki_yok: 502,
   baglanti_yok: 502,
   tablo_bozuk: 502,
+  istek_bozuk: 400,
+  taslak_yok: 404,
+  taslak_baskasinin: 403,
+  taslak_buyuk: 413,
   foto_bozuk: 400,
   foto_okunamadi: 502,
   foto_cakisma: 409,

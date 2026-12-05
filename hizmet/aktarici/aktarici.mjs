@@ -42,6 +42,7 @@ import { DURUM_AZAMI, DURUM_OMRU_MS, KAPSAMLAR, OFIS_KAPSAMLARI_EK, OTURUM_BOSTA
 export { KURULUM_BILDIRIMI, kurulumEkle } from "./sayfalar.mjs";
 import { oturumDeposuKur } from "./oturum.mjs";
 import { fotoKur } from "./fotoYolu.mjs";
+import { taslakKur } from "./taslakYolu.mjs";
 import { belgeKur } from "./belgeYolu.mjs";
 import { DIS_CAGRI_SURESI } from "./sure.mjs";
 import { ictihatKur } from "./ictihatYolu.mjs";
@@ -239,6 +240,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const { belgeIstegi } = belgeKur({ getir, sure: disCagriSuresi, yanit, govdeOku, erisimAl, bakimRedi, ekipOku, drive: { DRIVE, ust, driveIste, koklerAl, takvimlerAl, bilgiAl, kokuBul, ogeYap, tirnak, metinOku, baytOku, yuklemedenMetin } });
 
   const { fotoIstegi, fotoDonustur } = fotoKur({ tabloDepo, yanit, govdeOku, yoneticiMi });
+  const { taslakIstegi } = taslakKur({ tabloDepo, yanit, govdeOku, simdi });
 
   async function isle(req, res) {
     const u = new URL(req.url ?? "/", kendi);
@@ -554,6 +556,11 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
     {
       const r = await fotoIstegi({ req, res, yol, kisi, a });
+      if (r !== false) return r;
+    }
+
+    {
+      const r = await taslakIstegi({ req, res, yol, kisi, a });
       if (r !== false) return r;
     }
 

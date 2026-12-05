@@ -51,6 +51,7 @@ COPY hizmet/aktarici/belgeYolu.mjs ./belgeYolu.mjs
 COPY hizmet/aktarici/pdfYap.mjs ./pdfYap.mjs
 COPY hizmet/aktarici/yazi ./yazi
 COPY hizmet/aktarici/fotoYolu.mjs ./fotoYolu.mjs
+COPY hizmet/aktarici/taslakYolu.mjs ./taslakYolu.mjs
 COPY hizmet/aktarici/roller.mjs ./roller.mjs
 COPY hizmet/aktarici/rolCalistir.mjs ./rolCalistir.mjs
 COPY hizmet/aktarici/anahtarSaglik.mjs ./anahtarSaglik.mjs

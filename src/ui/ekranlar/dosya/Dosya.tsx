@@ -23,6 +23,7 @@ import { BelgePencere } from "../belge/BelgePencere";
 import type { BelgeIstemi } from "../belge/belgeSekmeler";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { sahteIctihatKur } from "../belge/sahteIctihat";
+import { MeslektasTaslaklari } from "../belge/MeslektasTaslaklari";
 import { bosTaslakAc, taslakBul, taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
 import { belgeIste, belgeIstegiDinle, bekleyenBelge } from "../asistan/belgeIstegi";
 import { useKomut, useOturum, useSorgu, useYonetici } from "../../kancalar";
@@ -401,6 +402,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                   )}
                 </Bolum>
                 ) : null}
+                <MeslektasTaslaklari dosyaNo={kayit} simdi={simdi} onKopya={editoruAc} />
               </div>
             ) : null}
             {sekme === "is" ? (

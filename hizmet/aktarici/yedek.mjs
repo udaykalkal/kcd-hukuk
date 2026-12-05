@@ -11,7 +11,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { zipAc, zipYaz } from "./zip.mjs";
-import { FOTO_KIMLIGI, fotoCoz } from "./koruma.mjs";
+import { FOTO_KIMLIGI, TASLAK_KIMLIGI, fotoCoz, taslakKusuru } from "./koruma.mjs";
 
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const YUKLE = "https://www.googleapis.com/upload/drive/v3/files";
@@ -81,7 +81,7 @@ const yedeklenen = (d) => d.sekmeler.filter((s) => !gizliSekmeMi(s.ad));
  * records (17-S-05): they get an entry each and a list in the note ONLY when there are any, so an office without them has
  * exactly the file it always had, and a reader that does not know them (today's) simply does not look at them.
  */
-export function paketKur(anlik, { zaman, surum, ortam, fotolar = new Map() }) {
+export function paketKur(anlik, { zaman, surum, ortam, fotolar = new Map(), taslaklar = new Map() }) {
   const dosyalar = [];
   const icerik = [];
   [...anlik].filter(([, d]) => yedeklenen(d).length > 0).sort(([a], [b]) => (a < b ? -1 : 1)).forEach(([id, d], i) => {
@@ -99,7 +99,14 @@ export function paketKur(anlik, { zaman, surum, ortam, fotolar = new Map() }) {
     icerik.push([yol, veri]);
     return { id, yol, ozet: ozetle(veri) };
   });
-  const not = { tur: "kcd-yedek", bicim: 1, tarih: zaman.toISOString(), gun: istanbulAn(zaman).gun, ortam, surum, dosyalar, ...(fotoNotu.length ? { fotolar: fotoNotu } : {}) };
+  // the drafts of the cases (2.29), the same way as the photos: entries and a list only when there are any
+  const taslakNotu = [...taslaklar].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, kayit]) => {
+    const yol = `taslaklar/${id}.json`;
+    const veri = Buffer.from(JSON.stringify({ id, ...kayit }), "utf8");
+    icerik.push([yol, veri]);
+    return { id, yol, ozet: ozetle(veri) };
+  });
+  const not = { tur: "kcd-yedek", bicim: 1, tarih: zaman.toISOString(), gun: istanbulAn(zaman).gun, ortam, surum, dosyalar, ...(fotoNotu.length ? { fotolar: fotoNotu } : {}), ...(taslakNotu.length ? { taslaklar: taslakNotu } : {}) };
   return { not, zip: zipYaz([["not.json", Buffer.from(JSON.stringify(not, null, 1), "utf8")], ...icerik], zaman) };
 }
 
@@ -131,7 +138,18 @@ export function paketAc(zip) {
         fotolar.set(n.id, k.foto);
       }
     }
-    return { not, dosyalar, fotolar };
+    const taslaklar = new Map();
+    if (not.taslaklar !== undefined) {
+      if (!Array.isArray(not.taslaklar)) throw at("yedek_bozuk");
+      for (const n of not.taslaklar) {
+        const veri = icerik.get(n.yol);
+        if (!veri || ozetle(veri) !== n.ozet || n.yol !== `taslaklar/${n.id}.json` || !TASLAK_KIMLIGI.test(n.id)) throw at("yedek_bozuk");
+        const { id, ...k } = JSON.parse(veri.toString("utf8"));
+        if (id !== n.id || taslakKusuru(k)) throw at("yedek_bozuk");
+        taslaklar.set(n.id, k);
+      }
+    }
+    return { not, dosyalar, fotolar, taslaklar };
   } catch {
     throw at("yedek_bozuk");
   }
@@ -434,7 +452,9 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
       if (anlik.size === 0) throw at("yedek_bos");
       adim = "foto";
       const fotolar = await depo.fotolariOku(ortam);
-      const paket = paketKur(anlik, { zaman, surum, ortam, fotolar });
+      adim = "taslak";
+      const taslaklar = await depo.taslaklariOku(ortam);
+      const paket = paketKur(anlik, { zaman, surum, ortam, fotolar, taslaklar });
       adim = "liste";
       const ad = yedekAdi(zaman, { once, ortam, mevcut: (await drive.listele(k)).map((f) => f.ad) });
       Object.assign(kayit, { ad, bayt: paket.zip.length, tablo: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.length, 0), satir: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.reduce((m, s) => m + s.satir, 0), 0) });
@@ -452,6 +472,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
       if (fark) return { ...kayit, hata: "yedek_dogrulanamadi", adim, fark };
       // the photo records are proved the same way: what was read back is what the database held
       if (okunan.fotolar.size !== fotolar.size || [...fotolar].some(([id, foto]) => okunan.fotolar.get(id) !== foto)) return { ...kayit, hata: "yedek_dogrulanamadi", adim, fark: { fotolar: fotolar.size, bulunan: okunan.fotolar.size } };
+      if (okunan.taslaklar.size !== taslaklar.size || [...taslaklar].some(([id, v]) => JSON.stringify(okunan.taslaklar.get(id)) !== JSON.stringify(v))) return { ...kayit, hata: "yedek_dogrulanamadi", adim, fark: { taslaklar: taslaklar.size, bulunan: okunan.taslaklar.size } };
       // 19-S-06: only a copy that has been proved in Drive is copied on, and what comes of it never changes the Drive copy's result
       const ik = ikinci ? await ikinci.yaz(ad, paket.zip).catch(() => ({ durum: "alinamadi", ad, zaman: saat().toISOString(), ileti: "ikinci kopya alınamadı", neden: "baglanti" })) : null;
       return { ...kayit, durum: "tamam", ...(ik ? { ikinciKopya: ik } : {}) };
@@ -602,11 +623,20 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
             const fy = await depo.fotolariYaz(ortam, paket.fotolar);
             if (!fy.ok) throw at(fy.kod);
           }
+          // the drafts of the cases: the missing ones come back; one written on since stays as it is
+          if (paket.taslaklar.size > 0) {
+            const ty = await depo.taslaklariEkle(ortam, paket.taslaklar);
+            if (!ty.ok) throw at(ty.kod);
+          }
           const fark = paketKarsilastir(yazilacak, await depo.anlik(ortam));
           if (fark) throw at("geri_yukleme_dogrulanamadi", { fark });
           if (paket.fotolar.size > 0) {
             const simdiFoto = await depo.fotolariOku(ortam);
             if ([...paket.fotolar].some(([id, foto]) => simdiFoto.get(id) !== foto)) throw at("geri_yukleme_dogrulanamadi", { fark: { fotolar: paket.fotolar.size } });
+          }
+          if (paket.taslaklar.size > 0) {
+            const simdiTaslak = await depo.taslaklariOku(ortam);
+            if ([...paket.taslaklar.keys()].some((id) => !simdiTaslak.has(id))) throw at("geri_yukleme_dogrulanamadi", { fark: { taslaklar: paket.taslaklar.size } });
           }
         } catch (e) {
           const kod = e?.tablo?.kod ?? e?.kod ?? "geri_yukleme_yarim";

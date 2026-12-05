@@ -18,6 +18,12 @@ Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır. Sayfa 
 - Ayarlar › Ben › Profil › **Çıkış**.
 - Kaydedilmemiş taslaklarınız yazarken kendiliğinden bu bilgisayarda yalnız sizin için saklanır (en çok 25 taslak,
   30 gün).
+- **Bir dosyaya bağlı taslak sizi izler:** yazdıktan birkaç saniye sonra büro kayıtlarına da gider; öteki bilgisayarınızda
+  giriş yapınca orada açılır. Aynı taslağı iki bilgisayarda ayrı ayrı değiştirdiyseniz ikisi de durur: önünüzdekinin adının
+  sonuna “(bu bilgisayardaki)” yazılır ve program bunu söyler. **Taslağı sil** onu öteki bilgisayarlarınızdan da kaldırır.
+  Dosyasız taslak ve bilgisayardan eklenen dosyaların metni gönderilmez.
+- Meslektaşınızın bir dosyada yazdığını dosyanın **Belgeler** sekmesinde **Meslektaşların taslakları** altında okursunuz;
+  üzerinde çalışacaksanız **Kopyamı aç**.
 - Asistan sohbetleriniz de aynı şekilde yalnız sizin için, şifreli, en çok 30 gün saklanır; **/yeni** o sohbeti siler.
 - Ortak bir bilgisayarda önce Ayarlar › Ben › Bu cihaz › **Ortak bilgisayar**'ı açın. O zaman bu bilgisayarda hiçbir
   şey saklanmaz.
@@ -90,7 +96,8 @@ dosyaları gösterir.
    metni değiştiren yanıtlarda düğme **Taslağa uygula** der ve neyin değiştiğini sözcük sözcük gösterir (çıkan sözcükler üstü çizili,
    girenler altı çizili; metin baştan yazıldıysa eskisi ve yenisi ayrı ayrı). İkisinde de **Geri al** ile geri alırsınız.
 6. Bitirmeden **Kontrol** sekmesindeki uyarılara, **İçtihat** sekmesindeki **Atıf kontrolü**'ne bakın.
-7. **Drive’a kaydet**. Kaydetmediğiniz taslak yalnız bu bilgisayarda durur; ortak bilgisayarda hiç saklanmaz.
+7. **Drive’a kaydet**. Kaydetmediğiniz taslak bu bilgisayarda durur; dosyaya bağlıysa büro kayıtlarında da. Ortak
+   bilgisayarda hiçbir şey bu bilgisayarda saklanmaz.
 8. UYAP, e-posta ya da elden verdikten sonra ⋯ › **Sunuldu olarak işaretle**. Program kendisi göndermez.
 
 Bir sözcüğü bulmak ve değiştirmek için araç çubuğundaki büyüteç düğmesine (ya da yazının içindeyken **Ctrl+H** / **Ctrl+F**, Mac’te

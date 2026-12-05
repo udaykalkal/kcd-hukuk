@@ -167,7 +167,7 @@ never deletes or trashes a Drive file, and the relay refuses a request that woul
 
 - **Server:** records in Firestore; keys and the office approval in Secret Manager. See `docs/VERITABANI.md`.
 - **Page memory:** the snapshot of the office, the Asistan's conversations (also kept on the device, see §13), the undo list.
-- **Browser storage** (prefixed `kcd2:`, every call may throw): preferences; unsaved drafts (below), the Asistan's conversations (§13) and the waiting list, all encrypted with a key that cannot
+- **Browser storage** (prefixed `kcd2:`, every call may throw): preferences; unsaved drafts (below; a draft of a case is also kept in the database), the Asistan's conversations (§13) and the waiting list, all encrypted with a key that cannot
   be exported. A browser that cannot encrypt keeps nothing. With **Ortak bilgisayar** on, nothing is kept.
 
 **Drafts.** A change to a draft is shown at once and written to this device one second later (`OTOMATIK_SAKLAMA_MS`,
@@ -175,6 +175,20 @@ never deletes or trashes a Drive file, and the relay refuses a request that woul
 write the drafts too. The person's drafts come back when the same person signs in again on this device, also after a reload.
 At most 25 per person, only the last 5 versions of a draft, 30 days (`taslakKalici.ts`). On **Ortak bilgisayar**, or in a browser that cannot encrypt, nothing is written and an unsaved draft is lost on
 reload.
+
+**Case drafts in the office database (2.29, owner 05.12.2026).** This replaces the rule of 26.11 for drafts that belong to a
+case; a draft without a case and the Asistan's conversations still never leave the device. The device stays the first home of a
+draft; the page sends a copy 15 seconds after the last change (at the latest after a minute while typing goes on), when the tab is
+hidden, and once more at Çıkış (waiting at most 5 seconds). The record's name there is `t` and 32 hex digits kept beside the
+draft (the local `b3` repeats on every computer); the sign-in decides whose it is, and the page says whose it believes it is
+(`beklenen`), so a sign-in changed in another tab takes nothing over. A save names the version it started from. Changed on two
+computers, both are kept: the text on this computer stays where it is under "(bu bilgisayardaki)" and the other comes in beside
+it. Deleted here is archived there, never destroyed. The text of files attached from the computer (`ekler`) is never sent; at
+most 3 versions and 400,000 bytes go, a bigger draft stays on the device and the lawyer is told. A shared computer receives the
+case drafts into memory only. Colleagues read a case's drafts on the Belgeler tab of the dosya and can only take their own copy.
+Code: `ui/ekranlar/belge/taslakEsitle.ts` (the rules), `taslakDurum.ts` (when), `google/taslak.ts`, `hizmet/aktarici/taslakYolu.mjs`
+(routes `GET /aktarici/taslaklar`, `GET` and `POST /aktarici/taslak/<id>`). A page learns of another computer's change when it is
+opened, signed in or looked at again after a minute; there are no live updates.
 
 **Table parts and versions.** A tab is stored in parts of up to 250 rows. There are two namings: today's
 `tablo/<file>~<tabId>~<part>` and a versioned one, `tablo/<file>~<tabId>~v<n>~<part>`, with a pointer

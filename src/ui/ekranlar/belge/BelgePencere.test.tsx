@@ -648,7 +648,7 @@ describe("işlemler", () => {
     const id = ac();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Taslağı sil" }));
-    expect(govde()).toContain("Bu taslak silinecek.");
+    expect(govde()).toContain("Bu taslak silinecek; öteki bilgisayarlarınızdan da kalkar, büro kayıtlarında arşivli bir kopyası kalır.");
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     expect(taslakBul(id)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));

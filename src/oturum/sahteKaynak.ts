@@ -1,4 +1,6 @@
 import { buroSahte } from "./sahteBuro";
+import { taslakSahte } from "./sahteTaslak";
+import type { UzakTaslak } from "../google/taslak";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import { sheetsSahte } from "../google/sheets.sahte";
 import { takvimSahte } from "../google/takvim.sahte";
@@ -47,6 +49,12 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
 const sahteDriveNesnesi = sahteSablonDrive();
+
+/** A colleague's draft of the made-up office (vitrin), written the day the page is opened. */
+function meslektasTaslagi(an: Date): UzakTaslak {
+  const taslak = { id: "b1", dosyaNo: "D-0001", ad: "Delil listesi", sablon: "Şablonsuz", talimat: "", paragraflar: [{ id: "p1", rol: "baslik", metin: "Delil listesi" }, { id: "p2", rol: "govde", metin: "1. Taraflar arasındaki sözleşme ve ekleri." }, { id: "p3", rol: "govde", metin: "2. Banka kayıtları ve yazışmalar." }], surumler: [{ no: 1, kim: "SK", ne: "Boş sayfadan başlandı", zaman: an.toISOString() }] };
+  return { id: `t${"0c".repeat(16)}`, sahip: "selim@example.test", dosyaNo: taslak.dosyaNo, ad: taslak.ad, guncel: an.toISOString(), surum: 1, arsiv: false, kayit: JSON.stringify({ v: 1, acildi: an.getTime(), taslak }) };
+}
 
 /** A folder opened in the made-up office is also a folder of its made-up Drive, so something can be saved into it. */
 function klasorAcan(kaynak: ReturnType<typeof sahteBelgeler>): ReturnType<typeof sahteBelgeler> {
@@ -111,7 +119,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),
     takvim: async () => (secenek.includes("kaynakYok") ? null : takvim),
     ...(secenek.includes("kimlikli") ? { kimlik: async () => DENEME_KISISI.eposta } : {}),
-    ...(secenek.includes("vitrin") ? { belgeler: klasorAcan(sahteBelgeler()), drive: async () => sahteDriveNesnesi } : {}),
+    ...(secenek.includes("vitrin") ? { belgeler: klasorAcan(sahteBelgeler()), drive: async () => sahteDriveNesnesi, taslak: taslakSahte(() => DENEME_KISISI.eposta, [meslektasTaslagi(new Date())]) } : {}),
     ...(secenek.includes("model") ? { model: () => (secenek.includes("modelred") ? sahteModelRed : secenek.includes("uzunozet") ? sahteModelUzunOzet : sahteModel) } : {}),
     ...(secenek.includes("yonetici") ? { buro: buroSahte(f) } : {}),
     ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true, azami: 8, ofis: OFIS_ANAHTARLARI }), yedek: yedekSahte({ onceAlinamaz: secenek.includes("onceyok"), ikinciKopya: true, durum: { son: IKINCI_KOPYALI_YEDEK } }) } : {}),

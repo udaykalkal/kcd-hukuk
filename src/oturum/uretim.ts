@@ -6,6 +6,7 @@ import type { Getir } from "../google/oauth";
 import { sheetsDb } from "../google/sheetsDb";
 import { buroAktarici } from "../google/buro";
 import { yedekAktarici } from "../google/yedek";
+import { taslakAktarici } from "../google/taslak";
 import { isaretciOku, isaretciSec } from "./isaretci";
 import type { OturumKaynagi } from "./oturum";
 
@@ -80,6 +81,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
           belgeler: belgeAktarici(getir),
           yedek: yedekAktarici(getir),
           buro: buroAktarici(getir),
+          taslak: taslakAktarici(getir),
           // hearings reach the office's calendars through the relay; a calendar bound read-only refuses the write there
           takvim: async () => (aktarici.giris ? takvimAktarici(getir) : null),
         }

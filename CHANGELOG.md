@@ -3,6 +3,14 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.29 (05.12.2026)
+
+- Yeni: **dosyaya bağlı taslaklar sizi izler.** Yazdıktan kısa süre sonra büro kayıtlarına ve yedeğe girer; öteki bilgisayarınızda giriş yapınca açılır. Aynı taslak iki bilgisayarda ayrı ayrı değiştiyse ikisi de durur ve program söyler; hiçbiri ötekinin üstüne yazılmaz. **Taslağı sil** orada arşivler.
+- Yeni (dosya › Belgeler): **Meslektaşların taslakları** — yalnız okunur; **Kopyamı aç** ile kendi taslağınız olur.
+- Değişiklik (gizlilik): 26.11’deki “taslak metni yalnız bu bilgisayarda” kuralı, dosyaya bağlı taslaklar için kalktı (karar 05.12). Dosyasız taslaklar, Asistan konuşmaları ve bilgisayardan eklenen dosyaların metni gönderilmez. Canlı güncelleme yoktur.
+- **Düzeltme (önemli):** bu bilgisayarda şifreli saklanan metin yaklaşık 120 bin baytı geçince **hiçbir şey saklanmıyordu**: taslakların tümü, Asistan konuşmalarının tümü ve bekleyen yazımlar listesi aynı yoldan geçiyordu (26.11’den beri). Artık saklanır.
+- Teknik: yeni koleksiyon `taslak/<id>` (silinmez; yazan ve sürüm korumalı), yollar `/aktarici/taslaklar`, `/aktarici/taslak/<id>`; yedeğe `taslaklar/` girdi, geri yükleme yalnız eksik taslağı yazar. Yayından sonra **Şimdi yedekle** → **doğrulandı** görülmelidir.
+
 ## 2.28.2 (05.12.2026)
 
 - Düzeltme (müvekkil raporu, iki pencere de): **Asistanla yaz** çalışırken ilgili metin kutuları salt okunurdur; o sırada yazılan bir şeyin yanıtla silinmesi mümkün değildir. Tek dosyalık raporda bölüm işaretleri de o sırada değiştirilemez.

@@ -64,8 +64,8 @@ Bu kurallar her ekranda geçerlidir. Her biri programın kendi denetimine ya da 
 **Ekran kilidi ve ortak bilgisayar**
 
 28. Kullanılmayan oturum, Ayarlar › Ben › Ekran kilidi'nde seçilen süre sonunda kapanır (Kapalı, 5, 15 ya da 60 dakika; varsayılan 15). Bilgisayar uyursa uyanınca hemen kilitlenir. Kilit çıkış yaptırır.
-29. **Ortak bilgisayar** açıkken bu bilgisayarda taslak, Asistan konuşması ve anahtar saklanmaz; çıkışta ve kilitte program bu bilgisayara yazdıklarını siler.
-30. Kaydedilmemiş taslaklar bu bilgisayarda, şifrelenmiş olarak, kişi başına en çok 25 tane ve en çok 30 gün saklanır. Tarayıcı şifreleyemiyorsa hiçbir şey saklanmaz.
+29. **Ortak bilgisayar** açıkken bu bilgisayarda taslak, Asistan konuşması ve anahtar saklanmaz; çıkışta ve kilitte program bu bilgisayara yazdıklarını siler. Dosyaya bağlı taslaklar büro kayıtlarından yalnız sayfanın belleğine gelir.
+30. Kaydedilmemiş taslaklar bu bilgisayarda, şifrelenmiş olarak, kişi başına en çok 25 tane ve en çok 30 gün saklanır. Tarayıcı şifreleyemiyorsa bu bilgisayarda hiçbir şey saklanmaz. Dosyaya bağlı taslağın bir kopyası büro kayıtlarında ve yedekte durur (yazdıktan yaklaşık 15 saniye sonra, en geç bir dakikada; çıkışta bir kez daha); bilgisayardan eklenen dosyaların metni gitmez; silinen taslak orada arşivlenir. Aynı taslak iki bilgisayarda değiştiyse ikisi de tutulur.
 31. Asistan konuşmaları yalnız bu bilgisayarda, şifrelenmiş olarak ve son iletiden sonra en çok 30 gün saklanır. **/yeni** o konuşmayı kaldırır. Yanıttaki kaynak alıntılarının metni yalnız sayfa açıkken tutulur, bilgisayara yazılmaz.
 
 **Hesap ve resmî tablo**
@@ -383,12 +383,12 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 
 **Ne için.** Büronun taslak, Drive'a kaydedilmiş ve sunulmuş belgelerini bulmak.
 
-**Ne görürsünüz.** Başlıkta **Belgeler**, **Asıl belgeden kopya**; sekmeler **Belgeler** ve **Şablonlar**. Liste çubuğunda arama ("Ara: ad, dosya, müvekkil"), görünüm düğmeleri (**Tümü, Taslaklarım, Kaydedilmemiş, Drive'da, Sunuldu, Bu hafta**; yalnız seçimi değiştirecek olanlar çıkar), **Sırala** (Son değişikliğe göre, Ada göre), **Filtre** (Tür, Dosya, Müvekkil, Yazan, Kanal). Tablo: Belge (ad, tür, sürüm), Dosya, Durum, Değişti, Sorumlu. **Kaydedilmemiş taslaklar** ayrı bir bölümde, "Drive'a kaydedilmemiş çalışmalar; bu bilgisayarda saklanıyor" notuyla başta durur; **Kayıtlı belgeler** altındadır. Bir satıra basınca önizleme açılır.
+**Ne görürsünüz.** Başlıkta **Belgeler**, **Asıl belgeden kopya**; sekmeler **Belgeler** ve **Şablonlar**. Liste çubuğunda arama ("Ara: ad, dosya, müvekkil"), görünüm düğmeleri (**Tümü, Taslaklarım, Kaydedilmemiş, Drive'da, Sunuldu, Bu hafta**; yalnız seçimi değiştirecek olanlar çıkar), **Sırala** (Son değişikliğe göre, Ada göre), **Filtre** (Tür, Dosya, Müvekkil, Yazan, Kanal). Tablo: Belge (ad, tür, sürüm), Dosya, Durum, Değişti, Sorumlu. **Kaydedilmemiş taslaklar** ayrı bir bölümde, "Drive'a kaydedilmemiş çalışmalar. Dosyaya bağlı olanlar büro kayıtlarında da durur; ötekiler yalnız bu bilgisayarda" notuyla başta durur; **Kayıtlı belgeler** altındadır. Bir satıra basınca önizleme açılır.
 
 **Ne yapabilirsiniz.** Aramak, süzmek. Satırın ⋯ menüsü: **Aç**, **Drive'da aç**, **Sunuldu olarak işaretle**, **Bilgisini düzelt**, **Kaydı kaldır** (yalnız taslağı olan kayıtta; kayıt arşive alınır, Drive'daki dosyaya dokunulmaz). Önizlemede **Sunuldu olarak işaretle**, **Asistan'a ver** (belgenin Drive'dan okunabilmesi gerekir) ve **Drive'da aç**. **Asıl belgeden kopya** (aşağıda); üstteki **Yeni** ile yeni belge (bölüm 2.10.2).
 
 **Denetçi için.**
-- BL1. Kaydedilmemiş taslak yalnız onu yazan kişinin bilgisayarında durur ve Drive'a gitmemiştir; listede ayrı bölümde, açıklamasıyla görünür.
+- BL1. Dosyasız taslak yalnız onu yazan kişinin bilgisayarında durur; dosyaya bağlı taslağın kopyası büro kayıtlarındadır ve yalnız yazanı değiştirebilir. İkisi de Drive'a gitmemiştir; listede ayrı bölümde, açıklamasıyla görünür.
 - BL2. Görünüm düğmelerinin sayıları listedeki belgelerle uyuşur; hiçbir belgeyi değiştirmeyecek bir seçim çıkmaz.
 - BL3. Liste bir sayfada en çok 100 belge gösterir; kalanı "daha fazla" ile açılır.
 - BL4. Büroya bağlı değilken yalnız bu bilgisayardaki taslaklar görünür ve "Önce büro kayıtlarına bağlanın" yazar.
@@ -427,7 +427,8 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 *⋯ menüsü:* **İndir ▸** (Word, UYAP (.udf), PDF), **Yazdır**, **İçtihat**, **Adı değiştir**, **Başka dosyaya taşı** (dosyasızsa **Dosyaya ekle**), **Belge işlemleri ▸** (Belge türü ve durumu; İnceleme olarak kaydet; Bağlı yeni belge oluştur; Ekleri sırala ve paketle; İki belgeyi karşılaştır; Kaynaklı inceleme notları), **Sunuldu olarak işaretle**, **Tam sayfa** (Asistan sayfasının yanındaki küçük pencerede) ve kırmızı **Taslağı sil**.
 
 **Ne yapabilirsiniz.**
-- **Yazmak ve düzenlemek.** Yazdıkça taslak bu bilgisayara şifreli saklanır (yaklaşık 1 saniye sonra). Drive'a kaydedilene kadar taslak bu bilgisayardan başka yerde yoktur.
+- **Yazmak ve düzenlemek.** Yazdıkça taslak bu bilgisayara şifreli saklanır (yaklaşık 1 saniye sonra); dosyaya bağlıysa büro kayıtlarına da gider ve öteki bilgisayarınızda açılır. Drive'a kaydedilene kadar Drive'da yoktur.
+- **Meslektaşların taslakları** (dosyanın Belgeler sekmesi): başkasının o dosyada yazdığı taslak ad, yazan ve zamanla listelenir; açınca yalnız okunur; **Kopyamı aç** kendi taslağınızı yapar, onunkine dokunmaz.
 - **Bul ve değiştir:** araç çubuğundaki büyüteç ya da yazının içinde Ctrl+H / Ctrl+F (⌘F). Yerler Türkçe harf kurallarıyla bulunur ("İ" ile "I" ayrıdır) ve tek tek gösterilir; **Değiştir** yalnız gösterileni, **Tümünü değiştir (N)** hepsini değiştirir; tek **Geri al** hepsini geri getirir.
 - **Önerilen değişiklik:** seçili metni değiştiren öneride çıkan ve giren sözcükler **Uygula**'dan önce işaretlidir; metin baştan yazıldıysa eskisi ve yenisi ayrı gösterilir.
 - **Word indirme:** listeler Word'ün kendi numaralandırmasıdır; her sayfanın altında "sayfa / toplam" yazar.
@@ -437,7 +438,7 @@ Bu bölümde "yönetici" yazmıyorsa işi her üye yapar.
 - **İndir / Yazdır:** dışarıya çıkarmadan önce program atıfları ve kırmızı bulguları denetler. Sorun varsa ("N atıf kontrolden geçmedi", "N kırmızı bulgu var") yazar ve **Yine de indir** / **Yine de yazdır** sunar. Hiçbir şey engellenmez.
 - **Sunuldu olarak işaretle:** kanal (UYAP, E-posta, Elden), tarih ve isteğe bağlı evrak no yazılır; **İşaretle**. "Bu yalnız bir işarettir; program UYAP'a başvuru yapmaz." Program e-posta da göndermez.
 - **Belge işlemleri:** bağlı yeni belge oluşturur, ekleri sıralayıp paketler, iki sürümü karşılaştırır, kaynaklı inceleme notu kaydeder.
-- **Taslağı sil:** "Bu taslak silinecek. Drive'a kaydedilmiş dosyalar silinmez." Yalnız bu bilgisayardaki taslağı kaldırır.
+- **Taslağı sil:** "Bu taslak silinecek; öteki bilgisayarlarınızdan da kalkar, büro kayıtlarında arşivli bir kopyası kalır. Drive'a kaydedilmiş dosyalar silinmez." (Dosyasız taslakta yalnız bu bilgisayardaki taslak kalkar.)
 - **Başka dosyaya taşı / Dosyaya ekle:** taslağın bağlı olduğu dosyayı değiştirir.
 
 **Denetçi için.**
@@ -704,7 +705,7 @@ Ayarlar dört sayfadır: **Ben, Ofis, Asistan ve İçtihat, Veri ve bakım**. Ba
 **Ne yapabilirsiniz.**
 - **Fotoğrafı değiştir:** yalnız kendi fotoğrafınızı. Resim JPEG, PNG ya da WebP olmalı ve küçültülmüştür; fotoğrafı yalnız kişinin kendisi değiştirir (yönetici fotoğrafı kaldırabilir).
 - **Çıkış:** oturumu kapatır; ortak bilgisayardaysa bu bilgisayardaki saklı verileri siler.
-- **Taslaklarımı bu cihazdan sil:** Drive'daki belgelere dokunmaz; yalnız bu bilgisayardaki kopyaları siler.
+- **Taslaklarımı bu cihazdan sil:** Drive'daki belgelere dokunmaz. Bu bilgisayardaki kopyaları siler; dosyaya bağlı olanların büro kayıtlarındaki kopyası durur ve orada üzerinde yeniden çalışılırsa buraya gelir.
 - Tema, renk, liste sıklığı ve ekran kilidi yalnız sizi ve bu bilgisayarı etkiler.
 
 **Denetçi için.**
@@ -1073,7 +1074,7 @@ Bunlar programın bilerek yapmadığı işlerdir.
 - **Süre:** bir işlemin yapılması gereken son gün (örnek: istinaf süresi); çoğu zaman tebliğden başlar.
 - **Sunuldu:** belgenin UYAP, e-posta ya da elden verildiğinin işareti; program göndermez.
 - **Tarife günü:** bir tarifenin hangi günün tarifesinden okunduğu (bölüm 3.3).
-- **Taslak:** Drive'a kaydedilmemiş belge çalışması; bu bilgisayarda şifreli durur.
+- **Taslak:** Drive'a kaydedilmemiş belge çalışması; bu bilgisayarda şifreli durur, dosyaya bağlıysa büro kayıtlarında da.
 - **Tebligat:** mahkemeden ya da karşı taraftan gelen resmî bildirim; çoğu zaman bir süreyi başlatır.
 - **UETS:** elektronik tebligat sistemi; tebliğ adrese ulaşma gününden değil 5. günün sonunda sayılır.
 - **UDF:** UYAP'ın belge biçimi.

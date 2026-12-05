@@ -158,7 +158,7 @@ describe("Belgeler", () => {
     await waitFor(() => expect(document.body.textContent).toContain("D-0001"));
     const grup = screen.getByRole("region", { name: "Kaydedilmemiş taslaklar" });
     expect(within(grup).getByText("Cevap dilekçesi")).toBeTruthy();
-    expect(grup.textContent).toContain("bu bilgisayarda saklanıyor");
+    expect(grup.textContent).toContain("Dosyaya bağlı olanlar büro kayıtlarında da durur; ötekiler yalnız bu bilgisayarda");
     const hepsi = [...document.querySelectorAll("table.bl-tablo .bl-tablo-ad")].map((x) => x.textContent);
     expect(hepsi[0]).toBe("Cevap dilekçesi");
     const baglanti = within(grup).getByText("Cevap dilekçesi").closest("a") as HTMLAnchorElement;

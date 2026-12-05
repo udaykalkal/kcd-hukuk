@@ -20,6 +20,7 @@ import { takvimBaglaKur, type TakvimBaglamaDurumu, type TakvimOnizlemesi, type T
 import type { BaglamaSecimi } from "../alan/takvim/sorguBaglama";
 import type { DrivePlug } from "../google/drive";
 import type { BuroKapisi } from "../google/buro";
+import type { TaslakKapisi } from "../google/taslak";
 import type { YedekKapisi } from "../google/yedek";
 import type { TakvimPlug } from "../google/takvim";
 import { bilgiOnbellekli, type BilgiDeposu } from "../google/bilgiOnbellek";
@@ -121,6 +122,8 @@ export interface OturumKaynagi {
   yedek?: YedekKapisi;
   /** "Büro ekle": only behind the relay. */
   buro?: BuroKapisi;
+  /** The drafts of a case in the office database (2.29): only where a server keeps them. */
+  taslak?: TaslakKapisi;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -226,6 +229,7 @@ export interface Oturum {
   /** Backup, restore and maintenance, or null where the host has none. */
   yedekKapisi(): YedekKapisi | null;
   buroKapisi(): BuroKapisi | null;
+  taslakKapisi(): TaslakKapisi | null;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string; model?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
@@ -677,6 +681,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     },
     yedekKapisi: () => k.yedek ?? null,
     buroKapisi: () => k.buro ?? null,
+    taslakKapisi: () => k.taslak ?? null,
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),

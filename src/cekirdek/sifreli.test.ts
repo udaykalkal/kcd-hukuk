@@ -44,3 +44,14 @@ describe("encryption at rest (audit M-03)", () => {
     expect(await indexedDbAnahtarDeposu().al("a")).toBeNull();
   });
 });
+
+describe("2.29: a long text is kept like a short one (drafts of a whole office day are hundreds of thousands of letters)", () => {
+  it("encrypts and opens two million characters", async () => {
+    anahtarDeposuKoy(bellekAnahtarDeposu());
+    const uzun = "Dilekçe metni ğüşİ. ".repeat(100_000);
+    const kapali = await sifrele("uzun", uzun);
+    expect(kapali).not.toBeNull();
+    expect(await coz("uzun", kapali!)).toBe(uzun);
+    anahtarDeposuKoy(undefined);
+  });
+});

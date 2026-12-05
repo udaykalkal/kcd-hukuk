@@ -106,7 +106,13 @@ export function anahtarDeposuKoy(d: AnahtarDeposu | null | undefined): void {
 }
 export const anahtarDeposu = (): AnahtarDeposu | null => (aktif === undefined ? (aktif = varsayilan()) : aktif);
 
-const b64 = (b: Uint8Array): string => btoa(String.fromCharCode(...b));
+/** In pieces: handing a long text to one call as arguments overflows the browser's stack, and nothing would then be kept. */
+const PARCA = 0x8000;
+const b64 = (b: Uint8Array): string => {
+  let s = "";
+  for (let i = 0; i < b.length; i += PARCA) s += String.fromCharCode(...b.subarray(i, i + PARCA));
+  return btoa(s);
+};
 const ters = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const kodla = (s: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(s) as Uint8Array<ArrayBuffer>;
 

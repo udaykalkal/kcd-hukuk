@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.29",
+    tarih: "2026-12-05",
+    maddeler: [
+      "Dosyaya bağlı taslak sizi izler: öteki bilgisayarınızda giriş yapınca açılır; büro kayıtlarında ve yedekte de durur.",
+      "Aynı taslak iki bilgisayarda değiştiyse ikisi de tutulur ve program söyler; hiçbiri silinip üstüne yazılmaz.",
+      "Dosyanın Belgeler sekmesinde meslektaşların taslakları okunur; “Kopyamı aç” ile kendi taslağınız olur.",
+      "Dosyasız taslaklar, Asistan konuşmaları ve bilgisayardan eklediğiniz dosyaların metni gönderilmez.",
+      "Düzeltme: saklanan taslaklar ya da konuşmalar çoğalınca bu bilgisayarda hiçbiri saklanmıyordu; artık saklanır.",
+    ],
+  },
+  {
     surum: "2.28.2",
     tarih: "2026-12-05",
     maddeler: [

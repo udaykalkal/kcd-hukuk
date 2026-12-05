@@ -821,3 +821,24 @@ export async function tabanDogrula(adres, cozucu) {
   if (!Array.isArray(adresler) || adresler.length === 0) return RET;
   return adresler.every((x) => !ozelAdresMi(x?.address)) ? { ok: true } : RET;
 }
+
+// ---------- drafts of a case kept in the database (2.29) ----------
+
+/** The record's name: made by the page, long and random, so two computers never make the same one. */
+export const TASLAK_KIMLIGI = /^t[0-9a-f]{32}$/;
+/** The paper with its last versions, as the page sends it. Far above a long petition; a record stays well inside a document. */
+export const TASLAK_AZAMI = 400_000;
+const DOSYA_NO_SEKLI = /^[\p{L}\p{N}-]{1,20}$/u;
+
+/** null when the record is a draft of a case; else why not: `istek_bozuk` or `taslak_buyuk`. */
+export function taslakKusuru(v) {
+  if (!v || typeof v.sahip !== "string" || !v.sahip.includes("@") || typeof v.dosyaNo !== "string" || !DOSYA_NO_SEKLI.test(v.dosyaNo)) return "istek_bozuk";
+  if (typeof v.ad !== "string" || v.ad.length > 200 || typeof v.guncel !== "string" || typeof v.arsiv !== "boolean" || typeof v.kayit !== "string") return "istek_bozuk";
+  if (Buffer.byteLength(v.kayit, "utf8") > TASLAK_AZAMI) return "taslak_buyuk";
+  try {
+    const k = JSON.parse(v.kayit);
+    return k && typeof k.taslak === "object" && k.taslak && Array.isArray(k.taslak.paragraflar) ? null : "istek_bozuk";
+  } catch {
+    return "istek_bozuk";
+  }
+}

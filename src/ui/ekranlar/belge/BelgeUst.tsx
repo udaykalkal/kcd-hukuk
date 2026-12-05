@@ -163,7 +163,7 @@ export function BelgeUst({
       ) : null}
       {silSor ? (
         <div className="dw-ask bw-sor">
-          <p>Bu taslak silinecek. Drive’a kaydedilmiş dosyalar silinmez.</p>
+          <p>Bu taslak silinecek{taslak.dosyaNo ? "; öteki bilgisayarlarınızdan da kalkar, büro kayıtlarında arşivli bir kopyası kalır" : ""}. Drive’a kaydedilmiş dosyalar silinmez.</p>
           <div className="btn-row">
             <button type="button" className="btn sm danger" onClick={() => { taslakSil(taslak.id); setSilSor(false); onKapat?.(); }}>Sil</button>
             <button type="button" className="btn ghost sm" onClick={() => setSilSor(false)}>Vazgeç</button>

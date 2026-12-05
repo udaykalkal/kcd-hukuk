@@ -113,6 +113,10 @@ Tavily arama anahtarı da aynı yerde saklanır; yalnız web aramasında kullan�
 - Görünüm gibi tercihler.
 - Kaydedilmemiş taslaklarınız ve yazılmayı bekleyen değişiklikler, **şifrelenmiş** olarak. Tarayıcı şifreleyemiyorsa
   hiçbir şey saklanmaz. Taslaklar en çok 30 gün durur.
+- **Bir dosyaya bağlı taslak ayrıca büro kayıtlarında (sunucudaki veritabanında) ve günlük yedekte durur** (05.12.2026'dan beri):
+  öteki bilgisayarınızda açılır, dosyanın Belgeler sekmesinde meslektaşlar **okuyabilir** (değiştiremez; isteyen kendi kopyasını
+  alır). Bilgisayardan eklediğiniz dosyaların metni gönderilmez. Sildiğiniz taslak orada arşivlenir, yok edilmez. Dosyasız
+  taslaklar yalnız bu bilgisayarda kalır.
 - **Ortak bilgisayar** açıksa hiçbir şey saklanmaz ve çıkışta silinir.
 - **Asistan sohbetleriniz**, yalnız sizin için, **şifrelenmiş** olarak. Her değişiklikten yaklaşık bir saniye sonra yazılır; hiçbir
   yere gönderilmez. Her konuşmanın son 30 mesajı, en çok 20 konuşma ve son mesajından sonra en çok 30 gün durur. Tarayıcı

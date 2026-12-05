@@ -148,6 +148,9 @@
 /* the strips above every page: maintenance, and today's failed backup */
 .ust-serit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 4px var(--page-x) 0; padding: 8px 12px; border-radius: var(--r-field); font-size: var(--fs-13); color: var(--ink); }
 .ust-serit.bakim { background: var(--warn-wash); }
+/* one line of words and its ×, also on a phone */
+.ust-serit.taslak-notu { flex-wrap: nowrap; }
+.ust-serit.taslak-notu span { min-width: 0; }
 .ust-serit.hata { background: none; color: var(--ink-3); padding: 0 12px; margin: 0 var(--page-x); font-size: var(--fs-13); }
 .ust-serit.hata a { color: var(--ink-2); }
 .ust-serit a { font-weight: 600; text-decoration: underline; }

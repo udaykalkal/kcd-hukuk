@@ -8,7 +8,7 @@ import { Fragment, Suspense, lazy, type CSSProperties, useCallback, useEffect, u
 import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
-import { taslakDeposu, taslakKisiKoy, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
+import { taslakDeposu, taslakKapisiKoy, taslakKisiKoy, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
 import { buroEkipGorunumu } from "../../oturum/ayarVeri";
 import { ofisFotografi } from "../../oturum/ortak";
 import { izgaraGorunumu } from "../kancalar/izgaraGorunumu";
@@ -31,6 +31,7 @@ import { KisiAvatar } from "./KisiAvatar";
 import { Sayfa } from "./Sayfalar";
 import { KALEMLER, YeniMenu } from "./YeniMenu";
 import { GirisBandi } from "./GirisBandi";
+import { TaslakNotuBandi } from "./TaslakNotuBandi";
 import { UstSerit, oranKarariAc, useBekleyenOneri } from "./UstSerit";
 import { useDikkatSayisi } from "./dikkatSayisi";
 import { YENI_ISARETI, YeniDugmesi } from "./YeniDugmesi";
@@ -145,9 +146,12 @@ function KabukIc({ simdi }: { simdi: Date }) {
 
   // the drafts belong to the person: the one at the keyboard gets their own back from this device (B-31, owner 26.11.2026)
   const eposta = oturum.profil?.eposta ?? "";
+  const { taslakKapisi } = oturum.islem;
   useEffect(() => {
     taslakKisiKoy(eposta);
-  }, [eposta]);
+    // the case drafts follow the person (2.29): only where a server keeps them
+    taslakKapisiKoy(eposta ? taslakKapisi() : null);
+  }, [eposta, taslakKapisi]);
 
   // a list that is only in memory warns on close (D-65)
   const { kapat: oturumuKapat } = oturum.islem;
@@ -344,6 +348,7 @@ function KabukIc({ simdi }: { simdi: Date }) {
             </div>
           </header>
           <GirisBandi />
+          <TaslakNotuBandi />
           {/* the sheet is drawn on the page itself, not inside the bar: an ancestor that scrolls or filters must never become the box a fixed window is measured against */}
           <UstSerit oranKarari={(k) => (k.acik ? createPortal(<OranKarari acik={k.acik} kapat={k.kapat} />, document.body) : null)} />
           <main className={yer === "asistan" ? "view fill" : "view"}>
