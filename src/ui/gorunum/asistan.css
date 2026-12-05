@@ -205,6 +205,8 @@
 /* a note is a sentence: it takes its own line above the buttons instead of a narrow column beside them */
 .bst-denetim:has(.bst-not) { flex-wrap: wrap; }
 .bst-denetim:has(.bst-not) .bst-ihtiyac { order: -1; flex-basis: 100%; justify-content: flex-start; text-align: left; }
+/* the note was the room that held Send at the right edge */
+.bst-denetim:has(.bst-not) .btn.send { margin-left: auto; }
 
 .bst-eylem { flex: none; color: var(--accent); }
 
