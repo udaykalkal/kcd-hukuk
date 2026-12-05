@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useState, useSyncExternalStore } from "react";
 import { dosyaBul } from "../../../alan/dosya/sorgular";
 import { gorunenEsas, gorunenTaraf } from "../../../alan/yazim/sorgular";
@@ -74,7 +75,7 @@ function AdPenceresi({ s, onKapat }: { s: SohbetOzeti; onKapat: () => void }) {
     <Pencere baslik="Yeniden adlandır" boyut="S" onKapat={onKapat} disKapatir={false} alt={<PencereAlt onVazgec={onKapat} eylem="Kaydet" onEylem={kaydet} />}>
       <div className="pencere-form">
         <label className="small" htmlFor="sk-ad">Konuşmanın adı</label>
-        <input id="sk-ad" className="input" value={ad} maxLength={80} onChange={(e) => setAd(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); kaydet(); } }} />
+        <input id="sk-ad" className="input" value={ad} maxLength={80} onChange={(e) => setAd(e.target.value)} onKeyDown={(e) => { if (enterMi(e)) { e.preventDefault(); kaydet(); } }} />
       </div>
     </Pencere>
   );

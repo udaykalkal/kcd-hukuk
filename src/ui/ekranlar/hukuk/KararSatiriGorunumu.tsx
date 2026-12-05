@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useState } from "react";
 import { bindeYuzde } from "./tabloSekli";
 import { kararCumlesi, type KararSatiri } from "./kararListesi";
@@ -61,7 +62,7 @@ export function KararSatiriGorunumu({ s, mesgul, kaydet, yanlis, adsiz = false }
               onBlur={bitir}
               onKeyDown={(e) => {
                 if (e.key === "Escape") { e.stopPropagation(); setGirilen(null); setDuz(null); }
-                if (e.key === "Enter") { e.preventDefault(); bitir(); }
+                if (enterMi(e)) { e.preventDefault(); bitir(); }
               }}
             />
           ) : (

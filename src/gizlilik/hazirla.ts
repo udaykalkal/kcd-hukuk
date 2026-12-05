@@ -163,13 +163,36 @@ function yazimlar(tutar: number): string[] {
   return [...new Set([`${nokta},${kk}`, `${bosluk},${kk}`, `${virgul}.${kk}`, `${duz}.${kk}`, `${duz},${kk}`])];
 }
 
+/** A whole-lira fee that, written bare, reads like a year: "2026". */
+const yilGibi = (x: string): boolean => /^\d{4}$/.test(x) && Number(x) >= 1900 && Number(x) <= 2100;
+const PARA = "(?:TL|TRY|₺|[Ll]ira|USD|EUR|€|\\$)";
+/** Where a bare four-figure number is plainly a year or part of a case number: "2026/145", "145/2026", "2026 yılı", "Aralık 2026". */
+const YIL_ONCESI = "(?<!\\d/)(?<!(?:Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\\s)";
+const YIL_SONRASI = "(?!/\\d|\\s*(?:yılı|Yılı|YILI|yılları|senesi))";
+
 /** Every spelling of every fee figure in one pass, the longest first, so the labels are numbered in the order of the text. */
 function tutarGizle(metin: string, tutarlar: readonly number[], tablo: MaskeTablosu): { metin: string; n: number } {
-  const yazim = [...new Set(tutarlar.flatMap(yazimlar))].sort((a, b) => b.length - a.length);
-  if (yazim.length === 0) return { metin, n: 0 };
-  // a space inside a spelling may be an ordinary space, a no-break space or a narrow one (PDF text uses all three)
-  const secenek = yazim.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[ \\u00a0\\u202f]")).join("|");
-  return tablo.sakla(metin, new RegExp(`(?<![\\d.,])(?:${secenek})(?!\\d|(?:[.,]\\d))`, "g"), "TUTAR"); // katman: baslik-degil
+  const hepsi = [...new Set(tutarlar.flatMap(yazimlar))].sort((a, b) => b.length - a.length);
+  const yazim = hepsi.filter((x) => !yilGibi(x));
+  const yillar = hepsi.filter(yilGibi).join("|");
+  let cikti = { metin, n: 0 };
+  const sakla = (kalip: string): void => {
+    const r = tablo.sakla(cikti.metin, new RegExp(kalip, "g"), "TUTAR"); // katman: baslik-degil
+    cikti = { metin: r.metin, n: cikti.n + r.n };
+  };
+  if (yazim.length > 0) {
+    // a space inside a spelling may be an ordinary space, a no-break space or a narrow one (PDF text uses all three)
+    const secenek = yazim.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[ \\u00a0\\u202f]")).join("|");
+    sakla(`(?<![\\d.,])(?:${secenek})(?!\\d|(?:[.,]\\d))`);
+  }
+  if (yillar) {
+    const sayi = `(?<![\\d.,])(?:${yillar})(?!\\d|(?:[.,]\\d))`;
+    // beside a currency it is money, whatever else is written; elsewhere it is hidden unless it is plainly a year
+    sakla(`${sayi}(?=\\s*(?:,-\\s*)?${PARA})`);
+    sakla(`(?<=${PARA}\\s*)${sayi}`);
+    sakla(`${YIL_ONCESI}${sayi}${YIL_SONRASI}`);
+  }
+  return cikti;
 }
 
 /** Phones, identity numbers and the like first; then what is left of 11-digit runs, then the office's fee figures (not in the question). */

@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useState, useSyncExternalStore } from "react";
 import { dosyaGorevleri, dosyaNotlari } from "../../../alan/kayit/sorgular";
 import { notListesi } from "./notSuzgeci";
@@ -102,7 +103,7 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
         )}
         <div className="dy-is-ekle">
           <label className="sr-only" htmlFor="is-gorev">Görev</label>
-          <input id="is-gorev" className="input" placeholder="Görev yazın…" value={gorev} onChange={(e) => setGorev(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); gorevEkle(); } }} />
+          <input id="is-gorev" className="input" placeholder="Görev yazın…" value={gorev} onChange={(e) => setGorev(e.target.value)} onKeyDown={(e) => { if (enterMi(e)) { e.preventDefault(); gorevEkle(); } }} />
           <Dugme tur="cerceveli" disabled={komut.calisiyor} onClick={gorevEkle}>{yazabilir ? "Görevi ekle" : "Görevi tut"}</Dugme>
         </div>
       </Bolum>
@@ -118,7 +119,7 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
         )}
         <div className="dy-is-ekle">
           <label className="sr-only" htmlFor="is-not">Not</label>
-          <input id="is-not" className="input" placeholder="Not yazın…" value={not} onChange={(e) => setNot(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); notEkle(); } }} />
+          <input id="is-not" className="input" placeholder="Not yazın…" value={not} onChange={(e) => setNot(e.target.value)} onKeyDown={(e) => { if (enterMi(e)) { e.preventDefault(); notEkle(); } }} />
           <Dugme tur="cerceveli" disabled={komut.calisiyor} onClick={notEkle}>{yazabilir ? "Notu ekle" : "Notu tut"}</Dugme>
         </div>
       </Bolum>

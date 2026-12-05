@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useEffect, useRef, useState } from "react";
 import { atifListeMetni, ekEtiketleriniAc, emsalSorgusu, guclendirIstemiAyrik, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, yanitiCoz, type AyrikIstem, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -318,7 +319,7 @@ export function EmsalleGuclendir({ b }: { b: GuclendirBaglami }) {
             value={ifade}
             disabled={mesgul}
             onChange={(e) => setIfade(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && ifade.trim() && !mesgul) void kararlariBul(); }}
+            onKeyDown={(e) => { if (enterMi(e) && ifade.trim() && !mesgul) void kararlariBul(); }}
           />
           {cipler.length || daire ? (
             <div className="bw-gecmis" role="group" aria-label="Önerilen parçalar">

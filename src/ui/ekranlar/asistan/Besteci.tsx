@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { TurIs } from "../../../alan/asistan/sorgular";
 import { Ikon } from "../../app/Ikon";
@@ -187,7 +188,7 @@ export function Besteci(p: BesteciProps) {
       setOdakIndeks((i) => (i < 0 ? (yon > 0 ? 0 : n - 1) : (i + yon + n) % n));
       return true;
     }
-    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return false;
+    if (!enterMi(e) || e.shiftKey) return false;
     const secilen = altSecenekler[odakIndeks];
     // the choice is still open and nothing is marked: Enter sends nothing
     if (!secilen && !secimBekliyor) return false;
@@ -202,18 +203,18 @@ export function Besteci(p: BesteciProps) {
       const n = sablonListesi.length;
       if (n > 0 && e.key === "ArrowDown") { e.preventDefault(); setOdakIndeks((i) => (i + 1) % n); return; }
       if (n > 0 && e.key === "ArrowUp") { e.preventDefault(); setOdakIndeks((i) => (i - 1 + n) % n); return; }
-      if (n > 0 && (e.key === "Enter" || e.key === "Tab") && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); sablonSec(sablonListesi[Math.min(odakIndeks, n - 1)]?.id ?? null); return; }
+      if (n > 0 && (enterMi(e) || (e.key === "Tab" && !e.nativeEvent.isComposing)) && !e.shiftKey) { e.preventDefault(); sablonSec(sablonListesi[Math.min(odakIndeks, n - 1)]?.id ?? null); return; }
       // while the templates are being read, or there are none, Enter sends nothing
-      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); return; }
+      if (enterMi(e) && !e.shiftKey) { e.preventDefault(); return; }
     }
     if (slashAcik && seviye === "ana" && anaOgeler.length > 0) {
       if (e.key === "ArrowDown") { e.preventDefault(); setOdakIndeks((i) => (i + 1) % anaOgeler.length); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); setOdakIndeks((i) => (i - 1 + anaOgeler.length) % anaOgeler.length); return; }
-      if ((e.key === "Enter" || e.key === "Tab") && !e.nativeEvent.isComposing) { e.preventDefault(); anaOgeler[Math.min(odakIndeks, anaOgeler.length - 1)]?.calistir(); return; }
+      if (enterMi(e) || (e.key === "Tab" && !e.nativeEvent.isComposing)) { e.preventDefault(); anaOgeler[Math.min(odakIndeks, anaOgeler.length - 1)]?.calistir(); return; }
     }
     if (e.key === "Escape" && menuAcik) { e.preventDefault(); setSustu(true); setKaynakAcik(false); setSeviye("ana"); return; }
     // Enter sends, Shift+Enter starts a new line; an Enter that only finishes composing a letter is left alone
-    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    if (!enterMi(e) || e.shiftKey) return;
     e.preventDefault();
     if (p.gonderilebilir) p.gonder();
   }

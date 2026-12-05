@@ -1,3 +1,4 @@
+import { enterMi } from "./klavye";
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { baslikNorm } from "../../cekirdek/metin";
 import { Ikon, type IkonAd } from "../app/Ikon";
@@ -99,7 +100,7 @@ export function AramaliSecim({ id, etiket, secenekler, deger, onDegis, yerTutucu
       }
       const n = cizilen.length;
       if (n > 0) setImlec((imlec + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
-    } else if (e.key === "Enter" && acik) {
+    } else if (enterMi(e) && acik) {
       e.preventDefault(); // a form around the field is not sent by the press that chooses a row
       const s = cizilen[imlec];
       if (s) sec(s);

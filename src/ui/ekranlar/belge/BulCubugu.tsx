@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { bul, degistirilmis, type Eslesme, type Paragraf, type Secim } from "../../../alan/belge/sorgular";
 
@@ -55,7 +56,7 @@ export function BulCubugu({ paragraflar, onGoster, onDegistir, onKapat }: {
     }
   }
   const girisTusu = (f: () => void, geri?: () => void) => (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    if (!enterMi(e)) return;
     e.preventDefault();
     if (e.shiftKey && geri) geri();
     else f();

@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { emsalSirala, kapaliDaire, KAPALI_DAIRE_NOTU, type EmsalSirasi } from "../../../alan/hukuk/sorguEmsalSira";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -143,7 +144,7 @@ function KararGorunumu({ ad, metin, kimlik, kaynak, kunye: kunyesi, kapat, eylem
   return (
     <>
       <div className="ic-arac">
-        <input className="input" aria-label="Metinde ara" placeholder="Metinde ara" value={bul} onChange={(e) => { setBul(e.target.value); setSira(0); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); git(e.shiftKey ? -1 : 1); } }} />
+        <input className="input" aria-label="Metinde ara" placeholder="Metinde ara" value={bul} onChange={(e) => { setBul(e.target.value); setSira(0); }} onKeyDown={(e) => { if (enterMi(e)) { e.preventDefault(); git(e.shiftKey ? -1 : 1); } }} />
         <span className="small muted" aria-label="Eşleşme sayısı">{bul.trim() ? `${adet ? gecerli + 1 : 0} / ${adet}` : ""}</span>
         <button type="button" className="btn ghost sm" disabled={!adet} onClick={() => git(-1)}>Önceki</button>
         <button type="button" className="btn ghost sm" disabled={!adet} onClick={() => git(1)}>Sonraki</button>

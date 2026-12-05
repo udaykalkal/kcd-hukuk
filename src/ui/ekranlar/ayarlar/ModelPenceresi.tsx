@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useEffect, useState } from "react";
 import { baslikNorm as katla } from "../../../cekirdek/metin";
 import { favoriMi, type ModelFavorisi } from "../../../oturum/modelFavori";
@@ -20,7 +21,7 @@ function KisaAd({ etiket, deger, onKaydet }: { etiket: string; deger: string; on
   const [taslak, setTaslak] = useState(deger);
   useEffect(() => setTaslak(deger), [deger]);
   return (
-    <input className="input mm-kisa" aria-label={etiket} placeholder="Kısa ad (isteğe bağlı)" maxLength={24} value={taslak} onChange={(e) => setTaslak(e.target.value)} onBlur={() => onKaydet(taslak)} onKeyDown={(e) => { if (e.key === "Enter") onKaydet(taslak); }} />
+    <input className="input mm-kisa" aria-label={etiket} placeholder="Kısa ad (isteğe bağlı)" maxLength={24} value={taslak} onChange={(e) => setTaslak(e.target.value)} onBlur={() => onKaydet(taslak)} onKeyDown={(e) => { if (enterMi(e)) onKaydet(taslak); }} />
   );
 }
 

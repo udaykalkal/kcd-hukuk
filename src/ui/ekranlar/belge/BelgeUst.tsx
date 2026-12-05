@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useEffect, useState } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import { BekleSatiri, NedenSatiri, YanDugme, type useYanKontrol } from "../../ds";
@@ -105,7 +106,7 @@ export function BelgeUst({
               onChange={(e) => setAdYazi(e.target.value)}
               onBlur={() => adKaydet(adYazi)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") adKaydet(adYazi);
+                if (enterMi(e)) adKaydet(adYazi);
                 else if (e.key === "Escape") {
                   e.stopPropagation();
                   adKaydet(null);

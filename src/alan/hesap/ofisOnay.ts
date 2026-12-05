@@ -157,7 +157,7 @@ const RAKAM: Record<string, readonly string[]> = {
 
 const SURE_KONTROL: Record<string, string> = {
   "sure:hmk": "Aşağıdaki süre kurallarının gün/hafta sayısını ve adli tatil uygulamasını HMK'dan doğrulayın.",
-  "sure:iik": "İİK m.363 (10 gün mü 2 hafta mı) ve m.364 için büronun uyguladığı kuralı seçin; program ihtiyatlı tarihi gösterir.",
+  "sure:iik": "İİK m.363 ve m.364 süresi 7499 sayılı Kanundan beri iki haftadır. İİK istinafta program ihtiyat için tebliğden sonraki 10. günü güvenli gün gösterir; büronun bunu uygulayacağını doğrulayın.",
   "sure:iyuk": "İdari yargı sürelerini (dava, istinaf, temyiz, ivedi) güncel İYUK metninden doğrulayın.",
   "sure:cmk": "CMK istinaf, temyiz ve itiraz sürelerini güncel metinden doğrulayın.",
   "sure:diger": "İşe iade, işe başlatma, AYM bireysel başvuru ve TBK m.315 sürelerini doğrulayın.",

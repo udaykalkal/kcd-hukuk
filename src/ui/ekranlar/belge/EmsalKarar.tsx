@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { atifListeMetni, aynenAl, birebirBul, ilgiliBolumler, ozetIstemi, ozetiOku, RUBRIK, type HukukiSoru, type Puan } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -146,7 +147,7 @@ export function EmsalKarar({
             </p>
           ) : null}
           <div className="ic-arac">
-            <input className="input" aria-label="Metinde ara" placeholder="Metinde ara" value={bul} onChange={(e) => { setBul(e.target.value); setBulSira(0); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setBulSira((n) => n + (e.shiftKey ? -1 + (bulunan?.length ?? 1) : 1)); } }} />
+            <input className="input" aria-label="Metinde ara" placeholder="Metinde ara" value={bul} onChange={(e) => { setBul(e.target.value); setBulSira(0); }} onKeyDown={(e) => { if (enterMi(e)) { e.preventDefault(); setBulSira((n) => n + (e.shiftKey ? -1 + (bulunan?.length ?? 1) : 1)); } }} />
             {bulunan ? (
               <>
                 <span className="small muted" aria-label="Eşleşme sayısı">{`${bulunan.length ? sira + 1 : 0} / ${bulunan.length}`}</span>

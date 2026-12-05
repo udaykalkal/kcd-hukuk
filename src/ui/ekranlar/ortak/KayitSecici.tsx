@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { KisiEtiketi } from "../../app/KisiAvatar";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { ara } from "../../../alan/ara/sorgular";
@@ -135,7 +136,7 @@ export function KayitSecici({ dosya, muvekkil, deger, onSec, bugun, etiket = "Ne
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSira((i) => Math.max(i - 1, 0));
-    } else if (e.key === "Enter" && gorunur) {
+    } else if (enterMi(e) && gorunur) {
       // Enter chooses; it must not send the form behind the box
       e.preventDefault();
       sec(liste[sira]);

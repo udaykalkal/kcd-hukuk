@@ -92,7 +92,7 @@ export function AraPenceresi({ simdi, komutlar, onKapat }: { simdi: Date; komutl
   acRef.current = ac;
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
+      if (e.isComposing || e.keyCode === 229) return;
       const { satirlar: l, aktif: a } = son_.current;
       const dur = () => {
         e.preventDefault();

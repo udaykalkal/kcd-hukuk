@@ -1,3 +1,4 @@
+import { enterMi } from "../../ds/klavye";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { ASISTAN_MODELLERI_AYARI, roller as rolleriOku, type Rol, type RolAdayi } from "../../../oturum/asistanModeller";
 import { baslikNorm } from "../../../cekirdek/metin";
@@ -137,7 +138,7 @@ export function ModelEkleme({ anahtar, onKapat }: { /** The new key's reference,
         <FormIzgara>
           <FormAlani etiket="Yeni rol" htmlFor="me-yeni-rol">
             <div className="me-yeni">
-              <input id="me-yeni-rol" className="input" aria-label="Yeni rolün adı" placeholder="Yeni rol adı" value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); rolAc(); } }} />
+              <input id="me-yeni-rol" className="input" aria-label="Yeni rolün adı" placeholder="Yeni rol adı" value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} onKeyDown={(e) => { if (enterMi(e)) { e.preventDefault(); rolAc(); } }} />
               <button type="button" className="btn" disabled={!yeniAd.trim()} onClick={rolAc}>Rol aç</button>
             </div>
           </FormAlani>
