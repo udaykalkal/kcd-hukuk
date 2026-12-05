@@ -3,8 +3,9 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today
-- **Live: release 2.32, revision `kcd-hukuk-00269-pol`, published 05.12.2026** (tag `yayin-2026-12-05-00269`; the assistant reads sentences better: a change of the whole open paper, a record asked in a sentence opens its form, questions stay questions; a calm waiting line). Rollback: 2.31 = `kcd-hukuk-00266-kin` (tag `yayin-2026-12-05-00266`). Not walked signed in on the live address.
-- Before it: release 2.31, revision `kcd-hukuk-00266-kin`, published 05.12.2026 (removal really removes, “Sil” on a saved document, “Back” to where the lawyer was, no second paper beside an open one).
+- **Live: release 2.33, revision `kcd-hukuk-00272-qik`, published 05.12.2026** (tag `yayin-2026-12-05-00272`; waiting and motion, the Asistan on calculator pages, suggestions apply again over a paper written from an unmarked template). Rollback: 2.32 = `kcd-hukuk-00269-pol` (tag `yayin-2026-12-05-00269`). Not walked signed in on the live address.
+- Before it: release 2.32, revision `kcd-hukuk-00269-pol`, published 05.12.2026 (the assistant reads sentences better; a calm waiting line).
+- Before that: release 2.31, revision `kcd-hukuk-00266-kin`, published 05.12.2026 (removal really removes, “Sil” on a saved document, “Back” to where the lawyer was, no second paper beside an open one).
 - Before that: release 2.30, revision `kcd-hukuk-00263-xoh`, published 05.12.2026.
 - Earlier: release 2.21, revision `kcd-hukuk-00212`, published 03.12.2026 (tag `yayin-2026-12-03-00212`; the design pass: every screen redrawn, Klasik mavi default, Grafit added). Older release tags were removed on 03.12.2026; every older release is still in `main`'s history.
   (`docs/MIMARI.md` §8, `docs/BAKIM.md` §4). Before them release 2.18.1 (`kcd-hukuk-00194`, 02.12.2026: 2.18 plus one server fix), 2.18 (`kcd-hukuk-00191`, 02.12.2026) and
@@ -43,7 +44,6 @@ write backups without checking that their folder is alive. Publish a fix instead
 ## Open items
 
 **Needs the owner's word**
-- **2.33 is built and not published:** waiting and motion (`docs/PLAN-BEKLEME-HAREKET.md`, “As built”), the Asistan on calculator pages (brought forward from later), and the fix of the refused suggestion over a paper written from an unmarked template. Publishing waits for the owner's yes.
 - Seen, not changed: in the template check an open paragraph at the top can swallow fixed lines below it, so an added paragraph may be reported as a missing fixed one (`alan/belge/sablonUyum.ts`, `BEDEL`).
 - Kept on purpose, may be worth the owner's word: in a marked template the Asistan cannot reword a paragraph that already left the template, also one the lawyer added (rule of 2.11, `servis/belgeGuven.test.ts`).
 - Asked, not built: keeping the page format of a Word template that marks no place (today the text only takes its language and layout as an example).

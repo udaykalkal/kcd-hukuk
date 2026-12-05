@@ -1,6 +1,6 @@
 # Plan: waiting and motion (after 2.31)
 
-Asked by the owner on 05.12.2026 (“Yes, plan them”). Part A went out with 2.32; parts B to F are built as 2.33, not yet published
+Asked by the owner on 05.12.2026 (“Yes, plan them”). Part A went out with 2.32; parts B to F went out with 2.33 (05.12.2026)
 (see “As built” at the end). The ideas come from reading six of the
 Kites Motion guides (kitesmotion.com/skills); none of their files, and no library, is added to the project.
 
