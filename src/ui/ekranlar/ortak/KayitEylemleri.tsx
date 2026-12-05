@@ -1,5 +1,5 @@
 import { Ikon } from "../../app/Ikon";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { dosyaBul, durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { kayitDetayi } from "../../../alan/kayit/sorgular";
@@ -35,6 +35,9 @@ const SOZ: Record<EylemTuru, { duzenle: string; kaldir: string; soru: string; no
 
 /** A reason is needed for a süre and a duruşma (three letters at least); for the rest it may stay empty. */
 const NEDEN_ZORUNLU: ReadonlySet<EylemTuru> = new Set(["sure", "durusma"]);
+
+/** How long a tick just pressed is seen (it draws in 220 ms) before the write is sent and the row moves. */
+const TIK_SURESI = 350;
 
 type Pen = "duzenle" | "kaldir" | "tasi" | "sonuc" | "yapildi" | "bagla" | "duzelt" | null;
 
@@ -108,6 +111,23 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
     if (alindi(y)) onDegisti?.(s);
   }
 
+  // 2.33: finishing draws the tick at once and lets it be seen before the write moves the row; a second press is the same one
+  const [ciziliyor, setCiziliyor] = useState(false);
+  const cizimde = useRef(false);
+  async function bitirCizerek() {
+    if (cizimde.current) return;
+    cizimde.current = true;
+    setCiziliyor(true);
+    try {
+      await new Promise((r) => setTimeout(r, TIK_SURESI));
+      await bitir("gorevTamamla", "tamam");
+    } finally {
+      cizimde.current = false;
+      setCiziliyor(false);
+    }
+  }
+  const isaretle = () => void (tamam ? bitir("gorevGeriAl", "acik") : bitirCizerek());
+
   async function sureYapildi(e: FormEvent) {
     e.preventDefault();
     const y = await komut.calistir("sureTamamla", { kayitNo, ...(uyap ? { uyap: true } : {}) });
@@ -143,17 +163,17 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
     tamamla = (
       <input
         type="checkbox"
-        className="bg-onay ke-onay"
-        checked={tamam}
-        disabled={!yazabilir || komut.calisiyor}
+        className={`bg-onay ke-onay${ciziliyor ? " ke-ciziliyor" : ""}`}
+        checked={tamam || ciziliyor}
+        disabled={!yazabilir || (komut.calisiyor && !ciziliyor)}
         title={yazabilir ? undefined : YAZMA_YOK_NEDENI}
         aria-label={`${ad} tamamlandı`}
-        onChange={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}
+        onChange={isaretle}
       />
     );
   } else if (tur === "toplanti" && !sade) {
     tamamla = (
-      <button type="button" className={`btn ghost sm ke-yap${tamam ? " ke-bitti" : ""}`} disabled={!yazabilir || komut.calisiyor} aria-pressed={tamam} title={yazabilir ? (tamam ? "Yapıldı; geri almak için tıklayın" : undefined) : YAZMA_YOK_NEDENI} aria-label={`${ad} yapıldı`} onClick={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}>
+      <button type="button" className={`btn ghost sm ke-yap${tamam || ciziliyor ? " ke-bitti" : ""}`} disabled={!yazabilir || (komut.calisiyor && !ciziliyor)} aria-pressed={tamam || ciziliyor} title={yazabilir ? (tamam ? "Yapıldı; geri almak için tıklayın" : undefined) : YAZMA_YOK_NEDENI} aria-label={`${ad} yapıldı`} onClick={isaretle}>
         Yapıldı
       </button>
     );

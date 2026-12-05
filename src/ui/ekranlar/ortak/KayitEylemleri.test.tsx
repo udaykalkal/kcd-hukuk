@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
@@ -65,8 +66,13 @@ describe("Bugün: görev", () => {
     const kutu = await screen.findByRole("checkbox", { name: "Dilekçeyi yaz tamamlandı" });
     await act(async () => {
       fireEvent.click(kutu);
+      fireEvent.click(kutu);
     });
-    expect(satirlar(t, UYG, "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı");
+    // 2.33: the tick is drawn at once and seen for a moment; the write follows, once
+    expect((kutu as HTMLInputElement).checked).toBe(true);
+    expect(kutu.className).toContain("ke-ciziliyor");
+    expect(satirlar(t, UYG, "GÖREVLER")[0]?.DURUM).toBe("Açık");
+    await waitFor(() => expect(satirlar(t, UYG, "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı"));
     const ajanda = screen.getByRole("region", { name: "Önümüzdeki günler" });
     const satir = within(ajanda).getByText("Dilekçeyi yaz").closest("li");
     expect(satir?.className).toContain("bitti");
@@ -210,7 +216,7 @@ describe("Dosya sayfası: İş sekmesi", () => {
     await act(async () => {
       fireEvent.click(await screen.findByRole("checkbox", { name: "Harç yatır tamamlandı" }));
     });
-    expect(satirlar(t, UYG, "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı");
+    await waitFor(() => expect(satirlar(t, UYG, "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı"));
     const satir = (await screen.findAllByText(/Harç yatır/)).map((x) => x.closest("li")).find((x) => x?.className.includes("ke-satir"));
     expect(satir?.className).toContain("ke-bitti-satir");
   });
@@ -488,5 +494,14 @@ describe("17-U-03: the small primary action next to a row's ⋯", () => {
     fireEvent.click(await screen.findByRole("button", { name: /işlemleri$/ }));
     const baglanti = await screen.findByRole("menuitem", { name: "Duruşma hazırlığı" });
     expect(baglanti.getAttribute("href")).toBe("#dosyalar?k=D-0001&s=hazirlik");
+  });
+});
+
+describe("the tick of a finished task", () => {
+  it("is drawn only where motion is wanted; without it the tick is simply there", () => {
+    const css = readFileSync("src/ui/gorunum/kabuk.css", "utf8");
+    const kural = /@media \(prefers-reduced-motion: no-preference\) \{\s*input\.ke-onay\.ke-ciziliyor:checked::after \{ animation: ke-tik var\(--t-mid\) var\(--ease\) both; \}\s*\}/;
+    expect(css).toMatch(kural);
+    expect(css.replace(kural, "")).not.toMatch(/ke-ciziliyor[^{]*\{[^}]*animation/);
   });
 });

@@ -114,6 +114,11 @@
 .ke-takvim-hata { cursor: pointer; color: var(--bad); }
 
 .ke-yap.ke-bitti { color: var(--good); background: var(--good-wash); }
+/* 2.33: a tick that was just pressed draws itself once */
+@media (prefers-reduced-motion: no-preference) {
+  input.ke-onay.ke-ciziliyor:checked::after { animation: ke-tik var(--t-mid) var(--ease) both; }
+}
+@keyframes ke-tik { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* a list standing straight in a window keeps the window's side margin, like its sentences */
 

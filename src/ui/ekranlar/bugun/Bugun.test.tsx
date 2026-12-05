@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gazeteGetir } from "../../../servis/gazete";
 import { uykuYaz } from "../../../servis/ictihatUyku";
@@ -307,8 +307,10 @@ describe("Bugün", () => {
     await act(async () => {
       fireEvent.click(within(ajanda).getByRole("checkbox", { name: "Dilekçeyi yaz tamamlandı" }));
     });
-    const g = t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "GÖREVLER");
-    expect(g[1]?.[(g[0] ?? []).indexOf("DURUM")]).toBe("Tamamlandı");
+    await waitFor(() => {
+      const g = t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "GÖREVLER");
+      expect(g[1]?.[(g[0] ?? []).indexOf("DURUM")]).toBe("Tamamlandı");
+    });
   });
 
   it("overdue work is lines of 'Dikkat bekleyenler': three lines, the rest behind 'N geciken iş daha', each with the one red pill", async () => {

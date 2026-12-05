@@ -365,7 +365,7 @@ describe("Müvekkil page on a connected session", () => {
     await act(async () => {
       fireEvent.click(kutu);
     });
-    expect(satirlar(t, SAHTE_DOSYA.uygulama ?? "", "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı");
+    await waitFor(() => expect(satirlar(t, SAHTE_DOSYA.uygulama ?? "", "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı"));
     expect((screen.getByRole("checkbox", { name: "Dilekçeyi yaz tamamlandı" }) as HTMLInputElement).checked).toBe(true);
   });
 
