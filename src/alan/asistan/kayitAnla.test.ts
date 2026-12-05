@@ -49,4 +49,11 @@ describe("2.35 Y3: kayitAnla amount, nearest year, yesterday, and narrow takvime
       expect(kayitAnla(c, "2026-12-05"), c).toBeNull();
     }
   });
+
+  it("reads a stated day of service without a year as the day nearest today, not next year's", () => {
+    expect(kayitAnla("10 Aralık'ta tebliğ edildi süre ekle", "2026-12-15")?.tarih).toBe("2026-12-10");
+    expect(kayitAnla("28 Aralık'ta tebliğ edildi süre ekle", "2027-01-05")?.tarih).toBe("2026-12-28");
+    // a deadline that is not a service day keeps the next time the day comes
+    expect(kayitAnla("10 Aralık cevap süresi ekle", "2026-12-15")?.tarih).toBe("2027-12-10");
+  });
 });

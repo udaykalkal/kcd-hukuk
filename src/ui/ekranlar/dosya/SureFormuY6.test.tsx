@@ -35,4 +35,10 @@ describe("2.35 Y6: SureFormu only prefills the day field when the line states a 
     expect(gun.value).not.toBe("");
     expect(screen.queryByText("Bu tarih tebliğ günü olarak yazılmadı. Tebliğ gününü belgeden girin.")).toBeNull();
   });
+
+  it("does not fill a day of service that is after today", async () => {
+    await ciz({ tarih: "10.12.2026", baslik: "10 Aralık'ta tebliğ edildi süre ekle" });
+    expect((screen.getByLabelText("Tebliğ günü") as HTMLInputElement).value).toBe("");
+    expect(screen.getByText("Tebliğ günü bugünden sonra olamaz. Tebliğ gününü belgeden girin.")).toBeTruthy();
+  });
 });

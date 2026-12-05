@@ -5,6 +5,7 @@
  */
 import { katla } from "../../cekirdek/katla";
 import { saatOku, tarihOku } from "../../cekirdek/tarih";
+import { tebligGunuMu } from "./tebligGunu";
 
 export type KayitKalemi = "Duruşma" | "Süre" | "Görev" | "Toplantı" | "Masraf" | "Tahsilat" | "Not" | "Müvekkil" | "Dosya";
 
@@ -168,7 +169,9 @@ export function kayitAnla(yazi: string, bugun = ""): KayitIstegi | null {
   // "al" is a command only in "not al"
   if (/^al/.test(fiil[0]) && bulunan.kalem !== "Not") return null;
   const kalem = bulunan.kalem;
-  const tarih = kalem === "Masraf" || kalem === "Tahsilat" ? gunOku(zaman.kalan, bugun, true).tarih : gun.tarih;
+  // money was spent or taken, and a paper was served, on a day near today; everything else is ahead
+  const olmus = kalem === "Masraf" || kalem === "Tahsilat" || (kalem === "Süre" && tebligGunuMu(yazi));
+  const tarih = olmus ? gunOku(zaman.kalan, bugun, true).tarih : gun.tarih;
   const turu = kalem === "Masraf" ? MASRAF_TURU.exec(komut)?.[1]?.toLocaleLowerCase("tr") : undefined;
   const aciklama = turu ? `${turu} masrafı` : kalem === "Masraf" ? icerik : "";
   const tutar = kalem === "Masraf" || kalem === "Tahsilat" ? (tutarli?.[1] ?? tutarli?.[2]) : undefined;

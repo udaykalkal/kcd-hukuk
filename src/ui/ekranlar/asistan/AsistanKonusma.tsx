@@ -580,7 +580,7 @@ export function AsistanKonusma({
       gonder={() => void gonder()}
       baglam={baglamSatiri}
       siralama={siralama}
-      satir={{ parcalar: satirParcalari, belgeSayisi, sayiMetni: belgeSayisi > 0 ? `${belgeSayisi} belge` : oneriVar ? "Yalnız kayıt bilgilerine bakılacak" : null, belgePaneli }}
+      satir={{ parcalar: satirParcalari, belgeSayisi, sayiMetni: belgeSayisi > 0 ? `${belgeSayisi} belge${oneriVar && kalan > 0 ? ` · ${kalan} daha var` : ""}` : oneriVar ? "Yalnız kayıt bilgilerine bakılacak" : null, belgePaneli }}
       yaz={{ onElle: () => { soruldu.current = false; }, sablondanAc: setSablondanAc, sablon: { durum: sablonlar.durum, liste: turuneGore(sablonlar.liste, yazi) }, onSablon: (id) => { setSablon(id === null ? null : (sablonlar.liste.find((x) => x.id === id) ?? null)); if (sablonIstendi) { setYazi(""); setIs("dilekce"); setSablondanAc(true); } else if (soruldu.current) { soruldu.current = false; setGonderSirada("sablon"); } setOdak((n) => n + 1); }, sablonAdi }}
       sablonIstendi={sablonIstendi}
       baslangicSor={baslangicSor}

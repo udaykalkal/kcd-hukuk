@@ -147,11 +147,18 @@ describe("“no, I only asked”", () => {
       "yok, yanlış anladınız",
       "dilekçe istemiyorum, sadece soruyorum",
       "belge yazma, sadece açıkla",
+      // 2.34 heard these: a sentence that opens with the take-back and goes on talking
+      "sadece soruyorum, kira artışı nasıl olur",
+      "hayır, sadece soruyorum: dilekçe nasıl yazılır?",
+      "hayır sadece soruyorum teşekkürler",
+      "sadece anlat bana",
+      "onu demedim, ne zaman biter",
     ]) expect(soruyaDonus(y), y).toBe(true);
     for (const y of [
       "cevap dilekçesi yaz",
       "hayır işleri vakfı için dilekçe yaz",
       "faiz de iste",
+      "onu demedim, ihtarname yaz",
       "yanlış anlaşılmayı gideren bir yazı yaz",
       "dilekçede bunu istemiyorum, o paragrafı sil",
       "müvekkil onu demek istemedim diyor, cevap yaz",

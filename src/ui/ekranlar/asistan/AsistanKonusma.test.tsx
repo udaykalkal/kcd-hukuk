@@ -357,6 +357,16 @@ describe("18-A-04 the folder's documents are said before anything is read", () =
     expect(istemler[0]).not.toContain("metin f1");
   });
 
+  it("2.35: the line over the box says how many documents were left out, without opening anything", async () => {
+    const cok = kaynak();
+    cok.liste = async (id) => ({ ok: true, deger: { klasor: { id, ad: id, ust: null, kok: KOK }, ogeler: Array.from({ length: 15 }, (_, i) => dosya(`f${i + 1}`, `Ara karar ${i + 1}.pdf`)) } });
+    await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: cok });
+    await agentAc();
+    komut("özetle");
+    // a summary proposes twelve
+    expect(await screen.findByRole("button", { name: "12 belge · 3 daha var" })).toBeTruthy();
+  });
+
   it("a job that needs documents is off when all are unticked, and says so beside the send button", async () => {
     await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak() });
     await agentAc();

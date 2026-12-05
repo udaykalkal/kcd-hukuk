@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { tebligGunuMu } from "../../../alan/asistan/sorgular";
 import type { TebligTuru } from "../../../cekirdek/sure";
+import { bugun } from "../../../cekirdek/tarih";
 import { TarihAlani } from "../../ds";
 import { tarihCoz } from "../../ds/TarihAlani";
 import { useKomut, useOturum } from "../../kancalar";
@@ -68,8 +69,11 @@ function SureYeniFormu({ dosya, simdi, sure, onBitti, onKapat }: { dosya: string
   const komut = useKomut();
   // 2.35 Y6: only prefill the day of service when the line or sentence explicitly states it is the day of service
   const tebligMi = sure ? tebligGunuMu(sure.baslik) : false;
-  const ilkGun = sure && tebligMi ? tarihCoz(sure.tarih) : "";
-  const gunNotu = sure && sure.tarih && !tebligMi ? "Bu tarih tebliğ günü olarak yazılmadı. Tebliğ gününü belgeden girin." : "";
+  const yazilanGun = sure && tebligMi ? tarihCoz(sure.tarih) : "";
+  const ileride = yazilanGun > bugun(simdi);
+  const ilkGun = ileride ? "" : yazilanGun;
+  const gunNotu = ileride ? "Tebliğ günü bugünden sonra olamaz. Tebliğ gününü belgeden girin."
+    : sure && sure.tarih && !tebligMi ? "Bu tarih tebliğ günü olarak yazılmadı. Tebliğ gününü belgeden girin." : "";
   const h = useSureHesap(simdi, ilkGun ? { ilkBaslangic: ilkGun } : undefined);
   const girdi = h.girdi(dosya);
   const o = useOturum();

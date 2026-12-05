@@ -193,9 +193,14 @@ const GERI_AL = "(?:(?:onu|bunu|oyle) (?:demedim|demek istemedim|kastetmedim)|ya
 const SADECE_SOR = "(?:sadece|yalniz|yalnizca) (?:soruyorum|soru soruyorum|soru sordum|sordum|anlat(?:ir misin(?:iz)?)?|acikla(?:r misin(?:iz)?)?|bilgi (?:istiyorum|almak istiyorum|ver))";
 const SORUYA_DONUS = re(`^(?:(?:hayir|yok) )?(?:${GERI_AL}(?: ${GERI_AL})?(?: ${SADECE_SOR})?|${SADECE_SOR})$`);
 
+// a sentence that opens with the take-back is one whatever it goes on to say, unless it goes on to ask for writing
+const BASTA_GERI = /^(?:(?:hayir|yok) )?(?:onu demedim|sadece (?:soruyorum|soru soruyorum|soru sordum|sordum|anlat|acikla))(?![a-z])/;
+const YAZDIRIR = /(?<![a-z])(?:yaz|yazin|yazalim|yazar misin(?:iz)?|hazirla|hazirlayin|olustur|olusturun|sil|silin|kaldir|kaldirin|ekle|ekleyin)(?![a-z])/;
+
 /** "hayır, onu demedim, sadece soruyorum": the job the program read into the last words is taken back. */
 export function soruyaDonus(yazi: string): boolean {
   const c = katla(yazi).replace(/[^a-z0-9]+/g, " ").trim();
+  if (BASTA_GERI.test(c) && !YAZDIRIR.test(c)) return true;
   if (!c || c.split(" ").length > 8) return false;
   if (SORUYA_DONUS.test(c)) return true;
   const iki = yazi.indexOf(":");

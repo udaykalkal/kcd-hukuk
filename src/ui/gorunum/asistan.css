@@ -202,6 +202,10 @@
 
 .bst-not { color: var(--ink-3); overflow-wrap: anywhere; }
 
+/* a note is a sentence: it takes its own line above the buttons instead of a narrow column beside them */
+.bst-denetim:has(.bst-not) { flex-wrap: wrap; }
+.bst-denetim:has(.bst-not) .bst-ihtiyac { order: -1; flex-basis: 100%; justify-content: flex-start; text-align: left; }
+
 .bst-eylem { flex: none; color: var(--accent); }
 
 .bst-oge { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-3); width: 100%; height: auto; min-height: 32px; padding: var(--s-2) var(--s-3); text-align: left; }
