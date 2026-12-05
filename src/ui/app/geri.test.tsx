@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../oturum/sahteOturum";
 import { taslakMetinden, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
 import { OturumSaglayici } from "../kancalar";
+import { sonrakiIz } from "./geri";
 import { Kabuk } from "./Kabuk";
 
 beforeEach(() => {
@@ -103,6 +104,18 @@ describe("“Back” goes to where the lawyer was", () => {
     await waitFor(() => expect(location.hash).toMatch(/^#takvim/));
   });
 
+  it("a browser that refuses to note the entry (Safari, after very many in a few seconds) does not lose the way back", async () => {
+    const t = await hazir();
+    await ac(t, "#bugun");
+    const red = vi.spyOn(history, "replaceState").mockImplementation(() => { throw new DOMException("çok sık", "SecurityError"); });
+    try {
+      await git("#dosyalar?k=D-0001");
+      expect(geriBagi().textContent).toContain("Bugün");
+    } finally {
+      red.mockRestore();
+    }
+  });
+
   it("a client page opened from a dosya goes back to that dosya", async () => {
     const t = await hazir();
     await ac(t, "#dosyalar?k=D-0001");
@@ -110,5 +123,23 @@ describe("“Back” goes to where the lawyer was", () => {
     expect(geriBagi().textContent).toContain("D-0001");
     await bas(geriBagi());
     await waitFor(() => expect(location.hash).toBe("#dosyalar?k=D-0001"));
+  });
+});
+
+describe("a calculator is a page of its own", () => {
+  const liste = { adres: "#hukuk?s=hesap", iz: { adres: "#bugun", adim: 1, once: null } };
+
+  it("opened from the list, “Back” leads to the list, not past it", () => {
+    expect(sonrakiIz(liste, "#hukuk?s=hesap&modul=kidem&dosya=D-0001")).toMatchObject({ adres: "#hukuk?s=hesap", adim: 1 });
+  });
+
+  it("leaving it for the list by the list's own button gives the list its origin back", () => {
+    const hesap = { adres: "#hukuk?s=hesap&modul=kidem", iz: sonrakiIz(liste, "#hukuk?s=hesap&modul=kidem") };
+    expect(sonrakiIz(hesap, "#hukuk?s=hesap")).toMatchObject({ adres: "#bugun", adim: 3 });
+  });
+
+  it("another file or amount in the same calculator is the same page", () => {
+    const hesap = { adres: "#hukuk?s=hesap&modul=kidem", iz: { adres: "#dosyalar?k=D-0001", adim: 1, once: null } };
+    expect(sonrakiIz(hesap, "#hukuk?s=hesap&modul=kidem&dosya=D-0001")).toMatchObject({ adres: "#dosyalar?k=D-0001", adim: 2 });
   });
 });

@@ -78,7 +78,8 @@ describe("20-UB-01: all 74 calculators, opened from a file", () => {
     for (const h of tum) {
       const no = DOSYA[dosyaTuru(h.id, h.grup)];
       location.hash = `#hukuk?s=hesap&modul=${h.id}&dosya=${encodeURIComponent(no)}`;
-      fireEvent(window, new HashChangeEvent("hashchange"));
+      // the entry that is left is the file's, as when its menu opens the calculator ("Back" leads there)
+      fireEvent(window, new HashChangeEvent("hashchange", { oldURL: `${location.origin}/#dosyalar?k=${encodeURIComponent(no)}`, newURL: location.href }));
       try {
         const sayfa = await screen.findByRole("region", { name: h.ad }, { timeout: 4000 });
         const geri = within(sayfa).getAllByRole("link").filter((a) => a.textContent?.includes(no));

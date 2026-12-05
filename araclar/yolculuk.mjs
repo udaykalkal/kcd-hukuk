@@ -21,7 +21,7 @@ const AXE_SAYFALARI = [
   ["#mali", /Mali/],
   ["#belgeler", /Belgeler/],
   ["#hukuk", /Süre hesabı/],
-  ["#asistan", /Gelir tutarları, telefon|Soru gönderilmez/],
+  ["#asistan", /Gelir tutarı, T\.C\., telefon|Soru gönderilmez/],
   ["#ayarlar", /Ayarlar/],
   ["#ayarlar?g=ofis", /Ofis onayları/],
   ["#ayarlar?g=asistan", /Model ve içtihat/],
@@ -827,9 +827,13 @@ YOLCULUKLAR.push({
     const icraTuru = new Set(["faiz-kismi", "kamu-gecikme", "icra-dosya", "icra-vekalet", "tahsil-harci", "nafaka-kira", "ihale", "sira-cetveli", "icra-paketi"]);
     for (const { id, girdi, listeler } of tum) {
       const no = icraTuru.has(id) ? "İ-0002" : "D-0007";
+      // WebKit refuses address changes past about 100 in 10 seconds (each move of the program writes two); no person is that fast
+      const ara = sayfa.waitForTimeout(330);
       try {
         await sayfa.evaluate(([i, g, l, n]) => {
           sessionStorage.setItem("kcd2:hesapAktar", JSON.stringify({ id: i, girdi: g, eskiSonuc: "", listeler: l }));
+          // the entry that is left is the file's, as when its menu opens the calculator ("Back" leads there)
+          history.pushState(null, "", `#dosyalar?k=${encodeURIComponent(n)}`);
           location.hash = `#hukuk?s=hesap&modul=${i}&dosya=${encodeURIComponent(n)}`;
         }, [id, girdi, listeler, no]);
         const bolum = sayfa.locator("section.hk-sayfa").first();
@@ -850,6 +854,7 @@ YOLCULUKLAR.push({
       } catch (e) {
         hatalar.push(`${id}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
       }
+      await ara;
     }
     await baglam.close();
     if (hatalar.length) throw new Error(`${hatalar.length} / 77: ${hatalar.join(" | ")}`);
@@ -2353,7 +2358,10 @@ async function ekranGunAlanlari(sayfa, hatalar) {
     await sayfa.setViewportSize({ width: en, height: boy });
     for (const id of secili ?? gunlu) {
       await sayfa.evaluate(([i, n]) => { location.hash = `#hukuk?s=hesap&modul=${i}&dosya=${encodeURIComponent(n)}`; }, [id, icraTuru.has(id) ? "İ-0002" : "D-0007"]);
-      try { await sayfa.locator("section.hk-sayfa .fk-s").first().waitFor({ timeout: 3000 }); } catch { continue; }
+      // WebKit refuses address changes past about 100 in 10 seconds (each move of the program writes two); no person is that fast
+      const ara = sayfa.waitForTimeout(230);
+      try { await sayfa.locator("section.hk-sayfa .fk-s").first().waitFor({ timeout: 3000 }); } catch { await ara; continue; }
+      await ara;
       await sayfa.waitForTimeout(60);
       const o = await olc(`${id} ${en}px`);
       if (o.gun > 0 && en === 1440) gunlu.push(id);

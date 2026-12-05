@@ -23,7 +23,7 @@ interface Durum {
 
 const DERINLIK = 6;
 
-/** One page for "Back": a document, a record, or a whole place with its tabs and filters. */
+/** One page for "Back": a document, a record, an open calculator, or a whole place with its tabs and filters. */
 export function sayfaKimligi(adres: string): string {
   const yer = yerOku(adres);
   if (yer === "belgeler" || yer === "dosyalar" || yer === "muvekkiller") {
@@ -31,6 +31,11 @@ export function sayfaKimligi(adres: string): string {
     if (belge) return `belge:${belge}`;
     const kayit = kayitOku(adres);
     if (kayit) return `${kayit.tur}:${kayit.no.toUpperCase()}`;
+  }
+  if (yer === "hukuk") {
+    const p = new URLSearchParams(adres.split("?")[1] ?? "");
+    const modul = p.get("s") === "hesap" ? p.get("modul") : null;
+    if (modul) return `hesap:${modul}`;
   }
   return yer;
 }
@@ -70,7 +75,11 @@ const durumOku = (): Durum => (history.state as Durum | null) ?? {};
 const parca = (url: string): string => (url.includes("#") ? url.slice(url.indexOf("#")) : "");
 
 function isaretle(iz: Iz | null, no: number): void {
-  history.replaceState({ ...durumOku(), kcdIz: iz, kcdNo: no }, "");
+  try {
+    history.replaceState({ ...durumOku(), kcdIz: iz, kcdNo: no }, "");
+  } catch {
+    // Safari refuses after very many in a few seconds: the entry goes unnoted, the trace in hand still answers
+  }
 }
 
 /** Takes the entry that is open as the known one (the first look, or an address put there without a `hashchange`). */
