@@ -4,9 +4,13 @@ import type { OneriHedefi } from "../belge/sohbetDurum";
 
 /** An open draft the Asistan may write into: "Taslağa uygula" puts an answer into the paper, "Geri al" takes the last one back. */
 export interface AcikTaslak {
+  /** The id of the open paper: the answer it came from offers no second opening. */
+  belge?: string;
   /** `gorunur`: the paper is on screen (absent = yes); `sunuldu`: it is filed (absent = no). */
   baglam?(): { ad: string; metin: string; secilen: string; kayitliSurum?: number; hedef: OneriHedefi; gorunur?: boolean; sunuldu?: boolean; paragraflar?: readonly { id: string; metin: string }[] } | undefined;
   uygula(metin: string, hedef?: OneriHedefi): boolean;
+  /** "Belgeyi bununla değiştir": the whole text of the paper is replaced; the old text stays as a version and `geriAl` brings it back. */
+  yeniden?(metin: string): boolean;
   /** The caret goes to that paragraph (18-B-06); absent on a handle that cannot jump. */
   git?(paragrafId: string): void;
   geriAl(): boolean | void;

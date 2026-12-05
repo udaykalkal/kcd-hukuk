@@ -62,6 +62,7 @@ each decision are in git.
 | — | “＋” holds what is attached, the office's templates and one line “Görevler” with every task; a typed “/” lists the tasks at once (owner, 05.12.2026; replaces “one list for both ways of opening”). |
 | — | An empty conversation offers three or four calm starts; they go once the lawyer writes or chooses a task. “Emsal bul” is not among them; none is the filled button (owner, 05.12.2026). |
 | — | The assistant's mark and the box's edge wear the look's own colour: no ring of several colours, nothing turning (owner, 05.12.2026). |
+| — | With a paper open there is no button that opens a document: the paper is written into (“İmlece ekle”, “Taslağa uygula”) or its whole text is replaced (“Belgeyi bununla değiştir”, with “Geri al”; the old text stays as a version). An answer that already is a paper says “Belgeyi aç” and opens that paper, never a copy (owner, 05.12.2026). |
 | — | The line under the box is one short true sentence, “Gelir tutarı, T.C., telefon ve IBAN modele gitmez.”; the rest is behind “Ayrıntı”, which says that names are sent (owner, 05.12.2026). |
 
 ## Search and models

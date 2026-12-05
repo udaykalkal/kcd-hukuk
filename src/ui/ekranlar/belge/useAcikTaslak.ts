@@ -36,6 +36,7 @@ export function useAcikTaslak(g: {
     return !t.gonderim && hedef.belge === t.id && hedef.surum === icerikSurumu(t.paragraflar);
   }
   const acikTaslak = {
+    belge: guncel().id,
     baglam: belgeBaglami,
     git: (id: string): void => git(id),
     uygula(metin: string, hedef?: OneriHedefi): boolean {
@@ -58,6 +59,14 @@ export function useAcikTaslak(g: {
       taslakYaz(surumEkle(guncel(), kim, "Asistan yanıtı geri alındı", simdi));
       return true;
     },
+    yeniden(metin: string): boolean {
+      const t = guncel();
+      const n = t.paragraflar.length - 1;
+      const tumu = { bas: { p: 0, o: 0 }, son: { p: n, o: t.paragraflar[n]?.metin.length ?? 0 } };
+      // the text that is about to go is kept as a version of this paper
+      if (!t.gonderim) taslakYaz(surumEkle(t, kim, "Yeniden yazılmadan önce", simdi));
+      return acikTaslak.uygula(metin, { belge: t.id, surum: icerikSurumu(guncel().paragraflar), secim: tumu });
+    },
     atifEkle: (k: SecilenKarar): boolean => atifEkle(k),
     emsalEkle: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined): boolean => emsalEkle(k, ek, soru, yon),
   };
@@ -67,9 +76,11 @@ export function useAcikTaslak(g: {
   kolRef.current = acikTaslak;
   const kol = useMemo<AcikTaslak & { git(paragrafId: string): void }>(
     () => ({
+      get belge() { return kolRef.current.belge; },
       baglam: () => kolRef.current.baglam(),
       git: (id) => kolRef.current.git(id),
       uygula: (m, h) => kolRef.current.uygula(m, h),
+      yeniden: (m) => kolRef.current.yeniden(m),
       geriAl: () => kolRef.current.geriAl(),
       atifEkle: (k) => kolRef.current.atifEkle(k),
       emsalEkle: (k, ek, soru, yon) => kolRef.current.emsalEkle(k, ek, soru, yon),

@@ -18,8 +18,11 @@ export interface YanitEylemleri {
   onKopyala: () => void;
   /** "Taslağa uygula" / "Geri al": only when a draft is open beside the conversation and the answer is meant for it. */
   uygula?: { etiket: string; uygulandi: boolean; onUygula: () => void; onGeriAl: () => void };
-  /** "Belge olarak aç". */
+  /** "Belge olarak aç", or "Belgeyi aç" once the answer has its paper. Never beside an open paper. */
   onAc?: () => void;
+  acEtiketi?: string;
+  /** Beside an open paper: "Belgeyi bununla değiştir" / "Geri al". */
+  yeniden?: { yapildi: boolean; onYap: () => void; onGeriAl: () => void };
   /** "Süre olarak ekle" on a date of a takvim answer: opens the deadline form; nothing is written by the press. */
   onSure?: (s: SureSatiri) => void;
   /** "Git" beside an observation of a review: the open paper scrolls to that paragraph (1 is the first). */
@@ -36,7 +39,7 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
   const [acikIsaret, setAcikIsaret] = useState<string | null>(null);
   const bilinen = bilinenIsaretler(burada?.kaynaklar);
   const isaret = bilinen.size > 0 ? { bilinen, acik: acikIsaret, sec: (k: string) => setAcikIsaret((a) => (a === k ? null : k)) } : undefined;
-  const altVar = eylem.kopyala || eylem.uygula !== undefined || eylem.onAc !== undefined || eylem.nota !== undefined;
+  const altVar = eylem.kopyala || eylem.uygula !== undefined || eylem.yeniden !== undefined || eylem.onAc !== undefined || eylem.nota !== undefined;
   return (
     <div className={`as2-mesaj ${m.kim === "ben" ? "as2-ben" : "as2-model"}`}>
       {m.kim === "ben" ? <p>{m.metin}</p> : m.ek?.karsilastirma ? (
@@ -58,7 +61,17 @@ export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
               <button type="button" className="btn sm" onClick={eylem.uygula.onUygula}>{eylem.uygula.etiket}</button>
             )
           ) : null}
-          {eylem.onAc ? <button type="button" className="btn sm" onClick={eylem.onAc}>Belge olarak aç</button> : null}
+          {eylem.yeniden ? (
+            eylem.yeniden.yapildi ? (
+              <>
+                <span className="as2-kapsam" role="status">Belge bununla değiştirildi</span>
+                <button type="button" className="btn sm" onClick={eylem.yeniden.onGeriAl}>Geri al</button>
+              </>
+            ) : (
+              <button type="button" className="btn sm" onClick={eylem.yeniden.onYap}>Belgeyi bununla değiştir</button>
+            )
+          ) : null}
+          {eylem.onAc ? <button type="button" className="btn sm" onClick={eylem.onAc}>{eylem.acEtiketi ?? "Belge olarak aç"}</button> : null}
           {eylem.nota ? <button type="button" className="btn sm" disabled={eylem.nota.kaydedildi} onClick={eylem.nota.onKaydet}>{eylem.nota.kaydedildi ? "Nota kaydedildi" : "Nota kaydet"}</button> : null}
           {eylem.kopyala ? <button type="button" className="btn sm" onClick={eylem.onKopyala}>{eylem.kopyalandi ? "Kopyalandı" : "Kopyala"}</button> : null}
         </div>

@@ -101,11 +101,17 @@ export function taslakMetinden(baslik: string, metin: string, zaman: string, kim
   return taslak;
 }
 
+/** The paper just made from an answer keeps which answer it was. */
+export function taslagiYanitaBagla(id: string, an: number): void {
+  const t = liste.find((x) => x.id === id);
+  if (t) taslakYaz({ ...t, yanit: an });
+}
+
 /** A negotiated counterdraft, amendment or follow-up is a linked working copy. */
 export function devamTaslagi(t:Taslak,ad:string,kim:string,zaman:string):Taslak {
   sira+=1;
   const yeni:Taslak={...t,id:"b"+sira,ad:ad.trim(),oncekiBelge:{id:t.id,ad:t.ad,surum:t.surumler[0]?.no ?? 1,...(t.drive?.id?{driveId:t.drive.id}:{})},surumler:[],degisti:zaman};
-  delete yeni.drive;delete yeni.gonderim;delete yeni.akis;delete yeni.oneri;
+  delete yeni.drive;delete yeni.gonderim;delete yeni.akis;delete yeni.oneri;delete yeni.yanit;
   const dal=surumEkle(yeni,kim,"Önceki belgeden yeni çalışma",zaman);
   acildi.set(dal.id,Date.now());degistir([dal,...liste]);return dal;
 }
@@ -623,8 +629,8 @@ export const taslakEsitNotunuKapat = (): void => esitNotuKoy("");
 /** An own draft made from a colleague's (2.29): theirs stays as it is; the Drive file, the marks and the history are not taken over. */
 export function taslakKopyaAl(kaynak: Taslak, kimden: string, kim: string, zaman: string): Taslak {
   sira += 1;
-  const { drive: _d, gonderim: _g, degisti: _z, oneri: _o, akis: _a, ekler: _e, ...kalan } = kaynak;
-  void [_d, _g, _z, _o, _a, _e];
+  const { drive: _d, gonderim: _g, degisti: _z, oneri: _o, akis: _a, ekler: _e, yanit: _y, ...kalan } = kaynak;
+  void [_d, _g, _z, _o, _a, _e, _y];
   const yeni: Taslak = { ...kalan, id: `b${sira}`, ad: `${kaynak.ad} (kopya)`, surumler: [{ no: 1, kim, ne: `${kimden} taslağından kopya`, zaman }] };
   acildi.set(yeni.id, Date.parse(zaman) || Date.now());
   degistir([yeni, ...liste]);
@@ -635,8 +641,8 @@ export function taslakKopyaAl(kaynak: Taslak, kimden: string, kim: string, zaman
 /** The same paper on the template's new version (2.24): a new draft; the one it came from stays as it was. */
 export function taslakYeniAsilla(eski: Taslak, asil: NonNullable<Taslak["asil"]>, paragraflar: Taslak["paragraflar"], kim: string, zaman: string): Taslak {
   sira += 1;
-  const { drive: _d, gonderim: _g, degisti: _z, oneri: _o, inceleme: _i, ...kalan } = eski;
-  void [_d, _g, _z, _o, _i];
+  const { drive: _d, gonderim: _g, degisti: _z, oneri: _o, inceleme: _i, yanit: _y, ...kalan } = eski;
+  void [_d, _g, _z, _o, _i, _y];
   const yeni: Taslak = { ...kalan, id: `b${sira}`, asil, paragraflar, surumler: [{ no: 1, kim, ne: "Şablonun yeni hâliyle açıldı", zaman }] };
   acildi.set(yeni.id, Date.parse(zaman) || Date.now());
   degistir([yeni, ...liste]);

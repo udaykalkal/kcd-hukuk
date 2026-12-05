@@ -13,6 +13,8 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 - Değişiklik (Ofis onayları): İİK istinaf süresi metni m.363–364’ün iki hafta olduğunu yazar; 10. gün güvenli gün olarak kalır.
 - Düzeltme (Özel renk): seçilen renk yan menüyü de boyar; **＋** seçiciyi hemen açar; hazır renge basınca seçici kapanır.
 - Değişiklik (Asistan): **＋** içinde ekler, **Ofis şablonları** ve **Görevler**; `/` görevleri doğrudan listeler. Boş konuşmada birkaç başlangıç (soru kendiliğinden gitmez). İşaret ve kutunun kenarı seçili renktedir; dönen renk halkası kalktı. Kutunun altında tek satır: “Gelir tutarı, T.C., telefon ve IBAN modele gitmez.”; **Ayrıntı** taraf adlarının gittiğini de yazar.
+- Değişiklik (Asistan ve belge): **bir belge açıkken belge açan düğme yoktur.** Yeni yanıt **İmlece ekle** / **Taslağa uygula** ile belgeye yazılır ya da **Belgeyi bununla değiştir** ile metnin yerine geçer (**Geri al**; eski metin Sürümler’de “Yeniden yazılmadan önce”). Belgesi açılmış yanıt belge kapalıyken **Belgeyi aç** der ve aynı belgeyi açar; eskiden aynı yanıttan sessizce ikinci bir kopya açılabiliyor, düzenlenen belge kaybolmuş gibi görünüyordu (silinmiyordu, Belgeler’de duruyordu).
+- Düzeltme (geri): dosyaya başka bir yerden ikinci kez girilince geri bağlantısı o yeri atlamaz. Hesap, listede aşağıdayken açılsa da başından açılır.
 - Teknik: `Tablo.emekliNo` (kaldırılan numaralar), `ui/app/geri.ts` (geçmiş girdisinde iz), `ui/ds/klavye.ts` (`enterMi`). Sunucu tarafında davranış değişikliği yok.
 
 ## 2.30 (05.12.2026)

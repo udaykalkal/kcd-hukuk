@@ -78,6 +78,8 @@ export interface Taslak {
   surumler: Surum[];
   gonderim?: Gonderim;
   oneri?: Oneri;
+  /** The Asistan answer this paper was opened from (the answer's time): that answer opens this paper again, never a copy. */
+  yanit?: number;
   /** The last file this draft was saved to in Drive. */
   drive?: { id?:string; oz?:string; no: number; url: string; ad: string };
   /** When the draft was last changed on this device and not yet saved to Drive (a clock text, for the status chip). */

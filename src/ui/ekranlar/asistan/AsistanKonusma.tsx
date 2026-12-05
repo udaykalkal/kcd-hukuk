@@ -14,7 +14,8 @@ import { GIZLILIK, GIZLILIK_KISA, RAPORLAR, type AcikTaslak, type KonusmaDosyasi
 import { grupAdresi } from "../ayarlar/gruplar";
 import { type SeciliBelge } from "../belge/BelgeSecici";
 import { dosyaEtkinAnahtar, dosyaMesajiEkle, dosyaSohbetiOku, dosyaYeniKonusma, sohbetBurolu, sohbetBuroluIsaretle, sohbetCalisiyor, sohbetDinle, sohbetKisiKoy, sonMesajiKaldir, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
-import { taslakBul } from "../belge/taslakDurum";
+import { taslagiYanitaBagla, taslaklariDinle, taslaklarOku } from "../belge/taslakDurum";
+import { silinenKopyalar } from "../../../oturum/belgeVeri";
 import { ModelHataKarti } from "../ortak/ModelHataKarti";
 import { AgentEmsal } from "./AgentEmsal";
 import { aktarilanBelge } from "./belgeAktar";
@@ -27,7 +28,7 @@ import { belgeIstegiAl, belgeIstegiDinle } from "./belgeIstegi";
 import { isAdi, type KomutKimligi, sablonIstegi } from "./komutlar";
 import { useKlasorOnerisi } from "./klasorAgaci";
 import { KlasorOnerisi } from "./KlasorOnerisi";
-import { belgeOlarakAcilabilir } from "./yanitYeri";
+import { belgeOlarakAcilabilir, kagitBasligiVar, UZUN_YANIT } from "./yanitYeri";
 import { sablonAdi, turuneGore, useSablonlar } from "./YazSecimi";
 import type { SureSatiri } from "./sureAyikla";
 import { turGirdisi } from "./turGirdisi";
@@ -121,7 +122,8 @@ export function AsistanKonusma({
   // ticked documents that will be cut: said beside the send button, never a refusal
   const [kesik, setKesik] = useState<string[]>([]);
   const [odak, setOdak] = useState(0);
-  const uretilen = useRef(new WeakMap<Mesaj, string>());
+  // the papers made from answers: an answer that has one opens it again and never makes a copy
+  const kagitlar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   // the conversation shown: the file's current one, or the Asistan page's (kayıt no ""); each is kept, so a new one can be started beside it (2.22.1)
   const kayitNo = dosya?.kayitNo ?? "";
   const oku = (): readonly Mesaj[] => dosyaSohbetiOku(kayitNo);
@@ -146,6 +148,7 @@ export function AsistanKonusma({
   // the page's empty conversation opened with "Yeni konuşma": the conversation view with a header, not the start screen
   const [bosAcik, setBosAcik] = useState(false);
   const [uygulanan, setUygulanan] = useState<number | null>(null);
+  const [degistiren, setDegistiren] = useState<number | null>(null);
   const [kopyalanan, setKopyalanan] = useState<number | null>(null);
   // the one error card (ModelHataKarti): the true reason of the last refused request of a conversation, until its next send
   const [hataKaydi, setHataKaydi] = useState<{ anahtar: string; kart: HataKartiDegeri } | null>(null);
@@ -193,6 +196,7 @@ export function AsistanKonusma({
   // another conversation is shown: what was marked by the position of a message in the last one means nothing here
   useEffect(() => {
     setUygulanan(null);
+    setDegistiren(null);
     setKopyalanan(null);
     setNotlanan(new Set());
     sohbetDosyasi.current = null;
@@ -548,13 +552,27 @@ export function AsistanKonusma({
   const devam = hataKarti && "metin" in hataKarti ? hataKarti.devam : undefined;
   const hataKutusu = hataKarti === null ? null : "metin" in hataKarti ? <HataKarti metin={hataKarti.metin} {...(devam ? { eylem: { ad: "Okunanlarla devam et", calistir: () => void gonder(devam.verilen, devam.disarida) } } : {})} /> : <ModelHataKarti kod={hataKarti.kod} p={hataKarti.p} onYeniden={() => void gonder()} onDuzelt={() => { setOdak((n) => n + 1); setHataKarti(null); }} />;
 
+  const gizliKagitlar = oturum.magaza ? silinenKopyalar(oturum.magaza, kagitlar) : new Set<string>();
+  // a paper the lawyer sees beside the conversation; on a file's own page its last paper is only kept ready, out of sight
+  const yanda = yerAdi === "belge" || (yerAdi === "sayfa" && taslak !== undefined);
+  /** Opens a paper that is already there: in the window beside, else at its own address. */
+  const kagidaGit = (id: string, dosyaNo: string) => {
+    if (onTaslakAc && (!dosya || dosyaNo === dosya.kayitNo)) onTaslakAc(id);
+    else location.hash = (dosyaNo ? "#dosyalar?k=" + encodeURIComponent(dosyaNo) + "&b=" : "#belgeler?b=") + encodeURIComponent(id);
+  };
+
   const konusma = (
     <>
       {mesaj.map((m, i) => {
         // `kurallar` is asked only when a paper is opened from an answer that carries no check (the office's confirmed legal rows)
         const burada = m.ek ? { ...m.ek, kurallar: () => onayliKurallar(onayDeposu(oturum.magaza)) } : null;
         const kopyalanabilir = m.kim === "model";
-        const uygulanabilir = taslak !== undefined && m.kim === "model" && Boolean(m.ek?.hedef) && m.metin.trim() !== "";
+        const kagidi = burada?.acilabilir ? kagitlar.find((t) => t.yanit === m.at && !gizliKagitlar.has(t.id)) : undefined;
+        // beside an open paper nothing opens a second one: its text is edited, or replaced. The paper's own answer is in it already.
+        const yazilabilir = yanda && Boolean(burada?.acilabilir) && !(kagidi !== undefined && kagidi.id === taslak?.belge);
+        const uygulanabilir = taslak !== undefined && !baglam?.sunuldu && m.kim === "model" && (Boolean(m.ek?.hedef) || (yazilabilir && duzenlenir)) && degistiren !== i && m.metin.trim() !== "";
+        // the whole text is replaced only by an answer written as a paper: a card, or a long one with a paper's headings
+        const kagitMetni = burada?.kart === true || (kagitBasligiVar(m.metin) && m.metin.trim().length >= UZUN_YANIT);
         return (
           <MesajKarti
             key={i}
@@ -563,16 +581,23 @@ export function AsistanKonusma({
               kopyala: kopyalanabilir,
               kopyalandi: kopyalanan === i,
               onKopyala: () => void kopyala(i, burada?.acilabilir && burada.kontrol ? burada.kontrol.temizMetin : m.metin),
-              ...(taslak && uygulanabilir ? { uygula: { etiket: m.ek?.karsilastirma ? "Taslağa uygula" : "İmlece ekle", uygulandi: uygulanan === i, onUygula: () => { if (taslak.uygula(m.metin, m.ek?.hedef)) setUygulanan(i); }, onGeriAl: () => { if (taslak.geriAl() !== false) setUygulanan(null); } } } : {}),
+              ...(taslak && uygulanabilir ? { uygula: { etiket: m.ek?.karsilastirma ? "Taslağa uygula" : "İmlece ekle", uygulandi: uygulanan === i, onUygula: () => { const metin = burada?.acilabilir ? belgeAcHazirla(m.metin, burada).metin : m.metin; if (taslak.uygula(metin, m.ek?.hedef ?? taslak.baglam?.()?.hedef)) { setUygulanan(i); setDegistiren(null); } }, onGeriAl: () => { if (taslak.geriAl() !== false) setUygulanan(null); } } } : {}),
               ...(m.ek?.gozden && taslak?.git ? { onGit: (n: number) => { const id = paragrafNolari(taslak.baglam?.()?.paragraflar ?? []).find((x) => x.no === n)?.id; if (id) taslak.git?.(id); }, ...(duzenlenir ? { onOner: gozlemiOner } : {}) } : {}),
               ...(m.ek?.takvim ? { onSure: (sr: SureSatiri) => { const b = { ...(dosya ? { dosya: dosya.kayitNo } : {}), sure: { tarih: sr.tarih, baslik: sr.satir } }; yeni.ac("Süre", b); } } : {}),
               ...(dosya && m.kim === "model" && m.ek && !m.ek.kart ? { nota: { kaydedildi: notlanan.has(i), onKaydet: () => void komutlari.calistir("notEkle", { dosya: dosya.kayitNo, metin: m.metin }).then((y) => { if (alindi(y)) setNotlanan((n) => new Set(n).add(i)); }) } } : {}),
-              ...(burada?.acilabilir ? { onAc: () => {
-                const id = uretilen.current.get(m);
-                if (id && taslakBul(id) && onTaslakAc) { onTaslakAc(id); return; }
+              ...(taslak?.yeniden && duzenlenir && burada && yazilabilir && kagitMetni ? { yeniden: { yapildi: degistiren === i, onYap: () => {
+                const hazir = belgeAcHazirla(m.metin, burada);
+                const id = taslak.belge;
+                if (!taslak.yeniden?.(hazir.metin)) return;
+                setDegistiren(i);
+                setUygulanan(null);
+                if (id) void hazir.sonra(id, oturum.islem, { simdi: bugun(simdi), ...(dosya ? { dosyaNo: dosya.kayitNo } : {}) });
+              }, onGeriAl: () => { if (taslak.geriAl() !== false) setDegistiren(null); } } } : {}),
+              ...(burada?.acilabilir && !yanda ? { acEtiketi: kagidi ? "Belgeyi aç" : "Belge olarak aç", onAc: () => {
+                if (kagidi) { kagidaGit(kagidi.id, kagidi.dosyaNo); return; }
                 const hazir = belgeAcHazirla(m.metin, burada);
                 const yeni = onBelgeAc(burada.baslik, hazir.metin);
-                if (yeni) { uretilen.current.set(m, yeni); void hazir.sonra(yeni, oturum.islem, { simdi: bugun(simdi), ...(dosya ? { dosyaNo: dosya.kayitNo } : {}) }); }
+                if (yeni) { taslagiYanitaBagla(yeni, m.at); void hazir.sonra(yeni, oturum.islem, { simdi: bugun(simdi), ...(dosya ? { dosyaNo: dosya.kayitNo } : {}) }); }
               } } : {}),
             }}
           />
