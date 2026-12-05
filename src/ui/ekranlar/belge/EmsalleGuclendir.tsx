@@ -208,7 +208,7 @@ export function EmsalleGuclendir({ b }: { b: GuclendirBaglami }) {
     const hedef = paragrafId ? t.paragraflar.find((p) => p.id === paragrafId) : undefined;
     const suzulen = surumleriKontrolEt(okunan, kaynaklar(ek), b.kontrolDosyasi, onayliKurallar(onayDeposu(b.oturum.al().magaza)));
     // a version that would take the draft out of its şablon is never shown
-    const sablonsuz = suzulen.kalan.filter((s) => !(hedef && sablonaAykiri(t.kalip, t.paragraflar, hedef.id, secili || hedef.metin, s.metin)));
+    const sablonsuz = suzulen.kalan.filter((s) => !(hedef && sablonaAykiri(sabitKalip(t.kalip), t.paragraflar, hedef.id, secili || hedef.metin, s.metin)));
     const sablonRed = suzulen.kalan.length - sablonsuz.length;
     setSurumler(sablonsuz.map((s) => ({ metin: s.metin, uygulandi: false, sakin: s.sakin })));
     setDurum("hazir");

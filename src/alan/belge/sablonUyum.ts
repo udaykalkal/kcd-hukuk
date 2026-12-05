@@ -306,28 +306,6 @@ export function sabitKalip<P extends SablonPar>(kalip: readonly P[] | undefined)
   return kalip?.some((p) => p.metin.search(ACIK) >= 0) ? kalip : undefined;
 }
 
-/**
- * Would a change take the draft further from its şablon than it already is? True when fixed words, or the form of a fixed
- * paragraph, that still stand are given up, or one more paragraph stands where the template has none. A paragraph that had
- * already left the template, such as one the lawyer added, may be reworded.
- */
-export function sablondanUzaklasir(kalip: readonly SablonPar[] | undefined, once: readonly SablonPar[], sonra: readonly SablonPar[]): boolean {
-  const k = sabitKalip(kalip);
-  if (!k) return false;
-  const say = (taslak: readonly SablonPar[]) => {
-    const n = new Map<string, number>();
-    const art = (ad: string) => n.set(ad, (n.get(ad) ?? 0) + 1);
-    for (const s of sablonaUygunMu(k, taslak).sapmalar) {
-      if (s.beklenen) art(`yer ${s.beklenen}`);
-      if (s.tur === "degisti" || s.tur === "eksik") art(`söz ${s.beklenen}`);
-      if (s.bulunan) art("taslak");
-    }
-    return n;
-  };
-  const eski = say(once);
-  return [...say(sonra)].some(([ad, n]) => n > (eski.get(ad) ?? 0));
-}
-
 /** The draft with the template's fixed text put back at the places that left it; what was written in the open parts stays. */
 export function sablonaGeriDon<P extends SablonPar>(sablonParagraflari: readonly SablonPar[], taslakParagraflari: readonly P[]): P[] {
   return yuru(sablonParagraflari, taslakParagraflari, true).cikti;

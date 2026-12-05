@@ -2,7 +2,7 @@ import { belgeKontrolu } from "./belgeKontrolu";
 import { VERI_KURALI, veriBlok, veriTemizle, yeniKapi } from "../../cekirdek/veriBlok";
 import { esnekJsonNesnesi, etiketliBloklariOku, etiketliKayitlariOku } from "../../cekirdek/yapiliYanit";
 import { metinDegistirDuz } from "./bicim";
-import { type SablonPar, sablondanUzaklasir } from "./sablonUyum";
+import { sablonaUygunMu, type SablonPar } from "./sablonUyum";
 
 /**
  * The prompts of the Agent's scenarios on a draft (strengthen a claim with emsal, answer the other side, review the whole
@@ -299,12 +299,14 @@ export function surumleriSuz(surumler: readonly string[], kaynaklar: readonly st
  * more places than it does now. A draft without a şablon is never in conflict.
  */
 export function sablonaAykiri(kalip: readonly SablonPar[] | undefined, paragraflar: readonly SablonPar[], id: string, eski: string, yeni: string): boolean {
+  if (!kalip || kalip.length === 0) return false;
   const p = paragraflar.find((x) => x.id === id);
   if (!p) return false;
   const yer = eski ? p.metin.indexOf(eski) : -1;
   const metin = yer >= 0 ? p.metin.slice(0, yer) + yeni + p.metin.slice(yer + eski.length) : yeni;
   const sonra = paragraflar.map((x) => (x.id === id ? metinDegistirDuz(x, metin) : x));
-  return sablondanUzaklasir(kalip, paragraflar, sonra);
+  const once = new Set(sablonaUygunMu(kalip, paragraflar).sapmalar.map(s => JSON.stringify(s)));
+  return sablonaUygunMu(kalip, sonra).sapmalar.some(s => !once.has(JSON.stringify(s)));
 }
 
 /** The model names the attached decisions "ek0", "ek1"…: show their own names (court, date, esas/karar) instead. An unknown label stays as written. */

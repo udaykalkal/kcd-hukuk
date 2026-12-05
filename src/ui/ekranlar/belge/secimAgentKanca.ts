@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
-import { secimDegistirilmis, sabitKalip, sablondanUzaklasir, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemiAyrik, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
+import { secimDegistirilmis, sabitKalip, sablonaUygunMu, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemiAyrik, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
 import { turKur } from "../../../alan/asistan/sorgular";
 import type { HataKodu } from "../../../cekirdek/hata";
 import { talimatlariOku, talimatlariYaz } from "../../../oturum/agentTalimat";
@@ -138,13 +138,12 @@ export function useSecimAgent({
       return;
     }
     const t = guncel();
-    if (sabitKalip(t.kalip)) {
-      let n = 0;
-      const denenmis = secimDegistirilmis(t.paragraflar, o.aralik, yeni, () => "onerilen-" + ++n).par;
-      if (sablondanUzaklasir(t.kalip, t.paragraflar, denenmis)) {
-        setHata("Bu öneri şablonun sabit metnini değiştiriyor.");
-        return;
-      }
+    const kalip = sabitKalip(t.kalip);
+    if (kalip) {
+      let n=0;
+      const denenmis=secimDegistirilmis(t.paragraflar,o.aralik,yeni,()=>"onerilen-"+(++n)).par;
+      const once=new Set(sablonaUygunMu(kalip,t.paragraflar).sapmalar.map(x=>JSON.stringify(x)));
+      if(sablonaUygunMu(kalip,denenmis).sapmalar.some(x=>!once.has(JSON.stringify(x)))) { setHata("Bu öneri şablonun sabit metnini değiştiriyor."); return; }
     }
     ic.current = true;
     const aralik = k.secimiDegistir(o.aralik, yeni);
