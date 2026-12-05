@@ -3,7 +3,7 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.31 (05.12.2026; hazır, yayınlanmadı)
+## 2.31 (05.12.2026)
 
 - **Düzeltme (önemli, kaldırma):** kaldırılan belge, emsal ya da geri alınan görev listelerde görünmeye ve planlanmaya devam ediyordu (satır SİLİNENLER’e yalnız kopyalanıyor, ekranlar bakmıyordu). Artık hiçbir listede görünmez; numarası yeniden verilmez; aynı Drive dosyası yeniden kaydedilebilir. Aynı yoldan yazışma, özet ve hata kayıtları da korunur.
 - Yeni (Belgeler, önizleme, belge sayfası): sunulmamış kayıtlı belgede **Sil** ve hemen ardından **Geri al**. Drive’daki dosyaya dokunulmaz. Kaydedilmemiş taslakta **Taslağı sil** onay sorar (geri alınamaz).
