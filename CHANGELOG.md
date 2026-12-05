@@ -3,6 +3,12 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.28.2 (05.12.2026)
+
+- Düzeltme (müvekkil raporu, iki pencere de): **Asistanla yaz** çalışırken ilgili metin kutuları salt okunurdur; o sırada yazılan bir şeyin yanıtla silinmesi mümkün değildir. Tek dosyalık raporda bölüm işaretleri de o sırada değiştirilemez.
+- Düzeltme (tüm dosyalar raporu): Drive’a kayıtta PDF konup Excel konamazsa pencere “Kaydedilmedi” demez; hangi dosyanın klasöre ulaştığını söyler.
+- Teknik: gece yapılan sürümlerin yeniden okunmasında bulundu; her biri önce başarısız olan bir testle düzeltildi.
+
 ## 2.28.1 (05.12.2026)
 
 - Yeni (müvekkil raporu): her dosyada **Belge seç**; **Asistanla yaz** o dosyanın rapor bölümleriyle birlikte yalnız seçilen belgeleri okur, adları yanıtın altında yazar. Okunamayan belge seçiliyse soru gönderilmez ve belge adıyla söylenir. Belgelerdeki büro içi notların rapora yazılmaması istemde ayrıca söylenir; her bölümü avukat okur.

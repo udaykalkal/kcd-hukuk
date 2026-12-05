@@ -131,7 +131,7 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
   };
   const kaydet = () => calistir(async () => {
     const y = await raporuDriveKaydet({ oturum: o.islem, rapor: rapor(), muvekkilNo: no, ust: drive, gun, surum: raporSayisi + 1 });
-    if (!y.ok) return { hata: true, metin: `Kaydedilmedi. ${hataMetni(y.kod, y.p ?? {})}` };
+    if (!y.ok) return { hata: true, metin: `${y.p?.konan ? `Yarım kaldı: ${y.p.konan} Raporlar klasörüne kondu, Excel konamadı.` : "Kaydedilmedi."} ${hataMetni(y.kod, y.p ?? {})}` };
     return { hata: !y.deger.notYazildi, metin: `Drive’a kaydedildi: Raporlar klasöründe PDF ve Excel.${y.deger.notYazildi ? "" : " Müvekkil notu yazılamadı."}`, adres: y.deger.adres };
   });
 
@@ -158,7 +158,7 @@ export function MuvekkilTopluRapor({ no, ad, yetkili, sorumlu, drive, dosyalar: 
                 {d.bolumler.map((b) => (
                   <label key={b.id} className="small mr-alan">
                     {b.baslik}
-                    <textarea className="textarea" aria-label={`${d.kayit} · ${b.baslik}`} rows={Math.min(8, Math.max(2, b.metin.split("\n").length + 1))} value={b.metin} onChange={(e) => { const metin = e.target.value; degis(d.kayit, (x) => ({ ...x, bolumler: x.bolumler.map((y) => (y.id === b.id ? { ...y, metin } : y)) })); }} />
+                    <textarea className="textarea" aria-label={`${d.kayit} · ${b.baslik}`} readOnly={yazan?.kayit === d.kayit} rows={Math.min(8, Math.max(2, b.metin.split("\n").length + 1))} value={b.metin} onChange={(e) => { const metin = e.target.value; degis(d.kayit, (x) => ({ ...x, bolumler: x.bolumler.map((y) => (y.id === b.id ? { ...y, metin } : y)) })); }} />
                   </label>
                 ))}
                 {o.modelli ? (

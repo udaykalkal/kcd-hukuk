@@ -32,7 +32,8 @@ export async function raporuDriveKaydet(g: { oturum: Pick<Oturum, "belgePdf" | "
   const adlar: string[] = [];
   for (const [uzanti, bayt] of [["pdf", pdf.deger], ["xlsx", raporExcel(g.rapor)]] as const) {
     const y = await drive.yukle({ ad: raporAdi(g.rapor, g.gun, g.surum, uzanti), ust: klasor.deger.id, bayt, mime: RAPOR_MIME[uzanti] });
-    if (!y.ok) return y;
+    // a file that already arrived stays (nothing in Drive is removed): the answer names it
+    if (!y.ok) return adlar.length ? red(y.kod, { ...y.p, konan: adlar.join(", ") }) : y;
     adlar.push(y.deger.ad);
   }
   const not = await g.oturum.komut("notEkle", { komutId: g.oturum.komutNo(), m: g.muvekkilNo, tur: RAPOR_NOT_TURU, metin: `Müvekkil durum raporu Drive’a kaydedildi (${RAPOR_KLASORU}): ${g.rapor.dosyalar.map((d) => d.kayit).join(", ")}.` });

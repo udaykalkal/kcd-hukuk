@@ -64,6 +64,23 @@ describe("the client report uses the assistant's shared cards (18-C-02)", () => 
   });
 });
 
+describe("2.28.2: nothing typed is lost to the assistant's answer", () => {
+  it("holds the sections still while the assistant writes", async () => {
+    let bitir: (m: string) => void = () => undefined;
+    ac(() => new Promise((coz) => { bitir = (metin) => coz({ metin }); }));
+    const kutu = () => screen.getByLabelText("Dosyanın Güncel Durumu", { selector: "textarea" }) as HTMLTextAreaElement;
+    const isaret = () => screen.getByRole("checkbox", { name: "Dosyanın Güncel Durumu" }) as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: "Asistanla yaz" }));
+    await screen.findByRole("button", { name: "Durdur" });
+    expect(kutu().readOnly).toBe(true);
+    expect(isaret().disabled).toBe(true);
+    await act(async () => bitir("@@DURUM: Yeni durum."));
+    expect(kutu().value).toBe("Yeni durum.");
+    expect(kutu().readOnly).toBe(false);
+    expect(isaret().disabled).toBe(false);
+  });
+});
+
 describe("the address line uses the name as a person writes it, not the stored capitals", () => {
   it("goruntuAdi: capitals become a name; mixed case and abbreviations stay", () => {
     expect(goruntuAdi("AHMET YILMAZ")).toBe("Ahmet Yılmaz");

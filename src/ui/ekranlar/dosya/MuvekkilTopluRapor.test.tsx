@@ -39,13 +39,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function ac(ek: { model?: NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>; kokler?: Parameters<typeof belgeAgaciSahte>[0]; dugumler?: Parameters<typeof belgeAgaciSahte>[1] } = {}) {
+async function ac(ek: { model?: NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>; kokler?: Parameters<typeof belgeAgaciSahte>[0]; dugumler?: Parameters<typeof belgeAgaciSahte>[1]; /** The number of the upload Drive refuses (1 = the first). */ yuklemeRed?: number } = {}) {
   const yuklenen: { ad: string; ust: string }[] = [];
   const istenen: string[] = [];
   const klasorler = belgeKlasorDeposuSahte();
   const belgeler = { ...belgeAgaciSahte(ek.kokler ?? [], ek.dugumler ?? []), klasorAc: klasorler.klasorAc, pdf: async (s: readonly { parcalar: { metin: string }[] }[]) => (istenen.push(s.map((x) => x.parcalar.map((p) => p.metin).join("")).join("\n")), tamam(new TextEncoder().encode("%PDF-x"))) };
   const drive: NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["drive"]> = {
-    yukle: async (g) => (yuklenen.push({ ad: g.ad, ust: g.ust }), tamam({ id: "f1", ad: g.ad, mime: g.mime, url: "https://drive.example/f1" })),
+    yukle: async (g) => (yuklenen.length + 1 === ek.yuklemeRed ? red("baglanti_yok") : (yuklenen.push({ ad: g.ad, ust: g.ust }), tamam({ id: "f1", ad: g.ad, mime: g.mime, url: "https://drive.example/f1" }))),
     oku: async () => red("baglanti_yok"), listele: async () => red("baglanti_yok"), kopyala: async () => red("baglanti_yok"), copeAt: async () => red("silme_yasak"),
   };
   const t = sahteOturum({ belgeler, drive, ...(ek.model ? { model: ek.model } : {}) });
@@ -131,5 +131,30 @@ describe("2.28.1: documents the lawyer ticks for 'Asistanla yaz'", () => {
     fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
     await within(pencere).findByText(/Okunamayan belge: Tarama\.pdf\./);
     expect(istemler).toHaveLength(0);
+  });
+});
+
+describe("2.28.2: nothing of the report is lost or misreported", () => {
+  it("holds the file's text boxes still while the assistant writes, so nothing typed is overwritten", async () => {
+    let bitir: () => void = () => undefined;
+    const model: NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]> = { sample: () => new Promise((coz) => { bitir = () => coz({ text: "@@DURUM: Yeni durum." }); }) };
+    const { pencere } = await ac({ model });
+    const kutu = () => within(pencere).getByLabelText("D-0001 · Dosyanın Güncel Durumu") as HTMLTextAreaElement;
+    fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz: D-0001" }));
+    await within(pencere).findByRole("button", { name: "Durdur" });
+    expect(kutu().readOnly).toBe(true);
+    await waitFor(() => expect(typeof bitir).toBe("function"));
+    bitir();
+    await waitFor(() => expect(kutu().value).toBe("Yeni durum."));
+    expect(kutu().readOnly).toBe(false);
+  });
+
+  it("says that the PDF did reach Drive when only the Excel could not", async () => {
+    const { pencere, yuklenen } = await ac({ yuklemeRed: 2 });
+    fireEvent.click(within(pencere).getByRole("button", { name: "Drive’a kaydet" }));
+    const uyari = await within(pencere).findByRole("alert");
+    expect(yuklenen).toHaveLength(1);
+    expect(uyari.textContent).toContain(`Yarım kaldı: ${yuklenen[0]!.ad} Raporlar klasörüne kondu, Excel konamadı.`);
+    expect(uyari.textContent).not.toContain("Kaydedilmedi");
   });
 });

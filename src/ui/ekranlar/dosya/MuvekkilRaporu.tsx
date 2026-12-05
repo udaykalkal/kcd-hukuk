@@ -118,9 +118,9 @@ export function MuvekkilRaporu({ konu, bolumler, muvekkil, avukat, bugunMetni, o
         {liste.map((b) => (
           <div key={b.id}>
             <label className="small">
-              <input type="checkbox" checked={b.acik} onChange={(e) => degis(b.id, { acik: e.target.checked })} /> {b.baslik}
+              <input type="checkbox" checked={b.acik} disabled={yaziyor} onChange={(e) => degis(b.id, { acik: e.target.checked })} /> {b.baslik}
             </label>
-            {b.acik ? <textarea className="textarea" aria-label={b.baslik} rows={Math.min(8, Math.max(3, b.metin.split("\n").length + 1))} value={b.metin} onChange={(e) => degis(b.id, { metin: e.target.value })} /> : null}
+            {b.acik ? <textarea className="textarea" aria-label={b.baslik} readOnly={yaziyor} rows={Math.min(8, Math.max(3, b.metin.split("\n").length + 1))} value={b.metin} onChange={(e) => degis(b.id, { metin: e.target.value })} /> : null}
           </div>
         ))}
         <label className="small" htmlFor="mr-imza">İmza (“Saygılarımızla” altına; boş bırakılabilir)</label>
